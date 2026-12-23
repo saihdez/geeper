@@ -4,7 +4,7 @@ import { encolar } from "@/lib/cola";
 import { db } from "@/lib/db";
 import { enIdioma, json, manejar } from "@/lib/http";
 import { revisarWan2gp } from "@/lib/instalar-wan2gp";
-import { MAX_CAMARA, MAX_EDITAR, MAX_PERSONA, MOVIMIENTOS, PedidoRehacer, planearRehacer } from "@/lib/rehacer";
+import { MAX_CAMARA, MAX_EDITAR, MAX_PERSONA, MOVIMIENTOS, PedidoRehacer, planearRehacer } from "@/servicios/rehacer";
 import { versionDeProyecto } from "@/lib/render";
 
 export const dynamic = "force-dynamic";

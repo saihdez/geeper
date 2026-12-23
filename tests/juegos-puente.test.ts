@@ -1,7 +1,7 @@
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { abrirPuente, argsLlamaJuegos, medidas, type MotorTexto, type Puente } from "@/lib/juegos-puente";
+import { abrirPuente, argsLlamaJuegos, medidas, type MotorTexto, type Puente } from "@/servicios/juegos-puente";
 
 /** Un «llama-server» falso: responde en flujo (SSE) como la API de OpenAI. Nada usa la tarjeta. */
 let falso: http.Server;
@@ -144,7 +144,7 @@ describe("medidas y argumentos", () => {
 
 describe("el puente sólo atiende al agente en esta computadora", () => {
   it("rechaza lo que viene de un navegador (Origin) o con otro Host (DNS rebinding)", async () => {
-    const { pedidoLocal } = await import("@/lib/juegos-puente");
+    const { pedidoLocal } = await import("@/servicios/juegos-puente");
     expect(pedidoLocal({ host: "127.0.0.1:4100" }, 4100)).toBe(true);
     expect(pedidoLocal({ host: "localhost:4100" }, 4100)).toBe(true);
     expect(pedidoLocal({ host: "127.0.0.1:4100", origin: "https://otra.pagina" }, 4100)).toBe(false);

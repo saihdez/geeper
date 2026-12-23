@@ -47,7 +47,7 @@ y los textos en pantalla, y responde:
 La persona compara con lo que quería decir. Geeper no pone nota ni cambia nada.
 
 **Cómo:**
-- `src/lib/segunda-mirada.ts`: el pedido y un esquema Zod, con `pedirJson` (`llm-local.ts`). El pedido **no**
+- `src/servicios/segunda-mirada.ts`: el pedido y un esquema Zod, con `pedirJson` (`llm-local.ts`). El pedido **no**
   lleva tema, nombre del proyecto, perfil del negocio ni ficha del producto: ese es el punto de la función.
 - Los textos del video van delimitados y marcados como datos, no como instrucciones.
 - `src/app/api/proyectos/[id]/segunda-mirada/route.ts`, copiando el patrón de `ganchos/route.ts` (el texto sale de

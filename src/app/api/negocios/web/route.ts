@@ -4,9 +4,9 @@ import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { json, manejar } from "@/lib/http";
 import { cambiarMarketing, leerMarketing } from "@/lib/marketing/disco";
-import { llaveNetlifyActual, nombreDeSitio, publicarEnNetlify } from "@/lib/marketing/netlify";
+import { llaveNetlifyActual, nombreDeSitio, publicarEnNetlify } from "@/servicios/marketing/netlify";
 import { leerNegocios } from "@/lib/perfil-disco";
-import { dirWeb, leerWeb } from "@/lib/webs/disco";
+import { dirWeb, leerWeb } from "@/servicios/webs/disco";
 
 export const dynamic = "force-dynamic";
 

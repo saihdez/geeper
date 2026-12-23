@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { ffmpeg } from "@/lib/media";
-import { ESTILOS_PORTADA, focoEstable, medidasPortada, pasosPlantillaBase } from "@/lib/portada";
+import { ESTILOS_PORTADA, focoEstable, medidasPortada, pasosPlantillaBase } from "@/servicios/portada";
 import { contrasteAlrededor, filtroRecorte, medirContrasteTitulo, revisarPortada, ZONA_RELOJ, type Caja, type DatosRevision } from "@/lib/revisar-portada";
 
 const plantilla = {

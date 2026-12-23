@@ -133,7 +133,7 @@ describe("revisión en el navegador", () => {
 
 describe("juegos guardados", () => {
   it("crear, leer, listar, renombrar y borrar sin salir de su carpeta", async () => {
-    const j = await import("@/lib/juegos");
+    const j = await import("@/servicios/juegos");
     const meta = await j.crearJuego({ descripcion: "Un gato astronauta salta entre planetas", motor: "rapido" });
     expect(meta.estado).toBe("nuevo");
     expect((await j.leerJuego(meta.id)).titulo).toBe("Un gato astronauta salta entre planetas");
@@ -150,7 +150,7 @@ describe("juegos guardados", () => {
   });
 
   it("la ruta de jugar mete el grabador, aísla el juego y no le deja salir a internet", async () => {
-    const j = await import("@/lib/juegos");
+    const j = await import("@/servicios/juegos");
     const meta = await j.crearJuego({ descripcion: "Una nave esquiva asteroides y dispara", motor: "rapido" });
     const dist = path.join(dir, "juegos", meta.id, "codigo", "dist");
     fs.mkdirSync(path.join(dist, "assets"), { recursive: true });

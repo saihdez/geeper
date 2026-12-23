@@ -27,7 +27,7 @@ import {
   sonidosLibres,
   VOLUMEN_EFECTO,
 } from "../src/lib/audio-libre";
-import { PISTA_EFECTOS as PISTA_MOSS, VOLUMEN_EFECTO as VOLUMEN_MOSS } from "../src/lib/efectos-sonido";
+import { PISTA_EFECTOS as PISTA_MOSS, VOLUMEN_EFECTO as VOLUMEN_MOSS } from "../src/servicios/efectos-sonido";
 import { usoComercial } from "../src/lib/licencias";
 import { LICENCIA_LIBRE } from "../src/lib/animos-musica";
 import { elegirMusica } from "../src/lib/importador";

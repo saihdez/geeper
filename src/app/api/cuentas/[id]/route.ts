@@ -4,8 +4,8 @@ import { json, manejar } from "@/lib/http";
 import { asignarCuenta } from "@/lib/marketing/disco";
 import { leerNegocios } from "@/lib/perfil-disco";
 import { obtenerPlantilla } from "@/lib/plantillas";
-import { cuentaPublica, desconectar } from "@/lib/redes/cuentas";
-import { guardarOpciones } from "@/lib/redes/opciones-cuenta";
+import { cuentaPublica, desconectar } from "@/servicios/redes/cuentas";
+import { guardarOpciones } from "@/servicios/redes/opciones-cuenta";
 
 const Cambios = z.object({
   alias: z.string().trim().max(80).nullable().optional(),

@@ -1,7 +1,7 @@
 "use client";
 /**
  * «De foto a 3D» (una cosa, una persona, un animal) y «Un lugar en 3D» (lo que se ve en la foto, con
- * profundidad): elegir la foto, elegir cómo y pedirlo. Lo hace ComfyUI con la tarjeta (src/lib/foto3d.ts).
+ * profundidad): elegir la foto, elegir cómo y pedirlo. Lo hace ComfyUI con la tarjeta (src/servicios/foto3d.ts).
  */
 import Link from "next/link";
 import { useTranslations } from "next-intl";

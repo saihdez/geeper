@@ -1,15 +1,15 @@
 import { db } from "@/lib/db";
 import { json, manejar } from "@/lib/http";
-import { disponible, urlCallback } from "@/lib/redes/config";
-import { aprobadaPorPuente, cargarAppsPuente } from "@/lib/redes/puente";
+import { disponible, urlCallback } from "@/servicios/redes/config";
+import { aprobadaPorPuente, cargarAppsPuente } from "@/servicios/redes/puente";
 import { negociosPorCuenta } from "@/lib/marketing/disco";
 import { leerNegocios } from "@/lib/perfil-disco";
-import { cuentaPublica } from "@/lib/redes/cuentas";
-import { obtenerRed } from "@/lib/redes/index";
-import { opcionesDeCuentas } from "@/lib/redes/opciones-cuenta";
-import { privadosBloquean } from "@/lib/redes/privados";
-import { leerAjustes, verificarSinMedir } from "@/lib/redes/salida";
-import { REDES_IDS } from "@/lib/redes/tipos";
+import { cuentaPublica } from "@/servicios/redes/cuentas";
+import { obtenerRed } from "@/servicios/redes/index";
+import { opcionesDeCuentas } from "@/servicios/redes/opciones-cuenta";
+import { privadosBloquean } from "@/servicios/redes/privados";
+import { leerAjustes, verificarSinMedir } from "@/servicios/redes/salida";
+import { REDES_IDS } from "@/servicios/redes/tipos";
 
 export const dynamic = "force-dynamic";
 

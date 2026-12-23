@@ -1,5 +1,5 @@
-import { ES_TOKEN, leerMedio, quitarMedio } from "@/lib/artcraft-motor/medios";
-import { servirMedio } from "@/lib/artcraft-motor/servir";
+import { ES_TOKEN, leerMedio, quitarMedio } from "@/servicios/artcraft-motor/medios";
+import { servirMedio } from "@/servicios/artcraft-motor/servir";
 import { json, manejar } from "@/lib/http";
 
 export const dynamic = "force-dynamic";

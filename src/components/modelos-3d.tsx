@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useRef, useState } from "react";
-import type { Modelo3d } from "@/lib/modelos3d";
+import type { Modelo3d } from "@/servicios/modelos3d";
 import { Aviso, pedir, useSondeo } from "./comun";
 import { CabeceraEstudio, urlImagen } from "./estudio-comun";
 import { AccionesModelo3d } from "./modelo-3d-acciones";

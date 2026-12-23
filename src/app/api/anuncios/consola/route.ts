@@ -1,5 +1,5 @@
 import { json, manejar } from "@/lib/http";
-import { configuracionConsola, enviarAhora, leerEstado } from "@/lib/consola-dimerso/enviar";
+import { configuracionConsola, enviarAhora, leerEstado } from "@/servicios/consola-dimerso/enviar";
 
 export const dynamic = "force-dynamic";
 

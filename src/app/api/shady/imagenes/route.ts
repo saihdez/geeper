@@ -1,5 +1,5 @@
 import { json, manejar } from "@/lib/http";
-import { listarImagenesShady, pedirImagenShady, PedidoShady } from "@/lib/shady/imagenes";
+import { listarImagenesShady, pedirImagenShady, PedidoShady } from "@/servicios/shady/imagenes";
 
 export const dynamic = "force-dynamic";
 

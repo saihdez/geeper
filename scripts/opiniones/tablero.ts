@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { esquemaTablero, type Tablero, type Ticket } from "../../src/lib/shady/entregas";
+import { esquemaTablero, type Tablero, type Ticket } from "../../src/servicios/shady/entregas";
 import type { Gh, Mensaje } from "./triaje";
 
 type Publico = { number: number; title: string; state: string; updated_at: string; labels: { name: string }[]; pull_request?: unknown };

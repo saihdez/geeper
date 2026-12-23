@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calidad, esNegativa, leerRendimiento, ordenarPorRendimiento, registrar, rendimientoVacio, resumenRendimiento, votar } from "@/lib/shady/rendimiento";
+import { calidad, esNegativa, leerRendimiento, ordenarPorRendimiento, registrar, rendimientoVacio, resumenRendimiento, votar } from "@/servicios/shady/rendimiento";
 
 const clave = "normal:escribir";
 

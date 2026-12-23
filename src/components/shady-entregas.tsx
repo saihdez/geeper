@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { fases, type Tablero, type Fase } from "@/lib/shady/entregas";
+import { fases, type Tablero, type Fase } from "@/servicios/shady/entregas";
 
 const color = {
   pendiente: "bg-indigo-400",

@@ -6,9 +6,9 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { pedir, postJson } from "./comun";
-import { esSinCensura } from "@/lib/shady/enrutador";
-import { duenoDe, porDueno, sinRedundancias } from "@/lib/shady/duenos";
-import { PERMISOS, type Permisos } from "@/lib/shady/texto";
+import { esSinCensura } from "@/servicios/shady/enrutador";
+import { duenoDe, porDueno, sinRedundancias } from "@/servicios/shady/duenos";
+import { PERMISOS, type Permisos } from "@/servicios/shady/texto";
 import type { useContextoShady } from "./shady-contexto";
 
 type Ajustes = ReturnType<typeof useContextoShady>["ajustes"];

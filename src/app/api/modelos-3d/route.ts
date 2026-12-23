@@ -1,4 +1,4 @@
-import { listarModelos3d, MAX_GLB, subirModelo3d } from "@/lib/modelos3d";
+import { listarModelos3d, MAX_GLB, subirModelo3d } from "@/servicios/modelos3d";
 import { json, manejar } from "@/lib/http";
 
 export const dynamic = "force-dynamic";

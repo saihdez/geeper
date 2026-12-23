@@ -21,7 +21,7 @@ beforeAll(async () => {
 
 describe("guardarEnMisVideos", () => {
   it("crea el proyecto, su video y lo deja listo para mirar", async () => {
-    const { guardarEnMisVideos } = await import("@/lib/brag-proyecto");
+    const { guardarEnMisVideos } = await import("@/servicios/brag-proyecto");
     const salida = path.join(dir, "salida");
     fs.mkdirSync(salida);
     execFileSync(process.env.GEEPER_FFMPEG ?? "ffmpeg", ["-v", "error", "-f", "lavfi", "-i", "color=c=orange:s=270x480:d=2", "-f", "lavfi", "-i", "sine=d=2", "-shortest", "-pix_fmt", "yuv420p", "-y", path.join(salida, "brag.mp4")]);

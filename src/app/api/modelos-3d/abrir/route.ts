@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { ES_TOKEN } from "@/lib/artcraft-motor/medios";
+import { ES_TOKEN } from "@/servicios/artcraft-motor/medios";
 import { json, manejar } from "@/lib/http";
-import { abrirModeloEnBlender } from "@/lib/modelos3d";
+import { abrirModeloEnBlender } from "@/servicios/modelos3d";
 
 export const dynamic = "force-dynamic";
 

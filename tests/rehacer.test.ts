@@ -5,7 +5,7 @@ import { ENTRADA, escenasEnLinea } from "@/lib/linea";
 import { LORA_HABLAR } from "@/lib/presentador";
 import {
   ajustesRehacer, argsTramo, clipNuevo, CUADROS_CAMARA, cuadros4k1, esToma3d, FPS_PERSONA, FUERZAS_REALISTA, MAX_CAMARA, MODELO_REALISTA, MAX_PERSONA, MODELO_CAMARA, MODELO_PERSONA, PedidoRehacer, planearRehacer, SEGUNDOS_CAMARA, tramoDeEscena,
-} from "@/lib/rehacer";
+} from "@/servicios/rehacer";
 import { modeloPlano } from "@/lib/wan2gp";
 import { proyectoDePrueba } from "./fixtures";
 

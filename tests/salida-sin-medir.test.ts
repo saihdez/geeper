@@ -12,11 +12,11 @@ process.env.GEEPER_DATA = dir;
 process.env.GEEPER_DB = path.join(dir, "prueba.db");
 process.env.GEEPER_CONFIG = path.join(dir, "config");
 
-let salida: typeof import("@/lib/redes/salida");
+let salida: typeof import("@/servicios/redes/salida");
 
 beforeAll(async () => {
   execFileSync(path.join(process.cwd(), "node_modules", ".bin", "prisma"), ["db", "push"], { env: process.env, stdio: "ignore" });
-  salida = await import("@/lib/redes/salida");
+  salida = await import("@/servicios/redes/salida");
 }, 60_000); // db push tarda más de los 10 s por defecto con la batería completa corriendo
 
 describe("verificarSinMedir", () => {

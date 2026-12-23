@@ -1,6 +1,6 @@
 import { json, manejar } from "@/lib/http";
-import { complementos, skillsCortas } from "@/lib/shady/complementos";
-import { conLimpieza } from "@/lib/shady/limpiar";
+import { complementos, skillsCortas } from "@/servicios/shady/complementos";
+import { conLimpieza } from "@/servicios/shady/limpiar";
 
 export const dynamic = "force-dynamic";
 

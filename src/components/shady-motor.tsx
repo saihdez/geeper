@@ -6,17 +6,17 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { useNombreMotor } from "@/i18n/shady";
-import { CATALOGO_CLAUDE, CLAUDE_POR_DEFECTO, porCapacidad, presentar } from "@/lib/shady/duenos";
-import { esSinCensura } from "@/lib/shady/enrutador";
-import type { ResumenModelo } from "@/lib/shady/rendimiento";
-import { esModeloDeEstaPc, MODELOS_CLAUDE } from "@/lib/shady/texto";
+import { CATALOGO_CLAUDE, CLAUDE_POR_DEFECTO, porCapacidad, presentar } from "@/servicios/shady/duenos";
+import { esSinCensura } from "@/servicios/shady/enrutador";
+import type { ResumenModelo } from "@/servicios/shady/rendimiento";
+import { esModeloDeEstaPc, MODELOS_CLAUDE } from "@/servicios/shady/texto";
 
 export interface Estado { version?: number; trabajando?: boolean; repos: string[]; nube: boolean; local: boolean; claude: boolean; codex?: boolean; modelos?: { id: string; nombre: string; grupo?: string; contexto?: number }[];
   /** Nemotron y los modelos de esta PC que sirven para cambiar código (hace falta Codex instalado, sin sesión). */
   codigo?: string[];
   /** Modelos nuevos (Claude, ChatGPT, NVIDIA, Hugging Face) que la persona todavía no vio. */
   nuevosModelos?: number;
-  /** Cómo ha rendido cada modelo (src/lib/shady/rendimiento.ts). */
+  /** Cómo ha rendido cada modelo (src/servicios/shady/rendimiento.ts). */
   rendimiento?: Record<string, ResumenModelo> }
 
 /** Durante la actualización un servicio antiguo puede anunciar un GGUF sólo en charla.

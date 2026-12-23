@@ -50,7 +50,7 @@ process.env.GEEPER_LLAMA_SERVER = servidor;
 process.env.GEEPER_LLAMA_MODELO = modelo;
 process.env.GEEPER_LLAMA_PUERTO = String(await puertoLibre());
 process.env.FAKE_LLAMA_REG = reg;
-const m = await import("@/lib/llama-local");
+const m = await import("@/servicios/llama-local");
 const liberar = vi.fn();
 vi.mock("@/lib/gpu", () => ({ tomarGpu: async () => ({ liberar }) }));
 
@@ -63,7 +63,7 @@ beforeEach(() => {
 
 describe("texto local con llama.cpp", () => {
   it("Coding mantiene el LoRA activo entre pasos y libera la GPU al cerrar", async () => {
-    const { abrirMotorCodigo } = await import("@/lib/shady/puente-codigo");
+    const { abrirMotorCodigo } = await import("@/servicios/shady/puente-codigo");
     const disponible = vi.spyOn(m, "deepseekLibreDisponible").mockReturnValue(true);
     try {
       const signal = AbortSignal.timeout(15_000);

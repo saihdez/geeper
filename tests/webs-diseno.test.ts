@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { strFromU8, unzipSync } from "fflate";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { abrirDiseno, cambiarWeb, crearWeb, deshacerWeb, dirWeb, guardarDiseno, hojaEditor, leerWeb, listarMedios, subirMedio, vistaPrevia, volverAlGuiado } from "@/lib/webs/disco";
+import { abrirDiseno, cambiarWeb, crearWeb, deshacerWeb, dirWeb, guardarDiseno, hojaEditor, leerWeb, listarMedios, subirMedio, vistaPrevia, volverAlGuiado } from "@/servicios/webs/disco";
 import { bloquesCatalogo, conMedios, familiasUsadas, limpiarDiseno, prefijoMedios } from "@/lib/webs/diseno";
 import { pendientes } from "@/lib/webs/revisar";
 
@@ -148,7 +148,7 @@ describe("plantillas de página completa y cuenta regresiva", () => {
   });
 
   it("la vista previa de una plantilla es una página entera y no acepta nombres raros", async () => {
-    const { vistaPlantilla } = await import("@/lib/webs/disco");
+    const { vistaPlantilla } = await import("@/servicios/webs/disco");
     const web = await crearWeb({ negocio: NEGOCIO, objetivo: "lanzamiento" });
     const html = await vistaPlantilla(web.id, "lanzamiento");
     expect(html).toMatch(/^<!doctype html>/);
@@ -160,7 +160,7 @@ describe("plantillas de página completa y cuenta regresiva", () => {
 
   it("antes de publicar avisa si quedan textos de ejemplo", async () => {
     const { armarPlantilla } = await import("@/lib/webs/plantillas");
-    const { quedaRelleno } = await import("@/lib/webs/disco");
+    const { quedaRelleno } = await import("@/servicios/webs/disco");
     const web = await crearWeb({ negocio: NEGOCIO, objetivo: "escriban" });
     await guardarDiseno(web.id, { proyecto: {}, ...armarPlantilla("servicios", web, () => null) });
     expect(await quedaRelleno(web.id)).toBe(true);

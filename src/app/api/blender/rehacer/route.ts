@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import { z } from "zod";
 import { blendDeEscena } from "@/lib/blender-editar";
 import { encolar } from "@/lib/cola";
-import { dirCorrida3d, leerCorrida3d } from "@/lib/escenas3d";
+import { dirCorrida3d, leerCorrida3d } from "@/servicios/escenas3d";
 import { json, manejar } from "@/lib/http";
 import { versionDeProyecto } from "@/lib/render";
 

@@ -1,13 +1,13 @@
 import { existsSync } from "node:fs";
 import { ANIMOS } from "@/lib/animos-musica";
-import { disponibles } from "@/lib/artcraft-motor/catalogo";
-import { listarMedios } from "@/lib/artcraft-motor/medios";
-import { cancelarTrabajo, encolarPlan, listarTrabajos } from "@/lib/artcraft-motor/trabajos";
-import { opcionesDeVoz, PedidoAudio, planDeAudio } from "@/lib/audio-estudio";
+import { disponibles } from "@/servicios/artcraft-motor/catalogo";
+import { listarMedios } from "@/servicios/artcraft-motor/medios";
+import { cancelarTrabajo, encolarPlan, listarTrabajos } from "@/servicios/artcraft-motor/trabajos";
+import { opcionesDeVoz, PedidoAudio, planDeAudio } from "@/servicios/audio-estudio";
 import { enIdioma, json, manejar } from "@/lib/http";
 import { enIdiomaDatos } from "@/lib/frases-datos";
 import { revisarWan2gp } from "@/lib/instalar-wan2gp";
-import { ESTILOS_MUSICA } from "@/lib/musica-ia";
+import { ESTILOS_MUSICA } from "@/servicios/musica-ia";
 import { PYTHON_VOZ } from "@/lib/rutas";
 import { listarGuardadas, vozInstalada } from "@/lib/voces";
 

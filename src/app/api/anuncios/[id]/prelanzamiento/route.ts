@@ -1,10 +1,10 @@
 import { z } from "zod";
 import { json, manejar } from "@/lib/http";
 import { contextoNegocio, negocioDeMarca } from "@/lib/memoria-disco";
-import { leerCampana } from "@/lib/anuncios/servicio";
+import { leerCampana } from "@/servicios/anuncios/servicio";
 import { guardarPrelanzamiento, leerPrelanzamiento } from "@/lib/anuncios/prelanzamiento/almacen";
 import { Numeros } from "@/lib/anuncios/prelanzamiento/economia";
-import { armarPanel, convocarJunta } from "@/lib/anuncios/prelanzamiento/junta";
+import { armarPanel, convocarJunta } from "@/servicios/anuncios/prelanzamiento/junta";
 
 export const dynamic = "force-dynamic";
 

@@ -1,10 +1,10 @@
 import { z } from "zod";
-import { hazlaToda } from "@/lib/marketing/piloto";
+import { hazlaToda } from "@/servicios/marketing/piloto";
 import { Formato } from "@/lib/esquema";
 import { json, manejar } from "@/lib/http";
-import { avisarCambioDeCampanas } from "@/lib/consola-dimerso/enviar";
+import { avisarCambioDeCampanas } from "@/servicios/consola-dimerso/enviar";
 import { preguntarAlProducto, traerLoReal, usarCaptura } from "@/lib/anuncios/producto-servicio";
-import { generarVideo, prepararProyecto, proponerIdeas, varianteDeGancho, variantesDeTabla, vincular } from "@/lib/anuncios/servicio";
+import { generarVideo, prepararProyecto, proponerIdeas, varianteDeGancho, variantesDeTabla, vincular } from "@/servicios/anuncios/servicio";
 
 export const dynamic = "force-dynamic";
 

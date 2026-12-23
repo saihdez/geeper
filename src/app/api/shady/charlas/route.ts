@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { json, manejar } from "@/lib/http";
-import { guardarCharla, leerMarcas, listarCharlas, MensajeGuardado } from "@/lib/shady/historial";
+import { guardarCharla, leerMarcas, listarCharlas, MensajeGuardado } from "@/servicios/shady/historial";
 
 export const dynamic = "force-dynamic";
 

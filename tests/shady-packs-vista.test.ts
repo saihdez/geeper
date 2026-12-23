@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { vistaPacks } from "@/components/shady-packs";
-import type { EstadoPacks, SkillPack } from "@/lib/shady/packs";
+import type { EstadoPacks, SkillPack } from "@/servicios/shady/packs";
 
 const skill = (nombre: string, extra: Partial<SkillPack> = {}) =>
   ({ nombre, resumen: "", descripcion: `hace ${nombre}`, de: [], origen: "repo", elegida: false, categoria: "video", ...extra }) as SkillPack;

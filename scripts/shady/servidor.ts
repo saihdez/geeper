@@ -10,9 +10,9 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { recuperarTokensClaude, recuperarTokensCodex } from "./tokens";
-import { sumarTokens, tokensDeResultado, type Tokens } from "../../src/lib/shady/tokens";
-import { contextoCodex } from "../../src/lib/chatgpt-texto";
-import { entradaClaude, type Contexto } from "../../src/lib/shady/contexto";
+import { sumarTokens, tokensDeResultado, type Tokens } from "../../src/servicios/shady/tokens";
+import { contextoCodex } from "../../src/servicios/chatgpt-texto";
+import { entradaClaude, type Contexto } from "../../src/servicios/shady/contexto";
 import { z } from "zod";
 import { mkdtempSync, rmSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import http from "node:http";
@@ -20,43 +20,43 @@ import os from "node:os";
 import path from "node:path";
 import { guiaDelPedido } from "../../src/lib/marketing/guias";
 import { tomarGpu } from "../../src/lib/gpu";
-import { abrirMotorCodigo, abrirPuente, argsPuente, type Puente } from "../../src/lib/shady/puente-codigo";
-import { DEEPSEEK_LIBRE, ESPERA_DEEPSEEK, llamaDisponible, preguntarLlama } from "../../src/lib/llama-local";
-import { errorLegible, recortarCharla, TEXTO_ERROR_CONTEXTO } from "../../src/lib/shady/charla";
-import { claveNvidia, preguntarNemotron } from "../../src/lib/nemotron";
+import { abrirMotorCodigo, abrirPuente, argsPuente, type Puente } from "../../src/servicios/shady/puente-codigo";
+import { DEEPSEEK_LIBRE, ESPERA_DEEPSEEK, llamaDisponible, preguntarLlama } from "../../src/servicios/llama-local";
+import { errorLegible, recortarCharla, TEXTO_ERROR_CONTEXTO } from "../../src/servicios/shady/charla";
+import { claveNvidia, preguntarNemotron } from "../../src/servicios/nemotron";
 import { correr } from "../../src/lib/proceso";
 import { rutaBaseDatos } from "../../src/lib/rutas";
 import { backup, DatabaseSync } from "node:sqlite";
-import { escribirPrivado, leerPrivado, noExiste } from "../../src/lib/redes/archivo-privado";
-import { dirConfig } from "../../src/lib/redes/config";
+import { escribirPrivado, leerPrivado, noExiste } from "../../src/servicios/redes/archivo-privado";
+import { dirConfig } from "../../src/servicios/redes/config";
 import {
   argsClaude, argsCodex, ayudantesEnLinea, esModeloDeEstaPc, esModeloLibre, contextoEnLinea, ladoDe, sirveParaCodigo, type ModeloClaude, NombreRepo, type Permisos, instruccionesCodex, leerEventoClaude, mcpParaTareas, Pedido, PedidoCambio, PedidoCharla,
   pedidoCodexConSkill, promptCharla, PUERTO_SHADY, sistemaConSkill, skillDelMensaje, VERSION_SHADY, type EventoShady, type ModeloCambio,
-} from "../../src/lib/shady/texto";
-import { necesitaRepos } from "../../src/lib/shady/ahorro";
-import { contextoLocal } from "../../src/lib/shady/harness-contexto";
-import { estadoHarness } from "../../src/lib/deepseek-harness";
-import { configurarHarness } from "../../src/lib/harness-config";
-import { cambiarPacks, dePack, estadoPacks, prepararPack } from "../../src/lib/shady/packs-disco";
-import { leerSkill } from "../../src/lib/shady/complementos";
-import { mediana, MUESTRAS } from "../../src/lib/shady/tiempos";
+} from "../../src/servicios/shady/texto";
+import { necesitaRepos } from "../../src/servicios/shady/ahorro";
+import { contextoLocal } from "../../src/servicios/shady/harness-contexto";
+import { estadoHarness } from "../../src/servicios/deepseek-harness";
+import { configurarHarness } from "../../src/servicios/harness-config";
+import { cambiarPacks, dePack, estadoPacks, prepararPack } from "../../src/servicios/shady/packs-disco";
+import { leerSkill } from "../../src/servicios/shady/complementos";
+import { mediana, MUESTRAS } from "../../src/servicios/shady/tiempos";
 import { atenderProgramadas, iniciarProgramadas } from "./programadas";
-import { instruccionesPc, REPO_PC } from "../../src/lib/shady/pc";
+import { instruccionesPc, REPO_PC } from "../../src/servicios/shady/pc";
 import { atenderPublicacion } from "./rutas-publicar";
 import { integrarEncima } from "./integrar";
 import { conReposPropios, elegidoParaMapas, impedimentoGit, impedimentoTarea, reposParaMapas } from "./repos";
 import { iniciarArreglo, siguienteLote, type ArregloMapa } from "./arreglo-mapa";
-import { comprobarCopia, actualizarMapaTrasIntegrar, atenderMapas, servirPaginaMapa, vigilarMapas } from "./mapas";
-import { versionesClaude } from "../../src/lib/claude-version";
-import { modelosChatgpt, modelosClaude, modelosLocales, rutaDe } from "../../src/lib/modelos-ia";
-import { sinRedundancias } from "../../src/lib/shady/duenos";
+import { comprobarCopia, actualizarMapaTrasIntegrar, atenderMapas, servirPaginaMapa, servirVisorArchify, vigilarMapas } from "./mapas";
+import { versionesClaude } from "../../src/servicios/claude-version";
+import { modelosChatgpt, modelosClaude, modelosLocales, rutaDe } from "../../src/servicios/modelos-ia";
+import { sinRedundancias } from "../../src/servicios/shady/duenos";
 import { atenderCatalogo, nuevosCatalogo, opcionesCatalogo } from "./catalogo";
-import { calificar, esNegativa, leerRendimiento, ordenarPorRendimiento, registrar, resumenRendimiento, votar } from "../../src/lib/shady/rendimiento";
-import { AUTO_SIN_CENSURA, clasificar, razonDe, rutaAutomatica, rutaSinCensura } from "../../src/lib/shady/enrutador";
-import { preguntarClaude, sesionClaude } from "../../src/lib/claude-texto";
-import { cuentaConMargen, cuentaParaSeguir } from "../../src/lib/cuentas-elegir";
-import { entornoDeCuenta, esSinUso, leerLista, otrasCuentas, TERMINAL } from "../../src/lib/cuentas-lista";
-import { argModeloCodex, haySuscripcionChatgpt, leerEventoCodex, preguntarChatgpt, rutaCodex, sesionChatgpt, sinHerramientasCodex } from "../../src/lib/chatgpt-texto";
+import { calificar, esNegativa, leerRendimiento, ordenarPorRendimiento, registrar, resumenRendimiento, votar } from "../../src/servicios/shady/rendimiento";
+import { AUTO_SIN_CENSURA, clasificar, razonDe, rutaAutomatica, rutaSinCensura } from "../../src/servicios/shady/enrutador";
+import { preguntarClaude, sesionClaude } from "../../src/servicios/claude-texto";
+import { cuentaConMargen, cuentaParaSeguir } from "../../src/servicios/cuentas-elegir";
+import { entornoDeCuenta, esSinUso, leerLista, otrasCuentas, TERMINAL } from "../../src/servicios/cuentas-lista";
+import { argModeloCodex, haySuscripcionChatgpt, leerEventoCodex, preguntarChatgpt, rutaCodex, sesionChatgpt, sinHerramientasCodex } from "../../src/servicios/chatgpt-texto";
 import { comoAbrir, programaClaude } from "../../src/lib/programa-windows";
 
 const DATOS = path.join(os.homedir(), ".local", "share", "shady");
@@ -206,7 +206,7 @@ interface Tarea {
   duraciones?: number[];
   /** La conversación de Codex (la pone Codex al empezar); sólo si cambia ChatGPT. */
   hilo?: string;
-  /** La cuenta de Claude o ChatGPT con la que empezó (src/lib/cuentas-lista.ts): la conversación sólo sigue en ella. */
+  /** La cuenta de Claude o ChatGPT con la que empezó (src/servicios/cuentas-lista.ts): la conversación sólo sigue en ella. */
   cuenta?: string;
   /** Cuánto ocupa su conversación y cuánto cabe en el modelo (tokens), si se sabe. */
   contexto?: { usado: number; tope: number };
@@ -1037,7 +1037,7 @@ async function disponibles() {
   return { modelos: sinRedundancias([...claude, ...chatgpt, ...locales]).map((m) => m.id), nube: !!claveNvidia(), local: llamaDisponible() };
 }
 
-// Cómo rinde cada modelo (src/lib/shady/rendimiento.ts): se guarda en un archivo y el Automático aprende de él.
+// Cómo rinde cada modelo (src/servicios/shady/rendimiento.ts): se guarda en un archivo y el Automático aprende de él.
 const RUTA_RENDIMIENTO = path.join(DATOS, "rendimiento.json");
 const rendimiento = leerRendimiento(existsSync(RUTA_RENDIMIENTO) ? readFileSync(RUTA_RENDIMIENTO, "utf8") : null);
 function guardarRendimiento() {
@@ -1391,6 +1391,7 @@ async function atender(req: http.IncomingMessage, res: http.ServerResponse): Pro
   const pedido: Entrada = { url, partes: url.pathname.split("/").filter(Boolean), metodo, cuerpo: () => leerCuerpo(req) };
   const general = await atenderGeneral(pedido);
   if (general) return general;
+  if (servirVisorArchify(req, res)) return null;
   if (pedido.partes[0] === "mapas") {
     const elegidos = await reposParaCambios();
     if (servirPaginaMapa(req, res, elegidos)) return null;

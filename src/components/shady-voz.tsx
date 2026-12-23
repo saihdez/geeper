@@ -7,7 +7,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { pedir } from "./comun";
-import { separarPensamiento } from "@/lib/shady/charla";
+import { separarPensamiento } from "@/servicios/shady/charla";
 
 type Fase = "apagada" | "escuchando" | "escribiendo" | "pensando" | "hablando";
 

@@ -5,7 +5,7 @@ import { archivoBlender } from "@/lib/blender";
 import {
   adivinarEscena, rutaPortada3d, rutaVideo3d, filtroAmbiente, ampliarDe, archivosCorrida3d, argsVideo3d, cifrasDe, faltaEnPedido, leerCuadro, normalizarSugerencia, Pedido3d, pedidoParaBlender, promptEscena, textoCitado, tituloDe,
   type Corrida3d,
-} from "@/lib/escenas3d";
+} from "@/servicios/escenas3d";
 import { INFO_PLANTILLAS, MAX_PIEZAS_PILA, minutosEstimados, PALETAS_3D, PLANTILLAS_3D, valorPorPieza } from "@/lib/escenas3d-catalogo";
 import { frasesConPuntos, frasesPorSilencios, partirFrases, tiemposDeFrases } from "@/lib/escenas3d-frases";
 import { sumaEsperada } from "@/lib/instalar-craft";

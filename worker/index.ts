@@ -8,14 +8,14 @@ import {
   CambiarDeFila, cambiarDeFila, Espera, esperar, fallar, guardarLatidoWorker, latido, LATIDO_MS, marcarEtapa, MOTORES, nuevoWorkerId, reclamar,
   recuperarAlArrancar, terminar, type Motor, type Payload, type TipoTrabajo,
 } from "@/lib/cola";
-import { cargarConfigDeArchivos, configuracionConsola, enviarAhora } from "@/lib/consola-dimerso/enviar";
+import { cargarConfigDeArchivos, configuracionConsola, enviarAhora } from "@/servicios/consola-dimerso/enviar";
 import { db, prepararDb } from "@/lib/db";
-import { refrescarSiToca } from "@/lib/estadisticas/refrescar";
-import { publicarLoQueToca } from "@/lib/marketing/piloto";
+import { refrescarSiToca } from "@/servicios/estadisticas/refrescar";
+import { publicarLoQueToca } from "@/servicios/marketing/piloto";
 import { guardarFotoSiToca } from "@/lib/reporte-disco";
 import { enTrabajo } from "@/lib/proceso";
 import { cerrarHuerfanos } from "@/lib/procesos-largos";
-import { tapar } from "@/lib/redes/secretos";
+import { tapar } from "@/servicios/redes/secretos";
 import { respaldarSiToca } from "@/lib/respaldo";
 import { dirProyecto } from "@/lib/rutas";
 import { EJECUTORES, rutaLog } from "./ejecutores";
@@ -59,7 +59,7 @@ async function respaldoSiToca() {
   }
 }
 
-/** Cada cuánto se mira si el piloto tiene algo aprobado cuya hora llegó (src/lib/marketing/piloto.ts). */
+/** Cada cuánto se mira si el piloto tiene algo aprobado cuya hora llegó (src/servicios/marketing/piloto.ts). */
 const REVISAR_PILOTO_MS = 60 * 1000;
 let publicandoPiloto = false;
 

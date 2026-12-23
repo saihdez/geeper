@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { DatosCampana, EntradaCalendario } from "@/lib/anuncios/esquema";
 import { aplicarNegocio, destinoDe } from "@/lib/marketing/campana";
 import { avanceMeta, faltaDelMarketing, MarketingNegocio } from "@/lib/marketing/esquema";
-import { nombreDeSitio, publicarEnNetlify, llaveNetlify } from "@/lib/marketing/netlify";
-import { armarSemana, prioridadPorFecha, textoDePublicacion } from "@/lib/marketing/piloto";
+import { nombreDeSitio, publicarEnNetlify, llaveNetlify } from "@/servicios/marketing/netlify";
+import { armarSemana, prioridadPorFecha, textoDePublicacion } from "@/servicios/marketing/piloto";
 import { campanaDelMes, diasDeLaSemana } from "@/lib/marketing/plan";
 import { armarReporte } from "@/lib/marketing/reporte";
 import { conUtm, marcasDe } from "@/lib/marketing/utm";
@@ -272,7 +272,7 @@ void EntradaCalendario;
 
 describe("página para el cliente", () => {
   it("muestra ideas y calendario sin nada interno y escapa el texto", async () => {
-    const { htmlParaCliente } = await import("@/lib/marketing/para-cliente");
+    const { htmlParaCliente } = await import("@/servicios/marketing/para-cliente");
     const d = DatosCampana.parse({
       brief: { marca: "Sol <b>", destino: "https://sol.example/" },
       conceptos: [{ id: "c1", nombre: "Pan", gancho: "Pan <script>", promesa: "Rico", cta: "Pide", proyectoId: "pr-secreto" }],

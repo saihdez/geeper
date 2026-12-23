@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { borrarCorrida3d, leerCorrida3d } from "@/lib/escenas3d";
+import { borrarCorrida3d, leerCorrida3d } from "@/servicios/escenas3d";
 import { json, manejar } from "@/lib/http";
 
 export const dynamic = "force-dynamic";

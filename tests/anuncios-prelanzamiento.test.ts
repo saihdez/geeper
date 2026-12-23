@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { calcular, escenarios, Numeros } from "@/lib/anuncios/prelanzamiento/economia";
 import { analizarPrecio, dondeQueda, leerRespuestas } from "@/lib/anuncios/prelanzamiento/precio";
 import { calcularVeredicto } from "@/lib/anuncios/prelanzamiento/veredicto";
-import { promptMiembro } from "@/lib/anuncios/prelanzamiento/junta";
+import { promptMiembro } from "@/servicios/anuncios/prelanzamiento/junta";
 
 // El ejemplo de founder-skill (skills/founder-cfo/example.json); el README da los resultados esperados.
 const CAFE = Numeros.parse({

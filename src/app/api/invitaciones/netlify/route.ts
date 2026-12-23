@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { json, manejar } from "@/lib/http";
-import { conectarNetlify, desconectarNetlify, estadoNetlify } from "@/lib/marketing/netlify";
+import { conectarNetlify, desconectarNetlify, estadoNetlify } from "@/servicios/marketing/netlify";
 
 export const dynamic = "force-dynamic";
 

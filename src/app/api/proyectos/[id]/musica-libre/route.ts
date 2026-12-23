@@ -4,7 +4,7 @@ import { animoSugerido, ANIMOS, musicaLibre, musicaLibreActual, ponerMusicaLibre
 import { db } from "@/lib/db";
 import { json, manejar } from "@/lib/http";
 import { revisarWan2gp } from "@/lib/instalar-wan2gp";
-import { musicaIaActual, segundosDeMusica } from "@/lib/musica-ia";
+import { musicaIaActual, segundosDeMusica } from "@/servicios/musica-ia";
 import { versionDeProyecto } from "@/lib/render";
 import { dirProyecto } from "@/lib/rutas";
 

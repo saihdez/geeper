@@ -6,7 +6,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import type { CifrasRed, Red } from "@/lib/redes/tipos";
+import type { CifrasRed, Red } from "@/servicios/redes/tipos";
 
 // Antes de cualquier import: ningún módulo debe ver la base ni las carpetas reales.
 const { CANDADO } = vi.hoisted(() => {
@@ -30,9 +30,9 @@ import { armarResumen, publicacionesDelCalendario, type FilaPublicacion } from "
 import { anotarAMano, estadisticasDe, mezclarDeRed, porRed, sinCifras, type FilaCifras, type VideoMedido } from "@/lib/estadisticas/cifras";
 import { aprendizajeDe, bloqueAprendizaje, lineaBasadoEn } from "@/lib/estadisticas/aprendizaje";
 import { conceptosDeProyectos } from "@/lib/estadisticas/vista";
-import { construirPrompt } from "@/lib/anuncios/ideas";
+import { construirPrompt } from "@/servicios/anuncios/ideas";
 import { datosEjemplo } from "@/lib/anuncios/ejemplo";
-import { promptGanchos } from "@/lib/ganchos";
+import { promptGanchos } from "@/servicios/ganchos";
 
 const AHORA = new Date("2026-12-03T15:00:00.000Z");
 const DIA = 86_400_000;
@@ -166,10 +166,10 @@ describe("resumen para la consola", () => {
 
 describe("refresco programado (base de prueba, red falsa)", () => {
   let db: typeof import("@/lib/db")["db"];
-  let refrescar: typeof import("@/lib/estadisticas/refrescar");
-  let redes: typeof import("@/lib/redes/index");
-  let salida: typeof import("@/lib/redes/salida");
-  let ErrorRed: typeof import("@/lib/redes/tipos")["ErrorRed"];
+  let refrescar: typeof import("@/servicios/estadisticas/refrescar");
+  let redes: typeof import("@/servicios/redes/index");
+  let salida: typeof import("@/servicios/redes/salida");
+  let ErrorRed: typeof import("@/servicios/redes/tipos")["ErrorRed"];
   const pedidos: string[][] = [];
   let respuesta: (ids: string[]) => Map<string, CifrasRed> = () => new Map();
 
@@ -187,11 +187,11 @@ describe("refresco programado (base de prueba, red falsa)", () => {
   beforeAll(async () => {
     execFileSync(path.join(process.cwd(), "node_modules", ".bin", "prisma"), ["db", "push"], { env: process.env, stdio: "ignore" });
     db = (await import("@/lib/db")).db;
-    refrescar = await import("@/lib/estadisticas/refrescar");
-    redes = await import("@/lib/redes/index");
-    salida = await import("@/lib/redes/salida");
-    ErrorRed = (await import("@/lib/redes/tipos")).ErrorRed;
-    const cuentas = await import("@/lib/redes/cuentas");
+    refrescar = await import("@/servicios/estadisticas/refrescar");
+    redes = await import("@/servicios/redes/index");
+    salida = await import("@/servicios/redes/salida");
+    ErrorRed = (await import("@/servicios/redes/tipos")).ErrorRed;
+    const cuentas = await import("@/servicios/redes/cuentas");
     redes.usarRed("youtube", falsa("youtube"));
     redes.usarRed("tiktok", falsa("tiktok"));
     await db.proyecto.create({ data: { id: "p1", slug: "p1", nombre: "P", tema: "t", formato: "9:16", plantilla: "x" } });
@@ -237,7 +237,7 @@ describe("refresco programado (base de prueba, red falsa)", () => {
     await refrescar.refrescarEstadisticas({ ahora: AHORA });
     expect(fs.existsSync(CANDADO)).toBe(false);
     expect(await db.trabajo.count()).toBe(0);
-    const fuente = fs.readFileSync(path.join(process.cwd(), "src", "lib", "estadisticas", "refrescar.ts"), "utf8");
+    const fuente = fs.readFileSync(path.join(process.cwd(), "src", "servicios", "estadisticas", "refrescar.ts"), "utf8");
     expect(fuente).not.toMatch(/gpu-lock|conCandado|encolar\(/);
   });
 

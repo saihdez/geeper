@@ -1,7 +1,7 @@
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { rutaBlendSegura } from "@/lib/blender-editar";
-import { Pedido3d, pedidoParaBlender } from "@/lib/escenas3d";
+import { Pedido3d, pedidoParaBlender } from "@/servicios/escenas3d";
 
 describe("Abrir en Blender", () => {
   it("sólo acepta .blend dentro de la carpeta de datos", () => {

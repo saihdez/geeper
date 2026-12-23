@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CATEGORIAS, listarBiblioteca, type ElementoBiblioteca } from "@/lib/biblioteca";
+import { CATEGORIAS, listarBiblioteca, type ElementoBiblioteca } from "@/servicios/biblioteca";
 import { DESTINOS, destinoActual } from "@/lib/destinos";
 
 const el = (categoria: ElementoBiblioteca["categoria"], fecha: string): ElementoBiblioteca => ({ clave: `${categoria}:${fecha}`, categoria, titulo: categoria, fecha, miniatura: null, abrir: "/" });

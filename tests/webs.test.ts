@@ -8,7 +8,7 @@ import { rutaChrome } from "@/lib/navegador";
 import { aplicar } from "@/lib/webs/acciones";
 import { compilar, documento } from "@/lib/webs/compilar";
 import { contactos } from "@/lib/webs/contacto";
-import { borrarWeb, cambiarWeb, construirSitio, crearWeb, deshacerWeb, dirWeb, leerWeb, listarWebs, vistaPrevia } from "@/lib/webs/disco";
+import { borrarWeb, cambiarWeb, construirSitio, crearWeb, deshacerWeb, dirWeb, leerWeb, listarWebs, vistaPrevia } from "@/servicios/webs/disco";
 import type { Web } from "@/lib/webs/esquema";
 import { migrar } from "@/lib/webs/migrar";
 import { pendientes } from "@/lib/webs/revisar";

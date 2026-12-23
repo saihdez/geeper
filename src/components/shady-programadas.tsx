@@ -3,7 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFraseDatos } from "@/i18n/datos";
-import type { Cuando, Programada } from "@/lib/shady/programadas";
+import type { Cuando, Programada } from "@/servicios/shady/programadas";
 import { Aviso, Cargando, fecha, haceCuanto, pedir, postJson, useSondeo } from "./comun";
 import type { Vista } from "./shady-historial";
 

@@ -30,9 +30,9 @@ else {
 process.env.GEEPER_CHATGPT = falso;
 process.env.GEEPER_CLAUDE = "0";
 process.env.OPENAI_API_KEY = "no-debe-pasar";
-const { preguntarChatgpt, argumentosCodex, leerCatalogo, leerEventoCodex, sinHerramientasCodex } = await import("@/lib/chatgpt-texto");
-const { opcionesDe, rutaDe } = await import("@/lib/modelos-ia");
-const { argsCodex, PedidoCambio, PedidoCharla } = await import("@/lib/shady/texto");
+const { preguntarChatgpt, argumentosCodex, leerCatalogo, leerEventoCodex, sinHerramientasCodex } = await import("@/servicios/chatgpt-texto");
+const { opcionesDe, rutaDe } = await import("@/servicios/modelos-ia");
+const { argsCodex, PedidoCambio, PedidoCharla } = await import("@/servicios/shady/texto");
 const { argsChatCodex, mcpCodex } = await import("@/lib/programa-chat-texto");
 
 describe.skipIf(process.platform === "win32")("ChatGPT con la suscripción", () => {

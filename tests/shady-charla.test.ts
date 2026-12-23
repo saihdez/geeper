@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { espacioProyecto, presupuestoCharla, TOPE_CHARLA, avisoMensajeLargo, errorLegible, esMotorLocal, mensajeConAdjunto, prepararAdjunto, recortarCharla, separarPensamiento, TEXTO_ERROR_CONTEXTO, textoEspera, viajaPorRed } from "@/lib/shady/charla";
+import { espacioProyecto, presupuestoCharla, TOPE_CHARLA, avisoMensajeLargo, errorLegible, esMotorLocal, mensajeConAdjunto, prepararAdjunto, recortarCharla, separarPensamiento, TEXTO_ERROR_CONTEXTO, textoEspera, viajaPorRed } from "@/servicios/shady/charla";
 
 describe("separarPensamiento", () => {
   it("deja igual una respuesta sin razonamiento", () => {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { contextoCodex } from "@/lib/chatgpt-texto";
-import { instruccionesPc, pedidoDesdeCharla, REPO_PC } from "@/lib/shady/pc";
-import { argsClaude, argsCodex, mcpParaTareas, ayudantesEnLinea, leerEventoClaude, motorElegido, Pedido, promptCharla } from "@/lib/shady/texto";
+import { contextoCodex } from "@/servicios/chatgpt-texto";
+import { instruccionesPc, pedidoDesdeCharla, REPO_PC } from "@/servicios/shady/pc";
+import { argsClaude, argsCodex, mcpParaTareas, ayudantesEnLinea, leerEventoClaude, motorElegido, Pedido, promptCharla } from "@/servicios/shady/texto";
 
 describe("ShadyAI", () => {
   it("cada modo de trabajo llega a Claude Code y a Codex", () => {

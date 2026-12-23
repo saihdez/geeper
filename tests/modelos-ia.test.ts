@@ -1,8 +1,8 @@
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { promptGuion } from "@/lib/guion";
-import { argsServidor, DEEPSEEK_LIBRE, LLAMA_MODELO } from "@/lib/llama-local";
-import { opcionesDe, rutaDe } from "@/lib/modelos-ia";
+import { promptGuion } from "@/servicios/guion";
+import { argsServidor, DEEPSEEK_LIBRE, LLAMA_MODELO } from "@/servicios/llama-local";
+import { opcionesDe, rutaDe } from "@/servicios/modelos-ia";
 import { argsChat } from "@/lib/programa-chat-texto";
 
 const POR_DEFECTO = { nube: "rapido" as const, ollama: "gemma4:26b" };

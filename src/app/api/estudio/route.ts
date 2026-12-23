@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { cancelarTrabajo } from "@/lib/artcraft-motor/trabajos";
-import { HERRAMIENTAS_IMAGEN, listoParaImagenes, PedidoEstudio, pedirAlEstudio, trabajosDe } from "@/lib/estudio-imagenes";
+import { cancelarTrabajo } from "@/servicios/artcraft-motor/trabajos";
+import { HERRAMIENTAS_IMAGEN, listoParaImagenes, PedidoEstudio, pedirAlEstudio, trabajosDe } from "@/servicios/estudio-imagenes";
 import { json, manejar } from "@/lib/http";
 
 export const dynamic = "force-dynamic";

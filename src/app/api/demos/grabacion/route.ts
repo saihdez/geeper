@@ -9,7 +9,7 @@ import { MAX_CARACTERES_DEMO } from "@/lib/demo-web";
 import { exigirEspacio } from "@/lib/espacio";
 import { json, manejar } from "@/lib/http";
 import { dirDatos } from "@/lib/rutas";
-import { crearDemo } from "@/lib/servicios";
+import { crearDemo } from "@/servicios/servicios";
 
 export const dynamic = "force-dynamic";
 

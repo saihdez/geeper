@@ -4,7 +4,7 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   carpetaCuenta, conCuentas, crearCuenta, elegir, entornoDeCuenta, esSinUso, leerLista, ordenDeUso, quitarCuenta, TERMINAL, visibles, volverTerminal,
-} from "@/lib/cuentas-lista";
+} from "@/servicios/cuentas-lista";
 
 let dir: string;
 const antes = process.env.GEEPER_CONFIG;

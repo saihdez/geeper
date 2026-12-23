@@ -1,8 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { CATEGORIAS, type Categoria } from "@/lib/shady/categorias";
-import { instalada, type EstadoPacks } from "@/lib/shady/packs";
+import { CATEGORIAS, type Categoria } from "@/servicios/shady/categorias";
+import { instalada, type EstadoPacks } from "@/servicios/shady/packs";
 import { pedir, postJson } from "./comun";
 
 const api = "/api/shady/packs";

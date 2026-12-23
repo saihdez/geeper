@@ -3,8 +3,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { nombreConVersion, ultimosClaude, versionesClaude } from "@/lib/claude-version";
-import { actualizarFuente, estadoVacio } from "@/lib/shady/catalogo-modelos";
+import { nombreConVersion, ultimosClaude, versionesClaude } from "@/servicios/claude-version";
+import { actualizarFuente, estadoVacio } from "@/servicios/shady/catalogo-modelos";
 
 const ruta = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "claude-version-")), "catalogo.json");
 const guardar = (ids: string[]) => {

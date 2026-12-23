@@ -1,7 +1,7 @@
 import { json, manejar } from "@/lib/http";
-import { publicarRender } from "@/lib/publicar-render";
+import { publicarRender } from "@/servicios/publicar-render";
 
-/** Publica un render aprobado en una o varias cuentas (src/lib/publicar-render.ts). */
+/** Publica un render aprobado en una o varias cuentas (src/servicios/publicar-render.ts). */
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
   return manejar(async () => {
     const { id } = await ctx.params;

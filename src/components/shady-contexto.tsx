@@ -1,9 +1,9 @@
 "use client";
-import { esModeloLibre } from "@/lib/shady/texto";
+import { esModeloLibre } from "@/servicios/shady/texto";
 import { useRef, useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
-import { MAX_BYTES, MAX_IMAGENES, type Contexto } from "@/lib/shady/contexto";
-import { ACEPTA_ADJUNTO, prepararAdjunto, type AdjuntoCharla } from "@/lib/shady/charla";
+import { MAX_BYTES, MAX_IMAGENES, type Contexto } from "@/servicios/shady/contexto";
+import { ACEPTA_ADJUNTO, prepararAdjunto, type AdjuntoCharla } from "@/servicios/shady/charla";
 
 type Imagen = NonNullable<Contexto["imagenes"]>[number];
 
@@ -125,7 +125,7 @@ export function tipoPegado(archivo: Pick<File, "type" | "name">): "imagen" | "te
 
 /**
  * `adjuntar`: si se pasa, un archivo de texto o código pegado se adjunta a la charla (como con el «+»).
- * En «Automático» se pueden pegar imágenes: el servicio las manda a un modelo que las ve (src/lib/shady/enrutador.ts).
+ * En «Automático» se pueden pegar imágenes: el servicio las manda a un modelo que las ve (src/servicios/shady/enrutador.ts).
  */
 export function useContextoShady(modelo: string, cambia: boolean, fallo: (mensaje: string | null) => void, adjuntar?: (a: AdjuntoCharla) => void) {
   const t = useTranslations("shady.contexto");

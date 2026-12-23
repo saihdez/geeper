@@ -1,0 +1,155 @@
+diff --git a/packages/contrato/src/firma.ts b/packages/contrato/src/firma.ts
+index ef033ea..1e2b1d8 100644
+--- a/packages/contrato/src/firma.ts
++++ b/packages/contrato/src/firma.ts
+@@ -294,80 +294,96 @@ export interface PedidoAVerificar {
+ 
+ const FIRMA_IMPOSIBLE = Buffer.alloc(32);
+ 
+-export async function verificarPedido(p: PedidoAVerificar): Promise<ResultadoDeFirma> {
++/** Las cabeceras firmadas, crudas: "" si no llegaron. */
++function leerCabeceras(p: PedidoAVerificar) {
+   const leer = (nombre: string) => p.cabecera(nombre) ?? "";
++  return {
++    fecha: leer(CABECERAS.fecha),
++    nonce: leer(CABECERAS.nonce),
++    llave: leer(CABECERAS.llave),
++    actor: leer(CABECERAS.actor),
++    motivo: leer(CABECERAS.motivo),
++    idempotencia: leer(CABECERAS.idempotencia),
++    version: leer(CABECERAS.version),
++    firma: leer(CABECERAS.firma),
++  };
++}
++
++type CabecerasLeidas = ReturnType<typeof leerCabeceras>;
++
++function firmaCoincide(secretos: readonly Secreto[], cadena: string, c: CabecerasLeidas): boolean {
++  const recibida = PATRON_FIRMA.exec(c.firma);
++  // Se calcula con todos los secretos y se combina sin cortocircuito: el tiempo no revela cuál era.
++  const firmaRecibida = recibida ? Buffer.from(recibida[1]!, "hex") : FIRMA_IMPOSIBLE;
++  let coincide = false;
++  for (const secreto of secretos) {
++    const esperada = Buffer.from(hmacHex(secreto.valor, cadena), "hex");
++    const igual = timingSafeEqual(esperada, firmaRecibida);
++    const esLaLlave = secreto.id === c.llave;
++    coincide = (igual && esLaLlave) || coincide;
++  }
++  return recibida !== null && coincide;
++}
++
++const fechaEnVentana = (fecha: string, ahora: number): boolean =>
++  /^[0-9]{1,12}$/.test(fecha) && Math.abs(ahora - Number(fecha)) <= VENTANA_SEGUNDOS;
++
++/** Los datos del pedido ya firmado, o null si alguno no tiene la forma del contrato. */
++function leerPedidoFirmado(metodo: string, c: CabecerasLeidas): PedidoVerificado | null {
++  const actor = decodificarActor(c.actor);
++  const motivo = c.motivo === "" ? null : decodificarMotivo(c.motivo);
++  const escritura = METODOS_DE_ESCRITURA.has(metodo.toUpperCase());
++  const formaValida =
++    PATRON_NONCE.test(c.nonce) &&
++    (c.motivo === "" || motivo !== null) &&
++    (c.idempotencia === "" || PATRON_IDEMPOTENCIA.test(c.idempotencia)) &&
++    SOLO_ASCII_VISIBLE.test(c.version) &&
++    (!escritura || (motivo !== null && c.idempotencia !== ""));
++  if (!formaValida || actor === null) return null;
++  return {
++    actor,
++    motivo,
++    idempotencia: c.idempotencia === "" ? null : c.idempotencia,
++    version: c.version === "" ? null : c.version,
++    nonce: c.nonce,
++    llave: c.llave,
++  };
++}
++
++export async function verificarPedido(p: PedidoAVerificar): Promise<ResultadoDeFirma> {
+   const invalida: ResultadoDeFirma = { ok: false, codigo: "invalid_signature" };
+ 
+   // Sin secreto usable el adaptador está apagado: nunca se calcula un HMAC con clave vacía.
+   const secretos = p.secretos.filter((s): s is Secreto => !!s && secretoUsable(s.valor));
+   if (secretos.length === 0 || !PATRON_AUDIENCIA.test(p.audiencia)) return invalida;
+ 
+-  const fecha = leer(CABECERAS.fecha);
+-  const nonce = leer(CABECERAS.nonce);
+-  const llave = leer(CABECERAS.llave);
+-  const actorCrudo = leer(CABECERAS.actor);
+-  const motivoCrudo = leer(CABECERAS.motivo);
+-  const idempotencia = leer(CABECERAS.idempotencia);
+-  const version = leer(CABECERAS.version);
+-  const recibida = PATRON_FIRMA.exec(leer(CABECERAS.firma));
+-
++  const c = leerCabeceras(p);
+   const cadena = cadenaCanonica({
+     metodo: p.metodo,
+     audiencia: p.audiencia,
+     ruta: p.ruta,
+     query: p.query ?? "",
+-    fecha,
+-    nonce,
+-    llave,
+-    actor: actorCrudo,
+-    motivo: motivoCrudo,
+-    idempotencia,
+-    version,
++    fecha: c.fecha,
++    nonce: c.nonce,
++    llave: c.llave,
++    actor: c.actor,
++    motivo: c.motivo,
++    idempotencia: c.idempotencia,
++    version: c.version,
+     cuerpo: p.cuerpo,
+   });
+-
+-  // Se calcula con todos los secretos y se combina sin cortocircuito: el tiempo no revela cuál era.
+-  const firmaRecibida = recibida ? Buffer.from(recibida[1]!, "hex") : FIRMA_IMPOSIBLE;
+-  let coincide = false;
+-  for (const secreto of secretos) {
+-    const esperada = Buffer.from(hmacHex(secreto.valor, cadena), "hex");
+-    const igual = timingSafeEqual(esperada, firmaRecibida);
+-    const esLaLlave = secreto.id === llave;
+-    coincide = (igual && esLaLlave) || coincide;
+-  }
+-  if (!recibida || !coincide) return invalida;
++  if (!firmaCoincide(secretos, cadena, c)) return invalida;
+ 
+   // De aquí en adelante quien llama tiene el secreto: los errores ya pueden ser precisos.
+   const ahora = Math.floor((p.ahora ?? new Date()).getTime() / 1000);
+-  if (!/^[0-9]{1,12}$/.test(fecha) || Math.abs(ahora - Number(fecha)) > VENTANA_SEGUNDOS) {
+-    return { ok: false, codigo: "timestamp_out_of_window", horaDelServidor: ahora };
+-  }
++  if (!fechaEnVentana(c.fecha, ahora)) return { ok: false, codigo: "timestamp_out_of_window", horaDelServidor: ahora };
+ 
+-  const actor = decodificarActor(actorCrudo);
+-  const motivo = motivoCrudo === "" ? null : decodificarMotivo(motivoCrudo);
+-  const escritura = METODOS_DE_ESCRITURA.has(p.metodo.toUpperCase());
+-  const formaValida =
+-    PATRON_NONCE.test(nonce) &&
+-    actor !== null &&
+-    (motivoCrudo === "" || motivo !== null) &&
+-    (idempotencia === "" || PATRON_IDEMPOTENCIA.test(idempotencia)) &&
+-    SOLO_ASCII_VISIBLE.test(version) &&
+-    (!escritura || (motivo !== null && idempotencia !== ""));
+-  if (!formaValida || actor === null) return { ok: false, codigo: "invalid_request" };
++  const pedido = leerPedidoFirmado(p.metodo, c);
++  if (!pedido) return { ok: false, codigo: "invalid_request" };
+ 
+-  if (!(await p.reclamarNonce(nonce, TTL_NONCE_SEGUNDOS))) return { ok: false, codigo: "nonce_replayed" };
++  if (!(await p.reclamarNonce(pedido.nonce, TTL_NONCE_SEGUNDOS))) return { ok: false, codigo: "nonce_replayed" };
+ 
+-  return {
+-    ok: true,
+-    pedido: {
+-      actor,
+-      motivo,
+-      idempotencia: idempotencia === "" ? null : idempotencia,
+-      version: version === "" ? null : version,
+-      nonce,
+-      llave,
+-    },
+-  };
++  return { ok: true, pedido };
+ }
+ 
+ /** Almacén de nonces en memoria: sirve para pruebas y para un producto de un solo proceso. */

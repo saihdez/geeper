@@ -15,7 +15,7 @@ import {
   sellarSobre,
   vueltaDe,
   type EntornoPuente,
-} from "../src/lib/redes/puente-servidor";
+} from "../src/servicios/redes/puente-servidor";
 
 const SECRETO = "s".repeat(40);
 const env: EntornoPuente = {
@@ -179,22 +179,22 @@ describe("la PC con el puente", () => {
   });
 
   it("guarda la marca del puente dentro del refresh token", async () => {
-    const { leerRefresco, marcarRefresco } = await import("../src/lib/redes/puente");
+    const { leerRefresco, marcarRefresco } = await import("../src/servicios/redes/puente");
     expect(leerRefresco(marcarRefresco("abc", "puente"))).toEqual({ refresco: "abc", via: "puente" });
     expect(leerRefresco(marcarRefresco("abc", "propia"))).toEqual({ refresco: "abc", via: "propia" });
     expect(leerRefresco(null)).toEqual({ refresco: null, via: "propia" });
   });
 
   it("sólo usa un puente con https y se puede apagar", async () => {
-    const { urlPuente } = await import("../src/lib/redes/puente");
+    const { urlPuente } = await import("../src/servicios/redes/puente");
     expect(urlPuente({})).toBe("https://geeper.vercel.app");
     expect(urlPuente({ GEEPER_PUENTE_URL: "http://malo.example" })).toBeNull();
     expect(urlPuente({ GEEPER_PUENTE: "0" })).toBeNull();
   });
 
   it("la app propia manda; si no hay, la de Dimerso por el puente", async () => {
-    const { appDe, disponible } = await import("../src/lib/redes/config");
-    const { olvidarAppsPuente } = await import("../src/lib/redes/puente");
+    const { appDe, disponible } = await import("../src/servicios/redes/config");
+    const { olvidarAppsPuente } = await import("../src/servicios/redes/puente");
     olvidarAppsPuente({ youtube: "yt-dimerso", tiktok: "tt-dimerso" });
     expect(appDe("youtube")).toEqual({ modo: "puente", id: "yt-dimerso", redirect: "https://puente.example/api/oauth/vuelta/youtube" });
     expect(disponible("instagram")).toBeNull();
@@ -206,8 +206,8 @@ describe("la PC con el puente", () => {
   });
 
   it("YouTube por el puente: pantalla con la app de Dimerso, canje y refresco por el puente", async () => {
-    const { olvidarAppsPuente } = await import("../src/lib/redes/puente");
-    const { youtube } = await import("../src/lib/redes/youtube");
+    const { olvidarAppsPuente } = await import("../src/servicios/redes/puente");
+    const { youtube } = await import("../src/servicios/redes/youtube");
     olvidarAppsPuente({ youtube: "yt-dimerso" });
     const u = new URL(youtube.urlConexion("st", "ch"));
     expect(u.searchParams.get("client_id")).toBe("yt-dimerso");
@@ -231,8 +231,8 @@ describe("la PC con el puente", () => {
   });
 
   it("TikTok por el puente: sin PKCE de escritorio y sin mandar el verifier", async () => {
-    const { olvidarAppsPuente } = await import("../src/lib/redes/puente");
-    const { tiktok } = await import("../src/lib/redes/tiktok");
+    const { olvidarAppsPuente } = await import("../src/servicios/redes/puente");
+    const { tiktok } = await import("../src/servicios/redes/tiktok");
     olvidarAppsPuente({ tiktok: "tt-dimerso" });
     const u = new URL(tiktok.urlConexion("st", "ch"));
     expect(u.searchParams.get("client_key")).toBe("tt-dimerso");
@@ -252,7 +252,7 @@ describe("la PC con el puente", () => {
   });
 
   it("un error del puente se explica sin confundirlo con la red", async () => {
-    const { pedirPuente } = await import("../src/lib/redes/puente");
+    const { pedirPuente } = await import("../src/servicios/redes/puente");
     vi.stubGlobal("fetch", vi.fn(async () => Response.json({ error: "La app de facebook no está configurada en el puente" }, { status: 503 })));
     await expect(pedirPuente("canje", "facebook", { sobre: "S", llave: "L" }, "Canje de Facebook")).rejects.toThrow(/no está configurada en el puente/);
   });
@@ -271,8 +271,8 @@ describe("opciones del puente y TikTok", () => {
     process.env.GEEPER_CONFIG = dir;
     process.env.GEEPER_PUENTE_URL = "https://puente.example";
     try {
-      const { olvidarAppsPuente } = await import("../src/lib/redes/puente");
-      const { tiktok } = await import("../src/lib/redes/tiktok");
+      const { olvidarAppsPuente } = await import("../src/servicios/redes/puente");
+      const { tiktok } = await import("../src/servicios/redes/tiktok");
       olvidarAppsPuente({ tiktok: "tt" });
       let q = new URL(tiktok.urlConexion("st", "ch")).searchParams;
       expect(q.get("disable_auto_auth")).toBe("1");
@@ -315,7 +315,7 @@ describe("Meta con el inicio de sesión unificado", () => {
   });
 
   it("la PC sabe qué redes ya aceptan cualquier cuenta", async () => {
-    const { aprobadaPorPuente, cargarAppsPuente, olvidarAppsPuente } = await import("../src/lib/redes/puente");
+    const { aprobadaPorPuente, cargarAppsPuente, olvidarAppsPuente } = await import("../src/servicios/redes/puente");
     vi.stubGlobal("fetch", vi.fn(async () => manejarPuente(pedido("/a"), "apps", "", { ...unificado, GEEPER_REDES_APROBADAS: "youtube, otra" })));
     olvidarAppsPuente();
     await cargarAppsPuente();
@@ -347,9 +347,9 @@ describe("Meta con el inicio de sesión unificado", () => {
     process.env.GEEPER_CONFIG = dir;
     process.env.GEEPER_PUENTE_URL = "https://puente.example";
     try {
-      const { olvidarAppsPuente } = await import("../src/lib/redes/puente");
-      const { instagram } = await import("../src/lib/redes/instagram");
-      const { facebook } = await import("../src/lib/redes/facebook");
+      const { olvidarAppsPuente } = await import("../src/servicios/redes/puente");
+      const { instagram } = await import("../src/servicios/redes/instagram");
+      const { facebook } = await import("../src/servicios/redes/facebook");
       olvidarAppsPuente({ instagram: "fb-id", facebook: "fb-id" }, false, { config: "123456789", instagramUnificado: true });
 
       const ig = new URL(instagram.urlConexion("st", "ch"));

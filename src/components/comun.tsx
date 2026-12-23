@@ -18,7 +18,7 @@ export const CIRCULO_PASO = { actual: "bg-cyan-500 text-black", hecho: "bg-emera
 
 /**
  * GPU-09: lo que se muestra junto al botón mientras se espera a la IA local, que puede estar cargando el
- * modelo. Copia de AVISO_DESPERTANDO de @/lib/llm-local (ése es del servidor: no se importa aquí).
+ * modelo. Copia de AVISO_DESPERTANDO de @/servicios/llm-local (ése es del servidor: no se importa aquí).
  */
 export const AVISO_DESPERTANDO = "La IA está despertando: puede tardar hasta 3 min.";
 

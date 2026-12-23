@@ -13,10 +13,10 @@ import { textoCreditos, type DatosCreditos } from "./panel-creditos";
 import { descripcionPara, enlaceUsable, REDES_CON_ENLACE, textoParaOtrasRedes } from "@/lib/texto-redes";
 import { usePerfil } from "./use-perfil";
 import { MensajesClientes } from "./mensajes-clientes";
-import { arreglar, bloquea, LIMITES, revisarTexto, type Problema, type TextoPublicacion } from "@/lib/redes/revision-texto";
+import { arreglar, bloquea, LIMITES, revisarTexto, type Problema, type TextoPublicacion } from "@/servicios/redes/revision-texto";
 import { UsarDatos } from "./usar-datos";
-import { conPie, esBorradorDeGeeper, leerOpciones, privacidadEfectiva, type OpcionesPublicar } from "@/lib/redes/opciones";
-import type { Privacidad } from "@/lib/redes/tipos";
+import { conPie, esBorradorDeGeeper, leerOpciones, privacidadEfectiva, type OpcionesPublicar } from "@/servicios/redes/opciones";
+import type { Privacidad } from "@/servicios/redes/tipos";
 import { NotaPrivacidad, OpcionesRed, SelectorPrivacidad } from "./opciones-publicar";
 
 export interface PublicacionV {

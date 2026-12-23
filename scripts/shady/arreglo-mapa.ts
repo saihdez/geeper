@@ -1,4 +1,4 @@
-import type { Hallazgo } from "../../src/lib/shady/mapas";
+import type { Hallazgo } from "../../src/servicios/shady/mapas";
 
 export interface ArregloMapa {
   ronda: number;

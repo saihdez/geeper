@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { json, manejar } from "@/lib/http";
-import { listarMediosGeeper } from "@/lib/medios-geeper";
+import { listarMediosGeeper } from "@/servicios/medios-geeper";
 
 export const dynamic = "force-dynamic";
 

@@ -2,7 +2,7 @@ import { z } from "zod";
 import { encolar } from "@/lib/cola";
 import { db } from "@/lib/db";
 import { json, jsonError, manejar } from "@/lib/http";
-import { borrarGrabacion, borrarJuego, faltaParaJuegos, leerJuego, listarGrabaciones, renombrarJuego } from "@/lib/juegos";
+import { borrarGrabacion, borrarJuego, faltaParaJuegos, leerJuego, listarGrabaciones, renombrarJuego } from "@/servicios/juegos";
 import { IdJuego, PedidoCambio } from "@/lib/juegos-texto";
 
 export const dynamic = "force-dynamic";

@@ -1,5 +1,5 @@
 import { manejar } from "@/lib/http";
-import { vistaPlantilla } from "@/lib/webs/disco";
+import { vistaPlantilla } from "@/servicios/webs/disco";
 
 export const dynamic = "force-dynamic";
 

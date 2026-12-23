@@ -1,9 +1,9 @@
 import { z } from "zod";
-import { MODELO_GANCHOS } from "@/lib/ganchos";
+import { MODELO_GANCHOS } from "@/servicios/ganchos";
 import { json, manejar } from "@/lib/http";
 import { cronogramaDeIa, CronogramaIa, cronogramaDeTexto, cronogramaPulido, cronogramaSugerido, normalizarCronograma, promptCronograma, type PedidoCronograma } from "@/lib/invitaciones/cronograma";
 import { Momento, Tipo } from "@/lib/invitaciones/esquema";
-import { ErrorLlm, pedirJson } from "@/lib/llm-local";
+import { ErrorLlm, pedirJson } from "@/servicios/llm-local";
 
 export const dynamic = "force-dynamic";
 

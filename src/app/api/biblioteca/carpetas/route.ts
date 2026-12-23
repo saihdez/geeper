@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { ES_TOKEN } from "@/lib/artcraft-motor/medios";
-import { almacenOrganizar, borrarCarpeta, cambiarCarpeta, crearCarpeta, ErrorOrganizar, meterMedios, sacarMedios, type Organizacion } from "@/lib/artcraft-motor/organizar";
+import { ES_TOKEN } from "@/servicios/artcraft-motor/medios";
+import { almacenOrganizar, borrarCarpeta, cambiarCarpeta, crearCarpeta, ErrorOrganizar, meterMedios, sacarMedios, type Organizacion } from "@/servicios/artcraft-motor/organizar";
 import { json, manejar } from "@/lib/http";
 
 export const dynamic = "force-dynamic";

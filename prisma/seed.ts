@@ -1,6 +1,6 @@
 import { db } from "../src/lib/db";
 import { PLANTILLAS_INICIALES } from "../src/lib/plantillas";
-import { existeClave, obtenerClave, rutaClave } from "../src/lib/redes/cifrado";
+import { existeClave, obtenerClave, rutaClave } from "../src/servicios/redes/cifrado";
 
 async function main() {
   for (const p of PLANTILLAS_INICIALES) {

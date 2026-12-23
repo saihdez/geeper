@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   actualizarFuente, cambiarAgregado, claudeYaEnLista, elegirArchivoHf, esNuevo, estadoVacio, filtrarHf, idsClaude,
   leerEstadoCatalogo, nombreClaude, nombreModelo, nvidiaConversa, ordenarPorFecha, tocaRevisar,
-} from "@/lib/shady/catalogo-modelos";
+} from "@/servicios/shady/catalogo-modelos";
 
 const T1 = "2026-12-01T00:00:00.000Z";
 const T2 = "2026-12-10T00:00:00.000Z";

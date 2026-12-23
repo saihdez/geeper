@@ -11,7 +11,7 @@ import path from "node:path";
 import Database from "better-sqlite3";
 import { db } from "../src/lib/db";
 import { PLANTILLAS_INICIALES } from "../src/lib/plantillas";
-import { existeClave, obtenerClave } from "../src/lib/redes/cifrado";
+import { existeClave, obtenerClave } from "../src/servicios/redes/cifrado";
 import { dirDatos, RAIZ_REPO, rutaBaseDatos } from "../src/lib/rutas";
 import { idempotente } from "./sql";
 

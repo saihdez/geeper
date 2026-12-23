@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { PassThrough } from "node:stream";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { armarPedidoArreglo, limpiarResumen, MAX_HALLAZGOS, PedidoDiagrama, pedidoDiagrama, resumirHallazgos } from "@/lib/shady/mapas";
+import { armarPedidoArreglo, limpiarResumen, MAX_HALLAZGOS, PedidoDiagrama, pedidoDiagrama, resumirHallazgos } from "@/servicios/shady/mapas";
 import es from "../mensajes/es/shady-mapas.json";
 import en from "../mensajes/en/shady-mapas.json";
 
@@ -138,7 +138,7 @@ describe("servicio de Linux", () => {
 
   it("lista los repos con su resumen; un diagrama cortado queda en error", async () => {
     const r = await mapas.atenderMapas("GET", ["mapas"], repos, async () => ({}));
-    const estado = r![1] as import("@/lib/shady/mapas").EstadoMapas;
+    const estado = r![1] as import("@/servicios/shady/mapas").EstadoMapas;
     expect(estado.instalado).toBe(false);
     expect(estado.repos[0]).toMatchObject({ repo: "geeper", pagina: true, trabajando: false });
     expect(estado.repos[0]!.mapa!.conteos.error).toBe(1);

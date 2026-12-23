@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { duenoDe, porCapacidad, porDueno, presentar, sinRedundancias } from "@/lib/shady/duenos";
+import { duenoDe, porCapacidad, porDueno, presentar, sinRedundancias } from "@/servicios/shady/duenos";
 
 const m = (id: string, nombre = id) => ({ id, nombre });
 const ids = (l: { id: string }[]) => l.map((x) => x.id);

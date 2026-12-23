@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { AppCraftAbierta } from "@/components/media";
 import { ProgramaIntegrado } from "@/components/programa-integrado";
-import { ARTCRAFT } from "@/lib/artcraft";
+import { ARTCRAFT } from "@/servicios/artcraft";
 import { AVNAC } from "@/lib/avnac";
 import { appEscritorio } from "@/lib/craft-escritorio";
 import { appCraft, versionWeb } from "@/lib/craft-web";

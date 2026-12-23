@@ -1,9 +1,9 @@
 /** «Segunda mirada»: el pedido no lleva contexto del proyecto (con ejecutor y candado falsos, sin tarjeta). */
 import { describe, expect, it } from "vitest";
 import type { Proyecto } from "@/lib/esquema";
-import type { EjecutorLlm } from "@/lib/llm-local";
+import type { EjecutorLlm } from "@/servicios/llm-local";
 import type { DatosPlantilla } from "@/lib/plantillas";
-import { loQueSeVe, promptSegundaMirada, segundaMirada } from "@/lib/segunda-mirada";
+import { loQueSeVe, promptSegundaMirada, segundaMirada } from "@/servicios/segunda-mirada";
 
 const libre = async () => ({ liberar: () => {} });
 const encendida = async () => ({ encendidos: [], faltan: [] });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { arreglar, bloquea, contarHashtags, contarMenciones, dejarHashtags, normalizarTitulo, recortarHasta, revisarTexto } from "../src/lib/redes/revision-texto";
+import { arreglar, bloquea, contarHashtags, contarMenciones, dejarHashtags, normalizarTitulo, recortarHasta, revisarTexto } from "../src/servicios/redes/revision-texto";
 
 const ids = (x: Parameters<typeof revisarTexto>[0]) => revisarTexto(x).map((p) => p.id);
 const tags = (n: number) => Array.from({ length: n }, (_, i) => `#tag${i}`).join(" ");

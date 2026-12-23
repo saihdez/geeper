@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import type { Paso } from "../../src/lib/shady/entregas";
+import type { Paso } from "../../src/servicios/shady/entregas";
 import type { Gh } from "./triaje";
 
 export const rama = "integracion/sesiones-2026-11-19";

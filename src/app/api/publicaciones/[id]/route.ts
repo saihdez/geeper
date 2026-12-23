@@ -2,9 +2,9 @@ import { z } from "zod";
 import { cancelar, relanzar } from "@/lib/cola";
 import { db } from "@/lib/db";
 import { json, manejar } from "@/lib/http";
-import { descartarBorrador, publicarBorrador } from "@/lib/publicar-render";
-import { esBorradorDeGeeper } from "@/lib/redes/opciones";
-import { avisarCambioDeCampanas } from "@/lib/consola-dimerso/enviar";
+import { descartarBorrador, publicarBorrador } from "@/servicios/publicar-render";
+import { esBorradorDeGeeper } from "@/servicios/redes/opciones";
+import { avisarCambioDeCampanas } from "@/servicios/consola-dimerso/enviar";
 
 /**
  * reintentar: relanza el mismo trabajo (conserva el payload, así retoma la sesión de subida).

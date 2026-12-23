@@ -1,9 +1,9 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/shady/[...ruta]/route";
-import { pedirAShady, reiniciarShady } from "@/lib/shady/cliente";
+import { pedirAShady, reiniciarShady } from "@/servicios/shady/cliente";
 
-vi.mock("@/lib/shady/cliente", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@/lib/shady/cliente")>(),
+vi.mock("@/servicios/shady/cliente", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/servicios/shady/cliente")>(),
   pedirAShady: vi.fn(),
   reiniciarShady: vi.fn(),
 }));

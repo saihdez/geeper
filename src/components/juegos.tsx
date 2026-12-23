@@ -1,7 +1,7 @@
 "use client";
 /**
  * «Juegos»: describes un juego con tus palabras y Geeper lo programa, dibuja y prueba en esta computadora
- * (OpenGame con la IA local; lib/juegos.ts). Aquí: preparar lo que falta, crear y la lista de juegos.
+ * (OpenGame con la IA local; servicios/juegos.ts). Aquí: preparar lo que falta, crear y la lista de juegos.
  */
 import { Vacio } from "./vacio";
 import { valoresPara } from "@/lib/presets";

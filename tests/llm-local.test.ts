@@ -1,9 +1,9 @@
 /** GPU-09: el cliente único del modelo local, con ejecutor, candado y encendido falsos (sin Ollama ni tarjeta). */
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { preguntarModeloLocal, RespuestaGanchos, sugerirGanchos } from "@/lib/ganchos";
-import { AVISO_DESPERTANDO, causaDeFallo, ErrorLlm, esquemaParaOllama, pedirJson, TOPE_LLM_MS, type EjecutorLlm } from "@/lib/llm-local";
-import { preguntarLlm } from "@/lib/traducir";
+import { preguntarModeloLocal, RespuestaGanchos, sugerirGanchos } from "@/servicios/ganchos";
+import { AVISO_DESPERTANDO, causaDeFallo, ErrorLlm, esquemaParaOllama, pedirJson, TOPE_LLM_MS, type EjecutorLlm } from "@/servicios/llm-local";
+import { preguntarLlm } from "@/servicios/traducir";
 
 const libre = async () => ({ liberar: () => {} });
 const ocupada = async () => null;

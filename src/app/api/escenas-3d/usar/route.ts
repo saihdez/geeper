@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { usarEscena3d } from "@/lib/escenas3d";
+import { usarEscena3d } from "@/servicios/escenas3d";
 import { json, manejar } from "@/lib/http";
 
 export const dynamic = "force-dynamic";

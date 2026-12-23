@@ -2,7 +2,7 @@
 /** Lo medido de cada modelo junto a su nombre y el 👍/👎 debajo de cada respuesta de ShadyAI. */
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import type { ResumenModelo } from "@/lib/shady/rendimiento";
+import type { ResumenModelo } from "@/servicios/shady/rendimiento";
 
 /** «… · responde en ~4 s · 👍 90 %»: lo que se ha medido de un modelo (desde 3 respuestas). */
 export function conRendimiento<T extends { detalle?: string }>(o: T, r: ResumenModelo | undefined, t: (k: "segundos" | "aprobacion" | "falla", v: Record<string, number>) => string): T {

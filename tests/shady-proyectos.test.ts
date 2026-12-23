@@ -2,11 +2,11 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { guardarCharla, leerCharla } from "@/lib/shady/historial";
+import { guardarCharla, leerCharla } from "@/servicios/shady/historial";
 import {
   agregarNota, armarContexto, borrarProyecto, cambiarProyecto, contextoDeProyecto, crearProyecto, editarNota,
   esTexto, leerProyecto, listarProyectos, quitarArchivo, quitarNota, subirArchivo, TOPE_ARCHIVO,
-} from "@/lib/shady/proyectos";
+} from "@/servicios/shady/proyectos";
 
 let dir = "";
 beforeEach(() => {

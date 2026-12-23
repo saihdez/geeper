@@ -3,13 +3,13 @@ import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promis
 import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { ponerFondo } from "@/lib/artcraft-motor/generar";
-import { guardarMedio, leerMedio } from "@/lib/artcraft-motor/medios";
-import { PedidoEstudio } from "@/lib/estudio-imagenes";
-import { crearFoto3d, listoFoto3d, type PiezasFoto3d } from "@/lib/foto3d";
+import { ponerFondo } from "@/servicios/artcraft-motor/generar";
+import { guardarMedio, leerMedio } from "@/servicios/artcraft-motor/medios";
+import { PedidoEstudio } from "@/servicios/estudio-imagenes";
+import { crearFoto3d, listoFoto3d, type PiezasFoto3d } from "@/servicios/foto3d";
 import { MODOS_FOTO3D, pareceFoto360 } from "@/lib/foto3d-catalogo";
 import { grafoFoto3d, MODELOS_FOTO3D } from "@/lib/foto3d-grafos";
-import { glbSinReferencias, listarModelos3d, subirModelo3d } from "@/lib/modelos3d";
+import { glbSinReferencias, listarModelos3d, subirModelo3d } from "@/servicios/modelos3d";
 import { correr } from "@/lib/proceso";
 import { FFMPEG } from "@/lib/rutas";
 import { GET, POST } from "@/app/api/biblioteca/carpetas/route";

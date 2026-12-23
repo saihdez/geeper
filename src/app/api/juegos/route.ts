@@ -2,7 +2,7 @@ import { z } from "zod";
 import { encolar } from "@/lib/cola";
 import { db } from "@/lib/db";
 import { json, manejar } from "@/lib/http";
-import { crearJuego, faltaParaJuegos, listarJuegos } from "@/lib/juegos";
+import { crearJuego, faltaParaJuegos, listarJuegos } from "@/servicios/juegos";
 import { PedidoJuego } from "@/lib/juegos-texto";
 
 export const dynamic = "force-dynamic";

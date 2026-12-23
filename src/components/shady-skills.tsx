@@ -7,7 +7,7 @@
  */
 import { useEffect, useId, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { menuPacks, type EstadoPacks } from "@/lib/shady/packs";
+import { menuPacks, type EstadoPacks } from "@/servicios/shady/packs";
 import { pedir } from "./comun";
 
 export interface SkillCorta { nombre: string; resumen: string | null; descripcion: string; manual: boolean }

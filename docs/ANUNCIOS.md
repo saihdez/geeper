@@ -129,7 +129,7 @@ Límite conocido: no protege contra un DNS que cambie entre la comprobación y l
   aleatorización en «Opciones avanzadas».
 - **Campaña de ejemplo** («Ver un ejemplo»): ficticia, marcada como tal, con dos ideas y una prueba con
   resultados. Sólo se crea una vez.
-- **«Propónme ideas»** (`src/lib/anuncios/ideas.ts`): 3 borradores con el LLM local de MPT (Ollama,
+- **«Propónme ideas»** (`src/servicios/anuncios/ideas.ts`): 3 borradores con el LLM local de MPT (Ollama,
   `ollama_model_name` de `config.toml`, o `GEEPER_OLLAMA_MODEL`). Se le habla desde el contenedor de la
   API de MPT porque Ollama no publica su puerto. Toma el candado de GPU sin esperar (si está ocupada,
   avisa), libera la VRAM al terminar (`keep_alive: 0`) y pasa por `propuesta.ts`: ideas nuevas sin video,
@@ -340,7 +340,7 @@ Cada negocio de «Mis negocios» tiene su **Marketing** (`/negocios/marketing?ne
 En el brief, «¿De qué negocio es?» rellena marca, producto, destino, redes y afirmaciones (`marketing/campana.ts`;
 lo ya escrito queda). `brief.negocioId` y `productoNegocio` son campos nuevos que sólo suman.
 
-**Piloto** (`src/lib/marketing/piloto.ts`), siempre con un «sí»:
+**Piloto** (`src/servicios/marketing/piloto.ts`), siempre con un «sí»:
 
 1. **Crear la campaña del mes** (`POST /api/negocios/plan`, `marketing/plan.ts`): 4 semanas desde el lunes que
    viene. Para Farol, Booka o Delfín usa su plantilla de campaña. Para los demás, una idea por producto activo

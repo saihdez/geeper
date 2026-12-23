@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { canjearGoogle } from "@/lib/invitaciones/google";
-import { abrir, COOKIE_OAUTH } from "@/lib/redes/oauth";
-import { tapar } from "@/lib/redes/secretos";
+import { canjearGoogle } from "@/servicios/invitaciones/google";
+import { abrir, COOKIE_OAUTH } from "@/servicios/redes/oauth";
+import { tapar } from "@/servicios/redes/secretos";
 
 export const dynamic = "force-dynamic";
 

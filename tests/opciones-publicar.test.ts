@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
-import { conPie, leerOpciones, privacidadEfectiva, usuariosDe } from "@/lib/redes/opciones";
+import { conPie, leerOpciones, privacidadEfectiva, usuariosDe } from "@/servicios/redes/opciones";
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "geeper-opciones-"));
 process.env.GEEPER_DATA = dir;
@@ -40,7 +40,7 @@ describe("opciones de publicación", () => {
 
 describe("por cuenta y por video", () => {
   let db: typeof import("@/lib/db")["db"];
-  let cuenta: typeof import("@/lib/redes/opciones-cuenta");
+  let cuenta: typeof import("@/servicios/redes/opciones-cuenta");
   let ruta: typeof import("@/app/api/proyectos/[id]/publicar/route");
   const publicar = (destino: object) => ruta.POST(new Request("http://x/api/proyectos/p1/publicar", { method: "POST", body: JSON.stringify({ renderId: "r1", destinos: [{ titulo: "Hola", descripcion: "Texto", privacidad: "privado", ...destino }] }) }), { params: Promise.resolve({ id: "p1" }) });
   const deTrabajo = async (cuentaId: string) => {
@@ -54,7 +54,7 @@ describe("por cuenta y por video", () => {
     execFileSync(path.join(process.cwd(), "node_modules", ".bin", "prisma"), ["db", "push"], { env: process.env, stdio: "ignore" });
     db = (await import("@/lib/db")).db;
     await (await import("@/lib/db")).prepararDb();
-    cuenta = await import("@/lib/redes/opciones-cuenta");
+    cuenta = await import("@/servicios/redes/opciones-cuenta");
     ruta = await import("@/app/api/proyectos/[id]/publicar/route");
     await db.proyecto.create({ data: { id: "p1", slug: "p1", nombre: "Proyecto", tema: "t", formato: "16:9", plantilla: "x" } });
     await db.render.create({ data: { id: "r1", proyectoId: "p1", versionNumero: 1, perfil: "youtube-16x9", ruta: "renders/v1.mp4", estado: "aprobado" } });

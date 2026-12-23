@@ -2,7 +2,7 @@ import { z } from "zod";
 import { json, manejar } from "@/lib/http";
 import { correr } from "@/lib/proceso";
 import { exigirEstaPc } from "@/lib/solo-pc";
-import { complementos } from "@/lib/shady/complementos";
+import { complementos } from "@/servicios/shady/complementos";
 
 const pedido = z.discriminatedUnion("accion", [
   z.object({ accion: z.literal("actualizar") }),

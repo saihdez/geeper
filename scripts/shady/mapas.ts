@@ -14,10 +14,10 @@ import { mkdtempSync, rmSync, createReadStream, existsSync, mkdirSync, readdirSy
 import type http from "node:http";
 import os from "node:os";
 import path from "node:path";
-import { versionesClaude } from "../../src/lib/claude-version";
-import { ID_DIAGRAMA, limpiarResumen, NOMBRE_REPO, PedidoDiagrama, pedidoDiagrama, resumirHallazgos, type DiagramaMapa, type Hallazgo, type EstadoMapas, type RepoMapa, type ResumenMapa } from "../../src/lib/shady/mapas";
+import { versionesClaude } from "../../src/servicios/claude-version";
+import { ID_DIAGRAMA, limpiarResumen, NOMBRE_REPO, PedidoDiagrama, pedidoDiagrama, resumirHallazgos, type DiagramaMapa, type Hallazgo, type EstadoMapas, type RepoMapa, type ResumenMapa } from "../../src/servicios/shady/mapas";
 import { correr } from "../../src/lib/proceso";
-import { PROHIBIDO_CLAUDE } from "../../src/lib/shady/texto";
+import { PROHIBIDO_CLAUDE } from "../../src/servicios/shady/texto";
 import { comoAbrir, programaClaude } from "../../src/lib/programa-windows";
 
 const CASA = os.homedir();
@@ -309,6 +309,29 @@ export async function atenderMapas(metodo: string, partes: string[], repos: Reco
     if (e instanceof ErrorMapa) return [409, { error: e.message }];
     throw e;
   }
+}
+
+/** Las piezas del visor 3D salen del Archify instalado: siempre van a la par de los mapas que él mismo hace. */
+const PIEZAS_VISOR: Record<string, { ruta: string; tipo: string }> = {
+  "atlas3d.js": { ruta: "client/atlas3d.js", tipo: "text/javascript; charset=utf-8" },
+  "atlas3d.css": { ruta: "client/atlas3d.css", tipo: "text/css; charset=utf-8" },
+  "three.min.js": { ruta: "vendor/three.min.js", tipo: "text/javascript; charset=utf-8" },
+};
+
+/** GET /visor-archify/<pieza>. true si la ruta era de aquí. */
+export function servirVisorArchify(req: http.IncomingMessage, res: http.ServerResponse): boolean {
+  const partes = new URL(req.url ?? "/", "http://x").pathname.split("/").filter(Boolean);
+  if (req.method !== "GET" || partes[0] !== "visor-archify" || partes.length !== 2) return false;
+  const pieza = Object.hasOwn(PIEZAS_VISOR, partes[1]!) ? PIEZAS_VISOR[partes[1]!] : undefined;
+  const archivo = pieza && path.join(path.dirname(CLI_ARCHIFY()), "..", "modules", "code-analysis", "overlay", pieza.ruta);
+  if (!archivo || !existsSync(archivo)) {
+    res.writeHead(404, { "content-type": "application/json" });
+    res.end(JSON.stringify({ error: "No encuentro el visor 3D de Archify." }));
+    return true;
+  }
+  res.writeHead(200, { "content-type": pieza.tipo, "content-length": statSync(archivo).size, "cache-control": "no-store" });
+  createReadStream(archivo).pipe(res);
+  return true;
 }
 
 /** GET /mapas/<repo>/pagina y /mapas/<repo>/diagramas/<id>/pagina: el HTML tal cual. true si la ruta era de aquí. */
