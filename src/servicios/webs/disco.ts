@@ -11,15 +11,16 @@ import { nombreProhibido } from "@/lib/archivos-servibles";
 import { FAMILIAS_LOCALES, fuentesParaProyecto, FUENTES_EN_PROYECTO } from "@/lib/fuentes-letra";
 import { dirDatos } from "@/lib/rutas";
 import { aplicar, type Accion } from "@/lib/webs/acciones";
-import { ESTILOS, temaRecomendado } from "@/lib/webs/catalogo";
+import { temaDe, temaRecomendado } from "@/lib/webs/catalogo";
 import { compilar, documento } from "@/lib/webs/compilar";
 import { bloquesCatalogo, Diseno, limpiarDiseno, MAX_PROYECTO, nombreMedioValido, piezasDiseno, prefijoMedios } from "@/lib/webs/diseno";
 import type { Recursos } from "@/lib/webs/disenador-ia";
 import { hojaEstilos } from "@/lib/webs/estilos-css";
-import { IdObjetivo, NegocioWeb, SLUG, VERSION, Web } from "@/lib/webs/esquema";
+import { conEstilo, IdObjetivo, NegocioWeb, SLUG, VERSION, Web, type IdEstiloWeb } from "@/lib/webs/esquema";
 import { migrar } from "@/lib/webs/migrar";
 import { armarPlantilla, IDS_PLANTILLA, listaPlantillas, RELLENO, type IdPlantilla } from "@/lib/webs/plantillas";
-import { seccionesIniciales } from "@/lib/webs/textos";
+import { conMarca, seccionesIniciales } from "@/lib/webs/textos";
+import { partidaDeMarca } from "@/lib/identidad-web";
 import { z } from "zod";
 import { capturarWeb, compararConOriginal, type Parecido } from "@/lib/craft-replicador";
 import { objetivoDe, presetDe } from "../shady/sites";
@@ -47,7 +48,7 @@ export async function listarWebs() {
   const webs = await Promise.all(ids.map((id) => leerWeb(id).catch(() => null)));
   return webs
     .filter((w): w is Web => !!w)
-    .map((w) => ({ id: w.id, nombre: w.negocio.nombre, tema: w.estilo.tema, elegido: !!w.elegido, libre: !!w.libre, actualizada: w.actualizada }))
+    .map((w) => ({ id: w.id, nombre: w.negocio.nombre, tema: w.estilo.tema, marca: w.estilo.conMarca && w.estilo.marca ? { fondo: w.estilo.marca.fondo, acento: w.estilo.marca.realce } : undefined, elegido: !!w.elegido, libre: !!w.libre, actualizada: w.actualizada }))
     .sort((a, b) => b.actualizada.localeCompare(a.actualizada));
 }
 
@@ -66,22 +67,22 @@ async function mediosDataUrl(id: string): Promise<Map<string, string>> {
 
 /** Sólo letras latinas: el resto del abecedario pesaría sin usarse. */
 async function letrasIncrustadas(css: string, archivos: Record<string, string>): Promise<string> {
-  const reglas = css.split("\n").filter((r) => /-latin\.woff2/.test(r) && !r.includes("italic"));
+  const reglas = css.split("\n").filter((r) => /-latin\.woff2|\.ttf"/.test(r) && !/italic/.test(r));
   const hechas = await Promise.all(
     reglas.map(async (r) => {
       const ruta = /url\("([^"]+)"\)/.exec(r)?.[1];
       const abs = ruta ? archivos[ruta] : undefined;
       if (!ruta || !abs) return "";
-      return r.replace(ruta, `data:font/woff2;base64,${(await fs.readFile(abs)).toString("base64")}`).replace("font-display: block", "font-display: swap");
+      return r.replace(ruta, `data:font/${ruta.endsWith(".ttf") ? "ttf" : "woff2"};base64,${(await fs.readFile(abs)).toString("base64")}`).replace("font-display: block", "font-display: swap");
     }),
   );
   return hechas.join("\n");
 }
 
 /** La página en un solo archivo, como se verá. `tema` permite mirar un estilo sin elegirlo. */
-export async function vistaPrevia(id: string, tema?: Web["estilo"]["tema"]): Promise<string> {
+export async function vistaPrevia(id: string, tema?: IdEstiloWeb): Promise<string> {
   let web = await leerWeb(id);
-  if (tema) web = { ...web, estilo: { ...web.estilo, tema } };
+  if (tema) web = conEstilo(web, tema);
   const medios = await mediosDataUrl(id);
   const medio = (n: string) => medios.get(n) ?? null;
   const diseno = web.libre ? await leerDiseno(id) : null;
@@ -139,8 +140,16 @@ export const NuevaWeb = z.object({
   objetivo: IdObjetivo,
   /** Logo del negocio, relativo a la carpeta de datos (o absoluto dentro de ella). */
   logo: z.string().max(500).optional(),
+  /** Marca de «Mi negocio»: la web sale con su identidad. */
+  marca: z.string().max(60).optional(),
 });
 export type NuevaWeb = z.input<typeof NuevaWeb>;
+
+/** Un logo mucho más ancho que alto es el nombre escrito: va grande y sin repetirlo al lado. */
+async function esAncho(svg: string): Promise<boolean> {
+  const caja = /viewBox=["']([^"']+)["']/.exec(await fs.readFile(svg, "utf8"))?.[1]?.trim().split(/[\s,]+/).map(Number);
+  return !!caja && caja.length === 4 && caja[2]! / caja[3]! >= 2.2;
+}
 
 /** Copia el logo a `medios/`; si no es una imagen de la carpeta de datos, la web sale sin él. */
 async function copiarLogo(id: string, logo: string): Promise<string | undefined> {
@@ -152,8 +161,9 @@ async function copiarLogo(id: string, logo: string): Promise<string | undefined>
     if (rel.startsWith("..") || path.isAbsolute(rel) || rel.split(path.sep).some(nombreProhibido) || !MIME[ext]) return undefined;
     if ((await fs.stat(abs)).size > MAX_LOGO) return undefined;
     await fs.mkdir(path.join(dirWeb(id), "medios"), { recursive: true });
-    await fs.copyFile(abs, path.join(dirWeb(id), "medios", `logo${ext}`));
-    return `logo${ext}`;
+    const nombre = `logo${ext === ".svg" && (await esAncho(abs)) ? "-ancho" : ""}${ext}`;
+    await fs.copyFile(abs, path.join(dirWeb(id), "medios", nombre));
+    return nombre;
   } catch {
     return undefined;
   }
@@ -164,14 +174,15 @@ export async function crearWeb(entrada: NuevaWeb): Promise<Web> {
   const base = e.negocio.nombre.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 50);
   const id = `${base || "web"}-${randomBytes(3).toString("hex")}`;
   await fs.mkdir(dirWeb(id), { recursive: true });
-  const negocio = { ...e.negocio, logo: e.logo ? await copiarLogo(id, e.logo) : undefined };
+  const partida = e.marca ? await partidaDeMarca(e.marca).catch((x: unknown) => (console.error(x), null)) : null;
+  const negocio = { ...e.negocio, descripcion: e.negocio.descripcion || partida?.descripcion || undefined, logo: e.logo ? await copiarLogo(id, e.logo) : undefined };
   return guardar({
     version: VERSION,
     id,
     negocio,
     objetivo: e.objetivo,
-    estilo: { tema: temaRecomendado(negocio.preset), movimiento: "suave" },
-    secciones: seccionesIniciales(negocio, e.objetivo),
+    estilo: { tema: temaRecomendado(negocio.preset), movimiento: "suave", ...(partida ? { marca: partida.aspecto, conMarca: true } : {}) },
+    secciones: partida ? conMarca(seccionesIniciales(negocio, e.objetivo), partida) : seccionesIniciales(negocio, e.objetivo),
     actualizada: "",
   });
 }
@@ -275,7 +286,7 @@ export function volverAlGuiado(id: string): Promise<Web> {
 /** Letras y estilo elegido, para el lienzo del editor: el diseño se ve con el kit real de la web. */
 export async function hojaEditor(id: string): Promise<string> {
   const web = await leerWeb(id);
-  const tema = ESTILOS[web.estilo.tema];
+  const tema = temaDe(web);
   // Todas las que trae Geeper, así cualquier letra elegida en el editor se ve al instante.
   const { css, archivos } = fuentesParaProyecto([...new Set([tema.titulos, tema.texto, ...FAMILIAS_LOCALES])]);
   return `${await letrasIncrustadas(css, archivos)}\n${hojaEstilos(tema, web.negocio.color || undefined)}`;

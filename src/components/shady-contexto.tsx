@@ -61,22 +61,16 @@ export function admiteRapido(modelo: string, cambia: boolean): boolean {
   return modelo.startsWith("chatgpt:") || /^(claude:)?(opus|fable)$/.test(modelo) || (cambia && modelo === "auto");
 }
 
-const claveRapido = (modelo: string) => `geeper:shady:rapido:${modelo.replace(/^claude:/, "")}`;
-function rapidoActivo(modelo: string): boolean {
-  const clave = claveRapido(modelo);
-  const temporal = temporales.get(clave);
-  if (temporal !== undefined) return temporal === "1";
-  try { return localStorage.getItem(clave) === "1"; } catch { return false; }
-}
+/**
+ * El modo rápido gasta más del plan, así que no se recuerda: vale hasta recargar la página y siempre empieza
+ * apagado, como una sesión normal de Claude Code en VS Code.
+ */
+const rapidos = new Set<string>();
+const claveRapido = (modelo: string) => modelo.replace(/^claude:/, "");
+export const rapidoActivo = (modelo: string): boolean => rapidos.has(claveRapido(modelo));
 export function guardarRapido(modelo: string, activo: boolean) {
-  const clave = claveRapido(modelo);
-  try {
-    if (activo) localStorage.setItem(clave, "1");
-    else localStorage.removeItem(clave);
-    temporales.delete(clave);
-  } catch {
-    temporales.set(clave, activo ? "1" : "");
-  }
+  if (activo) rapidos.add(claveRapido(modelo));
+  else rapidos.delete(claveRapido(modelo));
   window.dispatchEvent(new Event(eventoNivel));
 }
 

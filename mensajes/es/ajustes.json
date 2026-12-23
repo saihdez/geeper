@@ -907,7 +907,7 @@
     "guardar": "Guardar",
     "titulo": "Mi negocio",
     "agregarOtro": "Agregar una marca",
-    "intro": "Cada marca tiene aquí sus datos y su imagen. Una empresa puede tener productos, y cada uno conserva su propio logo y colores. Lo que crees sale con la marca en uso; lo que ya hiciste no cambia.",
+    "intro": "Cada marca tiene aquí sus datos y su imagen. Una empresa puede tener productos, cada uno con su nombre, su logo y lo que ofrece: comparten una misma identidad o usan la suya. Lo que crees sale con la marca en uso; lo que ya hiciste no cambia.",
     "cargando": "Cargando tus marcas…",
     "ninguno": "Todavía no has agregado ninguna marca.",
     "usarEste": "Usar esta",
@@ -921,7 +921,9 @@
     "conProductos": "{n, plural, one {1 producto} other {# productos}}",
     "tusMarcas": "Tus marcas",
     "productosDe": "Productos de {nombre}",
-    "masOpciones": "Más opciones de {nombre}"
+    "masOpciones": "Más opciones de {nombre}",
+    "sinPagina": "Sin página de internet",
+    "identidadDe": "identidad de {nombre}"
   },
   "datosNegocio": {
     "palabras": "Palabras que se escriben así (separadas con comas)",
@@ -1343,6 +1345,34 @@
     "ayuda": "Subtítulos, frase final, voz, música, color de la imagen y diseño de las portadas. Lo que cambies aquí se aplica a lo próximo que crees.",
     "cargando": "Cargando el estilo…",
     "sinEstilo": "Todavía no se pudo armar el estilo de esta marca. Recarga la página.",
-    "volver": "Volver"
+    "volver": "Volver",
+    "ayudaCompartida": "Subtítulos, frase final, voz y música son de esta marca. Los colores, la letra y el diseño vienen de la identidad que elegiste."
+  },
+  "identidad": {
+    "pregunta": "¿Con qué identidad trabaja?",
+    "suya": "La suya propia",
+    "deMarcas": "La de otra marca",
+    "aparte": "Una identidad aparte",
+    "ayuda": "La identidad son los colores, la letra y el diseño. Varias marcas pueden usar la misma.",
+    "comparte": "Colores, letra y diseño vienen de ahí y cambian solos si cambian allí. El nombre, el logo y lo que ofrece son suyos.",
+    "laUsan": "{n, plural, one {{marcas} también usa esta identidad} other {{marcas} también usan esta identidad}}: lo que cambies aquí cambia en {n, plural, one {esa marca} other {esas marcas}}."
+  },
+  "paginaMarca": {
+    "pregunta": "¿Tiene página de internet?",
+    "situaciones": {
+      "propia": "Sí, la suya",
+      "en_empresa": "Dentro de la página de la empresa",
+      "no_tiene": "No tiene"
+    },
+    "direccion": "Dirección de la página",
+    "mirar": "Mirar cómo es",
+    "mirarOtraVez": "Mirarla otra vez",
+    "mirando": "Mirando la página…",
+    "asiEs": "Así es su página. Las webs que hagas de esta marca salen parecidas.",
+    "tituloEjemplo": "Un título",
+    "botonEjemplo": "Un botón",
+    "sinPagina": "Geeper puede hacerle una con su identidad.",
+    "crearla": "Hacer su web",
+    "crearOtra": "Hacer otra web parecida"
   }
 }

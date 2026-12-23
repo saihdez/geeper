@@ -3,25 +3,31 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { useTextoNegocio } from "@/i18n/ajustes";
-import { empresasPosibles, familias, negocioActivo, type AccionNegocios, type Negocio } from "@/lib/negocios";
+import { empresasPosibles, familias, negocioActivo, type AccionNegocios, type ListaNegocios, type Negocio } from "@/lib/negocios";
 import { cambiarNegociosCliente } from "@/lib/perfil-cliente";
 import { ES_WEB } from "@/lib/web";
 import { Aviso, Cargando, pedir, postJson } from "./comun";
 import { EncabezadoSeccion, FilaMarca, Insignia, MuestraMarca } from "./fila-marca";
 import { MenuOpciones } from "./menu-opciones";
+import { useIdentidades } from "./identidad-marca";
 import { MiNegocio } from "./mi-negocio";
+import { sinProtocolo, usePaginas } from "./pagina-marca";
 import { Plantillas } from "./plantillas";
 import { PrimerArranque } from "./primer-arranque";
 import { useNegocios } from "./use-negocios";
+
+/** "nuevo" o un producto de otro: agregando; un negocio: editando ese. */
+type Editando = Negocio | "nuevo" | { productoDe: Negocio };
 
 /** «Mi negocio»: cada marca con su imagen y sus productos, con cuál se trabaja, y los estilos aparte. */
 export function Negocios({ nuevoEstilo, abrirEstilo }: { nuevoEstilo?: boolean; abrirEstilo?: string }) {
   const t = useTranslations("ajustes.negocios");
   const texto = useTextoNegocio();
-  const router = useRouter();
   const { lista, error } = useNegocios();
-  /** null: la lista; "nuevo" o un producto de otro: agregando; un negocio: editando ese. */
-  const [editando, setEditando] = useState<Negocio | "nuevo" | { productoDe: Negocio } | null>(null);
+  const paginas = usePaginas();
+  const identidades = useIdentidades();
+  /** null: la lista. */
+  const [editando, setEditando] = useState<Editando | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
 
   async function correr(a: AccionNegocios) {
@@ -33,52 +39,28 @@ export function Negocios({ nuevoEstilo, abrirEstilo }: { nuevoEstilo?: boolean; 
     }
   }
 
-  if (editando) {
-    const productoDe = editando !== "nuevo" && "productoDe" in editando ? editando.productoDe : undefined;
-    const previo = editando === "nuevo" || "productoDe" in editando ? undefined : editando;
-    return (
-      <PrimerArranque
-        key={previo?.id ?? "nuevo"}
-        titulo={previo ? t("editar", { nombre: previo.nombre }) : productoDe ? t("agregarProductoDe", { nombre: productoDe.nombre }) : t("agregarUno")}
-        accion={t("guardar")}
-        inicial={previo ?? (productoDe && { empresa: productoDe.id })}
-        empresas={lista ? empresasPosibles(lista, previo?.id) : []}
-        alCancelar={() => setEditando(null)}
-        alGuardar={async (datos, letras) => {
-          const l = await cambiarNegociosCliente({ accion: "guardar", id: previo?.id, datos });
-          // La letra de su página, si Geeper la trae. Que falle no impide guardar el negocio.
-          const negocio = previo?.id ?? l.activo;
-          if (letras && negocio && !ES_WEB) {
-            const familias = await pedir<{ familias: string[] }>("/api/memoria").then((d) => d.familias, (): string[] => []);
-            const local = (f: string) => (familias.includes(f) ? f : undefined);
-            const imagen = { titulos: local(letras.titulos), texto: local(letras.texto) };
-            if (imagen.titulos || imagen.texto) await postJson("/api/memoria", { negocio, cambio: { accion: "imagen", imagen } }).catch(() => undefined);
-          }
-          setEditando(null);
-        }}
-      />
-    );
-  }
+  if (editando) return <EditorNegocio editando={editando} lista={lista} alCerrar={() => setEditando(null)} />;
 
   const enUso = lista ? negocioActivo(lista) : null;
 
-  function marca(n: Negocio, productos?: number) {
-    const usando = n.id === enUso?.id;
-    return (
-      <div className="tarjeta p-3">
-        <FilaMarca muestra={<MuestraMarca key={n.logo} negocio={n} />} nombre={n.nombre} insignia={usando && <Insignia tono="acento">{t("enUso")}</Insignia>}
-          detalle={`${productos ? `${t("conProductos", { n: productos })} · ` : ""}${texto.preset(n.preset)}${n.enlace !== "-" ? ` · ${n.enlace.replace(/^https?:\/\/|\/$/g, "")}` : ""}`}>
-          {!usando && <button type="button" className="boton" onClick={() => void correr({ accion: "activar", id: n.id })}>{t("usarEste")}</button>}
-          <button type="button" className="boton" onClick={() => setEditando(n)}>{t("editarBoton")}</button>
-          <MenuOpciones etiqueta={t("masOpciones", { nombre: n.nombre })} opciones={[
-            { texto: t("marketing"), alPulsar: () => router.push(`/negocios/marketing?negocio=${n.id}`) },
-            ...(n.empresa ? [] : [{ texto: t("agregarProducto"), alPulsar: () => setEditando({ productoDe: n }) }]),
-            { texto: t("borrar"), peligro: true, alPulsar: () => { if (confirm(t("confirmarBorrar", { nombre: n.nombre }))) void correr({ accion: "borrar", id: n.id }); } },
-          ]} />
-        </FilaMarca>
-      </div>
-    );
-  }
+  /** Qué es, dónde está su página y qué identidad usa. */
+  const detalle = (n: Negocio, productos?: number) => {
+    const p = paginas[n.id];
+    const identidad = identidades.nombre(n.identidad);
+    return [
+      productos ? t("conProductos", { n: productos }) : "",
+      texto.preset(n.preset),
+      p?.situacion === "no_tiene" ? t("sinPagina") : p?.url ? sinProtocolo(p.url) : n.enlace !== "-" ? sinProtocolo(n.enlace) : "",
+      identidad ? t("identidadDe", { nombre: identidad }) : "",
+    ].filter(Boolean).join(" · ");
+  };
+
+  const marca = (n: Negocio, productos?: number) => (
+    <TarjetaMarca
+      negocio={n} detalle={detalle(n, productos)} usando={n.id === enUso?.id} correr={(a) => void correr(a)}
+      alEditar={() => setEditando(n)} alAgregarProducto={() => setEditando({ productoDe: n })}
+    />
+  );
 
   return (
     <section className="space-y-8">
@@ -113,5 +95,63 @@ export function Negocios({ nuevoEstilo, abrirEstilo }: { nuevoEstilo?: boolean; 
       {enUso && <MiNegocio key={enUso.id} negocio={enUso} alEditar={() => setEditando(enUso)} />}
       <Plantillas abrirNueva={nuevoEstilo} abrirEstilo={abrirEstilo} />
     </section>
+  );
+}
+
+type AlGuardar = Parameters<typeof PrimerArranque>[0]["alGuardar"];
+
+/** Guarda el negocio y, si Geeper la trae, la letra de su página. */
+async function guardar(id: string | undefined, datos: Parameters<AlGuardar>[0], letras: Parameters<AlGuardar>[1]) {
+  const l = await cambiarNegociosCliente({ accion: "guardar", id, datos });
+  const negocio = id ?? l.activo;
+  if (letras && negocio && !ES_WEB) await guardarLetra(negocio, letras);
+}
+
+/** Que falle no impide guardar el negocio. */
+async function guardarLetra(negocio: string, letras: NonNullable<Parameters<AlGuardar>[1]>) {
+  const familias = await pedir<{ familias: string[] }>("/api/memoria").then((d) => d.familias, (): string[] => []);
+  const local = (f: string) => (familias.includes(f) ? f : undefined);
+  const imagen = { titulos: local(letras.titulos), texto: local(letras.texto) };
+  if (imagen.titulos || imagen.texto) await postJson("/api/memoria", { negocio, cambio: { accion: "imagen", imagen } }).catch(() => undefined);
+}
+
+function EditorNegocio({ editando, lista, alCerrar }: { editando: Editando; lista: ListaNegocios | null; alCerrar: () => void }) {
+  const t = useTranslations("ajustes.negocios");
+  const productoDe = editando !== "nuevo" && "productoDe" in editando ? editando.productoDe : undefined;
+  const previo = editando === "nuevo" || "productoDe" in editando ? undefined : editando;
+  return (
+    <PrimerArranque
+      key={previo?.id ?? "nuevo"}
+      titulo={previo ? t("editar", { nombre: previo.nombre }) : productoDe ? t("agregarProductoDe", { nombre: productoDe.nombre }) : t("agregarUno")}
+      accion={t("guardar")}
+      inicial={previo ?? (productoDe && { empresa: productoDe.id })}
+      empresas={lista ? empresasPosibles(lista, previo?.id) : []}
+      alCancelar={alCerrar}
+      alGuardar={async (datos, letras) => {
+        await guardar(previo?.id, datos, letras);
+        alCerrar();
+      }}
+    />
+  );
+}
+
+function TarjetaMarca({ negocio: n, detalle, usando, correr, alEditar, alAgregarProducto }: {
+  negocio: Negocio; detalle: string; usando: boolean; correr: (a: AccionNegocios) => void; alEditar: () => void; alAgregarProducto: () => void;
+}) {
+  const t = useTranslations("ajustes.negocios");
+  const router = useRouter();
+  return (
+    <div className="tarjeta p-3">
+      <FilaMarca muestra={<MuestraMarca key={n.logo} negocio={n} />} nombre={n.nombre} insignia={usando && <Insignia tono="acento">{t("enUso")}</Insignia>}
+        detalle={detalle}>
+        {!usando && <button type="button" className="boton" onClick={() => correr({ accion: "activar", id: n.id })}>{t("usarEste")}</button>}
+        <button type="button" className="boton" onClick={alEditar}>{t("editarBoton")}</button>
+        <MenuOpciones etiqueta={t("masOpciones", { nombre: n.nombre })} opciones={[
+          { texto: t("marketing"), alPulsar: () => router.push(`/negocios/marketing?negocio=${n.id}`) },
+          ...(n.empresa ? [] : [{ texto: t("agregarProducto"), alPulsar: alAgregarProducto }]),
+          { texto: t("borrar"), peligro: true, alPulsar: () => { if (confirm(t("confirmarBorrar", { nombre: n.nombre }))) correr({ accion: "borrar", id: n.id }); } },
+        ]} />
+      </FilaMarca>
+    </div>
   );
 }

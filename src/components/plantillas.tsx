@@ -8,18 +8,19 @@ import { EditorPlantilla, EstilosDePartida, MarcaDeWeb, type FilaPlantilla, type
 import { EncabezadoSeccion, FilaMarca, Insignia, MuestraColores } from "./fila-marca";
 import { MenuOpciones } from "./menu-opciones";
 import { AparienciaPlantilla } from "./apariencia-plantilla";
+import { useNegocios } from "./use-negocios";
 import { usePerfil } from "./use-perfil";
 import { ES_WEB } from "@/lib/web";
-import { ESTILO_INICIAL } from "@/lib/presets";
+import { ESTILO_INICIAL, ESTILO_NEGOCIO } from "@/lib/presets";
 
-function Resumen({ p, abierta, alEditar, alDuplicar, alColor }: { p: FilaPlantilla; abierta: boolean; alEditar: () => void; alDuplicar: () => void; alColor: () => void }) {
+function Resumen({ p, laUsan, abierta, alEditar, alDuplicar, alColor }: { p: FilaPlantilla; laUsan: string[]; abierta: boolean; alEditar: () => void; alDuplicar: () => void; alColor: () => void }) {
   const t = useTranslations("editor.plantillas");
   const fr = useFraseServidor();
   const c = p.datos.colores;
   return (
     <FilaMarca muestra={<MuestraColores colores={[c.acento1, c.acento2, c.activa, c.tinta]} />} nombre={fr(p.nombre)}
       insignia={p.slug === ESTILO_INICIAL && <Insignia tono="neutro">{t("dePartida")}</Insignia>}
-      detalle={`${p.datos.tipografia.titulos} · ${t("usos", { n: p.usos })}${p.datos.descripcion ? ` · ${fr(p.datos.descripcion)}` : ""}`}>
+      detalle={`${p.datos.tipografia.titulos} · ${t("usos", { n: p.usos })}${laUsan.length ? ` · ${t("laUsan", { marcas: laUsan.join(", ") })}` : ""}${p.datos.descripcion ? ` · ${fr(p.datos.descripcion)}` : ""}`}>
       {!abierta && <button type="button" className="boton" onClick={alEditar}>{t("editar")}</button>}
       <MenuOpciones etiqueta={t("masOpciones", { nombre: fr(p.nombre) })} opciones={[{ texto: t("colorPortada"), alPulsar: alColor }, { texto: t("duplicar"), alPulsar: alDuplicar }]} />
     </FilaMarca>
@@ -35,7 +36,7 @@ type Camino = "web" | "estilo" | "copia";
 
 const CAMINOS: { id: Camino; recomendado?: boolean }[] = [{ id: "web", recomendado: true }, { id: "estilo" }, { id: "copia" }];
 
-/** «Nuevo estilo» en dos pasos: cómo empezar → crear. Al crearla se abre el editor para revisarla. */
+/** «Nueva identidad» en dos pasos: cómo empezar → crear. Al crearla se abre el editor para revisarla. */
 function NuevaPlantilla({ plantillas, alCrear, alCerrar }: { plantillas: FilaPlantilla[]; alCrear: (slug: string) => void; alCerrar: () => void }) {
   const t = useTranslations("editor.plantillas");
   const te = useTranslations("editor.editorPlantilla");
@@ -128,21 +129,23 @@ function NuevaPlantilla({ plantillas, alCrear, alCerrar }: { plantillas: FilaPla
   );
 }
 
-/** Los estilos que no son de ninguna marca (una serie, un canal aparte). El de cada marca se cambia en ella. */
+/** Las identidades que no son de ninguna marca: para una serie, un canal o varias marcas a la vez. La de cada marca se cambia en ella. */
 export function Plantillas({ abrirNueva = false, abrirEstilo }: { abrirNueva?: boolean; abrirEstilo?: string }) {
   const t = useTranslations("editor.plantillas");
   const { datos, recargar } = useSondeo<{ plantillas: FilaPlantilla[] }>("/api/plantillas", 600_000);
+  const { lista } = useNegocios();
   const [abierta, setAbierta] = useState<string | null>(abrirEstilo ?? null);
   // «Color y portada» y el editor no se abren a la vez: el editor guarda la plantilla entera desde su copia.
   const [color, setColor] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   // En la web los negocios viven en el navegador y no se sabe de cuál es cada estilo: se muestran todos.
-  const sueltos = datos?.plantillas.filter((p) => ES_WEB || !p.negocio);
+  // El de una marca borrada sólo sigue aquí si algún video lo usa.
+  const sueltos = datos?.plantillas.filter((p) => ES_WEB || (!p.negocio && !(p.slug.startsWith(`${ESTILO_NEGOCIO}-`) && !p.usos)));
   const listo = !!datos;
   useEffect(() => {
     if (listo && window.location.hash === "#estilos") document.getElementById("estilos")?.scrollIntoView();
   }, [listo]);
-  // «Nuevo» enlaza a /negocios?nueva=1#estilos para abrir «Nuevo estilo» directo.
+  // «Nuevo» enlaza a /negocios?nueva=1#estilos para abrir «Nueva identidad» directo.
   const [nueva, setNueva] = useState(abrirNueva);
 
   // «Duplicar» abre un campo en la tarjeta: la ventanita del navegador para pedir un texto no existe en la app de escritorio (el botón no hacía nada).
@@ -182,7 +185,7 @@ export function Plantillas({ abrirNueva = false, abrirEstilo }: { abrirNueva?: b
       <div className="space-y-2">
       {sueltos?.map((p) => (
         <div key={p.slug} id={`plantilla-${p.slug}`} className="tarjeta space-y-4 p-3">
-          <Resumen p={p} abierta={abierta === p.slug} alEditar={() => { setColor(null); setAbierta(p.slug); }} alDuplicar={() => setCopia({ base: p.slug, nombre: nombreCopia(p.nombre, t("sufijoCopia")) })} alColor={() => { setAbierta(null); setColor(color === p.slug ? null : p.slug); }} />
+          <Resumen p={p} laUsan={lista?.negocios.filter((n) => n.identidad === p.slug).map((n) => n.nombre) ?? []} abierta={abierta === p.slug} alEditar={() => { setColor(null); setAbierta(p.slug); }} alDuplicar={() => setCopia({ base: p.slug, nombre: nombreCopia(p.nombre, t("sufijoCopia")) })} alColor={() => { setAbierta(null); setColor(color === p.slug ? null : p.slug); }} />
           {copia?.base === p.slug && (
             <form className="flex flex-wrap items-end gap-2 border-t border-borde pt-4" onSubmit={(e) => { e.preventDefault(); void duplicar(); }}>
               <label className="min-w-0 flex-1">

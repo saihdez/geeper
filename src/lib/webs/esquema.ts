@@ -4,6 +4,7 @@
  */
 import { z } from "zod";
 import { IdPreset } from "../perfil";
+import { Aspecto } from "./aspecto";
 
 export const VERSION = 1;
 export const SLUG = /^[a-z0-9][a-z0-9-]{0,80}$/;
@@ -11,6 +12,10 @@ export const SLUG = /^[a-z0-9][a-z0-9-]{0,80}$/;
 export const TEMAS = ["limpio", "nocturno", "calido"] as const;
 export const IdTema = z.enum(TEMAS);
 export type IdTema = z.infer<typeof IdTema>;
+
+/** Uno de los tres de fábrica, o el de la marca. */
+export const IdEstiloWeb = z.enum([...TEMAS, "marca"]);
+export type IdEstiloWeb = z.infer<typeof IdEstiloWeb>;
 
 export const OBJETIVOS = ["escriban", "vender", "mostrar", "lanzamiento", "evento"] as const;
 export const IdObjetivo = z.enum(OBJETIVOS);
@@ -70,7 +75,13 @@ export const Web = z.object({
   id: z.string().regex(SLUG),
   negocio: NegocioWeb,
   objetivo: IdObjetivo,
-  estilo: z.object({ tema: IdTema, movimiento: z.enum(["suave", "ninguno"]).default("suave") }),
+  estilo: z.object({
+    tema: IdTema,
+    movimiento: z.enum(["suave", "ninguno"]).default("suave"),
+    /** Cómo se ve la marca, copiado al crear la web; se usa mientras `conMarca`. */
+    marca: Aspecto.optional(),
+    conMarca: z.boolean().optional(),
+  }),
   secciones: z.array(Seccion).max(20),
   /** La persona ya eligió su estilo (paso 2). */
   elegido: z.boolean().optional(),
@@ -84,3 +95,11 @@ export const Web = z.object({
   actualizada: z.string(),
 });
 export type Web = z.infer<typeof Web>;
+
+export const estiloEnUso = (w: Pick<Web, "estilo">): IdEstiloWeb => (w.estilo.conMarca && w.estilo.marca ? "marca" : w.estilo.tema);
+
+export function conEstilo(web: Web, estilo: IdEstiloWeb): Web {
+  if (estilo !== "marca") return { ...web, estilo: { ...web.estilo, tema: estilo, conMarca: undefined } };
+  if (!web.estilo.marca) throw new Error("Esta web no tiene guardada la identidad de una marca.");
+  return { ...web, estilo: { ...web.estilo, conMarca: true } };
+}

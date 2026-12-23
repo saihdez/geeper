@@ -865,7 +865,7 @@
     "ultracodeAyuda": "For big tasks: Claude plans and splits the work across several agents.",
     "rapido": "Fast mode",
     "rapidoActivar": "Turn on fast mode",
-    "rapidoAyuda": "Up to 2x faster, but uses more of your plan.",
+    "rapidoAyuda": "Up to 2x faster, but uses more of your plan. Turns off when you reload the page.",
     "rapidoNo": "Only with Claude (Opus or Fable) or ChatGPT.",
     "ultracodeSoloRepo": "Only when changing a repo with Claude Code: in a chat, Claude uses no tools or agents."
   },

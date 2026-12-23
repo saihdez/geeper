@@ -134,7 +134,7 @@
     },
     "negocio": {
       "titulo": "Mi negocio",
-      "palabras": "negocio empresa marca cliente perfil cambiar agregar tu negocio estilo estilos del canal plantillas diseño colores logo producto"
+      "palabras": "negocio empresa marca cliente perfil cambiar agregar tu negocio estilo estilos del canal identidad identidades plantillas diseño colores logo producto"
     },
     "trabajos": {
       "titulo": "En marcha",
@@ -567,7 +567,7 @@
     "crearN": "Crear {n} videos",
     "crear": "Crear el video",
     "tusMarcas": "Tus marcas",
-    "otrosEstilos": "Otros estilos"
+    "otrosEstilos": "Identidades"
   },
   "tablaVideos": {
     "excel": "Ese es un archivo de Excel. En Excel: Archivo → Guardar como → «CSV». O más fácil: selecciona las filas, cópialas y pégalas en el cuadro de abajo.",

@@ -1138,7 +1138,7 @@ function ArreglarTodo({ estado, repo, armarPedido, cerrar, alEmpezar }: {
     try {
       if (!(await esperarModelo())) { setEnviando(false); return; }
       const pedido = lotes ? t("arreglarResumen", { repo }) : await armarPedido();
-      const tarea = await postJson<Tarea>("/api/shady/tareas", { modo: "cambiar", ...datos(), repo, pedido, arreglarMapa: lotes });
+      const tarea = await postJson<Tarea>("/api/shady/tareas", { modo: "cambiar", ...datos(), repo, pedido, arreglarMapa: lotes, ...(lotes ? { rapido: false } : {}) });
       contextoIA.limpiar();
       alEmpezar(tarea.id);
     } catch (err) {

@@ -865,7 +865,7 @@
     "ultracodeAyuda": "Para tareas grandes: Claude planifica y reparte el trabajo entre varios agentes.",
     "rapido": "Modo rápido",
     "rapidoActivar": "Activar el modo rápido",
-    "rapidoAyuda": "Responde hasta 2 veces más rápido, pero gasta más de tu plan.",
+    "rapidoAyuda": "Responde hasta 2 veces más rápido, pero gasta más de tu plan. Se apaga al recargar la página.",
     "rapidoNo": "Sólo con Claude (Opus o Fable) o con ChatGPT.",
     "ultracodeSoloRepo": "Sólo al cambiar un repo con Claude Code: al conversar, Claude no usa herramientas ni agentes."
   },

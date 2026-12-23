@@ -10,7 +10,7 @@ import { IDS_PRESET, type IdPreset } from "@/lib/perfil";
 import { ruta } from "@/lib/web";
 import { CATALOGO, ESTILOS, temaRecomendado } from "@/lib/webs/catalogo";
 import { numeroWhatsapp } from "@/lib/webs/contacto";
-import { OBJETIVOS, TEMAS, TIPOS_SECCION, type IdObjetivo, type IdTema, type Item, type NegocioWeb, type Seccion, type Web } from "@/lib/webs/esquema";
+import { estiloEnUso, OBJETIVOS, TEMAS, TIPOS_SECCION, type IdEstiloWeb, type IdObjetivo, type IdTema, type Item, type NegocioWeb, type Seccion, type Web } from "@/lib/webs/esquema";
 import { pendientes } from "@/lib/webs/revisar";
 import { Aviso, CIRCULO_PASO, CLASE_PASO, pedir, postJson, useSondeo } from "./comun";
 import { PartirDeOtraWeb, ReferenciaWeb } from "./partir-de-web";
@@ -25,6 +25,8 @@ interface Resumen {
   id: string;
   nombre: string;
   tema: IdTema;
+  /** Los colores de la marca, si usa su identidad. */
+  marca?: { fondo: string; acento: string };
   elegido: boolean;
   libre: boolean;
 }
@@ -49,10 +51,10 @@ export function PaginaWebs() {
         {datos?.webs.map((w) => (
           <li key={w.id} className="tarjeta flex items-center gap-2 p-2 pr-3">
             <Link href={`/webs/${w.id}`} className="flex min-w-0 flex-1 items-center gap-3 rounded-[10px] p-1 hover:bg-white/5">
-              <span className="h-12 w-12 shrink-0 rounded-lg border border-borde" style={{ background: `linear-gradient(135deg, ${ESTILOS[w.tema].fondo} 55%, ${ESTILOS[w.tema].acento} 55%)` }} aria-hidden />
+              <span className="h-12 w-12 shrink-0 rounded-lg border border-borde" style={{ background: `linear-gradient(135deg, ${(w.marca ?? ESTILOS[w.tema]).fondo} 55%, ${(w.marca ?? ESTILOS[w.tema]).acento} 55%)` }} aria-hidden />
               <span className="min-w-0">
                 <span className="block truncate font-medium">{w.nombre}</span>
-                <span className="block text-xs text-tenue">{w.libre ? t("aMano") : w.elegido ? t("estilo", { nombre: cw.estilo(w.tema) }) : t("faltaEstilo")}</span>
+                <span className="block text-xs text-tenue">{w.libre ? t("aMano") : w.elegido ? t("estilo", { nombre: cw.estilo(w.marca ? "marca" : w.tema) }) : t("faltaEstilo")}</span>
               </span>
             </Link>
             <Link href={`/webs/${w.id}/disenar${w.libre ? "" : "?plantillas=1"}`} className="boton shrink-0">{w.libre ? t("abrirDisenador") : t("disenarAMano")}</Link>
@@ -171,7 +173,7 @@ export function NuevaWeb() {
     setOcupado("crear");
     setError(null);
     try {
-      const { id } = await postJson<{ id: string }>("/api/webs", { negocio: d, objetivo, logo });
+      const { id } = await postJson<{ id: string }>("/api/webs", { negocio: d, objetivo, logo, marca: elegido === "otro" ? undefined : elegido });
       router.push(`/webs/${id}`);
     } catch (e) {
       setError(mensaje(e));
@@ -343,15 +345,15 @@ export function VistaWeb({ id }: { id: string }) {
       {actual === 1 && (
         <>
           <p className="text-sm text-tenue">{t("asiQuedaria")}</p>
-          <ul className="grid gap-4 sm:grid-cols-3">
-            {TEMAS.map((tema) => (
+          <ul className={`grid gap-4 ${web.estilo.marca ? "sm:grid-cols-2 xl:grid-cols-4" : "sm:grid-cols-3"}`}>
+            {([...(web.estilo.marca ? ["marca" as const] : []), ...TEMAS] satisfies IdEstiloWeb[]).map((tema) => (
               <li key={tema} className="tarjeta min-w-0 space-y-2 p-3">
                 <Marco src={urlVista(web, `&tema=${tema}`)} titulo={t("vistaEstilo", { nombre: cw.estilo(tema) })} ancho={390} alto={420} />
                 <p className="text-sm">
                   <b>{cw.estilo(tema)}</b> · {cw.estiloDesc(tema)}
-                  {tema === temaRecomendado(web.negocio.preset) && <span className="ml-1 text-xs text-acento">{t("recomendado")}</span>}
+                  {tema === (web.estilo.marca ? "marca" : temaRecomendado(web.negocio.preset)) && <span className="ml-1 text-xs text-acento">{t("recomendado")}</span>}
                 </p>
-                <button type="button" className={`boton ${tema === web.estilo.tema ? "boton-primario" : ""}`} disabled={ocupado}
+                <button type="button" className={`boton ${tema === estiloEnUso(web) ? "boton-primario" : ""}`} disabled={ocupado}
                   onClick={async () => { if (await hacer({ accion: "estilo", tema })) setPaso(2); }}>
                   {t("usar", { nombre: cw.estilo(tema) })}
                 </button>

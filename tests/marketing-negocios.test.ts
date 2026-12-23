@@ -286,8 +286,8 @@ describe("página para el cliente", () => {
     expect(html).toContain("Instagram");
   });
 
-  it("explica que falta el enlace en un producto de Dimerso sin destino", () => {
+  it("un producto de Dimerso sin enlace propio lleva a su página en dimerso.com", () => {
     const delfin = Negocio.parse({ id: "d", nombre: "Delfín", enlace: "-" });
-    expect(() => campanaDelMes(delfin, MarketingNegocio.parse({ productoDimerso: "delfin", catalogo: [{ id: "x", nombre: "Delfín", activo: true }] }), { inicio: "2026-12-21" })).toThrow(/a dónde llevar/);
+    expect(JSON.stringify(campanaDelMes(delfin, MarketingNegocio.parse({ productoDimerso: "delfin", catalogo: [{ id: "x", nombre: "Delfín", activo: true }] }), { inicio: "2026-12-21" }))).toContain("https://www.dimerso.com/es/delfin");
   });
 });

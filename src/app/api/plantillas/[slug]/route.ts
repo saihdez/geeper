@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { llevarEstiloAlNegocio } from "@/lib/estilo-negocio";
+import { llevarEstiloAlNegocio, repartirIdentidades } from "@/lib/estilo-negocio";
 import { json, manejar } from "@/lib/http";
 import { DatosPlantilla } from "@/lib/plantillas";
 import { revisarRutasPlantilla } from "@/lib/plantillas-rutas";
@@ -21,6 +21,7 @@ export async function PUT(req: Request, ctx: { params: Promise<{ slug: string }>
     const p = await db.plantilla.update({ where: { slug }, data: { datos, ...(nombre ? { nombre } : {}) } });
     // Si el negocio no se puede escribir, el estilo queda guardado igual.
     if (antes) await llevarEstiloAlNegocio(slug, antes, datos).catch((e: unknown) => console.error(e));
+    await repartirIdentidades().catch((e: unknown) => console.error(e));
     return json({ plantilla: p });
   });
 }

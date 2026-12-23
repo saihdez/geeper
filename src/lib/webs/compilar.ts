@@ -3,7 +3,7 @@
  * para los archivos que se publican y para la vista previa de una sola página.
  */
 import { esc } from "../invitaciones/compilar";
-import { CATALOGO, ESTILOS } from "./catalogo";
+import { CATALOGO, temaDe } from "./catalogo";
 import type { Web } from "./esquema";
 import { hojaEstilos, SCRIPT } from "./estilos-css";
 import { PINTORES, type Ctx } from "./secciones";
@@ -17,7 +17,7 @@ export interface Piezas {
 }
 
 export function compilar(web: Web, medio: Ctx["medio"] = (n) => `medios/${n}`): Piezas {
-  const tema = ESTILOS[web.estilo.tema];
+  const tema = temaDe(web);
   const base: Ctx = { web, medio, enlaces: [] };
   // El menú enlaza sólo a lo que de verdad salió, así que se pinta al final.
   const pintadas = web.secciones.map((s) => ({ s, html: s.tipo === "menu" ? "" : PINTORES[s.tipo](s, base) }));

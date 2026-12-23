@@ -297,7 +297,7 @@ de Dimerso, las plataformas y un calendario. Todo está en `src/lib/paquetes/` y
 - **Listo para usar:** la pantalla sólo pide lo que nadie más puede decidir, en este orden: producto, para
   quién (y nombre del negocio), enlace del botón, lunes de inicio y la confirmación de que las afirmaciones
   son ciertas (sin ella quedan sin aprobar). Lo demás viene elegido (`recomendado()`): plataformas y calendario
-  según el público de cada producto o negocio, el enlace de Booka (beautybox.cr, del README), la prueba de cada
+  según el público de cada producto o negocio, el enlace de Booka (su apartado en dimerso.com), la prueba de cada
   afirmación (su fuente), textos listos para pegar en las piezas de Escenas 3D, Workflows e Invitaciones y la
   pestaña «Comparar» ya armada (control, variantes, métrica, regla de parada y fechas). Cambiar el producto o
   el tipo de negocio vuelve todo a lo recomendado. Farol y Delfín no tienen enlace conocido: se pide.

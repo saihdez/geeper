@@ -83,7 +83,7 @@ describe("plantillas de campaña", () => {
       const r = recomendado(c.producto, "cliente", c.id);
       expect(() => construirCampana({ ...base, producto: c.producto, modo: "cliente", clienteId: c.id, negocio: "X", ...r, destino: "https://example.com" })).not.toThrow();
     }
-    expect(recomendado("booka", "propia").destino).toBe("https://beautybox.cr");
+    expect(recomendado("booka", "propia").destino).toBe("https://www.dimerso.com/es#product-booka");
   });
 
   it("sin enlace o con un enlace roto no se crea", () => {

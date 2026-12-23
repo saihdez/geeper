@@ -684,6 +684,10 @@
       "calido": {
         "nombre": "Warm",
         "descripcion": "Cream with magazine-style lettering"
+      },
+      "marca": {
+        "nombre": "Your brand",
+        "descripcion": "With your brand's identity, similar to its website"
       }
     },
     "campos": {

@@ -1,4 +1,4 @@
-import { duenoEstilo, sincronizarEstiloNegocio, slugEnUso } from "@/lib/estilo-negocio";
+import { duenoEstilo, repartirIdentidades, sincronizarEstiloNegocio, slugEnUso } from "@/lib/estilo-negocio";
 import { json, manejar } from "@/lib/http";
 import { negocioActivo } from "@/lib/negocios";
 import { guardarPerfil, leerNegocios, leerPerfil } from "@/lib/perfil-disco";
@@ -20,6 +20,7 @@ export async function PUT(req: Request) {
     const perfil = guardarPerfil(await req.json());
     // Si el estilo no se puede escribir, el perfil queda guardado igual.
     await sincronizarEstiloNegocio(negocioActivo(leerNegocios()), { antes }).catch((e: unknown) => console.error(e));
-    return json({ perfil, estilo: await estilo() });
+    await repartirIdentidades().catch((e: unknown) => console.error(e));
+    return json({ perfil: leerPerfil() ?? perfil, estilo: await estilo() });
   });
 }
