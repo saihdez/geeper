@@ -7,10 +7,62 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Aviso } from "./comun";
-import { AvisoModelos, CabeceraEstudio, CUADRITOS, ElegirImagen, pedirEstudio, ResultadosEstudio, urlImagen, useEstudio, type ImagenBiblioteca } from "./estudio-comun";
+import { AvisoModelos, CabeceraEstudio, CUADRITOS, ElegirImagen, pedirEstudio, ResultadosEstudio, urlImagen, useEstudio, type ImagenBiblioteca, type Listo } from "./estudio-comun";
 
 const FONDOS = ["quitar", "color", "imagen", "describir"] as const;
 type Fondo = (typeof FONDOS)[number];
+
+/** Lo que la persona eligió poner detrás. */
+interface Eleccion { fondo: Fondo; color: string; otra: ImagenBiblioteca | null; texto: string }
+
+/** Falta algo para poder pedirlo: un dato de la persona, o el programa que lo hace. */
+function faltaAlgo({ fondo, otra, texto }: Eleccion, listo: Listo | undefined): boolean {
+  if (fondo === "describir") return !texto.trim() || !listo?.wan2gp;
+  return (fondo === "imagen" && !otra) || listo?.fondo === false;
+}
+
+/** El fondo nuevo como lo espera el servidor; sin nada, el fondo queda transparente. */
+function fondoNuevo({ fondo, color, otra, texto }: Eleccion) {
+  if (fondo === "color") return { tipo: "color", color };
+  if (fondo === "imagen" && otra) return { tipo: "imagen", imagen: otra.token };
+  return fondo === "describir" ? { tipo: "describir", texto } : undefined;
+}
+
+/** El campo propio de cada tipo de fondo: el color, la otra imagen o la descripción. */
+function CampoFondo({ eleccion: { fondo, color, otra, texto }, setColor, quitarOtra, setTexto }: { eleccion: Eleccion; setColor: (c: string) => void; quitarOtra: () => void; setTexto: (t: string) => void }) {
+  const t = useTranslations("media.quitarFondo");
+  if (fondo === "color") {
+    return (
+      <label className="flex items-center gap-3 text-sm">{t("color")}
+        <input type="color" className="h-9 w-14 cursor-pointer rounded" value={color} onChange={(e) => setColor(e.target.value)} />
+      </label>
+    );
+  }
+  if (fondo === "imagen" && otra) {
+    return (
+      <button type="button" onClick={quitarOtra} className="overflow-hidden rounded-[10px] border border-borde text-left text-xs text-tenue hover:border-white/40">
+        {/* eslint-disable-next-line @next/next/no-img-element -- miniatura local */}
+        <img src={urlImagen(otra.token, true)} alt={otra.nombre} className="h-24 w-full object-cover" />
+        <span className="block p-2">{t("otroFondo")}</span>
+      </button>
+    );
+  }
+  if (fondo === "describir") {
+    return (
+      <label className="block text-sm font-medium">{t("describe")}
+        <textarea className="campo mt-1" rows={3} maxLength={500} value={texto} placeholder={t("describeEjemplo")} onChange={(e) => setTexto(e.target.value)} />
+      </label>
+    );
+  }
+  return null;
+}
+
+/** Con qué se hace y, la primera vez, que hay que bajar el modelo. */
+function NotaMotor({ conTarjeta, listo }: { conTarjeta: boolean; listo: Listo | undefined }) {
+  const t = useTranslations("media.quitarFondo");
+  const primeraVez = !conTarjeta && listo && !listo.fondoModeloBajado;
+  return <p className="text-xs text-tenue">{t(conTarjeta ? "conTarjeta" : "seHace")}{primeraVez ? ` ${t("primeraVez")}` : ""}</p>;
+}
 
 export function QuitarFondo() {
   const t = useTranslations("media.quitarFondo");
@@ -25,15 +77,13 @@ export function QuitarFondo() {
   const listo = datos?.listo;
 
   const conTarjeta = fondo === "describir";
-  const falta = (fondo === "imagen" && !otra) || (conTarjeta && !texto.trim()) || (conTarjeta ? !listo?.wan2gp : listo?.fondo === false);
-  const poner = () =>
-    fondo === "color" ? { tipo: "color", color } : fondo === "imagen" && otra ? { tipo: "imagen", imagen: otra.token } : conTarjeta ? { tipo: "describir", texto } : undefined;
+  const eleccion: Eleccion = { fondo, color, otra, texto };
 
   async function pedirlo(token: string) {
     setEnviando(true);
     setAviso(null);
     try {
-      await pedirEstudio({ herramienta: "fondo", imagen: token, poner: poner() });
+      await pedirEstudio({ herramienta: "fondo", imagen: token, poner: fondoNuevo(eleccion) });
       setAviso({ tipo: "ok", texto: t("listoPedido") });
       await recargar();
     } catch (e) {
@@ -60,28 +110,12 @@ export function QuitarFondo() {
                   {FONDOS.map((f) => <option key={f} value={f}>{t(`fondos.${f}`)}</option>)}
                 </select>
               </label>
-              {fondo === "color" && (
-                <label className="flex items-center gap-3 text-sm">{t("color")}
-                  <input type="color" className="h-9 w-14 cursor-pointer rounded" value={color} onChange={(e) => setColor(e.target.value)} />
-                </label>
-              )}
-              {fondo === "imagen" && otra && (
-                <button type="button" onClick={() => setOtra(null)} className="overflow-hidden rounded-[10px] border border-borde text-left text-xs text-tenue hover:border-white/40">
-                  {/* eslint-disable-next-line @next/next/no-img-element -- miniatura local */}
-                  <img src={urlImagen(otra.token, true)} alt={otra.nombre} className="h-24 w-full object-cover" />
-                  <span className="block p-2">{t("otroFondo")}</span>
-                </button>
-              )}
-              {conTarjeta && (
-                <label className="block text-sm font-medium">{t("describe")}
-                  <textarea className="campo mt-1" rows={3} maxLength={500} value={texto} placeholder={t("describeEjemplo")} onChange={(e) => setTexto(e.target.value)} />
-                </label>
-              )}
-              <button type="button" className="boton boton-primario justify-center" disabled={enviando || falta} onClick={() => void pedirlo(imagen.token)}>
+              <CampoFondo eleccion={eleccion} setColor={setColor} quitarOtra={() => setOtra(null)} setTexto={setTexto} />
+              <button type="button" className="boton boton-primario justify-center" disabled={enviando || faltaAlgo(eleccion, listo)} onClick={() => void pedirlo(imagen.token)}>
                 {enviando ? t("pidiendo") : fondo === "quitar" ? t("quitar") : t("cambiar")}
               </button>
               <button type="button" className="boton justify-center" onClick={() => { setImagen(null); setAviso(null); }}>{t("elegirOtra")}</button>
-              <p className="text-xs text-tenue">{t(conTarjeta ? "conTarjeta" : "seHace")}{!conTarjeta && listo && !listo.fondoModeloBajado ? ` ${t("primeraVez")}` : ""}</p>
+              <NotaMotor conTarjeta={conTarjeta} listo={listo} />
             </div>
           </div>
         ) : (
