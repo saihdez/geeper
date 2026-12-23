@@ -5,6 +5,8 @@ import { useFraseServidor } from "@/i18n/textos";
 import type { EstiloPlantilla } from "@/lib/estilos-plantilla";
 import { Aviso, Cargando, postJson, useSondeo } from "./comun";
 import { EditorPlantilla, EstilosDePartida, MarcaDeWeb, type FilaPlantilla, type IdEstilo, type RespuestaMarcaWeb } from "./editor-plantilla";
+import { EncabezadoSeccion, FilaMarca, Insignia, MuestraColores } from "./fila-marca";
+import { MenuOpciones } from "./menu-opciones";
 import { AparienciaPlantilla } from "./apariencia-plantilla";
 import { usePerfil } from "./use-perfil";
 import { ES_WEB } from "@/lib/web";
@@ -15,23 +17,12 @@ function Resumen({ p, abierta, alEditar, alDuplicar, alColor }: { p: FilaPlantil
   const fr = useFraseServidor();
   const c = p.datos.colores;
   return (
-    <div className="flex flex-wrap items-center gap-3">
-      <div className="flex -space-x-1" aria-hidden>
-        {[c.acento1, c.acento2, c.activa, c.tinta].map((x, i) => <span key={i} className="h-6 w-6 rounded-full border-2 border-[#141821]" style={{ background: x }} />)}
-      </div>
-      <div className="min-w-0 flex-1 basis-40">
-        <h3 className="font-medium">
-          {fr(p.nombre)}
-          {p.slug === ESTILO_INICIAL && <span className="ml-2 rounded bg-[rgb(var(--tinta)/.08)] px-1.5 py-0.5 text-xs font-normal text-tenue">{t("dePartida")}</span>}
-        </h3>
-        <p className="line-clamp-2 text-xs text-tenue">
-          {p.datos.tipografia.titulos} · {t("usos", { n: p.usos })}{p.datos.descripcion ? ` · ${fr(p.datos.descripcion)}` : ""}
-        </p>
-      </div>
+    <FilaMarca muestra={<MuestraColores colores={[c.acento1, c.acento2, c.activa, c.tinta]} />} nombre={fr(p.nombre)}
+      insignia={p.slug === ESTILO_INICIAL && <Insignia tono="neutro">{t("dePartida")}</Insignia>}
+      detalle={`${p.datos.tipografia.titulos} · ${t("usos", { n: p.usos })}${p.datos.descripcion ? ` · ${fr(p.datos.descripcion)}` : ""}`}>
       {!abierta && <button type="button" className="boton" onClick={alEditar}>{t("editar")}</button>}
-      <button type="button" className="boton" onClick={alColor} title={t("colorPortadaAyuda")}>{t("colorPortada")}</button>
-      <button type="button" className="boton" onClick={alDuplicar} title={t("duplicarAyuda")}>{t("duplicar")}</button>
-    </div>
+      <MenuOpciones etiqueta={t("masOpciones", { nombre: fr(p.nombre) })} opciones={[{ texto: t("colorPortada"), alPulsar: alColor }, { texto: t("duplicar"), alPulsar: alDuplicar }]} />
+    </FilaMarca>
   );
 }
 
@@ -177,14 +168,10 @@ export function Plantillas({ abrirNueva = false, abrirEstilo }: { abrirNueva?: b
   }
 
   return (
-    <section id="estilos" className="scroll-mt-20 space-y-3 pt-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">
-          <h2 className="font-semibold">{t("titulo")}</h2>
-          <p className="text-sm text-tenue">{t("intro")}</p>
-        </div>
+    <section id="estilos" className="scroll-mt-20 space-y-3">
+      <EncabezadoSeccion titulo={t("titulo")} texto={t("intro")}>
         {!nueva && <button type="button" className="boton" onClick={() => { setAbierta(null); setColor(null); setNueva(true); }}>{t("nuevoEstilo")}</button>}
-      </div>
+      </EncabezadoSeccion>
       {nueva && datos && (
         <NuevaPlantilla plantillas={datos.plantillas} alCerrar={() => setNueva(false)}
           alCrear={async (slug) => { setNueva(false); await recargar(); setAbierta(slug); setTimeout(() => document.getElementById(`plantilla-${slug}`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 300); }} />
@@ -192,8 +179,9 @@ export function Plantillas({ abrirNueva = false, abrirEstilo }: { abrirNueva?: b
       {error && <Aviso tipo="error">{error}</Aviso>}
       {!datos && <Cargando>{t("cargando")}</Cargando>}
       {sueltos?.length === 0 && <p className="text-sm text-tenue">{t("vacio")}</p>}
+      <div className="space-y-2">
       {sueltos?.map((p) => (
-        <div key={p.slug} id={`plantilla-${p.slug}`} className="tarjeta space-y-4 p-4">
+        <div key={p.slug} id={`plantilla-${p.slug}`} className="tarjeta space-y-4 p-3">
           <Resumen p={p} abierta={abierta === p.slug} alEditar={() => { setColor(null); setAbierta(p.slug); }} alDuplicar={() => setCopia({ base: p.slug, nombre: nombreCopia(p.nombre, t("sufijoCopia")) })} alColor={() => { setAbierta(null); setColor(color === p.slug ? null : p.slug); }} />
           {copia?.base === p.slug && (
             <form className="flex flex-wrap items-end gap-2 border-t border-borde pt-4" onSubmit={(e) => { e.preventDefault(); void duplicar(); }}>
@@ -215,6 +203,7 @@ export function Plantillas({ abrirNueva = false, abrirEstilo }: { abrirNueva?: b
           )}
         </div>
       ))}
+      </div>
     </section>
   );
 }

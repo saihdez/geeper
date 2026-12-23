@@ -804,11 +804,12 @@
     "copiado": "Copiado",
     "noCopio": "No se pudo copiar",
     "cambiar": "Cambiar nombre, tipo, enlace o voz",
-    "enUso": "En uso · {n} de {total} pasos listos. Todo es opcional.",
-    "copiar": "Copiar mi negocio como texto",
+    "avance": "{n} de {total} pasos listos. Todo es opcional.",
+    "copiar": "Copiar como texto",
     "listo": "Listo",
     "falta": "Falta",
-    "sigue": "Sigue por aquí"
+    "sigue": "Sigue por aquí",
+    "marketing": "Marketing"
   },
   "pasoImagen": {
     "logo": "Tu logo (PNG, JPG o SVG)",
@@ -903,20 +904,20 @@
     "titulo": "Mi negocio",
     "agregarOtro": "Agregar una marca",
     "intro": "Cada marca tiene aquí sus datos y su imagen. Una empresa puede tener productos, y cada uno conserva su propio logo y colores. Lo que crees sale con la marca en uso; lo que ya hiciste no cambia.",
-    "cargando": "Cargando tus negocios…",
-    "ninguno": "Todavía no has agregado ninguno.",
-    "usarEste": "Usar este",
+    "cargando": "Cargando tus marcas…",
+    "ninguno": "Todavía no has agregado ninguna marca.",
+    "usarEste": "Usar esta",
     "editarBoton": "Editar",
     "borrar": "Borrar",
-    "confirmarBorrar": "¿Borrar «{nombre}»?\n\nSólo se borran sus datos de negocio. Tus videos se quedan y, si tiene productos, también.",
+    "confirmarBorrar": "¿Borrar «{nombre}»?\n\nSólo se borran los datos de la marca. Tus videos se quedan y, si tiene productos, también.",
     "marketing": "Marketing",
-    "marketingIntro": "Campañas, catálogo, metas, cuentas y web de {nombre}: lo que Geeper usa para venderlo por ti.",
     "agregarProducto": "Agregar producto",
     "agregarProductoDe": "Agregar un producto de {nombre}",
     "enUso": "En uso",
     "conProductos": "{n, plural, one {1 producto} other {# productos}}",
     "tusMarcas": "Tus marcas",
-    "productosDe": "Productos de {nombre}"
+    "productosDe": "Productos de {nombre}",
+    "masOpciones": "Más opciones de {nombre}"
   },
   "datosNegocio": {
     "palabras": "Palabras que se escriben así (separadas con comas)",

@@ -9,10 +9,11 @@ import { Vacio } from "./vacio";
 import { valoresPara } from "@/lib/presets";
 import { usePerfil } from "./use-perfil";
 import { SoloAvanzado } from "./solo-avanzado";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Ventana } from "./ventana";
 import { cancelarAlSalir, escribirEstadoAsistente, leerEstadoAsistente, pedidoAvatar, puedeCrearAvatar, volverSeguro, type EstadoAsistente, type TextosAvatar } from "@/lib/asistente-avatar";
 import { Aviso, AvisoTarjeta, Barra, CIRCULO_PASO, CLASE_PASO, LineaFalta, faltanConGuardar, pedir, postJson, useGuardeAntes, useSondeo } from "./comun";
+import { MenuOpciones } from "./menu-opciones";
 import { ElegirVozAvatar, type VozElegida } from "./elegir-voz-avatar";
 import { ruta } from "@/lib/web";
 import { useIrAlAncla } from "./ir-al-ancla";
@@ -505,39 +506,6 @@ function Crear({ datos, inicial, cerrar, alGuardar }: { datos: Datos; inicial: E
   );
 }
 
-/** «⋯»: lo que se usa poco (renombrar, deshacer, borrar) no ocupa la tarjeta. */
-function MenuTarjeta({ nombre, opciones }: { nombre: string; opciones: { texto: string; alPulsar: () => void; peligro?: boolean; desactivada?: boolean }[] }) {
-  const t = useTranslations("voces.avatares.tarjeta");
-  const [abierto, setAbierto] = useState(false);
-  const caja = useRef<HTMLDivElement>(null);
-  const id = useId();
-  useEffect(() => {
-    if (!abierto) return;
-    const fuera = (ev: PointerEvent) => { if (!caja.current?.contains(ev.target as Node)) setAbierto(false); };
-    const tecla = (ev: KeyboardEvent) => { if (ev.key === "Escape") setAbierto(false); };
-    window.addEventListener("pointerdown", fuera);
-    window.addEventListener("keydown", tecla);
-    return () => { window.removeEventListener("pointerdown", fuera); window.removeEventListener("keydown", tecla); };
-  }, [abierto]);
-  return (
-    <div ref={caja} className="relative shrink-0">
-      <button type="button" className="grid size-8 place-items-center rounded-[var(--radius-control)] text-tenue hover:bg-white/10 hover:text-texto" aria-label={t("masOpciones", { nombre })}
-        aria-haspopup="menu" aria-expanded={abierto} aria-controls={id} onClick={() => setAbierto((x) => !x)}>
-        <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" /></svg>
-      </button>
-      {abierto && (
-        <div id={id} role="menu" className="aviso-entra absolute right-0 bottom-full z-40 mb-1 w-48 origin-bottom-right overflow-hidden rounded-xl border border-white/10 bg-panel p-1 text-sm shadow-2xl">
-          {opciones.map((o) => (
-            <button key={o.texto} type="button" role="menuitem" disabled={o.desactivada}
-              className={`block w-full rounded-lg px-3 py-2 text-left hover:bg-white/10 disabled:opacity-45 ${o.peligro ? "text-red-300" : ""}`}
-              onClick={() => { setAbierto(false); o.alPulsar(); }}>{o.texto}</button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
 function Tarjeta({ avatar: a, listo, trabajo, cambio }: { avatar: AvatarV; listo: boolean; trabajo: TrabajoV | null; cambio: () => void }) {
   const t = useTranslations("voces.avatares.tarjeta");
   const tr = useTranslations("voces.avatares.retoque");
@@ -591,7 +559,7 @@ function Tarjeta({ avatar: a, listo, trabajo, cambio }: { avatar: AvatarV; listo
           )}
           <p className="truncate text-xs text-tenue">{[fr(a.estiloNombre), a.origen === "foto" && t("desdeFoto"), a.versiones.length > 0 && t("retoquesHechos", { n: a.versiones.length })].filter(Boolean).join(" · ")}</p>
         </div>
-        <MenuTarjeta nombre={a.nombre} opciones={[
+        <MenuOpciones etiqueta={t("masOpciones", { nombre: a.nombre })} opciones={[
           { texto: t("renombrar"), alPulsar: () => { setNuevoNombre(a.nombre); setRenombrando(true); }, desactivada: ocupado },
           ...(a.puedeDeshacer ? [{ texto: t("deshacer"), alPulsar: () => void hacer(() => patch({ deshacer: true })), desactivada: ocupado || !!retocando }] : []),
           { texto: t("borrar"), peligro: true, desactivada: ocupado || !!retocando, alPulsar: () => {

@@ -804,11 +804,12 @@
     "copiado": "Copied",
     "noCopio": "Couldn't copy",
     "cambiar": "Change name, type, link or voice",
-    "enUso": "In use · {n} of {total} steps done. Everything is optional.",
-    "copiar": "Copy my business as text",
+    "avance": "{n} of {total} steps done. Everything is optional.",
+    "copiar": "Copy as text",
     "listo": "Done",
     "falta": "To do",
-    "sigue": "Next up"
+    "sigue": "Next up",
+    "marketing": "Marketing"
   },
   "pasoImagen": {
     "logo": "Your logo (PNG, JPG or SVG)",
@@ -903,20 +904,20 @@
     "titulo": "My business",
     "agregarOtro": "Add a brand",
     "intro": "Each brand has its details and its look here. A company can have products, and each one keeps its own logo and colors. What you create comes out with the brand in use; what you already made doesn't change.",
-    "cargando": "Loading your businesses…",
-    "ninguno": "You haven't added any yet.",
+    "cargando": "Loading your brands…",
+    "ninguno": "You haven't added any brands yet.",
     "usarEste": "Use this one",
     "editarBoton": "Edit",
     "borrar": "Delete",
-    "confirmarBorrar": "Delete «{nombre}»?\n\nOnly its business details are deleted. Your videos stay and so do its products, if it has any.",
+    "confirmarBorrar": "Delete «{nombre}»?\n\nOnly the brand's details are deleted. Your videos stay and so do its products, if it has any.",
     "marketing": "Marketing",
-    "marketingIntro": "{nombre}'s campaigns, catalog, goals, accounts and website: what Geeper uses to sell it for you.",
     "agregarProducto": "Add product",
     "agregarProductoDe": "Add a product of {nombre}",
     "enUso": "In use",
     "conProductos": "{n, plural, one {1 product} other {# products}}",
     "tusMarcas": "Your brands",
-    "productosDe": "Products of {nombre}"
+    "productosDe": "Products of {nombre}",
+    "masOpciones": "More options for {nombre}"
   },
   "datosNegocio": {
     "palabras": "Words that are written this way (separated by commas)",

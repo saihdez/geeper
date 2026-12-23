@@ -178,12 +178,10 @@
     "pie": "En vivo · versión {version} · {duracion}. Muestra tus cambios al momento: la revisión y la descarga son del último video creado."
   },
   "plantillas": {
-    "usos": "{n, plural, =0 {sin proyectos} one {la usan 1 proyecto} other {la usan # proyectos}}",
+    "usos": "{n, plural, =0 {sin proyectos} one {lo usa 1 proyecto} other {lo usan # proyectos}}",
     "editar": "Editar",
     "colorPortada": "Color y portada",
-    "colorPortadaAyuda": "Look de color de los videos y diseño de las portadas",
     "duplicar": "Duplicar",
-    "duplicarAyuda": "Crea una copia para probar cambios sin tocar los proyectos que usan ésta",
     "sufijoCopia": " (copia)",
     "caminos": {
       "web": {
@@ -229,7 +227,8 @@
     "crearCopiaForm": "Crear copia",
     "escribeNombre": "Escribe un nombre para la copia.",
     "cerrar": "Cerrar",
-    "dePartida": "De partida"
+    "dePartida": "De partida",
+    "masOpciones": "Más opciones de {nombre}"
   },
   "aparienciaPlantilla": {
     "formato": {

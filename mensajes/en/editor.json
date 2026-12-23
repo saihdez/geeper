@@ -181,9 +181,7 @@
     "usos": "{n, plural, =0 {no projects} one {used by 1 project} other {used by # projects}}",
     "editar": "Edit",
     "colorPortada": "Color and cover",
-    "colorPortadaAyuda": "Color look of the videos and design of the covers",
     "duplicar": "Duplicate",
-    "duplicarAyuda": "Makes a copy so you can try changes without touching the projects that use this one",
     "sufijoCopia": " (copy)",
     "caminos": {
       "web": {
@@ -229,7 +227,8 @@
     "crearCopiaForm": "Create copy",
     "escribeNombre": "Type a name for the copy.",
     "cerrar": "Close",
-    "dePartida": "Starting point"
+    "dePartida": "Starting point",
+    "masOpciones": "More options for {nombre}"
   },
   "aparienciaPlantilla": {
     "formato": {

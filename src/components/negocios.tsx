@@ -1,13 +1,14 @@
 "use client";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { useTextoNegocio } from "@/i18n/ajustes";
 import { empresasPosibles, familias, negocioActivo, type AccionNegocios, type Negocio } from "@/lib/negocios";
 import { cambiarNegociosCliente } from "@/lib/perfil-cliente";
-import { PRESETS } from "@/lib/presets";
 import { ES_WEB } from "@/lib/web";
-import { archivo, Aviso, Cargando, pedir, postJson } from "./comun";
+import { Aviso, Cargando, pedir, postJson } from "./comun";
+import { EncabezadoSeccion, FilaMarca, Insignia, MuestraMarca } from "./fila-marca";
+import { MenuOpciones } from "./menu-opciones";
 import { MiNegocio } from "./mi-negocio";
 import { Plantillas } from "./plantillas";
 import { PrimerArranque } from "./primer-arranque";
@@ -17,6 +18,7 @@ import { useNegocios } from "./use-negocios";
 export function Negocios({ nuevoEstilo, abrirEstilo }: { nuevoEstilo?: boolean; abrirEstilo?: string }) {
   const t = useTranslations("ajustes.negocios");
   const texto = useTextoNegocio();
+  const router = useRouter();
   const { lista, error } = useNegocios();
   /** null: la lista; "nuevo" o un producto de otro: agregando; un negocio: editando ese. */
   const [editando, setEditando] = useState<Negocio | "nuevo" | { productoDe: Negocio } | null>(null);
@@ -62,66 +64,53 @@ export function Negocios({ nuevoEstilo, abrirEstilo }: { nuevoEstilo?: boolean; 
 
   function marca(n: Negocio, productos?: number) {
     const usando = n.id === enUso?.id;
-    const color = n.colores?.principal ?? PRESETS[n.preset].color;
     return (
-      <div className={`tarjeta flex flex-wrap items-center gap-3 p-3 ${usando ? "border-sky-700" : ""}`}>
-        {n.logo && !ES_WEB ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={archivo(n.logo)} alt="" className="h-9 w-9 shrink-0 rounded-lg bg-white/5 object-contain" />
-        ) : (
-          <span className="h-9 w-9 shrink-0 rounded-lg" style={{ background: color }} aria-hidden="true" />
-        )}
-        <div className="min-w-0 flex-1 basis-40">
-          <h3 className="break-words font-medium">
-            {n.nombre}
-            {usando && <span className="ml-2 rounded bg-cyan-900/60 px-1.5 py-0.5 text-xs font-normal text-cyan-200">{t("enUso")}</span>}
-          </h3>
-          <p className="break-words text-xs text-tenue">
-            {productos ? `${t("conProductos", { n: productos })} · ` : ""}{texto.preset(n.preset)}{n.enlace !== "-" ? ` · ${n.enlace}` : ""}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {!usando && <button type="button" className="boton boton-primario" onClick={() => void correr({ accion: "activar", id: n.id })}>{t("usarEste")}</button>}
-          {!usando && <Link className="boton" href={`/negocios/marketing?negocio=${n.id}`}>{t("marketing")}</Link>}
-          {!n.empresa && <button type="button" className="boton" onClick={() => setEditando({ productoDe: n })}>{t("agregarProducto")}</button>}
+      <div className="tarjeta p-3">
+        <FilaMarca muestra={<MuestraMarca key={n.logo} negocio={n} />} nombre={n.nombre} insignia={usando && <Insignia tono="acento">{t("enUso")}</Insignia>}
+          detalle={`${productos ? `${t("conProductos", { n: productos })} · ` : ""}${texto.preset(n.preset)}${n.enlace !== "-" ? ` · ${n.enlace.replace(/^https?:\/\/|\/$/g, "")}` : ""}`}>
+          {!usando && <button type="button" className="boton" onClick={() => void correr({ accion: "activar", id: n.id })}>{t("usarEste")}</button>}
           <button type="button" className="boton" onClick={() => setEditando(n)}>{t("editarBoton")}</button>
-          <button type="button" className="boton" onClick={() => { if (confirm(t("confirmarBorrar", { nombre: n.nombre }))) void correr({ accion: "borrar", id: n.id }); }}>{t("borrar")}</button>
-        </div>
+          <MenuOpciones etiqueta={t("masOpciones", { nombre: n.nombre })} opciones={[
+            { texto: t("marketing"), alPulsar: () => router.push(`/negocios/marketing?negocio=${n.id}`) },
+            ...(n.empresa ? [] : [{ texto: t("agregarProducto"), alPulsar: () => setEditando({ productoDe: n }) }]),
+            { texto: t("borrar"), peligro: true, alPulsar: () => { if (confirm(t("confirmarBorrar", { nombre: n.nombre }))) void correr({ accion: "borrar", id: n.id }); } },
+          ]} />
+        </FilaMarca>
       </div>
     );
   }
 
   return (
-    <section className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="titulo-pagina">{t("titulo")}</h1>
+    <section className="space-y-8">
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 flex-1 basis-60">
+          <h1 className="titulo-pagina">{t("titulo")}</h1>
+          <p>{t("intro")}</p>
+        </div>
         <button type="button" className="boton boton-primario" onClick={() => setEditando("nuevo")}>{t("agregarOtro")}</button>
-      </div>
-      <p className="max-w-2xl text-sm text-tenue">{t("intro")}</p>
+      </header>
       {(error ?? aviso) && <Aviso tipo="error">{error ?? aviso}</Aviso>}
       {!lista && !error && <Cargando>{t("cargando")}</Cargando>}
-      {lista && lista.negocios.length === 0 && <p className="tarjeta p-6 text-center text-tenue">{t("ninguno")}</p>}
-      {lista && lista.negocios.length > 0 && (
-        <ul className="space-y-3" aria-label={t("tusMarcas")}>
-          {familias(lista).map(({ negocio, productos }) => (
-            <li key={negocio.id} className="space-y-2">
-              {marca(negocio, productos.length)}
-              {productos.length > 0 && (
-                <ul className="ml-3 space-y-2 border-l border-borde pl-3 sm:ml-6 sm:pl-4" aria-label={t("productosDe", { nombre: negocio.nombre })}>
-                  {productos.map((p) => <li key={p.id}>{marca(p)}</li>)}
-                </ul>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-      {enUso && <MiNegocio key={enUso.id} negocio={enUso} alEditar={() => setEditando(enUso)} />}
-      {enUso && (
-        <div className="tarjeta flex flex-wrap items-center justify-between gap-3 p-4">
-          <p className="min-w-0 text-sm text-tenue">{t("marketingIntro", { nombre: enUso.nombre })}</p>
-          <Link className="boton boton-primario" href={`/negocios/marketing?negocio=${enUso.id}`}>{t("marketing")}</Link>
+      {lista && (
+        <div className="space-y-3">
+          <EncabezadoSeccion titulo={t("tusMarcas")} />
+          {lista.negocios.length === 0 ? <p className="text-sm text-tenue">{t("ninguno")}</p> : (
+            <ul className="space-y-2" aria-label={t("tusMarcas")}>
+              {familias(lista).map(({ negocio, productos }) => (
+                <li key={negocio.id} className="space-y-2">
+                  {marca(negocio, productos.length)}
+                  {productos.length > 0 && (
+                    <ul className="ml-3 space-y-2 border-l border-borde pl-3 sm:ml-6 sm:pl-4" aria-label={t("productosDe", { nombre: negocio.nombre })}>
+                      {productos.map((p) => <li key={p.id}>{marca(p)}</li>)}
+                    </ul>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
+      {enUso && <MiNegocio key={enUso.id} negocio={enUso} alEditar={() => setEditando(enUso)} />}
       <Plantillas abrirNueva={nuevoEstilo} abrirEstilo={abrirEstilo} />
     </section>
   );
