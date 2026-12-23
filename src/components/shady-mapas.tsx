@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { VISTAS, type VisorMapa } from "./shady-visor";
-import { armarPedidoArreglo, IDEAS_DIAGRAMA, MAX_PREGUNTA, type DiagramaMapa, type EstadoMapas, type Hallazgo, type RepoMapa } from "@/servicios/shady/mapas";
+import { armarPedidoArreglo, IDEAS_DIAGRAMA, MAX_PREGUNTA, type DiagramaMapa, type EstadoMapas, type Hallazgo, type RepoMapa, type TamanoCodigo } from "@/servicios/shady/mapas";
 import { Aviso, Cargando, pedir, postJson, useSondeo } from "./comun";
 import { AdministrarRepos } from "./shady-repos";
 import type { Vista } from "./shady-historial";
@@ -229,8 +229,42 @@ function DetalleRepo({ abrir, r, instalado, actualizar, recargar, pedirCambio, a
         </section>
       )}
 
+      {r.tamano && <Tamano repo={r.repo} m={r.tamano} pedirCambio={pedirCambio} />}
+
       <Diagramas abrir={abrir} r={r} instalado={instalado} recargar={recargar} />
     </div>
+  );
+}
+
+/** Cuánto código tiene el repo y cuánto creció; «Simplificar» deja preparado el pedido, no lo empieza. */
+function Tamano({ repo, m, pedirCambio }: { repo: string; m: TamanoCodigo; pedirCambio: (repo: string, pedido: string) => void }) {
+  const t = useTranslations("shadyMapas");
+  const f = useFormatter();
+  const cambio = m.antes ? (m.tokens - m.antes.tokens) / m.antes.tokens : null;
+  return (
+    <section aria-labelledby="mapas-tamano" className="tarjeta space-y-3 p-3">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0 space-y-0.5">
+          <h3 id="mapas-tamano" className="text-sm font-medium">{t("tamanoTitulo")}</h3>
+          <p className="text-sm text-tenue">
+            {t("tamano", { n: f.number(m.tokens, { notation: "compact", maximumFractionDigits: 1 }) })}
+            {m.antes && cambio !== null && ` · ${t("tamanoCambio", {
+              cambio: f.number(cambio, { style: "percent", maximumFractionDigits: 1, signDisplay: "exceptZero" }),
+              fecha: f.dateTime(new Date(`${m.antes.fecha}T12:00:00`), { day: "numeric", month: "long" }),
+            })}`}
+          </p>
+          <p className="text-xs text-tenue">{t("tamanoPronto")}</p>
+        </div>
+        {m.mayores.length > 0 && <button type="button" className="boton shrink-0 text-sm"
+          onClick={() => pedirCambio(repo, t("simplificarPedido", { archivos: m.mayores.slice(0, 5).map(([a]) => `- ${a}`).join("\n") }))}>{t("simplificar")}</button>}
+      </div>
+      {m.mayores.length > 0 && <details className="text-xs text-tenue">
+        <summary className="cursor-pointer">{t("mayores")}</summary>
+        <ul className="mt-1 space-y-0.5">
+          {m.mayores.map(([archivo, n]) => <li key={archivo} className="flex justify-between gap-3"><span className="min-w-0 break-all font-mono">{archivo}</span><span className="shrink-0 tabular-nums">{f.number(n)}</span></li>)}
+        </ul>
+      </details>}
+    </section>
   );
 }
 
