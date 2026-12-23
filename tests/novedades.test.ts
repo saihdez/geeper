@@ -1,8 +1,8 @@
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
-import { compararVersiones, consultar, crearPedidor, informeFresco, leerFuentes, marcarRevisada, tieneNovedades, type Fuente, type Guardada, type Informe } from "@/lib/novedades";
+import { describe, expect, it, vi } from "vitest";
+import { buscarNovedades, compararVersiones, consultar, crearPedidor, informeFresco, leerFuentes, marcarRevisada, tieneNovedades, type Fuente, type Guardada, type Informe } from "@/lib/novedades";
 
 const base: Fuente = { id: "vectorcraft", repo: "storytold/vectorcraft", tipo: "release", como: ["binario", "codigo"], version: "0.24.1", commit: "54f58ff", revisado: "2026-11-19", que: "x" };
 
@@ -144,5 +144,66 @@ describe("fuentes archivadas", () => {
     const g = (await leerFuentes()).find((f) => f.id === "gtavi-claudecode");
     expect(g?.archivada?.motivo).toMatch(/borró el repo/);
     expect(g?.commit).toBe("dd95d39");
+  });
+});
+
+describe("con el cupo de GitHub corto", () => {
+  it("revisa por partes, conserva lo que ya sabía y completa lo que falta en la vuelta siguiente", async () => {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), "novedades-"));
+    const antes = process.env.GEEPER_DATA;
+    process.env.GEEPER_DATA = dir;
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.parse("2026-12-23T12:00:00Z") });
+    try {
+      let quedan = 60;
+      let pedidas: string[] = [];
+      let vuelve = Date.now() + 3600_000;
+      const github = (async (url: string) => {
+        pedidas.push(url);
+        if (url.includes("registry.npmjs.org")) return Response.json({ time: {} }, { headers: { etag: '"n"' } });
+        quedan--;
+        const headers = { etag: `"${url}"`, "x-ratelimit-remaining": String(Math.max(0, quedan)), "x-ratelimit-reset": String(vuelve / 1000) };
+        if (quedan < 0) return Response.json({}, { status: 403, headers });
+        const commit = { sha: "fffffff9", html_url: "c", commit: { message: "nuevo\n\ndetalle", committer: { date: "2026-12-22T00:00:00Z" } }, files: [{ patch: "x".repeat(5000) }] };
+        const cuerpo = url.includes("/releases") ? [{ tag_name: "v999.0.0", published_at: "2026-12-22T00:00:00Z", html_url: "r", body: "" }] : url.includes("/compare/") ? { total_commits: 1, commits: [commit], files: [{ patch: "x".repeat(5000) }] } : [commit];
+        return Response.json(cuerpo, { headers });
+      }) as typeof fetch;
+      const hora = () => {
+        vi.setSystemTime(Date.now() + 3601_000);
+        quedan = 60;
+        vuelve = Date.now() + 3600_000;
+        pedidas = [];
+      };
+
+      const uno = await buscarNovedades({ hacerFetch: github });
+      const faltan = uno.novedades.filter((n) => n.enEspera).length;
+      expect(faltan).toBeGreaterThan(0);
+      expect(uno.limiteHasta).toBeDefined();
+      // Deja cupo para Apps, y mientras no vuelva el cupo no pregunta otra vez.
+      expect(quedan).toBeGreaterThanOrEqual(10);
+      pedidas = [];
+      await buscarNovedades({ hacerFetch: github });
+      expect(pedidas).toEqual([]);
+
+      for (let i = 0; i < 4; i++) {
+        hora();
+        await buscarNovedades({ hacerFetch: github });
+      }
+      const completo = (await buscarNovedades({ hacerFetch: github })).novedades;
+      expect(completo.filter((n) => n.error)).toEqual([]);
+
+      // Un día después, sin nada de cupo: sigue mostrando todo lo que se sabía.
+      vi.setSystemTime(Date.now() + 25 * 3600_000);
+      quedan = 0;
+      vuelve = Date.now() + 3600_000;
+      const sinCupo = await buscarNovedades({ hacerFetch: github });
+      expect(sinCupo.novedades.some((n) => n.enEspera)).toBe(true);
+      expect(sinCupo.novedades.map((n) => [n.id, n.nuevas.length, n.commits.length])).toEqual(completo.map((n) => [n.id, n.nuevas.length, n.commits.length]));
+      // No guarda el código de los cambios.
+      expect(await fs.readFile(path.join(dir, "novedades-etag.json"), "utf8")).not.toContain("xxxx");
+    } finally {
+      vi.useRealTimers();
+      if (antes === undefined) delete process.env.GEEPER_DATA; else process.env.GEEPER_DATA = antes;
+      await fs.rm(dir, { recursive: true, force: true });
+    }
   });
 });

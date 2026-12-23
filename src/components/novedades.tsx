@@ -46,7 +46,8 @@ export function Novedades() {
   }
 
   const con = datos?.novedades.filter((n) => n.nuevas.length || n.commits.length) ?? [];
-  const errores = datos?.novedades.filter((n) => n.error) ?? [];
+  const enEspera = datos?.novedades.filter((n) => n.enEspera).length ?? 0;
+  const errores = datos?.novedades.filter((n) => n.error && !n.enEspera) ?? [];
   const soloWeb = (n: Novedad) => n.como.length === 1 && n.como[0] === "web";
 
   return (
@@ -108,6 +109,7 @@ export function Novedades() {
           </li>
         ))}
       </ul>
+      {enEspera > 0 && <p className="text-xs text-tenue">{t("enEspera", { n: enEspera, hora: datos?.limiteHasta ? fecha(datos.limiteHasta) : "" })}</p>}
       {errores.length > 0 && <p className="text-xs text-amber-200">{t("noRevisar", { lista: errores.map((n) => `${n.repo} (${fr(n.error ?? "", true)})`).join("; ") })}</p>}
       </div>}
     </section>

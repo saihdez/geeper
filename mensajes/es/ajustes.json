@@ -213,7 +213,8 @@
     "noRevisar": "No se pudo revisar: {lista}",
     "mostrar": "Mostrar",
     "ocultar": "Ocultar",
-    "cuantas": "{n} con cambios"
+    "cuantas": "{n} con cambios",
+    "enEspera": "Faltan {n} por revisar: GitHub permite pocas consultas por hora. Se revisan solos después del {hora}; mientras, ves lo último que se supo de cada uno."
   },
   "actualizar": {
     "titulo": "Hay una versión nueva de Geeper",

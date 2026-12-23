@@ -213,7 +213,8 @@
     "noRevisar": "Could not check: {lista}",
     "mostrar": "Show",
     "ocultar": "Hide",
-    "cuantas": "{n} with changes"
+    "cuantas": "{n} with changes",
+    "enEspera": "{n} still to check: GitHub allows few requests per hour. They are checked automatically after {hora}; meanwhile you see the latest known for each one."
   },
   "actualizar": {
     "titulo": "There is a new version of Geeper",
