@@ -17,59 +17,60 @@ export interface TutorialAyuda { slug: string; titulo: string; para: string; vid
 export function Ayuda({ tutoriales }: { tutoriales: TutorialAyuda[] }) {
   const t = useTranslations("media.ayuda");
   return (
-    <section className="space-y-10">
-      <CabeceraEstudio titulo={t("titulo")} texto={t("texto")} />
-
-      <nav aria-label={t("enEstaPagina")} className="flex flex-wrap gap-2">
-        {(["tutoriales", "novedades", "preguntas", "soporte"] as const).map((s) => <a key={s} href={`#${s}`} className="boton">{t(`secciones.${s}`)}</a>)}
+    <section className="space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        <CabeceraEstudio titulo={t("titulo")} texto={t("texto")} />
         <button type="button" className="boton boton-primario" onClick={() => abrirCuentanos()}>{t("contar")}</button>
-      </nav>
-
-      <div id="tutoriales" className="scroll-mt-24 space-y-4">
-        <h2 className="titulo-grupo">{t("secciones.tutoriales")}</h2>
-        <ul className="rejilla-tarjetas gap-3 [--min-tarjeta:16rem]">
-          {PASOS.map((p) => (
-            <li key={p.id} className="tarjeta flex flex-col gap-2 p-4">
-              <h3 className="font-medium">{t(`pasos.${p.id}.titulo`)}</h3>
-              <p className="flex-1 text-sm text-tenue">{t(`pasos.${p.id}.texto`)}</p>
-              <Link href={p.ruta} className="text-sm text-enlace underline">{t("abrir")}</Link>
-            </li>
-          ))}
-        </ul>
-        <h3 className="pt-2 font-medium">{t("videosArtcraft")}</h3>
-        <p className="text-sm text-tenue">{t("videosExplica")}</p>
-        <ul className="divide-y divide-white/[.06]">
-          {tutoriales.map((x) => (
-            <li key={x.slug} className="py-3">
-              <a href={x.video} target="_blank" rel="noreferrer" className="text-sm font-medium underline">{x.titulo}</a>
-              <p className="text-sm text-tenue">{x.para}</p>
-            </li>
-          ))}
-        </ul>
       </div>
 
-      <div id="novedades" className="scroll-mt-24"><Novedades /></div>
+      <div className="grid items-start gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div className="space-y-5">
+          <div className="space-y-2">
+            <h2 className="titulo-grupo">{t("secciones.tutoriales")}</h2>
+            <ul className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-3">
+              {PASOS.map((p) => (
+                <li key={p.id}>
+                  <Link href={p.ruta} className="tarjeta block h-full p-3.5 transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-elevado">
+                    <h3 className="text-sm font-medium">{t(`pasos.${p.id}.titulo`)}</h3>
+                    <p className="mt-1 text-sm text-tenue">{t(`pasos.${p.id}.texto`)}</p>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="space-y-2">
+            <h2 className="titulo-grupo">{t("videosArtcraft")}</h2>
+            <ul className="tarjeta divide-y divide-white/[.06]">
+              {tutoriales.map((x) => (
+                <li key={x.slug} className="px-3.5 py-2.5">
+                  <a href={x.video} target="_blank" rel="noreferrer" className="text-sm font-medium underline">{x.titulo}</a>
+                  <p className="text-xs text-tenue">{x.para}</p>
+                </li>
+              ))}
+            </ul>
+            <p className="text-xs text-tenue">{t.rich("videosExplica", { enlace: (c) => <a className="underline" href="https://discord.gg/artcraft" target="_blank" rel="noreferrer">{c}</a> })}</p>
+          </div>
+        </div>
 
-      <div id="preguntas" className="scroll-mt-24 space-y-2">
-        <h2 className="titulo-grupo">{t("secciones.preguntas")}</h2>
-        {PREGUNTAS.map((p) => (
-          <details key={p} className="tarjeta p-4">
-            <summary className="cursor-pointer text-sm font-medium">{t(`preguntas.${p}.pregunta`)}</summary>
-            <p className="mt-2 text-sm text-tenue">{t.rich(`preguntas.${p}.respuesta`, {
-              sistema: (c) => <Link className="underline" href="/sistema">{c}</Link>,
-              marcha: (c) => <Link className="underline" href="/trabajos">{c}</Link>,
-              biblioteca: (c) => <Link className="underline" href="/biblioteca">{c}</Link>,
-            })}</p>
-          </details>
-        ))}
+        <div className="space-y-2">
+          <h2 className="titulo-grupo">{t("secciones.preguntas")}</h2>
+          <div className="tarjeta divide-y divide-white/[.06]">
+            {PREGUNTAS.map((p) => (
+              // El mismo `name`: al abrir una se cierra la otra, y la página no crece.
+              <details key={p} name="preguntas-ayuda" className="px-3.5">
+                <summary className="cursor-pointer py-3 text-sm font-medium">{t(`preguntas.${p}.pregunta`)}</summary>
+                <p className="pb-3 text-sm text-tenue">{t.rich(`preguntas.${p}.respuesta`, {
+                  sistema: (c) => <Link className="underline" href="/sistema">{c}</Link>,
+                  marcha: (c) => <Link className="underline" href="/trabajos">{c}</Link>,
+                  biblioteca: (c) => <Link className="underline" href="/biblioteca">{c}</Link>,
+                })}</p>
+              </details>
+            ))}
+          </div>
+        </div>
       </div>
 
-      <div id="soporte" className="scroll-mt-24 space-y-3">
-        <h2 className="titulo-grupo">{t("secciones.soporte")}</h2>
-        <p className="text-sm text-tenue">{t("soporteTexto")}</p>
-        <button type="button" className="boton boton-primario" onClick={() => abrirCuentanos()}>{t("contar")}</button>
-        <p className="text-sm text-tenue">{t.rich("discord", { enlace: (c) => <a className="underline" href="https://discord.gg/artcraft" target="_blank" rel="noreferrer">{c}</a> })}</p>
-      </div>
+      <Novedades />
     </section>
   );
 }

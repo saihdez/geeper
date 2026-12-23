@@ -1041,15 +1041,11 @@
   },
   "ayuda": {
     "titulo": "Help",
-    "texto": "Where to start, what is new and what to do if something goes wrong.",
-    "enEstaPagina": "On this page",
+    "texto": "Where to start and what to do if something goes wrong.",
     "secciones": {
       "tutoriales": "Tutorials",
-      "novedades": "News",
-      "preguntas": "Frequently asked questions",
-      "soporte": "Support"
+      "preguntas": "Frequently asked questions"
     },
-    "abrir": "Open",
     "pasos": {
       "video": {
         "titulo": "Make a video",
@@ -1061,7 +1057,7 @@
       },
       "imagen": {
         "titulo": "Create an image",
-        "texto": "Choose a recipe, write what you want to see and press create."
+        "texto": "Write what you want to see, choose the shape and press create."
       },
       "foto3d": {
         "titulo": "Turn a photo into 3D",
@@ -1077,7 +1073,7 @@
       }
     },
     "videosArtcraft": "ArtCraft videos",
-    "videosExplica": "These are the official ArtCraft tutorials, in English: they open on YouTube.",
+    "videosExplica": "These are the official ones, in English, and open on YouTube. For questions about ArtCraft there is <enlace>its Discord</enlace>.",
     "preguntas": {
       "cuesta": {
         "pregunta": "How much does it cost?",
@@ -1108,8 +1104,6 @@
         "respuesta": "Open <sistema>System</sistema>: it shows what is missing and installs it with one click."
       }
     },
-    "soporteTexto": "Did something go wrong or is something missing? Tell it in your own words: no computer knowledge needed.",
-    "contar": "Report a problem or an idea",
-    "discord": "Geeper has no Discord of its own. For questions about the ArtCraft program there is <enlace>its Discord</enlace>."
+    "contar": "Report a problem or an idea"
   }
 }
