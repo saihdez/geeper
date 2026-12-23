@@ -115,11 +115,8 @@ export function idsClaude(pagina: string): string[] {
 /** «claude-opus-5-5» → «Claude Opus 5.5» (pura). */
 export const nombreClaude = (id: string) => id.replace(/^claude-([a-z]+)-(\d+)(?:-(\d+))?$/, (_, f: string, a: string, b?: string) => `Claude ${f.charAt(0).toUpperCase()}${f.slice(1)} ${a}${b ? `.${b}` : ""}`);
 
-/**
- * Qué modelos de Claude ya están en la lista: el más nuevo de cada familia (Fable, Opus, Sonnet, Haiku) lo
- * cubre el alias de siempre, y los fijos por nombre también (pura).
- */
-export function claudeYaEnLista(ids: readonly string[], fijos: readonly string[]): Set<string> {
+/** El más nuevo de cada familia: { opus → claude-opus-5-6 } (pura). */
+export function masNuevosClaude(ids: readonly string[]): Map<string, string> {
   const version = (id: string) => id.split("-").slice(2).map(Number);
   const mayor = new Map<string, string>();
   for (const id of ids) {
@@ -129,7 +126,15 @@ export function claudeYaEnLista(ids: readonly string[], fijos: readonly string[]
     const [c = 0, d = 0] = otro ? version(otro) : [-1, -1];
     if (!otro || a > c || (a === c && b > d)) mayor.set(fam, id);
   }
-  return new Set([...mayor.values(), ...ids.filter((id) => fijos.includes(id))]);
+  return mayor;
+}
+
+/**
+ * Qué modelos de Claude ya están en la lista: el más nuevo de cada familia (Fable, Opus, Sonnet, Haiku) lo
+ * cubre el alias de siempre (claude-version.ts lo apunta a esa versión), y los fijos por nombre también (pura).
+ */
+export function claudeYaEnLista(ids: readonly string[], fijos: readonly string[]): Set<string> {
+  return new Set([...masNuevosClaude(ids).values(), ...ids.filter((id) => fijos.includes(id))]);
 }
 
 /** Hugging Face: un modelo de la lista de la API (lo que se usa de él). */

@@ -47,6 +47,7 @@ import { integrarEncima } from "./integrar";
 import { conReposPropios, elegidoParaMapas, impedimentoGit, impedimentoTarea, reposParaMapas } from "./repos";
 import { iniciarArreglo, siguienteLote, type ArregloMapa } from "./arreglo-mapa";
 import { comprobarCopia, actualizarMapaTrasIntegrar, atenderMapas, servirPaginaMapa, vigilarMapas } from "./mapas";
+import { versionesClaude } from "../../src/lib/claude-version";
 import { modelosChatgpt, modelosClaude, modelosLocales, rutaDe } from "../../src/lib/modelos-ia";
 import { sinRedundancias } from "../../src/lib/shady/duenos";
 import { atenderCatalogo, nuevosCatalogo, opcionesCatalogo } from "./catalogo";
@@ -296,7 +297,7 @@ async function hayClaudeCode(): Promise<boolean> {
 
 /** El entorno de Claude Code y de Codex sin claves de otros servicios (sus sesiones están en ~/.claude y ~/.codex). */
 function entornoClaude(): NodeJS.ProcessEnv {
-  return <NodeJS.ProcessEnv>Object.fromEntries(Object.entries(process.env).filter(([k]) => !/KEY|TOKEN|SECRET|PASSWORD|CREDENTIAL/i.test(k) || k === "PATH"));
+  return <NodeJS.ProcessEnv>{ ...Object.fromEntries(Object.entries(process.env).filter(([k]) => !/KEY|TOKEN|SECRET|PASSWORD|CREDENTIAL/i.test(k) || k === "PATH")), ...versionesClaude() };
 }
 
 /** Suma pasos; el resultado final de Claude Code repite su último texto: se muestra una vez. */

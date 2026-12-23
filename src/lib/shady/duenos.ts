@@ -12,12 +12,13 @@ export interface Opcion { id: string; nombre: string; detalle?: string; apagado?
 
 /**
  * Los modelos de Claude Code, del más capaz al menos, como los muestra su menú `/model`. Los alias (fable,
- * opus…) siempre apuntan a la versión más nueva; al salir una, se cambia la versión aquí.
+ * opus…) apuntan a la versión más nueva que vio ShadyAI y el servicio la manda en el nombre; `version` es la que se
+ * muestra si todavía no la mandó.
  */
 export const CATALOGO_CLAUDE = [
   { alias: "fable", version: "Fable 5.2", es: "Para los retos más difíciles", en: "For your toughest challenges" },
-  { alias: "opus", version: "Opus 5.5", es: "Para trabajo complejo y el día a día", en: "For complex work and everyday tasks" },
-  { alias: "sonnet", version: "Sonnet 5.5", es: "El más eficiente, para tareas simples", en: "Most efficient for simpler tasks" },
+  { alias: "opus", version: "Opus 5.6", es: "Para trabajo complejo y el día a día", en: "For complex work and everyday tasks" },
+  { alias: "sonnet", version: "Sonnet 5.6", es: "El más eficiente, para tareas simples", en: "Most efficient for simpler tasks" },
   { alias: "haiku", version: "Haiku 5.5", es: "El más rápido, para respuestas al momento", en: "Fastest for quick answers" },
   { alias: "claude-fable-5-1", version: "Fable 5.1", es: "Versión anterior de Fable", en: "Previous Fable version" },
   { alias: "claude-haiku-4-5", version: "Haiku 4.5", es: "Versión anterior de Haiku", en: "Previous Haiku version" },
@@ -58,6 +59,8 @@ export function duenoDe(o: Opcion): Dueno {
   return "otros";
 }
 
+/** «Claude Opus 5.6 (internet…)» → «Opus 5.6»; null si el nombre no trae versión. */
+const versionEnNombre = (nombre: string) => /\b(?:Fable|Opus|Sonnet|Haiku) \d+(?:\.\d+)?/.exec(nombre)?.[0] ?? null;
 const aliasClaude = (id: string) => id.replace(/^claude:/, "");
 /** «chatgpt:gpt-6.2-sol» → 6.2; null si no es un modelo de ChatGPT con versión. */
 const versionGpt = (id: string) => { const v = /gpt-(\d+(?:\.\d+)?)-/.exec(id); return v ? Number(v[1]) : null; };
@@ -175,10 +178,10 @@ export function presentar<T extends Opcion>(o: T, idioma: Idioma, grupo?: string
     const a = aliasClaude(o.id);
     if (a === "auto") {
       const def = CATALOGO_CLAUDE.find((c) => c.alias === CLAUDE_POR_DEFECTO)!;
-      return { ...o, nombre: `Claude Code (${t.recomendado})`, detalle: `${def.version} · ${def[idioma].charAt(0).toLowerCase()}${def[idioma].slice(1)}` };
+      return { ...o, nombre: `Claude Code (${t.recomendado})`, detalle: `${versionEnNombre(o.nombre) ?? def.version} · ${def[idioma].charAt(0).toLowerCase()}${def[idioma].slice(1)}` };
     }
     const c = CATALOGO_CLAUDE.find((x) => x.alias === a);
-    if (c) return { ...o, nombre: c.version, detalle: `${c[idioma]} · ${t.suscripcion}` };
+    if (c) return { ...o, nombre: versionEnNombre(o.nombre) ?? c.version, detalle: `${c[idioma]} · ${t.suscripcion}` };
     return { ...o, detalle: t.suscripcion };
   }
   if (d === "chatgpt" && o.id.startsWith("chatgpt:")) {
