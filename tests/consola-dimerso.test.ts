@@ -9,7 +9,7 @@ import { datosEjemplo } from "@/lib/anuncios/ejemplo";
 import { DatosCampana } from "@/lib/anuncios/esquema";
 import { revisar } from "@/lib/anuncios/revision";
 import { ACTOR_GEEPER, MAXIMO_BYTES_RESUMEN, RUTA_CAMPANAS, audienciaDeConsola, resumenCampanas } from "@/lib/consola-dimerso/campanas";
-import { cargarConfigDeArchivos, configuracionConsola, enviarResumen, leerEstado, rutaEstado } from "@/lib/consola-dimerso/enviar";
+import { cargarConfigDeArchivos, configuracionConsola, enviarResumen, leerEstado, rutaEstado } from "@/servicios/consola-dimerso/enviar";
 import { firmarPedido, nonceEnMemoria, verificarPedido } from "@/lib/consola-dimerso/firma";
 import { vinculosDeProyectos } from "@/lib/consola-dimerso/producto";
 import { PREFIJO_PLAN, armarResumen, gastoEnCentesimas, planDelCalendario, publicacionesDelCalendario, resumirCampana, type FilaCampana, type FilaPublicacion } from "@/lib/consola-dimerso/resumen";

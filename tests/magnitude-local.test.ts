@@ -8,8 +8,8 @@ import {
   ordenarMagnitude,
   modelosMagnitude,
   preguntarMagnitude,
-} from "@/lib/magnitude-local";
-import { rutaDe } from "@/lib/modelos-ia";
+} from "@/servicios/magnitude-local";
+import { rutaDe } from "@/servicios/modelos-ia";
 
 const IDS = ["unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_XL", "unsloth/Qwen3.8-Flash-Next-GGUF:UD-Q4_K_XL", "unsloth/gemma-4-12B-it-qat-GGUF:UD-Q4_K_XL"];
 
@@ -125,7 +125,7 @@ describe("Magnitude: pedir a un servicio abierto (falso, sin GPU)", () => {
 
 describe("modelos completos en el disco", () => {
   it("cuenta un GGUF en partes sólo con todas, y deja fuera borradores, mmproj y descargas a medias", async () => {
-    const { modelosCompletos } = await import("@/lib/magnitude-local");
+    const { modelosCompletos } = await import("@/servicios/magnitude-local");
     const d = "/m/DeepSeek-V4.1-Flash-1214-UD-IQ2_XXS";
     const q = "/m/Qwen3.8-Flash-Next-UD-Q4_K_XL";
     const archivos = [
@@ -140,7 +140,7 @@ describe("modelos completos en el disco", () => {
 
 describe("clave estable de cada modelo de Magnitude", () => {
   it("sale del archivo y casa con el id del servicio", async () => {
-    const { claveMagnitude, elegirModeloMagnitude } = await import("@/lib/magnitude-local");
+    const { claveMagnitude, elegirModeloMagnitude } = await import("@/servicios/magnitude-local");
     expect(claveMagnitude("/m/DeepSeek-V4.1-Flash-1214-UD-IQ2_XXS-00001-of-00006.gguf")).toBe("deepseek-v4.1-flash-1214");
     expect(claveMagnitude("Qwen3.8-Flash-Next-UD-Q4_K_XL-00001-of-00004.gguf")).toBe("qwen3.8-flash-next");
     const ids = ["local:deepseek-v4.1-flash-1214-q8_0:9c24800adf2f", "local:qwen3.8-flash-next-q4_k_m:517a276ac7d3"];

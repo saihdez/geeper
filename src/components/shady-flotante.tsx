@@ -11,13 +11,13 @@ import { EVENTO_SHADY_PEDIR, tomarPedidoShady, verPedidoShady } from "@/componen
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useNombreMotor, useTextosCharla, type IdMotor } from "@/i18n/shady";
-import { sinRedundancias } from "@/lib/shady/duenos";
-import { MODELOS_CLAUDE, MOTORES_CHARLA, NOMBRE_MOTOR, type MotorCharla } from "@/lib/shady/texto";
+import { sinRedundancias } from "@/servicios/shady/duenos";
+import { MODELOS_CLAUDE, MOTORES_CHARLA, NOMBRE_MOTOR, type MotorCharla } from "@/servicios/shady/texto";
 import { Aviso, Cargando, pedir, postJson } from "./comun";
 import { AvisoDictado, BotonDictar, useDictado } from "./dictado";
 import { ColaMensajes, useColaCharla, AdjuntarArchivo, AvisoOlvido, MedidorContexto, DetalleTarea, EsperandoRespuesta, MensajePersona, RespuestaIa, useShady, type Estado, type Mensaje, type Tarea } from "./shady";
-import { esMotorLocal, mensajeConAdjunto, recortarCharla, type AdjuntoCharla } from "@/lib/shady/charla";
-import { desdeUltimoResumen, mensajeResumen, MINIMO_PARA_RESUMIR, pedidoResumen, tocaResumir, usoContexto } from "@/lib/shady/compactar";
+import { esMotorLocal, mensajeConAdjunto, recortarCharla, type AdjuntoCharla } from "@/servicios/shady/charla";
+import { desdeUltimoResumen, mensajeResumen, MINIMO_PARA_RESUMIR, pedidoResumen, tocaResumir, usoContexto } from "@/servicios/shady/compactar";
 
 const CLAVE_MODELO = "geeper:shady:modelo";
 const REPO = "geeper";

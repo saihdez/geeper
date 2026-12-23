@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { desinstalar, guionAcceso, pngAIco, seBorra } from "@/lib/media-acciones";
+import { desinstalar, guionAcceso, pngAIco, seBorra } from "@/servicios/media-acciones";
 import { abrirPrograma, motivoCierre, ventanaAbierta } from "@/lib/ventana-integrada";
 
 const temporal = () => mkdtempSync(path.join(os.tmpdir(), "geeper-acciones-"));

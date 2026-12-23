@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { expect, it } from "vitest";
 import { abrirTablero, sincronizar } from "../scripts/opiniones/tablero";
 import { leerMensaje } from "../scripts/opiniones/triaje";
-import { esquemaTablero } from "../src/lib/shady/entregas";
+import { esquemaTablero } from "../src/servicios/shady/entregas";
 
 const bloqueado = leerMensaje({
   number: 7, title: "Privado", body: "Datos de contacto", state: "open", created_at: "2026-12-17",

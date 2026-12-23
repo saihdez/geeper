@@ -1,5 +1,5 @@
 import { json, manejar } from "@/lib/http";
-import { compararConReferencia } from "@/lib/webs/disco";
+import { compararConReferencia } from "@/servicios/webs/disco";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { filtrarAcciones } from "@/components/shady-skills";
-import { conversacionMarkdown, desdeUltimoResumen, mensajeResumen, pedidoResumen, tocaResumir, UMBRAL_RESUMEN, usoContexto } from "@/lib/shady/compactar";
+import { conversacionMarkdown, desdeUltimoResumen, mensajeResumen, pedidoResumen, tocaResumir, UMBRAL_RESUMEN, usoContexto } from "@/servicios/shady/compactar";
 
 const p = (texto: string) => ({ rol: "persona" as const, texto });
 const ia = (texto: string) => ({ rol: "ia" as const, texto });

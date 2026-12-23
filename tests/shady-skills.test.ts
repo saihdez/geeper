@@ -3,8 +3,8 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { consultaSlash, filtrarSkills } from "@/components/shady-skills";
-import { leerSkill } from "@/lib/shady/complementos";
-import { pedidoCodexConSkill, sistemaConSkill, skillDelMensaje } from "@/lib/shady/texto";
+import { leerSkill } from "@/servicios/shady/complementos";
+import { pedidoCodexConSkill, sistemaConSkill, skillDelMensaje } from "@/servicios/shady/texto";
 
 const s = (nombre: string, resumen: string | null = null) => ({ nombre, resumen, descripcion: "", manual: false });
 

@@ -1,9 +1,9 @@
 import { z } from "zod";
 import { json, manejar } from "@/lib/http";
 import { exigirEstaPc } from "@/lib/solo-pc";
-import { aQuitar } from "@/lib/shady/catalogo";
-import { complementos, olvidarComplementos } from "@/lib/shady/complementos";
-import { conLimpieza, deshacerLimpieza, limpiarSkills } from "@/lib/shady/limpiar";
+import { aQuitar } from "@/servicios/shady/catalogo";
+import { complementos, olvidarComplementos } from "@/servicios/shady/complementos";
+import { conLimpieza, deshacerLimpieza, limpiarSkills } from "@/servicios/shady/limpiar";
 
 export const dynamic = "force-dynamic";
 

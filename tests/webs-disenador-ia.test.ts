@@ -2,7 +2,7 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { crearWeb, recursosIa, subirMedio } from "@/lib/webs/disco";
+import { crearWeb, recursosIa, subirMedio } from "@/servicios/webs/disco";
 import { limpiarHtmlIa, mapaTexto, PedidoIa, promptIa, RespuestaIa, revisarCambios, type Nodo, type Recursos } from "@/lib/webs/disenador-ia";
 import { esDeshacer, nombrePieza } from "@/lib/webs/disenador-ia-nombres";
 

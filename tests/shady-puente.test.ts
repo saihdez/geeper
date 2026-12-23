@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { ubicarMenu } from "@/components/shady-menus";
-import { abrirMotorCodigo, abrirPuente, argsPuente, type MotorCodigo } from "@/lib/shady/puente-codigo";
-import { aEventos, aHerramientas, aMensajes, leerRespuestaChat } from "@/lib/shady/puente-formato";
-import { esModeloDeEstaPc, ladoDe, PedidoCambio, sirveParaCodigo } from "@/lib/shady/texto";
+import { abrirMotorCodigo, abrirPuente, argsPuente, type MotorCodigo } from "@/servicios/shady/puente-codigo";
+import { aEventos, aHerramientas, aMensajes, leerRespuestaChat } from "@/servicios/shady/puente-formato";
+import { esModeloDeEstaPc, ladoDe, PedidoCambio, sirveParaCodigo } from "@/servicios/shady/texto";
 
 describe("qué modelos cambian código", () => {
   it("envía al puente el modelo elegido en el catálogo de NVIDIA", async () => {

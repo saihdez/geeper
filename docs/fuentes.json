@@ -14,9 +14,9 @@
       "que": "CLI de portadas (composición por capas, PSD con @titulo/@imagen/@marca) y looks de color en LUT; app en Media.",
       "archivos": [
         "src/lib/photocraft.ts",
-        "src/lib/portada.ts",
+        "src/servicios/portada.ts",
         "src/lib/looks.ts",
-        "src/lib/apariencia.ts",
+        "src/servicios/apariencia.ts",
         "src/lib/instalar-photocraft.ts",
         "src/lib/rutas.ts"
       ],
@@ -161,8 +161,8 @@
       "revisado": "2026-11-19",
       "que": "Lectura segura de secretos, revisión guiada de palabras dudosas, paleta Ctrl+K; app en Media.",
       "archivos": [
-        "src/lib/redes/archivo-privado.ts",
-        "src/lib/redes/privados.ts",
+        "src/servicios/redes/archivo-privado.ts",
+        "src/servicios/redes/privados.ts",
         "src/components/paleta.tsx",
         "src/components/edicion-avanzada.tsx"
       ],
@@ -439,7 +439,7 @@
       "revisado": "2026-11-20",
       "que": "Registro de problemas de su auditoría (gravedad + qué hacer) pasado a la revisión del texto antes de publicar, con arreglos de un clic; criterio de su skill keyword-research con el autocompletado de YouTube como fuente gratis. El resto depende de DataForSEO (de pago) o es SEO de sitios web.",
       "archivos": [
-        "src/lib/redes/revision-texto.ts",
+        "src/servicios/redes/revision-texto.ts",
         "src/components/panel-publicar.tsx",
         "src/app/api/cuentas/titulos/route.ts",
         "src/lib/busquedas.ts",
@@ -465,10 +465,10 @@
       "archivos": [
         "src/lib/wan2gp.ts",
         "src/lib/prompt-camara.ts",
-        "src/lib/plano.ts",
+        "src/servicios/plano.ts",
         "tests/fixtures-wan2gp/wgp.py",
-        "src/lib/musica-ia.ts",
-        "src/lib/imagen-escena.ts"
+        "src/servicios/musica-ia.ts",
+        "src/servicios/imagen-escena.ts"
       ],
       "docs": "docs/HEREDADO.md#open-generative-ai-anil-matcha-mit--revisión-2026-11-20",
       "pruebas": [
@@ -489,7 +489,7 @@
       "archivos": [
         "src/lib/wan2gp.ts",
         "src/lib/instalar-wan2gp.ts",
-        "src/lib/plano.ts"
+        "src/servicios/plano.ts"
       ],
       "docs": "docs/HEREDADO.md#open-generative-ai-anil-matcha-mit--revisión-2026-11-20",
       "pruebas": [
@@ -511,9 +511,9 @@
       "que": "Estudio de voz local (AGPL-3.0: sólo ideas, nunca código). De ahí salieron la versión en otro idioma (ajuste a los tiempos, acortar con el LLM), VoxCPM2 para voces diseñadas y MOSS-SoundEffect para efectos. Revisar docs/licensing/model-license-data.json (licencias de modelos nuevos) y backend/services/{fit_planner,duration_planner,dub_qc}.py y engines/moss_sfx.",
       "docs": "docs/HEREDADO.md#voicestudio-debpalash-agpl-30--revisión-2026-11-20",
       "archivos": [
-        "src/lib/traducir.ts",
+        "src/servicios/traducir.ts",
         "src/lib/voces.ts",
-        "src/lib/efectos-sonido.ts",
+        "src/servicios/efectos-sonido.ts",
         "py/voz_voxcpm.py",
         "py/efecto_sonido.py"
       ],
@@ -722,7 +722,7 @@
         "src/lib/revisar-portada.ts",
         "src/lib/avnac.ts",
         "src/app/api/media/route.ts",
-        "src/lib/portada.ts",
+        "src/servicios/portada.ts",
         "src/components/panel-portada.tsx",
         ".claude/agents/geeper-experto.md"
       ],
@@ -768,10 +768,10 @@
       "revisado": "2026-12-01",
       "que": "Agente que crea juegos web (Phaser + Vite) desde un prompt, fork de qwen-code (Apache-2.0). Geeper corre su CLI sin ventana en la sección Juegos, con la IA local por un puente propio (llama.cpp + Z-Image). Se usan tal cual su prompt de evaluación, plantillas y protocolos de depuración; su idea de OpenGame-Bench (armar, abrir en un navegador sin ventana, mirar la consola y si se dibuja algo) se reescribió en juegos.ts. Al subir de commit: revisar prompts/custom.md, la lista de herramientas (tool-names.ts) y cómo compara comandos (doesToolInvocationMatch).",
       "archivos": [
-        "src/lib/juegos.ts",
+        "src/servicios/juegos.ts",
         "src/lib/juegos-texto.ts",
-        "src/lib/juegos-puente.ts",
-        "src/lib/juegos-instalar.ts"
+        "src/servicios/juegos-puente.ts",
+        "src/servicios/juegos-instalar.ts"
       ],
       "docs": "docs/DECISIONES.md#30-juegos-opengame-con-la-ia-local-aislado-y-revisado-en-un-navegador",
       "pruebas": [
@@ -792,7 +792,7 @@
       "que": "Skill /spy (sin licencia: sólo se tomó el método, no texto ni código): videos que se dispararon (5× la mediana de la cuenta), gancho dicho, en pantalla y del texto, plantillas [ENTRE CORCHETES] y su ranking. En Geeper sin Apify: yt-dlp e instaloader.",
       "archivos": [
         "src/lib/anuncios/espia.ts",
-        "src/lib/anuncios/espia-trabajo.ts",
+        "src/servicios/anuncios/espia-trabajo.ts",
         "py/espia_instagram.py",
         "src/components/anuncios/espia.tsx"
       ],
@@ -835,6 +835,6 @@
     {"id": "pixelfx", "repo": "patch-gg/pixelfx", "tipo": "commits", "como": ["codigo"], "revisado": "2026-12-10", "que": "Efectos animados en pixel art: 24 hojas de cuadros exportadas.", "archivos": ["src/lib/efectos-animados.ts", "scripts/exportar-efectos-animados.mjs"], "docs": "docs/HEREDADO.md"},
     {"id": "emilkowalski-skills", "repo": "emilkowalski/skills", "tipo": "commits", "como": ["codigo"], "commit": "8660ace", "revisado": "2026-12-14", "que": "Skills de interfaz y animación de Emil Kowalski (MIT), no código de Geeper: 20 enlazadas en ~/.claude/skills desde ~/dev/externos/emilkowalski-skills y al día solas con `skills-emil` (timer diario). En Geeper se aplicaron sus reglas de teléfono (mobile-native) y de movimiento: curvas --ease-out/--ease-in-out, :hover sólo con ratón, respuesta al apretar, campos de 16 px al tocar, barras de avance con transform. Fuera: write-swift y animate-expo. Al revisar novedades: mirar si alguna skill nueva trae reglas que aplicar a src/app/globals.css.", "archivos": ["src/app/globals.css", "src/app/layout.tsx"], "docs": "CLAUDE.md"},
     {"id": "video-shotcraft", "repo": "Vincentwei1021/video-shotcraft", "tipo": "commits", "como": ["codigo"], "revisado": "2026-12-10", "que": "Recetas de plano de lanzamiento, reescritas.", "archivos": ["src/lib/planos.ts"], "docs": "docs/HEREDADO.md"},
-    {"id": "wan-2-2", "repo": "Wan-Video/Wan2.2", "tipo": "commits", "commit": "1ea34ff", "como": ["codigo"], "revisado": "2026-12-14", "que": "Instrucciones para reescribir la descripción antes de animar (prompt extension) y etiquetas de cine de Wan 2.2. Los modelos entran por Wan2GP.", "archivos": ["src/lib/prompt-video.ts"], "docs": "docs/HEREDADO.md", "pruebas": ["tests/prompt-video.test.ts"]}
+    {"id": "wan-2-2", "repo": "Wan-Video/Wan2.2", "tipo": "commits", "commit": "1ea34ff", "como": ["codigo"], "revisado": "2026-12-14", "que": "Instrucciones para reescribir la descripción antes de animar (prompt extension) y etiquetas de cine de Wan 2.2. Los modelos entran por Wan2GP.", "archivos": ["src/servicios/prompt-video.ts"], "docs": "docs/HEREDADO.md", "pruebas": ["tests/prompt-video.test.ts"]}
   ]
 }

@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { ruedaSageGp } from "@/lib/atencion";
-import { modelosParaBajar } from "@/lib/bajar-modelos";
+import { modelosParaBajar } from "@/servicios/bajar-modelos";
 import { archivosCambiados } from "@/lib/instalar-wan2gp";
-import { agruparTexto, GRUPOS_TEXTO } from "@/lib/modelos-ia";
+import { agruparTexto, GRUPOS_TEXTO } from "@/servicios/modelos-ia";
 import { CATEGORIAS_IMAGEN, MODELOS_IMAGEN } from "@/lib/modelos-imagen";
 import { ajustesHablar, CALIDADES_ORDENADAS, cuadrosVidu, MODELO_HABLAR_VIDU, planearPresentador } from "@/lib/presentador";
-import { ajustesRehacer, FPS_EDITAR, LICENCIA_EDITAR, leerIngles, MAX_EDITAR, MODELO_EDITAR, PedidoRehacer, pedidoIngles, planearRehacer } from "@/lib/rehacer";
+import { ajustesRehacer, FPS_EDITAR, LICENCIA_EDITAR, leerIngles, MAX_EDITAR, MODELO_EDITAR, PedidoRehacer, pedidoIngles, planearRehacer } from "@/servicios/rehacer";
 import { CATEGORIAS_VOZ, CLONADORES } from "@/lib/voces-estudio";
 import { cabeEnRam, MODELOS_PLANO, modeloPlano } from "@/lib/wan2gp";
 import { gruposDe } from "@/components/selector-modelo";

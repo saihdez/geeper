@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { recuperarTokensClaude, recuperarTokensCodex } from "../scripts/shady/tokens";
-import { sumarTokens, tokensDeResultado, tokensDeUso } from "@/lib/shady/tokens";
+import { sumarTokens, tokensDeResultado, tokensDeUso } from "@/servicios/shady/tokens";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { BarraShady, elementosHistorial } from "@/components/shady-historial";

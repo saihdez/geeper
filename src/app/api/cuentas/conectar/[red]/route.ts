@@ -1,15 +1,15 @@
 import { enIdioma } from "@/lib/http";
 import { NextResponse, type NextRequest } from "next/server";
 import { db } from "@/lib/db";
-import { appDe } from "@/lib/redes/config";
+import { appDe } from "@/servicios/redes/config";
 import { leerNegocios } from "@/lib/perfil-disco";
-import { cargarAppsPuente } from "@/lib/redes/puente";
-import { componerState, desafioDe } from "@/lib/redes/puente-servidor";
-import { esIdRed, obtenerRed } from "@/lib/redes/index";
-import { privadosBloquean } from "@/lib/redes/privados";
-import { challenge, COOKIE_OAUTH, DURACION_OAUTH_MS, nuevoEstado, nuevoVerifier, sellar } from "@/lib/redes/oauth";
-import { verificarSalida } from "@/lib/redes/salida";
-import { tapar } from "@/lib/redes/secretos";
+import { cargarAppsPuente } from "@/servicios/redes/puente";
+import { componerState, desafioDe } from "@/servicios/redes/puente-servidor";
+import { esIdRed, obtenerRed } from "@/servicios/redes/index";
+import { privadosBloquean } from "@/servicios/redes/privados";
+import { challenge, COOKIE_OAUTH, DURACION_OAUTH_MS, nuevoEstado, nuevoVerifier, sellar } from "@/servicios/redes/oauth";
+import { verificarSalida } from "@/servicios/redes/salida";
+import { tapar } from "@/servicios/redes/secretos";
 
 export const dynamic = "force-dynamic";
 

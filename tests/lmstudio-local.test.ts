@@ -17,8 +17,8 @@ process.env.GEEPER_LMS_CURL = programa(
   "curl",
   `if (a.includes("@-")) { const c = fs.readFileSync(0, "utf8"); ${anota.replace('a.join(" ")', "c")} console.log(JSON.stringify({ choices: [{ message: { content: '{"ok":true}' } }] })); }`,
 );
-const { abrirLmStudio, preguntarLmStudio } = await import("@/lib/lmstudio-local");
-const { nombreGguf, nombreLms, ordenar, rutaDe, soloDeLms } = await import("@/lib/modelos-ia");
+const { abrirLmStudio, preguntarLmStudio } = await import("@/servicios/lmstudio-local");
+const { nombreGguf, nombreLms, ordenar, rutaDe, soloDeLms } = await import("@/servicios/modelos-ia");
 const ordenes = () => fs.readFileSync(registro, "utf8");
 
 describe.skipIf(process.platform === "win32")("modelos de LM Studio", () => {

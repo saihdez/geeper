@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MUESTRAS, mediana, segundosDesde, sumarTiempo } from "@/lib/shady/tiempos";
+import { MUESTRAS, mediana, segundosDesde, sumarTiempo } from "@/servicios/shady/tiempos";
 
 describe("cuánto suele tardar ShadyAI", () => {
   it("estima con la mediana, sin que una vuelta rara la mueva", () => {

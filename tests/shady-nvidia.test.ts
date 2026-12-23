@@ -1,8 +1,8 @@
 import { createServer, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { expect, it } from "vitest";
-import { abrirPuente, type MotorCodigo } from "@/lib/shady/puente-codigo";
-import { falloNvidia, solicitarNvidia } from "@/lib/shady/transporte-nvidia";
+import { abrirPuente, type MotorCodigo } from "@/servicios/shady/puente-codigo";
+import { falloNvidia, solicitarNvidia } from "@/servicios/shady/transporte-nvidia";
 
 const final = JSON.stringify({ choices: [{ message: { content: "listo" }, finish_reason: "stop" }] });
 async function probar(responder: (res: ServerResponse, n: number) => void) {

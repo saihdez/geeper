@@ -1,8 +1,8 @@
-import { MODELO_GANCHOS } from "@/lib/ganchos";
+import { MODELO_GANCHOS } from "@/servicios/ganchos";
 import { json, manejar } from "@/lib/http";
-import { pedirJson } from "@/lib/llm-local";
+import { pedirJson } from "@/servicios/llm-local";
 import { PedidoIa, promptIa, RespuestaIa, revisarCambios, SISTEMA_IA } from "@/lib/webs/disenador-ia";
-import { recursosIa } from "@/lib/webs/disco";
+import { recursosIa } from "@/servicios/webs/disco";
 
 export const dynamic = "force-dynamic";
 

@@ -1,10 +1,10 @@
 import { db } from "@/lib/db";
 import { porRed } from "@/lib/estadisticas/cifras";
-import { leerUltimo, refrescarAhora } from "@/lib/estadisticas/refrescar";
+import { leerUltimo, refrescarAhora } from "@/servicios/estadisticas/refrescar";
 import { videosPublicados } from "@/lib/estadisticas/vista";
 import { json, manejar } from "@/lib/http";
 import { leerReporte } from "@/lib/reporte-disco";
-import { obtenerRed } from "@/lib/redes/index";
+import { obtenerRed } from "@/servicios/redes/index";
 
 export const dynamic = "force-dynamic";
 

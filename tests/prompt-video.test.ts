@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ETIQUETAS_WAN, leerMejoras, mejorarPromptsVideo, pedidoMejora, revisarMejora, type EscenaParaMejorar } from "@/lib/prompt-video";
+import { ETIQUETAS_WAN, leerMejoras, mejorarPromptsVideo, pedidoMejora, revisarMejora, type EscenaParaMejorar } from "@/servicios/prompt-video";
 
 const conImagen: EscenaParaMejorar = {
   base: "A barista in a green apron stands behind a wooden counter, shelves with coffee bags in the background",

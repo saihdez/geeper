@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { cambiarNombre, cancelar, CUENTAS, desconectar, elegir, entrar, estadoCuenta, instalar, mandarCodigo, volverTerminal } from "@/lib/cuentas-ia";
+import { cambiarNombre, cancelar, CUENTAS, desconectar, elegir, entrar, estadoCuenta, instalar, mandarCodigo, volverTerminal } from "@/servicios/cuentas-ia";
 import { json, manejar } from "@/lib/http";
 
 export const dynamic = "force-dynamic";

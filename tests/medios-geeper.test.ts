@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { listarMediosGeeper, nombreArchivo, type MedioGeeper } from "@/lib/medios-geeper";
+import { listarMediosGeeper, nombreArchivo, type MedioGeeper } from "@/servicios/medios-geeper";
 
 const m = (clave: string, tipo: MedioGeeper["tipo"], fecha: string, origen: MedioGeeper["origen"] = "biblioteca"): MedioGeeper =>
   ({ clave, tipo, origen, titulo: clave, fecha, url: `/x/${clave}`, miniatura: null, nombre: `${clave}.png` });

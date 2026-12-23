@@ -7,8 +7,8 @@ import { AvisoPrivados } from "./aviso-privados";
 import { AppsRedes } from "./apps-redes";
 import { Aviso, Estado, fecha, inicial, pedir, useSondeo } from "./comun";
 import { enPc } from "@/lib/web";
-import { esBorradorDeGeeper, leerOpciones, privacidadEfectiva, type OpcionesPublicar } from "@/lib/redes/opciones";
-import type { Privacidad } from "@/lib/redes/tipos";
+import { esBorradorDeGeeper, leerOpciones, privacidadEfectiva, type OpcionesPublicar } from "@/servicios/redes/opciones";
+import type { Privacidad } from "@/servicios/redes/tipos";
 import { NotaPrivacidad, OpcionesRed, SelectorPrivacidad, Texto } from "./opciones-publicar";
 import { Ventana } from "./ventana";
 

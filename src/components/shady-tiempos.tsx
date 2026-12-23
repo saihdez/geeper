@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useTextosCharla } from "@/i18n/shady";
-import { segundosDesde } from "@/lib/shady/tiempos";
+import { segundosDesde } from "@/servicios/shady/tiempos";
 
 /** Segundos que pasan desde que se monta (o desde `desde`, una fecha ISO), contados cada segundo. */
 function useSegundos(desde?: string) {

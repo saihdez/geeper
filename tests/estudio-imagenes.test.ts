@@ -7,9 +7,9 @@ import { describirAngulo, giroDesdePunto } from "@/components/angulos";
 import es from "@/i18n/mensajes-es";
 import { momentosCada } from "@/components/fotos-de-video";
 import { lugarLibre, promptConNotas } from "@/components/tablero-ideas";
-import { guardarMedio } from "@/lib/artcraft-motor/medios";
-import { PedidoEstudio, planDeEstudio } from "@/lib/estudio-imagenes";
-import { borrarTablero, crearTablero, guardarTablero, leerTablero, listarTableros, MAX_PIEZAS } from "@/lib/tableros";
+import { guardarMedio } from "@/servicios/artcraft-motor/medios";
+import { PedidoEstudio, planDeEstudio } from "@/servicios/estudio-imagenes";
+import { borrarTablero, crearTablero, guardarTablero, leerTablero, listarTableros, MAX_PIEZAS } from "@/servicios/tableros";
 
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
 const CLAVE = "3f1c2b8a-4d5e-4f60-8a7b-9c0d1e2f3a4b";

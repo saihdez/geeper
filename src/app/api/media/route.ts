@@ -1,4 +1,4 @@
-import { ARTCRAFT, ARTCRAFT_INSTALABLE, COMANDO_DECODIFICADOR, faltaDecodificador, instalacionArtcraft, paginaArtcraft, versionArtcraft } from "@/lib/artcraft";
+import { ARTCRAFT, ARTCRAFT_INSTALABLE, COMANDO_DECODIFICADOR, faltaDecodificador, instalacionArtcraft, paginaArtcraft, versionArtcraft } from "@/servicios/artcraft";
 import { AVNAC, AVNAC_INSTALABLE, estadoAvnac, instalacionAvnac, paginaAvnac } from "@/lib/avnac";
 import { ESCRITORIO_CRAFT, eligeVersion, escritorioDisponible, instalacionEscritorio, versionesEscritorio, versionEscritorio } from "@/lib/craft-escritorio";
 import { catalogoLauncher } from "@/lib/catalogo-launcher";
@@ -8,7 +8,7 @@ import { json, manejar } from "@/lib/http";
 import { ICONOS_FIJOS } from "@/lib/iconos-apps";
 import { leerCache } from "@/lib/novedades";
 import { SISTEMA } from "@/lib/plataforma";
-import { appConChat } from "@/lib/programa-chat";
+import { appConChat } from "@/servicios/programa-chat";
 import { motivoSinIntegrar } from "@/lib/ventana-integrada";
 
 export const dynamic = "force-dynamic";

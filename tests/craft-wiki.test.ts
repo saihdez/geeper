@@ -6,7 +6,7 @@ import { guiaDe, programasPara, WIKI } from "@/lib/craft-wiki";
 import { entornoCompilar, rutaCargo } from "@/lib/compilar-craft";
 import { APPS_CRAFT, paginaRelease } from "@/lib/craft-web";
 import { SISTEMA, exe } from "@/lib/plataforma";
-import { appConChat } from "@/lib/programa-chat";
+import { appConChat } from "@/servicios/programa-chat";
 import { instrucciones } from "@/lib/programa-chat-texto";
 import { promptChat } from "@/lib/chat-asistente";
 import { ESTUDIO } from "@/lib/rutas";

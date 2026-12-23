@@ -1,8 +1,8 @@
-import { pedidoResumen } from "@/lib/shady/compactar";
+import { pedidoResumen } from "@/servicios/shady/compactar";
 import { expect, it } from "vitest";
-import { mapaParaCharla, necesitaRepos } from "@/lib/shady/ahorro";
-import { argsClaude, argsCodex, PedidoCharla, promptCharla } from "@/lib/shady/texto";
-import { sinLecturasDeCache, tokensDeUso } from "@/lib/shady/tokens";
+import { mapaParaCharla, necesitaRepos } from "@/servicios/shady/ahorro";
+import { argsClaude, argsCodex, PedidoCharla, promptCharla } from "@/servicios/shady/texto";
+import { sinLecturasDeCache, tokensDeUso } from "@/servicios/shady/tokens";
 
 const persona = (texto: string) => ({ rol: "persona" as const, texto });
 const repos = { geeper: "/g", booka: "/b" };

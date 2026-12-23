@@ -69,9 +69,9 @@ vi.mock("@/lib/db", () => ({
 }));
 vi.mock("@/lib/estilo-negocio", () => ({ slugEnUso: async () => null }));
 vi.mock("@/lib/voces", () => ({ listarGuardadas: async () => [{ id: "v1", nombre: "Ana", idioma: "es", tarjeta: false }], vozInstalada: () => true }));
-vi.mock("@/lib/redes/puente", () => ({ cargarAppsPuente: async () => undefined }));
-vi.mock("@/lib/redes/config", () => ({ disponible: (r: string) => (r === "youtube" ? "propia" : null) }));
-vi.mock("@/lib/escenas3d", () => ({
+vi.mock("@/servicios/redes/puente", () => ({ cargarAppsPuente: async () => undefined }));
+vi.mock("@/servicios/redes/config", () => ({ disponible: (r: string) => (r === "youtube" ? "propia" : null) }));
+vi.mock("@/servicios/escenas3d", () => ({
   interpretarDescripcion: async (d: string) => ({ descripcion: d }),
   Pedido3d: { parse: (x: unknown) => ({ ...(x as object), validado: true }) },
 }));

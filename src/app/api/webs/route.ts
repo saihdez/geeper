@@ -1,5 +1,5 @@
 import { json, manejar } from "@/lib/http";
-import { crearWeb, listarWebs, NuevaWeb } from "@/lib/webs/disco";
+import { crearWeb, listarWebs, NuevaWeb } from "@/servicios/webs/disco";
 
 export const dynamic = "force-dynamic";
 

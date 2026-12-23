@@ -6,8 +6,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { leerOpciones } from "../src/lib/redes/opciones";
-import type { ArchivoVideo, CuentaDescifrada, MetaPublicacion, Red, Sesion } from "../src/lib/redes/tipos";
+import { leerOpciones } from "../src/servicios/redes/opciones";
+import type { ArchivoVideo, CuentaDescifrada, MetaPublicacion, Red, Sesion } from "../src/servicios/redes/tipos";
 
 const MiB = 1024 * 1024;
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "geeper-redes-"));
@@ -26,17 +26,17 @@ function escribirConfig(publicacionDirecta: boolean) {
 
 let youtube: Red;
 let tiktok: Red;
-let yt: typeof import("../src/lib/redes/youtube");
-let tt: typeof import("../src/lib/redes/tiktok");
-let ErrorRed: typeof import("../src/lib/redes/tipos").ErrorRed;
+let yt: typeof import("../src/servicios/redes/youtube");
+let tt: typeof import("../src/servicios/redes/tiktok");
+let ErrorRed: typeof import("../src/servicios/redes/tipos").ErrorRed;
 
 beforeAll(async () => {
   process.env.GEEPER_CONFIG = dir;
   delete process.env.GEEPER_URL;
   escribirConfig(false);
-  yt = await import("../src/lib/redes/youtube");
-  tt = await import("../src/lib/redes/tiktok");
-  ({ ErrorRed } = await import("../src/lib/redes/tipos"));
+  yt = await import("../src/servicios/redes/youtube");
+  tt = await import("../src/servicios/redes/tiktok");
+  ({ ErrorRed } = await import("../src/servicios/redes/tipos"));
   youtube = yt.youtube;
   tiktok = tt.tiktok;
 });

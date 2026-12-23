@@ -1,6 +1,6 @@
 "use client";
 /**
- * «Tablero de ideas»: imágenes de referencia y notas sobre un lienzo libre (src/lib/tableros.ts). Se arrastran,
+ * «Tablero de ideas»: imágenes de referencia y notas sobre un lienzo libre (src/servicios/tableros.ts). Se arrastran,
  * se agrandan y se eligen; con lo elegido se crea una imagen nueva (Qwen Edit con hasta 3 referencias, o Z-Image
  * si no hay ninguna). Se guarda solo, en esta PC.
  */

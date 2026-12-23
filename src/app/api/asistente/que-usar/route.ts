@@ -1,4 +1,4 @@
-import { ARTCRAFT, versionArtcraft } from "@/lib/artcraft";
+import { ARTCRAFT, versionArtcraft } from "@/servicios/artcraft";
 import { contextoIdioma } from "@/lib/catalogos-idioma";
 import { opcionesPara } from "@/lib/conocimiento";
 import { versionEscritorio } from "@/lib/craft-escritorio";

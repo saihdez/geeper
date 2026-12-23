@@ -4,8 +4,8 @@ import { json, manejar } from "@/lib/http";
 import { Brief, DatosCampana, datosVacios } from "@/lib/anuncios/esquema";
 import { NOMBRE_EJEMPLO, datosEjemplo } from "@/lib/anuncios/ejemplo";
 import { siguientePaso } from "@/lib/anuncios/siguiente";
-import { avisarCambioDeCampanas } from "@/lib/consola-dimerso/enviar";
-import { revisionDe } from "@/lib/anuncios/servicio";
+import { avisarCambioDeCampanas } from "@/servicios/consola-dimerso/enviar";
+import { revisionDe } from "@/servicios/anuncios/servicio";
 
 export const dynamic = "force-dynamic";
 

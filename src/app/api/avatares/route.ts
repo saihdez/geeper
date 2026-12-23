@@ -8,7 +8,7 @@ import { encolar } from "@/lib/cola";
 import { db } from "@/lib/db";
 import { json, manejar } from "@/lib/http";
 import { guardarImagenSubida } from "@/lib/imagen-subida";
-import { imagenElegida } from "@/lib/modelos-ia";
+import { imagenElegida } from "@/servicios/modelos-ia";
 import { revisarWan2gp } from "@/lib/instalar-wan2gp";
 import { LOOKS, LUCES, NOMBRES } from "@/lib/prompt-camara";
 

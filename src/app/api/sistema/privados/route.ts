@@ -1,5 +1,5 @@
 import { json, jsonError, manejar } from "@/lib/http";
-import { protegerPrivados, revisarPrivados } from "@/lib/redes/privados";
+import { protegerPrivados, revisarPrivados } from "@/servicios/redes/privados";
 
 export const dynamic = "force-dynamic";
 

@@ -1,6 +1,6 @@
 /** Fija cómo aHallazgo traduce cada diagnóstico de Archify. */
 import { describe, expect, it } from "vitest";
-import { aHallazgo } from "@/lib/shady/mapas";
+import { aHallazgo } from "@/servicios/shady/mapas";
 
 const casos: Record<string, unknown>[] = [
   {},

@@ -87,7 +87,7 @@ opción el HTML no cambia.
 
 ## Fase 3. Datos con objetos y tu producto en una pantalla (esfuerzo medio)
 
-En `src/lib/escenas3d-catalogo.ts`, `py/blender/escena3d.py` y `src/lib/escenas3d.ts`.
+En `src/lib/escenas3d-catalogo.ts`, `py/blender/escena3d.py` y `src/servicios/escenas3d.ts`.
 
 - Plantilla `datos`: tipo nuevo «Pilas» (billetes o monedas) además de barras, número y anillo. La
   altura es proporcional, cada barra muestra su valor exacto y hay leyenda «1 fajo = X». Los billetes

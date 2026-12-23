@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { json, manejar } from "@/lib/http";
-import { aprobarFechas, semanaDelPiloto } from "@/lib/marketing/piloto";
+import { aprobarFechas, semanaDelPiloto } from "@/servicios/marketing/piloto";
 
 export const dynamic = "force-dynamic";
 

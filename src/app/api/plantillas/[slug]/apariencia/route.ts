@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { guardarApariencia, muestrasDe } from "@/lib/apariencia";
+import { guardarApariencia, muestrasDe } from "@/servicios/apariencia";
 import { json, manejar } from "@/lib/http";
 import { IdLook } from "@/lib/looks";
 import { versionPhotocraft } from "@/lib/photocraft";

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { enIdioma, json, jsonError, manejar } from "@/lib/http";
-import { borrarClaveNvidia, claveNvidia, ErrorNube, guardarClaveNvidia, MODELOS_NEMOTRON, pareceClaveNvidia, preguntarNemotron } from "@/lib/nemotron";
+import { borrarClaveNvidia, claveNvidia, ErrorNube, guardarClaveNvidia, MODELOS_NEMOTRON, pareceClaveNvidia, preguntarNemotron } from "@/servicios/nemotron";
 
 export const dynamic = "force-dynamic";
 

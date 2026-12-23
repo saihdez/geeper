@@ -2,10 +2,10 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { buscarSitioPorUrl, crearSitio, renombrarSitio, subirZip } from "@/lib/marketing/netlify";
+import { buscarSitioPorUrl, crearSitio, renombrarSitio, subirZip } from "@/servicios/marketing/netlify";
 
 const { guardarInvitacion, leerInvitacion, ponerUrlPublica } = await import("@/lib/invitaciones/construir");
-const { publicarInvitacionNetlify } = await import("@/lib/invitaciones/netlify");
+const { publicarInvitacionNetlify } = await import("@/servicios/invitaciones/netlify");
 
 const base = {
   tipo: "xv" as const, nombres: "Mariangel Campos", fecha: "2030-02-20", hora: "16:00", zona: "America/Costa_Rica",

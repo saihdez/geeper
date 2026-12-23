@@ -344,7 +344,7 @@ casilla y la UX simple primero en clips (el resto de la app, después).
 
 ## 23. Versión en otro idioma: una copia, Gemma con el guion entero y el video se estira, no la voz
 
-«Hacer una versión en otro idioma» (`src/lib/traducir.ts`, panel en el editor) crea un **proyecto
+«Hacer una versión en otro idioma» (`src/servicios/traducir.ts`, panel en el editor) crea un **proyecto
 aparte**: el original no cambia y la copia comparte los assets por enlace duro (no ocupa espacio).
 Idiomas: inglés, portugués (Brasil), francés e italiano, los que tienen voz en Kokoro y whisper entiende
 (medido: las 7 voces dicen y whisper devuelve la frase exacta). La voz es del mismo tipo que la original.
@@ -492,7 +492,7 @@ cierre 3D con la marca.
 
 Decidido por el dueño el 2026-12-01. Geeper maneja otros programas (los suyos y cualquiera que se le
 indique) con los CLIs de [CLI-Anything](https://github.com/HKUDS/CLI-Anything) (Apache-2.0) y su
-catálogo, CLI-Hub. Está en `src/lib/programas.ts`, `programas-texto.ts` y la página `/programas`.
+catálogo, CLI-Hub. Está en `src/servicios/programas.ts`, `programas-texto.ts` y la página `/programas`.
 
 - **Propone y la persona confirma.** La IA local lee la ayuda del CLI (`--help` del comando y de cada
   subcomando, y su SKILL.md) y arma la orden. Geeper la explica en palabras, dice si crea o cambia algo
@@ -755,7 +755,7 @@ Decidido el 2026-12-01 con el dueño: la web es sólo para él (se empareja con 
 ## 38. Nemotron como IA base; la IA local de respaldo y para lo privado
 
 Decisión del dueño (2026-12-08). La IA de Geeper pregunta primero a Nemotron por NVIDIA NIM
-(`src/lib/nemotron.ts`), que es gratis con una clave de build.nvidia.com (US$0) y no carga la tarjeta de
+(`src/servicios/nemotron.ts`), que es gratis con una clave de build.nvidia.com (US$0) y no carga la tarjeta de
 esta PC, que se apaga con carga sostenida de GPU.
 
 - **Dos niveles.** «pensar» = Nemotron Ultra 550B para lo que no se espera mirando la pantalla: órdenes a
@@ -918,7 +918,7 @@ Decisión del dueño (2026-12-10).
 
 - **Traducir en «Automático» es local.** Los subtítulos ya no pasan por Nemotron.
 - **Claude como opción para escribir**, sólo si la persona lo elige y sólo en tareas que admiten internet
-  (`src/lib/claude-texto.ts`). Se llama al Claude Code oficial instalado, con la sesión que la persona inició
+  (`src/servicios/claude-texto.ts`). Se llama al Claude Code oficial instalado, con la sesión que la persona inició
   en él (`claude auth login`), sin herramientas ni su configuración, y sin claves de API (no hay cobro por
   uso). Geeper no ofrece su propio inicio de sesión ni toca credenciales: Anthropic no permite a terceros
   ofrecer el login de claude.ai ni intermediar sus credenciales
@@ -1006,7 +1006,7 @@ encadenados y el video nunca se arma (visto en la primera prueba real). Todos si
 ## 56. ArtCraft genera con Geeper, no con su nube (2026-12-14)
 
 El dueño pidió ArtCraft a costo cero con Geeper de motor. ArtCraft trae un ajuste propio para hablarle a
-un servidor local, así que Geeper atiende su API en esta PC (`src/lib/artcraft-motor/`).
+un servidor local, así que Geeper atiende su API en esta PC (`src/servicios/artcraft-motor/`).
 
 - **Puerto 12345, dentro de la web de Geeper.** Es el único `http://localhost` que la política de
   contenido de ArtCraft acepta. La puerta vive en el proceso de Next (se abre al arrancar si ArtCraft
@@ -1045,7 +1045,7 @@ escena no se ofrece: ArtCraft la reabre con `cdn-2.fakeyou.com` + la ruta, fijo 
 
 Pedido del dueño: lo mismo que §49, pero con ChatGPT, en todo Geeper y en ShadyAI.
 
-- **Por el Codex CLI oficial de OpenAI** (`src/lib/chatgpt-texto.ts`), con la sesión que la persona inició
+- **Por el Codex CLI oficial de OpenAI** (`src/servicios/chatgpt-texto.ts`), con la sesión que la persona inició
   con «Sign in with ChatGPT» (`codex login`). Geeper no ofrece su propio inicio de sesión ni lee
   `~/.codex/auth.json`. Se quitan `OPENAI_API_KEY` y `CODEX_API_KEY` del entorno: nunca cobra por uso. Sólo
   aparece si `codex login status` dice ChatGPT (con clave de API no se ofrece). `GEEPER_CHATGPT=0` lo apaga.
@@ -1113,7 +1113,7 @@ Pedido del dueño: «más modelos de imágenes y voz para poder elegir, para una
 - **Todo pasa por Wan2GP**, que ya está instalado: ningún entorno nuevo ni dependencia nueva. Cada modelo baja sus
   pesos la primera vez que se usa (se avisa en la lista).
 - **Imágenes** (`src/lib/modelos-imagen.ts`): «Automático» sigue siendo Z-Image Turbo dentro de MPT. Si se elige
-  otro modelo, MPT arma el video como siempre y después `repintarEscenas` (`src/lib/repintar.ts`) vuelve a dibujar
+  otro modelo, MPT arma el video como siempre y después `repintarEscenas` (`src/servicios/repintar.ts`) vuelve a dibujar
   las escenas de MPT en un solo lote. Sólo pisa una escena si sigue con la imagen de MPT, y si el lote falla quedan
   las de MPT. Las escenas repintadas se marcan con `regenerar.repintada` y siguen contando como «de la fábrica»
   para animar y para la cámara 3D (`src/lib/fabrica.ts`). La misma elección vale para «Imagen nueva» de una escena.
@@ -1147,7 +1147,7 @@ Pedido del dueño: «más modelos de imágenes y voz para poder elegir, para una
 
 - **Un solo motor y una sola biblioteca.** Usan los mismos trabajos que ArtCraft (`artcraft.generar`,
   `artcraft.fondo`) y guardan en `<datos>/_artcraft/medios`, así que lo hecho en una aparece en la otra. El
-  pedido lleva `herramienta` para que cada página muestre sólo lo suyo (`src/lib/estudio-imagenes.ts`).
+  pedido lleva `herramienta` para que cada página muestre sólo lo suyo (`src/servicios/estudio-imagenes.ts`).
 - **Ángulos** usa Qwen Edit con una sola imagen. **El tablero** usa Qwen Edit con hasta 3 imágenes, o
   Z-Image sin ninguna; sus notas se suman al pedido como «Ideas». Con Wan2GP instalado, el modelo que falte se
   baja la primera vez.
@@ -1181,7 +1181,7 @@ modelos MoE grandes entre la tarjeta, la RAM y el SSD: los expertos que no caben
 con prefetch, kernels ajustados a la tarjeta en la primera carga y un borrador para la decodificación especulativa.
 Da una API compatible con OpenAI en `127.0.0.1:10100/inference/v1`.
 
-**Decisión:** se suma como un motor más, sin reemplazar a basalt (`src/lib/magnitude-local.ts`):
+**Decisión:** se suma como un motor más, sin reemplazar a basalt (`src/servicios/magnitude-local.ts`):
 
 - **Modelo elegido** `magnitude:<id>` o `magnitude:auto` (el más capaz que haya) en el selector de cada tarea.
 - **Automático:** en una PC sin basalt (la app de escritorio en Windows o Mac) los pedidos largos van al Magnitude de
@@ -1520,7 +1520,7 @@ y PKCE de escritorio en TikTok por el puente (su Login Kit web no lo usa; lo cub
 - **Codex hace de agente** también para los modelos gratis: lee, edita y corre pruebas dentro de la copia, sin red. No
   hace falta sesión de ChatGPT: usa una carpeta propia sin cuentas (`codex-libre`), así nunca gasta una suscripción.
 - Codex sólo habla la API «Responses»; Nemotron, LM Studio, basalt y Magnitude hablan chat/completions. Un **puente** en
-  127.0.0.1 traduce (`src/lib/shady/puente-codigo.ts`), con una clave nueva por vuelta. Se descartó escribir un agente
+  127.0.0.1 traduce (`src/servicios/shady/puente-codigo.ts`), con una clave nueva por vuelta. Se descartó escribir un agente
   propio: habría que rehacer el aislamiento de los comandos.
 - Un modelo de esta PC **retiene el candado de la tarjeta toda la vuelta** (cargarlo en cada paso tardaría más que el
   paso). Si el servicio se apaga en medio, la tarea queda interrumpida y la relanza la persona.
@@ -1593,3 +1593,21 @@ Revierte el descarte de VNC de la §67. El puente es propio: escucha sólo en 12
 - Windows y macOS siguen abriendo los programas en su ventana.
 
 **NoteCraft** se instala como programa y no como web: la versión web es una demo que pierde las notas al cerrar la pestaña.
+
+## 86. Dos capas en vez de un solo `src/lib` (2026-12-23)
+
+**Problema:** `src/lib` tenía el 52 % del código y además dependía de `api/`, así que casi todo colgaba de una sola
+carpeta que a su vez dependía de otras.
+
+**Decisión:** lo que habla con IAs, redes, ShadyAI, ArtCraft, juegos y programas, y lo que se apoya en eso, vive en
+`src/servicios/` con la misma ruta de antes (`src/lib/guion.ts` → `src/servicios/guion.ts`). `src/lib` queda como base y
+no importa nada de fuera; lo vigila `tests/capas.test.ts`. Si una pieza de `src/lib` necesita algo de `src/servicios`,
+esa pieza se muda a `src/servicios`. Sólo se movieron archivos: ninguna función cambió.
+
+**Visor 3D de los mapas de código:** ya no se copia `three.min.js` ni `atlas3d.js` al repo. El servicio de ShadyAI los
+entrega desde el Archify instalado (`/archify/<pieza>`), que es el mismo que hace los mapas. Sin Archify no hay mapas,
+así que tampoco hace falta el visor.
+
+**Queda un aviso:** `verificarPedido` es copia exacta del contrato de la consola y una prueba lo exige. La división en
+pasos está lista en `docs/parches/consola-firma.patch`: se aplica en el repo de la consola, se commitea ahí y recién
+entonces se vuelve a copiar aquí `firma.ts` (y se cambia el commit en su cabecera y en `tests/consola-dimerso.test.ts`).

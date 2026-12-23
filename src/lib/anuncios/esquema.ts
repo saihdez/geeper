@@ -157,7 +157,7 @@ export const EntradaCalendario = z.object({
   nota: Texto(600),
   hecho: z.boolean().default(false),
   /**
-   * «Aprueba la semana» (piloto, src/lib/marketing/piloto.ts): en qué cuenta y con qué render se publica. El
+   * «Aprueba la semana» (piloto, src/servicios/marketing/piloto.ts): en qué cuenta y con qué render se publica. El
    * worker lo publica cuando llega la hora; null = sin aprobar.
    */
   aprobada: z

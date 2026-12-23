@@ -6,7 +6,7 @@ import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { exigirEspacio } from "@/lib/espacio";
 import { json, manejar } from "@/lib/http";
-import { dirGrabaciones, guardarGrabacion, leerJuego } from "@/lib/juegos";
+import { dirGrabaciones, guardarGrabacion, leerJuego } from "@/servicios/juegos";
 import { IdJuego } from "@/lib/juegos-texto";
 
 export const dynamic = "force-dynamic";

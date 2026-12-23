@@ -1,11 +1,11 @@
-import { estadoHarness } from "@/lib/deepseek-harness";
-import { configurarHarness } from "@/lib/harness-config";
-import { paginaArchify } from "@/lib/shady/pagina-archify";
+import { estadoHarness } from "@/servicios/deepseek-harness";
+import { configurarHarness } from "@/servicios/harness-config";
+import { paginaArchify } from "@/servicios/shady/pagina-archify";
 import { exigirEstaPc } from "@/lib/solo-pc";
 import { json, jsonError, manejar } from "@/lib/http";
-import { avisoNoEnciende, encenderShady, integradaSinCambios, pedirAShady, reiniciarShady, ShadyApagado } from "@/lib/shady/cliente";
-import { VERSION_SHADY } from "@/lib/shady/texto";
-import { modelosEnGrupos } from "@/lib/shady/grupos";
+import { avisoNoEnciende, encenderShady, integradaSinCambios, pedirAShady, reiniciarShady, ShadyApagado } from "@/servicios/shady/cliente";
+import { VERSION_SHADY } from "@/servicios/shady/texto";
+import { modelosEnGrupos } from "@/servicios/shady/grupos";
 
 export const dynamic = "force-dynamic";
 

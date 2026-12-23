@@ -6,7 +6,7 @@ import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { servible } from "@/lib/archivos-servibles";
 import { ajustesCaja, argsClaudeBrag, entornoLimpio, faltaCaja, type Programas } from "@/lib/brag-caja";
-import { crearBrag, descendientes } from "@/lib/brag-trabajo";
+import { crearBrag, descendientes } from "@/servicios/brag-trabajo";
 import { dirBrag } from "@/lib/brag";
 
 const p: Programas = { node: "/n/bin/node", ffmpeg: "/f/ffmpeg", ffprobe: "/f/ffprobe", hyperframes: "/m/.bin/hyperframes", navegadores: "/nav", modulos: "/m", extras: ["/libs"] };

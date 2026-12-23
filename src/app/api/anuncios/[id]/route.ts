@@ -1,7 +1,7 @@
 import { db } from "@/lib/db";
 import { json, manejar } from "@/lib/http";
-import { guardarDatos, leerCampana, revisionDe } from "@/lib/anuncios/servicio";
-import { avisarCambioDeCampanas } from "@/lib/consola-dimerso/enviar";
+import { guardarDatos, leerCampana, revisionDe } from "@/servicios/anuncios/servicio";
+import { avisarCambioDeCampanas } from "@/servicios/consola-dimerso/enviar";
 import { siguientePaso } from "@/lib/anuncios/siguiente";
 
 export const dynamic = "force-dynamic";

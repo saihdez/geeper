@@ -3,7 +3,7 @@ import path from "node:path";
 import { dirBrag, PedidoBrag } from "@/lib/brag";
 import { faltaCaja, instruccionesBrag } from "@/lib/brag-caja";
 import { carpetaElegible } from "@/lib/carpetas";
-import { haySuscripcionClaude } from "@/lib/claude-texto";
+import { haySuscripcionClaude } from "@/servicios/claude-texto";
 import { encolar } from "@/lib/cola";
 import { db } from "@/lib/db";
 import { json, manejar } from "@/lib/http";

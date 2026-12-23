@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { json, manejar } from "@/lib/http";
-import { APPS, importarApps, resumenApps } from "@/lib/redes/credenciales";
+import { APPS, importarApps, resumenApps } from "@/servicios/redes/credenciales";
 
 export const dynamic = "force-dynamic";
 

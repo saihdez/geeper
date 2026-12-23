@@ -1,7 +1,7 @@
 import { enIdioma, json, manejar } from "@/lib/http";
 import { guardarInvitacion, listarInvitaciones } from "@/lib/invitaciones/construir";
 import { leerFormulario } from "@/lib/invitaciones/formulario";
-import { enlazarPedido } from "@/lib/invitaciones/formularios";
+import { enlazarPedido } from "@/servicios/invitaciones/formularios";
 
 export const dynamic = "force-dynamic";
 

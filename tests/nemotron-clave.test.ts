@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/sistema/nemotron/route";
-import { claveNvidia, guardarClaveNvidia } from "@/lib/nemotron";
+import { claveNvidia, guardarClaveNvidia } from "@/servicios/nemotron";
 
 const BUENA = "nvapi-buena-0123456789abcdefghij";
 const MALA = "nvapi-mala-0123456789abcdefghijk";

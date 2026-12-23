@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { json, manejar } from "@/lib/http";
-import { MAX_TEXTOS, proponerVoz } from "@/lib/voz-marca";
+import { MAX_TEXTOS, proponerVoz } from "@/servicios/voz-marca";
 
 export const dynamic = "force-dynamic";
 

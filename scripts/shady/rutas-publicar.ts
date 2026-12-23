@@ -3,7 +3,7 @@
  * y revisar o revertir lo que quedó pendiente. El servidor le pasa sus repos, sus cambios y cómo guardarlos.
  */
 import { z } from "zod";
-import { NombreRepo } from "../../src/lib/shady/texto";
+import { NombreRepo } from "../../src/servicios/shady/texto";
 import { actualizarMapaTrasIntegrar } from "./mapas";
 import { publicar, publicaciones, publicarLote, revisarPendientes, revertirPendientes, type Cambio } from "./publicar";
 

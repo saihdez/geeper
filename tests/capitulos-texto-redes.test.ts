@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { capitulos, marcaDeTiempo, textoCapitulos } from "@/lib/capitulos";
 import type { Proyecto } from "@/lib/esquema";
 import { descripcionPara, enlaceUsable, textoParaOtrasRedes } from "@/lib/texto-redes";
-import { armarSugerencia, promptPublicacion, type DatosTexto } from "@/lib/texto-publicacion";
+import { armarSugerencia, promptPublicacion, type DatosTexto } from "@/servicios/texto-publicacion";
 
 /** Proyecto mínimo: una escena por duración, con su narración. */
 function proyecto(duraciones: number[], o: { formato?: string; narracion?: (i: number) => string; textos?: object[] } = {}): Proyecto {

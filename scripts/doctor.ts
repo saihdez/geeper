@@ -1,5 +1,5 @@
 /** pnpm run doctor — diagnóstico de solo lectura. Sale con 1 si algo esencial falla. */
-import { diagnosticar } from "../src/lib/doctor";
+import { diagnosticar } from "../src/servicios/doctor";
 
 async function main() {
   const r = await diagnosticar();

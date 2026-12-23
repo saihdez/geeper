@@ -2,7 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { deshacerLimpieza, leerQuitadas, limpiarSkills, ultimaLimpieza } from "@/lib/shady/limpiar";
+import { deshacerLimpieza, leerQuitadas, limpiarSkills, ultimaLimpieza } from "@/servicios/shady/limpiar";
 
 let casa = "";
 const skill = (rel: string, nombre: string) => {

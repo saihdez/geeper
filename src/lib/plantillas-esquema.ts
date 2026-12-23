@@ -63,7 +63,7 @@ export const DatosPlantilla = z.object({
       plantillas: z.partialRecord(Formato, z.string()).default({}),
       /** Segundo del render del que sale la imagen. null = al 30 % del video. */
       segundo: z.number().min(0).nullable().default(null),
-      /** Diseño de la portada base cuando no hay PSD propio (src/lib/portada.ts, ESTILOS_PORTADA). */
+      /** Diseño de la portada base cuando no hay PSD propio (src/servicios/portada.ts, ESTILOS_PORTADA). */
       estilo: z.enum(["abajo", "centro", "banda"]).default("abajo"),
     })
     .default({ plantillas: {}, segundo: null, estilo: "abajo" }),

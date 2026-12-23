@@ -2,11 +2,11 @@
 /**
  * «Elegir de Geeper»: en vez de subir un archivo, usar algo que ya se hizo aquí (una imagen de la Biblioteca,
  * el resultado de otra receta, un avatar, un video terminado, una escena 3D, un audio o una de tus voces).
- * Lo elegido se entrega como un archivo, igual que si se hubiera subido (src/lib/medios-geeper.ts).
+ * Lo elegido se entrega como un archivo, igual que si se hubiera subido (src/servicios/medios-geeper.ts).
  */
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
-import type { MedioGeeper, OrigenMedio, TipoEntrada } from "@/lib/medios-geeper";
+import type { MedioGeeper, OrigenMedio, TipoEntrada } from "@/servicios/medios-geeper";
 import { Aviso, useSondeo } from "./comun";
 import { Ventana } from "./ventana";
 

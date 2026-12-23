@@ -7,9 +7,9 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useExplicarError } from "@/i18n/textos";
-import { FORMATOS, CANTIDADES, MAX_PEDIDO, type ListaImagenes, type TrabajoImagen } from "@/lib/shady/imagenes-tipos";
-import { pedirImagen, urlDeImagen, type FormatoImagen } from "@/lib/shady/imagenes-cliente";
-import { ideasValidas, segundosDesde, segundosEstimados, TEMAS_IDEAS, textoSegundos, type TemaIdea } from "@/lib/shady/imagenes-ideas";
+import { FORMATOS, CANTIDADES, MAX_PEDIDO, type ListaImagenes, type TrabajoImagen } from "@/servicios/shady/imagenes-tipos";
+import { pedirImagen, urlDeImagen, type FormatoImagen } from "@/servicios/shady/imagenes-cliente";
+import { ideasValidas, segundosDesde, segundosEstimados, TEMAS_IDEAS, textoSegundos, type TemaIdea } from "@/servicios/shady/imagenes-ideas";
 import { useSondeo } from "./comun";
 import type { Vista } from "./shady-historial";
 

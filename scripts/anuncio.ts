@@ -14,7 +14,7 @@ import { db } from "../src/lib/db";
 import { DatosCampana } from "../src/lib/anuncios/esquema";
 import { aplicarPropuesta } from "../src/lib/anuncios/propuesta";
 import type { Revision } from "../src/lib/anuncios/revision";
-import { leerCampana, revisionDe } from "../src/lib/anuncios/servicio";
+import { leerCampana, revisionDe } from "../src/servicios/anuncios/servicio";
 
 function pendientes(r: Revision) {
   return r.conceptos.map((c) => ({

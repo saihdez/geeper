@@ -11,7 +11,7 @@ import { Entrada, fechaPasada, Invitacion, PLANTILLAS, TIPOS } from "@/lib/invit
 import { leerMensajes } from "@/lib/invitaciones/mensaje";
 import { estiloDe } from "@/lib/invitaciones/estilo";
 import { ADORNOS, asegurarContraste, contraste, normalizarTema, PARTICULAS, promptTema, TemaIa, temaPorPalabras } from "@/lib/invitaciones/tema";
-import { esquemaParaOllama } from "@/lib/llm-local";
+import { esquemaParaOllama } from "@/servicios/llm-local";
 import { ajustesFoto, arteDe, grafoQrArte, lecturasQr, leerPropuestas, NOMBRE_PROPUESTA, pngQrBase, repararHastaQueSeLea, rondasQr } from "@/lib/invitaciones/imagenes";
 import { normalizarUrlPublica, zonaValida } from "@/lib/invitaciones/esquema";
 import { nombreDeZona, opcionesDeZona, ZONAS } from "@/lib/invitaciones/zonas";

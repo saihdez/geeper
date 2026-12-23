@@ -2,9 +2,9 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { guardarCharla, leerCharla, cambiarCharla } from "@/lib/shady/historial";
-import { PedidoProgramada, proximaVez, vencida, type Cuando } from "@/lib/shady/programadas";
-import { crearMotor } from "@/lib/shady/programadas-motor";
+import { guardarCharla, leerCharla, cambiarCharla } from "@/servicios/shady/historial";
+import { PedidoProgramada, proximaVez, vencida, type Cuando } from "@/servicios/shady/programadas";
+import { crearMotor } from "@/servicios/shady/programadas-motor";
 
 // Fechas locales (la hora de esta computadora): 2026-12-16 es miércoles.
 const L = (y: number, mes: number, d: number, h = 0, m = 0) => new Date(y, mes - 1, d, h, m, 0, 0);

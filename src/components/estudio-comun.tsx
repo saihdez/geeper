@@ -2,7 +2,7 @@
 /**
  * Piezas comunes de las herramientas de imagen (quitar el fondo, ángulos, tablero, fotos de un video): la
  * cabecera con marco, elegir o subir una imagen de la biblioteca, y la lista de lo que se está haciendo y lo
- * que salió. La biblioteca es la misma de ArtCraft (src/lib/estudio-imagenes.ts).
+ * que salió. La biblioteca es la misma de ArtCraft (src/servicios/estudio-imagenes.ts).
  */
 import Link from "next/link";
 import { useTranslations } from "next-intl";

@@ -1,12 +1,12 @@
 "use client";
 /**
  * «Los juegos de tu computadora» (dentro de Juegos): Geeper revisa los juegos instalados y, en los que se
- * puede, les pone un complemento que hace que la cámara siga al mouse más rápido (lib/juegos-pc.ts).
+ * puede, les pone un complemento que hace que la cámara siga al mouse más rápido (servicios/juegos-pc.ts).
  */
 import Link from "next/link";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import type { JuegoPc, Veredicto } from "@/lib/juegos-pc";
+import type { JuegoPc, Veredicto } from "@/servicios/juegos-pc";
 import { Aviso, Cargando, pedir, postJson, useSondeo } from "./comun";
 
 interface Datos { juegos: JuegoPc[]; tieneNvidia: boolean }

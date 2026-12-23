@@ -4,7 +4,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
 import { OBJETOS_3D } from "@/lib/escenas3d-catalogo";
-import { dirEscenas3d } from "@/lib/escenas3d";
+import { dirEscenas3d } from "@/servicios/escenas3d";
 import { manejar } from "@/lib/http";
 import { armarObjeto } from "@/lib/sculta";
 

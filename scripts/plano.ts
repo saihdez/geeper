@@ -1,6 +1,6 @@
 /**
  * Animar una escena con Wan2GP desde la terminal (lo mismo que «Animar esta escena» en el proyecto, pero
- * sin la cola). Lógica en src/lib/plano.ts.
+ * sin la cola). Lógica en src/servicios/plano.ts.
  *
  *   pnpm tsx scripts/plano.ts --estado                                  instalación y modelos de Wan2GP
  *   pnpm tsx scripts/plano.ts <slug> <escena> --probar [opciones]       valida con wgp.py --dry-run, sin GPU
@@ -12,7 +12,7 @@
  * <escena> es el id (p. ej. e03) o el número en la línea de tiempo (1 = la primera).
  */
 import { db } from "../src/lib/db";
-import { generarPlanoEscena, probarPlanoEscena, type OpcionesPlano } from "../src/lib/plano";
+import { generarPlanoEscena, probarPlanoEscena, type OpcionesPlano } from "../src/servicios/plano";
 import { camaraDe } from "../src/lib/prompt-camara";
 import { versionDeProyecto } from "../src/lib/render";
 import { dirProyecto } from "../src/lib/rutas";

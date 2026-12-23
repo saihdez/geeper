@@ -1,6 +1,6 @@
 "use client";
 /**
- * «Música y voz»: crear una canción o una voz desde Geeper (src/lib/audio-estudio.ts). Todo pasa por la cola:
+ * «Música y voz»: crear una canción o una voz desde Geeper (src/servicios/audio-estudio.ts). Todo pasa por la cola:
  * la voz rápida tarda segundos con el procesador; la música y las voces de estudio esperan la tarjeta. Lo que
  * sale queda abajo, en «Tus audios», y también en la biblioteca de ArtCraft.
  */

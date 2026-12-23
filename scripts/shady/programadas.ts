@@ -1,15 +1,15 @@
 /**
- * Tareas programadas de ShadyAI en el servicio de Linux: arma el motor (src/lib/shady/programadas-motor.ts) con
+ * Tareas programadas de ShadyAI en el servicio de Linux: arma el motor (src/servicios/shady/programadas-motor.ts) con
  * la charla del servicio y atiende las rutas /programadas. Datos en ~/.local/share/shady/programadas.json.
  */
 import os from "node:os";
 import path from "node:path";
-import { opcionesHarness } from "../../src/lib/harness-config";
-import { harnessDisponible } from "../../src/lib/deepseek-harness";
-import type { Programada, Resultado } from "../../src/lib/shady/programadas";
-import { PedidoCharla } from "../../src/lib/shady/texto";
-import { cambiarCharla, guardarCharla } from "../../src/lib/shady/historial";
-import { crearMotor, ErrorProgramada, type MotorProgramadas } from "../../src/lib/shady/programadas-motor";
+import { opcionesHarness } from "../../src/servicios/harness-config";
+import { harnessDisponible } from "../../src/servicios/deepseek-harness";
+import type { Programada, Resultado } from "../../src/servicios/shady/programadas";
+import { PedidoCharla } from "../../src/servicios/shady/texto";
+import { cambiarCharla, guardarCharla } from "../../src/servicios/shady/historial";
+import { crearMotor, ErrorProgramada, type MotorProgramadas } from "../../src/servicios/shady/programadas-motor";
 
 export const ARCHIVO_PROGRAMADAS = () => process.env.SHADY_PROGRAMADAS ?? path.join(os.homedir(), ".local", "share", "shady", "programadas.json");
 

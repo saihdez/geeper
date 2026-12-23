@@ -2,7 +2,7 @@ import path from "node:path";
 import { existsSync } from "node:fs";
 import { z } from "zod";
 import { abrirEnBlender, blendDeEscena } from "@/lib/blender-editar";
-import { dirCorrida3d } from "@/lib/escenas3d";
+import { dirCorrida3d } from "@/servicios/escenas3d";
 import { json, manejar } from "@/lib/http";
 import { versionDeProyecto } from "@/lib/render";
 

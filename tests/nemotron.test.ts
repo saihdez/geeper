@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { pedirJson } from "@/lib/llm-local";
-import { claveNvidia, MODELOS_NEMOTRON, motivoHttp, nemotronOpcional, pareceClaveNvidia, preguntarNemotron } from "@/lib/nemotron";
+import { pedirJson } from "@/servicios/llm-local";
+import { claveNvidia, MODELOS_NEMOTRON, motivoHttp, nemotronOpcional, pareceClaveNvidia, preguntarNemotron } from "@/servicios/nemotron";
 
 const CLAVE = "nvapi-prueba-0123456789abcdefghij";
 

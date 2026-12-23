@@ -8,7 +8,7 @@ import { aplicarEstilo, ESTILOS_PLANTILLA } from "@/lib/estilos-plantilla";
 import { logoDeMarcaWeb } from "@/lib/marca-web";
 import { DatosPlantilla } from "@/lib/plantillas";
 import { dirDatos } from "@/lib/rutas";
-import { slugDe } from "@/lib/servicios";
+import { slugDe } from "@/servicios/servicios";
 
 export const dynamic = "force-dynamic";
 

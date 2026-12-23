@@ -9,7 +9,7 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { db } from "../src/lib/db";
-import { leerAjustes, medirSalida } from "../src/lib/redes/salida";
+import { leerAjustes, medirSalida } from "../src/servicios/redes/salida";
 
 const ejecutar = promisify(execFile);
 

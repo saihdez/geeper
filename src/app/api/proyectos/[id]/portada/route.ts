@@ -4,9 +4,9 @@ import { db } from "@/lib/db";
 import { json, manejar } from "@/lib/http";
 import { versionPhotocraft } from "@/lib/photocraft";
 import { obtenerPlantilla } from "@/lib/plantillas";
-import { crearOpciones, datosParaTitulos, elegirOpcion, ESTILOS_PORTADA, guardarTitulos, imagenesPorEscena, leerPortada } from "@/lib/portada";
+import { crearOpciones, datosParaTitulos, elegirOpcion, ESTILOS_PORTADA, guardarTitulos, imagenesPorEscena, leerPortada } from "@/servicios/portada";
 import { versionDeProyecto } from "@/lib/render";
-import { proponerTitulos } from "@/lib/titulos";
+import { proponerTitulos } from "@/servicios/titulos";
 
 export const dynamic = "force-dynamic";
 

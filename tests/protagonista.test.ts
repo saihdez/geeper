@@ -2,11 +2,11 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { promptComponer } from "@/lib/actuar";
+import { promptComponer } from "@/servicios/actuar";
 import { pista, validarProyecto, type Proyecto } from "@/lib/esquema";
 import { ENTRADA } from "@/lib/linea";
 import { MAX_SEGUNDOS } from "@/lib/presentador";
-import { escenasProtagonista, hablaConSuVoz, minutosProtagonista } from "@/lib/protagonista";
+import { escenasProtagonista, hablaConSuVoz, minutosProtagonista } from "@/servicios/protagonista";
 import { segundosTomasJuntas } from "@/lib/tiempo-hablar";
 import { rutasPorSemilla } from "@/lib/wan2gp";
 import { proyectoDePrueba } from "./fixtures";
@@ -84,7 +84,7 @@ describe("Wan2GP en lote: cada video por su semilla", () => {
 
 describe("el protagonista no pisa lo que se edita mientras compone las escenas (SEG-05)", () => {
   it("lee lo guardado junto con el proyecto y se lo pasa a generarPresentadores", () => {
-    const s = fs.readFileSync(path.join(process.cwd(), "src", "lib", "protagonista.ts"), "utf8");
+    const s = fs.readFileSync(path.join(process.cwd(), "src", "servicios", "protagonista.ts"), "utf8");
     expect(s).toMatch(/let \{ p \} = await versionDeProyecto\(proyectoId\);\s*\/\/[^\n]*\n\s*let guardada = await leerGuardado\(proyectoId\);/);
     expect(s).toContain(", guardada);");
     const pres = fs.readFileSync(path.join(process.cwd(), "src", "lib", "presentador.ts"), "utf8");

@@ -1,8 +1,8 @@
 "use client";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import type { Conector } from "@/lib/shady/complementos";
-import { agruparConectores } from "@/lib/shady/conectores";
+import type { Conector } from "@/servicios/shady/complementos";
+import { agruparConectores } from "@/servicios/shady/conectores";
 import { CategoriaPlugin, ConPista } from "./shady-categoria";
 import { postJson } from "./comun";
 
