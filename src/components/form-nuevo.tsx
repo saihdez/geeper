@@ -143,7 +143,7 @@ export function FormNuevo() {
         {filas.length > 0 ? (
           <p className="campo text-sm text-tenue">{t("temasDeTabla", { n: filas.length })}</p>
         ) : (
-          <textarea id="temas" className="campo min-h-36" value={temas}
+          <textarea id="temas" className="campo min-h-36 max-sm:min-h-24" value={temas}
             onChange={(e) => {
               // Una tabla pegada aquí (con tabuladores, desde Excel o Sheets) va a la tabla.
               if (pareceTabla(e.target.value) && e.target.value.includes("\n")) {
@@ -356,7 +356,7 @@ export function FormNuevo() {
   }
 
   return (
-    <form onSubmit={enviar} className="space-y-5">
+    <form onSubmit={enviar} className="space-y-5 max-lg:space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         {[false, true].map(con => <button type="button" key={String(con)} className="opcion" aria-pressed={negocio === con}
           onClick={() => setNegocio(con)}>{con ? t("conNegocio", { nombre: perfil?.nombre || t("miNegocio") }) : t("libre")}</button>)}

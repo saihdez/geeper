@@ -13,6 +13,7 @@ import { pedir, useSondeo } from "./comun";
 import { Icono as IconoSeccion } from "./iconos-secciones";
 import { CambiarNegocio } from "./selector-negocio";
 import { useNegocios } from "./use-negocios";
+import { PartesAngosta } from "./ventanas";
 import { useNombreEnMenu, useTextoDestino } from "@/i18n/destinos";
 import { destinosDe } from "@/lib/destinos";
 import { GRUPOS_HERRAMIENTAS, herramientasDe, type Herramienta } from "@/lib/herramientas-inicio";
@@ -81,21 +82,21 @@ function Contenido({ h, falta }: { h: Herramienta; falta: string | null }) {
   const e = h.escritorio;
   return (
     <>
-      <span className="grid size-9 shrink-0 place-items-center rounded-[10px] text-white shadow-[inset_0_1px_0_rgb(255_255_255/.18)] @xs:size-10" style={{ background: `linear-gradient(180deg, ${h.color}, color-mix(in srgb, ${h.color} 72%, black))` }}>
+      <span className="grid size-9 shrink-0 place-items-center max-sm:size-8 rounded-[10px] text-white shadow-[inset_0_1px_0_rgb(255_255_255/.18)] @xs:size-10" style={{ background: `linear-gradient(180deg, ${h.color}, color-mix(in srgb, ${h.color} 72%, black))` }}>
         <Icono d={h.icono} />
       </span>
-      <span className="min-w-0 flex-1 space-y-1">
-        <span className="flex items-start gap-2">
+      <span className="min-w-0 flex-1 space-y-1 lg:space-y-0.5">
+        <span className="flex items-start gap-2 max-sm:items-center">
           <span className="text-sm font-semibold leading-snug text-white @xs:text-[15px]">{nombre(h)}</span>
           {h.insignia && (
-            <span className="shrink-0 rounded-full bg-acento/15 px-2 py-0.5 text-[11px] font-semibold tracking-normal text-enlace">
+            <span className="shrink-0 rounded-full max-sm:hidden bg-acento/15 px-2 py-0.5 text-[11px] font-semibold tracking-normal text-enlace">
               {h.insignia === "nuevo" ? t("nuevo") : t("beta")}
             </span>
           )}
         </span>
-        <span className="block text-[13px] leading-snug text-tenue @xs:text-sm">{th(h.id)}</span>
+        <span className="block text-[13px] leading-snug text-tenue max-sm:hidden @xs:text-sm">{th(h.id)}</span>
         {(falta || e) && (
-          <span className="block text-xs text-tenue/80">
+          <span className={`block text-xs text-tenue/80${falta ? "" : " max-sm:hidden"}`}>
             {falta ? t("seInstala", { nombre: falta })
               : e!.donde ? t("seAbreEnElige", { programa: NOMBRE_PROGRAMA[e!.app]!, donde: e!.donde })
               : t("seAbreEn", { programa: NOMBRE_PROGRAMA[e!.app]! })}
@@ -109,7 +110,7 @@ function Contenido({ h, falta }: { h: Herramienta; falta: string | null }) {
   );
 }
 
-const TARJETA = "group flex h-full w-full items-start gap-2.5 rounded-[var(--radius-tarjeta)] border border-white/[.06] bg-panel p-3 text-left transition-[background-color,transform] duration-150 ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-elevado active:scale-[.99] motion-reduce:active:scale-100 disabled:cursor-wait disabled:opacity-60";
+const TARJETA = "group flex h-full w-full items-start gap-2.5 rounded-[var(--radius-tarjeta)] border border-white/[.06] bg-panel p-3 text-left max-sm:items-center max-sm:p-2 lg:py-2 transition-[background-color,transform] duration-150 ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-elevado active:scale-[.99] motion-reduce:active:scale-100 disabled:cursor-wait disabled:opacity-60";
 
 export function EspacioCrear() {
   const { datos: media } = useSondeo<FilaMedia[]>("/api/media", 60_000, undefined, { recordar: true });
@@ -148,8 +149,34 @@ export function EspacioCrear() {
     }
   }
 
+  function seccion(g: (typeof grupos)[number]) {
+    return (
+      <section key={g.id} aria-labelledby={`herramientas-${g.id}`} className="mt-5 max-lg:mt-0 lg:mt-2">
+        <h2 id={`herramientas-${g.id}`} className={`mb-2 text-xl font-semibold tracking-[-.01em] lg:mb-1.5 lg:text-base${q ? "" : " max-lg:sr-only"}`}>{g.titulo}</h2>
+        <ul className="rejilla-tarjetas gap-2.5 [--min-tarjeta:max(15.5rem,15%)] max-sm:gap-2 max-sm:[--min-tarjeta:9.5rem]">
+          {g.herramientas.map((h) => {
+            const falta = faltaInstalar(h, media);
+            return (
+              <li key={h.id} className="@container">
+                {h.escritorio && !falta ? (
+                  <button type="button" className={TARJETA} disabled={abriendo !== null} aria-busy={abriendo === h.id || undefined} onClick={() => void abrir(h)}>
+                    <Contenido h={h} falta={falta} />
+                  </button>
+                ) : (
+                  <Link href={falta && h.escritorio ? "/media" : h.ruta} className={TARJETA}>
+                    <Contenido h={h} falta={falta} />
+                  </Link>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    );
+  }
+
   return (
-    <div className="max-md:mb-10">
+    <div className="max-lg:pb-2">
       {estudio.listo && <AvisoEstudio e={estudio.datos} />}
       <header>
         <h1 className="titulo-pagina">{t("titulo")}</h1>
@@ -161,11 +188,11 @@ export function EspacioCrear() {
           {aviso.texto}
         </p>
       )}
-      <div className="mt-4 flex flex-wrap items-center gap-2">
+      <div className="mt-4 flex flex-wrap items-center gap-2 lg:mt-3">
         <AccesoNegocio />
         <div className="flex w-full gap-2 sm:w-auto">
           {ACCESOS.map((d) => (
-            <Link key={d.id} href={d.ruta} className="boton max-sm:flex-1 max-sm:flex-col max-sm:px-1!">
+            <Link key={d.id} href={d.ruta} className="boton max-sm:flex-1 max-sm:px-1!">
               <IconoSeccion ruta={d.ruta} className="size-5 text-enlace" />
               {nombre(d)}
             </Link>
@@ -174,29 +201,12 @@ export function EspacioCrear() {
         <input className="campo min-w-0 max-w-lg flex-[1_1_16rem]" type="search" aria-label={t("buscarHerramienta")} placeholder={t("buscarHerramienta")} value={busqueda} onChange={(e) => buscar(e.target.value)} />
       </div>
       {!grupos.length && <p className="mt-4 text-tenue" role="status">{t("sinHerramientas")}</p>}
-      {grupos.map((g) => (
-        <section key={g.id} aria-labelledby={`herramientas-${g.id}`} className="mt-5">
-          <h2 id={`herramientas-${g.id}`} className="mb-2 text-xl font-semibold tracking-[-.01em]">{g.titulo}</h2>
-          <ul className="rejilla-tarjetas gap-2.5 [--min-tarjeta:max(15.5rem,15%)]">
-            {g.herramientas.map((h) => {
-              const falta = faltaInstalar(h, media);
-              return (
-                <li key={h.id} className="@container">
-                  {h.escritorio && !falta ? (
-                    <button type="button" className={TARJETA} disabled={abriendo !== null} aria-busy={abriendo === h.id || undefined} onClick={() => void abrir(h)}>
-                      <Contenido h={h} falta={falta} />
-                    </button>
-                  ) : (
-                    <Link href={falta && h.escritorio ? "/media" : h.ruta} className={TARJETA}>
-                      <Contenido h={h} falta={falta} />
-                    </Link>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      ))}
+      {/* En el teléfono, un grupo a la vez; mientras se busca, todo junto. */}
+      {q ? grupos.map(seccion) : (
+        <div className="max-lg:mt-3">
+          <PartesAngosta grupo="inicio" etiqueta={t("grupos")} items={grupos.map((g) => ({ id: g.id, titulo: g.titulo, contenido: seccion(g) }))} />
+        </div>
+      )}
     </div>
   );
 }

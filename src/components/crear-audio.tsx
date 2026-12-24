@@ -332,7 +332,7 @@ export function CrearAudio() {
   }
 
   return (
-    <section className="space-y-8">
+    <section className="space-y-8 max-lg:space-y-4">
       <header>
         <h1 className="titulo-pagina">{t("titulo")}</h1>
         <p>{t("descripcion")}</p>

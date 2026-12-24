@@ -18,11 +18,11 @@ export function Nuevo() {
   const modo = MODOS.find((m) => m.id === pedido)?.id ?? "tema";
   const elegir = (id: (typeof MODOS)[number]["id"]) => router.replace(id === "tema" ? "/nuevo" : `/nuevo?modo=${id}`, { scroll: false });
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 max-lg:space-y-3">
       <h1 className="titulo-pagina">{t("titulo")}</h1>
       <div className="grid gap-2">
         {/* El enlace a Clips va fuera del grupo de opciones (A11-09): no es una de ellas, lleva a otra página. */}
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4" role="radiogroup" aria-label={t("deDonde")}
+        <div className="grid grid-cols-2 gap-2 lg:grid-cols-4" role="radiogroup" aria-label={t("deDonde")}
           onKeyDown={(e) => {
             // Flechas entre las opciones, como en cualquier grupo de opciones.
             const paso = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
@@ -35,16 +35,16 @@ export function Nuevo() {
           }}>
           {MODOS.map((m) => (
             <button key={m.id} type="button" role="radio" aria-checked={modo === m.id} tabIndex={modo === m.id ? 0 : -1} data-modo={m.id}
-              className="opcion-tarjeta p-3"
+              className="opcion-tarjeta p-3 max-sm:p-2 max-sm:pr-6"
               onClick={() => elegir(m.id)}>
               <span className="block text-sm font-medium">{t(`modos.${m.id}.titulo`)}</span>
-              <span className="block text-xs text-tenue">{t(`modos.${m.id}.desc`)}</span>
+              <span className="block text-xs text-tenue max-sm:hidden">{t(`modos.${m.id}.desc`)}</span>
             </button>
           ))}
         </div>
-        <Link href="/clips" className="tarjeta p-3 hover:bg-white/5">
+        <Link href="/clips" className="tarjeta p-3 hover:bg-white/5 max-sm:p-2">
           <span className="block text-sm font-medium">{t("videoLargo")}</span>
-          <span className="block text-xs text-tenue">{t("videoLargoDesc")}</span>
+          <span className="block text-xs text-tenue max-sm:hidden">{t("videoLargoDesc")}</span>
         </Link>
       </div>
       {/* Los tres quedan montados (UX-42): cambiar de tarjeta no borra lo que ya se escribió. */}

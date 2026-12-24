@@ -6,6 +6,7 @@ import { useState } from "react";
 import type { Informe, Novedad } from "@/lib/novedades";
 import { Aviso, fecha, pedir, useSondeo } from "./comun";
 import { useRecordar } from "./media";
+import { usePaginado } from "./ventanas";
 
 const QUE_HACER = ["web", "binario", "codigo", "servicio"] as const;
 
@@ -45,6 +46,7 @@ export function Novedades() {
   }
 
   const { con, enEspera, errores } = repartir(datos);
+  const { pagina, botones } = usePaginado(con, [6, 3]);
 
   return (
     <section aria-labelledby="titulo-novedades" className="space-y-3">
@@ -63,8 +65,9 @@ export function Novedades() {
       {msg && <Aviso tipo="error">{msg}</Aviso>}
       {datos && !con.length && <Aviso tipo="ok">{t("alDia")}</Aviso>}
       <ul className="space-y-2">
-        {con.map((n) => <FilaNovedad key={n.id} n={n} copiado={copiado === pedido(n)} alCopiar={() => void copiar(pedido(n))} />)}
+        {pagina.map((n) => <FilaNovedad key={n.id} n={n} copiado={copiado === pedido(n)} alCopiar={() => void copiar(pedido(n))} />)}
       </ul>
+      {botones}
       <SinRevisar enEspera={enEspera} errores={errores} limiteHasta={datos?.limiteHasta} />
       </div>}
     </section>

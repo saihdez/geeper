@@ -12,6 +12,7 @@ import type { Categoria, ElementoBiblioteca } from "@/servicios/biblioteca";
 import { Aviso, postJson, useSondeo } from "./comun";
 import { AsignarNegocio, useDeNegocio } from "./de-negocio";
 import { CabeceraEstudio } from "./estudio-comun";
+import { usePaginado } from "./ventanas";
 
 interface CategoriaV {
   id: Categoria;
@@ -25,8 +26,8 @@ interface Datos {
 }
 
 const ICONO: Record<Categoria, string> = { videos: "🎬", imagenes: "🖼️", audio: "🎵", avatares: "🧑", "3d": "🧊", clips: "✂️", tableros: "📌", invitaciones: "💌", webs: "🌐", juegos: "🎮" };
-/** Cuántas tarjetas se pintan de una vez; «Ver más» suma otra tanda. */
-const TANDA = 60;
+/** Tarjetas por página: [en la PC, en el teléfono]. */
+const POR_PAGINA = [10, 4] as const;
 
 const fecha = (iso: string, idioma: string) => {
   const d = new Date(iso);
@@ -61,7 +62,7 @@ function Tarjeta({ e, categoria, pie }: { e: ElementoBiblioteca; categoria?: str
               <img src={e.miniatura} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-200 ease-out group-hover:scale-[1.03]" />
             : <span className="text-3xl" aria-hidden="true">{ICONO[e.categoria]}</span>}
         </div>
-        <div className="space-y-0.5 p-3">
+        <div className="space-y-0.5 p-3 max-sm:p-2">
           <p className="line-clamp-2 text-sm font-medium [overflow-wrap:anywhere]">{e.titulo}</p>
           <p className="text-xs text-tenue">{[categoria, e.negocio, e.detalle, fecha(e.fecha, idioma)].filter(Boolean).join(" · ")}</p>
         </div>
@@ -169,9 +170,9 @@ function CabeceraCarpeta({ carpeta, cuantas, volver, organizar }: { carpeta: Car
 function CabeceraCategoria({ actual, cuantas, volver }: { actual: CategoriaV; cuantas: number; volver: () => void }) {
   const t = useTranslations("media.biblioteca");
   return (
-    <div className="flex flex-wrap items-center gap-3">
+    <div className="flex flex-wrap items-center gap-3 max-sm:gap-2">
       <button type="button" className="boton py-1 text-sm" onClick={volver}>
-        <span aria-hidden="true">‹</span> {t("todasCategorias")}
+        <span aria-hidden="true">‹</span> <span className="max-sm:sr-only">{t("todasCategorias")}</span>
       </button>
       <h2 className="text-xl font-semibold"><span aria-hidden="true">{ICONO[actual.id]}</span> {actual.titulo}</h2>
       <span className="text-sm tabular-nums text-tenue">{cuantas}</span>
@@ -190,16 +191,16 @@ function TarjetaCategoria({ c, resumen: { n, ultimo, miniatura }, elegir }: { c:
   return (
     <li className="tarjeta overflow-hidden">
       <button type="button" onClick={() => elegir(c.id)} className="group block w-full text-left">
-        <div className="relative grid aspect-[16/9] place-items-center overflow-hidden bg-black/30 sm:aspect-[16/7]">
+        <div className="relative grid place-items-center overflow-hidden bg-black/30 max-sm:hidden sm:aspect-[16/7] lg:aspect-[16/5]">
           {miniatura && (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={miniatura} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-200 ease-out group-hover:scale-[1.03]" />
           )}
-          {!miniatura && <span className="text-3xl sm:text-4xl" aria-hidden="true">{ICONO[c.id]}</span>}
+          {!miniatura && <span className="text-3xl lg:text-4xl" aria-hidden="true">{ICONO[c.id]}</span>}
         </div>
-        <div className="flex items-center gap-2 p-3">
+        <div className="flex items-center gap-2 p-3 max-sm:p-2.5">
           <div className="min-w-0 flex-1">
-            <p className="truncate font-medium"><span aria-hidden="true">{ICONO[c.id]}</span> {c.titulo}</p>
+            <p className="truncate font-medium max-sm:text-sm"><span aria-hidden="true">{ICONO[c.id]}</span> {c.titulo}</p>
             <p className="truncate text-xs text-tenue">{n === 0 ? t("todaviaVacio") : cuando ? t("cuentaConFecha", { n, fecha: cuando }) : t("cuenta", { n })}</p>
           </div>
           <span className="text-tenue transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true">›</span>
@@ -212,9 +213,9 @@ function TarjetaCategoria({ c, resumen: { n, ultimo, miniatura }, elegir }: { c:
 function MenuCategorias({ categorias, resumenDe, cargando, elegir }: { categorias: CategoriaV[]; resumenDe: (id: Categoria) => ResumenCategoria; cargando: boolean; elegir: (c: Categoria) => void }) {
   const t = useTranslations("media.biblioteca");
   return (
-    <ul className="rejilla-tarjetas gap-3 [--min-tarjeta:9.5rem] sm:[--min-tarjeta:16rem]" aria-label={t("categoriasLista")}>
+    <ul className="rejilla-tarjetas gap-3 max-sm:gap-2 [--min-tarjeta:9.5rem] sm:[--min-tarjeta:16rem]" aria-label={t("categoriasLista")}>
       {categorias.map((c) => <TarjetaCategoria key={c.id} c={c} resumen={resumenDe(c.id)} elegir={elegir} />)}
-      {cargando && Array.from({ length: 10 }, (_, i) => <li key={i} className="tarjeta aspect-[16/9] animate-pulse" aria-hidden="true" />)}
+      {cargando && Array.from({ length: 10 }, (_, i) => <li key={i} className="tarjeta aspect-[16/9] animate-pulse max-sm:aspect-[16/6] lg:aspect-[16/8]" aria-hidden="true" />)}
     </ul>
   );
 }
@@ -235,10 +236,10 @@ function SinResultados({ vista, actual }: { vista: Vista; actual: CategoriaV | u
   );
 }
 
-function ListaElementos({ visibles, cuantos, verMas, nombreDe, carpetas, mover, alAsignar }: {
+function ListaElementos({ visibles, filtro, nombreDe, carpetas, mover, alAsignar }: {
   visibles: ElementoBiblioteca[];
-  cuantos: number;
-  verMas: () => void;
+  /** Al cambiar, se vuelve a la primera página. */
+  filtro: string;
   /** El nombre de la categoría de cada cosa, cuando en la lista hay de varias. */
   nombreDe: (id: Categoria) => string | undefined;
   carpetas: Carpeta[];
@@ -246,7 +247,7 @@ function ListaElementos({ visibles, cuantos, verMas, nombreDe, carpetas, mover, 
   /** Con esto, cada tarjeta deja decir de qué marca es. */
   alAsignar?: () => Promise<unknown>;
 }) {
-  const t = useTranslations("media.biblioteca");
+  const { pagina, botones } = usePaginado(visibles, POR_PAGINA, filtro);
   const pie = (e: ElementoBiblioteca) => {
     const medio = medioDe(e);
     return (
@@ -258,14 +259,10 @@ function ListaElementos({ visibles, cuantos, verMas, nombreDe, carpetas, mover, 
   };
   return (
     <>
-      <ul className="rejilla-tarjetas gap-3" style={{ "--min-tarjeta": "15rem" } as React.CSSProperties}>
-        {visibles.slice(0, cuantos).map((e) => <Tarjeta key={e.clave} e={e} categoria={nombreDe(e.categoria)} pie={pie(e)} />)}
+      <ul className="rejilla-tarjetas gap-3 [--min-tarjeta:12.5rem] max-sm:gap-2 max-sm:[--min-tarjeta:9.5rem]">
+        {pagina.map((e) => <Tarjeta key={e.clave} e={e} categoria={nombreDe(e.categoria)} pie={pie(e)} />)}
       </ul>
-      {visibles.length > cuantos && (
-        <div className="text-center">
-          <button type="button" className="boton" onClick={verMas}>{t("verMas", { n: visibles.length - cuantos })}</button>
-        </div>
-      )}
+      {botones}
     </>
   );
 }
@@ -285,7 +282,6 @@ export function Biblioteca() {
   // «?carpeta=<token>» o «?carpeta=ninguna» (lo que está sin ordenar).
   const enCarpeta = params.get("carpeta");
   const [busqueda, setBusqueda] = useState("");
-  const [cuantos, setCuantos] = useState(TANDA);
   const { carpetas, fallo, organizar } = useCarpetas();
 
   const vista = useMemo<Vista>(() => ({ categoria, enCarpeta, busqueda }), [categoria, enCarpeta, busqueda]);
@@ -298,12 +294,8 @@ export function Biblioteca() {
   const actual = categorias.find((c) => c.id === categoria);
   const cargando = !suyos && !error;
 
-  function buscar(texto: string) {
-    setCuantos(TANDA);
-    setBusqueda(texto);
-  }
   function ir(ruta: string) {
-    buscar("");
+    setBusqueda("");
     // push: «Atrás» del navegador vuelve al menú.
     router.push(ruta, { scroll: false });
   }
@@ -319,13 +311,13 @@ export function Biblioteca() {
     if (cargando) {
       return (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5" aria-hidden="true">
-          {Array.from({ length: 10 }, (_, i) => <li key={i} className="tarjeta aspect-[4/3] animate-pulse" />)}
+          {Array.from({ length: 6 }, (_, i) => <li key={i} className="tarjeta aspect-[4/3] animate-pulse" />)}
         </ul>
       );
     }
     if (visibles.length === 0) return <SinResultados vista={vista} actual={actual} />;
     return (
-      <ListaElementos visibles={visibles} cuantos={cuantos} verMas={() => setCuantos((n) => n + TANDA)} carpetas={carpetas} alAsignar={abierto ? recargar : undefined}
+      <ListaElementos visibles={visibles} filtro={`${categoria}|${enCarpeta}|${busqueda}|${visibles.length}`} carpetas={carpetas} alAsignar={abierto ? recargar : undefined}
         nombreDe={(id) => (categoria === "menu" ? categorias.find((c) => c.id === id)?.titulo : undefined)}
         mover={(medio, carpeta) => void organizar({ accion: "mover", medio, carpeta })} />
     );
@@ -333,14 +325,15 @@ export function Biblioteca() {
 
   const textoBuscar = actual ? t("buscarEn", { categoria: actual.titulo.toLocaleLowerCase(idioma) }) : t("buscarTodo");
   return (
-    <section className="space-y-6">
-      <CabeceraEstudio titulo={t("titulo")} texto={t("texto")} />
+    <section className="space-y-6 max-lg:space-y-3 lg:space-y-4">
+      {/* Dentro de una categoría o carpeta, en el teléfono su título ya dice dónde se está. */}
+      <div className={esMenu(vista) ? undefined : "max-lg:sr-only"}><CabeceraEstudio titulo={t("titulo")} texto={t("texto")} /></div>
 
       {cabecera()}
       {fallo && <Aviso tipo="error">{fallo}</Aviso>}
       <div className="flex flex-wrap items-center gap-3">
         {barra}
-        <input type="search" value={busqueda} onChange={(e) => buscar(e.target.value)} placeholder={textoBuscar} aria-label={textoBuscar} className="campo w-full text-base sm:max-w-md sm:text-sm" />
+        <input type="search" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder={textoBuscar} aria-label={textoBuscar} className="campo w-full text-base sm:max-w-md sm:text-sm" />
       </div>
       {vacio}
       {error && <Aviso tipo="error">{t("noPudeLeer", { error })}</Aviso>}

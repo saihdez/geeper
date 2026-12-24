@@ -84,16 +84,18 @@ export function Programas() {
     : otros.filter((p) => p.instalado || p._source === "local");
 
   const tarjeta = (p: Fila) => (
-    <li key={p.name} className={`tarjeta flex flex-col gap-2 p-4 ${elegido === p.name ? "ring-2 ring-acento" : ""}`}>
+    <li key={p.name} className={`tarjeta flex min-w-0 flex-col gap-2 p-4 max-sm:gap-1 max-sm:p-3 ${elegido === p.name ? "ring-2 ring-acento" : ""}`}>
       <h3 className="font-medium">{nombreDe(p)}</h3>
-      <p className="text-sm">{queHace(p)}</p>
+      <p className="text-sm max-sm:line-clamp-2 max-sm:text-xs">{queHace(p)}</p>
       {p.requires && (
         <details className="text-xs text-tenue">
           <summary className="cursor-pointer">{t("necesita")}</summary>
           <p className="mt-1 break-words">{p.requires}</p>
+          {/* En el teléfono la tarjeta corta la descripción: entera va acá. */}
+          <p className="mt-1 break-words sm:hidden">{queHace(p)}</p>
         </details>
       )}
-      <div className="mt-auto flex flex-wrap items-center gap-2 pt-2">
+      <div className="mt-auto flex flex-wrap items-center gap-2 pt-2 max-sm:pt-1">
         {p.instalado ? (
           <button type="button" className="boton boton-primario" onClick={() => { setElegido(p.name); mostrarLugar("#pedir-programa"); }}>
             {t("pedirleAlgo")}
@@ -161,7 +163,7 @@ export function Programas() {
     <div className="space-y-6">
       <div>
         <h1 className="titulo-pagina">{t("titulo")}</h1>
-        <p className="mt-1 max-w-3xl text-sm text-tenue">
+        <p className="mt-1 max-w-3xl text-sm text-tenue max-sm:hidden">
           {t("intro")}
         </p>
       </div>
@@ -180,7 +182,7 @@ function ListaProgramas({ lista, tarjeta }: { lista: Fila[]; tarjeta: (p: Fila) 
   const { pagina, botones } = usePaginado(lista, 6);
   return (
     <>
-      <ul className="rejilla-tarjetas gap-3">{pagina.map(tarjeta)}</ul>
+      <ul className="rejilla-tarjetas gap-3 max-sm:gap-2 max-sm:[--min-tarjeta:9rem]">{pagina.map(tarjeta)}</ul>
       {botones}
     </>
   );
@@ -278,14 +280,15 @@ function Recientes({ trabajos, programas }: { trabajos: TrabajoPrograma[]; progr
   const t = useTranslations("shady.programas.recientes");
   const fr = useFraseServidor();
   const etapaSimple = useEtapaSimple();
+  const { pagina, botones } = usePaginado(trabajos.slice(0, 8), [8, 4]);
   const nombre = (n: string | null | undefined) => {
     const p = programas.find((x) => x.name === n);
     return p ? nombreDe(p) : n ?? t("losProgramas");
   };
   return (
-    <section aria-label={t("titulo")}>
+    <section aria-label={t("titulo")} className="space-y-3">
       <ul className="space-y-2">
-        {trabajos.slice(0, 8).map((tr) => {
+        {pagina.map((tr) => {
           const prog = tr.payload?.programa ?? null;
           const archivos = tr.resultado?.archivos ?? [];
           return (
@@ -296,7 +299,7 @@ function Recientes({ trabajos, programas }: { trabajos: TrabajoPrograma[]; progr
                 <span className="ml-auto text-xs text-tenue">{haceCuanto(tr.creado)}</span>
               </div>
               {tr.estado === "corriendo" && tr.etapa && <p className="text-xs text-tenue" role="status">{etapaSimple(tr.etapa, tr.estado)}</p>}
-              {tr.error && <p className="whitespace-pre-wrap text-xs text-red-300">{fr(tr.error, true)}</p>}
+              {tr.error && <p className="whitespace-pre-wrap break-words text-xs text-red-300 max-sm:line-clamp-3">{fr(tr.error, true)}</p>}
               {archivos.length > 0 && prog && (
                 <p className="text-xs">
                   {t("archivos")}{" "}
@@ -315,6 +318,7 @@ function Recientes({ trabajos, programas }: { trabajos: TrabajoPrograma[]; progr
           );
         })}
       </ul>
+      {botones}
     </section>
   );
 }

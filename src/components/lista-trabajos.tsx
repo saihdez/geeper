@@ -11,6 +11,7 @@ import { ofreceGrabacion } from "@/lib/demo-web";
 import { CambiarLink, ofreceCambiarLink } from "./cambiar-link";
 import { useModoAvanzado } from "./use-modo";
 import { AvisarFallo } from "./dialogo-opinion";
+import { GrupoVentanas, Secciones, usePaginado } from "./ventanas";
 
 interface Trabajo {
   id: string;
@@ -51,9 +52,6 @@ export function faltaAprox(progreso: number, segundosPasados: number): number | 
   const falta = (segundosPasados * (1 - progreso)) / progreso;
   return falta < 60 ? 0 : Math.round(falta / 60);
 }
-
-/** Terminados que se muestran antes de «Ver más». */
-export const MAX_TERMINADOS = 20;
 
 type IdGrupo = "curso" | "turno" | "pausa" | "atencion" | "terminados";
 
@@ -116,6 +114,17 @@ export function ErrorTrabajo({ error }: { error: string }) {
   );
 }
 
+/** Un grupo de a páginas, para que no haya que bajar. */
+function FilasPaginadas({ trabajos, fila }: { trabajos: Trabajo[]; fila: (t: Trabajo) => React.ReactNode }) {
+  const { pagina, botones } = usePaginado(trabajos, [5, 3]);
+  return (
+    <>
+      <ul className="space-y-2">{pagina.map(fila)}</ul>
+      {botones}
+    </>
+  );
+}
+
 export function ListaTrabajos({ proyectoId }: { proyectoId?: string }) {
   const { datos, error, recargar } = useSondeo<{ trabajos: Trabajo[]; workerVivo: boolean; escritorio?: boolean; ahora: number }>(
     `/api/trabajos${proyectoId ? `?proyecto=${proyectoId}` : ""}`,
@@ -132,7 +141,6 @@ export function ListaTrabajos({ proyectoId }: { proyectoId?: string }) {
   const [fallo, setFallo] = useState<string | null>(null);
   const workerVivo = datos?.workerVivo;
 
-  const [verTodos, setVerTodos] = useState(false);
   const grupos = agruparTrabajos(datos?.trabajos ?? []);
   // «hace 5 min» se refresca solo cada minuto, aunque la lista no cambie.
   const [ahoraCliente, setAhoraCliente] = useState(() => Date.now());
@@ -146,7 +154,7 @@ export function ListaTrabajos({ proyectoId }: { proyectoId?: string }) {
 
     function accionesTrabajo() {
       return (
-        <span className="ml-auto flex gap-2">
+        <span className="ml-auto flex flex-wrap justify-end gap-2 max-sm:[&_.boton]:px-2! max-sm:[&_.boton]:text-xs!">
           {["fallido", "interrumpido", "cancelado"].includes(t.estado) && (
             <BotonReintentar usaGpu={t.usaGpu} onClick={() => void accion(t.id, "relanzar")} />
           )}
@@ -168,6 +176,7 @@ export function ListaTrabajos({ proyectoId }: { proyectoId?: string }) {
               {abierto === t.id ? tr("ocultarRegistro") : tr("verRegistro")}
             </button>
           )}
+          {(t.estado === "fallido" || t.estado === "interrumpido") && <AvisarFallo trabajoId={t.id} />}
         </span>
       );
     }
@@ -202,7 +211,6 @@ export function ListaTrabajos({ proyectoId }: { proyectoId?: string }) {
         )}
         {textoIntentos(t.anteriores) && <p className="mt-1 text-xs text-tenue">{textoIntentos(t.anteriores)}</p>}
         {t.error && <ErrorTrabajo error={t.error} />}
-        {(t.estado === "fallido" || t.estado === "interrumpido") && <div className="mt-2"><AvisarFallo trabajoId={t.id} className="boton py-1 text-xs" /></div>}
         {avanzado && abierto === t.id && <Log id={t.id} vivo={vivo} />}
       </li>
     );
@@ -218,6 +226,18 @@ export function ListaTrabajos({ proyectoId }: { proyectoId?: string }) {
     }
   }
 
+  const conTrabajos = grupos.filter((g) => g.trabajos.length);
+  const items = conTrabajos.map((g) => {
+    const titulo = <>{tr(`grupos.${g.id}`)} <span className="font-normal text-tenue">({g.trabajos.length})</span></>;
+    return { id: g.id, titulo, contenido: (
+      <>
+        {/* Con un solo grupo no hay pestañas: el título dice cuál es. */}
+        {conTrabajos.length === 1 && <h3 className="font-medium">{titulo}</h3>}
+        <FilasPaginadas trabajos={g.trabajos} fila={fila} />
+      </>
+    ) };
+  });
+
   return (
     <div className="space-y-3">
       {datos && <AvanceCola trabajos={datos.trabajos} />}
@@ -225,28 +245,10 @@ export function ListaTrabajos({ proyectoId }: { proyectoId?: string }) {
       {error && <Aviso tipo="error">{error}</Aviso>}
       {fallo && <Aviso tipo="error">{fallo}</Aviso>}
       {datos?.trabajos.length === 0 && <Vacio texto={tr("vacio")} accion={{ texto: tr("vacioAccion"), href: "/nuevo" }} ejemplo={tr("vacioEjemplo")} />}
-      {datos && grupos.map((g) => {
-        if (!g.trabajos.length) return null;
-        const lista = g.id === "terminados" && !verTodos ? g.trabajos.slice(0, MAX_TERMINADOS) : g.trabajos;
-        const filas = <ul className="space-y-2">{lista.map(fila)}</ul>;
-        const titulo = <>{tr(`grupos.${g.id}`)} <span className="font-normal text-tenue">({g.trabajos.length})</span></>;
-        return g.id === "terminados" ? (
-          <details key={g.id} className="space-y-2">
-            <summary className="cursor-pointer font-medium">{titulo}</summary>
-            <div className="mt-2 space-y-2">
-              {filas}
-              {g.trabajos.length > MAX_TERMINADOS && !verTodos && (
-                <button type="button" className="boton" onClick={() => setVerTodos(true)}>{tr("verMas", { n: g.trabajos.length - MAX_TERMINADOS })}</button>
-              )}
-            </div>
-          </details>
-        ) : (
-          <section key={g.id} className="space-y-2" aria-label={tr(`grupos.${g.id}`)}>
-            <h3 className="font-medium">{titulo}</h3>
-            {filas}
-          </section>
-        );
-      })}
+      {datos && !!items.length && (proyectoId
+        // Dentro del editor la dirección es del video: las pestañas no la tocan.
+        ? <GrupoVentanas grupo={`trabajos-${proyectoId}`} etiqueta={tr("secciones")} arriba items={items} />
+        : <Secciones grupo="trabajos" etiqueta={tr("secciones")} items={items} />)}
     </div>
   );
 }

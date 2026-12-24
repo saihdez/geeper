@@ -29,7 +29,8 @@ function FaltaNvidia() {
   const t = useTranslations("escenas.juegosPc");
   return (
     <Aviso tipo="alerta">
-      <p className="font-medium">{t("faltaTitulo")}</p>
+      <details>
+      <summary className="cursor-pointer font-medium">{t("faltaTitulo")}</summary>
       <p className="mt-1">{t("faltaExplica")}</p>
       <ol className="mt-2 list-decimal space-y-1 pl-5">
         <li>{t("falta1")}</li>
@@ -37,6 +38,7 @@ function FaltaNvidia() {
         <li>{t("falta3")}</li>
         <li>{t("falta4")}</li>
       </ol>
+      </details>
     </Aviso>
   );
 }
@@ -82,25 +84,26 @@ export function JuegosPc() {
 
   const puestos = datos?.juegos.filter((j) => j.veredicto === "puesto") ?? [];
   const faltaNvidia = puestos.some((j) => j.faltaNvidia);
+  const { pagina, botones } = usePaginado(datos?.juegos ?? [], [6, 3]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3 lg:space-y-5">
       <div>
         <p className="text-sm"><Link className="text-tenue underline" href="/juegos">{t("volver")}</Link></p>
         <h1 className="titulo-pagina">{t("titulo")}</h1>
-        <p className="mt-1 max-w-3xl text-sm text-tenue">
+        <p className="mt-1 max-w-3xl text-sm text-tenue max-sm:hidden">
           {t("intro")}
         </p>
       </div>
       {error && <Aviso tipo="error">{t("errorLista", { error })}</Aviso>}
       {msg && <Aviso tipo={msg.tipo}>{msg.texto}</Aviso>}
       {!datos && !error && <Cargando>{t("buscando")}</Cargando>}
-      {datos && faltaNvidia && <div className=""><FaltaNvidia /></div>}
+      {datos && faltaNvidia && <FaltaNvidia />}
       {datos && puestos.length > 0 && (
-        <section aria-labelledby="titulo-pasos" className="tarjeta space-y-2 p-4">
-          <h2 id="titulo-pasos" className="font-medium">{t("queHacer")}</h2>
+        <details className="tarjeta space-y-2 p-3">
+          <summary className="cursor-pointer font-medium">{t("queHacer")}</summary>
           <Pasos />
-        </section>
+        </details>
       )}
       {datos && (
         <section aria-labelledby="titulo-lista" className="space-y-3">
@@ -109,16 +112,16 @@ export function JuegosPc() {
             <button type="button" className="boton" disabled={buscando} onClick={() => void buscar()}>{buscando ? t("buscandoBoton") : t("buscarOtraVez")}</button>
           </div>
           {datos.juegos.length === 0 && <p className="text-sm text-tenue">{t("sinJuegos")}</p>}
-          <ul className="space-y-2">
-            {datos.juegos.map((j) => {
-                            return (
+          <ul className="grid gap-2 lg:grid-cols-2">
+            {pagina.map((j) => {
+              return (
                 <li key={j.id} className="tarjeta flex flex-wrap items-center gap-3 p-3">
                   <div className="min-w-0 flex-1 basis-60">
                     <p className="flex flex-wrap items-center gap-2">
                       <span className="break-words font-medium">{j.nombre}</span>
                       <span className={`rounded px-1.5 py-0.5 text-xs ${COLOR[j.veredicto]}`}>{t(`etiqueta.${j.veredicto}`)}</span>
                     </p>
-                    <p className="mt-1 text-sm text-tenue">{t(`motivo.${j.veredicto}`)}</p>
+                    <p className="mt-1 text-sm text-tenue max-sm:line-clamp-3">{t(`motivo.${j.veredicto}`)}</p>
                     {(j.veredicto === "listo" || j.veredicto === "puesto") && !j.probado && (
                       <p className="mt-1 text-xs text-tenue">
                         {t(j.enPruebas ? "enPruebas" : "soloCyberpunk")}
@@ -139,6 +142,7 @@ export function JuegosPc() {
               );
             })}
           </ul>
+          {botones}
           <p className="text-xs text-tenue">{t("cierraElJuego")}</p>
         </section>
       )}
@@ -160,7 +164,7 @@ export function JuegosInstalados({ alElegirIdea }: { alElegirIdea?: (texto: stri
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ tipo: "ok" | "error"; texto: string } | null>(null);
   const [ideas, setIdeas] = useState<(Ideas & { id: string }) | null>(null);
-  const { pagina, botones } = usePaginado(datos?.juegos ?? [], 12);
+  const { pagina, botones } = usePaginado(datos?.juegos ?? [], [9, 6]);
 
   async function abrir(j: JuegoPc) {
     setOcupado(`abrir:${j.id}`);
@@ -188,8 +192,8 @@ export function JuegosInstalados({ alElegirIdea }: { alElegirIdea?: (texto: stri
 
   return (
     <section aria-labelledby="titulo-instalados" className="space-y-2">
-      <h2 id="titulo-instalados" className="scroll-mt-4 font-medium">{t("instalados")}</h2>
-      <p className="max-w-3xl text-sm text-tenue">
+      <h2 id="titulo-instalados" className="scroll-mt-4 font-medium max-sm:sr-only">{t("instalados")}</h2>
+      <p className="max-w-3xl text-sm text-tenue max-sm:hidden">
         {t("instaladosIntro")}
       </p>
       {error && <Aviso tipo="error">{t("errorLista", { error })}</Aviso>}
@@ -197,20 +201,20 @@ export function JuegosInstalados({ alElegirIdea }: { alElegirIdea?: (texto: stri
       {!datos && !error && <div className="min-h-24"><Cargando>{t("buscandoInstalados")}</Cargando></div>}
       {datos && datos.juegos.length === 0 && <p className="text-sm text-tenue">{t("sinJuegos")}</p>}
       {datos && datos.juegos.length > 0 && (
-        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-3">
           {pagina.map((j) => (
-            <li key={j.id} className="tarjeta flex flex-col gap-2 p-3">
-              <p className="break-words font-medium">{j.nombre}</p>
+            <li key={j.id} className={`tarjeta flex min-w-0 flex-col gap-2 p-3 max-sm:gap-1${ideas?.id === j.id ? " max-sm:col-span-2" : ""}`}>
+              <p className="break-words font-medium max-sm:line-clamp-2 max-sm:text-sm">{j.nombre}</p>
               <p className="text-xs text-tenue">
                 {t(`tienda.${j.tienda}`)}
                 {j.veredicto === "puesto" && <> · <Link className="underline" href="/juegos/pc">{t("camaraPuesta")}</Link></>}
                 {j.veredicto === "listo" && <> · <Link className="underline" href="/juegos/pc">{t("camaraSePuede")}</Link></>}
               </p>
-              <div className="mt-auto flex flex-wrap gap-2">
+              <div className="mt-auto flex flex-wrap gap-2 max-sm:gap-1">
                 {j.sePuedeAbrir
-                  ? <button type="button" className="boton boton-primario text-sm" disabled={ocupado !== null} onClick={() => void abrir(j)}>{ocupado === `abrir:${j.id}` ? t("abriendo") : t("abrir")}</button>
+                  ? <button type="button" className="boton boton-primario text-sm max-sm:text-xs" disabled={ocupado !== null} onClick={() => void abrir(j)}>{ocupado === `abrir:${j.id}` ? t("abriendo") : t("abrir")}</button>
                   : <span className="text-xs text-tenue">{t("seAbreXbox")}</span>}
-                <button type="button" className="boton text-sm" disabled={ocupado !== null} onClick={() => void pedirIdeas(j)}>
+                <button type="button" className="boton text-sm max-sm:text-xs" disabled={ocupado !== null} onClick={() => void pedirIdeas(j)}>
                   {ocupado === `ideas:${j.id}` ? t("pensando") : t("ideasBoton")}
                 </button>
               </div>

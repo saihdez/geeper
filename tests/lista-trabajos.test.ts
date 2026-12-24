@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { avanceTrabajos } from "@/lib/avance-trabajos";
-import { agruparTrabajos, cercaDelFinal, MAX_TERMINADOS } from "@/components/lista-trabajos";
+import { agruparTrabajos, cercaDelFinal } from "@/components/lista-trabajos";
 
 it("promedia sólo la cola activa y evita anunciar el fin antes de guardar", () => {
   const tareas = ["corriendo", "pendiente", "hecho", "pausado", "fallido"].map((estado, i) => ({ estado, progreso: [0.8, 0, 1, 0.4, 0][i]! }));
@@ -26,11 +26,9 @@ describe("Trabajos agrupado (UX-41)", () => {
     expect(g.reduce((n, x) => n + x.trabajos.length, 0)).toBe(estados.length);
   });
 
-  it("los terminados van plegados, con «Ver más» pasados 20, y cada fila dice cuándo", () => {
-    expect(MAX_TERMINADOS).toBe(20);
+  it("los terminados van en su pestaña, por páginas, y cada fila dice cuándo", () => {
     const s = fs.readFileSync(path.join(process.cwd(), "src/components/lista-trabajos.tsx"), "utf8");
-    expect(s).toMatch(/g\.id === "terminados" \? \(\s*<details/);
-    expect(s).toContain('tr("verMas"');
+    expect(s).toContain("<FilasPaginadas trabajos={g.trabajos}");
     expect(s).toContain("haceCuanto(t.creado");
     expect(s).toContain("el.scrollTop = el.scrollHeight"); // el registro se abre por el final
     expect(s).toContain("if (el && pegado.current)"); // y no baja a quien subió a leer

@@ -143,8 +143,8 @@ function Recomendada() {
   return <span className="absolute left-1 top-1 rounded bg-black/70 px-1.5 py-0.5 text-xs font-medium text-emerald-300">{tr("recomendada")}</span>;
 }
 
-/** Lo que entra de una vez en la pantalla, debajo de los filtros. */
-const POR_PAGINA = 12;
+/** Lo que entra de una vez en la pantalla, debajo de los filtros: [en la PC, en el teléfono]. */
+const POR_PAGINA = [12, 4] as const;
 
 function Galeria({ destino, filtros, avanzado, objetivo }: {
   destino: DestinoWorkflow; filtros: ReturnType<typeof useFiltros>; avanzado: boolean; objetivo?: (typeof OBJETIVOS)[number];
@@ -157,8 +157,8 @@ function Galeria({ destino, filtros, avanzado, objetivo }: {
   const n = (f: Filtro) => base.filter((w) => enFiltro(w, f)).length;
   const deGeeper = objetivo?.enlace && !buscar.trim() && (filtro === "recomendadas" || filtro === "local") ? objetivo : undefined;
   return (
-    <section className="space-y-3">
-      <h2 className="text-lg font-semibold">{objetivo ? tr("lasMejores", { objetivo: dic(`objetivo.${objetivo.id}.titulo`) }) : tr("masTipos")}</h2>
+    <section className="space-y-2">
+      <h2 className={`text-lg font-semibold${objetivo ? "" : " sr-only"}`}>{objetivo ? tr("lasMejores", { objetivo: dic(`objetivo.${objetivo.id}.titulo`) }) : tr("masTipos")}</h2>
       <div className="flex flex-wrap items-center gap-2">
         <input className="campo max-w-sm" type="search" placeholder={tr("buscarEjemplo")} value={buscar} onChange={(ev) => { setBuscar(ev.target.value); }} aria-label={tr("buscarEtiqueta")} />
         <div className="flex flex-wrap gap-1" role="radiogroup" aria-label={tr("queTipos")}>
@@ -166,18 +166,14 @@ function Galeria({ destino, filtros, avanzado, objetivo }: {
             <button key={id} role="radio" aria-checked={filtro === id} type="button" className="opcion text-xs" onClick={() => { setFiltro(id); setCategoria("Todas"); }}>{texto}</button>
           ))}
         </div>
+        {!objetivo && (
+          <select className="campo max-w-sm sm:w-auto!" value={categoria} onChange={(ev) => { setCategoria(ev.target.value); }} aria-label={tr("categoriaEtiqueta")}>
+            {[["Todas", 0] as const, ...categorias].map(([c, cuantas]) => <option key={c} value={c}>{c === "Todas" ? tr("todas") : `${nombreCategoria(c)} · ${cuantas}`}</option>)}
+          </select>
+        )}
       </div>
-      {filtro === "recomendadas" && <p className="text-xs text-tenue">{tr("ligerasExplica")}</p>}
+      {filtro === "recomendadas" && <p className="text-xs text-tenue max-sm:hidden">{tr("ligerasExplica")}</p>}
       {(filtro === "todos" || filtro === "pago") && <p className="text-xs text-tenue">{tr("pagoExplica")}</p>}
-      {!objetivo && (
-        <div className="flex flex-wrap gap-1">
-          {[["Todas", 0] as const, ...categorias].map(([c, cuantas]) => (
-            <button key={c} type="button" aria-pressed={categoria === c} className="opcion rounded-full text-xs" onClick={() => { setCategoria(c); }}>
-              {c === "Todas" ? tr("todas") : `${nombreCategoria(c)} · ${cuantas}`}
-            </button>
-          ))}
-        </div>
-      )}
       {lista.length === 0 && !deGeeper ? (
         <div className="space-y-2">
           <p className="text-sm text-tenue">{tr("nadaBusqueda")}</p>
@@ -242,10 +238,10 @@ export function PaginaWorkflows() {
   if (!datos) return <p className="text-tenue">{tr("cargando")}</p>;
   return (
     <DestinoCtx.Provider value={destino}>
-    <div className="space-y-6">
+    <div className="space-y-3 lg:space-y-4">
       <header className="space-y-1">
         <h1 className="titulo-pagina">{tr("titulo")}</h1>
-        <p className="text-sm text-tenue">
+        <p className="text-sm text-tenue max-sm:hidden">
           {tr("intro")}
         </p>
       </header>

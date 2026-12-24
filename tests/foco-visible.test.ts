@@ -16,7 +16,7 @@ describe("foco visible (A11-02)", () => {
     const s = leer("workflows.tsx");
     expect(s).toContain("aria-current={o.id === elegido || undefined}");
     expect(leer("../app/globals.css")).toMatch(/\.opcion-tarjeta:is\([^)]*\[aria-current="true"\]/);
-    expect(s).toContain("aria-pressed={categoria === c}");
+    expect(s).toMatch(/<select[^\n]*value=\{categoria\}[^\n]*aria-label=/);
   });
 });
 

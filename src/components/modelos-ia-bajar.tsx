@@ -42,12 +42,12 @@ export function ModelosIaBajar() {
   }
 
   return (
-    <div className="tarjeta space-y-2 p-3 text-sm">
+    <div className="tarjeta space-y-2 p-3 text-sm max-sm:space-y-1">
       <p className="font-medium">{t("titulo")}</p>
       <p className="text-tenue">
         {t("intro")}
       </p>
-      <ul className="grid gap-1 sm:grid-cols-2">
+      <ul className="grid grid-cols-2 gap-1">
         {datos.grupos.map((g) => (
           <li key={g.id} className="min-w-0">
             <span aria-hidden className={g.listos === g.total ? "text-emerald-400" : "text-tenue"}>{g.listos === g.total ? "✓" : "·"}</span>{" "}

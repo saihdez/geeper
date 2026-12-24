@@ -19,7 +19,7 @@ import { Aviso, CIRCULO_PASO, CLASE_PASO, pedir, postJson, useSondeo } from "./c
 import { PartirDeOtraWeb, ReferenciaWeb } from "./partir-de-web";
 import { useNegocios } from "./use-negocios";
 import { Vacio } from "./vacio";
-import { GrupoVentanas } from "./ventanas";
+import { GrupoVentanas, PartesAngosta } from "./ventanas";
 
 const mensaje = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -214,51 +214,63 @@ export function NuevaWeb() {
 
   if (!lista && origen === null) return <p className="text-sm text-tenue">{t("cargando")}</p>;
   return (
-    <div className="space-y-5">
-      <Link href="/webs" className="text-xs text-tenue hover:text-white">{t("volver")}</Link>
-      <Pasos actual={0} />
+    <div className="space-y-3 max-lg:space-y-2">
+      <div className="space-y-2 lg:flex lg:items-center lg:gap-6 lg:space-y-0">
+        <Link href="/webs" className="block text-xs text-tenue hover:text-white">{t("volver")}</Link>
+        <Pasos actual={0} />
+      </div>
       <h1 className="titulo-pagina">{t("titulo")}</h1>
 
       <TareasWeb alTerminar={recargarBases} />
       <PuntoDePartida webs={guardadas?.webs} ocupado={ocupado !== null}>
-        <fieldset className="space-y-2">
-          <legend className="etiqueta">{t("deQueNegocio")}</legend>
-          <div className="flex flex-wrap gap-2">
-            {lista?.negocios.map((n) => (
-              <button key={n.id} type="button" className="opcion" aria-pressed={elegido === n.id} onClick={() => setOrigen(n.id)}>{n.nombre}</button>
-            ))}
-            <button type="button" className="opcion" aria-pressed={elegido === "otro"} onClick={() => setOrigen("otro")}>{t("otro")}</button>
-          </div>
-        </fieldset>
+        {/* En el teléfono, el negocio y cómo contactarlo van en dos pestañas. */}
+        <PartesAngosta grupo="webNueva" etiqueta={t("titulo")} items={[
+          { id: "negocio", titulo: t("pestanaNegocio"), contenido: (
+            <>
+              <fieldset className="space-y-2">
+                <legend className="etiqueta">{t("deQueNegocio")}</legend>
+                <div className="flex flex-wrap gap-2">
+                  {lista?.negocios.map((n) => (
+                    <button key={n.id} type="button" className="opcion" aria-pressed={elegido === n.id} onClick={() => setOrigen(n.id)}>{n.nombre}</button>
+                  ))}
+                  <button type="button" className="opcion" aria-pressed={elegido === "otro"} onClick={() => setOrigen("otro")}>{t("otro")}</button>
+                </div>
+              </fieldset>
 
-        {elegido === "otro" && (
-          <div className="tarjeta space-y-2 p-4">
-            <p className="text-sm text-tenue">{t("yaTiene")}</p>
-            <div className="flex flex-wrap gap-2">
-              <input aria-label={t("enlaceEtiqueta")} className="campo flex-1" inputMode="url" placeholder={t("enlaceEjemplo")} value={link} onChange={(e) => setLink(e.target.value)} />
-              <button type="button" className="boton" disabled={!link.trim() || ocupado !== null} onClick={() => void leer()}>{ocupado === "leer" ? t("leyendo") : t("leer")}</button>
-            </div>
-          </div>
-        )}
+              {elegido === "otro" && (
+                <div className="tarjeta space-y-2 p-4">
+                  <p className="text-sm text-tenue">{t("yaTiene")}</p>
+                  <div className="flex flex-wrap gap-2">
+                    <input aria-label={t("enlaceEtiqueta")} className="campo flex-1" inputMode="url" placeholder={t("enlaceEjemplo")} value={link} onChange={(e) => setLink(e.target.value)} />
+                    <button type="button" className="boton" disabled={!link.trim() || ocupado !== null} onClick={() => void leer()}>{ocupado === "leer" ? t("leyendo") : t("leer")}</button>
+                  </div>
+                </div>
+              )}
 
-        <div className="space-y-3">
-          <Campo etiqueta={t("nombre")} valor={d.nombre} poner={(nombre) => cambiar({ nombre })} maxLength={80} />
-          <Campo etiqueta={t("queHacen")} valor={d.descripcion} poner={(descripcion) => cambiar({ descripcion })} largo maxLength={400} placeholder={t("queHacenEjemplo")} />
-          <label className="block">
-            <span className="etiqueta">{t("tipo")}</span>
-            <select className="campo" value={d.preset} onChange={(e) => cambiar({ preset: e.target.value as IdPreset })}>
-              {IDS_PRESET.map((id) => <option key={id} value={id}>{cw.negocio(id)}</option>)}
-            </select>
-          </label>
-          <CamposContacto d={d} cambiar={cambiar} />
-        </div>
-
-        <fieldset className="space-y-2">
-          <legend className="etiqueta">{t("lograr")}</legend>
-          <div className="flex flex-wrap gap-2">
-            {OBJETIVOS.map((o) => <button key={o} type="button" className="opcion" aria-pressed={objetivo === o} onClick={() => setObjetivo(o)}>{cw.objetivo(o)}</button>)}
-          </div>
-        </fieldset>
+              <div className="space-y-3">
+                <Campo etiqueta={t("nombre")} valor={d.nombre} poner={(nombre) => cambiar({ nombre })} maxLength={80} />
+                <Campo etiqueta={t("queHacen")} valor={d.descripcion} poner={(descripcion) => cambiar({ descripcion })} largo maxLength={400} placeholder={t("queHacenEjemplo")} />
+                <label className="block">
+                  <span className="etiqueta">{t("tipo")}</span>
+                  <select className="campo" value={d.preset} onChange={(e) => cambiar({ preset: e.target.value as IdPreset })}>
+                    {IDS_PRESET.map((id) => <option key={id} value={id}>{cw.negocio(id)}</option>)}
+                  </select>
+                </label>
+              </div>
+            </>
+          ) },
+          { id: "contacto", titulo: t("pestanaContacto"), contenido: (
+            <>
+              <CamposContacto d={d} cambiar={cambiar} />
+              <fieldset className="space-y-2">
+                <legend className="etiqueta">{t("lograr")}</legend>
+                <div className="flex flex-wrap gap-2">
+                  {OBJETIVOS.map((o) => <button key={o} type="button" className="opcion max-sm:px-2.5 max-sm:py-1.5" aria-pressed={objetivo === o} onClick={() => setObjetivo(o)}>{cw.objetivo(o)}</button>)}
+                </div>
+              </fieldset>
+            </>
+          ) },
+        ]} />
 
         {error && <Aviso tipo="error">{error}</Aviso>}
         <button type="button" className="boton boton-primario" disabled={!d.nombre.trim() || ocupado !== null} onClick={() => void crear()}>

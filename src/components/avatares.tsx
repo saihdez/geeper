@@ -18,6 +18,7 @@ import { MenuOpciones } from "./menu-opciones";
 import { ElegirVozAvatar, type VozElegida } from "./elegir-voz-avatar";
 import { ruta } from "@/lib/web";
 import { useIrAlAncla } from "./ir-al-ancla";
+import { GrupoVentanas, PartesAngosta, usePaginado } from "./ventanas";
 
 export interface AvatarV {
   negocioId?: string | null;
@@ -76,6 +77,7 @@ export function PaginaAvatares() {
   const { datos, error, recargar } = useSondeo<Datos>("/api/avatares", 5000, ["trabajos"]);
   useIrAlAncla(!!datos?.avatares.length);
   const { visibles, barra, vacio, abierto } = useDeNegocio(datos?.avatares, { siVacio: "todo" });
+  const { pagina, botones } = usePaginado(visibles ?? [], [12, 2], "", (a) => `avatar-${a.id}`);
   const [creando, setCreando] = useState(false);
   const [inicial, setInicial] = useState<EstadoAsistente | null>(null);
   // Al llegar los datos: retomar lo que dice la URL o, si no, las opciones que se están dibujando (UX-13).
@@ -131,23 +133,24 @@ export function PaginaAvatares() {
           {barra}
           {vacio}
           <div className="grid grid-cols-2 gap-3 sm:[grid-template-columns:repeat(auto-fill,minmax(12.5rem,1fr))]">
-            {visibles?.map((a) => (
+            {pagina.map((a) => (
               <Tarjeta key={a.id} avatar={a} conMarca={abierto} listo={datos.wan2gp.listo} trabajo={datos.trabajos.find((x) => (x.tipo === "avatar.retocar" || x.tipo === "avatar.mejorar") && x.avatar === a.id) ?? null} cambio={() => void recargar()} />
             ))}
           </div>
+          {botones}
         </section>
       ) : null
     );
   }
 
   return (
-    <div className="sobre-tareas space-y-6">
+    <div className="space-y-3 lg:space-y-6">
       <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div className="w-full min-w-0 max-w-3xl space-y-1 sm:w-auto sm:flex-1">
           <h1 className="titulo-pagina">{t("titulo")}</h1>
-          <p className="text-sm text-tenue">{t("descripcion")}</p>
+          {!creando && <p className="text-sm text-tenue">{t("descripcion")}</p>}
           {volver && !guardado && <a className="inline-block text-sm text-acento underline" href={volver}>{t("volverAtras")}</a>}
-          <EnlaceWorkflows categoria="Personajes y moda" />
+          {!creando && <EnlaceWorkflows categoria="Personajes y moda" />}
         </div>
         {datos.wan2gp.listo && !creando && datos.avatares.length > 0 && (
           <button className="boton boton-primario shrink-0" onClick={() => { setGuardado(null); setCreando(true); }}>{t("crearAvatar")}</button>
@@ -159,8 +162,13 @@ export function PaginaAvatares() {
           {volver ? <>{t("guardadoConVolver")} <a className="boton boton-primario ml-2 inline-block" href={volver}>{t("volverBoton")}</a></> : <>{t("guardadoSinVolver")} <Link className="boton boton-primario ml-2" href={videoCon(guardado)}>{t("tarjeta.crearVideo")}</Link></>}
         </Aviso>
       )}
-      {creacionAvatar(datos)}
-      {avataresGuardados(datos)}
+      {/* Mientras se crea uno, los guardados van en otra pestaña: juntos no entran en la pantalla. */}
+      {creando ? (
+        <GrupoVentanas grupo="avatares" etiqueta={t("titulo")} arriba items={[
+          { id: "crear", titulo: t("pestanaCrear"), contenido: creacionAvatar(datos) },
+          datos.avatares.length > 0 && { id: "tuyos", titulo: t("tusAvatares"), contenido: avataresGuardados(datos) },
+        ]} />
+      ) : <>{creacionAvatar(datos)}{avataresGuardados(datos)}</>}
     </div>
   );
 }
@@ -343,11 +351,11 @@ function Crear({ datos, inicial, cerrar, alGuardar }: { datos: Datos; inicial: E
 
         <div className="space-y-2">
           <label className="block text-sm font-medium" htmlFor="desc-avatar">{conFoto ? t("algoQueCambiar") : t("comoEs")}</label>
-          <textarea id="desc-avatar" className="campo min-h-24" maxLength={datos.maxDescripcion} value={descripcion} onChange={(ev) => setDescripcion(ev.target.value)}
+          <textarea id="desc-avatar" className="campo min-h-20 sm:min-h-24" maxLength={datos.maxDescripcion} value={descripcion} onChange={(ev) => setDescripcion(ev.target.value)}
             placeholder={conFoto ? t("placeholderFoto") : t("placeholderPalabras")} />
           {!conFoto && (
             <div className="flex flex-wrap gap-2">
-              {ejemplos.map((x) => <button key={x} type="button" className="boton text-xs" onClick={() => setDescripcion(x)}>{x}</button>)}
+              {ejemplos.map((x) => <button key={x} type="button" className="boton max-w-full text-xs" title={x} onClick={() => setDescripcion(x)}><span className="truncate">{x}</span></button>)}
             </div>
           )}
         </div>
@@ -356,24 +364,28 @@ function Crear({ datos, inicial, cerrar, alGuardar }: { datos: Datos; inicial: E
     );
   }
 
-  function aparienciaAvatar() {
+  function estiloAvatar() {
+    return (
+      <fieldset className="space-y-2">
+        <legend className="text-sm font-medium max-lg:sr-only">{t("estilo")}</legend>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3">
+          {datos.estilos.map((e) => (
+            <button key={e.id} type="button" aria-pressed={estilo === e.id} onClick={() => setEstilo(e.id)}
+              className="opcion-tarjeta px-2 py-1.5 sm:p-3">
+              <span className="block font-medium">{fr(e.nombre)}</span>
+              <span className="block text-xs text-tenue max-sm:truncate">{fr(e.detalle ?? "")}</span>
+            </button>
+          ))}
+        </div>
+      </fieldset>
+    );
+  }
+
+  function fondoAvatar() {
     return (
       <div className="space-y-4">
         <fieldset className="space-y-2">
-          <legend className="text-sm font-medium">{t("estilo")}</legend>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3">
-            {datos.estilos.map((e) => (
-              <button key={e.id} type="button" aria-pressed={estilo === e.id} onClick={() => setEstilo(e.id)}
-                className="opcion-tarjeta p-3">
-                <span className="block font-medium">{fr(e.nombre)}</span>
-                <span className="block text-xs text-tenue">{fr(e.detalle ?? "")}</span>
-              </button>
-            ))}
-          </div>
-        </fieldset>
-
-        <fieldset className="space-y-2">
-          <legend className="text-sm font-medium">{t("fondo")}</legend>
+          <legend className="text-sm font-medium max-lg:sr-only">{t("fondo")}</legend>
           <div className="flex flex-wrap gap-2">
             {datos.fondos.map((f) => <button key={f.id} type="button" aria-pressed={fondo === f.id} className="opcion" onClick={() => setFondo(f.id)}>{fr(f.nombre)}</button>)}
           </div>
@@ -421,7 +433,7 @@ function Crear({ datos, inicial, cerrar, alGuardar }: { datos: Datos; inicial: E
                 <button key={toma.url} type="button" aria-pressed={elegida === toma.numero} onClick={() => setElegida(toma.numero)}
                   className="opcion-tarjeta overflow-hidden">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={toma.url} alt={t("opcion", { n: toma.numero })} className="aspect-[832/1216] w-full object-cover" />
+                  <img src={toma.url} alt={t("opcion", { n: toma.numero })} className="aspect-[832/1216] w-full object-cover object-top max-sm:aspect-square" />
                 </button>
               ))}
             </div>
@@ -443,8 +455,8 @@ function Crear({ datos, inicial, cerrar, alGuardar }: { datos: Datos; inicial: E
   function nombreYVoz() {
     return (
       <div className="space-y-4">
-        <div className="grid gap-5 md:grid-cols-[minmax(10rem,14rem)_1fr]">
-          <div className="space-y-3">
+        <PartesAngosta grupo="avatar-final" etiqueta={t("paso3")} columnas="lg:grid-cols-[14rem_minmax(0,1fr)]" items={[
+          { id: "nombre", titulo: t("parteNombre"), aviso: !nombre.trim(), contenido: <>
             {retratoElegido && (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={retratoElegido} alt={t("opcion", { n: elegida ?? 1 })} className="mx-auto aspect-[832/1216] w-full max-w-48 rounded-lg object-cover md:max-w-none" />
@@ -453,15 +465,15 @@ function Crear({ datos, inicial, cerrar, alGuardar }: { datos: Datos; inicial: E
               <span className="text-sm font-medium">{t("comoSeLlama")}</span>
               <input className="campo" maxLength={60} value={nombre} onChange={(ev) => setNombre(ev.target.value)} placeholder={t("ejemploNombre")} />
             </label>
-          </div>
-          <fieldset className="min-w-0 space-y-2">
-            <legend className="text-sm font-medium">{t("conQueVoz")} <span className="font-normal text-tenue">{t("conQueVozNota")}</span></legend>
+          </> },
+          { id: "voz", titulo: t("parteVoz"), aviso: !voz, contenido: <fieldset className="min-w-0 space-y-2">
+            <legend className="text-sm font-medium">{t("conQueVoz")} <span className="font-normal text-tenue max-sm:hidden">{t("conQueVozNota")}</span></legend>
             <ElegirVozAvatar valor={voz} cambiar={setVoz} nombreAvatar={nombre} />
-          </fieldset>
-        </div>
+          </fieldset> },
+        ]} />
         <div className="flex flex-wrap items-center gap-2 border-t border-borde pt-4">
           <button className="boton" onClick={() => setPaso(2)}>{t("elegirOtro")}</button>
-          {(!nombre.trim() || !voz) && <p className="text-xs text-tenue sm:ml-auto">{!nombre.trim() && !voz ? t("faltaNombreYVoz") : !nombre.trim() ? t("faltaNombre") : t("faltaVoz")}</p>}
+          {(!nombre.trim() || !voz) && <p className="text-xs text-tenue max-sm:order-last max-sm:basis-full sm:ml-auto">{!nombre.trim() && !voz ? t("faltaNombreYVoz") : !nombre.trim() ? t("faltaNombre") : t("faltaVoz")}</p>}
           <button className={`boton boton-primario ${nombre.trim() && voz ? "sm:ml-auto" : ""}`} disabled={!nombre.trim() || !voz || enviando} onClick={() => void guardar()}>{t("guardarEnBiblioteca")}</button>
         </div>
       </div>
@@ -471,12 +483,12 @@ function Crear({ datos, inicial, cerrar, alGuardar }: { datos: Datos; inicial: E
   function pasoDescripcion() {
     return (
       paso === 1 && (
-        <div className="space-y-5">
-          <div className="grid gap-x-8 gap-y-5 lg:grid-cols-2">
-            {descripcionAvatar()}
-
-            {aparienciaAvatar()}
-          </div>
+        <div className="space-y-3 sm:space-y-5">
+          <PartesAngosta grupo="avatar-nuevo" etiqueta={t("paso1")} columnas="lg:grid-cols-2 lg:grid-rows-[auto_1fr] lg:[&>:first-child]:row-span-2" items={[
+            { id: "persona", titulo: t("partePersona"), contenido: descripcionAvatar() },
+            { id: "estilo", titulo: t("estilo"), contenido: estiloAvatar() },
+            { id: "fondo", titulo: t("fondo"), contenido: fondoAvatar() },
+          ]} />
 
           <AvisoTarjeta g={guarde}>
             {t("avisoTarjeta")}
@@ -495,9 +507,9 @@ function Crear({ datos, inicial, cerrar, alGuardar }: { datos: Datos; inicial: E
   }
 
   return (
-    <section className="tarjeta space-y-4 p-4">
+    <section className="tarjeta space-y-3 p-3 sm:space-y-4 sm:p-4">
       <div className="flex items-center justify-between gap-2">
-        <ol className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+        <ol className="flex items-center gap-x-2 sm:flex-wrap sm:gap-x-4 gap-y-2 text-sm">
           <Paso actual={paso} n={1} titulo={t("paso1")} />
           <Paso actual={paso} n={2} titulo={t("paso2")} />
           <Paso actual={paso} n={3} titulo={t("paso3")} />

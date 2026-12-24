@@ -42,7 +42,7 @@ export function Juegos() {
   const etapaSimple = useEtapaSimple();
   const { datos, error, recargar } = useSondeo<Datos>("/api/juegos", (d) => (d?.trabajos.some(enMarcha) ? 3000 : 20_000), ["trabajos"]);
   const { visibles, barra, vacio } = useDeNegocio(datos?.juegos);
-  const { pagina, botones } = usePaginado(visibles ?? [], 6);
+  const { pagina, botones } = usePaginado(visibles ?? [], [6, 2]);
   const [msg, setMsg] = useState<string | null>(null);
   // Lo que se va a crear: lo escribe la persona o llega de una idea sacada de un juego instalado.
   const [descripcion, setDescripcion] = useState("");
@@ -126,16 +126,16 @@ export function Juegos() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3 lg:space-y-6">
       <div>
         <h1 className="titulo-pagina">{tr("titulo")}</h1>
-        <p className="mt-1 max-w-3xl text-sm text-tenue">
+        <p className="mt-1 max-w-3xl text-sm text-tenue max-sm:hidden">
           {tr("intro")}
         </p>
-        <p className="mt-2 text-sm">
+        <p className="mt-2 text-sm max-sm:mt-1 max-sm:text-xs">
           {tr.rich("ps2", { a: (c) => <Link className="underline" href="/juegos/consola">{c}</Link> })}
         </p>
-        <p className="mt-1 text-sm">
+        <p className="mt-1 text-sm max-sm:text-xs">
           {tr.rich("pc", { a: (c) => <Link className="underline" href="/juegos/pc">{c}</Link> })}
         </p>
       </div>
@@ -210,15 +210,15 @@ function CrearJuego({ faltaRapido, alCrear, descripcion, setDescripcion }: {
   }
 
   return (
-    <section id="crear-juego" aria-labelledby="titulo-crear" className="tarjeta space-y-3 p-4">
-      <h2 id="titulo-crear" className="font-medium">{tr("crearTitulo")}</h2>
+    <section id="crear-juego" aria-labelledby="titulo-crear" className="tarjeta space-y-3 p-4 max-sm:space-y-2 max-sm:p-3">
+      <h2 id="titulo-crear" className="font-medium max-sm:sr-only">{tr("crearTitulo")}</h2>
       <label className="block text-sm">
         {tr("comoEs")}
-        <textarea className="campo mt-1 w-full" rows={4} maxLength={3000} value={descripcion} onChange={(e) => setDescripcion(e.target.value)}
+        <textarea className="campo mt-1 w-full max-sm:h-20" rows={4} maxLength={3000} value={descripcion} onChange={(e) => setDescripcion(e.target.value)}
           placeholder={tr("ejemplo")} />
       </label>
       <div className="space-y-1">
-        <p className="text-xs text-tenue">{tr("sinIdeas")}</p>
+        <p className="text-xs text-tenue max-sm:sr-only">{tr("sinIdeas")}</p>
         <ul className="flex flex-wrap gap-2">
           {ideas.map((i) => (
             <li key={i}><button type="button" className="boton text-xs" onClick={() => setDescripcion(i)}>{i.split(/[.:]/)[0]}</button></li>
@@ -233,7 +233,7 @@ function CrearJuego({ faltaRapido, alCrear, descripcion, setDescripcion }: {
             <label key={m} className={`flex items-start gap-2 text-sm ${apagado ? "opacity-60" : ""}`}>
               <input type="radio" name="motor-juego" value={m} checked={motor === m} disabled={apagado} onChange={() => setMotor(m)} className="mt-1" />
               <span>
-                <strong>{tr(`motor.${m}.nombre`)}</strong>{m === "calidad" ? ` ${tr("recomendado")}` : ""}: {tr(`motor.${m}.descripcion`)}
+                <strong>{tr(`motor.${m}.nombre`)}</strong>{m === "calidad" ? ` ${tr("recomendado")}` : ""}<span className="max-sm:hidden">: {tr(`motor.${m}.descripcion`)}</span>
                 {apagado && <span className="block text-xs text-amber-300">{fr(faltaRapido[0]!.que)}</span>}
               </span>
             </label>

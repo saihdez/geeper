@@ -13,6 +13,7 @@ import { useDeNegocio } from "./de-negocio";
 import { CabeceraEstudio, urlImagen, useEstudio } from "./estudio-comun";
 import { AccionesModelo3d } from "./modelo-3d-acciones";
 import { VersionLiviana } from "./modelo-3d-liviano";
+import { mostrarLugar, Secciones, useAngosta, usePaginado } from "./ventanas";
 import { Visor3d, type VistaModelo } from "./visor3d";
 
 const vistaDe = (m: Modelo3d): VistaModelo => (m.motor === "MoGe 2 360°" ? "adentro" : m.motor === "MoGe 2" ? "lugar" : "objeto");
@@ -29,7 +30,7 @@ function Elegido({ m, par, idioma }: { m: Modelo3d; par: Modelo3d | undefined; i
       <div className={`grid gap-3 ${juntos.length > 1 ? "sm:grid-cols-2" : ""}`}>
         {juntos.map((x) => (
           <div key={x.token} className="min-w-0 space-y-2">
-            <Visor3d src={urlImagen(x.token)} nombre={x.nombre} foto={x.miniatura ? urlImagen(x.token, true) : undefined} vista={vistaDe(x)} malla={malla} className={juntos.length > 1 ? "h-[min(45svh,28rem)]" : "h-[min(60svh,34rem)]"} />
+            <Visor3d src={urlImagen(x.token)} nombre={x.nombre} foto={x.miniatura ? urlImagen(x.token, true) : undefined} vista={vistaDe(x)} malla={malla} className={juntos.length > 1 ? "h-[min(31svh,28rem)]" : "h-[min(31svh,34rem)] lg:h-[min(44svh,34rem)]"} />
             <h2 className="font-medium [overflow-wrap:anywhere]">{x.nombre}</h2>
             <p className="text-xs tabular-nums text-tenue">
               {x.malla && `${t("malla", { caras: n(x.malla.caras), vertices: n(x.malla.vertices) })} · `}
@@ -48,9 +49,11 @@ function Elegido({ m, par, idioma }: { m: Modelo3d; par: Modelo3d | undefined; i
 
 function Miniaturas({ modelos, elegido, elegir }: { modelos: Modelo3d[]; elegido: string | undefined; elegir: (token: string) => void }) {
   const t = useTranslations("media.modelos3d");
+  const { pagina, botones } = usePaginado(modelos, [18, 9]);
   return (
+    <>
     <ul className="rejilla-mini gap-2" aria-label={t("titulo")}>
-      {modelos.map((m) => (
+      {pagina.map((m) => (
         <li key={m.token}>
           <button type="button" onClick={() => elegir(m.token)} aria-pressed={m.token === elegido} title={m.nombre}
             className={`block w-full overflow-hidden rounded-[10px] border bg-fondo text-left ${m.token === elegido ? "border-sky-400 ring-2 ring-sky-400" : "border-borde hover:border-white/40"}`}>
@@ -63,6 +66,8 @@ function Miniaturas({ modelos, elegido, elegir }: { modelos: Modelo3d[]; elegido
         </li>
       ))}
     </ul>
+    {botones}
+    </>
   );
 }
 
@@ -86,7 +91,11 @@ export function Modelos3d() {
   useEffect(() => {
     if (hechos) void recargar();
   }, [hechos, recargar]);
-  const elegir = (token: string) => router.replace(`/modelos-3d?m=${token}`, { scroll: false });
+  const angosta = useAngosta();
+  const elegir = (token: string) => {
+    router.replace(`/modelos-3d?m=${token}`, { scroll: false });
+    mostrarLugar("#modelos3d-modelo");
+  };
 
   async function subir(archivo: File) {
     setSubiendo(true);
@@ -103,35 +112,51 @@ export function Modelos3d() {
     }
   }
 
-  return (
-    <section className="space-y-6">
-      <CabeceraEstudio titulo={t("titulo")} texto={t("texto")} />
-      <div className="flex flex-wrap gap-2">
-        <Link href="/foto-a-3d" className="boton boton-primario">{t("desdeFoto")}</Link>
-        <button type="button" className="boton" disabled={subiendo} onClick={() => entrada.current?.click()}>{subiendo ? t("subiendo") : t("subir")}</button>
-        <input ref={entrada} type="file" accept=".glb,model/gltf-binary" className="hidden" aria-label={t("subir")} onChange={(e) => e.target.files?.[0] && void subir(e.target.files[0])} />
-      </div>
-      {fallo && <Aviso tipo="error">{fallo}</Aviso>}
-      {error && <Aviso tipo="error">{t("noSePudoLeer", { error })}</Aviso>}
-      {pedido && datos && !modelos.some((m) => m.token === pedido) && <Aviso tipo="alerta">{t("yaNoEsta")}</Aviso>}
-      {elegido && (
-        <div className="grid gap-4 rounded-[var(--radius-tarjeta)] border border-white/[.06] bg-panel p-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
-          <div className="min-w-0 space-y-3"><Elegido key={elegido.token} m={elegido} par={par} idioma={idioma} /></div>
-          <div className="min-w-0 space-y-4">
-            <AccionesModelo3d key={`a-${elegido.token}`} token={elegido.token} />
+  const hayLista = visibles.length > 1 || (visibles.length === 1 && visibles[0] !== elegido);
+  const ficha = elegido && (
+    <div className="grid gap-4 rounded-[var(--radius-tarjeta)] border border-white/[.06] bg-panel p-4 max-lg:p-3 xl:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="min-w-0 space-y-3"><Elegido key={elegido.token} m={elegido} par={par} idioma={idioma} /></div>
+      <div className="min-w-0 space-y-4 max-lg:space-y-3">
+        <AccionesModelo3d key={`a-${elegido.token}`} token={elegido.token} />
+        {/* En el teléfono, lo secundario va plegado. */}
+        <details key={String(angosta)} open={!angosta}>
+          <summary className="cursor-pointer text-sm font-medium lg:hidden">{t("mas")}</summary>
+          <div className="space-y-4 max-lg:mt-3">
             {!elegido.deModelo && vistaDe(elegido) === "objeto" && (
               <VersionLiviana key={`l-${elegido.token}`} modelo={elegido.token} caras={elegido.malla?.caras ?? null} trabajo={trabajos.find((x) => x.origen[0] === elegido.token)} recargar={recargarTrabajos} />
             )}
             <p className="text-xs text-tenue">{t("editarExplica")}</p>
           </div>
+        </details>
+      </div>
+    </div>
+  );
+
+  return (
+    <section className="space-y-3 lg:space-y-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <CabeceraEstudio titulo={t("titulo")} texto={t("texto")} />
+        <div className="flex flex-wrap gap-2">
+          <Link href="/foto-a-3d" className="boton boton-primario">{t("desdeFoto")}</Link>
+          <button type="button" className="boton" disabled={subiendo} onClick={() => entrada.current?.click()}>{subiendo ? t("subiendo") : t("subir")}</button>
+          <input ref={entrada} type="file" accept=".glb,model/gltf-binary" className="hidden" aria-label={t("subir")} onChange={(e) => e.target.files?.[0] && void subir(e.target.files[0])} />
         </div>
-      )}
+      </div>
+      {fallo && <Aviso tipo="error">{fallo}</Aviso>}
+      {error && <Aviso tipo="error">{t("noSePudoLeer", { error })}</Aviso>}
+      {pedido && datos && !modelos.some((m) => m.token === pedido) && <Aviso tipo="alerta">{t("yaNoEsta")}</Aviso>}
       {datos && modelos.length === 0 && <p className="text-sm text-tenue">{t("vacio")}</p>}
-      {barra}
-      {vacio}
-      {(visibles.length > 1 || (visibles.length === 1 && visibles[0] !== elegido)) && (
-        <Miniaturas modelos={visibles} elegido={elegido?.token} elegir={elegir} />
-      )}
+      {/* La lista trae el filtro por marca: sin nada de la marca, igual tiene que verse. */}
+      <Secciones grupo="modelos3d" etiqueta={t("titulo")} items={[
+        elegido && { id: "modelo", titulo: t("pestanaModelo"), contenido: ficha },
+        (hayLista || !!barra || !!vacio) && { id: "todos", titulo: t("pestanaTodos"), contenido: (
+          <div className="space-y-3">
+            {barra}
+            {vacio}
+            {hayLista && <Miniaturas modelos={visibles} elegido={elegido?.token} elegir={elegir} />}
+          </div>
+        ) },
+      ]} />
     </section>
   );
 }

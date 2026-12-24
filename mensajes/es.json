@@ -218,6 +218,7 @@
   "inicio": {
     "titulo": "¿Qué vas a crear hoy?",
     "subtitulo": "Empieza con una idea. Elige una herramienta y Geeper hace el resto.",
+    "grupos": "Grupos",
     "buscarHerramienta": "Buscar una herramienta",
     "negocioNoDisponible": "No disponible",
     "sinHerramientas": "Ninguna herramienta coincide.",
@@ -1018,9 +1019,9 @@
     },
     "grupos": {
       "curso": "En curso",
-      "turno": "Esperando su turno",
+      "turno": "En turno",
       "pausa": "En pausa",
-      "atencion": "Necesitan atención",
+      "atencion": "Atención",
       "terminados": "Terminados"
     },
     "falta": "{n, plural, =0 {Falta menos de un minuto} one {Falta cerca de 1 minuto} other {Faltan unos # minutos}}",
@@ -1039,9 +1040,9 @@
     "pausaAnimar": "En pausa. Al reanudar sigue con las escenas que faltan, desde el último cuadro dibujado.",
     "pausa": "En pausa: no empieza hasta que lo reanudes. Lo que venga después espera a que termine.",
     "vacio": "Todavía no hay nada: aquí verás cada cosa que Geeper haga por ti.",
+    "secciones": "Grupos de tareas",
     "vacioAccion": "Crear un video",
     "vacioEjemplo": "Al crear un video aparece «Armando tu video» con una barra que avanza, y al terminar queda en «Terminados» con un botón para verlo.",
-    "verMas": "Ver más ({n})",
     "cambiarLink": "Cambiar el link",
     "usarGrabacion": "Usar una grabación mía"
   },

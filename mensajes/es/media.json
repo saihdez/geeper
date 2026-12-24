@@ -9,6 +9,8 @@
       "avanzado": "Avanzado"
     },
     "volver": "Volver",
+    "verResumen": "Ver resumen",
+    "ocultarResumen": "Ocultar resumen",
     "seccionesTitulo": "Secciones de la configuración",
     "apps": {
       "dondeTitulo": "Dónde se abren las apps",
@@ -70,6 +72,7 @@
     "alm": {
       "apps": "Apps",
       "anteriores": "Versiones anteriores",
+      "porPrograma": "Ver cuánto ocupa cada uno",
       "anterioresAyuda": "{tam} en versiones que ya no usas. Sirven para volver atrás desde el menú «…» de cada app.",
       "calculando": "Calculando…",
       "liberado": "Listo: se liberaron {tam}.",
@@ -229,7 +232,6 @@
     "nadaConNombre": "No encontré nada con ese nombre.",
     "todaviaNoHay": "Todavía no hay {categoria}.",
     "todaviaNada": "Todavía no hiciste nada.",
-    "verMas": "Ver más ({n})",
     "ordenarVideos": "Ordenar, buscar y borrar tus videos en Mis videos",
     "categorias": {
       "videos": {
@@ -936,6 +938,7 @@
     "texto": "Ver todo en la Biblioteca"
   },
   "foto3d": {
+    "pestanas": {"foto": "Foto", "crear": "Crear", "resultado": "Resultado", "hechos": "Hechos"},
     "objeto": {
       "titulo": "De foto a 3D",
       "texto": "Convierte la foto de cualquier cosa (un producto, una persona, un animal, un dibujo) en un modelo 3D que puedes girar, descargar o abrir en Blender.",
@@ -997,6 +1000,9 @@
     "loQueHiciste": "Lo que hiciste"
   },
   "modelos3d": {
+    "mas": "Más opciones",
+    "pestanaModelo": "Modelo",
+    "pestanaTodos": "Todos",
     "titulo": "Modelos 3D",
     "texto": "Todos tus modelos 3D: gíralos, descárgalos o ábrelos en Blender para cambiarlos.",
     "desdeFoto": "Crear desde una foto",
@@ -1050,7 +1056,9 @@
     "texto": "Por dónde empezar y qué hacer si algo sale mal.",
     "secciones": {
       "tutoriales": "Tutoriales",
-      "preguntas": "Preguntas frecuentes"
+      "preguntas": "Preguntas",
+      "videos": "Videos",
+      "novedades": "Novedades"
     },
     "pasos": {
       "video": {

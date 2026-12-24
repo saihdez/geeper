@@ -388,7 +388,7 @@ function SeccionRed({ red, cuentas, vpn, bloqueada, alCambiar, avisar, alPrepara
   const hay = cuentas.length > 0;
   const bloqueo = !red.configurada ? (bloqueada ? t("red.protegerPrimero") : null) : vpn.ok ? null : t("red.noSePuede", { detalle: fr(vpn.detalle) });
   return (
-    <section className="tarjeta min-w-0 px-4 pb-2 pt-4" aria-labelledby={`red-${red.id}`}>
+    <section className="tarjeta min-w-0 px-4 pb-2 pt-4 max-sm:pb-0 max-sm:pt-2" aria-labelledby={`red-${red.id}`}>
       <div className="flex items-center gap-3 pb-2">
         <LogoRed id={red.id} />
         <h2 id={`red-${red.id}`} className="min-w-0 flex-1 truncate font-medium">{red.nombre}</h2>
@@ -484,7 +484,7 @@ export function Cuentas({ ok, error, aviso, para }: { ok: string | null; error: 
           <AvisoPrivados alCambiar={() => void recargar()} />
           {/* El VPN sólo sale arriba si está frenando algo; lo demás vive en «Ajustes de conexión». */}
           {!datos.vpn.ok && <BarraVpn ajustes={datos.ajustes} vpn={datos.vpn} alCambiar={() => void recargar()} />}
-          <div className="grid gap-4 lg:grid-cols-2 min-[112rem]:grid-cols-4">
+          <div className="grid gap-2 lg:grid-cols-2 lg:gap-4 min-[112rem]:grid-cols-4">
           {datos.redes.map((r) => (
             <SeccionRed key={r.id} red={r} cuentas={datos.cuentas.filter((c) => c.red === r.id && deAqui(c))} vpn={datos.vpn} bloqueada={!!datos.privadosBloquean} alCambiar={() => void recargar()} avisar={setMsg} alPreparar={preparar} negocios={negocios} filtro={para0} para={para0?.id ?? datos.negocioActivo ?? ""} />
           ))}
@@ -513,11 +513,11 @@ export function Cuentas({ ok, error, aviso, para }: { ok: string | null; error: 
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3 lg:space-y-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="titulo-pagina">{t("titulo")}</h1>
         {negocios.length > 1 && (
-          <div className="w-full sm:w-56"><select className="campo py-1.5 text-sm" aria-label={t("negocio.filtro")} value={para0?.id ?? ""} onChange={(e) => setNegocioElegido(e.target.value)}>
+          <div className="w-48 sm:w-56"><select className="campo py-1.5 text-sm" aria-label={t("negocio.filtro")} value={para0?.id ?? ""} onChange={(e) => setNegocioElegido(e.target.value)}>
             <option value="">{t("negocio.todos")}</option>
             {negocios.map((x) => <option key={x.id} value={x.id}>{x.nombre}</option>)}
           </select></div>

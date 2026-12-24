@@ -156,7 +156,7 @@ export interface ItemVentana {
  * `enDireccion`, la elegida queda en la dirección y al recargar se vuelve a ella. Con `soloAngosta`, en la PC no hay
  * lista y se ven todas.
  */
-export function GrupoVentanas({ grupo, items, etiqueta, porDefecto, pasoAPaso = false, anchoLista = "15rem", arriba = false, enDireccion = false, soloAngosta = false }: {
+export function GrupoVentanas({ grupo, items, etiqueta, porDefecto, pasoAPaso = false, anchoLista = "15rem", arriba = false, enDireccion = false, soloAngosta = false, columnas }: {
   grupo: string;
   items: (ItemVentana | false | null | undefined)[];
   etiqueta: string;
@@ -167,6 +167,8 @@ export function GrupoVentanas({ grupo, items, etiqueta, porDefecto, pasoAPaso = 
   enDireccion?: boolean;
   /** Sólo se separa en pantallas angostas; en la PC se ven todas las partes juntas, una debajo de la otra. */
   soloAngosta?: boolean;
+  /** Con `soloAngosta`: en la PC las partes van en columnas (las clases `lg:` de la grilla). */
+  columnas?: string;
 }) {
   const t = useTranslations("editor.ventanas");
   const lista = items.filter((x): x is ItemVentana => !!x);
@@ -220,7 +222,7 @@ export function GrupoVentanas({ grupo, items, etiqueta, porDefecto, pasoAPaso = 
           );
         })}
       </div>
-      <div className={soloAngosta ? "min-w-0 lg:space-y-4" : "min-w-0"}>
+      <div className={soloAngosta ? `min-w-0 ${columnas ? `lg:grid lg:gap-x-8 lg:gap-y-4 ${columnas}` : "lg:space-y-4"}` : "min-w-0"}>
         {lista.map((x) => (
           <div key={x.id} role="tabpanel" id={`${grupo}-${x.id}-panel`} aria-labelledby={`${grupo}-${x.id}-tab`} data-ventana={`${grupo}:${x.id}`}
             hidden={!soloAngosta && x.id !== activa} className={`scroll-mt-28${soloAngosta && x.id !== activa ? " max-lg:hidden" : ""}`}>

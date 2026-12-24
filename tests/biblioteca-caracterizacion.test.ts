@@ -98,10 +98,10 @@ describe("Biblioteca: lo que pinta", () => {
   it.each(casos)("%s", (_, cambios) => {
     expect(pintar(cambios)).toMatchSnapshot();
   });
-  it("más de una tanda: 60 tarjetas y «Ver más»", () => {
+  it("lo que no cabe va en páginas", () => {
     const html = pintar({ params: "c=videos", todo: datos(muchos) });
-    expect(html.match(/href="\/ver\//g)).toHaveLength(60);
-    expect(html).toMatch(/<div class="text-center"><button[^>]*>[^<]*5[^<]*<\/button>/);
+    expect(html.match(/href="\/ver\//g)).toHaveLength(10);
+    expect(html).toContain("<nav");
   });
 });
 

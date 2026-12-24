@@ -14,10 +14,10 @@ export function Interruptor({ activo, cambiar, etiqueta }: { activo: boolean; ca
 
 export function Fila({ titulo, ayuda, children }: { titulo: string; ayuda?: string; children: React.ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 [&+&]:border-t [&+&]:border-white/[.08]">
+    <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 max-sm:gap-2 max-sm:py-2 [&+&]:border-t [&+&]:border-white/[.08]">
       <div className="min-w-0 flex-1 basis-56">
         <p className="font-medium">{titulo}</p>
-        {ayuda && <p className="mt-0.5 text-sm text-tenue">{ayuda}</p>}
+        {ayuda && <p className="mt-0.5 text-sm text-tenue max-sm:line-clamp-2 max-sm:text-xs">{ayuda}</p>}
       </div>
       {children}
     </div>

@@ -218,6 +218,7 @@
   "inicio": {
     "titulo": "What will you create today?",
     "subtitulo": "Start with an idea. Pick a tool and Geeper does the rest.",
+    "grupos": "Groups",
     "buscarHerramienta": "Find a tool",
     "negocioNoDisponible": "Unavailable",
     "sinHerramientas": "No tools match.",
@@ -1018,9 +1019,9 @@
     },
     "grupos": {
       "curso": "In progress",
-      "turno": "Waiting their turn",
+      "turno": "Queued",
       "pausa": "Paused",
-      "atencion": "Need attention",
+      "atencion": "Attention",
       "terminados": "Done"
     },
     "falta": "{n, plural, =0 {Less than a minute left} one {About 1 minute left} other {About # minutes left}}",
@@ -1039,9 +1040,9 @@
     "pausaAnimar": "Paused. When resumed it continues with the remaining scenes, from the last frame drawn.",
     "pausa": "Paused: it won't start until you resume it. Whatever comes next waits for it to finish.",
     "vacio": "Nothing here yet: you'll see everything Geeper does for you here.",
+    "secciones": "Task groups",
     "vacioAccion": "Create a video",
     "vacioEjemplo": "When you create a video, “Putting your video together” shows up with a progress bar, and when it's done it moves to “Done” with a button to watch it.",
-    "verMas": "See more ({n})",
     "cambiarLink": "Change the link",
     "usarGrabacion": "Use my own recording"
   },

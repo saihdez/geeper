@@ -519,14 +519,14 @@ function Tarjeta({ a, x }: { a: FilaApp; x: Acciones }) {
   const t = useTranslations("media.apps");
   return (
     <li onClick={alTocar(x.abrirFicha)}
-      className="group flex cursor-pointer flex-col gap-4 rounded-[var(--radius-tarjeta)] border border-white/[.06] bg-panel p-4 transition-[background-color,transform] duration-150 [transition-timing-function:var(--ease-out)] active:scale-[.99] motion-reduce:active:scale-100 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-white/[.03]">
-      <div className="flex items-center gap-3">
+      className="group flex min-w-0 cursor-pointer flex-col gap-4 rounded-[var(--radius-tarjeta)] border border-white/[.06] bg-panel p-4 max-sm:gap-2 max-sm:p-3 transition-[background-color,transform] duration-150 [transition-timing-function:var(--ease-out)] active:scale-[.99] motion-reduce:active:scale-100 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-white/[.03]">
+      <div className="flex items-center gap-3 max-sm:gap-2">
         <Inicial a={a} />
-        <h3 className="min-w-0 flex-1 text-lg font-semibold leading-tight tracking-[-.01em]">
+        <h3 className="min-w-0 flex-1 break-words text-lg font-semibold leading-tight tracking-[-.01em] max-sm:text-sm">
           {/* El nombre es el botón para el teclado y los lectores de pantalla; con el ratón, toda la tarjeta. */}
           <button type="button" onClick={() => x.abrirFicha()} className="text-left" aria-label={t("verFichaDe", { nombre: a.nombre })}><NombreApp nombre={a.nombre} /></button>
         </h3>
-        <button type="button" className={`${CHICO} self-start`} aria-pressed={x.fijada} aria-label={x.fijada ? t("dejarDeFijar", { nombre: a.nombre }) : t("fijarArriba", { nombre: a.nombre })} title={x.fijada ? t("fijadaArriba") : t("fijarArribaCorto")} onClick={x.alternarFijada}>
+        <button type="button" className={`${CHICO} self-start max-sm:hidden`} aria-pressed={x.fijada} aria-label={x.fijada ? t("dejarDeFijar", { nombre: a.nombre }) : t("fijarArriba", { nombre: a.nombre })} title={x.fijada ? t("fijadaArriba") : t("fijarArribaCorto")} onClick={x.alternarFijada}>
           <Icono d={I.fijar} className={`size-4 ${x.fijada ? "fill-current" : ""}`} />
         </button>
       </div>
@@ -686,7 +686,7 @@ export function Media() {
   const visibles = ordenarApps(porOrigen.filter((a) => grupo === "todas" || a.grupo === grupo), orden, buscar, fijadas);
   const grupos = GRUPOS.filter((g) => porOrigen.some((a) => a.grupo === g));
   const porTarea = orden === "tarea" && grupo === "todas";
-  const { pagina, botones } = usePaginado(porTarea ? grupos.flatMap((g) => visibles.filter((a) => a.grupo === g)) : visibles, vista === "cuadricula" ? 6 : 12, [grupo, origen, orden, buscar].join("|"));
+  const { pagina, botones } = usePaginado(porTarea ? grupos.flatMap((g) => visibles.filter((a) => a.grupo === g)) : visibles, vista === "cuadricula" ? 6 : [12, 6], [grupo, origen, orden, buscar].join("|"));
   const comprobado = datos?.find((a) => a.comprobado)?.comprobado ?? null;
   const acciones = (a: FilaApp): Acciones => ({
     enviar, escritorio, recargar: async () => void (await recargar()), guarde, faltan, abrirApps: inicio[a.app]?.donde ?? ajustes.abrirApps, accion,
@@ -705,7 +705,8 @@ export function Media() {
   ];
   const lista = (filas: FilaApp[]) => (
     <ul className={vista === "cuadricula"
-      ? "rejilla-tarjetas gap-4"
+      // En el teléfono, dos columnas compactas: caben seis sin bajar.
+      ? "rejilla-tarjetas gap-4 max-sm:gap-2 max-sm:[--icono-app:2.5rem] max-sm:[--min-tarjeta:9rem]"
       : "overflow-hidden rounded-[var(--radius-tarjeta)] border border-white/[.06] bg-panel divide-y divide-white/[.06]"}>
       {filas.map((a) => (vista === "cuadricula" ? <Tarjeta key={a.app} a={a} x={acciones(a)} /> : <Fila key={a.app} a={a} x={acciones(a)} />))}
     </ul>
@@ -756,7 +757,10 @@ export function Media() {
             ))}
           </div>
           <div className="ml-auto flex w-full flex-wrap items-center gap-2 sm:w-auto">
-            <label htmlFor={idOrden} className="text-xs font-medium text-tenue">{t("ordenar")}</label>
+            <select aria-label={t("categorias")} value={grupo} onChange={(e) => setGrupo(e.target.value)} className="h-10 min-w-0 flex-1 rounded-[10px] border border-borde bg-panel px-2 text-base sm:hidden">
+              {["todas", ...grupos].map((g) => <option key={g} value={g}>{g === "todas" ? t("todas") : nombreGrupo(g)}</option>)}
+            </select>
+            <label htmlFor={idOrden} className="text-xs font-medium text-tenue max-sm:sr-only">{t("ordenar")}</label>
             <select id={idOrden} value={orden} onChange={(e) => setOrden(e.target.value as Orden)} className="h-10 min-w-0 flex-1 rounded-[10px] border border-borde bg-panel px-2 text-base sm:flex-none sm:text-sm">
               {ORDENES.map((o) => <option key={o.valor} value={o.valor}>{t(`ordenes.${o.clave}`)}</option>)}
             </select>
@@ -766,7 +770,7 @@ export function Media() {
             </div>
           </div>
         </div>
-        <div className="flex flex-wrap gap-2" role="group" aria-label={t("categorias")}>
+        <div className="flex flex-wrap gap-2 max-sm:hidden" role="group" aria-label={t("categorias")}>
           {["todas", ...grupos].map((g) => (
             <button key={g} type="button" aria-pressed={grupo === g} onClick={() => setGrupo(g)}
               className={`h-9 rounded-full border px-3 text-sm transition-colors ${grupo === g ? "border-transparent bg-[#0a84ff] text-white" : "border-transparent bg-white/[.06] text-texto-2 [@media(hover:hover)_and_(pointer:fine)]:hover:text-white"}`}>
@@ -834,8 +838,8 @@ export function Media() {
           {fichaAbierta()}
 
           {datos && (
-            <p className="border-t border-borde pt-3 text-xs font-medium text-tenue">
-              {t("comprobado", { cuando: haceCuanto(comprobado, ahoraMs(), th, idioma) })}
+            <p className={`border-t border-borde pt-3 text-xs font-medium text-tenue${pestana === "apps" && nOcultas > 0 ? "" : " max-sm:hidden"}`}>
+              <span className="max-sm:hidden">{t("comprobado", { cuando: haceCuanto(comprobado, ahoraMs(), th, idioma) })}</span>
               {pestana === "apps" && nOcultas > 0 && (
                 <button type="button" className="ml-3 text-enlace" onClick={() => setVerOcultas(!verOcultas)}>{verOcultas ? t("noVerOcultas") : t("verOcultas", { n: nOcultas })}</button>
               )}
@@ -850,7 +854,7 @@ export function Media() {
       style={{ "--min-tarjeta": ANCHO_TARJETA[ajustes.tarjetas], "--icono-app": TAM_ICONO[ajustes.iconos] } as React.CSSProperties}>
       <div>
         <h1 className="titulo-pagina">{t("titulo")}</h1>
-        <p className="mt-1 max-w-3xl text-sm text-tenue">
+        <p className="mt-1 max-w-3xl text-sm text-tenue max-sm:hidden">
           {t("texto")}
         </p>
       </div>
