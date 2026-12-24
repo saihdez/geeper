@@ -4,7 +4,7 @@ import { json, manejar } from "@/lib/http";
 import { enIdiomaDatos } from "@/lib/frases-datos";
 import { existsSync } from "node:fs";
 import { KOKORO, LICENCIA_VOXCPM, dirVoces, guardarVoz, listarGuardadas, relativaADatos, vozInstalada } from "@/lib/voces";
-import { CATEGORIAS_VOZ, clonadoresPara, MOTORES_ESTUDIO, rutaMuestraEstudio, VOCES_ZONOS } from "@/lib/voces-estudio";
+import { CATEGORIAS_VOZ, clonadoresPara, guardarVozEstudio, MOTORES_ESTUDIO, rutaMuestraEstudio, vocesDeEstudio } from "@/lib/voces-estudio";
 import { faltaEnInstalacion, instalacionWan2gp } from "@/lib/wan2gp";
 
 export const dynamic = "force-dynamic";
@@ -19,10 +19,10 @@ export async function GET(req: Request) {
     const idioma = new URL(req.url).searchParams.get("idioma") ?? "es";
     const estudio = {
       listo: !faltaEnInstalacion(instalacionWan2gp()),
-      voces: await Promise.all((VOCES_ZONOS[idioma] ?? []).map(async (x) => {
+      voces: await Promise.all(vocesDeEstudio(idioma).map(async (x) => {
         const voz = `zonos3:${x.voz}`;
         const m = rutaMuestraEstudio(voz, idioma);
-        return { voz, nombre: x.nombre, detalle: await enIdiomaDatos(x.detalle), muestra: existsSync(m) ? relativaADatos(m) : null };
+        return { voz, nombre: await enIdiomaDatos(x.nombre), detalle: await enIdiomaDatos(x.detalle), muestra: existsSync(m) ? relativaADatos(m) : null };
       })),
       clonadores: await Promise.all(clonadoresPara(idioma).map(async (c) => ({ motor: c.motor, nombre: MOTORES_ESTUDIO[c.motor].nombre, detalle: await enIdiomaDatos(c.detalle), grupo: await enIdiomaDatos(CATEGORIAS_VOZ[c.categoria]) }))),
     };
@@ -30,10 +30,14 @@ export async function GET(req: Request) {
   });
 }
 
-/** Guarda una toma de una propuesta como voz de la biblioteca. */
+/** Guarda en la biblioteca una toma de una propuesta, o una voz de estudio con sus ajustes. */
 export async function POST(req: Request) {
   return manejar(async () => {
-    const d = z.object({ propuesta: z.string().regex(/^[a-z0-9]+$/), toma: z.number().int().min(1).max(9), nombre: z.string().trim().min(1).max(60) }).parse(await req.json());
-    return json({ voz: await guardarVoz(d.propuesta, d.toma, d.nombre) }, 201);
+    const nombre = z.string().trim().min(1).max(60);
+    const d = z.union([
+      z.object({ estudio: z.string().max(120), nombre }),
+      z.object({ propuesta: z.string().regex(/^[a-z0-9]+$/), toma: z.number().int().min(1).max(9), nombre }),
+    ]).parse(await req.json());
+    return json({ voz: await ("estudio" in d ? guardarVozEstudio(d.estudio, d.nombre) : guardarVoz(d.propuesta, d.toma, d.nombre)) }, 201);
   });
 }

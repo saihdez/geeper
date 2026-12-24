@@ -11,6 +11,7 @@
 import os from "node:os";
 import { db } from "./db";
 import { detectarReinicio, type Reinicio } from "./reinicio";
+import { anotarNegocio } from "./pertenencia";
 
 export const LEASE_MS = 90_000;
 export const LATIDO_MS = 15_000;
@@ -60,6 +61,8 @@ export const TIPOS = {
   "avatar.escenas": { motor: "mpt", usaGpu: true, nombre: "Tu avatar en el video nuevo" },
   // Video nuevo «Equilibrado» o «Lo más real posible»: anima cada escena con Wan (animar-escenas.ts).
   "escenas.animar": { motor: "mpt", usaGpu: true, nombre: "Animando las escenas" },
+  // «Nuevo → Una escena de acción» (accion.ts): el primer cuadro y las tomas encadenadas, con Wan2GP.
+  "accion.crear": { motor: "mpt", usaGpu: true, nombre: "Escena de acción" },
   "escena.rehacer": { motor: "mpt", usaGpu: true, nombre: "Rehacer la toma" },
   // Imagen de una escena con IA (imagen-escena.ts): Z-Image o Qwen Edit en Wan2GP, toda la GPU.
   "escena.imagen": { motor: "mpt", usaGpu: true, nombre: "Imagen de una escena con IA" },
@@ -124,9 +127,12 @@ export const CORTADO_DOS_VECES = "Se cortó dos veces. Revísalo antes de relanz
 
 export async function encolar(proyectoId: string | null, tipo: TipoTrabajo, payload: Payload, prioridad = 0) {
   const t = TIPOS[tipo];
-  return db.trabajo.create({
+  const trabajo = await db.trabajo.create({
     data: { proyectoId, tipo, motor: t.motor, usaGpu: t.usaGpu, payload: payload as object, prioridad, maxIntentos: MAX_INTENTOS },
   });
+  // Lo de un video es del negocio del video; lo suelto, del que está en uso al pedirlo.
+  if (!proyectoId) anotarNegocio(`trabajo:${trabajo.id}`);
+  return trabajo;
 }
 
 export async function reclamar(motor: Motor, workerId: string) {

@@ -5,7 +5,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
-import type { Prisma } from "../generated/prisma/client";
+import type { Cuenta, Prisma } from "../generated/prisma/client";
 import { conReintentos } from "@/lib/almacen";
 import { MAX_INTENTOS, TIPOS } from "@/lib/cola";
 import { db } from "@/lib/db";
@@ -18,6 +18,7 @@ import { vinculosDesdeLaBase } from "@/lib/consola-dimerso/producto";
 import { conPie, esBorradorDeGeeper, leerOpciones, OpcionesPublicar } from "./redes/opciones";
 import { opcionesDeCuentas, revisarOpciones } from "./redes/opciones-cuenta";
 import { cargarAppsPuente } from "./redes/puente";
+import { validarPublicacion, vistaFecha, vistaCuenta, verificarAntesDeSubir, type Despacho } from "./marketing/autorizacion";
 import type { Privacidad } from "./redes/tipos";
 
 const DestinoPublicar = z.object({
@@ -60,6 +61,7 @@ export async function publicarBorrador(id: string) {
         // Condicionado y primero: dos clics no lo suben dos veces.
         const r = await tx.publicacion.updateMany({ where: { id, estado: "borrador", trabajoId: null, idExterno: null }, data: { estado: "pendiente", privacidad: "publico", error: null } });
         if (r.count !== 1) throw new Error("Ese borrador ya se publicó o se descartó.");
+        await verificarAntesDeSubir(tx, pub);
         const guardadas = await tx.sistema.findUnique({ where: { clave: claveBorrador(id) } });
         const opciones = leerOpciones(guardadas ? JSON.parse(guardadas.valor) : {});
         const trabajo = await tx.trabajo.create({ data: trabajoDeSubida(pub.proyectoId, { publicacionId: id, opciones }) });
@@ -82,9 +84,65 @@ export async function descartarBorrador(id: string) {
   return db.publicacion.findUniqueOrThrow({ where: { id } });
 }
 
-export async function publicarRender(id: string, entrada: unknown) {
+type Destino = z.output<typeof DestinoPublicar>;
+
+/** La portada se congela al encolar: si después se crea otra, esta publicación usa la que se vio. */
+async function congelarPortada(id: string, render: { id: string; perfil: string }) {
+  if (render.perfil !== "youtube-16x9") throw new Error("La portada como miniatura sólo se usa en videos horizontales de YouTube");
+  const fila = await db.proyecto.findUniqueOrThrow({ where: { id } });
+  const elegida = await rutaPortadaElegida(fila.slug);
+  if (!elegida) throw new Error("Este video no tiene portada elegida: créala en «Portada del video»");
+  const miniatura = path.join(dirProyecto(fila.slug), "portada", `publicada-${render.id}.jpg`);
+  await fs.copyFile(elegida, miniatura);
+  return miniatura;
+}
+
+/** Lo que la red y la cuenta no permiten, dicho antes de encolar nada. */
+function revisarDestino(d: Destino, c: Cuenta | undefined, perfil: string) {
+  if (!c) throw new Error(`No existe la cuenta ${d.cuentaId}`);
+  const nombre = c.alias ?? c.usuario;
+  if (c.estado !== "conectada") throw new Error(`La cuenta ${nombre} está «${c.estado}»: reconéctala en Cuentas`);
+  const red = obtenerRed(c.red);
+  if (!admite(red, perfil)) throw new Error(`${red.nombre} no admite el formato ${perfil} (${nombre})`);
+  if (d.portada && !red.miniatura) throw new Error(`${red.nombre} no permite poner una portada propia desde aquí (${nombre})`);
+  if (!red.privacidades.includes(d.privacidad as Privacidad)) throw new Error(`${red.nombre} no admite la privacidad «${d.privacidad}» (${nombre})`);
+  if (d.opciones) revisarOpciones(d.opciones);
+  if (d.programada) {
+    if (!red.programar) throw new Error(`${red.nombre} no permite programar la publicación (${nombre})`);
+    if (red.id === "youtube" && d.privacidad !== "privado") throw new Error(`YouTube sólo programa videos privados: elige «privado» para ${nombre}`);
+    if (new Date(d.programada).getTime() <= Date.now() + 60_000) throw new Error(`La hora programada para ${nombre} ya pasó o es demasiado cercana`);
+  }
+}
+
+/** Lo que se envía tiene que ser exactamente lo que la persona aprobó en el calendario. */
+function comprobarAprobado(d: Destino, a: Despacho["aprobada"], vista: ReturnType<typeof vistaFecha>) {
+  if (vista.sello !== a.sello || d.privacidad !== vista.privacidad || d.titulo !== a.titulo || d.descripcion !== a.descripcion || d.opciones) {
+    throw new Error("Cambió el contenido o la privacidad. Vuelve a aprobar la fecha.");
+  }
+}
+
+/** Quita la publicación anterior de esta entrega en esa cuenta, sólo si es seguro empezar de cero. */
+async function liberarPrevia(tx: Prisma.TransactionClient, renderId: string, cuentaId: string, conDespacho: boolean) {
+  const previa = await tx.publicacion.findUnique({ where: { renderId_cuentaId: { renderId, cuentaId } } });
+  if (!previa) return;
+  if (conDespacho || previa.entradaId) throw new Error("Esta entrega ya tiene publicación. Revisa el calendario.");
+  const trabajo = previa.trabajoId ? await tx.trabajo.findUnique({ where: { id: previa.trabajoId }, select: { estado: true, payload: true } }) : null;
+  const activo = !!trabajo && ACTIVOS.includes(trabajo.estado);
+  // Si ya se llamó a publicar (Instagram) o hay algo publicado, sólo se retoma con «Reintentar»:
+  // empezar de cero podría duplicar el video si la publicación llegó pero no se guardó.
+  const pl = (trabajo?.payload ?? {}) as Record<string, unknown>;
+  const quizasPublicado = !!previa.idExterno || !!pl.publicando || !!pl.publicado;
+  const libre = esBorradorDeGeeper(previa) || (previa.estado === "cancelada" ? !quizasPublicado : previa.estado === "fallida" && !quizasPublicado && !activo);
+  if (!libre) throw new Error(`Ya existe una publicación de este render en esa cuenta (estado ${previa.estado})`);
+  await tx.sistema.deleteMany({ where: { clave: claveBorrador(previa.id) } });
+  await tx.publicacion.delete({ where: { id: previa.id } });
+}
+
+export async function publicarRender(id: string, entrada: unknown, origen?: Despacho | { huellaCuenta: string }) {
   const pedido = PedidoPublicar.parse(entrada);
   const { renderId, destinos } = pedido;
+  const despacho = origen && "aprobada" in origen ? origen : undefined;
+  if (origen && destinos.length !== 1) throw new Error("Confirma una cuenta por envío.");
   const productoDimerso = pedido.productoDimerso !== undefined ? pedido.productoDimerso : ((await vinculosDesdeLaBase()).get(id)?.producto ?? null);
   if (new Set(destinos.map((d) => d.cuentaId)).size !== destinos.length) throw new Error("Hay una cuenta repetida en los destinos");
 
@@ -92,36 +150,10 @@ export async function publicarRender(id: string, entrada: unknown) {
   if (!render) throw new Error("Ese render no es de este proyecto");
   if (render.estado !== "aprobado") throw new Error("Sólo se publica un render aprobado por el QC");
 
-  // La portada se congela al encolar: si después se crea otra, esta publicación usa la que se vio.
-  let miniatura: string | null = null;
-  if (destinos.some((d) => d.portada)) {
-    if (render.perfil !== "youtube-16x9") throw new Error("La portada como miniatura sólo se usa en videos horizontales de YouTube");
-    const fila = await db.proyecto.findUniqueOrThrow({ where: { id } });
-    const elegida = await rutaPortadaElegida(fila.slug);
-    if (!elegida) throw new Error("Este video no tiene portada elegida: créala en «Portada del video»");
-    miniatura = path.join(dirProyecto(fila.slug), "portada", `publicada-${render.id}.jpg`);
-    await fs.copyFile(elegida, miniatura);
-  }
-
+  const miniatura = destinos.some((d) => d.portada) ? await congelarPortada(id, render) : null;
   const cuentas = await db.cuenta.findMany({ where: { id: { in: destinos.map((d) => d.cuentaId) } } });
   if (cuentas.some((c) => c.red === "tiktok")) await cargarAppsPuente();
-  const deCuenta = await opcionesDeCuentas(cuentas.map((c) => c.id));
-  for (const d of destinos) {
-    const c = cuentas.find((x) => x.id === d.cuentaId);
-    if (!c) throw new Error(`No existe la cuenta ${d.cuentaId}`);
-    const nombre = c.alias ?? c.usuario;
-    if (c.estado !== "conectada") throw new Error(`La cuenta ${nombre} está «${c.estado}»: reconéctala en Cuentas`);
-    const red = obtenerRed(c.red);
-    if (!admite(red, render.perfil)) throw new Error(`${red.nombre} no admite el formato ${render.perfil} (${nombre})`);
-    if (d.portada && !red.miniatura) throw new Error(`${red.nombre} no permite poner una portada propia desde aquí (${nombre})`);
-    if (!red.privacidades.includes(d.privacidad as Privacidad)) throw new Error(`${red.nombre} no admite la privacidad «${d.privacidad}» (${nombre})`);
-    if (d.opciones) revisarOpciones(d.opciones);
-    if (d.programada) {
-      if (!red.programar) throw new Error(`${red.nombre} no permite programar la publicación (${nombre})`);
-      if (red.id === "youtube" && d.privacidad !== "privado") throw new Error(`YouTube sólo programa videos privados: elige «privado» para ${nombre}`);
-      if (new Date(d.programada).getTime() <= Date.now() + 60_000) throw new Error(`La hora programada para ${nombre} ya pasó o es demasiado cercana`);
-    }
-  }
+  for (const d of destinos) revisarDestino(d, cuentas.find((x) => x.id === d.cuentaId), render.perfil);
 
   // SEG-04: la transacción empieza ESCRIBIENDO. En SQLite con WAL, una que empieza leyendo y después
   // escribe falla si otro proceso (el worker) escribió entretanto. Con un UPDATE que no cambia nada, la
@@ -141,26 +173,25 @@ export async function publicarRender(id: string, entrada: unknown) {
 
   async function crearPublicaciones(tx: Prisma.TransactionClient) {
     const out = [];
+    const deCuenta = await opcionesDeCuentas(cuentas.map((c) => c.id), tx);
     for (const d of destinos) {
+      const { proyecto, cuenta, datos, e } = await validarPublicacion(tx, id, renderId, d.cuentaId, despacho);
       const opciones = d.opciones ?? deCuenta.get(d.cuentaId)!;
-      const previa = await tx.publicacion.findUnique({ where: { renderId_cuentaId: { renderId, cuentaId: d.cuentaId } } });
-      if (previa) {
-        const trabajo = previa.trabajoId ? await tx.trabajo.findUnique({ where: { id: previa.trabajoId }, select: { estado: true, payload: true } }) : null;
-        const activo = !!trabajo && ACTIVOS.includes(trabajo.estado);
-        // Si ya se llamó a publicar (Instagram) o hay algo publicado, sólo se retoma con «Reintentar»:
-        // empezar de cero podría duplicar el video si la publicación llegó pero no se guardó.
-        const pl = (trabajo?.payload ?? {}) as Record<string, unknown>;
-        const quizasPublicado = !!previa.idExterno || !!pl.publicando || !!pl.publicado;
-        const libre = esBorradorDeGeeper(previa) || (previa.estado === "cancelada" ? !quizasPublicado : previa.estado === "fallida" && !quizasPublicado && !activo);
-        if (!libre) throw new Error(`Ya existe una publicación de este render en esa cuenta (estado ${previa.estado})`);
-        await tx.sistema.deleteMany({ where: { clave: claveBorrador(previa.id) } });
-        await tx.publicacion.delete({ where: { id: previa.id } });
+      if (origen && "huellaCuenta" in origen && origen.huellaCuenta !== vistaCuenta(cuenta, opciones).huella) throw new Error("Cambió la cuenta o la privacidad. Confirma otra vez.");
+      if (despacho && datos && e) {
+        comprobarAprobado(d, despacho.aprobada, vistaFecha(despacho.campanaId, datos, e, renderId, cuenta, opciones));
       }
+      await liberarPrevia(tx, renderId, d.cuentaId, !!despacho);
       const enGeeper = d.privacidad === "borrador" && !!obtenerRed(cuentas.find((c) => c.id === d.cuentaId)!.red).borradorEnGeeper;
       const pub = await tx.publicacion.create({
         data: {
           ...(enGeeper ? { estado: "borrador" } : {}),
           proyectoId: id,
+          negocioId: datos?.brief.negocioId ?? proyecto.negocioId,
+          productoNegocio: datos?.conceptos.find((c) => c.id === e?.conceptoId)?.productoNegocio ?? datos?.brief.productoNegocio ?? proyecto.productoNegocio,
+          campanaId: despacho?.campanaId,
+          entradaId: despacho?.entradaId,
+          prevista: despacho?.aprobada.instante ? new Date(despacho.aprobada.instante) : null,
           renderId,
           cuentaId: d.cuentaId,
           titulo: d.titulo,
@@ -170,6 +201,10 @@ export async function publicarRender(id: string, entrada: unknown) {
           productoDimerso,
         },
       });
+      if (despacho && datos && e) {
+        e.publicacionId = pub.id;
+        await tx.campana.update({ where: { id: despacho.campanaId }, data: { datos } });
+      }
       if (enGeeper) {
         await tx.sistema.create({ data: { clave: claveBorrador(pub.id), valor: JSON.stringify(opciones) } });
         out.push(pub);

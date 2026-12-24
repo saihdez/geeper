@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useFraseDatos } from "@/i18n/datos";
 import type { Cuando, Programada } from "@/servicios/shady/programadas";
 import { Aviso, Cargando, fecha, haceCuanto, pedir, postJson, useSondeo } from "./comun";
+import { CalendarioTareas } from "./shady-calendario";
 import type { Vista } from "./shady-historial";
 
 type TareaVista = Omit<Programada, "ancla"> & { corriendo?: boolean };
@@ -70,7 +71,7 @@ export function VistaProgramadas({ id, ir }: { id?: string; ir: (v: Vista) => vo
   const nombreModelo = (m: string) => (m === "auto" ? t("modeloAuto") : modelos.find((x) => x.id === m)?.nombre ?? m);
 
   return (
-    <div className="mx-auto w-full max-w-4xl flex-1 space-y-4">
+    <div className="w-full min-w-0 flex-1 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
           <h2 className="text-lg font-semibold">{t("titulo")}</h2>
@@ -97,9 +98,11 @@ export function VistaProgramadas({ id, ir }: { id?: string; ir: (v: Vista) => vo
           }}
         />
       )}
+      <CalendarioTareas programadas={lista} recargar={recargar} ir={ir} />
+      <h3 className="pt-2 font-semibold">{t("seRepiten")}</h3>
       {lista === null && !error && <Cargando>{t("cargando")}</Cargando>}
       {lista?.length === 0 && !editando && <p className="tarjeta p-4 text-sm text-tenue">{t("vacio")}</p>}
-      <ul className="space-y-3" aria-label={t("titulo")}>
+      <ul className="grid items-start gap-3 xl:grid-cols-2" aria-label={t("seRepiten")}>
         {lista?.map((p) => (
           <Tarjeta key={p.id} p={p} abierta={id === p.id} modelo={nombreModelo(p.modelo)} ir={ir}
             editar={() => { setEditando({ id: p.id, borrador: aBorrador(p) }); window.scrollTo({ top: 0, behavior: "smooth" }); }}

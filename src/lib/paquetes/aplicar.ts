@@ -179,7 +179,7 @@ export function construirCampana(entrada: unknown): Plan {
       // «Cómo les fue» no es un video: se anota contra la primera idea para que aparezca en el calendario.
       const primera = conceptos[0];
       if (!primera) continue;
-      calendarioEntradas.push({ id: `e-${String(++n).padStart(3, "0")}`, conceptoId: primera.id, ubicacion: primera.principal, fecha, hora: "10:00", nota: `Revisión: ${c.papel}. Abre «Cómo les fue», mira qué video tuvo más vistas y repite ese mensaje.`, hecho: false });
+      calendarioEntradas.push({ id: `e-${String(++n).padStart(3, "0")}`, interna: true, conceptoId: primera.id, ubicacion: primera.principal, fecha, hora: "10:00", nota: `Revisión: ${c.papel}. Abre «Cómo les fue», mira qué video tuvo más vistas y repite ese mensaje.`, hecho: false });
       continue;
     }
     const idc = idPorClave.get(clave(c))!;

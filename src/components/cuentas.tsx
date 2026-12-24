@@ -6,6 +6,8 @@ import type { Traductor } from "@/i18n/ajustes";
 import { AvisoPrivados } from "./aviso-privados";
 import { AppsRedes } from "./apps-redes";
 import { Aviso, Estado, fecha, inicial, pedir, useSondeo } from "./comun";
+import { useNegocios } from "./use-negocios";
+import { alcance } from "@/lib/negocios";
 import { enPc } from "@/lib/web";
 import { esBorradorDeGeeper, leerOpciones, privacidadEfectiva, type OpcionesPublicar } from "@/servicios/redes/opciones";
 import type { Privacidad } from "@/servicios/redes/tipos";
@@ -386,7 +388,7 @@ function SeccionRed({ red, cuentas, vpn, bloqueada, alCambiar, avisar, alPrepara
   const hay = cuentas.length > 0;
   const bloqueo = !red.configurada ? (bloqueada ? t("red.protegerPrimero") : null) : vpn.ok ? null : t("red.noSePuede", { detalle: fr(vpn.detalle) });
   return (
-    <section className="tarjeta min-w-0 px-4 pb-2 pt-4" aria-labelledby={`red-${red.id}`}>
+    <section className="tarjeta min-w-0 px-4 pb-2 pt-4 max-sm:pb-0 max-sm:pt-2" aria-labelledby={`red-${red.id}`}>
       <div className="flex items-center gap-3 pb-2">
         <LogoRed id={red.id} />
         <h2 id={`red-${red.id}`} className="min-w-0 flex-1 truncate font-medium">{red.nombre}</h2>
@@ -455,7 +457,9 @@ export function Cuentas({ ok, error, aviso, para }: { ok: string | null; error: 
   const [msg, setMsg] = useState<{ tipo: "ok" | "error"; t: string } | null>(null);
   const [vuelta] = useState(() => ({ ok, error, aviso, para }));
   // «?negocio=<id>» (desde Mi negocio → Marketing) abre Cuentas ya en ese negocio.
-  const [negocioElegido, setNegocioElegido] = useState(() => (typeof window === "undefined" ? "" : new URLSearchParams(window.location.search).get("negocio") ?? ""));
+  // Si no, en la marca en uso. Las cuentas sin marca se ven siempre: falta decir de quién son.
+  const [negocioElegido, setNegocioElegido] = useState(() => (typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("negocio")));
+  const { lista } = useNegocios();
   const [conexion, setConexion] = useState<{ abierto: boolean; red: string | null }>({ abierto: false, red: null });
   const preparar = (red: string) => {
     setConexion({ abierto: true, red });
@@ -469,7 +473,9 @@ export function Cuentas({ ok, error, aviso, para }: { ok: string | null; error: 
 
   const n = Number(vuelta.ok);
   const negocios = datos?.negocios ?? [];
-  const para0 = negocios.find((x) => x.id === negocioElegido) ?? null;
+  const para0 = negocios.find((x) => x.id === (negocioElegido ?? (negocios.length > 1 ? datos?.negocioActivo : ""))) ?? null;
+  const suyos = para0 && (lista ? alcance(lista, para0.id) : new Set([para0.id]));
+  const deAqui = (c: CuentaInfo) => !suyos || !c.negocios?.length || c.negocios.some((id) => suyos.has(id));
 
   function ajustesConexion() {
     return (
@@ -478,9 +484,9 @@ export function Cuentas({ ok, error, aviso, para }: { ok: string | null; error: 
           <AvisoPrivados alCambiar={() => void recargar()} />
           {/* El VPN sólo sale arriba si está frenando algo; lo demás vive en «Ajustes de conexión». */}
           {!datos.vpn.ok && <BarraVpn ajustes={datos.ajustes} vpn={datos.vpn} alCambiar={() => void recargar()} />}
-          <div className="grid gap-4 lg:grid-cols-2 min-[112rem]:grid-cols-4">
+          <div className="grid gap-2 lg:grid-cols-2 lg:gap-4 min-[112rem]:grid-cols-4">
           {datos.redes.map((r) => (
-            <SeccionRed key={r.id} red={r} cuentas={datos.cuentas.filter((c) => c.red === r.id && (!para0 || (c.negocios ?? []).includes(para0.id)))} vpn={datos.vpn} bloqueada={!!datos.privadosBloquean} alCambiar={() => void recargar()} avisar={setMsg} alPreparar={preparar} negocios={negocios} filtro={para0} para={para0?.id ?? datos.negocioActivo ?? ""} />
+            <SeccionRed key={r.id} red={r} cuentas={datos.cuentas.filter((c) => c.red === r.id && deAqui(c))} vpn={datos.vpn} bloqueada={!!datos.privadosBloquean} alCambiar={() => void recargar()} avisar={setMsg} alPreparar={preparar} negocios={negocios} filtro={para0} para={para0?.id ?? datos.negocioActivo ?? ""} />
           ))}
           </div>
           <details id="ajustes-conexion" open={conexion.abierto}
@@ -507,11 +513,11 @@ export function Cuentas({ ok, error, aviso, para }: { ok: string | null; error: 
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3 lg:space-y-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="titulo-pagina">{t("titulo")}</h1>
         {negocios.length > 1 && (
-          <div className="w-full sm:w-56"><select className="campo py-1.5 text-sm" aria-label={t("negocio.filtro")} value={para0?.id ?? ""} onChange={(e) => setNegocioElegido(e.target.value)}>
+          <div className="w-48 sm:w-56"><select className="campo py-1.5 text-sm" aria-label={t("negocio.filtro")} value={para0?.id ?? ""} onChange={(e) => setNegocioElegido(e.target.value)}>
             <option value="">{t("negocio.todos")}</option>
             {negocios.map((x) => <option key={x.id} value={x.id}>{x.nombre}</option>)}
           </select></div>

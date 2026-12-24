@@ -10,18 +10,21 @@ import { ANIMOS } from "@/lib/animos-musica";
 import { ID_MUSICA, ID_VOZ, type Plan } from "./artcraft-motor/catalogo";
 import { MAX_LETRA, MAX_TEXTO_VOZ, SEGUNDOS_MUSICA, type OpcionVoz } from "@/lib/audio-opciones";
 import { ESTILOS_MUSICA } from "./musica-ia";
-import { VOCES_ZONOS } from "@/lib/voces-estudio";
+import { idiomaDeZonos, leerVozEstudio, VOCES_ZONOS, vocesDeEstudio } from "@/lib/voces-estudio";
 import { KOKORO } from "@/lib/voces-kokoro";
 
 /** Las voces que se pueden elegir: las rápidas primero, luego las de estudio y las guardadas. */
-export function opcionesDeVoz(guardadas: { id: string; nombre: string; origen?: "diseñada" | "propia" }[], o: { voxcpm: boolean }): OpcionVoz[] {
+export function opcionesDeVoz(guardadas: { id: string; nombre: string; origen?: "diseñada" | "propia"; estudio?: string }[], o: { voxcpm: boolean }): OpcionVoz[] {
   const kokoro = Object.entries(KOKORO).flatMap(([idioma, voces]) =>
     voces.map((v) => ({ id: `kokoro:${v.voz}`, nombre: v.nombre, detalle: v.detalle, idioma, motor: "kokoro" as const, tarjeta: false })));
-  const estudio = Object.entries(VOCES_ZONOS).flatMap(([idioma, voces]) =>
-    voces.map((v) => ({ id: `wan2gp:zonos3:${v.voz}`, nombre: v.nombre, detalle: `${v.detalle} · de estudio`, idioma, motor: "wan2gp" as const, tarjeta: true })));
-  const propias = o.voxcpm
-    ? guardadas.map((v) => ({ id: `voxcpm:${v.id}`, nombre: v.nombre, detalle: v.origen === "propia" ? "Tu voz" : "Voz que diseñaste", idioma: "es", motor: "voxcpm" as const, tarjeta: true }))
-    : [];
+  const estudio = Object.keys(VOCES_ZONOS).flatMap((idioma) =>
+    vocesDeEstudio(idioma).map((v) => ({ id: `wan2gp:zonos3:${v.voz}`, nombre: v.nombre, detalle: v.voz.includes("~") ? v.detalle : `${v.detalle} · de estudio`, idioma, motor: "wan2gp" as const, tarjeta: true })));
+  const propias = guardadas.filter((v) => v.estudio || o.voxcpm).map((v) => ({
+    id: `voxcpm:${v.id}`, nombre: v.nombre, motor: "voxcpm" as const, tarjeta: true,
+    ...(v.estudio
+      ? { detalle: "Voz que ajustaste", idioma: idiomaDeZonos(leerVozEstudio(v.estudio).voz) ?? "es", estudio: v.estudio }
+      : { detalle: v.origen === "propia" ? "Tu voz" : "Voz que diseñaste", idioma: "es" }),
+  }));
   return [...kokoro, ...estudio, ...propias];
 }
 
@@ -54,13 +57,21 @@ export function nombreCorto(texto: string, max = 60): string {
   return `${corte.slice(0, Math.max(corte.lastIndexOf(" "), max / 2)).trimEnd()}…`;
 }
 
+/** Una voz que no está en la lista tal cual: una de estudio recién ajustada, o una tuya dicha por otro modelo. */
+function vozAjustada(id: string, voces: OpcionVoz[]): OpcionVoz | undefined {
+  if (!id.startsWith("wan2gp:")) return undefined;
+  const { motor, voz } = leerVozEstudio(id.slice("wan2gp:".length));
+  const base = voces.find((x) => x.id === (motor === "zonos3" ? `wan2gp:zonos3:${voz}` : `voxcpm:${voz}`));
+  return base && { ...base, id, motor: "wan2gp", estudio: undefined };
+}
+
 /** Del pedido de la página al plan del motor. Lanza con un mensaje para la persona si algo no cuadra. */
 export function planDeAudio(p: PedidoAudio, voces: OpcionVoz[]): Extract<Plan, { clase: "audio" }> {
   if (p.modo === "voz") {
-    const v = voces.find((x) => x.id === p.voz);
+    const v = voces.find((x) => x.id === p.voz) ?? vozAjustada(p.voz, voces);
     if (!v) throw new Error("Esa voz ya no está: elige otra.");
-    const voz = v.id.slice(v.motor.length + 1);
-    return { clase: "audio", modelo: ID_VOZ, prompt: p.texto, modo: "voz", voz, motorVoz: v.motor, idioma: v.idioma, velocidad: p.velocidad, nombre: `Voz de ${v.nombre}: ${nombreCorto(p.texto, 50)}` };
+    const voz = v.estudio ?? v.id.slice(v.motor.length + 1);
+    return { clase: "audio", modelo: ID_VOZ, prompt: p.texto, modo: "voz", voz, motorVoz: v.estudio ? "wan2gp" : v.motor, idioma: v.idioma, velocidad: p.velocidad, nombre: `Voz de ${v.nombre}: ${nombreCorto(p.texto, 50)}` };
   }
   const conLetra = p.letra.length > 0;
   const estilo = ESTILOS_MUSICA[p.animo]!;

@@ -4,8 +4,18 @@
  * montadas (ocultas), así lo que se escribió no se pierde y los enlaces internos siguen sirviendo: un «#ancla»,
  * el «Ir ahí» del asistente o el evento «geeper:mostrar» abren las ventanas que contienen ese lugar y lo muestran.
  */
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
+
+/** Lo mismo que `lg:` de las clases: por debajo, la pantalla es de teléfono o tableta y todo va en una columna. */
+const ANGOSTA = "(max-width: 1023.98px)";
+const escucharAncho = (avisar: () => void) => {
+  const m = matchMedia(ANGOSTA);
+  m.addEventListener("change", avisar);
+  return () => m.removeEventListener("change", avisar);
+};
+/** ¿Se ve en una columna (teléfono o tableta)? En el servidor, no. */
+export const useAngosta = () => useSyncExternalStore(escucharAncho, () => matchMedia(ANGOSTA).matches, () => false);
 
 type Elecciones = Record<string, string>;
 interface CtxVentanas {
@@ -99,7 +109,8 @@ export function ProveedorVentanas({ children }: { children: React.ReactNode }) {
   const revisarAncla = useCallback(() => {
     if (location.hash.length < 2) return;
     const el = abrir(`#${CSS.escape(decodeURIComponent(location.hash.slice(1)))}`);
-    if (el) requestAnimationFrame(() => requestAnimationFrame(() => el.scrollIntoView({ block: "start" })));
+    // Si se pidió una sección entera, con abrirla alcanza: la página queda arriba, con su título a la vista.
+    if (el && !el.hasAttribute("data-seccion")) requestAnimationFrame(() => requestAnimationFrame(() => el.scrollIntoView({ block: "start" })));
   }, [abrir]);
 
   const valor = useMemo<CtxVentanas>(() => ({ elegida: (g) => elecciones[g], elegir, revisarAncla }), [elecciones, elegir, revisarAncla]);
@@ -141,15 +152,23 @@ export interface ItemVentana {
 
 /**
  * Un grupo de ventanas: la lista a la izquierda (arriba en el teléfono) y sólo la elegida a la derecha. Con
- * `pasoAPaso`, abajo de cada una van «Anterior» y «Siguiente».
+ * `pasoAPaso`, abajo de cada una van «Anterior» y «Siguiente». Con `arriba`, la lista es una fila de pestañas; con
+ * `enDireccion`, la elegida queda en la dirección y al recargar se vuelve a ella. Con `soloAngosta`, en la PC no hay
+ * lista y se ven todas.
  */
-export function GrupoVentanas({ grupo, items, etiqueta, porDefecto, pasoAPaso = false, anchoLista = "15rem" }: {
+export function GrupoVentanas({ grupo, items, etiqueta, porDefecto, pasoAPaso = false, anchoLista = "15rem", arriba = false, enDireccion = false, soloAngosta = false, columnas }: {
   grupo: string;
   items: (ItemVentana | false | null | undefined)[];
   etiqueta: string;
   porDefecto?: string;
   pasoAPaso?: boolean;
   anchoLista?: string;
+  arriba?: boolean;
+  enDireccion?: boolean;
+  /** Sólo se separa en pantallas angostas; en la PC se ven todas las partes juntas, una debajo de la otra. */
+  soloAngosta?: boolean;
+  /** Con `soloAngosta`: en la PC las partes van en columnas (las clases `lg:` de la grilla). */
+  columnas?: string;
 }) {
   const t = useTranslations("editor.ventanas");
   const lista = items.filter((x): x is ItemVentana => !!x);
@@ -159,16 +178,21 @@ export function GrupoVentanas({ grupo, items, etiqueta, porDefecto, pasoAPaso = 
   // Las perezosas que ya se abrieron siguen montadas (no pierden lo escrito ni vuelven a cargar).
   const [vistas, setVistas] = useState<ReadonlySet<string>>(() => new Set());
   if (activa && !vistas.has(activa)) setVistas(new Set(vistas).add(activa));
+  const anclaDe = (x: ItemVentana) => x.ancla ?? `${grupo}-${x.id}`;
   const ir = (id: string) => {
     elegir(id);
+    if (enDireccion) history.replaceState(null, "", `#${anclaDe(lista.find((x) => x.id === id)!)}`);
     // En el teléfono la lista queda arriba: se sube al principio de lo elegido.
-    requestAnimationFrame(() => document.getElementById(`${grupo}-${id}-panel`)?.scrollIntoView({ block: "nearest" }));
+    requestAnimationFrame(() => {
+      document.getElementById(`${grupo}-${id}-panel`)?.scrollIntoView({ block: "nearest" });
+      document.getElementById(`${grupo}-${id}-tab`)?.scrollIntoView({ block: "nearest", inline: "center" });
+    });
   };
   if (!lista.length) return null;
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-[var(--ancho-lista)_minmax(0,1fr)]" style={{ "--ancho-lista": anchoLista } as React.CSSProperties}>
-      <div role="tablist" aria-label={etiqueta} aria-orientation="vertical"
-        className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1 lg:sticky lg:top-24 lg:mx-0 lg:max-h-[calc(100dvh-8rem)] lg:flex-col lg:overflow-y-auto lg:overflow-x-visible lg:px-0">
+    <div className={arriba ? "space-y-4" : "grid items-start gap-4 lg:grid-cols-[var(--ancho-lista)_minmax(0,1fr)]"} style={{ "--ancho-lista": anchoLista } as React.CSSProperties}>
+      <div role="tablist" hidden={arriba && lista.length === 1} aria-label={etiqueta} aria-orientation={arriba ? "horizontal" : "vertical"}
+        className={arriba ? `segmentado${soloAngosta ? " lg:hidden!" : ""}` : "-mx-1 flex gap-1 overflow-x-auto px-1 pb-1 lg:sticky lg:top-24 lg:mx-0 lg:max-h-[calc(100dvh-8rem)] lg:flex-col lg:overflow-y-auto lg:overflow-x-visible lg:px-0"}>
         {lista.map((x, n) => {
           const sel = x.id === activa;
           return (
@@ -182,7 +206,7 @@ export function GrupoVentanas({ grupo, items, etiqueta, porDefecto, pasoAPaso = 
                 ir(otro.id);
                 document.getElementById(`${grupo}-${otro.id}-tab`)?.focus();
               }}
-              className={`flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-left text-sm transition-colors duration-150 lg:w-full ${sel ? "bg-white/10 text-white" : "text-tenue hover:bg-white/5 hover:text-white"}`}>
+              className={arriba ? "segmento" : `flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-left text-sm transition-colors duration-150 lg:w-full ${sel ? "bg-white/10 text-white" : "text-tenue hover:bg-white/5 hover:text-white"}`}>
               {x.imagen && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={x.imagen} alt="" loading="lazy" className="h-9 w-9 shrink-0 rounded object-cover" />
@@ -192,17 +216,17 @@ export function GrupoVentanas({ grupo, items, etiqueta, porDefecto, pasoAPaso = 
                   {x.titulo}
                   {x.aviso && <span className="h-2 w-2 shrink-0 rounded-full bg-amber-400" aria-label={t("hayAlgo")} />}
                 </span>
-                {x.detalle && <span className="hidden max-w-[13rem] truncate text-xs text-tenue lg:block">{x.detalle}</span>}
+                {x.detalle && !arriba && <span className="hidden max-w-[13rem] truncate text-xs text-tenue lg:block">{x.detalle}</span>}
               </span>
             </button>
           );
         })}
       </div>
-      <div className="min-w-0">
+      <div className={soloAngosta ? `min-w-0 ${columnas ? `lg:grid lg:gap-x-8 lg:gap-y-4 ${columnas}` : "lg:space-y-4"}` : "min-w-0"}>
         {lista.map((x) => (
           <div key={x.id} role="tabpanel" id={`${grupo}-${x.id}-panel`} aria-labelledby={`${grupo}-${x.id}-tab`} data-ventana={`${grupo}:${x.id}`}
-            hidden={x.id !== activa} className="scroll-mt-28">
-            <div id={x.ancla} className="scroll-mt-28 space-y-4">{!x.perezoso || vistas.has(x.id) ? x.contenido : null}</div>
+            hidden={!soloAngosta && x.id !== activa} className={`scroll-mt-28${soloAngosta && x.id !== activa ? " max-lg:hidden" : ""}`}>
+            <div id={anclaDe(x)} data-seccion={x.ancla ? undefined : ""} className="scroll-mt-28 space-y-4">{!x.perezoso || vistas.has(x.id) ? x.contenido : null}</div>
           </div>
         ))}
         {pasoAPaso && lista.length > 1 && (
@@ -215,4 +239,54 @@ export function GrupoVentanas({ grupo, items, etiqueta, porDefecto, pasoAPaso = 
       </div>
     </div>
   );
+}
+
+/**
+ * Las secciones de una página: pestañas arriba y una sola a la vista, para que no haya que bajar. Un enlace con
+ * «#ancla» abre la sección que la contiene; `listo` avisa que llegaron los datos y vuelve a buscarla.
+ */
+export function Secciones({ listo = true, ...grupo }: Omit<React.ComponentProps<typeof GrupoVentanas>, "arriba" | "enDireccion" | "anchoLista"> & { listo?: boolean }) {
+  return (
+    <ProveedorVentanas>
+      <AnclaInicial listo={listo} />
+      <GrupoVentanas {...grupo} arriba enDireccion />
+    </ProveedorVentanas>
+  );
+}
+
+/** Partes de una pantalla que en la PC se ven juntas y en el teléfono de a una, con pestañas. */
+export function PartesAngosta(grupo: Omit<React.ComponentProps<typeof GrupoVentanas>, "arriba" | "enDireccion" | "anchoLista" | "soloAngosta" | "pasoAPaso">) {
+  return <GrupoVentanas {...grupo} arriba soloAngosta />;
+}
+
+function AnclaInicial({ listo }: { listo: boolean }) {
+  useAnclaInicial(true);
+  useAnclaInicial(listo);
+  return null;
+}
+
+/**
+ * Una lista larga de a páginas: los elementos de la página en la que se está y los botones para cambiarla. Al cambiar `filtro` se vuelve a la primera; con
+ * `ancla` se empieza en la página de lo que pide el «#…» de la dirección. `cuantos` puede ser [en la PC, en el teléfono].
+ */
+export function usePaginado<T>(lista: readonly T[], cuantos: number | readonly [pc: number, angosta: number], filtro = "", ancla?: (x: T) => string): { pagina: T[]; botones: React.ReactNode; irA: (n: number) => void } {
+  const t = useTranslations("editor.ventanas");
+  const angosta = useAngosta();
+  const porPagina = typeof cuantos === "number" ? cuantos : cuantos[angosta ? 1 : 0];
+  const [elegida, setElegida] = useState<{ filtro: string; n: number } | null>(null);
+  const irA = (n: number) => setElegida({ filtro, n });
+  const total = Math.max(1, Math.ceil(lista.length / porPagina));
+  const pedida = ancla && lista.length ? Math.max(0, Math.floor(lista.findIndex((x) => `#${ancla(x)}` === window.location.hash) / porPagina)) : 0;
+  const n = Math.min(elegida ? (elegida.filtro === filtro ? elegida.n : 0) : pedida, total - 1);
+  return {
+    irA,
+    pagina: lista.slice(n * porPagina, (n + 1) * porPagina),
+    botones: total > 1 && (
+      <nav className="flex items-center justify-center gap-3" aria-label={t("paginas")}>
+        <button type="button" className="boton" disabled={n === 0} onClick={() => irA(n - 1)}>{t("anterior")}</button>
+        <span className="text-xs tabular-nums text-tenue" role="status">{t("posicion", { i: n + 1, n: total })}</span>
+        <button type="button" className="boton" disabled={n === total - 1} onClick={() => irA(n + 1)}>{t("siguiente")}</button>
+      </nav>
+    ),
+  };
 }

@@ -54,7 +54,7 @@ const ACTITUDES = [
 
 /** ¿Habla el video con esta voz? (MPT antepone «kokoro:»). */
 const mismaVoz = (video: { motor: string; voz: string }, v: { motor: string; voz: string }) =>
-  v.motor === "voxcpm" ? video.motor === "voxcpm" && video.voz === v.voz : video.motor !== "voxcpm" && video.voz.split(":").pop() === v.voz;
+  v.motor !== "kokoro" ? video.motor === v.motor && video.voz === v.voz : video.motor !== "voxcpm" && video.motor !== "wan2gp" && video.voz.split(":").pop() === v.voz;
 
 /** Vista previa a escala de dónde queda el avatar (la misma cuenta que el compilador). */
 function Vista({ formato, plataformas, zonas, modo, marco, retrato }: { formato: Formato; plataformas: Datos["plataformas"]; zonas: Zona[]; modo: Modo; marco: Marco; retrato?: string }) {

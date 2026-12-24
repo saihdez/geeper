@@ -34,6 +34,7 @@ import { ESCRITORIO, pythonDeVenv } from "@/lib/plataforma";
 import { correr, matarArbol, type Registro } from "@/lib/proceso";
 import { dirDatos, ESTUDIO, FFMPEG, GPU_SOLO_BIN } from "@/lib/rutas";
 import { faltaEnInstalacion, generarImagenes, instalacionWan2gp } from "@/lib/wan2gp";
+import { anotarNegocio } from "@/lib/pertenencia";
 
 const ejecutar = promisify(execFile);
 
@@ -153,6 +154,7 @@ export async function crearJuego(p: PedidoJuego): Promise<MetaJuego> {
     creado: ahoraIso(), actualizado: ahoraIso(), estado: "nuevo", cambios: [], revision: null, tipo: null,
   };
   await guardarJuego(meta);
+  anotarNegocio(`juegos:${id}`);
   return meta;
 }
 

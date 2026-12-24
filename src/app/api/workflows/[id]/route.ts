@@ -1,11 +1,13 @@
+import { seccionReceta } from "@/lib/workflows-objetivos";
 import { existsSync, statSync } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
 import { contextoIdioma } from "@/lib/catalogos-idioma";
 import { encolar } from "@/lib/cola";
-import { COMFYUI_DIR, estadoModelos, leerCatalogo, leerWorkflowJson, modelosDeWorkflow, notasDeWorkflow, textosDeWorkflow } from "@/lib/comfyui";
+import { COMFYUI_DIR, entradasDeReceta, estadoModelos, leerCatalogo, leerWorkflowJson, modelosDeWorkflow, notasDeWorkflow, textosDeWorkflow } from "@/lib/comfyui";
 import { recetaEnIdioma } from "@/lib/hub-comfy";
+import { anotarNegocio } from "@/lib/pertenencia";
 import { json, manejar } from "@/lib/http";
 import { borrarRecibidos, recibirMultipart } from "@/lib/multipart-flujo";
 import { revisarComfyui } from "@/lib/instalar-comfyui";
@@ -25,9 +27,10 @@ async function buscar(id: string) {
   const { workflows, archivos } = await leerCatalogo();
   const w = workflows.find((x) => x.id === id);
   if (!w) throw new Error("Ese workflow no está en esta versión de ComfyUI.");
+  const grafo = await leerWorkflowJson(w.id);
   // El ejemplo sólo cuenta si existe de verdad (UX-04): si no, hay que subir el archivo antes de crear.
   const conEjemplo = (archivo: string | null) => hayEjemplo(archivo, archivos ?? {}, (n) => existsSync(path.join(COMFYUI_DIR, "input", n)));
-  return { w, conEjemplo };
+  return { w: { ...w, entradas: entradasDeReceta(grafo, w.entradas) }, grafo, conEjemplo };
 }
 
 /** Lo que pide el workflow: archivos, textos, modelos (y cuáles faltan) y notas del autor. */
@@ -35,8 +38,7 @@ export async function GET(_: Request, ctx: Ctx) {
   return manejar(async () => {
     const { id } = await ctx.params;
     if (revisarComfyui().falta) throw new Error("ComfyUI no está instalado");
-    const { w, conEjemplo } = await buscar(id);
-    const grafo = await leerWorkflowJson(w.id);
+    const { w, grafo, conEjemplo } = await buscar(id);
     const modelos = estadoModelos(modelosDeWorkflow(grafo));
     const faltan = modelos.filter((m) => !m.listo).length;
     // Lo que ya está en el disco se descuenta del tamaño del índice; con el espacio libre, la página
@@ -64,7 +66,7 @@ export async function GET(_: Request, ctx: Ctx) {
         instalado: n.instalado,
         permitido: n.permitido,
       })),
-      entradas: w.entradas.map((e) => ({ ...e, ejemplo: conEjemplo(e.archivo) ? `/api/workflows/archivo/${encodeURIComponent(e.archivo!)}` : null })),
+      entradas: w.entradas.map((e) => ({ ...e, ejemplo: !e.opcional && conEjemplo(e.archivo) ? `/api/workflows/archivo/${encodeURIComponent(e.archivo!)}` : null })),
     });
   });
 }
@@ -124,11 +126,12 @@ export async function POST(req: Request, ctx: Ctx) {
           }
         }
         // Sin ejemplo, ComfyUI rechazaría el pedido recién después de bajar los modelos (UX-04): se avisa ya.
-        const faltan = entradasSinArchivo(w.entradas, usados.map((u) => u.nodo), (e) => conEjemplo(e.archivo));
+        const faltan = entradasSinArchivo(w.entradas, usados.map((u) => u.nodo), (e) => e.opcional || conEjemplo(e.archivo));
         if (faltan.length) throw new Error(`${textoFaltaArchivo(faltan.map((e) => e.medio), idioma, frase)} Esta receta no trae un ejemplo y lo necesita para empezar.`);
         const pedido = PedidoWorkflow.parse({ workflow: w.id, textos, archivos: usados });
-        await escribirCorrida({ id: corrida, workflow: w.id, titulo: w.titulo, creada: new Date().toISOString(), estado: "preparada", salidas: [], textos: pedido.textos });
+        await escribirCorrida({ id: corrida, workflow: w.id, seccion: seccionReceta(w), titulo: w.titulo, creada: new Date().toISOString(), estado: "preparada", salidas: [], textos: pedido.textos });
         creada = true;
+        anotarNegocio(`workflows:${corrida}`);
         const t = await encolar(null, "workflow.correr", { corrida, pedido });
         return json({ corrida, trabajo: t.id }, 201);
       } finally {

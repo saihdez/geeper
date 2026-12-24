@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import type { Traductor } from "@/i18n/ajustes";
 import { Aviso, Cargando, fecha, pedir } from "./comun";
 import { abrirCuentanos, enviarOpinion, type MensajeOpinion, type ResumenOpiniones } from "./dialogo-opinion";
+import { Secciones, usePaginado } from "./ventanas";
 
 interface Idea {
   numero: number;
@@ -29,11 +30,15 @@ export function textoEstado(m: Pick<MensajeOpinion, "estado" | "version" | "moti
   }
 }
 
+/** Un mensaje más largo que esto se ve recortado; se toca para leerlo entero. */
+const LARGO = 280;
+
 export function Opiniones() {
   const t = useTranslations("ajustes.opiniones");
   const [datos, setDatos] = useState<ResumenOpiniones | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [actualizando, setActualizando] = useState(false);
+  const mensajes = usePaginado(datos?.mensajes ?? [], 6);
 
   useEffect(() => {
     const cargar = () => pedir<ResumenOpiniones>("/api/opiniones").then(setDatos).catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
@@ -68,14 +73,14 @@ export function Opiniones() {
       {error && <Aviso tipo="error">{error}</Aviso>}
       {datos?.envioApagado && <Aviso tipo="alerta">{t("envioApagado")}</Aviso>}
 
-      <section className="space-y-2" aria-labelledby="tus-mensajes">
-        <h2 id="tus-mensajes" className="font-medium">{t("tusMensajes")}</h2>
+      <Secciones grupo="opiniones" etiqueta={t("titulo")} items={[{ id: "mensajes", titulo: t("tusMensajes"), contenido: (
+      <section className="space-y-3">
         {!datos && !error && <Cargando />}
         {datos && !datos.mensajes.length && (
           <p className="text-sm text-tenue">{t("nadaTodavia")}</p>
         )}
         <ul className="space-y-2">
-          {datos?.mensajes.map((m) => {
+          {mensajes.pagina.map((m) => {
             const e = textoEstado(m, t);
             return (
               <li key={m.clave} className="tarjeta space-y-1 p-3 text-sm">
@@ -84,15 +89,20 @@ export function Opiniones() {
                   <span className="font-medium">{t(`tipos.${m.tipo}`)}</span>
                   <span className="text-xs text-tenue">{fecha(m.creado)}</span>
                 </div>
-                {m.texto && <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{m.texto}</p>}
+                {m.texto && (m.texto.length > LARGO ? (
+                  <details>
+                    <summary className="cursor-pointer [overflow-wrap:anywhere]">{m.texto.slice(0, LARGO).trimEnd()}…</summary>
+                    <p className="mt-2 max-h-80 overflow-y-auto whitespace-pre-wrap border-t border-borde pt-2 [overflow-wrap:anywhere]">{m.texto}</p>
+                  </details>
+                ) : <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{m.texto}</p>)}
                 {m.adjunto && <p className="text-xs text-tenue">{t("conArchivo", { adjunto: m.adjunto })}</p>}
               </li>
             );
           })}
         </ul>
+        {mensajes.botones}
       </section>
-
-      <LoQueOtrosPidieron />
+      ) }, { id: "ideas", titulo: t("otrosPidieron"), contenido: <LoQueOtrosPidieron /> }]} />
     </section>
   );
 }
@@ -103,6 +113,7 @@ function LoQueOtrosPidieron() {
   const [ideas, setIdeas] = useState<Idea[] | null>(null);
   const [votos, setVotos] = useState<number[]>([]);
   const [enviando, setEnviando] = useState<number | null>(null);
+  const porPagina = usePaginado(ideas ?? [], 6);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -129,14 +140,13 @@ function LoQueOtrosPidieron() {
   }
 
   return (
-    <section className="space-y-2" aria-labelledby="otros-pidieron">
-      <h2 id="otros-pidieron" className="font-medium">{t("otrosPidieron")}</h2>
+    <section className="space-y-3">
       <p className="text-sm text-tenue">{t("sumate")}</p>
       {error && <Aviso tipo="error">{error}</Aviso>}
       {!ideas && <Cargando />}
       {ideas && !ideas.length && <p className="text-sm text-tenue">{t("sinIdeas")}</p>}
       <ul className="space-y-2">
-        {ideas?.map((i) => {
+        {porPagina.pagina.map((i) => {
           const votada = votos.includes(i.numero);
           return (
             <li key={i.numero} className="tarjeta flex flex-wrap items-start justify-between gap-3 p-3 text-sm">
@@ -152,6 +162,7 @@ function LoQueOtrosPidieron() {
           );
         })}
       </ul>
+      {porPagina.botones}
     </section>
   );
 }

@@ -124,6 +124,10 @@
       "titulo": "Anuncios",
       "palabras": "campañas ads publicidad calendario"
     },
+    "diagnostico": {
+      "titulo": "Diagnóstico",
+      "palabras": "diagnostico revisar analizar auditoria web tienda canal youtube perfil instagram tiktok que falla mejorar nota competencia cazador"
+    },
     "cuentas": {
       "titulo": "Cuentas",
       "palabras": "redes youtube tiktok instagram facebook conectar vpn publicar"
@@ -201,6 +205,8 @@
     "haceD": "hace {n} d"
   },
   "paleta": {
+    "catalogo": "Sacar catálogo de una web",
+    "catalogoPalabras": "extraer traer productos servicios precios tienda página farol booka excel importar",
     "buscar": "Buscar acción",
     "buscarAtajo": "Buscar acción (Ctrl K)",
     "placeholder": "¿Qué quieres hacer? Por ejemplo: quitar silencios, 16:9, crear el video",
@@ -212,7 +218,10 @@
   "inicio": {
     "titulo": "¿Qué vas a crear hoy?",
     "subtitulo": "Empieza con una idea. Elige una herramienta y Geeper hace el resto.",
-    "misVideos": "Mis videos",
+    "grupos": "Grupos",
+    "buscarHerramienta": "Buscar una herramienta",
+    "negocioNoDisponible": "No disponible",
+    "sinHerramientas": "Ninguna herramienta coincide.",
     "nuevo": "Nuevo",
     "beta": "Beta",
     "seInstala": "Se instala una vez ({nombre})",
@@ -228,7 +237,7 @@
     "audio": "Una canción o una voz que lee tu texto.",
     "clips": "Saca los mejores momentos de un directo o una grabación.",
     "avatares": "Una cara que habla con tu voz o con una voz de Geeper.",
-    "escenas3d": "Títulos, objetos y personajes en 3D; fotos que se vuelven modelos y lugares con profundidad.",
+    "escenas3d": "Crea títulos, objetos y personajes o pasa fotos a 3D.",
     "modelos3d": "Gira, descarga o abre en Blender tus modelos.",
     "editarFoto": "Recorta, retoca y arregla tus fotos.",
     "editarVideo": "Corta y une tus videos en una línea de tiempo.",
@@ -242,6 +251,7 @@
     "webs": "La página de tu negocio, lista para compartir.",
     "juegos": "Un juego sencillo que puedes jugar y grabar.",
     "anuncios": "Campañas y su calendario, con ideas para empezar.",
+    "diagnostico": "Qué falla en tu web, tu tienda, tu canal o tu cuenta, y cómo arreglarlo.",
     "cuentas": "YouTube, TikTok, Instagram y Facebook.",
     "resultados": "Vistas, me gusta y tus mejores videos.",
     "imagenes": "Recetas de IA listas para imagen, video, sonido y 3D."
@@ -290,10 +300,11 @@
     "recientesAlDia": "Tus videos recientes no tienen nada pendiente. ¿Quieres hacer uno nuevo?",
     "recientesMejorar": "Esto es lo que más mejoraría tus videos recientes. Abre uno y te digo cómo hacerlo:",
     "noPudeRevisar": "No pude revisar tus videos ahora. Prueba en un momento.",
-    "revisando": "Hola. Estoy revisando este video…",
-    "saludoProyectoRecs": "Hola. Estoy viendo «{nombre}». Esto es lo que más lo mejoraría; dime si quieres otra cosa.",
-    "saludoProyecto": "Hola. Dime qué quieres hacer con este video y lo hago contigo.",
-    "saludoPagina": "Hola. Estás en «{pagina}». Dime con tus palabras qué quieres hacer y te muestro el botón, o lo hago por ti.",
+    "revisando": "Estoy revisando este video…",
+    "saludoProyectoRecs": "Esto es lo que más mejoraría «{nombre}»",
+    "saludoProyecto": "¿Qué hacemos con este video?",
+    "saludoPagina": "¿Qué quieres hacer?",
+    "saludoNota": "Dímelo con tus palabras: te muestro el botón o lo hago por ti.",
     "completarPaso": "Completar «{paso}» de {nombre}",
     "hola": "¡Hola! Dime qué quieres hacer con tus palabras, por ejemplo «quita los silencios» o «quiero un avatar».",
     "deNada": "¡Con gusto! Aquí sigo si necesitas algo más.",
@@ -454,7 +465,7 @@
   "estilos": {
     "rapido": {
       "nombre": "Rápido",
-      "descripcion": "Fotos con una cámara de verdad: se mueve entre lo de adelante y el fondo, con desenfoque. Para probar ideas."
+      "descripcion": "Son fotos: la cámara se mueve sobre ellas, pero lo que se ve no se mueve. Para probar ideas."
     },
     "equilibrado": {
       "nombre": "Equilibrado",
@@ -509,8 +520,12 @@
     "deDonde": "¿De dónde sale el video?",
     "modos": {
       "tema": {
-        "titulo": "Desde un tema",
-        "desc": "Escribes de qué trata y Geeper hace guion, voz e imágenes."
+        "titulo": "Desde una idea",
+        "desc": "Describe lo que quieres y Geeper te sugiere la forma del video."
+      },
+      "accion": {
+        "titulo": "Clip sin voz",
+        "desc": "Elige la duración y el encuadre de una escena de 5 a 15 s."
       },
       "web": {
         "titulo": "Desde mi página",
@@ -529,7 +544,28 @@
     },
     "tema": "Tema (uno por línea: cada línea es un video)",
     "temasDeTabla": "Los temas salen de la tabla de «Ajustes» ({n, plural, one {1 video} other {# videos}}).",
-    "placeholderTemas": "Lo que ofrece tu negocio\nUna pregunta que te hacen siempre",
+    "libre": "Sin negocio",
+    "conNegocio": "Usar {nombre}",
+    "miNegocio": "mi negocio",
+    "mejorarIdea": "Mejorar con ShadyAI",
+    "mejorandoIdea": "Mejorando la idea…",
+    "otraMejora": "Probar otra versión",
+    "recuperarIdea": "Recuperar mi texto",
+    "propuestaIA": "Propuesta de ShadyAI",
+    "usarMejora": "Usar esta versión",
+    "descartarMejora": "Mantener mi texto",
+    "sinMejora": "No obtuve una versión válida. Puedes volver a intentarlo o usar tu texto.",
+    "ideaLarga": "Acorta la idea para poder mejorarla con ShadyAI.",
+    "pedidoLibre": "¿Qué video o clip quieres crear?",
+    "sinMarca": "Sin logo ni cierre de marca",
+    "porLinea": "Crear un video por línea",
+    "crearClip": "Crear clip",
+    "planClip": "Clip sin sonido · {n} s",
+    "planVideo": "Video narrado · {estilo}",
+    "narrar": "Hacerlo con voz",
+    "automatico": "Volver a automático",
+    "largoClip": "describir el clip en 8 a 600 caracteres",
+    "placeholderTemas": "Explica por qué brillan las luciérnagas. También puedes pedir un clip de 5 segundos de un zorro en la nieve.",
     "sinTemas": "Sin temas todavía",
     "cuantos": "{n, plural, one {1 video} other {# videos (si se corta, se retoma sin repetir los terminados)}}",
     "temasNegocio": "Temas de tu negocio",
@@ -567,7 +603,21 @@
     "crearN": "Crear {n} videos",
     "crear": "Crear el video",
     "tusMarcas": "Tus marcas",
-    "otrosEstilos": "Identidades"
+    "otrosEstilos": "Identidades",
+    "presenta": "Presenta {nombre}",
+    "quitarAvatar": "Quitar"
+  },
+  "accion": {
+    "que": "¿Qué tiene que pasar?",
+    "placeholder": "Un gato atigrado corre por el techo de una casa y salta a la piscina",
+    "consejo": "Di quién es, qué hace y dónde. Una sola acción clara sale mejor que muchas juntas.",
+    "dura": "¿Cuánto dura?",
+    "segundos": "{n} segundos",
+    "forma": "Forma del video",
+    "tarda": "Estimado: unos {min} minutos con la tarjeta de video. Sale sin sonido; la música y los efectos se agregan después en el editor.",
+    "faltaQue": "contar qué tiene que pasar",
+    "crear": "Crear la escena",
+    "creando": "Creando…"
   },
   "tablaVideos": {
     "excel": "Ese es un archivo de Excel. En Excel: Archivo → Guardar como → «CSV». O más fácil: selecciona las filas, cópialas y pégalas en el cuadro de abajo.",
@@ -831,6 +881,7 @@
     "tusVideos": "Tus videos desde carpetas"
   },
   "trabajos": {
+    "promedio": "Promedio · {n} en marcha · {espera} en espera",
     "tipos": {
       "mpt": {
         "generar": "Haciendo el video nuevo"
@@ -943,6 +994,9 @@
       },
       "modelo3d": {
         "liviano": "Aligerando un modelo 3D"
+      },
+      "accion": {
+        "crear": "Filmando tu escena de acción"
       }
     },
     "tipoOtro": "Trabajo de Geeper",
@@ -966,9 +1020,9 @@
     },
     "grupos": {
       "curso": "En curso",
-      "turno": "Esperando su turno",
+      "turno": "En turno",
       "pausa": "En pausa",
-      "atencion": "Necesitan atención",
+      "atencion": "Atención",
       "terminados": "Terminados"
     },
     "falta": "{n, plural, =0 {Falta menos de un minuto} one {Falta cerca de 1 minuto} other {Faltan unos # minutos}}",
@@ -987,9 +1041,9 @@
     "pausaAnimar": "En pausa. Al reanudar sigue con las escenas que faltan, desde el último cuadro dibujado.",
     "pausa": "En pausa: no empieza hasta que lo reanudes. Lo que venga después espera a que termine.",
     "vacio": "Todavía no hay nada: aquí verás cada cosa que Geeper haga por ti.",
+    "secciones": "Grupos de tareas",
     "vacioAccion": "Crear un video",
     "vacioEjemplo": "Al crear un video aparece «Armando tu video» con una barra que avanza, y al terminar queda en «Terminados» con un botón para verlo.",
-    "verMas": "Ver más ({n})",
     "cambiarLink": "Cambiar el link",
     "usarGrabacion": "Usar una grabación mía"
   },
@@ -1059,7 +1113,7 @@
     "terminado": "Terminado",
     "cancelado": "Cancelado",
     "trabajando": "Trabajando…",
-    "titulo": "{n, plural, one {1 tarea en curso} other {# tareas en curso}}",
+    "titulo": "{n, plural, one {1 tarea activa} other {# tareas activas}}",
     "terminadas": "Tareas terminadas",
     "aria": "Tareas en curso",
     "achicar": "▾ achicar",

@@ -13,8 +13,10 @@ import { MOTORES_JUEGO, type MotorJuego } from "@/lib/juegos-texto";
 import { libre } from "@/i18n/escenas";
 import { useEtapaSimple, useFraseServidor } from "@/i18n/textos";
 import { JuegosInstalados } from "./juegos-pc";
+import { useDeNegocio } from "./de-negocio";
 import { Aviso, AvisoTarjeta, Barra, Cargando, LineaFalta, faltanConGuardar, haceCuanto, postJson, useGuardeAntes, useSondeo } from "./comun";
 import { VerEnBiblioteca } from "./ver-en-biblioteca";
+import { mostrarLugar, Secciones, usePaginado } from "./ventanas";
 
 export interface Falta { que: string; instalable: boolean }
 export interface TrabajoJuego {
@@ -22,6 +24,7 @@ export interface TrabajoJuego {
   payload: { juego?: string; cambio?: string } | null;
 }
 interface FilaJuego {
+  negocioId?: string | null;
   id: string; titulo: string; descripcion: string; estado: string; motor: MotorJuego; actualizado: string;
   portada: boolean; jugable: boolean; grabaciones: number; tipo: string | null;
 }
@@ -38,13 +41,15 @@ export function Juegos() {
   const dic = libre(tr);
   const etapaSimple = useEtapaSimple();
   const { datos, error, recargar } = useSondeo<Datos>("/api/juegos", (d) => (d?.trabajos.some(enMarcha) ? 3000 : 20_000), ["trabajos"]);
+  const { visibles, barra, vacio } = useDeNegocio(datos?.juegos);
+  const { pagina, botones } = usePaginado(visibles ?? [], [6, 2]);
   const [msg, setMsg] = useState<string | null>(null);
   // Lo que se va a crear: lo escribe la persona o llega de una idea sacada de un juego instalado.
   const [descripcion, setDescripcion] = useState("");
 
   function usarIdea(texto: string) {
     setDescripcion(texto);
-    document.getElementById("crear-juego")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    mostrarLugar("#crear-juego");
   }
 
   async function preparar() {
@@ -90,8 +95,10 @@ export function Juegos() {
       datos && datos.juegos.length > 0 && (
         <section aria-labelledby="titulo-mis-juegos" className="space-y-2">
           <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 id="titulo-mis-juegos" className="font-medium">{tr("creadosPorTi")}</h2><VerEnBiblioteca categoria="juegos" /></div>
+          {barra}
+          {vacio}
           <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {datos.juegos.map((j) => (
+            {pagina.map((j) => (
               <li key={j.id} className="tarjeta flex flex-col overflow-hidden">
                 <Link href={`/juegos/${j.id}`} className="block aspect-video bg-black/40">
                   {j.portada
@@ -112,27 +119,23 @@ export function Juegos() {
               </li>
             ))}
           </ul>
+          {botones}
         </section>
       )
     );
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3 lg:space-y-6">
       <div>
         <h1 className="titulo-pagina">{tr("titulo")}</h1>
-        <p className="mt-1 max-w-3xl text-sm text-tenue">
+        <p className="mt-1 max-w-3xl text-sm text-tenue max-sm:hidden">
           {tr("intro")}
         </p>
-        <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-          <a className="underline" href="#titulo-mis-juegos">{tr("creadosPorTi")}</a>
-          <a className="underline" href="#titulo-instalados">{tr("instalados")}</a>
-          <a className="underline" href="#crear-juego">{tr("crearNuevo")}</a>
-        </p>
-        <p className="mt-2 text-sm">
+        <p className="mt-2 text-sm max-sm:mt-1 max-sm:text-xs">
           {tr.rich("ps2", { a: (c) => <Link className="underline" href="/juegos/consola">{c}</Link> })}
         </p>
-        <p className="mt-1 text-sm">
+        <p className="mt-1 text-sm max-sm:text-xs">
           {tr.rich("pc", { a: (c) => <Link className="underline" href="/juegos/pc">{c}</Link> })}
         </p>
       </div>
@@ -147,7 +150,11 @@ export function Juegos() {
         </Aviso>
       )}
 
-      {datos && instalables.length > 0 && (
+      {datos && (
+        <Secciones grupo="juegos" etiqueta={tr("titulo")} items={[
+          !aMano.length && { id: "crear", titulo: tr("crearNuevo"), contenido: (
+            <>
+              {instalables.length > 0 && (
         <div className="tarjeta space-y-2 p-4">
           <p>{tr("preparar")}</p>
           {preparando
@@ -155,14 +162,19 @@ export function Juegos() {
             : <button type="button" className="boton boton-primario" onClick={() => void preparar()}>{tr("prepararBoton")}</button>}
         </div>
       )}
-
-      {datos && !datos.falta.length && <CrearJuego faltaRapido={datos.faltaRapido} alCrear={recargar} descripcion={descripcion} setDescripcion={setDescripcion} />}
-
-      {trabajosEnCurso()}
-
-      {juegosCreados()}
-      <JuegosInstalados alElegirIdea={datos && !datos.falta.length ? usarIdea : undefined} />
-      {datos && !datos.juegos.length && !datos.falta.length && <Vacio texto={tr("vacio")} ejemplo={tr("vacioEjemplo")} />}
+              {!datos.falta.length && <CrearJuego faltaRapido={datos.faltaRapido} alCrear={recargar} descripcion={descripcion} setDescripcion={setDescripcion} />}
+            </>
+          ) },
+          { id: "mios", titulo: tr("creadosPorTi"), aviso: activos.length > 0, contenido: (
+            <>
+              {trabajosEnCurso()}
+              {juegosCreados()}
+              {!datos.juegos.length && <Vacio dibujo="keyboard" texto={tr("vacio")} ejemplo={tr("vacioEjemplo")} />}
+            </>
+          ) },
+          { id: "instalados", titulo: tr("instalados"), contenido: <JuegosInstalados alElegirIdea={!datos.falta.length ? usarIdea : undefined} /> },
+        ]} />
+      )}
     </div>
   );
 }
@@ -198,15 +210,15 @@ function CrearJuego({ faltaRapido, alCrear, descripcion, setDescripcion }: {
   }
 
   return (
-    <section id="crear-juego" aria-labelledby="titulo-crear" className="tarjeta space-y-3 p-4">
-      <h2 id="titulo-crear" className="font-medium">{tr("crearTitulo")}</h2>
+    <section id="crear-juego" aria-labelledby="titulo-crear" className="tarjeta space-y-3 p-4 max-sm:space-y-2 max-sm:p-3">
+      <h2 id="titulo-crear" className="font-medium max-sm:sr-only">{tr("crearTitulo")}</h2>
       <label className="block text-sm">
         {tr("comoEs")}
-        <textarea className="campo mt-1 w-full" rows={4} maxLength={3000} value={descripcion} onChange={(e) => setDescripcion(e.target.value)}
+        <textarea className="campo mt-1 w-full max-sm:h-20" rows={4} maxLength={3000} value={descripcion} onChange={(e) => setDescripcion(e.target.value)}
           placeholder={tr("ejemplo")} />
       </label>
       <div className="space-y-1">
-        <p className="text-xs text-tenue">{tr("sinIdeas")}</p>
+        <p className="text-xs text-tenue max-sm:sr-only">{tr("sinIdeas")}</p>
         <ul className="flex flex-wrap gap-2">
           {ideas.map((i) => (
             <li key={i}><button type="button" className="boton text-xs" onClick={() => setDescripcion(i)}>{i.split(/[.:]/)[0]}</button></li>
@@ -221,7 +233,7 @@ function CrearJuego({ faltaRapido, alCrear, descripcion, setDescripcion }: {
             <label key={m} className={`flex items-start gap-2 text-sm ${apagado ? "opacity-60" : ""}`}>
               <input type="radio" name="motor-juego" value={m} checked={motor === m} disabled={apagado} onChange={() => setMotor(m)} className="mt-1" />
               <span>
-                <strong>{tr(`motor.${m}.nombre`)}</strong>{m === "calidad" ? ` ${tr("recomendado")}` : ""}: {tr(`motor.${m}.descripcion`)}
+                <strong>{tr(`motor.${m}.nombre`)}</strong>{m === "calidad" ? ` ${tr("recomendado")}` : ""}<span className="max-sm:hidden">: {tr(`motor.${m}.descripcion`)}</span>
                 {apagado && <span className="block text-xs text-amber-300">{fr(faltaRapido[0]!.que)}</span>}
               </span>
             </label>

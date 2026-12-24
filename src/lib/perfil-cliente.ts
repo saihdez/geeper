@@ -7,7 +7,7 @@ import { PerfilNegocio } from "./perfil";
 import type { PerfilEnUso } from "./presets";
 import { aplicar, guardarEnActivo, ListaNegocios, listaDesdePerfil, negocioActivo, SIN_NEGOCIOS, type AccionNegocios } from "./negocios";
 
-/** La lista de negocios cambió (el selector del menú se vuelve a leer). */
+/** La lista de negocios cambió. Si la conocemos, los selectores la reciben en el mismo aviso. */
 export const AL_CAMBIAR_NEGOCIOS = "geeper-negocios";
 
 const CLAVE = "geeper.perfil";
@@ -79,6 +79,6 @@ export async function cambiarNegociosCliente(a: AccionNegocios): Promise<ListaNe
   } else {
     lista = ListaNegocios.parse((await pedirApi("/api/negocios", conJson("POST", a))).lista);
   }
-  window.dispatchEvent(new Event(AL_CAMBIAR_NEGOCIOS));
+  window.dispatchEvent(new CustomEvent(AL_CAMBIAR_NEGOCIOS, { detail: lista }));
   return lista;
 }

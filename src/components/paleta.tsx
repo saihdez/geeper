@@ -9,6 +9,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExtern
 import { useTranslations } from "next-intl";
 import { DESTINOS } from "@/lib/destinos";
 import { useTextoDestino } from "@/i18n/destinos";
+import { componiendo } from "@/lib/teclado";
 
 export interface AccionPaleta {
   id: string;
@@ -107,6 +108,7 @@ export function Paleta({ claseBoton = "ml-auto", campo = false }: { claseBoton?:
   const todas = useMemo<AccionPaleta[]>(() => [
     ...propias,
     ...DESTINOS.map((r) => ({ id: `ir:${r.ruta}`, ...texto(r), grupo: t("irA"), hacer: () => router.push(r.ruta) })),
+    { id: "catalogo-web", titulo: t("catalogo"), palabras: t("catalogoPalabras"), grupo: t("irA"), hacer: () => router.push("/negocios/marketing?traer=1") },
   ], [propias, router, texto, t]);
   const lista = useMemo(() => filtrar(todas, consulta), [todas, consulta]);
 
@@ -161,6 +163,7 @@ export function Paleta({ claseBoton = "ml-auto", campo = false }: { claseBoton?:
   }
 
   function teclas(e: React.KeyboardEvent) {
+    if (componiendo(e)) return;
     if (e.key === "ArrowDown") {
       e.preventDefault();
       setActiva((i) => Math.min(lista.length - 1, i + 1));

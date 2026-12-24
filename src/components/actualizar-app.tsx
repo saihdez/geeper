@@ -185,7 +185,7 @@ export function ActualizarApp() {
       {datos.fase === "bajando" && (
         <div className="px-4 pb-3.5" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={datos.progreso ?? 0} aria-label={t.bajando(nueva, null)}>
           <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
-            <div className="h-full rounded-full bg-acento transition-[width] duration-300" style={{ width: `${datos.progreso ?? 0}%` }} />
+            <div className="h-full w-full origin-left bg-acento transition-transform duration-300 ease-out motion-reduce:transition-none" style={{ transform: `scaleX(${(datos.progreso ?? 0) / 100})` }} />
           </div>
         </div>
       )}

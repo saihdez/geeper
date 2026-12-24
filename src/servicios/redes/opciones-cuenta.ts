@@ -12,8 +12,8 @@ function interpretar(valor: string | undefined): OpcionesPublicar {
   }
 }
 
-export async function opcionesDeCuentas(ids: string[]): Promise<Map<string, OpcionesPublicar>> {
-  const filas = await db.sistema.findMany({ where: { clave: { in: ids.map(clave) } } });
+export async function opcionesDeCuentas(ids: string[], cliente: Pick<typeof db, "sistema"> = db): Promise<Map<string, OpcionesPublicar>> {
+  const filas = await cliente.sistema.findMany({ where: { clave: { in: ids.map(clave) } } });
   const por = new Map(filas.map((f) => [f.clave, f.valor]));
   return new Map(ids.map((id) => [id, interpretar(por.get(clave(id)))]));
 }

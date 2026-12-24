@@ -5,6 +5,7 @@ import { useCatalogoAnuncios } from "@/i18n/anuncios";
 import { SECCIONES_PIEZA } from "@/lib/paquetes/secciones";
 import type { Ctx } from "./campana";
 import { Seccion } from "./ui";
+import { usePaginado } from "../ventanas";
 
 function diaDe(fecha: string, idioma: string): string {
   return new Date(`${fecha}T12:00:00Z`).toLocaleDateString(idioma, { weekday: "long", timeZone: "UTC" });
@@ -17,6 +18,7 @@ export function PestanaCalendario({ ctx }: { ctx: Ctx }) {
   const cat = useCatalogoAnuncios();
   const { datos, cambiar } = ctx;
   const entradas = [...datos.calendario].sort((a, b) => `${a.fecha} ${a.hora}`.localeCompare(`${b.fecha} ${b.hora}`));
+  const { pagina, botones } = usePaginado(entradas, [5, 2]);
   if (!entradas.length) {
     return (
       <Seccion titulo={t("titulo")} descripcion={t("vacioDescripcion")}>
@@ -31,7 +33,7 @@ export function PestanaCalendario({ ctx }: { ctx: Ctx }) {
   return (
     <Seccion titulo={t("titulo")} descripcion={t("descripcion", { hechas, total: entradas.length })}>
       <ol className="divide-y divide-borde">
-        {entradas.map((e) => {
+        {pagina.map((e) => {
           const c = datos.conceptos.find((x) => x.id === e.conceptoId);
           const idSec = c?.seccion ?? "nuevo-video";
           const sec = { ruta: SECCIONES_PIEZA[idSec].ruta, nombre: cat.seccion(idSec).nombre };
@@ -55,6 +57,7 @@ export function PestanaCalendario({ ctx }: { ctx: Ctx }) {
           );
         })}
       </ol>
+      {botones}
     </Seccion>
   );
 }

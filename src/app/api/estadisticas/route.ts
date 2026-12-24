@@ -24,7 +24,7 @@ export async function GET() {
       red: g.red,
       nombre: obtenerRed(g.red).nombre,
       videos: g.videos.map((v) => ({
-        id: v.id, titulo: v.titulo, url: v.url ?? null, cuenta: v.cuenta, publicada: v.publicada,
+        id: v.id, negocioId: v.negocioId, titulo: v.titulo, url: v.url ?? null, cuenta: v.cuenta, publicada: v.publicada,
         vistas: v.r.vistas, vistasPorDia: v.r.vistasPorDia, interaccion: v.r.interaccion, pocosDatos: v.r.pocosDatos,
         meGusta: v.estadisticas?.meGusta ?? null, comentarios: v.estadisticas?.comentarios ?? null, compartidos: v.estadisticas?.compartidos ?? null,
         fuente: v.estadisticas?.fuente ?? null, medidas: v.estadisticas?.medidas ?? null,

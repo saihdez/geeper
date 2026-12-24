@@ -1,4 +1,6 @@
 "use client";
+import Link from "next/link";
+import { hayArreglo, type Arreglo } from "@/lib/qc-explicado";
 import { PreguntaAlTerminar } from "./dialogo-opinion";
 import { Plegado, SoloAvanzado } from "./solo-avanzado";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -41,6 +43,7 @@ import { GrupoVentanas, ProveedorVentanas, useAnclaInicial, useVentana } from ".
 import { EdicionPorTexto, EfectosEscena, PanelAvanzado, PanelEstilo, type EfectosV, type EstiloV, type ExtrasV, type PalabraV } from "./edicion-avanzada";
 import { ruta } from "@/lib/web";
 import type { TraductorEditor } from "./editor-estado";
+import { componiendo } from "@/lib/teclado";
 
 /** Miniatura de una escena (la misma que su tarjeta). */
 const miniatura = (slug: string, e: { visual: { ruta: string; inicio: number } }) =>
@@ -96,7 +99,7 @@ interface Vista {
     lote: { nombre: string } | null;
     publicaciones: PublicacionV[];
   };
-  p: { voz: { motor: string; voz: string; velocidad: number; idioma: string }; origen?: { traduccion?: InformeTraduccionV }; mostrar: { de: string; a: string }[]; formato: string; plantilla: string; onda?: { posicion: "arriba" | "centro" | "abajo" } } | null;
+  p: { voz: { motor: string; voz: string; velocidad: number; idioma: string; acento?: "latino" }; origen?: { traduccion?: InformeTraduccionV }; mostrar: { de: string; a: string }[]; formato: string; plantilla: string; onda?: { posicion: "arriba" | "centro" | "abajo" } } | null;
   escenas: EscenaV[];
   total: number;
   extras: ExtrasV | null;
@@ -298,7 +301,7 @@ export function EditorGrupo({ g, onGuardar, onQuitar, corregido, repartido = fal
         aria-invalid={error ? true : undefined} aria-describedby={error ? idError : undefined}
         onChange={(e) => setBorrador(e.target.value)}
         onKeyDown={(e) => {
-          if (e.key === "Enter") { e.preventDefault(); void guardar(); }
+          if (e.key === "Enter" && !componiendo(e)) { e.preventDefault(); void guardar(); }
           if (e.key === "Escape") setBorrador(null);
         }} />
       {cambiado && (
@@ -429,7 +432,7 @@ interface CtxEditor {
   frd: ReturnType<typeof useFraseDatos>;
   explicarError: ReturnType<typeof useExplicarError>;
   v: Vista;
-  pl: { plantillas: { slug: string; nombre: string }[] } | null;
+  pl: { plantillas: { slug: string; nombre: string }[]; papelera?: { slug: string; nombre: string }[] } | null;
   ocupado: boolean;
   caras: CarasAviso;
   setCaras: (c: CarasAviso) => void;
@@ -469,6 +472,7 @@ interface CtxEditor {
   regenerarVoz: (escena: string | null) => Promise<void>;
   rehacerVoces: (ids: string[], numeros: number[]) => Promise<void>;
   alinearMusica: () => Promise<void>;
+  arreglarTodo: () => Promise<void>;
   vectorizarImagen: (asset: string, donde: string) => Promise<void>;
   subirLibre: (f: File, pista: string, inicio: number, licencia: string) => Promise<void>;
   subirClip: (escena: string, f: File) => Promise<void>;
@@ -485,7 +489,7 @@ function EditorVentanas({ id }: { id: string }) {
   const frd = useFraseDatos();
   const explicarError = useExplicarError();
   const { datos: v, error, recargar } = useSondeo<Vista>(`/api/proyectos/${id}`, 3000, [`proyecto:${id}`, `trabajos:${id}`], { recordar: true });
-  const { datos: pl } = useSondeo<{ plantillas: { slug: string; nombre: string }[] }>("/api/plantillas", 60_000, undefined, { recordar: true });
+  const { datos: pl } = useSondeo<{ plantillas: { slug: string; nombre: string }[]; papelera?: { slug: string; nombre: string }[] }>("/api/plantillas", 60_000, undefined, { recordar: true });
   const asistente = useAsistente(id, v?.fila.versionActual);
   const [msg, setMsg] = useState<MensajeEditor | null>(null);
   const cerrarMsg = useCallback(() => setMsg(null), []);
@@ -548,7 +552,7 @@ function EditorVentanas({ id }: { id: string }) {
   /** Guarda una edición y dice si salió bien. */
   // UX-18: si nada cambió, se dice eso (sin «Guardado» ni «Crear el video»).
   const guardar = async (eds: object[]) => {
-    const r = await postJson(`/api/proyectos/${id}/editar`, eds.length === 1 ? { edicion: eds[0] } : { ediciones: eds });
+    const r = await postJson(`/api/proyectos/${id}/editar`, { version: v?.fila.versionActual, ediciones: eds });
     const nada = mensajeSinCambios(te, eds as { tipo?: unknown }[], r);
     return nada ?? r; // un texto reemplaza al «Guardado» (y a su «Crear el video»)
   };
@@ -596,6 +600,13 @@ function EditorVentanas({ id }: { id: string }) {
     const r = await postJson<{ cambio: boolean; motivo?: string }>(`/api/proyectos/${id}/musica`, {});
     if (!r.cambio) throw new Error(r.motivo ?? te("musicaNo"));
   }, te("musicaAlineada"));
+  /** Corrige de una vez lo que marcó la revisión y vuelve a crear el video. */
+  const arreglarTodo = () => hacer(async () => {
+    const { hecho, quedan } = await postJson<{ hecho: Arreglo[]; quedan: string[] }>(`/api/proyectos/${id}/arreglar`, {});
+    if (!hecho.length) throw new Error(te("arreglar.nada"));
+    const lista = new Intl.ListFormat(idioma).format([...new Set(hecho)].map((h) => te(`arreglar.hecho.${h}`)));
+    return te("arreglar.listo", { lista }) + (quedan.length ? ` ${te("arreglar.quedan", { n: quedan.length })}` : "");
+  }, te("enCola"));
   const vectorizarImagen = (asset: string, donde: string) => hacer(async () =>
     conAvisos(te, await postJson(`/api/proyectos/${id}/vectorizar`, { asset }), te("vectorizada", { donde })),
   te("vectorizadaCorto"));
@@ -610,7 +621,7 @@ function EditorVentanas({ id }: { id: string }) {
 
   useAccionesProyecto(v?.p ? {
     id, slug: v.fila.slug, formato: v.p.formato, plantilla: v.p.plantilla, plantillas: pl?.plantillas ?? [],
-    renderAprobado: v.fila.renders[0]?.estado === "aprobado" ? v.fila.renders[0].ruta : null,
+    renderAprobado: v.fila.renders.find((r) => r.versionNumero === v.fila.versionActual && r.estado === "aprobado")?.ruta ?? null,
     hayMusica: !!v.extras?.musica, dudosas: v.extras?.confianza.dudosas ?? 0,
     versionAnterior: versionParaDeshacer(v.fila.versiones, v.fila.versionActual)?.numero ?? null,
     ocupado, editar, renderizar, alinearMusica, regenerarVoz,
@@ -626,10 +637,10 @@ function EditorVentanas({ id }: { id: string }) {
   const { fila, p, escenas } = v;
 
   function estadoDelEditor(vista: Vista) {
-    const render = fila.renders[0];
+    const render = fila.renders.find((r) => r.versionNumero === fila.versionActual) ?? fila.renders[0];
     // UX-21: «al día» por contenido (hash), no por número de versión.
     const alDia = (numero: number) => mismoContenido(fila.versiones, numero, fila.versionActual);
-    const renderAlDia = !!render && alDia(render.versionNumero);
+    const renderAlDia = !!render && render.versionNumero === fila.versionActual;
     // Por defecto: el render si está al día; si hay cambios sin renderizar, la vista en vivo.
     const modo = pestana ?? (renderAlDia ? "render" : "vivo");
     const activos = fila.trabajos.filter(estaActivo);
@@ -671,7 +682,7 @@ function EditorVentanas({ id }: { id: string }) {
     id, te, tf, idioma, fr, frd, explicarError, v, pl, ocupado, caras, setCaras, dejarComoEstaba, mostrarTxt, setMostrarTxt, setPestana,
     pasoActivo, irPaso, paso, modo, irA, fila, p, escenas, render, renderAlDia, enCurso, fallo, otroActivo, activos, deshacer, notaActual,
     volverA, qc, avisoRapidos, otraVoz, textoMostrar, asistente, recargar, hacer, editar, editarOk, editarVarias, renderizar, usarVoz,
-    regenerarVoz, rehacerVoces, alinearMusica, vectorizarImagen, subirLibre, subirClip, reencuadrar, animar, alDia,
+    regenerarVoz, rehacerVoces, alinearMusica, arreglarTodo, vectorizarImagen, subirLibre, subirClip, reencuadrar, animar, alDia,
   };
 
   return (
@@ -722,12 +733,23 @@ function EncabezadoEditor({ c }: { c: CtxEditor }) {
               onClick={() => volverA(deshacer.numero, te("confirmarDeshacer", { nota: notaActual, n: deshacer.numero }))}>{te("deshacerBtn")}</button>
           )}
           <a className="boton" href="#historial">{te("historial")}</a>
+          {p && <Link className="boton" href={`/proyectos/${c.id}/filmcraft`} title={te("vOtroEditorDet")}>{te("abrirFilmcraft")}</Link>}
           {fila.estado === "entregado" && render && !renderAlDia
             ? <span className="inline-block rounded-full bg-amber-800 px-2 py-0.5 text-xs font-medium text-amber-100">{te("conCambiosSinExportar")}</span>
             : <Estado valor={fila.estado} />}
           <button type="button" className="boton boton-primario" disabled={ocupado || !p || !!enCurso} onClick={() => void renderizar()}>{enCurso ? te("creandoBtn") : te("crearBtnLargo")}</button>
         </div>
       </header>
+  );
+}
+
+/** «Arreglar todo»: sólo si la revisión marcó algo que Geeper sabe corregir. */
+function BotonArreglar({ c: { te, render, ocupado, activos, arreglarTodo } }: { c: CtxEditor }) {
+  if (!hayArreglo(render?.informeQc?.reglas ?? [])) return null;
+  return (
+    <button type="button" className="boton boton-primario py-1" disabled={ocupado || activos.length > 0} title={te("arreglar.ayuda")} onClick={() => void arreglarTodo()}>
+      {ocupado ? te("arreglar.arreglando") : te("arreglar.boton")}
+    </button>
   );
 }
 
@@ -757,6 +779,7 @@ function EstadoRender({ c }: { c: CtxEditor }) {
             <>
               <p className="min-w-0 flex-1">{qc.titulo}.</p>
               <a className="boton py-1" href="#listo">{te("verQueFalta")}</a>
+              <BotonArreglar c={c} />
             </>
           ) : (
             <>
@@ -931,12 +954,15 @@ function PasoVistaPrevia({ c }: { c: CtxEditor }) {
             </div>
             {render?.informeQc && (
               <section id="listo" className="tarjeta scroll-mt-28 p-4">
-                <h3 className="mb-3 font-medium">{te("listoPublicar")}</h3>
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="font-medium">{te(renderAlDia ? "listoPublicar" : "hayCambiosSinCrear")}</h3>
+                  {renderAlDia && c.qc?.estado === "con-avisos" && <BotonArreglar c={c} />}
+                </div>
                 {/* UX-16: si cambió algo después de este video, la revisión es de antes (al día por contenido, UX-21). */}
                 <AvisoRevisionVieja versionRevisada={render.versionNumero} versionActual={renderAlDia ? render.versionNumero : fila.versionActual}
                   ocupado={ocupado || !!enCurso} alCrear={() => void renderizar()} />
                 <AvisoVocesMezcladas escenas={escenas} voces={v.voces ?? null} />
-                <InformeQc r={render} slug={fila.slug} escenas={escenas} vectorizar={{ hacer: vectorizarImagen, sigue: (a) => !!v && (v.escenas.some((e) => e.visual.asset === a) || !!v.extras?.libres.some((pi) => pi.clips.some((c) => c.asset === a))), ocupado }} />
+                {renderAlDia && <InformeQc r={render} slug={fila.slug} escenas={escenas} vectorizar={{ hacer: vectorizarImagen, sigue: (a) => !!v && (v.escenas.some((e) => e.visual.asset === a) || !!v.extras?.libres.some((pi) => pi.clips.some((c) => c.asset === a))), ocupado }} />}
               </section>
             )}
           </div>
@@ -981,6 +1007,7 @@ function PasoEscenas({ c }: { c: CtxEditor }) {
 }
 
 function PasoAjustes({ c }: { c: CtxEditor }) {
+  const tIdentidad = useTranslations("editor.plantillas");
   const { id, te, tf, idioma, fr, v, pl, ocupado, mostrarTxt, setMostrarTxt, pasoActivo, fila, p, escenas, otroActivo, otraVoz, textoMostrar, recargar, editar, editarOk, editarVarias, usarVoz, regenerarVoz, rehacerVoces, alinearMusica, subirLibre } = c;
 
   function eleccionVoz(p: NonNullable<CtxEditor["p"]>) {
@@ -1026,6 +1053,9 @@ function PasoAjustes({ c }: { c: CtxEditor }) {
               <div>
                 <label className="etiqueta" htmlFor="plant">{te("estiloCanal")}</label>
                 <select id="plant" className="campo" value={p.plantilla} disabled={ocupado} onChange={(e) => void editar({ tipo: "cambiarPlantilla", plantilla: e.target.value })}>
+                  {pl?.papelera?.filter(x => x.slug === p.plantilla).map(x => (
+                    <option key={x.slug} value={x.slug} disabled>{tIdentidad("enPapelera", { nombre: fr(x.nombre) })}</option>
+                  ))}
                   {pl?.plantillas.map((x) => <option key={x.slug} value={x.slug}>{fr(x.nombre)}</option>)}
                 </select>
               </div>
@@ -1109,7 +1139,7 @@ function PasoFinal({ c }: { c: CtxEditor }) {
           {render?.estado === "aprobado" && renderAlDia && <a className="boton" href={archivo(`${fila.slug}/${render.ruta}`, true)}>{te("descargar")}</a>}
           <p className="min-w-0 flex-1 text-sm text-tenue">{te("crearAyuda")}</p>
         </div>
-        {render?.estado === "aprobado" ? (
+        {render?.estado === "aprobado" && renderAlDia ? (
           <>
             <PanelCreditos proyectoId={id} />
             <PanelPublicar proyectoId={id} render={render} nombre={fila.nombre} tema={v.extras?.clip?.descripcion || fila.tema} publicaciones={fila.publicaciones} alCambiar={() => void recargar()} />

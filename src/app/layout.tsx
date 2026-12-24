@@ -15,6 +15,7 @@ import { CabeceraGlobal } from "@/components/cabecera";
 import { BASE_WEB, ES_WEB } from "@/lib/web";
 import { dondeCorre, nombreDondeCorre } from "@/lib/donde-corre";
 import "./globals.css";
+import "./tema-claro.css";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations();
@@ -74,7 +75,7 @@ function interfaz(children: React.ReactNode, donde: string | null) {
     <>
       <Barra donde={donde} />
       <CabeceraGlobal />
-      <main id="contenido" tabIndex={-1} className="mx-auto w-full min-w-0 max-w-[140rem] px-4 py-6 outline-none sm:px-6 2xl:px-10">
+      <main id="contenido" tabIndex={-1} className="mx-auto w-full min-w-0 max-w-[140rem] px-4 py-3 outline-none sm:px-6 md:py-6 2xl:px-10">
         <PestanasSeccion />
         {children}
       </main>

@@ -1,4 +1,19 @@
 {
+  "fondo": {
+    "titulo": "Background websites",
+    "ayuda": "You can switch sections or close this tab. Keep Geeper running. Track progress in Websites and Sites.",
+    "lista": "Website ready",
+    "abrir": "Open website",
+    "ocultar": "Dismiss"
+  },
+  "partida": "Starting point",
+  "desdeCero": "Create without a saved site",
+  "cobertura": "Original capture · {leidas} of {encontradas} pages · {omitidas} skipped",
+  "usarBase": "Use as a starting point",
+  "nuevaDesde": "Name of the new site based on {nombre}",
+  "baseAyuda": "Create an independent copy with its pages and assets. Review text, links and contact details before publishing.",
+  "crearCopia": "Create copy",
+  "webPublica": "Start from a public website",
   "titulo": "Sites",
   "pronto": "Create or change a web page by chatting.",
   "describe": "Describe the website you want",
@@ -6,12 +21,12 @@
   "ayuda": "It is created right away and I take you to the editor, where you can ask the AI for changes.",
   "crear": "Create my website",
   "creando": "Creating…",
-  "ideas": "Or start with an idea",
+  "ideas": "See examples",
   "tus": "Your websites",
-  "vacio": "You have no websites yet. Describe your first one above.",
+  "vacio": "Your websites will appear here.",
   "vistaDe": "Preview of {nombre}",
-  "abrir": "Open in the editor",
-  "verla": "View the page",
+  "abrir": "Edit",
+  "verla": "View site",
   "ajustes": "Download or publish",
   "ideaNombre": {
     "cafe": "Cafe or restaurant",
@@ -19,7 +34,9 @@
     "evento": "Event",
     "tienda": "Shop",
     "servicios": "Services",
-    "lanzamiento": "Launch"
+    "lanzamiento": "Launch",
+    "delfin": "Delfín AI",
+    "booka": "Booka"
   },
   "idea": {
     "cafe": "A page for my cafe, with the menu, photos of the place and how to get there.",
@@ -27,17 +44,20 @@
     "evento": "A page for my event, with a countdown, schedule, venue and RSVP.",
     "tienda": "A page to sell my product, with its benefits, photos and a buy button.",
     "servicios": "A page for my services, with what I do, how I work, questions and contact.",
-    "lanzamiento": "A coming soon page with a countdown and a way to get notified of the launch."
+    "lanzamiento": "A coming soon page with a countdown and a way to get notified of the launch.",
+    "delfin": "Crea una web para Delfín AI con estilo oscuro como Dimerso, demo de WhatsApp y botón “Solicitar una demo”.",
+    "booka": "Crea una web para Booka con estilo claro como Farol, una agenda interactiva y botón “Conocer Booka”."
   },
   "replicar": {
     "titulo": "Like another website? Start from it",
-    "ayuda": "Paste its address. Geeper copies how it looks (colors, fonts and the order of its parts), adds your details and opens it in the editor so you can change it.",
+    "ayuda": "Paste the address to create a website in the background. Open and edit it when it is ready.",
     "direccion": "Website address",
     "nombre": "Your business name (optional)",
-    "propia": "It's my website",
-    "propiaAyuda": "Check this only if the website is yours: its text is copied too.",
-    "respeto": "It only looks at what any visitor sees. Photos stay as samples so you can add yours.",
-    "mirando": "Looking at the website on a computer and a phone… this can take a minute.",
+    "propia": "I own this site or have permission to copy it",
+    "propiaAyuda": "Includes public pages, images, fonts, 3D models and silent video. Some animations are saved as clips.",
+    "respeto": "Accounts and private pages are excluded.",
+    "importar": "Import site",
+    "mirando": "Reading the site on desktop, tablet and mobile. This can take several minutes.",
     "copiar": "Copy its style",
     "copiando": "Copying…",
     "falta": "Starting from another website needs the Craft Anything app.",
@@ -51,6 +71,18 @@
     "enComputadora": "on a computer",
     "enTelefono": "on a phone",
     "seParece": "{pct}% similar {donde}",
-    "sinComparar": "Couldn't compare: try again."
-  }
+    "sinComparar": "Couldn't compare: try again.",
+    "avance": "{leidas} pages copied from {total} destinations · {omitidas} skipped",
+    "soloEstilo": "Use the design as a reference with your own content."
+  },
+  "entrada": "Describe your website or paste a link",
+  "ejemploUnico": "A coffee shop with a catalog and WhatsApp orders, or https://example.com",
+  "limite": "Use up to {max} characters to describe your website.",
+  "eliminar": "Delete",
+  "eliminarCopia": "Delete {nombre} ({id})",
+  "confirmar": "Move “{nombre}” to Geeper’s trash? Published sites will stay online.",
+  "cancelar": "Cancel",
+  "papelera": "Move to trash",
+  "eliminando": "Deleting…",
+  "eliminada": "“{nombre}” moved to trash."
 }

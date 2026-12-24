@@ -3,12 +3,15 @@
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { FORMATOS_3D, type Formato3d } from "@/lib/foto3d-catalogo";
+import { useFraseServidor } from "@/i18n/textos";
 import { postJson } from "./comun";
 import { urlImagen } from "./estudio-comun";
 
 export function AccionesModelo3d({ token }: { token: string }) {
   const t = useTranslations("media.modelos3d");
   const [estado, setEstado] = useState<"" | "abriendo" | "abierto">("");
+  const [motivo, setMotivo] = useState<string | null>(null);
+  const frase = useFraseServidor();
   const [formato, setFormato] = useState<Formato3d>("glb");
   const [bajando, setBajando] = useState(false);
   const [fallo, setFallo] = useState<string | null>(null);
@@ -17,7 +20,7 @@ export function AccionesModelo3d({ token }: { token: string }) {
     setEstado("abriendo");
     setFallo(null);
     try {
-      await postJson("/api/modelos-3d/abrir", { token });
+      setMotivo((await postJson<{ motivo?: string }>("/api/modelos-3d/abrir", { token })).motivo ?? null);
       setEstado("abierto");
     } catch (e) {
       setEstado("");
@@ -56,7 +59,7 @@ export function AccionesModelo3d({ token }: { token: string }) {
           : <button type="button" className="boton" disabled={bajando} onClick={() => void descargar(formato)}>{bajando ? t("preparando") : t("descargar")}</button>}
         <button type="button" className="boton" disabled={estado === "abriendo"} onClick={() => void abrir()}>{estado === "abriendo" ? t("abriendo") : t("abrirBlender")}</button>
       </div>
-      {estado === "abierto" && <p className="text-xs text-tenue" role="status">{t("abierto")}</p>}
+      {estado === "abierto" && <p className="text-xs text-tenue" role="status">{motivo ? frase(motivo) : t("abierto")}</p>}
       {fallo && <p className="text-xs text-amber-300" role="alert">{fallo}</p>}
     </div>
   );

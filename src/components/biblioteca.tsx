@@ -10,7 +10,11 @@ import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import type { Categoria, ElementoBiblioteca } from "@/servicios/biblioteca";
 import { Aviso, postJson, useSondeo } from "./comun";
+import { AsignarNegocio, useDeNegocio } from "./de-negocio";
 import { CabeceraEstudio } from "./estudio-comun";
+import { usePaginado } from "./ventanas";
+import { Icono } from "./iconos-secciones";
+import { BotonMiCarpeta } from "./mi-carpeta";
 
 interface CategoriaV {
   id: Categoria;
@@ -23,9 +27,9 @@ interface Datos {
   fallaron: string[];
 }
 
-const ICONO: Record<Categoria, string> = { videos: "🎬", imagenes: "🖼️", audio: "🎵", avatares: "🧑", "3d": "🧊", clips: "✂️", tableros: "📌", invitaciones: "💌", webs: "🌐", juegos: "🎮" };
-/** Cuántas tarjetas se pintan de una vez; «Ver más» suma otra tanda. */
-const TANDA = 60;
+const ICONO: Record<Categoria, string> = { videos: "/videos", imagenes: "/media", audio: "/audio", avatares: "/avatares", "3d": "/escenas-3d", clips: "/clips", tableros: "/tablero", invitaciones: "/invitaciones", webs: "/webs", juegos: "/juegos" };
+/** Tarjetas por página: [en la PC, en el teléfono]. */
+const POR_PAGINA = [10, 4] as const;
 
 const fecha = (iso: string, idioma: string) => {
   const d = new Date(iso);
@@ -58,11 +62,11 @@ function Tarjeta({ e, categoria, pie }: { e: ElementoBiblioteca; categoria?: str
           {e.miniatura
             ? // eslint-disable-next-line @next/next/no-img-element
               <img src={e.miniatura} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-200 ease-out group-hover:scale-[1.03]" />
-            : <span className="text-3xl" aria-hidden="true">{ICONO[e.categoria]}</span>}
+            : <Icono ruta={ICONO[e.categoria]} className="size-8 text-tenue" />}
         </div>
-        <div className="space-y-0.5 p-3">
+        <div className="space-y-0.5 p-3 max-sm:p-2">
           <p className="line-clamp-2 text-sm font-medium [overflow-wrap:anywhere]">{e.titulo}</p>
-          <p className="text-xs text-tenue">{[categoria, e.detalle, fecha(e.fecha, idioma)].filter(Boolean).join(" · ")}</p>
+          <p className="text-xs text-tenue">{[categoria, e.negocio, e.detalle, fecha(e.fecha, idioma)].filter(Boolean).join(" · ")}</p>
         </div>
       </a>
       {e.reproducir?.tipo === "audio" && <audio src={e.reproducir.url} controls preload="none" className="w-full px-3 pb-3" />}
@@ -107,7 +111,7 @@ function useCarpetas() {
 /** Lo que se muestra en esta vista, ya filtrado por la búsqueda. */
 function elementosVisibles(elementos: ElementoBiblioteca[], { categoria, enCarpeta, busqueda }: Vista, carpetas: Carpeta[]) {
   const q = sinAcentos(busqueda.trim());
-  const coincide = (e: ElementoBiblioteca) => !q || sinAcentos(`${e.titulo} ${e.detalle ?? ""}`).includes(q);
+  const coincide = (e: ElementoBiblioteca) => !q || sinAcentos(`${e.titulo} ${e.detalle ?? ""} ${e.negocio ?? ""}`).includes(q);
   if (enCarpeta) {
     const sueltos = enCarpeta === "ninguna";
     const dentro = new Set(sueltos ? carpetas.flatMap((c) => c.medios) : (carpetas.find((c) => c.token === enCarpeta)?.medios ?? []));
@@ -133,7 +137,7 @@ function BarraCarpetas({ elementos, carpetas, abrir, organizar }: { elementos: E
     <div className="space-y-2">
       <h2 className="titulo-grupo">{tc("titulo")}</h2>
       <ul className="flex flex-wrap gap-2">
-        {carpetas.map((c) => <li key={c.token}><button type="button" className="boton max-w-64" onClick={() => abrir(c.token)}><span aria-hidden="true">📁</span> <span className="truncate">{c.nombre}</span> <span className="tabular-nums text-tenue">{c.medios.filter((m) => vivos.has(m)).length}</span></button></li>)}
+        {carpetas.map((c) => <li key={c.token}><button type="button" className="boton max-w-64" onClick={() => abrir(c.token)}><Icono ruta="carpeta" className="size-4" /> <span className="truncate">{c.nombre}</span> <span className="tabular-nums text-tenue">{c.medios.filter((m) => vivos.has(m)).length}</span></button></li>)}
         <li><button type="button" className="boton" onClick={() => abrir("ninguna")}>{tc("sinCarpeta")} <span className="tabular-nums text-tenue">{cuantasSin}</span></button></li>
         <li><button type="button" className="boton" onClick={() => void nuevaCarpeta()}>+ {tc("nueva")}</button></li>
       </ul>
@@ -168,11 +172,11 @@ function CabeceraCarpeta({ carpeta, cuantas, volver, organizar }: { carpeta: Car
 function CabeceraCategoria({ actual, cuantas, volver }: { actual: CategoriaV; cuantas: number; volver: () => void }) {
   const t = useTranslations("media.biblioteca");
   return (
-    <div className="flex flex-wrap items-center gap-3">
+    <div className="flex flex-wrap items-center gap-3 max-sm:gap-2">
       <button type="button" className="boton py-1 text-sm" onClick={volver}>
-        <span aria-hidden="true">‹</span> {t("todasCategorias")}
+        <span aria-hidden="true">‹</span> <span className="max-sm:sr-only">{t("todasCategorias")}</span>
       </button>
-      <h2 className="text-xl font-semibold"><span aria-hidden="true">{ICONO[actual.id]}</span> {actual.titulo}</h2>
+      <h2 className="flex items-center gap-2 text-xl font-semibold"><Icono ruta={ICONO[actual.id]} /> {actual.titulo}</h2>
       <span className="text-sm tabular-nums text-tenue">{cuantas}</span>
       <Link href={actual.crear.ruta} className="boton boton-primario">{actual.crear.texto}</Link>
     </div>
@@ -189,16 +193,16 @@ function TarjetaCategoria({ c, resumen: { n, ultimo, miniatura }, elegir }: { c:
   return (
     <li className="tarjeta overflow-hidden">
       <button type="button" onClick={() => elegir(c.id)} className="group block w-full text-left">
-        <div className="relative grid aspect-[16/9] place-items-center overflow-hidden bg-black/30 sm:aspect-[16/7]">
+        <div className="relative grid place-items-center overflow-hidden bg-black/30 max-sm:hidden sm:aspect-[16/7] lg:aspect-[16/5]">
           {miniatura && (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={miniatura} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-200 ease-out group-hover:scale-[1.03]" />
           )}
-          {!miniatura && <span className="text-3xl sm:text-4xl" aria-hidden="true">{ICONO[c.id]}</span>}
+          {!miniatura && <Icono ruta={ICONO[c.id]} className="size-8 text-tenue lg:size-10" />}
         </div>
-        <div className="flex items-center gap-2 p-3">
+        <div className="flex items-center gap-2 p-3 max-sm:p-2.5">
           <div className="min-w-0 flex-1">
-            <p className="truncate font-medium"><span aria-hidden="true">{ICONO[c.id]}</span> {c.titulo}</p>
+            <p className="flex items-center gap-1.5 font-medium max-sm:text-sm"><Icono ruta={ICONO[c.id]} className="size-4 text-tenue" /> <span className="min-w-0 truncate">{c.titulo}</span></p>
             <p className="truncate text-xs text-tenue">{n === 0 ? t("todaviaVacio") : cuando ? t("cuentaConFecha", { n, fecha: cuando }) : t("cuenta", { n })}</p>
           </div>
           <span className="text-tenue transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true">›</span>
@@ -211,9 +215,9 @@ function TarjetaCategoria({ c, resumen: { n, ultimo, miniatura }, elegir }: { c:
 function MenuCategorias({ categorias, resumenDe, cargando, elegir }: { categorias: CategoriaV[]; resumenDe: (id: Categoria) => ResumenCategoria; cargando: boolean; elegir: (c: Categoria) => void }) {
   const t = useTranslations("media.biblioteca");
   return (
-    <ul className="rejilla-tarjetas gap-3 [--min-tarjeta:9.5rem] sm:[--min-tarjeta:16rem]" aria-label={t("categoriasLista")}>
+    <ul className="rejilla-tarjetas gap-3 max-sm:gap-2 [--min-tarjeta:9.5rem] sm:[--min-tarjeta:16rem]" aria-label={t("categoriasLista")}>
       {categorias.map((c) => <TarjetaCategoria key={c.id} c={c} resumen={resumenDe(c.id)} elegir={elegir} />)}
-      {cargando && Array.from({ length: 10 }, (_, i) => <li key={i} className="tarjeta aspect-[16/9] animate-pulse" aria-hidden="true" />)}
+      {cargando && Array.from({ length: 10 }, (_, i) => <li key={i} className="tarjeta aspect-[16/9] animate-pulse max-sm:aspect-[16/6] lg:aspect-[16/8]" aria-hidden="true" />)}
     </ul>
   );
 }
@@ -234,30 +238,33 @@ function SinResultados({ vista, actual }: { vista: Vista; actual: CategoriaV | u
   );
 }
 
-function ListaElementos({ visibles, cuantos, verMas, nombreDe, carpetas, mover }: {
+function ListaElementos({ visibles, filtro, nombreDe, carpetas, mover, alAsignar }: {
   visibles: ElementoBiblioteca[];
-  cuantos: number;
-  verMas: () => void;
+  /** Al cambiar, se vuelve a la primera página. */
+  filtro: string;
   /** El nombre de la categoría de cada cosa, cuando en la lista hay de varias. */
   nombreDe: (id: Categoria) => string | undefined;
   carpetas: Carpeta[];
   mover: (medio: string, carpeta: string | null) => void;
+  /** Con esto, cada tarjeta deja decir de qué marca es. */
+  alAsignar?: () => Promise<unknown>;
 }) {
-  const t = useTranslations("media.biblioteca");
+  const { pagina, botones } = usePaginado(visibles, POR_PAGINA, filtro);
   const pie = (e: ElementoBiblioteca) => {
     const medio = medioDe(e);
-    return carpetas.length > 0 && medio ? <MoverA medio={medio} carpetas={carpetas} mover={mover} /> : undefined;
+    return (
+      <>
+        {carpetas.length > 0 && medio && <MoverA medio={medio} carpetas={carpetas} mover={mover} />}
+        {alAsignar && <AsignarNegocio clave={e.clave} negocioId={e.negocioId} alCambiar={alAsignar} />}
+      </>
+    );
   };
   return (
     <>
-      <ul className="rejilla-tarjetas gap-3" style={{ "--min-tarjeta": "15rem" } as React.CSSProperties}>
-        {visibles.slice(0, cuantos).map((e) => <Tarjeta key={e.clave} e={e} categoria={nombreDe(e.categoria)} pie={pie(e)} />)}
+      <ul className="rejilla-tarjetas gap-3 [--min-tarjeta:12.5rem] max-sm:gap-2 max-sm:[--min-tarjeta:9.5rem]">
+        {pagina.map((e) => <Tarjeta key={e.clave} e={e} categoria={nombreDe(e.categoria)} pie={pie(e)} />)}
       </ul>
-      {visibles.length > cuantos && (
-        <div className="text-center">
-          <button type="button" className="boton" onClick={verMas}>{t("verMas", { n: visibles.length - cuantos })}</button>
-        </div>
-      )}
+      {botones}
     </>
   );
 }
@@ -269,7 +276,7 @@ const traducir = (categorias: CategoriaV[], t: Traducir): CategoriaV[] =>
 export function Biblioteca() {
   const t = useTranslations("media.biblioteca");
   const idioma = useLocale();
-  const { datos, error } = useSondeo<Datos>("/api/biblioteca/todo", 30_000, undefined, { recordar: true });
+  const { datos, error, recargar } = useSondeo<Datos>("/api/biblioteca/todo", 30_000, undefined, { recordar: true });
   // La categoría vive en la dirección («?c=avatares»): se puede enlazar y volver atrás.
   const params = useSearchParams();
   const router = useRouter();
@@ -277,24 +284,20 @@ export function Biblioteca() {
   // «?carpeta=<token>» o «?carpeta=ninguna» (lo que está sin ordenar).
   const enCarpeta = params.get("carpeta");
   const [busqueda, setBusqueda] = useState("");
-  const [cuantos, setCuantos] = useState(TANDA);
   const { carpetas, fallo, organizar } = useCarpetas();
 
   const vista = useMemo<Vista>(() => ({ categoria, enCarpeta, busqueda }), [categoria, enCarpeta, busqueda]);
-  const elementos = useMemo(() => datos?.elementos ?? [], [datos]);
-  const visibles = useMemo(() => elementosVisibles(elementos, vista, carpetas), [elementos, vista, carpetas]);
-  const resumenes = useMemo(() => resumirCategorias(elementos), [elementos]);
+  const { visibles: suyos, barra, vacio, abierto } = useDeNegocio(datos?.elementos);
+  const elementos = suyos ?? [];
+  const visibles = elementosVisibles(elementos, vista, carpetas);
+  const resumenes = resumirCategorias(elementos);
   const resumenDe = (id: Categoria) => resumenes.get(id) ?? { n: 0 };
   const categorias = traducir(datos?.categorias ?? [], t);
   const actual = categorias.find((c) => c.id === categoria);
-  const cargando = !datos && !error;
+  const cargando = !suyos && !error;
 
-  function buscar(texto: string) {
-    setCuantos(TANDA);
-    setBusqueda(texto);
-  }
   function ir(ruta: string) {
-    buscar("");
+    setBusqueda("");
     // push: «Atrás» del navegador vuelve al menú.
     router.push(ruta, { scroll: false });
   }
@@ -310,13 +313,13 @@ export function Biblioteca() {
     if (cargando) {
       return (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5" aria-hidden="true">
-          {Array.from({ length: 10 }, (_, i) => <li key={i} className="tarjeta aspect-[4/3] animate-pulse" />)}
+          {Array.from({ length: 6 }, (_, i) => <li key={i} className="tarjeta aspect-[4/3] animate-pulse" />)}
         </ul>
       );
     }
     if (visibles.length === 0) return <SinResultados vista={vista} actual={actual} />;
     return (
-      <ListaElementos visibles={visibles} cuantos={cuantos} verMas={() => setCuantos((n) => n + TANDA)} carpetas={carpetas}
+      <ListaElementos visibles={visibles} filtro={`${categoria}|${enCarpeta}|${busqueda}|${visibles.length}`} carpetas={carpetas} alAsignar={abierto ? recargar : undefined}
         nombreDe={(id) => (categoria === "menu" ? categorias.find((c) => c.id === id)?.titulo : undefined)}
         mover={(medio, carpeta) => void organizar({ accion: "mover", medio, carpeta })} />
     );
@@ -324,12 +327,18 @@ export function Biblioteca() {
 
   const textoBuscar = actual ? t("buscarEn", { categoria: actual.titulo.toLocaleLowerCase(idioma) }) : t("buscarTodo");
   return (
-    <section className="space-y-6">
-      <CabeceraEstudio titulo={t("titulo")} texto={t("texto")} />
+    <section className="space-y-6 max-lg:space-y-3 lg:space-y-4">
+      {/* Dentro de una categoría o carpeta, en el teléfono su título ya dice dónde se está. */}
+      <div className={esMenu(vista) ? undefined : "max-lg:sr-only"}><CabeceraEstudio titulo={t("titulo")} texto={t("texto")} /></div>
 
       {cabecera()}
       {fallo && <Aviso tipo="error">{fallo}</Aviso>}
-      <input type="search" value={busqueda} onChange={(e) => buscar(e.target.value)} placeholder={textoBuscar} aria-label={textoBuscar} className="campo w-full text-base sm:max-w-md sm:text-sm" />
+      <div className="flex flex-wrap items-center gap-3">
+        {barra}
+        <BotonMiCarpeta />
+        <input type="search" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder={textoBuscar} aria-label={textoBuscar} className="campo w-full text-base sm:max-w-md sm:text-sm" />
+      </div>
+      {vacio}
       {error && <Aviso tipo="error">{t("noPudeLeer", { error })}</Aviso>}
       {datos && datos.fallaron.length > 0 && <Aviso tipo="alerta">{t("parteNoLeida")}</Aviso>}
 

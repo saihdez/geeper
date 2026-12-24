@@ -10,8 +10,9 @@ import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { esDia, lunesDe, sumarDias } from "@/lib/anuncios/agenda-vista";
 import type { EstadoFecha, FechaPiloto } from "@/servicios/marketing/piloto";
-import { Aviso, Cargando, postJson, useSondeo } from "../comun";
+import { archivo, Aviso, Barra, Cargando, postJson, useSondeo } from "../comun";
 import { useNegociosMarketing } from "./elegir-negocio";
+import { TODOS, useNegocioPedido } from "../de-negocio";
 
 const dos = (n: number) => String(n).padStart(2, "0");
 const hoyLocal = () => {
@@ -27,6 +28,10 @@ const TONO: Record<EstadoFecha, string> = {
   revisar: "bg-amber-900/60 text-amber-200",
   listo: "bg-violet-900/60 text-violet-200",
   aprobada: "bg-sky-900/60 text-sky-200",
+  enCola: "bg-sky-900/60 text-sky-200",
+  procesando: "bg-sky-900/60 text-sky-200",
+  cancelada: "bg-slate-800 text-slate-300",
+  borrador: "bg-amber-900/60 text-amber-200",
   publicada: "bg-emerald-900/60 text-emerald-200",
   fallo: "bg-red-900/60 text-red-200",
   pasada: "bg-slate-800 text-slate-400",
@@ -51,7 +56,7 @@ function Semana({ hoy }: { hoy: string }) {
   const router = useRouter();
   const ruta = usePathname();
   const pedido = q.get("desde");
-  const negocio = q.get("negocio") || null;
+  const { id: negocio, pasa } = useNegocioPedido();
   const desde = lunesDe(esDia(pedido) ? pedido : hoy);
   const hasta = sumarDias(desde, 6);
   const { datos, error, recargar } = useSondeo<{ fechas: FechaPiloto[] }>(`/api/anuncios/piloto?desde=${desde}&hasta=${hasta}`, 30_000);
@@ -73,17 +78,16 @@ function Semana({ hoy }: { hoy: string }) {
     setElegidas(new Set());
   };
 
-  const clave = (f: FechaPiloto) => `${f.campanaId}:${f.entradaId}`;
-  const fechas = useMemo(() => (datos?.fechas ?? []).filter((f) => !negocio || f.negocioId === negocio), [datos, negocio]);
+  const clave = (f: FechaPiloto) => `${f.campanaId}:${f.entradaId}:${f.cuentas.map((c) => c.sello).join(".")}`;
+  const fechas = (datos?.fechas ?? []).filter((f) => pasa(f.negocioId));
   const valor = (f: FechaPiloto): Cambio => cambios[clave(f)] ?? { cuentaId: f.cuentaId, titulo: f.titulo, descripcion: f.descripcion };
   const listas = fechas.filter((f) => f.estado === "listo" && valor(f).cuentaId);
+  const seleccionadas = listas.filter((f) => elegidas.has(clave(f)));
   const cuenta = (e: EstadoFecha) => fechas.filter((f) => f.estado === e).length;
   const diaLargo = useMemo(() => new Intl.DateTimeFormat(idioma, { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }), [idioma]);
-  const porDia = useMemo(() => {
-    const m = new Map<string, FechaPiloto[]>();
-    for (const f of fechas) m.set(f.dia, [...(m.get(f.dia) ?? []), f]);
-    return [...m.entries()];
-  }, [fechas]);
+  const dias = new Map<string, FechaPiloto[]>();
+  for (const f of fechas) dias.set(f.dia, [...(dias.get(f.dia) ?? []), f]);
+  const porDia = [...dias.entries()];
 
   async function mandar(lista: { f: FechaPiloto; quitar?: boolean }[]) {
     if (!lista.length) return;
@@ -93,7 +97,7 @@ function Semana({ hoy }: { hoy: string }) {
       const r = await postJson<{ aprobadas: number }>("/api/anuncios/piloto", {
         aprobaciones: lista.map(({ f, quitar }) => {
           const v = valor(f);
-          return { campanaId: f.campanaId, entradaId: f.entradaId, cuentaId: quitar ? null : v.cuentaId, titulo: v.titulo, descripcion: v.descripcion };
+          return { campanaId: f.campanaId, entradaId: f.entradaId, renderId: f.renderId, sello: f.cuentas.find((c) => c.id === v.cuentaId)?.sello, cuentaId: quitar ? null : v.cuentaId, titulo: v.titulo, descripcion: v.descripcion };
         }),
       });
       setAviso({ tipo: "ok", texto: lista.some((x) => x.quitar) ? t("quitada") : t("aprobadas", { n: r.aprobadas }) });
@@ -106,23 +110,32 @@ function Semana({ hoy }: { hoy: string }) {
     }
   }
 
-  const aprobarElegidas = () => void mandar(listas.filter((f) => elegidas.has(clave(f))).map((f) => ({ f })));
+  const aprobarElegidas = () => void mandar(seleccionadas.map((f) => ({ f })));
   const fmtDia = (d: string) => diaLargo.format(new Date(`${d}T12:00:00Z`));
 
   function resumenSemana() {
     return (
       datos && (
         <div className="tarjeta flex flex-wrap items-center gap-x-4 gap-y-2 p-3 text-sm">
+          {fechas.length > 0 && (
+            <div className="w-full space-y-1.5">
+              <div className="flex items-baseline justify-between gap-2">
+                <span>{t("avance", { n: cuenta("publicada"), total: fechas.length })}</span>
+                <span className="font-medium tabular-nums">{Math.floor(100 * cuenta("publicada") / fechas.length)}%</span>
+              </div>
+              <Barra etiqueta={t("avance", { n: cuenta("publicada"), total: fechas.length })} valor={Math.floor(100 * cuenta("publicada") / fechas.length) / 100} />
+            </div>
+          )}
           <span>{t("resumen.listas", { n: cuenta("listo") })}</span>
           <span className="text-tenue">{t("resumen.aprobadas", { n: cuenta("aprobada") })}</span>
           <span className="text-tenue">{t("resumen.faltan", { n: cuenta("sin-video") + cuenta("revisar") + cuenta("haciendose") })}</span>
           {listas.length > 0 && (
             <div className="ml-auto flex flex-wrap gap-2">
-              <button type="button" className="boton" onClick={() => setElegidas(elegidas.size === listas.length ? new Set() : new Set(listas.map(clave)))}>
-                {elegidas.size === listas.length ? t("ningunaElegida") : t("elegirTodas")}
+              <button type="button" className="boton" onClick={() => setElegidas(seleccionadas.length === listas.length ? new Set() : new Set(listas.map(clave)))}>
+                {seleccionadas.length === listas.length ? t("ningunaElegida") : t("elegirTodas")}
               </button>
-              <button type="button" className="boton boton-primario" disabled={ocupado || !elegidas.size} onClick={aprobarElegidas}>
-                {ocupado ? t("aprobando") : t("aprobarElegidas", { n: elegidas.size })}
+              <button type="button" className="boton boton-primario" disabled={ocupado || !seleccionadas.length} onClick={aprobarElegidas}>
+                {ocupado ? t("aprobando") : t("aprobarElegidas", { n: seleccionadas.length })}
               </button>
             </div>
           )}
@@ -140,6 +153,7 @@ function Semana({ hoy }: { hoy: string }) {
             {lista.map((f) => {
               const k = clave(f);
               const v = valor(f);
+              const destino = f.cuentas.find((c) => c.id === v.cuentaId);
               const set = (c: Partial<Cambio>) => setCambios((x) => ({ ...x, [k]: { ...v, ...c } }));
               const abiertaEsta = abierta === k;
               return (
@@ -154,6 +168,11 @@ function Semana({ hoy }: { hoy: string }) {
                       <p className="text-xs text-tenue">
                         {f.hora} · {t(`redes.${f.red}` as "redes.youtube")} · <Link className="hover:underline" href={`/anuncios/${f.campanaId}?pestana=calendario`}>{f.campana}</Link>
                       </p>
+                      {destino && (f.estado === "listo" || f.estado === "aprobada") && (
+                        <p className="mt-1 break-words text-sm">
+                          {destino.nombre} · {t(`acceso.${destino.privacidad}` as "acceso.privado")} · v{f.version}
+                        </p>
+                      )}
                       {f.error && <p className="mt-1 text-xs text-red-300">{f.error}</p>}
                     </div>
                     <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs ${TONO[f.estado]}`}>{t(`estados.${f.estado}`)}</span>
@@ -162,6 +181,8 @@ function Semana({ hoy }: { hoy: string }) {
                     aprobar={() => void mandar([{ f }])} quitar={() => void mandar([{ f, quitar: true }])} />
                   {abiertaEsta && (f.estado === "listo" || f.estado === "aprobada") && (
                     <div className="grid gap-2 sm:grid-cols-2">
+                      {f.archivo && <video controls preload="metadata" aria-label={f.idea} className="max-h-72 w-full rounded-lg bg-black sm:col-span-2" src={archivo(f.archivo)} />}
+                      {destino?.pie && <p className="whitespace-pre-wrap break-words text-sm text-tenue sm:col-span-2">{t("pieCuenta", { pie: destino.pie })}</p>}
                       <label className="space-y-1 text-sm">
                         <span className="etiqueta">{t("cuenta")}</span>
                         <select className="campo" value={v.cuentaId ?? ""} disabled={f.estado === "aprobada"} onChange={(e) => set({ cuentaId: e.target.value || null })}>
@@ -202,7 +223,7 @@ function Semana({ hoy }: { hoy: string }) {
         <button type="button" className="boton" aria-label={t("siguiente")} onClick={() => ir({ desde: sumarDias(desde, 7) })}>→</button>
         <span className="text-sm font-medium first-letter:uppercase">{t("rango", { desde: fmtDia(desde), hasta: fmtDia(hasta) })}</span>
         {(negocios?.negocios.length ?? 0) > 1 && (
-          <select className="campo !w-auto" aria-label={t("negocio")} value={negocio ?? ""} onChange={(e) => ir({ negocio: e.target.value || null })}>
+          <select className="campo !w-auto" aria-label={t("negocio")} value={negocio} onChange={(e) => ir({ negocio: e.target.value || TODOS })}>
             <option value="">{t("todos")}</option>
             {negocios!.negocios.map((x) => <option key={x.negocio.id} value={x.negocio.id}>{x.negocio.nombre}</option>)}
           </select>
@@ -255,6 +276,7 @@ function Acciones({ f, v, abierta, alAbrir, ocupado, aprobar, quitar }: {
       {f.estado === "sin-video" && <Link className="boton" href={campana}>{t("hacerVideo")}</Link>}
       {f.estado === "otra-seccion" && <Link className="boton" href={campana}>{t("abrirCampana")}</Link>}
       {(f.estado === "revisar" || f.estado === "haciendose") && f.proyectoId && <Link className="boton" href={`/proyectos/${f.proyectoId}`}>{t("abrirVideo")}</Link>}
+      {f.estado === "fallo" && f.revocable && <button type="button" className="boton" disabled={ocupado} onClick={quitar}>{t("quitar")}</button>}
       {f.estado === "fallo" && f.proyectoId && <Link className="boton" href={`/proyectos/${f.proyectoId}`}>{t("verQuePaso")}</Link>}
     </div>
   );

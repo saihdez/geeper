@@ -5,7 +5,8 @@
  * 1. OpenGame en `<herramientas>/opengame`, fijado a OPENGAME_COMMIT, con `npm ci` y `npm run build`.
  *    onnxruntime-node (el recorte de fondo de OpenGame) se instala sin CUDA: va en CPU y deja la tarjeta.
  * 2. Las dependencias de la plantilla de juego en `<herramientas>/opengame-modulos` (Phaser, Vite, Vitest,
- *    node-canvas para sus pruebas), una vez: cada juego las enlaza con enlaces duros.
+ *    node-canvas para sus pruebas), una vez: cada juego las enlaza con enlaces duros. Vite y Vitest van en
+ *    la versión de HERRAMIENTAS_JUEGO, no en la de la plantilla (docs/DECISIONES.md §30).
  * 3. symusic en su propio entorno de Python, para pasar a WAV la música de los juegos. Fijado a 0.5.8 con
  *    numpy 1.x: symusic 0.6.0 falla al devolver el audio («Unable to convert function return value»).
  */
@@ -17,6 +18,15 @@ import { correr, type Registro } from "@/lib/proceso";
 import { UV } from "@/lib/rutas";
 
 const SYMUSIC = ["symusic==0.5.8", "numpy<2"];
+
+/** Vite 8 arma un juego en ~1 s y con menos de la mitad de memoria que el Vite 6 de la plantilla. */
+export const HERRAMIENTAS_JUEGO = { vite: "8.4.6", vitest: "4.1.12", "@vitest/coverage-v8": "4.1.12" };
+
+/** El package.json de la plantilla con las versiones de HERRAMIENTAS_JUEGO. */
+export function paqueteModulos(plantilla: string): string {
+  const p = JSON.parse(plantilla) as { devDependencies?: Record<string, string> };
+  return `${JSON.stringify({ ...p, devDependencies: { ...p.devDependencies, ...HERRAMIENTAS_JUEGO } }, null, 2)}\n`;
+}
 
 const entornoNpm = (): Record<string, string> => ({
   ONNXRUNTIME_NODE_INSTALL_CUDA: "skip",
@@ -44,11 +54,21 @@ export async function instalarJuegos(log: Registro, avance: (texto: string, p: n
     if (!existsSync(OPENGAME_CLI)) throw new Error("OpenGame se instaló pero no quedó su programa (dist/cli.js).");
   }
 
-  if (!existsSync(path.join(MODULOS_JUEGO, "node_modules", "phaser"))) {
+  const paquete = paqueteModulos(await fs.readFile(path.join(PLANTILLAS_JUEGO, "core", "package.json"), "utf8"));
+  const instalado = await fs.readFile(path.join(MODULOS_JUEGO, "package.json"), "utf8").catch(() => null);
+  if (instalado !== paquete || !existsSync(path.join(MODULOS_JUEGO, "node_modules", "phaser"))) {
     await avance("Instalando las piezas base de los juegos (Phaser)", 0.6);
-    await fs.mkdir(MODULOS_JUEGO, { recursive: true });
-    await fs.copyFile(path.join(PLANTILLAS_JUEGO, "core", "package.json"), path.join(MODULOS_JUEGO, "package.json"));
-    await correr("npm", ["install", "--no-audit", "--no-fund"], { ...op, cwd: MODULOS_JUEGO, timeout: 30 * 60_000 });
+    // Se instala aparte y se cambia al final: si falla o se cancela, sigue sirviendo lo que había.
+    const nueva = `${MODULOS_JUEGO}.nueva`;
+    const vieja = `${MODULOS_JUEGO}.vieja`;
+    await fs.rm(nueva, { recursive: true, force: true });
+    await fs.mkdir(nueva, { recursive: true });
+    await fs.writeFile(path.join(nueva, "package.json"), paquete);
+    await correr("npm", ["install", "--no-audit", "--no-fund"], { ...op, cwd: nueva, timeout: 30 * 60_000 });
+    await fs.rm(vieja, { recursive: true, force: true });
+    if (existsSync(MODULOS_JUEGO)) await fs.rename(MODULOS_JUEGO, vieja);
+    await fs.rename(nueva, MODULOS_JUEGO);
+    await fs.rm(vieja, { recursive: true, force: true });
   }
 
   if (!existsSync(PYTHON_AUDIO_JUEGO)) {

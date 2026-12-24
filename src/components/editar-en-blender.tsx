@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
+import { useFraseServidor } from "@/i18n/textos";
 import { Aviso, AvisoTarjeta, LineaFalta, faltanConGuardar, pedir, postJson, useGuardeAntes } from "./comun";
 
 type Donde = { corrida: string } | { proyectoId: string; escena: string; numero: number };
@@ -16,6 +17,8 @@ export function EditarEnBlender(props: Donde & { ocupado?: boolean; compacto?: b
   const [hay, setHay] = useState<boolean | null>(null);
   const [estado, setEstado] = useState<"" | "abriendo" | "abierto" | "enviando" | "enviado">("");
   const [error, setError] = useState<string | null>(null);
+  const [motivo, setMotivo] = useState<string | null>(null);
+  const frase = useFraseServidor();
   const guarde = useGuardeAntes();
   const faltan = faltanConGuardar(guarde);
   useEffect(() => {
@@ -29,7 +32,7 @@ export function EditarEnBlender(props: Donde & { ocupado?: boolean; compacto?: b
     setError(null);
     setEstado("abriendo");
     try {
-      await postJson("/api/blender/abrir", destino);
+      setMotivo((await postJson<{ motivo?: string }>("/api/blender/abrir", destino)).motivo ?? null);
       setEstado("abierto");
     } catch (e) {
       setError((e as Error).message);
@@ -65,7 +68,7 @@ export function EditarEnBlender(props: Donde & { ocupado?: boolean; compacto?: b
       {(estado === "abierto" || estado === "enviando") && (
         <div className="space-y-2">
           <ol className="list-decimal space-y-0.5 pl-5 text-xs text-tenue">
-            <li>{t("paso1")}</li>
+            <li>{motivo ? frase(motivo) : t("paso1")}</li>
             <li>{t("paso2")}</li>
             <li>{t("paso3")}</li>
             <li>{t("paso4")}</li>

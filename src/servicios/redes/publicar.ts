@@ -286,6 +286,8 @@ export async function publicarSubir(trabajoId: string, entrada: Payload, ctx: Ct
   try {
     // Verificar.
     await ctx.etapa("Verificando render, cuenta y VPN", 0.01);
+    const { verificarAntesDeSubir } = await import("../marketing/autorizacion");
+    await verificarAntesDeSubir(db, pub);
     s.archivo = await verificarRender(pub, red);
     await exigirVpn();
     // Si TikTok ya deja publicar en público lo dice el puente, y este proceso puede no haberle preguntado.

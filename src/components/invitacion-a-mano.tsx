@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { Invitacion } from "@/lib/invitaciones/esquema";
+import { useAngosta } from "./ventanas";
 import { Aviso, pedir, useSondeo } from "./comun";
 
 type Mensaje = { geeper: "retoque"; clave: string; texto: string } | { geeper: "retoque"; seccion: string; oculta: boolean };
@@ -84,28 +85,31 @@ export function InvitacionAMano({ slug }: { slug: string }) {
     void guardar({ textos: Object.fromEntries(Object.keys(inv.retoques ?? {}).map((k) => [k, ""])), ocultas: [] });
   }
 
+  const angosta = useAngosta();
   if (error) return <Aviso tipo="error">{error}</Aviso>;
   if (!inv) return <p className="text-sm text-tenue">{t("cargando")}</p>;
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[auto_1fr]">
-      <div className="mx-auto">
-        <div className="max-w-full rounded-[2.6rem] border-[10px] border-neutral-800 bg-black shadow-2xl" style={{ width: 410, height: 800 }}>
+    <div className="grid gap-3 lg:grid-cols-[auto_1fr] lg:gap-8">
+      <div className="min-w-0 max-lg:order-last lg:mx-auto">
+        <div className="mx-auto h-[clamp(26rem,calc(100dvh_-_21rem),50rem)] w-[410px] max-w-full rounded-3xl border-4 border-neutral-800 bg-black shadow-2xl lg:h-[clamp(560px,calc(100dvh_-_7rem),800px)] lg:rounded-[2.6rem] lg:border-[10px]">
           {html ? (
-            <iframe ref={marco} title={t("tituloMarco", { nombres: inv.nombres })} srcDoc={html} sandbox="allow-scripts" className="h-full w-full rounded-[2rem] bg-white" />
+            <iframe ref={marco} title={t("tituloMarco", { nombres: inv.nombres })} srcDoc={html} sandbox="allow-scripts" className="h-full w-full rounded-[1.25rem] bg-white lg:rounded-[2rem]" />
           ) : (
             <p className="p-6 text-sm text-tenue">{falla ? "" : t("abriendo")}</p>
           )}
         </div>
       </div>
 
-      <div className="space-y-5">
+      <div className="space-y-3 lg:space-y-5">
         <div>
           <Link href={`/invitaciones/${slug}`} className="text-xs text-tenue hover:text-white">{t("volver")}</Link>
           <h1 className="titulo-pagina">{t("titulo")}</h1>
           <p className="text-sm text-tenue">{inv.nombres}</p>
         </div>
-        <ol className="list-decimal space-y-2 pl-5 text-sm">
+        <details key={String(angosta)} open={!angosta} className="space-y-3 text-sm">
+          <summary className="cursor-pointer font-medium lg:hidden">{t("comoSeHace")}</summary>
+        <ol className="list-decimal space-y-2 pl-5">
           <li>{t("paso1")}</li>
           <li>{t.rich("paso2", { b: (c) => <b>{c}</b> })}</li>
           <li>{t.rich("paso3", { b: (c) => <b>{c}</b> })}</li>
@@ -116,6 +120,7 @@ export function InvitacionAMano({ slug }: { slug: string }) {
         <p className="text-xs text-tenue">
           {t("fechaNota")}
         </p>
+        </details>
         {falla && <Aviso tipo="error">{falla}</Aviso>}
         <div className="flex flex-wrap gap-2">
           <button type="button" className="boton boton-primario" disabled={!cambios || guardando} onClick={() => guardar({ textos, ocultas: listas })}>

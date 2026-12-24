@@ -1,5 +1,6 @@
 {
   "antes": {
+    "partes": {"resultado": "Result", "numeros": "Numbers", "costos": "Costs", "precio": "Price", "junta": "Board", "panel": "Buyers"},
     "lineaNombre": "{titulo}: name {n}",
     "lineaCosto": "{titulo}: cost {n}",
     "quitarLinea": "Remove {nombre}",
@@ -143,6 +144,13 @@
     "despues": "You can change everything later."
   },
   "plantillas": {
+    "consejos": "Tips for each one",
+    "pasos": {
+      "crear": "Create",
+      "producto": "Product and client",
+      "enlace": "Link and date",
+      "confirma": "Confirm"
+    },
     "faltaNombre": "the business name",
     "faltaEnlace": "the link to where you send people",
     "faltaEnlaceCompleto": "a full link (with https://)",
@@ -504,6 +512,7 @@
     "escribirla": "Write it myself"
   },
   "conceptos": {
+    "partes": {"guion": "Script","mias": "My ideas", "idea": "Idea", "competencia": "Competitors"},
     "copia": "{nombre} (copy)",
     "ideaN": "Idea {n}",
     "sinIdeas": "You don't have any ideas yet",
@@ -684,6 +693,9 @@
     "invalida": "The saved data doesn't match the current format."
   },
   "brief": {
+    "tuOferta": "Your offer",
+    "marcaYNotas": "Brand and notes",
+    "secciones": "Campaign detail sections",
     "sinDatos": "I couldn't find saved data for a business with this brand's name. You fill it in under «My business».",
     "traje": "I brought in the data from {nombre}. The new facts are left unapproved: check them below.",
     "traerDatos": "Bring in your business data",
@@ -814,6 +826,8 @@
     "nuevo": "New ad"
   },
   "exportar": {
+    "verTexto": "See the text",
+    "notas": "More details",
     "errorHttp": "Error {n}",
     "titulo": "How to publish your ads",
     "paso1": "Download the video of each idea from its project («Open the video» in Ideas → Download).",
@@ -849,6 +863,15 @@
     "sinVideo": "No video yet"
   },
   "prueba": {
+    "pasos": {
+      "lectura": "Who won",
+      "resultados": "Results",
+      "gente": "How many",
+      "etiqueta": "Comparison steps",
+      "ideas": "Ideas",
+      "gana": "How it wins",
+      "tiempo": "How long"
+    },
     "necesitasDos": "To compare you need two ideas",
     "necesitasDosDetalle": "Comparing two ads with the same audience at the same time is the reliable way to know which one works better, instead of guessing.",
     "irIdeas": "Go to Ideas",
@@ -993,6 +1016,7 @@
     "escribeUno": "Write at least one change in a row."
   },
   "revision": {
+    "partes": {"falta": "To do", "texto": "Copy", "video": "Video", "lugares": "Places"},
     "aparece": "The review shows up once you have ideas and their videos.",
     "irIdeas": "Go to Ideas",
     "soloPendiente": "Only what's pending",
@@ -1024,7 +1048,6 @@
     "editarIdea": "Edit idea",
     "revisar": "Check",
     "ver": "See",
-    "masAbajo": "…and {n} more below, in the detail of each idea.",
     "paraRevisar": "For you to check on the ad platform",
     "noVeCuenta": "Geeper can't see your account. When you upload the videos, check this and mark it in the detail of each idea.",
     "pendientes": "{n, plural, one {# pending} other {# pending}}"
@@ -1159,7 +1182,14 @@
     "abrirCampana": "Open the campaign",
     "abrirVideo": "Open the video",
     "verQuePaso": "See what happened",
+    "avance": "Posted {n} of {total}",
+    "pieCuenta": "Account footer · {pie}",
+    "acceso": { "privado": "Private", "no_listado": "Unlisted", "publico": "Public", "borrador": "Draft" },
     "estados": {
+      "enCola": "Queued",
+      "procesando": "Processing",
+      "cancelada": "Canceled",
+      "borrador": "Draft",
       "sin-video": "No video",
       "otra-seccion": "Made separately",
       "haciendose": "In progress",

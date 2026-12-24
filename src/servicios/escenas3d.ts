@@ -28,7 +28,7 @@ import { tomarGpu } from "@/lib/gpu";
 import { formasDeBoca, type FormaBoca } from "@/lib/rhubarb";
 import { armarObjeto, LICENCIA_SCULTA } from "@/lib/sculta";
 import { probar } from "@/lib/media";
-import { sintetizar } from "@/lib/voz";
+import { sintetizarLatina } from "@/lib/voz-latina";
 import { erroresDeFormato } from "./deepseek-harness";
 import { llamaDisponible, preguntarLlama } from "./llama-local";
 import { ggufElegido } from "./modelos-ia";
@@ -36,6 +36,7 @@ import { nemotronOpcional } from "./nemotron";
 import { correr, type Registro } from "@/lib/proceso";
 import { versionDeProyecto } from "@/lib/render";
 import { dirDatos, dirProyecto, FFMPEG, RAIZ_REPO } from "@/lib/rutas";
+import { anotarNegocio } from "@/lib/pertenencia";
 
 const ids = <T extends readonly { id: string }[]>(xs: T) => xs.map((x) => x.id) as [T[number]["id"], ...T[number]["id"][]];
 const Hex = z.string().regex(/^#[0-9a-fA-F]{6}$/);
@@ -277,6 +278,7 @@ export async function prepararCorrida3d(pedido: Pedido3d, archivo?: { nombre: st
   }
   const c: Corrida3d = { id, titulo: tituloDe(p), creada: new Date().toISOString(), estado: "preparada", pedido: p, ...(op.deVideo ? { deVideo: op.deVideo } : {}), ...(op.deEscena ? { deEscena: op.deEscena } : {}) };
   await escribirCorrida3d(c);
+  if (!c.deVideo) anotarNegocio(`3d:${id}`);
   return c;
 }
 
@@ -513,7 +515,7 @@ async function prepararVoz3d(p: Pedido3d, dir: string, ctx: { log: Registro; sig
     ctx.avanzar("Poniéndole voz al personaje", 0.01);
     origen = path.join(entradas, "voz-kokoro.wav");
     if (textos.length > 1) tiempos = await vozPorFrases(textos, p.voz, origen, ctx);
-    else await sintetizar(p.dialogo.trim(), p.voz, 1, origen, ctx.log);
+    else await sintetizarLatina(p.dialogo.trim(), p.voz, 1, origen, ctx.log);
   }
   const wav = path.join(dir, "voz.wav");
   await correr(FFMPEG, ["-hide_banner", "-loglevel", "error", "-y", "-i", origen, "-t", String(MAX_SEGUNDOS_PERSONAJE), "-ac", "1", "-ar", "16000", wav], { log: ctx.log, signal: ctx.signal, timeout: 120_000 });
@@ -531,7 +533,7 @@ async function vozPorFrases(textos: string[], voz: string, salida: string, ctx: 
   const duraciones: number[] = [];
   for (const [i, t] of textos.entries()) {
     const parte = salida.replace(/\.wav$/, `-${i}.wav`);
-    await sintetizar(t, voz, 1, parte, ctx.log);
+    await sintetizarLatina(t, voz, 1, parte, ctx.log);
     partes.push(parte);
     duraciones.push((await probar(parte)).duracion);
   }

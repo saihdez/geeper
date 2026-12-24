@@ -6,13 +6,39 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState } from "react";
 import type { OpcionVoz } from "@/lib/audio-opciones";
+import { LineaMuestras } from "./avance-muestras";
 import { archivo, pedir } from "./comun";
 import { useMuestrasEstudio } from "./use-muestras-estudio";
 
 export interface GrupoVoces { clave: "rapidas" | "estudio" | "tuyas"; idioma?: string; titulo: string; voces: OpcionVoz[] }
 
+/**
+ * Las voces agrupadas para el selector: en cada idioma, las de estudio y las rápidas; al final, las tuyas. Cada grupo
+ * trae su `clave` (y el `idioma` de sus voces) y la pantalla pone el título en el idioma de la interfaz.
+ */
+export function gruposDeVoces(voces: OpcionVoz[]): { clave: "rapidas" | "estudio" | "tuyas"; idioma?: string; voces: OpcionVoz[] }[] {
+  const grupos: { clave: "rapidas" | "estudio" | "tuyas"; idioma?: string; voces: OpcionVoz[] }[] = [];
+  const poner = (clave: "rapidas" | "estudio" | "tuyas", lista: OpcionVoz[], idioma?: string) => lista.length && grupos.push({ clave, idioma, voces: lista });
+  const idiomas = [...new Set(voces.map((v) => v.idioma))];
+  for (const i of idiomas) {
+    poner("estudio", voces.filter((v) => v.motor === "wan2gp" && v.idioma === i), i);
+    poner("rapidas", voces.filter((v) => v.motor === "kokoro" && v.idioma === i), i);
+  }
+  poner("tuyas", voces.filter((v) => v.motor === "voxcpm"));
+  return grupos;
+}
+
+/** Los grupos con su título en el idioma de la interfaz. */
+export function useGruposDeVoces(voces: OpcionVoz[] = []): GrupoVoces[] {
+  const t = useTranslations("voces.crearAudio");
+  const nombreIdioma = (i: string) => (t.has(`idiomas.${i}` as "idiomas.es") ? t(`idiomas.${i}` as "idiomas.es") : i);
+  return gruposDeVoces(voces).map((g) => ({
+    ...g, titulo: g.clave === "tuyas" ? t("grupoTuyas") : t(g.clave === "rapidas" ? "grupoRapidas" : "grupoEstudio", { idioma: nombreIdioma(g.idioma ?? "") }),
+  }));
+}
+
 /** Una sola voz suena a la vez: pedir otra (o la misma) calla la anterior. */
-function useMuestras() {
+export function useMuestras() {
   const [activa, setActiva] = useState<{ id: string; suena: boolean } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const audio = useRef<HTMLAudioElement | null>(null);
@@ -35,7 +61,7 @@ function useMuestras() {
     setActiva({ id: v.id, suena: false });
     try {
       const ruta = v.motor === "kokoro"
-        ? (await pedir<{ ruta: string }>(`/api/voces/muestra?kokoro=${encodeURIComponent(v.id.slice("kokoro:".length))}`)).ruta
+        ? (await pedir<{ ruta: string }>(`/api/voces/muestra?kokoro=${encodeURIComponent(v.id.slice("kokoro:".length))}&latina`)).ruta
         : v.muestra;
       // Mientras se preparaba, se pidió otra o se cerró la lista.
       if (!ruta || pedida.current !== v.id) return;
@@ -72,13 +98,48 @@ function BotonEscuchar({ voz, muestras, borde = false }: { voz: OpcionVoz; muest
 
 function CrearMuestras({ idioma, cuantas, alCrear }: { idioma: string; cuantas: number; alCrear: () => void }) {
   const t = useTranslations("voces.vocesEstudio");
-  const { creando, etapa, error, crear } = useMuestrasEstudio(idioma, alCrear);
+  const m = useMuestrasEstudio({ idioma }, alCrear);
   return (
     <div className="space-y-1 px-2 pb-2 text-xs text-tenue">
-      <button type="button" className="boton text-xs" disabled={creando} onClick={() => void crear()}>{creando ? t("creandoMuestras") : t("crearMuestras")}</button>
-      <p role="status">{creando && etapa ? etapa : t("avisoMuestras", { n: cuantas })}</p>
-      {error && <p role="alert" className="text-naranja">{error}</p>}
+      {m.creando ? <LineaMuestras m={m} /> : (
+        <>
+          <button type="button" className="boton text-xs" onClick={() => void m.crear()}>{t("crearMuestras")}</button>
+          <p>{t("avisoMuestras", { n: cuantas })}</p>
+        </>
+      )}
+      {m.error && <p role="alert" className="text-naranja">{m.error}</p>}
     </div>
+  );
+}
+
+/** Las voces por grupos, cada una con su ▶: la lista del selector y la de la voz del avatar. */
+export function ListaVoces({ grupos, elegida, elegir, muestras, alCrearMuestras }: {
+  grupos: GrupoVoces[]; elegida?: string; elegir: (v: OpcionVoz) => void; muestras: Muestras; alCrearMuestras: () => void;
+}) {
+  return (
+    <>
+      {grupos.map((g) => {
+        const faltan = g.clave === "estudio" ? g.voces.filter((v) => !v.muestra).length : 0;
+        return (
+          <section key={`${g.clave}:${g.idioma ?? ""}`} aria-label={g.titulo}>
+            <h3 className="titulo-grupo px-2 pb-1 pt-3">{g.titulo}</h3>
+            {faltan > 0 && g.idioma && <CrearMuestras idioma={g.idioma} cuantas={faltan} alCrear={alCrearMuestras} />}
+            <ul>
+              {g.voces.map((v) => (
+                <li key={v.id} className="flex items-center gap-1">
+                  <BotonEscuchar voz={v} muestras={muestras} />
+                  <button type="button" data-voz aria-pressed={v.id === elegida} onClick={() => elegir(v)}
+                    className="flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-[10px] px-2 text-left hover:bg-[rgb(var(--tinta)/.08)] aria-pressed:bg-[rgb(var(--tinta)/.08)]">
+                    <span className="min-w-0 flex-1 truncate">{v.nombre} <span className="text-tenue">· {v.detalle}</span></span>
+                    {v.id === elegida && <svg viewBox="0 0 24 24" className="size-4 shrink-0 text-enlace" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10" /></svg>}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
+    </>
   );
 }
 
@@ -141,27 +202,8 @@ export function SelectorVoz({ grupos, elegida, elegir, etiqueta, alCrearMuestras
         <div ref={lista} id={id} role="dialog" aria-label={etiqueta} onKeyDown={mover} style={{ maxHeight: lugar.alto }}
           className={`aviso-entra absolute left-0 z-40 w-full overflow-y-auto overscroll-contain rounded-xl border border-borde bg-panel p-1 text-sm shadow-2xl sm:w-96 ${lugar.arriba ? "bottom-full mb-1" : "top-full mt-1"}`}>
           {muestras.error && <p role="alert" className="px-2 py-1.5 text-xs text-naranja">{muestras.error}</p>}
-          {grupos.map((g) => {
-            const faltan = g.clave === "estudio" ? g.voces.filter((v) => !v.muestra).length : 0;
-            return (
-              <section key={`${g.clave}:${g.idioma ?? ""}`} aria-label={g.titulo}>
-                <h3 className="titulo-grupo px-2 pb-1 pt-3">{g.titulo}</h3>
-                <ul>
-                  {g.voces.map((v) => (
-                    <li key={v.id} className="flex items-center gap-1">
-                      <BotonEscuchar voz={v} muestras={muestras} />
-                      <button type="button" data-voz aria-pressed={v.id === elegida?.id} onClick={() => { elegir(v.id); setAbierto(false); boton.current?.focus(); }}
-                        className="flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-[10px] px-2 text-left hover:bg-[rgb(var(--tinta)/.08)] aria-pressed:bg-[rgb(var(--tinta)/.08)]">
-                        <span className="min-w-0 flex-1 truncate">{v.nombre} <span className="text-tenue">· {v.detalle}</span></span>
-                        {v.id === elegida?.id && <svg viewBox="0 0 24 24" className="size-4 shrink-0 text-enlace" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10" /></svg>}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-                {faltan > 0 && g.idioma && <CrearMuestras idioma={g.idioma} cuantas={faltan} alCrear={alCrearMuestras} />}
-              </section>
-            );
-          })}
+          <ListaVoces grupos={grupos} elegida={elegida?.id} muestras={muestras} alCrearMuestras={alCrearMuestras}
+            elegir={(v) => { elegir(v.id); setAbierto(false); boton.current?.focus(); }} />
         </div>
       )}
       {!abierto && muestras.error && <p role="alert" className="absolute left-0 top-full text-xs text-naranja">{muestras.error}</p>}

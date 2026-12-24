@@ -97,7 +97,7 @@ function VistaPlanes() {
           </select>
         </div>
         {!tickets.some(i => visibles.includes(i.fase)) ? <p className="tarjeta p-5 text-sm text-tenue">{t(datos.tickets.length ? "sinResultados" : "vacio")}</p> :
-          <div className="grid items-start gap-3" style={{gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 17rem), 1fr))"}}>
+          <div className="grid grid-flow-col items-start gap-3 overflow-x-auto pb-2" style={{ gridAutoColumns: "minmax(11.5rem, 1fr)" }}>
             {visibles.map(f => {
               const grupo = tickets.filter(i => i.fase === f);
               return <section key={f} className="min-w-0 rounded-xl border border-current/10 bg-current/[.02] p-3">

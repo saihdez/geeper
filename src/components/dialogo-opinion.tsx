@@ -19,6 +19,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { ES_WEB } from "@/lib/web";
 import { pedir } from "./comun";
 import { AvisoDictado, BotonDictar, useDictado } from "./dictado";
+import { Icono } from "./iconos-secciones";
 
 type TipoCuadro = "error" | "idea" | "duda";
 
@@ -327,7 +328,8 @@ export function DialogoOpinion() {
                 <input ref={selector} type="file" accept={ACEPTA} className="sr-only" tabIndex={-1} aria-hidden="true" onChange={(e) => void elegirArchivo(e)} />
                 {adjunto ? (
                   <p className="flex flex-wrap items-center gap-2 text-sm">
-                    <span className="min-w-0 [overflow-wrap:anywhere]">📎 {adjunto.nombre === NOMBRE_PEGADO ? t("textoPegado") : adjunto.nombre}</span>
+                    <Icono ruta="clip" className="size-4 text-tenue" />
+                    <span className="min-w-0 [overflow-wrap:anywhere]">{adjunto.nombre === NOMBRE_PEGADO ? t("textoPegado") : adjunto.nombre}</span>
                     <button type="button" className="text-tenue underline" onClick={() => { setAdjunto(null); setPrevia(null); }}>{t("quitar")}</button>
                   </p>
                 ) : (
@@ -462,8 +464,8 @@ export function PreguntaAlTerminar({ videoId }: { videoId: string }) {
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm" role="group" aria-label={t("titulo")}>
       <span>{t("titulo")}</span>
-      <button type="button" className="boton py-1" aria-label={t("bien")} onClick={() => void valorar("bien")}>👍</button>
-      <button type="button" className="boton py-1" aria-label={t("mal")} onClick={() => void valorar("mal")}>👎</button>
+      <button type="button" className="boton py-1" aria-label={t("bien")} onClick={() => void valorar("bien")}><Icono ruta="bien" className="size-4" /></button>
+      <button type="button" className="boton py-1" aria-label={t("mal")} onClick={() => void valorar("mal")}><Icono ruta="mal" className="size-4" /></button>
       <button type="button" className="text-xs text-tenue underline"
         onClick={() => { setGracias(t("noVolveremos")); void cambiarAjustes({ preguntarAlTerminar: false }).catch(() => undefined); }}>
         {t("noVolver")}

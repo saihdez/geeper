@@ -4,7 +4,7 @@
  * IF NOT EXISTS: repetirlo no hace nada y una versión nueva suma sus tablas) y siembra lo mismo que
  * `pnpm run setup` (plantillas iniciales y la clave de cifrado de los tokens).
  *
- * Límite conocido: agregar una columna a una tabla existente necesita una migración (ver docs/ESCRITORIO.md).
+ * Las columnas opcionales de tablas anteriores se completan al abrir la base en src/lib/db.ts.
  */
 import fs from "node:fs";
 import path from "node:path";

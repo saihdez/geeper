@@ -85,18 +85,20 @@ export function PrepararEstudio({ alTerminar }: { alTerminar?: () => void }) {
           </button>
         </div>
       </div>
-      <p className="text-sm text-tenue">
+      <p className="text-sm text-tenue max-sm:hidden">
         {t("intro")}
       </p>
       <ul className="space-y-2">
         {e.pasos.map((p) => {
           const [icono, color, clave] = ICONO[p.estado as keyof typeof ICONO] ?? ICONO.pendiente;
           const estado = t(`estado.${clave}`);
+          // En el teléfono, lo que ya está listo se cuenta en una línea.
+          const listo = p.estado === "listo";
           return (
             <li key={p.id} className="text-sm [overflow-wrap:anywhere]">
               <span aria-hidden className={color}>{icono}</span><span className="sr-only">{estado}:</span> <span className="font-medium">{fr(p.nombre)}</span>
-              <span className="text-tenue"> — {fr(p.paraQue)}</span>
-              {p.detalle && <p className={`ml-4 text-xs ${p.estado === "error" ? "text-red-300" : p.estado === "aviso" ? "text-amber-200" : "text-tenue"}`}>{fr(p.detalle, true)}</p>}
+              <span className={`text-tenue${listo ? " max-sm:hidden" : ""}`}> — {fr(p.paraQue)}</span>
+              {p.detalle && <p className={`ml-4 text-xs${listo ? " max-sm:hidden" : ""} ${p.estado === "error" ? "text-red-300" : p.estado === "aviso" ? "text-amber-200" : "text-tenue"}`}>{fr(p.detalle, true)}</p>}
             </li>
           );
         })}

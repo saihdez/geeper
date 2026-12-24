@@ -10,6 +10,7 @@ import { bytesEn, type Traductor } from "@/i18n/ajustes";
 import { bytesLegibles, faltaParaUsar, type MedidaDisco } from "@/lib/espacio-texto";
 import type { Espacio, QueLiberar } from "@/lib/liberar-espacio";
 import { Aviso, Cargando, pedir, postJson } from "./comun";
+import { usePaginado } from "./ventanas";
 
 export { bytesLegibles };
 
@@ -48,6 +49,8 @@ export function LiberarEspacio() {
     return () => clearTimeout(t);
   }, [cargar]);
 
+  const { pagina, botones } = usePaginado(QUE_LIBERAR, [5, 3]);
+
   async function borrar(que: QueLiberar) {
     const b = datos?.borrable[que];
     if (!b || b.cuantos === 0) return;
@@ -66,9 +69,9 @@ export function LiberarEspacio() {
   }
 
   return (
-    <section className="tarjeta space-y-3 p-4" aria-labelledby="liberar-espacio">
-      <h2 id="liberar-espacio" className="font-medium">{t("titulo")}</h2>
-      <p className="text-sm text-tenue">{t("intro")}</p>
+    <section className="tarjeta space-y-2 p-3" aria-labelledby="liberar-espacio">
+      <h2 id="liberar-espacio" className="font-medium max-sm:hidden">{t("titulo")}</h2>
+      <p className="text-sm text-tenue max-sm:hidden">{t("intro")}</p>
       {error && <Aviso tipo="error">{error}</Aviso>}
       {hecho && <Aviso tipo="ok">{hecho}</Aviso>}
       {!datos && !error && <Cargando>{t("midiendo")}</Cargando>}
@@ -80,8 +83,8 @@ export function LiberarEspacio() {
       )}
       {datos && (
         <>
-          <ul className="space-y-2">
-            {QUE_LIBERAR.map((que) => {
+          <ul className="grid gap-2 lg:grid-cols-2">
+            {pagina.map((que) => {
               const b = datos.borrable[que];
               return (
                 <li key={que} className="flex flex-wrap items-center gap-3 rounded-md border border-borde p-3 text-sm">
@@ -96,6 +99,7 @@ export function LiberarEspacio() {
               );
             })}
           </ul>
+          {botones}
           {datos.proyectos.length > 0 && (
             <details className="text-sm">
               <summary className="cursor-pointer text-tenue hover:text-inherit">{t("cuantoOcupa")}</summary>

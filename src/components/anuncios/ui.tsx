@@ -110,7 +110,7 @@ export function Campo({ etiqueta, ayuda, que, children, contador }: { etiqueta: 
   );
 }
 
-export function Seccion({ titulo, descripcion, children, accion }: { titulo: string; descripcion?: string; children: React.ReactNode; accion?: React.ReactNode }) {
+export function Seccion({ titulo, descripcion, children, accion }: { titulo: string; descripcion?: React.ReactNode; children: React.ReactNode; accion?: React.ReactNode }) {
   return (
     <section className="tarjeta p-4">
       <div className="mb-3 flex items-start justify-between gap-3">

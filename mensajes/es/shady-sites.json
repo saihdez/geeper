@@ -1,4 +1,19 @@
 {
+  "fondo": {
+    "titulo": "Webs en segundo plano",
+    "ayuda": "Puedes cambiar de sección o cerrar esta pestaña. Mantén Geeper en ejecución. El progreso aparece en Webs y Sites.",
+    "lista": "Web lista",
+    "abrir": "Abrir web",
+    "ocultar": "Ocultar"
+  },
+  "partida": "Punto de partida",
+  "desdeCero": "Crear sin una base guardada",
+  "cobertura": "Captura original · {leidas} de {encontradas} páginas · {omitidas} omitidas",
+  "usarBase": "Usar como base",
+  "nuevaDesde": "Nombre de la nueva web basada en {nombre}",
+  "baseAyuda": "Crea una copia independiente con sus páginas y recursos. Revisa los textos, enlaces y contactos antes de publicar.",
+  "crearCopia": "Crear copia",
+  "webPublica": "Partir de una web pública",
   "titulo": "Sites",
   "pronto": "Crea o cambia una página web conversando.",
   "describe": "Describe la web que quieres",
@@ -6,12 +21,12 @@
   "ayuda": "Se crea al momento y te llevo al editor, donde puedes pedirle los cambios a la IA.",
   "crear": "Crear mi web",
   "creando": "Creando…",
-  "ideas": "O empieza con una idea",
+  "ideas": "Ver ejemplos",
   "tus": "Tus webs",
-  "vacio": "Todavía no tienes webs. Describe la primera arriba.",
+  "vacio": "Aquí aparecerán tus webs.",
   "vistaDe": "Vista de {nombre}",
-  "abrir": "Abrir en el editor",
-  "verla": "Ver la página",
+  "abrir": "Editar",
+  "verla": "Ver web",
   "ajustes": "Descargar o publicar",
   "ideaNombre": {
     "cafe": "Café o restaurante",
@@ -19,7 +34,9 @@
     "evento": "Evento",
     "tienda": "Tienda",
     "servicios": "Servicios",
-    "lanzamiento": "Lanzamiento"
+    "lanzamiento": "Lanzamiento",
+    "delfin": "Delfín AI",
+    "booka": "Booka"
   },
   "idea": {
     "cafe": "Una página para mi café, con el menú, fotos del lugar y cómo llegar.",
@@ -27,17 +44,20 @@
     "evento": "Una página para mi evento, con cuenta regresiva, programa, lugar y confirmar asistencia.",
     "tienda": "Una página para vender mi producto, con sus beneficios, fotos y el botón de compra.",
     "servicios": "Una página para mis servicios, con lo que hago, cómo trabajo, preguntas y contacto.",
-    "lanzamiento": "Una página de «muy pronto» con cuenta regresiva y un aviso para enterarse del lanzamiento."
+    "lanzamiento": "Una página de «muy pronto» con cuenta regresiva y un aviso para enterarse del lanzamiento.",
+    "delfin": "Crea una web para Delfín AI con estilo oscuro como Dimerso, demo de WhatsApp y botón “Solicitar una demo”.",
+    "booka": "Crea una web para Booka con estilo claro como Farol, una agenda interactiva y botón “Conocer Booka”."
   },
   "replicar": {
     "titulo": "¿Te gusta otra web? Parte de ella",
-    "ayuda": "Pega su dirección. Geeper copia cómo se ve (colores, letras y el orden de sus partes), le pone tus datos y te la abre en el editor para que la cambies a tu gusto.",
+    "ayuda": "Pega la dirección para crear una web en segundo plano. Puedes abrirla y editarla cuando esté lista.",
     "direccion": "Dirección de la web",
     "nombre": "Nombre de tu negocio (opcional)",
-    "propia": "Es mi web",
-    "propiaAyuda": "Marca esto sólo si la web es tuya: así también se copian sus textos.",
-    "respeto": "Sólo mira lo que ve cualquier visitante. Las fotos quedan de ejemplo para que pongas las tuyas.",
-    "mirando": "Mirando la web en computadora y en teléfono… puede tardar un minuto.",
+    "propia": "Es mi web o tengo permiso para copiarla",
+    "propiaAyuda": "Incluye páginas públicas, imágenes, fuentes, modelos 3D y videos sin audio. Algunas animaciones se guardan como clips.",
+    "respeto": "Quedan fuera las cuentas y las páginas privadas.",
+    "importar": "Importar sitio",
+    "mirando": "Leyendo el sitio en computadora, tableta y teléfono. Puede tardar varios minutos.",
     "copiar": "Copiar su estilo",
     "copiando": "Copiando…",
     "falta": "Para partir de otra web hace falta la app Craft Anything.",
@@ -51,6 +71,18 @@
     "enComputadora": "en computadora",
     "enTelefono": "en el teléfono",
     "seParece": "Se parece un {pct} % {donde}",
-    "sinComparar": "No se pudo comparar: vuelve a intentarlo."
-  }
+    "sinComparar": "No se pudo comparar: vuelve a intentarlo.",
+    "avance": "{leidas} páginas copiadas de {total} destinos · {omitidas} omitidos",
+    "soloEstilo": "Se usará el diseño como referencia, con tu propio contenido."
+  },
+  "entrada": "Describe tu web o pega un enlace",
+  "ejemploUnico": "Una tienda de café con catálogo y pedidos por WhatsApp, o https://ejemplo.com",
+  "limite": "Usa hasta {max} caracteres para describir tu web.",
+  "eliminar": "Eliminar",
+  "eliminarCopia": "Eliminar {nombre} ({id})",
+  "confirmar": "¿Mover «{nombre}» a la papelera de Geeper? Si está publicada, seguirá en línea.",
+  "cancelar": "Cancelar",
+  "papelera": "Mover a la papelera",
+  "eliminando": "Eliminando…",
+  "eliminada": "«{nombre}» se movió a la papelera."
 }

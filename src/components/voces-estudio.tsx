@@ -1,6 +1,7 @@
 "use client";
 import { useTranslations } from "next-intl";
 import { Aviso, AvisoTarjeta, LineaFalta, archivo, faltanConGuardar, useGuardeAntes } from "./comun";
+import { LineaMuestras } from "./avance-muestras";
 import { useMuestrasEstudio } from "./use-muestras-estudio";
 
 export interface DatosEstudio {
@@ -25,7 +26,7 @@ export function VocesEstudio({ datos, guardadas, idioma, actual, usar, ocupado, 
 }) {
   const t = useTranslations("voces.vocesEstudio");
   const guarde = useGuardeAntes();
-  const { creando, etapa, error, crear } = useMuestrasEstudio(idioma, alCambiar);
+  const m = useMuestrasEstudio({ idioma }, alCambiar);
   const sinMuestra = datos.voces.filter((v) => !v.muestra).length;
   const faltan = faltanConGuardar(guarde);
   const enUso = (voz: string) => actual.motor === "wan2gp" && actual.voz === voz;
@@ -58,10 +59,10 @@ export function VocesEstudio({ datos, guardadas, idioma, actual, usar, ocupado, 
       )}
       {sinMuestra > 0 && (
         <div className="space-y-2">
-          {creando ? <p className="text-xs" role="status">{etapa || t("creandoMuestras")}</p> : (
+          {m.creando ? <LineaMuestras m={m} /> : (
             <>
               <AvisoTarjeta g={guarde}>{t("avisoMuestras", { n: sinMuestra })}</AvisoTarjeta>
-              <button type="button" className="boton" disabled={faltan.length > 0} aria-describedby={faltan.length ? guarde.idFalta : undefined} onClick={() => void crear()}>
+              <button type="button" className="boton" disabled={faltan.length > 0} aria-describedby={faltan.length ? guarde.idFalta : undefined} onClick={() => void m.crear()}>
                 {t("crearMuestras")}
               </button>
               <LineaFalta id={guarde.idFalta} faltan={faltan} />
@@ -69,7 +70,7 @@ export function VocesEstudio({ datos, guardadas, idioma, actual, usar, ocupado, 
           )}
         </div>
       )}
-      {error && <Aviso tipo="error">{error}</Aviso>}
+      {m.error && <Aviso tipo="error">{m.error}</Aviso>}
       {guardadas.length > 0 && datos.clonadores.length > 0 && (
         <div className="space-y-2">
           <p className="text-xs text-tenue">{t("tusVoces")}</p>

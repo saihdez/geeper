@@ -55,7 +55,7 @@ const ESPERA_ARRANQUE_MS = 3000;
 /** Por qué se cerró al abrir, en palabras para la persona, a partir de lo que escribió el programa (función pura). */
 export function motivoCierre(error: string): string {
   const m = /Library (\S+) could not be loaded|(\S+\.so[.\d]*): cannot open/.exec(error);
-  return m ? `El programa no pudo abrir: a esta computadora le falta ${m[1] ?? m[2]}.` : "El programa se cerró al abrir. Vuelve a intentar; si sigue igual, reinstálalo desde Apps.";
+  return m ? `El programa no pudo abrir: a esta computadora le falta ${m[1] ?? m[2]}.` : "El programa se cerró al abrir. Vuelve a intentar; si sigue igual, reinstálalo.";
 }
 
 /**

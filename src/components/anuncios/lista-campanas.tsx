@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import type { OBJETIVOS } from "@/lib/anuncios/catalogo";
 import { useCatalogoAnuncios, useFraseAnuncios } from "@/i18n/anuncios";
 import { Aviso, Estado, postJson, useSondeo } from "../comun";
+import { useDeNegocio } from "../de-negocio";
 import { BarraResumen, Contadores, type Resumen } from "./ui";
 
 interface CampanaV {
@@ -14,6 +15,7 @@ interface CampanaV {
   estado: string;
   actualizado: string;
   marca: string;
+  negocioId?: string | null;
   objetivo: keyof typeof OBJETIVOS;
   ubicaciones: string[];
   conceptos: number;
@@ -46,8 +48,9 @@ export function ListaCampanas() {
   }
 
   const campanas = datos?.campanas ?? [];
-  const activas = campanas.filter((c) => c.estado !== "archivada");
-  const archivadas = campanas.filter((c) => c.estado === "archivada");
+  const { visibles = [], barra, vacio } = useDeNegocio(datos?.campanas);
+  const activas = visibles.filter((c) => c.estado !== "archivada");
+  const archivadas = visibles.filter((c) => c.estado === "archivada");
 
   return (
     <div className="space-y-6">
@@ -67,6 +70,8 @@ export function ListaCampanas() {
         </div>
       </div>
       {(error || fallo) && <Aviso tipo="error">{fallo ?? error}</Aviso>}
+      {barra}
+      {vacio}
 
       {datos && campanas.length === 0 && (
         <div className="tarjeta p-6">

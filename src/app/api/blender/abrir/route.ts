@@ -38,7 +38,6 @@ export async function POST(req: Request) {
   return manejar(async () => {
     const abs = await buscar(Pedido.parse(await req.json()));
     if (!abs) throw new Error("Esto no tiene un archivo de Blender para abrir (se hizo antes de que Geeper los guardara).");
-    await abrirEnBlender(abs);
-    return json({ abierto: true });
+    return json({ abierto: true, motivo: await abrirEnBlender(abs) });
   });
 }

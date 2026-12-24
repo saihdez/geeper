@@ -1,9 +1,10 @@
 "use client";
 import { useTranslations } from "next-intl";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { cssFuentesPantalla } from "@/lib/fuentes-css";
 import { ruta } from "@/lib/web";
 import { Aviso, Cargando, pedir, useSondeo } from "./comun";
+import { usePaginado } from "./ventanas";
 
 /** [familia, categoría, estilos, variable (1/0), puesto en lo más usado, puesto en alza, fecha] (ver /api/fuentes). */
 type Fila = [string, Categoria, number, 0 | 1, number, number, string];
@@ -31,7 +32,6 @@ export type OrdenFuentes = "popular" | "tendencia" | "nuevas" | "nombre";
 export const ORDENES_FUENTES: OrdenFuentes[] = ["popular", "tendencia", "nuevas", "nombre"];
 /** El texto de prueba que se guarda por defecto (el de la vista previa se traduce con «media.fuentes.textoPrueba»). */
 export const TEXTO_PRUEBA = "Haz tuyo cada píxel";
-const POR_TANDA = 60;
 
 export interface AjustesFuentes {
   sub: "todas" | "instaladas" | "favoritas";
@@ -138,39 +138,20 @@ export function PestanaFuentes({ buscar, ajustes, cambiar, vista, previas = true
   // El texto de prueba que viene de fábrica se ve en el idioma de la interfaz; el que escribió la persona, tal cual.
   const textoVisible = !ajustes.texto || ajustes.texto === TEXTO_PRUEBA ? t("textoPrueba") : ajustes.texto;
   const { datos, error, recargar } = useSondeo<DatosFuentes>("/api/fuentes", Infinity, undefined, { recordar: true });
-  const [hasta, setHasta] = useState(POR_TANDA);
   const [ocupadas, setOcupadas] = useState<ReadonlySet<string>>(new Set());
   const [msg, setMsg] = useState<string | null>(null);
-  const fin = useRef<HTMLDivElement>(null);
   const idTexto = useId();
   const idTamano = useId();
 
   const filas = useMemo(() => (datos ? filtrarFuentes(datos, ajustes, buscar, (c) => t(`categorias.${c}`)) : []), [datos, ajustes, buscar, t]);
-  const visibles = filas.slice(0, hasta);
+  const claveFiltro = `${ajustes.sub}|${ajustes.categoria}|${ajustes.orden}|${ajustes.soloVariables}|${ajustes.variosEstilos}|${buscar}`;
+  const { pagina: visibles, botones } = usePaginado(filas, [6, 3], claveFiltro);
   const enGeeper = useMemo(() => new Set((datos?.enGeeper ?? []).map((f) => f.toLowerCase())), [datos]);
   const instaladas = useMemo(() => new Set((datos?.instaladas ?? []).map((f) => f.familia.toLowerCase())), [datos]);
   const favoritas = useMemo(() => new Set((datos?.favoritas ?? []).map((f) => f.toLowerCase())), [datos]);
   const locales = useMemo(() => new Set([...enGeeper, ...instaladas]), [enGeeper, instaladas]);
   useLetrasDeGeeper(datos?.enGeeper ?? []);
   useVistaPrevia(previas ? visibles.map((f) => f[0]) : [], textoVisible, locales);
-
-  // Al cambiar el filtro se vuelve a la primera tanda.
-  const claveFiltro = `${ajustes.sub}|${ajustes.categoria}|${ajustes.orden}|${ajustes.soloVariables}|${ajustes.variosEstilos}|${buscar}`;
-  const [filtroAntes, setFiltroAntes] = useState(claveFiltro);
-  if (filtroAntes !== claveFiltro) {
-    setFiltroAntes(claveFiltro);
-    setHasta(POR_TANDA);
-  }
-
-  useEffect(() => {
-    const el = fin.current;
-    if (!el) return;
-    const o = new IntersectionObserver((e) => {
-      if (e.some((x) => x.isIntersecting)) setHasta((h) => h + POR_TANDA);
-    }, { rootMargin: "800px" });
-    o.observe(el);
-    return () => o.disconnect();
-  }, [datos]);
 
   async function accion(familia: string, que: "instalar" | "quitar" | "favorita" | "no-favorita") {
     setMsg(null);
@@ -204,7 +185,12 @@ export function PestanaFuentes({ buscar, ajustes, cambiar, vista, previas = true
 
   function categoriasFuentes() {
     return (
-      <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t("categoriasEtiqueta")}>
+      <>
+      <select aria-label={t("categoriasEtiqueta")} value={ajustes.categoria} onChange={(e) => cambiar({ categoria: e.target.value as AjustesFuentes["categoria"] })}
+        className="h-10 w-full rounded-[10px] border border-borde bg-panel px-2 text-base sm:hidden">
+        {(["todas", ...CATEGORIAS.map((c) => c.valor)] as const).map((c) => <option key={c} value={c}>{c === "todas" ? t("todas") : t(`categorias.${c}`)}</option>)}
+      </select>
+      <div className="flex flex-wrap items-center gap-2 max-sm:hidden" role="group" aria-label={t("categoriasEtiqueta")}>
         {(["todas", ...CATEGORIAS.map((c) => c.valor)] as const).map((c) => (
           <button key={c} type="button" aria-pressed={ajustes.categoria === c} onClick={() => cambiar({ categoria: c })}
             className={`h-9 rounded-full border px-3 text-sm transition-colors ${ajustes.categoria === c ? "border-transparent bg-[#0a84ff] text-white" : "border-transparent bg-white/[.06] text-texto-2 [@media(hover:hover)_and_(pointer:fine)]:hover:text-white"}`}>
@@ -212,6 +198,7 @@ export function PestanaFuentes({ buscar, ajustes, cambiar, vista, previas = true
           </button>
         ))}
       </div>
+      </>
     );
   }
 
@@ -228,7 +215,7 @@ export function PestanaFuentes({ buscar, ajustes, cambiar, vista, previas = true
   function listaFuentes() {
     return (
       <ul className={vista === "cuadricula"
-        ? "rejilla-tarjetas gap-4"
+        ? "rejilla-tarjetas gap-3 max-sm:gap-2"
         : "grid border-l border-t border-borde [&>li]:border-b [&>li]:border-r [&>li]:border-borde"}>
         {visibles.map((f) => {
           const [familia, cat, estilos, variable] = f;
@@ -264,12 +251,12 @@ export function PestanaFuentes({ buscar, ajustes, cambiar, vista, previas = true
             </button>
           );
           return vista === "cuadricula" ? (
-            <li key={familia} className="flex min-w-0 flex-col rounded-[10px] border border-borde bg-fondo p-4">
-              <div className="flex min-h-[5.5rem] items-start gap-3 border-b border-borde pb-3">
+            <li key={familia} className="flex min-w-0 flex-col rounded-[10px] border border-borde bg-fondo p-3 max-sm:py-2">
+              <div className="flex min-h-[5.5rem] items-start gap-3 border-b border-borde pb-3 lg:min-h-[5rem] lg:pb-2 max-sm:min-h-0 max-sm:border-0 max-sm:pb-0 max-sm:[&_p]:line-clamp-1">
                 <div className="min-w-0 flex-1">{muestra}</div>
                 {estrella}
               </div>
-              <div className="mt-3 flex items-center gap-3">
+              <div className="mt-3 flex items-center gap-3 max-sm:mt-1">
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">{familia}</p>
                   <p className="truncate text-xs text-tenue">{meta}</p>
@@ -294,7 +281,8 @@ export function PestanaFuentes({ buscar, ajustes, cambiar, vista, previas = true
   }
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
+      <div className="space-y-2 lg:flex lg:items-center lg:justify-between lg:gap-3 lg:space-y-0">
       <div className="flex flex-wrap items-center gap-2">
         <div role="tablist" aria-label={t("queLetrasVer")} className="segmentado min-w-0">
           {SUBS.map((s) => (
@@ -304,18 +292,19 @@ export function PestanaFuentes({ buscar, ajustes, cambiar, vista, previas = true
             </button>
           ))}
         </div>
-        <p className="ml-auto text-xs text-tenue tabular-nums tabular-nums">{t("cuantas", { n: filas.length })}</p>
+        <p className="ml-auto text-xs text-tenue tabular-nums max-sm:hidden">{t("cuantas", { n: filas.length })}</p>
       </div>
 
       {categoriasFuentes()}
+      </div>
 
-      <div className="flex flex-wrap items-center gap-3 rounded-[10px] border border-borde bg-panel px-3 py-2">
-        <label htmlFor={idTexto} className="text-xs font-medium text-tenue">{t("vistaPrevia")}</label>
+      <div className="flex flex-wrap items-center gap-3 rounded-[10px] border border-borde bg-panel px-3 py-1">
+        <label htmlFor={idTexto} className="text-xs font-medium text-tenue max-sm:sr-only">{t("vistaPrevia")}</label>
         <input id={idTexto} value={textoVisible} maxLength={80} onChange={(e) => cambiar({ texto: e.target.value })} placeholder={t("textoPrueba")}
-          className="h-9 min-w-0 flex-1 basis-48 bg-transparent text-base outline-none sm:text-sm" />
-        <label htmlFor={idTamano} className="text-xs font-medium text-tenue">{t("tamano")}</label>
-        <input id={idTamano} type="range" min={12} max={96} step={2} value={tamano} onChange={(e) => cambiar({ tamano: Number(e.target.value) })} className="w-32 accent-sky-400" />
-        <span className="w-12 text-right text-xs tabular-nums text-tenue">{t("puntos", { n: tamano })}</span>
+          className="h-9 min-w-0 flex-1 basis-32 bg-transparent sm:basis-48 text-base outline-none sm:text-sm" />
+        <label htmlFor={idTamano} className="text-xs font-medium text-tenue max-sm:sr-only">{t("tamano")}</label>
+        <input id={idTamano} type="range" min={12} max={96} step={2} value={tamano} onChange={(e) => cambiar({ tamano: Number(e.target.value) })} className="w-32 accent-sky-400 max-sm:w-24" />
+        <span className="w-12 text-right text-xs tabular-nums text-tenue max-sm:hidden">{t("puntos", { n: tamano })}</span>
       </div>
 
       {error && <Aviso tipo="error">{t("noSePudoLeer", { error })}</Aviso>}
@@ -327,12 +316,7 @@ export function PestanaFuentes({ buscar, ajustes, cambiar, vista, previas = true
       {sinResultados()}
 
       {listaFuentes()}
-      <div ref={fin} aria-hidden="true" />
-      {visibles.length < filas.length && (
-        <div className="flex justify-center">
-          <button type="button" className={`${BOTON} border-borde`} onClick={() => setHasta((h) => h + POR_TANDA)}>{t("verMas")}</button>
-        </div>
-      )}
+      {botones}
     </div>
   );
 }

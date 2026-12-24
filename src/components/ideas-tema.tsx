@@ -7,6 +7,7 @@ import { SelectorModelo } from "./selector-modelo";
 import { usePerfil } from "./use-perfil";
 import { UsarDatos } from "./usar-datos";
 import { GuardarIdea } from "./mis-ideas";
+import { componiendo } from "@/lib/teclado";
 
 /**
  * «No sé de qué hablar» (ideas-tema.ts). Nada se busca solo: la persona ve qué palabras se envían a
@@ -58,7 +59,7 @@ export function IdeasTema({ escrito, plantilla, alElegir }: { escrito: string; p
         <input className="campo w-full" value={palabras} maxLength={80} placeholder={t("ejemploPalabras")}
           onChange={(e) => setPalabras(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key !== "Enter") return;
+            if (e.key !== "Enter" || componiendo(e)) return;
             e.preventDefault();
             if (!corta && !estado.cargando) void buscar();
           }} />

@@ -1,6 +1,49 @@
 {
   "titulo": "Tareas programadas",
-  "ayuda": "Pídele algo a ShadyAI y lo hará solo a la hora que elijas. Cada resultado queda en tus conversaciones.",
+  "ayuda": "Todo lo que Geeper hace, hizo y va a hacer, en código y en video. Aprueba, pausa o destraba cada cosa desde aquí.",
+  "seRepiten": "Las que corren solas a su hora",
+  "calendario": {
+    "filtro": "Qué mostrar",
+    "filtros": {
+      "todo": "Todo",
+      "codigo": "Código",
+      "video": "Video",
+      "programada": "Programadas"
+    },
+    "ahora": "Ahora",
+    "teToca": "{n, plural, one {1 espera tu decisión} other {# esperan tu decisión}}",
+    "nadaAhora": "No hay nada trabajando ni esperando por ti.",
+    "semana": "Semana del {fecha}",
+    "anterior": "Semana anterior",
+    "siguiente": "Semana siguiente",
+    "hoy": "Hoy",
+    "nadaSemana": "Nada en esta semana.",
+    "sinConexion": "No pude leer una parte: {partes}. Lo demás está al día.",
+    "abrir": "Abrir",
+    "cerrar": "Cerrar",
+    "abrirDia": "Ver «{titulo}»",
+    "verMas": "Ver los {n}",
+    "tonos": {
+      "decidir": "Espera tu decisión",
+      "atascado": "Atascado",
+      "curso": "En marcha",
+      "cola": "En la fila",
+      "pausa": "En pausa",
+      "futuro": "Programado",
+      "hecho": "Hecho",
+      "fallo": "Falló",
+      "apagado": "Sin hacer"
+    },
+    "acciones": {
+      "pausar": "Pausar",
+      "reanudar": "Reanudar",
+      "seguir": "Seguir donde quedó",
+      "integrar": "Aprobar e integrar",
+      "reintentar": "Volver a intentar",
+      "cancelar": "Cancelar",
+      "probar": "Correr ahora"
+    }
+  },
   "nueva": "Nueva tarea",
   "cargando": "Cargando tus tareas…",
   "vacio": "Todavía no tienes tareas programadas. Crea la primera: por ejemplo, un resumen cada lunes a las 9.",

@@ -21,10 +21,10 @@ import type { PasoNegocio } from "@/lib/avance-negocio";
  * Todo lo demás de Geeper parte de aquí. «Saltar por ahora» usa el preset genérico.
  */
 export function PrimerArranque({
-  alGuardar, alSaltar, alCancelar, subtitulo = false, inicial, titulo, accion, empresas = [],
+  alGuardar, alSaltar, alCancelar, subtitulo = false, inicial, titulo, accion, empresas = [], anfitriones = [],
 }: {
   /** `letras`: la de la página leída con «Rellenar por mí»; no es parte del perfil. */
-  alGuardar: (p: Pick<PerfilNegocio, "nombre" | "preset" | "enlace" | "redes"> & Partial<Pick<PerfilNegocio, "colores" | "logo" | "ciudad" | "idioma" | "voz">> & { empresa?: string }, letras?: NegocioDesdeLink["letras"]) => Promise<unknown>;
+  alGuardar: (p: Pick<PerfilNegocio, "nombre" | "preset" | "enlace" | "redes"> & Partial<Pick<PerfilNegocio, "colores" | "logo" | "ciudad" | "idioma" | "voz">> & { empresa?: string; clienteDe?: string }, letras?: NegocioDesdeLink["letras"]) => Promise<unknown>;
   alSaltar?: () => Promise<unknown>;
   alCancelar?: () => void;
   titulo?: string;
@@ -33,6 +33,8 @@ export function PrimerArranque({
   inicial?: Inicial;
   /** De cuáles puede ser un producto; sin ninguno, no se pregunta. */
   empresas?: { id: string; nombre: string }[];
+  /** De cuáles puede ser un cliente. */
+  anfitriones?: { id: string; nombre: string }[];
 }) {
   const t = useTranslations("ajustes.primerArranque");
   const f = useFormulario(inicial);
@@ -66,7 +68,7 @@ export function PrimerArranque({
       obligatorio={
         <>
           <ImportarEnlace f={f} link={link} falta={falta} />
-          <DatosObligatorios f={f} empresas={empresas} />
+          <DatosObligatorios f={f} empresas={empresas} anfitriones={anfitriones} />
         </>
       }
       ajustes={
@@ -92,7 +94,9 @@ export function PrimerArranque({
   );
 }
 
-type Inicial = Partial<PerfilNegocio> & { empresa?: string };
+type Inicial = Partial<PerfilNegocio> & { empresa?: string; clienteDe?: string };
+/** En la lista de «parte de otra marca», los clientes se distinguen de los productos con este prefijo. */
+const CLIENTE = "cliente:";
 type Formulario = ReturnType<typeof useFormulario>;
 type LinkNegocio = ReturnType<typeof useLinkNegocio>;
 
@@ -105,7 +109,7 @@ function useFormulario(inicial?: Inicial) {
   const [preset, setPreset] = useState(de("preset"));
   const [enlace, setEnlace] = useState(enlaceInicial(inicial?.enlace));
   const [redes, setRedes] = useState(de("redes"));
-  const [empresa, setEmpresa] = useState(de("empresa"));
+  const [empresa, setEmpresa] = useState(inicial?.clienteDe ? CLIENTE + inicial.clienteDe : de("empresa"));
   const [color, setColor] = useState(inicial?.colores?.principal ?? "");
   const [logo, setLogo] = useState(de("logo"));
   const [ciudad, setCiudad] = useState(de("ciudad"));
@@ -162,7 +166,7 @@ function datosParaGuardar(f: Formulario, secundario?: string) {
   return {
     nombre: f.nombre.trim(), preset: f.preset as IdPreset, enlace: f.enlace.trim(), redes: f.redes, idioma: f.idioma,
     ciudad: f.ciudad.trim() || undefined, voz: f.voz || undefined, logo: f.logo || undefined,
-    colores: f.color ? { principal: f.color, secundario } : undefined, ...(f.empresa ? { empresa: f.empresa } : {}),
+    colores: f.color ? { principal: f.color, secundario } : undefined, ...(f.empresa.startsWith(CLIENTE) ? { clienteDe: f.empresa.slice(CLIENTE.length) } : f.empresa ? { empresa: f.empresa } : {}),
   };
 }
 
@@ -192,7 +196,7 @@ function ImportarEnlace({ f, link, falta }: { f: Formulario; link: LinkNegocio; 
   );
 }
 
-function DatosObligatorios({ f, empresas }: { f: Formulario; empresas: { id: string; nombre: string }[] }) {
+function DatosObligatorios({ f, empresas, anfitriones }: { f: Formulario; empresas: { id: string; nombre: string }[]; anfitriones: { id: string; nombre: string }[] }) {
   const t = useTranslations("ajustes.primerArranque");
   const texto = useTextoNegocio();
   const { nombre, setNombre, preset, setPreset, enlace, setEnlace, empresa, setEmpresa } = f;
@@ -213,12 +217,13 @@ function DatosObligatorios({ f, empresas }: { f: Formulario; empresas: { id: str
         <span className="etiqueta">{t("p3")}</span>
         <input className="campo" value={enlace} maxLength={300} placeholder={t("ejemploEnlace")} onChange={(e) => setEnlace(e.target.value)} />
       </label>
-      {empresas.length > 0 && (
+      {empresas.length + anfitriones.length > 0 && (
         <label className="block text-sm">
           <span className="etiqueta">{t("esProducto")}</span>
           <select className="campo" value={empresa} onChange={(e) => setEmpresa(e.target.value)}>
             <option value="">{t("porSuCuenta")}</option>
             {empresas.map((x) => <option key={x.id} value={x.id}>{t("productoDe", { nombre: x.nombre })}</option>)}
+            {anfitriones.map((x) => <option key={CLIENTE + x.id} value={CLIENTE + x.id}>{t("clienteDe", { nombre: x.nombre })}</option>)}
           </select>
           <span className="mt-1 block text-xs text-tenue">{t("esProductoAyuda")}</span>
         </label>

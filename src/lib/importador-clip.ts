@@ -231,7 +231,7 @@ export async function importarClip(ctx: Contexto, d: DatosClip): Promise<{ versi
     formato: d.formato,
     plantilla: d.plantilla.slug,
     fps: 30,
-    voz: { ...d.plantilla.datos.voz, idioma: d.idioma },
+    voz: { ...d.plantilla.datos.voz, idioma: d.idioma, acento: "latino" },
     guion: { texto: Object.values(escenas).map((e) => e.texto).join(" ") },
     mostrar: [...d.plantilla.datos.mostrar, ...mascaraInsultos()],
     assets,

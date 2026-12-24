@@ -306,15 +306,23 @@ html[data-tema="claro"] {
 html[data-tema="claro"] {
   --color-texto-2: #3a3a3c;
   --color-enlace: #0068d6;
-  --color-verde: #1f8a3a;
+  --color-verde: #1a7831;
   --color-naranja: #b25000;
   --color-presionado: #e5e5ea;
   --color-segmento: #ffffff;
   --color-campo-borde: #c7c7cc;
+  /* Los 400 se usan de letra: invertidos quedaban claros de más sobre el gris del fondo (`tests/legible.test.ts`). */
+  --color-red-400: var(--color-red-300);
+  --color-rose-400: var(--color-rose-300);
+  --color-amber-400: var(--color-amber-300);
+  --color-emerald-400: var(--color-emerald-300);
   /* La «tinta» de los separadores y rellenos suaves, y el material translúcido del panel. */
   --tinta: 0 0 0;
   --material: 246 246 248;
 }
+
+/* El azul de los botones se queda corto como letra: los enlaces usan el suyo. */
+html[data-tema="claro"] .text-acento { color: var(--color-enlace); }
 
 /* Lo que va sobre el azul de acción (u otro color lleno) sigue en blanco. */
 html[data-tema="claro"] :is(.bg-acento, .boton-primario, [class*="bg-[#0a84ff]"], [class*="bg-[#1a8cff]"], [class*="bg-[#0071e3]"], [class*="bg-[#30d158]"], [class*="bg-[#ff9f0a]"]) {

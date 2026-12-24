@@ -7,19 +7,20 @@
  * persona pulsa «Preguntarle a la IA» (src/lib/chat-asistente.ts).
  */
 import { SelectorModelo } from "@/components/selector-modelo";
-import { ShadyFlotante } from "@/components/shady-flotante";
+import { Compositor } from "@/components/shady";
+import { Bienvenida, BotonNueva, ShadyFlotante } from "@/components/shady-flotante";
 import { mostrarLugar } from "@/components/ventanas";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useFraseServidor } from "@/i18n/textos";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { buscarAcciones, intencion, type AccionChat } from "@/lib/chat-asistente";
 import { DESTINOS, destinoActual } from "@/lib/destinos";
 import { useTextoDestino } from "@/i18n/destinos";
 import type { Paso } from "@/lib/manos";
 import type { Recomendacion } from "@/lib/recomendaciones";
 import { pedir, postJson } from "./comun";
-import { AvisoDictado, BotonDictar, useDictado } from "./dictado";
 import { useAccionesRegistradas, type AccionPaleta } from "./paleta";
 import { proponerPlan, TarjetaPlan, useAvancePlan, usePlan } from "./plan-asistente";
 import { usePasoNegocio } from "./use-paso-negocio";
@@ -116,7 +117,7 @@ export function ChatAsistente() {
 
   useEffect(() => {
     if (!abierto) return;
-    const tecla = (e: KeyboardEvent) => { if (e.key === "Escape" && !(e.target as HTMLElement | null)?.closest?.("[role=dialog]:not(.asistente-lateral)")) setAbierto(false); };
+    const tecla = (e: KeyboardEvent) => { if (e.key === "Escape" && !e.defaultPrevented && !(e.target as HTMLElement | null)?.closest?.("[role=dialog]:not(.asistente-lateral)")) setAbierto(false); };
     window.addEventListener("keydown", tecla);
     return () => window.removeEventListener("keydown", tecla);
   }, [abierto]);
@@ -132,6 +133,7 @@ export function ChatAsistente() {
   const actual = destinoActual(ruta);
   const pagina = proyectoId ? t("editor") : actual ? textoDestino(actual).titulo : "Geeper";
   const idPestanas = useId();
+  const [lugarBotones, setLugarBotones] = useState<HTMLElement | null>(null);
 
   return (
     // Cerrado queda montado (oculto): la conversación sigue al volver a abrirlo.
@@ -148,18 +150,20 @@ export function ChatAsistente() {
             </button>
           ))}
         </div>
-        <button type="button" className="ml-auto grid size-8 place-items-center rounded-full text-tenue hover:bg-white/[.08] hover:text-white" onClick={() => setAbierto(false)}
+        {/* Los botones de la pestaña a la vista (createPortal). */}
+        <div ref={setLugarBotones} className="ml-auto flex items-center gap-1" />
+        <button type="button" className="grid size-8 place-items-center rounded-full text-tenue hover:bg-white/[.08] hover:text-white" onClick={() => setAbierto(false)}
           aria-label={t("cerrar")} title={t("cerrar")}>
           <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4 fill-none stroke-current" strokeWidth={2.2} strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
         </button>
       </div>
       <div role="tabpanel" id={`${idPestanas}-asistente-panel`} aria-labelledby={`${idPestanas}-asistente`} hidden={pestana !== "asistente"} className="flex min-h-0 flex-1 flex-col [[hidden]]:hidden">
-        <Conversacion key={`${ruta}:${reinicio}`} ruta={ruta} abierto={abierto && pestana === "asistente"} mensajes={mensajes} setMensajes={setMensajes}
+        <Conversacion key={`${ruta}:${reinicio}`} ruta={ruta} abierto={abierto && pestana === "asistente"} mensajes={mensajes} setMensajes={setMensajes} lugarBotones={lugarBotones}
           reiniciar={() => { setMensajes([]); setReinicio((n) => n + 1); }} />
       </div>
       {shadyVisto && (
         <div role="tabpanel" id={`${idPestanas}-shady-panel`} aria-labelledby={`${idPestanas}-shady`} hidden={pestana !== "shady"} className="flex min-h-0 flex-1 flex-col [[hidden]]:hidden">
-          <ShadyFlotante ruta={ruta} pagina={pagina} visible={abierto && pestana === "shady"} />
+          <ShadyFlotante ruta={ruta} pagina={pagina} visible={abierto && pestana === "shady"} lugarBotones={lugarBotones} />
         </div>
       )}
     </aside>
@@ -170,7 +174,8 @@ export function ChatAsistente() {
  * La conversación en la página actual. Al navegar se monta otra (con su saludo y las acciones de esa
  * página); lo dicho antes sigue arriba, sólo como texto: sus botones eran de la otra página.
  */
-function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes }: {
+function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes, lugarBotones }: {
+  lugarBotones: HTMLElement | null;
   ruta: string;
   abierto: boolean;
   reiniciar: () => void;
@@ -195,10 +200,8 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes }
   const [texto, setTexto] = useState("");
   const [pensando, setPensando] = useState(false);
   const [informe, setInforme] = useState<InformeAsistente | null>(null);
-  const entrada = useRef<HTMLInputElement>(null);
   const final = useRef<HTMLDivElement>(null);
   const idTexto = useId();
-  const voz = useDictado({ valor: texto, cambiar: setTexto, campo: entrada, max: 500 });
 
   const proyectoId = /^\/proyectos\/([^/]+)/.exec(ruta)?.[1] ?? null;
   const actual = destinoActual(ruta);
@@ -274,8 +277,8 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes }
   }, [proyectoId]);
 
   useEffect(() => {
-    if (abierto) entrada.current?.focus();
-  }, [abierto]);
+    if (abierto) document.getElementById(idTexto)?.focus();
+  }, [abierto, idTexto]);
 
   useEffect(() => {
     final.current?.scrollIntoView({ block: "end" });
@@ -284,13 +287,13 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes }
   /** El saludo depende de la página: no se guarda, se calcula con lo que ya se sabe. */
   const saludo: Mensaje = proyectoId
     ? {
-        id: 0, de: "asistente", sugerencias: SUGERENCIAS_PROYECTO, acciones: recs.slice(0, 3).map((x) => `rec:${x.id}`),
+        id: 0, de: "asistente", acciones: recs.slice(0, 3).map((x) => `rec:${x.id}`),
         texto: !informe ? t("revisando")
           : recs.length ? t("saludoProyectoRecs", { nombre: informe.proyecto.nombre })
           : t("saludoProyecto"),
       }
     : {
-        id: 0, de: "asistente", sugerencias: SUGERENCIAS_INICIO, texto: t("saludoPagina", { pagina }),
+        id: 0, de: "asistente", texto: t("saludoPagina"),
         enlaces: pendiente && ruta !== "/negocios" ? [{ texto: t("completarPaso", { paso: pendiente.paso, nombre: pendiente.nombre }), href: pendiente.href }] : undefined,
       };
 
@@ -448,9 +451,21 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes }
     );
   }
 
-  function mensajesActuales() {
+  /** El saludo, mientras no se dijo nada en esta página. */
+  function bienvenida() {
     return (
-      [saludo, ...mensajes].map((m) => (
+      <Bienvenida titulo={saludo.texto} nota={proyectoId && !informe ? undefined : t("saludoNota")} disabled={pensando}
+        ideas={proyectoId ? SUGERENCIAS_PROYECTO : SUGERENCIAS_INICIO} alElegir={(x) => void enviar(x)}>
+        {recs.length > 0 && botones(saludo.acciones!)}
+        {saludo.enlaces?.map((e) => <button key={e.href} type="button" className="mx-auto block text-sm text-enlace" onClick={() => router.push(e.href)}>{e.texto}</button>)}
+      </Bienvenida>
+    );
+  }
+
+  function mensajesActuales() {
+    // Al empezar a conversar, del saludo quedan las mejoras del video: se hacen de a una.
+    return (
+      [...(recs.length ? [saludo] : []), ...mensajes].map((m) => (
       <div key={m.id} className={m.de === "persona" ? "flex justify-end" : ""}>
       <div className={`max-w-[92%] rounded-lg px-3 py-2 text-sm ${m.de === "persona" ? "bg-sky-800 text-white" : m.error ? "border border-red-800 bg-red-950/50" : "bg-white/5"}`}>
         <p className="whitespace-pre-wrap wrap-break-word">{m.texto}</p>
@@ -494,32 +509,25 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes }
 
   return (
     <>
-      <header className="flex items-center gap-2 border-b border-borde px-4 py-2">
-        <h2 className="sr-only">{t("titulo")}</h2>
-        <span className="truncate text-xs text-tenue">{pagina}</span>
-        <button type="button" className="ml-auto text-xs text-tenue hover:text-white" onClick={reiniciar}>{t("empezarDeNuevo")}</button>
-      </header>
-      <div className="flex-1 space-y-3 overflow-y-auto px-4 py-3" aria-live="polite">
+      <h2 className="sr-only">{t("titulo")}</h2>
+      {abierto && lugarBotones && createPortal(<BotonNueva etiqueta={t("empezarDeNuevo")} alPulsar={reiniciar} />, lugarBotones)}
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-3" aria-live="polite">
         {antes.map((m) => (
               <div key={m.id} className={`opacity-60 ${m.de === "persona" ? "flex justify-end" : ""}`}>
                 <p className={`max-w-[92%] whitespace-pre-wrap wrap-break-word rounded-lg px-3 py-2 text-sm ${m.de === "persona" ? "bg-sky-900 text-white" : "bg-white/5"}`}>{m.texto}</p>
               </div>
             ))}
             {antes.length > 0 && <p className="border-t border-borde pt-2 text-center text-xs text-tenue">{t("ahoraEn", { pagina })}</p>}
-            {mensajesActuales()}
+            {mensajes.length || pensando ? mensajesActuales() : bienvenida()}
         {planSugerido()}
         {pensando && <p className="text-sm text-tenue" role="status">{t("pensando")}</p>}
         <div ref={final} />
       </div>
-      <SelectorModelo tarea="asistente" className="border-t border-borde px-3 pt-2" />
-      <form className="flex gap-2 border-t border-borde p-3" onSubmit={(e) => { e.preventDefault(); void enviar(texto); }}>
-        <label htmlFor={idTexto} className="sr-only">{t("escribe")}</label>
-        <input id={idTexto} ref={entrada} className="campo min-w-0 flex-1" value={texto} maxLength={500} autoComplete="off"
-          placeholder={t("placeholder")} onChange={(e) => setTexto(e.target.value)} />
-        <BotonDictar {...voz.boton} disabled={pensando} />
-        <button type="submit" className="boton boton-primario" disabled={!texto.trim() || pensando}>{t("enviar")}</button>
-      </form>
-      <AvisoDictado aviso={voz.aviso} className="-mt-1 px-3 pb-2" />
+      <div className="shrink-0 border-t border-borde">
+        <Compositor enPanel id={idTexto} max={500} etiqueta={t("escribe")} placeholder={t("placeholder")} texto={texto} cambiar={setTexto}
+          enviar={() => void enviar(texto)} puedeEnviar={!!texto.trim()} ocupado={pensando}
+          izquierda={null} derecha={<SelectorModelo tarea="asistente" pastilla />} />
+      </div>
     </>
   );
 }

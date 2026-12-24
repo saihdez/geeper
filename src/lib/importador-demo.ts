@@ -55,7 +55,7 @@ export async function importarDemo(ctx: Contexto & { signal?: AbortSignal; etapa
 
   // 1. Voz.
   await ctx.etapa?.("Generando la voz (Kokoro, CPU)", 0.1);
-  const voz = { ...d.plantilla.datos.voz };
+  const voz: Proyecto["voz"] = { ...d.plantilla.datos.voz, acento: "latino" };
   const { asset: aVoz, palabras } = await sintetizarAsset(ctx, { voz }, texto);
   const durVoz = aVoz.duracion ?? (await probar(path.join(ctx.dir, aVoz.ruta))).duracion;
   ctx.log(`Voz: ${durVoz.toFixed(1)} s, ${palabras.length} palabras`);

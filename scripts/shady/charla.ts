@@ -2,7 +2,7 @@
 import { randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { tomarGpu } from "../../src/lib/gpu";
+import { reservarParaCharla } from "./gpu-charla";
 import { DEEPSEEK_LIBRE, ESPERA_DEEPSEEK, llamaDisponible, preguntarLlama } from "../../src/servicios/llama-local";
 import { recortarCharla } from "../../src/servicios/shady/charla";
 import { claveNvidia, preguntarNemotron } from "../../src/servicios/nemotron";
@@ -49,8 +49,7 @@ async function responderCon(motor: string, d: PedidoCharla, sistema: string, pro
   // «local» usa el de siempre; si no, el modelo elegido de esta PC.
   const modelo = rutaDe(motor, { ollama: "" }).gguf ?? undefined;
   if (!modelo && !llamaDisponible()) throw new ErrorPedido("No hay IA local en esta computadora (llama.cpp) ni conexión con Nemotron.");
-  const candado = await tomarGpu("ShadyAI: charla", { esperar: false });
-  if (!candado) throw new ErrorPedido("La tarjeta de video está ocupada con otro trabajo. Prueba con Nemotron o espera un poco.");
+  const candado = await reservarParaCharla();
   try {
     const extra = contextoLocal(d.mensajes.at(-1)?.texto ?? "");
     const texto = await preguntarLlama([sistema, extra, prompt].filter(Boolean).join("\n\n"), { timeout: modelo === DEEPSEEK_LIBRE ? ESPERA_DEEPSEEK : 300_000, modelo, json: false });

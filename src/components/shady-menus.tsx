@@ -10,6 +10,7 @@ import { esSinCensura } from "@/servicios/shady/enrutador";
 import { duenoDe, porDueno, sinRedundancias } from "@/servicios/shady/duenos";
 import { PERMISOS, type Permisos } from "@/servicios/shady/texto";
 import type { useContextoShady } from "./shady-contexto";
+import { componiendo } from "@/lib/teclado";
 
 type Ajustes = ReturnType<typeof useContextoShady>["ajustes"];
 type Nivel = Ajustes["nivel"];
@@ -87,7 +88,7 @@ function Desplegable({ etiqueta, boton, children, accion, abajo = false }: {
   useEffect(() => {
     if (!abierto) return;
     const fuera = (e: PointerEvent) => { if (!caja.current?.contains(e.target as Node)) setAbierto(false); };
-    const tecla = (e: KeyboardEvent) => { if (e.key === "Escape") setAbierto(false); };
+    const tecla = (e: KeyboardEvent) => { if (e.key === "Escape") { e.preventDefault(); setAbierto(false); } };
     document.addEventListener("pointerdown", fuera);
     document.addEventListener("keydown", tecla);
     return () => { document.removeEventListener("pointerdown", fuera); document.removeEventListener("keydown", tecla); };
@@ -302,7 +303,7 @@ function FilaNuevo({ m, ocupado, hacer, tx, idioma }: { m: ModeloNuevo; ocupado:
       </div>
       {m.accion === "bajando" && (
         <div className="mt-1 h-1 overflow-hidden rounded-full bg-[rgb(var(--tinta)/.1)]" role="progressbar" aria-label={m.nombre} aria-valuenow={Math.round((m.avance ?? 0) * 100)} aria-valuemin={0} aria-valuemax={100}>
-          <div className="h-full bg-[var(--color-acento)] transition-[width] duration-500" style={{ width: `${Math.round((m.avance ?? 0) * 100)}%` }} />
+          <div className="h-full w-full origin-left bg-[var(--color-acento)] transition-transform duration-300 ease-out motion-reduce:transition-none" style={{ transform: `scaleX(${m.avance ?? 0})` }} />
         </div>
       )}
       {m.error && <p role="alert" className="mt-1 text-xs text-red-400">{m.error}</p>}
@@ -491,7 +492,7 @@ function ElegirModelos({ grupos, volver, agregar: puedeAgregar }: { grupos: [str
                 </select>
               )}
               <input type="text" value={nombre} onChange={(e) => { setNombre(e.target.value); setError(null); }} aria-label={tx.nombre}
-                onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (nombre.trim()) agregar(); } }}
+                onKeyDown={(e) => { if (e.key === "Enter" && !componiendo(e)) { e.preventDefault(); if (nombre.trim()) agregar(); } }}
                 placeholder={(cuentas.length > 1 ? cuenta : cuentas[0]) === "chatgpt" ? tx.ejemploChatgpt : tx.ejemploClaude}
                 className="h-8 min-w-0 flex-1 rounded-lg bg-[rgb(var(--tinta)/.06)] px-2.5 text-base outline-none placeholder:text-tenue sm:text-sm" />
               <button type="button" onClick={agregar} disabled={!nombre.trim()} className="h-8 rounded-lg bg-[var(--color-acento)] px-3 text-sm font-medium text-white disabled:opacity-40">{tx.agregar}</button>
@@ -628,7 +629,7 @@ function ListaModelos({ grupos: todos, valor, elegir, propios }: { grupos: [stri
       <div className="mb-1 flex items-center gap-2 rounded-lg bg-[rgb(var(--tinta)/.06)] px-2.5">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="shrink-0 text-tenue" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
         <input ref={campo} type="text" value={consulta} onChange={(e) => setConsulta(e.target.value)} placeholder={tx.buscar} aria-label={tx.buscar}
-          onKeyDown={(e) => { if (e.key === "Enter" && primero) { e.preventDefault(); elegir(primero.id); } }}
+          onKeyDown={(e) => { if (e.key === "Enter" && primero && !componiendo(e)) { e.preventDefault(); elegir(primero.id); } }}
           className="h-8 w-full min-w-0 bg-transparent text-base outline-none placeholder:text-tenue sm:text-sm" />
       </div>
       {grupos.length > 1 && (

@@ -1,3 +1,4 @@
+import { VIDEO_LIBRE } from "@/lib/video-libre";
 /** Plantillas de canal: datos (colores, tipografía, logo, CTA, tarjeta final, voz), no código. */
 import { COLOR_POR_DEFECTO } from "./looks";
 import { DatosPlantilla } from "./plantillas-esquema";
@@ -80,6 +81,17 @@ export const PLANTILLAS_INICIALES: { slug: string; nombre: string; datos: DatosP
 ];
 
 export async function obtenerPlantilla(slug: string): Promise<{ slug: string; nombre: string; datos: DatosPlantilla }> {
+  if (slug === VIDEO_LIBRE) {
+    // Valores de fábrica, independientes de las identidades guardadas o eliminadas.
+    const base = PLANTILLAS_INICIALES.find(p => p.slug === "dimerso")!.datos;
+    const datos = DatosPlantilla.parse({
+      ...base, descripcion: "Video libre", marca: { texto: "", logo: null },
+      mpt: { ...base.mpt, video_script_prompt: "Sigue la idea y el tono pedidos. Evita añadir marcas, publicidad o llamadas a la acción que nadie pidió." },
+      musica: { ...base.musica, carpeta: "ninguna", volumen: 0 },
+      cta: "", tarjetaFinal: { titulo: "", duracion: 0 },
+    });
+    return { slug, nombre: "Sin marca", datos };
+  }
   const { db } = await import("./db");
   // El estilo de un negocio se hace la primera vez que se usa.
   if (esEstiloDeNegocio(slug)) await (await import("./estilo-negocio")).asegurarEstiloDeSlug(slug);

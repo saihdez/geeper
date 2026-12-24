@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { conNegocio } from "@/lib/pertenencia";
 import { cancelarTrabajo } from "@/servicios/artcraft-motor/trabajos";
 import { HERRAMIENTAS_IMAGEN, listoParaImagenes, PedidoEstudio, pedirAlEstudio, trabajosDe } from "@/servicios/estudio-imagenes";
 import { json, manejar } from "@/lib/http";
@@ -10,7 +11,7 @@ export async function GET(req: Request) {
   return manejar(async () => {
     const herramienta = z.enum(HERRAMIENTAS_IMAGEN).parse(new URL(req.url).searchParams.get("herramienta"));
     const [listo, trabajos] = await Promise.all([listoParaImagenes(), trabajosDe(herramienta)]);
-    return json({ listo, trabajos });
+    return json({ listo, trabajos: conNegocio(trabajos, (t) => `trabajo:${t.id}`) });
   });
 }
 

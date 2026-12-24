@@ -5,15 +5,16 @@
 import { z } from "zod";
 import { IdPreset } from "../perfil";
 import { Aspecto } from "./aspecto";
+import { DIBUJOS } from "./dibujos";
 
 export const VERSION = 1;
 export const SLUG = /^[a-z0-9][a-z0-9-]{0,80}$/;
 
-export const TEMAS = ["limpio", "nocturno", "calido"] as const;
+export const TEMAS = ["limpio", "nocturno", "calido", "huerta", "velada", "bosque", "galeria", "agua", "vitrina", "cancha", "fruta", "consulta"] as const;
 export const IdTema = z.enum(TEMAS);
 export type IdTema = z.infer<typeof IdTema>;
 
-/** Uno de los tres de fábrica, o el de la marca. */
+/** Uno de los de fábrica, o el de la marca. */
 export const IdEstiloWeb = z.enum([...TEMAS, "marca"]);
 export type IdEstiloWeb = z.infer<typeof IdEstiloWeb>;
 
@@ -53,6 +54,8 @@ export const Datos = z.object({
   imagenes: z.array(Imagen).max(48).optional(),
   /** Imagen de fondo de la portada. */
   telon: Imagen.optional(),
+  /** Dibujo de la portada que responde al cursor (dibujos.ts); con una foto no sale. */
+  dibujo: z.enum(DIBUJOS).optional(),
 });
 export type Datos = z.infer<typeof Datos>;
 
@@ -95,7 +98,7 @@ export const Web = z.object({
   objetivo: IdObjetivo,
   estilo: z.object({
     tema: IdTema,
-    movimiento: z.enum(["suave", "ninguno"]).default("suave"),
+    movimiento: z.enum(["suave", "vivo", "profundo", "ninguno"]).default("suave"),
     /** Cómo se ve la marca, copiado al crear la web; se usa mientras `conMarca`. */
     marca: Aspecto.optional(),
     conMarca: z.boolean().optional(),

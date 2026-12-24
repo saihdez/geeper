@@ -13,6 +13,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { correr } from "@/lib/proceso";
 import { dirDatos, FFMPEG, FFPROBE } from "@/lib/rutas";
+import { anotarNegocio } from "@/lib/pertenencia";
 
 /** «mesh» es un modelo 3D (GLB) para la escena 3D de ArtCraft. */
 export type ClaseMedio = "image" | "video" | "audio" | "mesh";
@@ -147,6 +148,8 @@ export async function guardarMedio(fuente: { ruta: string } | { bytes: Buffer },
   }
   const m: Medio = { ...datos, token, clase, tipo, creado: new Date().toISOString(), interno: datos.interno ?? false, ...medidas };
   await escribirDatos(m);
+  // Lo que sale de un trabajo es del negocio de ese trabajo (medios de la Biblioteca).
+  if (!m.interno && !m.trabajo && m.origen !== "biblioteca") anotarNegocio(`medio:${token}`);
   return m;
 }
 

@@ -1,15 +1,17 @@
 /** Operaciones de la sección Anuncios sobre la base y los proyectos de Geeper. */
+import { conservarDecisiones } from "../marketing/autorizacion";
 import { leerNegocios } from "@/lib/perfil-disco";
-import { conReintentos, leerProyecto, guardarProyecto } from "@/lib/almacen";
+import { conReintentos, guardarProyecto } from "@/lib/almacen";
 import { db } from "@/lib/db";
+import { identidadesEliminadas } from "@/lib/eliminar-identidad";
 import { aplicarEdicion } from "@/lib/ediciones";
-import { Formato, type Plataforma, type Proyecto } from "@/lib/esquema";
-import { DatosPlantilla } from "@/lib/plantillas";
+import { Formato, type Plataforma } from "@/lib/esquema";
 import { versionDeProyecto } from "@/lib/render";
 import { crearProyecto } from "../servicios";
 import { ubicacion } from "@/lib/anuncios/catalogo";
 import { DatosCampana, EstadoCampana, type Concepto } from "@/lib/anuncios/esquema";
-import { revisar, type InfoProyecto, type ReglaQcV } from "@/lib/anuncios/revision";
+import { revisar } from "@/lib/anuncios/revision";
+import { infoProyectos } from "./info-proyectos";
 import { crearVariante, crearVarianteDeGancho } from "./variantes";
 import { problemasDeFila, variableDePrueba } from "@/lib/anuncios/tabla";
 import { imagenDeCampana } from "@/lib/anuncios/rutas-campana";
@@ -22,62 +24,11 @@ import { aplicarPropuesta } from "@/lib/anuncios/propuesta";
 import { aprendizajeDesdeLaBase } from "@/lib/estadisticas/vista";
 import { leerFichaEnCache } from "@/lib/consola-dimerso/contenido-cliente";
 
+export { infoProyectos };
+
 export async function leerCampana(id: string) {
   const fila = await db.campana.findUniqueOrThrow({ where: { id } });
   return { fila, datos: DatosCampana.parse(fila.datos) };
-}
-
-function sinteticosDe(p: Proyecto): string[] {
-  const out = new Set<string>();
-  for (const a of Object.values(p.assets)) {
-    if (a.source === "wan") out.add("planos de video (Wan)");
-    else if (a.source === "tts") out.add("voz sintética");
-    else if (a.source === "mpt") out.add(a.tipo === "audio" ? "voz sintética (Kokoro)" : "imágenes (MPT)");
-  }
-  return [...out];
-}
-
-/** Lo que la revisión necesita de cada proyecto vinculado. Un proyecto borrado simplemente no aparece. */
-export async function infoProyectos(ids: string[]): Promise<Record<string, InfoProyecto>> {
-  const unicos = [...new Set(ids.filter(Boolean))];
-  if (!unicos.length) return {};
-  const filas = await db.proyecto.findMany({
-    where: { id: { in: unicos } },
-    include: {
-      renders: { orderBy: { creado: "desc" }, take: 5 },
-      trabajos: { where: { estado: { in: ["pendiente", "corriendo"] } }, select: { id: true } },
-    },
-  });
-  const slugs = [...new Set(filas.map((f) => f.plantilla))];
-  const plantillas = await db.plantilla.findMany({ where: { slug: { in: slugs } } });
-  const cta = new Map(plantillas.map((pl) => [pl.slug, DatosPlantilla.safeParse(pl.datos).data?.cta ?? ""]));
-  const out: Record<string, InfoProyecto> = {};
-  for (const f of filas) {
-    let p: Proyecto | null = null;
-    try {
-      p = await leerProyecto(f.slug);
-    } catch {
-      p = null; // geeper.json ilegible: la revisión lo verá como «sin datos», no se adivina.
-    }
-    const render = f.renders.find((r) => r.versionNumero === f.versionActual) ?? null;
-    const informe = render?.informeQc as { reglas?: ReglaQcV[] } | null | undefined;
-    out[f.id] = {
-      id: f.id,
-      slug: f.slug,
-      nombre: f.nombre,
-      formato: Formato.catch("9:16").parse(f.formato),
-      estado: f.estado,
-      versionActual: f.versionActual,
-      plataformas: p?.plataformas ?? [],
-      comercial: p?.comercial ?? false,
-      sinteticos: p ? sinteticosDe(p) : [],
-      textosEnPantalla: p?.textos.map((t) => t.texto) ?? [],
-      ctaPlantilla: p?.cta ?? cta.get(f.plantilla) ?? "",
-      render: render ? { estado: render.estado, duracion: render.duracion, reglas: informe?.reglas ?? [] } : null,
-      ocupado: f.trabajos.length > 0,
-    };
-  }
-  return out;
 }
 
 export async function revisionDe(datos: DatosCampana) {
@@ -93,8 +44,18 @@ export async function guardarDatos(id: string, cuerpo: { nombre?: string; estado
     data.nombre = n;
   }
   if (cuerpo.estado !== undefined) data.estado = EstadoCampana.parse(cuerpo.estado);
-  if (cuerpo.datos !== undefined) data.datos = DatosCampana.parse(cuerpo.datos) as object;
-  return db.campana.update({ where: { id }, data });
+  return conReintentos(() => db.$transaction(async (tx) => {
+    await tx.$executeRaw`UPDATE "Campana" SET "id" = "id" WHERE "id" = ${id}`;
+    const fila = await tx.campana.findUniqueOrThrow({ where: { id } });
+    if (cuerpo.datos !== undefined || data.estado === "archivada") {
+      const actual = DatosCampana.parse(fila.datos);
+      const siguiente = DatosCampana.parse(cuerpo.datos ?? fila.datos);
+      conservarDecisiones(actual, siguiente);
+      if (data.estado === "archivada") for (const e of siguiente.calendario) if (!e.publicacionId) e.aprobada = null;
+      data.datos = siguiente;
+    }
+    return tx.campana.update({ where: { id }, data });
+  }, { maxWait: 30_000, timeout: 30_000 }));
 }
 
 /**
@@ -136,10 +97,14 @@ export async function generarVideo(campanaId: string, conceptoId: string) {
   }
   const guion = c.guion.trim();
   if (guion.length < 20) throw new Error("Escribe el guion (lo que se dice) antes de generar el video");
-  const plantilla = datos.brief.plantilla || (await db.plantilla.findFirst({ orderBy: { creado: "asc" } }))?.slug;
+  const plantilla = datos.brief.plantilla || (await db.plantilla.findFirst({ where: { slug: { notIn: await identidadesEliminadas() } }, orderBy: { creado: "asc" } }))?.slug;
   if (!plantilla) throw new Error("No hay plantillas: crea una en Plantillas");
   const u = ubicacion(c.principal);
   const p = await crearProyecto({
+    anuncio: (c.ubicaciones.length ? c.ubicaciones : datos.brief.ubicaciones)
+      .map((id) => ubicacion(id)?.plataforma).filter((x): x is Plataforma => Boolean(x)),
+    negocioId: datos.brief.negocioId,
+    productoNegocio: c.productoNegocio ?? datos.brief.productoNegocio,
     tema: c.gancho.trim() || c.nombre,
     nombre: `${fila.nombre} · ${c.nombre}`,
     formato: u?.formato ?? "9:16",
@@ -147,7 +112,7 @@ export async function generarVideo(campanaId: string, conceptoId: string) {
     guion,
   });
   c.proyectoId = p.id;
-  await db.campana.update({ where: { id: campanaId }, data: { datos: DatosCampana.parse(datos) as object } });
+  await guardarDatos(campanaId, { datos });
   return p;
 }
 
@@ -156,7 +121,7 @@ export async function vincular(campanaId: string, conceptoId: string, proyectoId
   const c = concepto(datos, conceptoId);
   if (proyectoId && !(await db.proyecto.findUnique({ where: { id: proyectoId } }))) throw new Error("No existe ese proyecto");
   c.proyectoId = proyectoId;
-  await db.campana.update({ where: { id: campanaId }, data: { datos: DatosCampana.parse(datos) as object } });
+  await guardarDatos(campanaId, { datos });
 }
 
 /**
@@ -215,7 +180,7 @@ export async function varianteDeGancho(campanaId: string, conceptoId: string, ga
     datos.prueba.tratamientos = [nuevo.id];
     datos.prueba.variable = "gancho";
   }
-  await db.campana.update({ where: { id: campanaId }, data: { datos: DatosCampana.parse(datos) as object } });
+  await guardarDatos(campanaId, { datos });
   return { proyecto: { id: p.id }, concepto: nuevo.id };
 }
 
@@ -234,7 +199,7 @@ export async function variantesDeTabla(campanaId: string, conceptoId: string) {
   if (!pendientes.length) throw new Error("No hay filas nuevas en la tabla");
   if (datos.conceptos.length + pendientes.length > 30) throw new Error(`La campaña admite 30 conceptos; con estas filas serían ${datos.conceptos.length + pendientes.length}. Borra algunos o usa menos filas.`);
   const creados: string[] = [];
-  const guardar = () => db.campana.update({ where: { id: campanaId }, data: { datos: DatosCampana.parse(datos) as object } });
+  const guardar = () => guardarDatos(campanaId, { datos });
   function nuevoConcepto(f: (typeof pendientes)[number], nombre: string, proyectoId: string): Concepto {
     const g = f.gancho.replace(/\s+/g, " ").trim();
     const cambios = [g && `gancho «${g}»`, f.texto && `texto «${f.texto}»`, f.imagen && "otra imagen de inicio", f.cta && `botón «${f.cta}»`].filter(Boolean).join(", ");
@@ -303,6 +268,6 @@ export async function proponerIdeas(campanaId: string, usarDatos = true) {
     if (quedan.length) c.hipotesis = avisoNoDice(quedan);
   }
   const { datos: nuevos, cambios } = aplicarPropuesta(datos, propuesta);
-  await db.campana.update({ where: { id: campanaId }, data: { datos: nuevos as object } });
+  await guardarDatos(campanaId, { datos: nuevos });
   return { nuevas: nuevos.conceptos.slice(datos.conceptos.length).map((c) => c.id), cambios, basadoEn: aprendizaje?.basadoEn ?? 0 };
 }

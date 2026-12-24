@@ -27,8 +27,9 @@ import { asegurarFoto } from "../polyhaven";
 import { cambiosDesdeAvnac, disenoAvnac, leerDisenoAvnac, nombreArchivoAvnac } from "./avnac";
 import { abrirAvnac } from "../avnac";
 import { SISTEMA } from "../plataforma";
-import { spawn } from "node:child_process";
+import { mostrarArchivo } from "../explorador";
 import type { Donde } from "../ventana-integrada";
+import { anotarNegocio } from "../pertenencia";
 
 export const ARCHIVOS_PUBLICOS = ["index.html", "invitacion.ics", "portada-og.jpg", "qr.svg", "qr.png", "invitacion.zip"] as const;
 export const EXT_FOTO = new Set([".jpg", ".jpeg", ".png", ".webp", ".heic", ".avif"]);
@@ -207,9 +208,62 @@ export async function guardarInvitacion(entrada: unknown, subidas: Subidas, slug
   const previa = slug ? await leerInvitacion(slug) : null;
   if (!previa && fechaPasada(e.fecha, e.zona)) throw new Error("La fecha del evento ya pasó.");
   const id = previa?.slug ?? slugNuevo(e.tipo, e.nombres);
-  const dir = dirInvitacion(id);
-  await fs.mkdir(dir, { recursive: true });
+  const original = dirInvitacion(id);
+  await fs.mkdir(dirInvitaciones(), { recursive: true });
+  const dir = await fs.mkdtemp(path.join(dirInvitaciones(), ".edicion-"));
+  try {
+    // Solo se intercambian los archivos de esta edición. Las propuestas y los otros recursos
+    // pueden seguir llegando a su carpeta mientras se está convirtiendo la foto o el audio.
+    if (previa) await fs.cp(original, dir, {
+      recursive: true,
+      filter: (src) => path.relative(original, src) !== "publicar",
+    });
+    const resultado = await prepararEdicion(dir, e, id, previa, subidas, extra);
+    if (!previa) {
+      await fs.rename(dir, original);
+      anotarNegocio(`invitaciones:${id}`);
+    } else await aplicarEdicionPreparada(original, dir, previa.actualizada);
+    return resultado;
+  } finally {
+    await fs.rm(dir, { recursive: true, force: true }).catch(() => {});
+  }
+}
 
+async function aplicarEdicionPreparada(original: string, dir: string, revision: string) {
+  const rescate = path.join(original, ".guardando");
+  try {
+    await fs.mkdir(rescate);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "EEXIST") throw new Error("Hay un guardado pendiente. Espera a que termine antes de volver a guardar.");
+    throw error;
+  }
+  const deshacer: (() => Promise<void>)[] = [];
+  try {
+    const actual = await leerInvitacion(path.basename(original));
+    if (actual.actualizada !== revision) throw new Error("La invitación cambió. Revisa la última versión antes de guardar.");
+    for (const nombre of ["musica.mp3", "foto.webp", FOTO_ORIGINAL, "publicar", "invitacion.json"]) {
+      const viejo = path.join(/* turbopackIgnore: true */ original, nombre);
+      const copia = path.join(rescate, nombre);
+      const nuevo = path.join(/* turbopackIgnore: true */ dir, nombre);
+      if (existsSync(viejo)) {
+        await fs.rename(viejo, copia);
+        deshacer.push(() => fs.rename(copia, viejo));
+      }
+      if (existsSync(nuevo)) {
+        await fs.rename(nuevo, viejo);
+        deshacer.push(() => fs.rename(viejo, nuevo));
+      }
+    }
+  } catch (error) {
+    // Si el disco falla también al recuperar, no eliminar el rescate.
+    for (const restaurar of deshacer.reverse()) await restaurar();
+    await fs.rmdir(rescate);
+    throw error;
+  }
+  await fs.rm(rescate, { recursive: true, force: true });
+}
+
+async function prepararEdicion(dir: string, e: ReturnType<typeof Entrada.parse>, id: string, previa: Invitacion | null, subidas: Subidas, extra: { formulario?: string }) {
   let musica: Invitacion["musica"] = previa?.musica.tipo === "archivo" && !subidas.quitarAudio ? previa.musica : { tipo: "ninguna" };
   if (subidas.musicaLibre) {
     await usarMusicaLibre(subidas.musicaLibre, path.join(dir, "musica.mp3"));
@@ -270,7 +324,7 @@ export async function guardarInvitacion(entrada: unknown, subidas: Subidas, slug
   const { vigentes, viejos } = retoquesVigentes(armada);
   const inv = Invitacion.parse({ ...armada, retoques: Object.keys(vigentes).length ? vigentes : undefined });
   await escribirAtomico(path.join(dir, "invitacion.json"), JSON.stringify(inv, null, 2));
-  const avisos = await construir(inv);
+  const avisos = await construir(inv, { dir });
   if (viejos.length) avisos.unshift(`Cambiaste datos que habías corregido a mano (${viejos.length === 1 ? "1 texto" : `${viejos.length} textos`}): ahí quedó el texto nuevo. Si quieres, vuelve a «Corregir a mano».`);
   return { inv, avisos };
 }
@@ -416,8 +470,7 @@ export async function guardarCambiosMano(slug: string, cambios: z.input<typeof C
 }
 
 /** Letras, foto y audio de la invitación, listos para `compilar`. */
-async function recursosDe(inv: Invitacion) {
-  const dir = dirInvitacion(inv.slug);
+async function recursosDe(inv: Invitacion, dir = dirInvitacion(inv.slug)) {
   const fuentes = await fuentesDe(estiloDe(inv).letras);
   const fotoB64 = inv.foto ? (await fs.readFile(path.join(dir, inv.foto))).toString("base64") : undefined;
   const fondoB64 = inv.fondo && existsSync(path.join(dir, inv.fondo)) ? (await fs.readFile(path.join(dir, inv.fondo))).toString("base64") : undefined;
@@ -466,7 +519,7 @@ export async function abrirEnAvnac(slug: string, donde: Donde = "dentro"): Promi
   try {
     const a = await abrirAvnac(donde);
     // Dentro de Geeper no se abre otra ventana: el archivo se trae con «Import workspace» de Avnac.
-    if (a.donde === "ventana") mostrarEnCarpeta(ruta);
+    if (a.donde === "ventana") void mostrarArchivo(ruta).catch(() => {}); // sin explorador (servidor sin escritorio) queda el archivo
     return { archivo: nombre, abierta: true, ...(a.donde === "dentro" ? { dentro: true } : a.motivo ? { motivo: a.motivo } : {}) };
   } catch (e) {
     return { archivo: nombre, abierta: false, motivo: e instanceof Error ? e.message : String(e) };
@@ -557,18 +610,6 @@ export async function traerDeAvnac(slug: string, raw?: unknown): Promise<Resulta
 
 const NOMBRE_PARTE: Record<string, string> = { mensaje: "el mensaje", fecha: "la fecha", cuenta: "la cuenta atrás", lugar: "la ubicación", dress: "el código de vestimenta", rsvp: "la confirmación", regalos: "los regalos", comparte: "el hashtag" };
 
-/** Abre la carpeta del archivo con el archivo marcado (Windows) o la carpeta (Linux/macOS), sin esperar. */
-function mostrarEnCarpeta(ruta: string) {
-  const [cmd, args] = SISTEMA === "windows" ? ["explorer.exe", [`/select,${ruta}`]] : SISTEMA === "mac" ? ["open", ["-R", ruta]] : ["xdg-open", [path.dirname(ruta)]];
-  try {
-    const h = spawn(cmd, args, { detached: true, stdio: "ignore", windowsHide: false });
-    h.on("error", () => {});
-    h.unref();
-  } catch {
-    /* sin explorador (servidor sin escritorio): queda el archivo */
-  }
-}
-
 /**
  * Ajusta la foto del sobre (encuadre, luz, contraste, color): de una propuesta (`archivo`) o de la que ya
  * tiene la invitación (desde su original, para que los ajustes no se acumulen).
@@ -581,7 +622,7 @@ export async function ajustarFoto(slug: string, pedido: { archivo?: string; ajus
   let origen: string;
   if (pedido.archivo) {
     if (!NOMBRE_PROPUESTA.test(pedido.archivo) || !pedido.archivo.startsWith("foto-")) throw new Error("Esa foto no existe");
-    origen = path.join(dirPropuestas(dir), pedido.archivo);
+    origen = path.join(/* turbopackIgnore: true */ dirPropuestas(dir), pedido.archivo);
     if (!existsSync(origen)) throw new Error("Esa foto ya no está: crea otras.");
   } else {
     if (!previa.foto) throw new Error("La invitación no tiene foto para ajustar.");
@@ -619,12 +660,12 @@ export async function asegurarVigente(slug: string): Promise<void> {
   await tarea;
 }
 
-export async function construir(inv: Invitacion, op: { portada?: boolean } = {}): Promise<string[]> {
-  const dir = dirInvitacion(inv.slug);
+export async function construir(inv: Invitacion, op: { portada?: boolean; dir?: string } = {}): Promise<string[]> {
+  const dir = op.dir ?? dirInvitacion(inv.slug);
   const pub = path.join(dir, "publicar");
   await fs.mkdir(pub, { recursive: true });
   const avisos: string[] = [];
-  const { fuentes, fotoB64, fondoB64, fondoBorrosoB64, figurasB64, musicaB64 } = await recursosDe(inv);
+  const { fuentes, fotoB64, fondoB64, fondoBorrosoB64, figurasB64, musicaB64 } = await recursosDe(inv, dir);
   if (fuentes.aviso) avisos.push(fuentes.aviso);
   const { html, ics } = compilar(inv, { fuentesCss: fuentes.css, fotoB64, fondoB64, fondoBorrosoB64, figurasB64, musicaB64 });
 
@@ -662,7 +703,7 @@ export async function construir(inv: Invitacion, op: { portada?: boolean } = {})
 export async function armarZip(pub: string): Promise<void> {
   const archivos: Record<string, Uint8Array> = {};
   for (const n of ["index.html", "invitacion.ics", "portada-og.jpg", "qr.png"]) {
-    const ruta = path.join(pub, n);
+    const ruta = path.join(/* turbopackIgnore: true */ pub, n);
     if (existsSync(ruta)) archivos[n] = new Uint8Array(await fs.readFile(ruta));
   }
   await escribirAtomico(path.join(pub, "invitacion.zip"), Buffer.from(zipSync(archivos, { level: 6 })));

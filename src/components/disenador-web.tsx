@@ -14,8 +14,9 @@ import { useLocale, useTranslations } from "next-intl";
 import { useCatalogoWebs } from "@/i18n/invitaciones";
 import { cuentaRegresiva } from "@/lib/webs/disenador-cuenta";
 import { DISPOSITIVOS, mensajesEditor, sectores, type IdDispositivo, type TextosEditor } from "@/lib/webs/disenador-config";
+import { temaDe, type Tema } from "@/lib/webs/catalogo";
 import type { Bloque } from "@/lib/webs/diseno";
-import { estiloEnUso, TEMAS, type IdEstiloWeb, type Web } from "@/lib/webs/esquema";
+import { conEstilo, estiloEnUso, TEMAS, type IdEstiloWeb, type Web } from "@/lib/webs/esquema";
 import { Aviso, pedir } from "./comun";
 import { AsistenteIa } from "./disenador-ia";
 
@@ -26,6 +27,7 @@ interface Abrir {
   bloques: Bloque[];
   familias: string[];
   plantillas: PlantillaLista[];
+  paginas: { archivo: string; ruta: string }[];
 }
 
 interface PlantillaLista {
@@ -46,6 +48,15 @@ const escucharPantalla = (aviso: () => void) => {
   m.addEventListener("change", aviso);
   return () => m.removeEventListener("change", aviso);
 };
+
+/** Los colores de un estilo, para reconocerlo de un vistazo. */
+function MuestraEstilo({ tema }: { tema: Tema }) {
+  return (
+    <span className="mr-2 inline-flex overflow-hidden rounded-full align-middle ring-1 ring-borde" aria-hidden>
+      {[tema.fondo, tema.tinta, tema.acento].map((c) => <span key={c} className="h-3.5 w-2.5" style={{ background: c }} />)}
+    </span>
+  );
+}
 
 export function DisenadorWeb({ id }: { id: string }) {
   const t = useTranslations("invitaciones.disenadorWeb");
@@ -70,6 +81,8 @@ export function DisenadorWeb({ id }: { id: string }) {
   const [estado, setEstado] = useState<Estado>("cargando");
   const [falla, setFalla] = useState<string | null>(null);
   const [izquierda, setIzquierda] = useState<"plantillas" | "agregar" | "capas">("agregar");
+  const [paginas, setPaginas] = useState<Abrir["paginas"]>([]);
+  const [vista, setVista] = useState("index.html");
   const [plantillas, setPlantillas] = useState<PlantillaLista[]>([]);
   const [derecha, setDerecha] = useState<"estilo" | "ajustes" | "web">("estilo");
   const [dispositivo, setDispositivo] = useState<IdDispositivo>("computadora");
@@ -118,6 +131,7 @@ export function DisenadorWeb({ id }: { id: string }) {
         if (cancelado || !lienzo.current) return;
         setWeb(datos.web);
         setPlantillas(datos.plantillas);
+        setPaginas(datos.paginas ?? []);
         if (new URLSearchParams(location.search).has("plantillas")) setIzquierda("plantillas");
         editor = grapesjs.init({
           container: lienzo.current,
@@ -136,7 +150,7 @@ export function DisenadorWeb({ id }: { id: string }) {
           traitManager: { appendTo: ajustes.current! },
           deviceManager: { devices: DISPOSITIVOS.map((d) => ({ ...d })) },
           assetManager: { upload: `/api/webs/${id}/medios`, uploadName: "archivos", multiUpload: true, autoAdd: true },
-          canvas: { styles: [`/api/webs/${id}/hoja`] },
+          canvas: { styles: [`/api/webs/${id}/hoja`], scripts: datos.web.origen?.propia ? [`/api/webs/${id}/visor`] : [] },
           parser: { optionsHtml: { allowScripts: false } },
           plugins: [
             (ed) => lectorCss(ed, {}),
@@ -276,6 +290,7 @@ export function DisenadorWeb({ id }: { id: string }) {
               <div className="grid gap-1.5">
                 {([...(web.estilo.marca ? ["marca" as const] : []), ...TEMAS] satisfies IdEstiloWeb[]).map((tema) => (
                   <button key={tema} type="button" className="opcion text-left" aria-pressed={estiloEnUso(web) === tema} onClick={() => void cambiarWeb({ accion: "estilo", tema })}>
+                    <MuestraEstilo tema={temaDe(conEstilo(web, tema))} />
                     <b>{cw.estilo(tema)}</b> · <span className="text-tenue">{cw.estiloDesc(tema)}</span>
                   </button>
                 ))}
@@ -283,10 +298,11 @@ export function DisenadorWeb({ id }: { id: string }) {
             </section>
             <section className="space-y-2">
               <h2 className="font-medium">{t("movimiento")}</h2>
-              <button type="button" className="boton" aria-pressed={web.estilo.movimiento === "suave"}
-                onClick={() => void cambiarWeb({ accion: "movimiento", movimiento: web.estilo.movimiento === "suave" ? "ninguno" : "suave" })}>
-                {web.estilo.movimiento === "suave" ? t("movimientoSi") : t("movimientoNo")}
-              </button>
+              <div className="segmentado" role="group" aria-label={t("movimiento")}>
+                {(["ninguno", "suave", "vivo", "profundo"] as const).map((m) => (
+                  <button key={m} type="button" className="segmento" aria-pressed={web.estilo.movimiento === m} onClick={() => void cambiarWeb({ accion: "movimiento", movimiento: m })}>{t(`movimientos.${m}`)}</button>
+                ))}
+              </div>
               <p className="text-xs text-tenue">{t("movimientoAyuda")}</p>
             </section>
             <section className="space-y-2 border-t border-borde pt-3">
@@ -316,7 +332,12 @@ export function DisenadorWeb({ id }: { id: string }) {
         <span className="ml-auto text-xs text-tenue" role="status">
           {t(`estado.${estado}`)}
         </span>
-        <button type="button" className="boton" onClick={async () => { await guardarYa.current(); window.open(`/api/webs/${id}/vista`, "_blank", "noopener"); }}>{t("verComoQueda")}</button>
+        {paginas.length > 1 && (
+          <select className="campo max-w-52 text-sm" aria-label={t("vistaInterna")} value={vista} onChange={e => setVista(e.target.value)}>
+            {paginas.map(p => <option key={p.archivo} value={p.archivo}>{p.archivo === "index.html" ? t("portadaSitio") : p.ruta}</option>)}
+          </select>
+        )}
+        <button type="button" className="boton" onClick={async () => { await guardarYa.current(); window.open(`/api/webs/${id}/vista?pagina=${vista}`, "_blank", "noopener"); }}>{t("verComoQueda")}</button>
         <button type="button" className="boton boton-primario" onClick={() => void irA(`/webs/${id}?paso=3`)}>{t("listoPublicar")}</button>
       </div>
       {falla && <Aviso tipo="error">{falla}</Aviso>}

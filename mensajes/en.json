@@ -124,6 +124,10 @@
       "titulo": "Ads",
       "palabras": "campaigns ads advertising calendar marketing"
     },
+    "diagnostico": {
+      "titulo": "Checkup",
+      "palabras": "checkup audit review analyze website store channel youtube profile instagram tiktok what fails improve score"
+    },
     "cuentas": {
       "titulo": "Accounts",
       "palabras": "social networks youtube tiktok instagram facebook connect vpn publish post accounts"
@@ -201,6 +205,8 @@
     "haceD": "{n} d ago"
   },
   "paleta": {
+    "catalogo": "Get a catalog from a website",
+    "catalogoPalabras": "extract bring products services prices store shop page farol booka excel import",
     "buscar": "Search actions",
     "buscarAtajo": "Search actions (Ctrl K)",
     "placeholder": "What do you want to do? For example: remove silences, 16:9, create the video",
@@ -212,7 +218,10 @@
   "inicio": {
     "titulo": "What will you create today?",
     "subtitulo": "Start with an idea. Pick a tool and Geeper does the rest.",
-    "misVideos": "My videos",
+    "grupos": "Groups",
+    "buscarHerramienta": "Find a tool",
+    "negocioNoDisponible": "Unavailable",
+    "sinHerramientas": "No tools match.",
     "nuevo": "New",
     "beta": "Beta",
     "seInstala": "Installs once ({nombre})",
@@ -228,7 +237,7 @@
     "audio": "A song, or a voice that reads your text.",
     "clips": "Pull the best moments from a live stream or a recording.",
     "avatares": "A face that talks with your voice or a Geeper voice.",
-    "escenas3d": "3D titles, objects and characters; photos turned into models and places with depth.",
+    "escenas3d": "Create titles, objects and characters or turn photos into 3D scenes.",
     "modelos3d": "Rotate, download or open your models in Blender.",
     "editarFoto": "Crop, retouch and fix your photos.",
     "editarVideo": "Cut and join your videos on a timeline.",
@@ -242,6 +251,7 @@
     "webs": "Your business page, ready to share.",
     "juegos": "A simple game you can play and record.",
     "anuncios": "Campaigns and their calendar, with ideas to get started.",
+    "diagnostico": "What's failing on your site, store, channel or profile, and how to fix it.",
     "cuentas": "YouTube, TikTok, Instagram and Facebook.",
     "resultados": "Views, likes and your best videos.",
     "imagenes": "Ready-made AI recipes for images, video, sound and 3D."
@@ -290,10 +300,11 @@
     "recientesAlDia": "Your recent videos have nothing pending. Want to make a new one?",
     "recientesMejorar": "This would improve your recent videos the most. Open one and I'll tell you how:",
     "noPudeRevisar": "I couldn't check your videos right now. Try again in a moment.",
-    "revisando": "Hi. I'm checking this video…",
-    "saludoProyectoRecs": "Hi. I'm looking at “{nombre}”. This would improve it the most; tell me if you want something else.",
-    "saludoProyecto": "Hi. Tell me what you want to do with this video and we'll do it together.",
-    "saludoPagina": "Hi. You're in “{pagina}”. Tell me in your own words what you want to do and I'll show you the button, or do it for you.",
+    "revisando": "I'm checking this video…",
+    "saludoProyectoRecs": "This would improve “{nombre}” the most",
+    "saludoProyecto": "What shall we do with this video?",
+    "saludoPagina": "What do you want to do?",
+    "saludoNota": "Tell me in your own words: I'll show you the button or do it for you.",
     "completarPaso": "Complete “{paso}” for {nombre}",
     "hola": "Hi! Tell me what you want to do in your own words, for example “remove the silences” or “I want an avatar”.",
     "deNada": "You're welcome! I'm here if you need anything else.",
@@ -454,7 +465,7 @@
   "estilos": {
     "rapido": {
       "nombre": "Fast",
-      "descripcion": "Photos with a real camera: it moves between the foreground and the background, with blur. For trying out ideas."
+      "descripcion": "These are photos: the camera moves over them, but nothing in them moves. For trying out ideas."
     },
     "equilibrado": {
       "nombre": "Balanced",
@@ -509,8 +520,12 @@
     "deDonde": "Where does the video come from?",
     "modos": {
       "tema": {
-        "titulo": "From a topic",
+        "titulo": "From an idea",
         "desc": "You write what it's about and Geeper makes the script, voice and images."
+      },
+      "accion": {
+        "titulo": "Silent clip",
+        "desc": "Describe something happening and watch it happen on video, with no narrator."
       },
       "web": {
         "titulo": "From my page",
@@ -529,7 +544,28 @@
     },
     "tema": "Topic (one per line: each line is a video)",
     "temasDeTabla": "The topics come from the table in “Settings” ({n, plural, one {1 video} other {# videos}}).",
-    "placeholderTemas": "What your business offers\nA question people always ask you",
+    "libre": "No business",
+    "conNegocio": "Use {nombre}",
+    "miNegocio": "my business",
+    "mejorarIdea": "Improve with ShadyAI",
+    "mejorandoIdea": "Improving your idea…",
+    "otraMejora": "Try another version",
+    "recuperarIdea": "Restore my text",
+    "propuestaIA": "ShadyAI suggestion",
+    "usarMejora": "Use this version",
+    "descartarMejora": "Keep my text",
+    "sinMejora": "No valid suggestion was returned. Try again or use your text.",
+    "ideaLarga": "Shorten the idea to improve it with ShadyAI.",
+    "pedidoLibre": "What video or clip would you like?",
+    "sinMarca": "No logo or branded ending",
+    "porLinea": "Create one video per line",
+    "crearClip": "Create clip",
+    "planClip": "Silent clip · {n} s",
+    "planVideo": "Narrated video · {estilo}",
+    "narrar": "Add narration",
+    "automatico": "Back to automatic",
+    "largoClip": "describe the clip in 8 to 600 characters",
+    "placeholderTemas": "Explain why fireflies glow. You can also ask for a 5-second clip of a fox in the snow.",
     "sinTemas": "No topics yet",
     "cuantos": "{n, plural, one {1 video} other {# videos (if it stops, it picks up without redoing the finished ones)}}",
     "temasNegocio": "Topics from your business",
@@ -567,7 +603,21 @@
     "crearN": "Create {n} videos",
     "crear": "Create the video",
     "tusMarcas": "Your brands",
-    "otrosEstilos": "Identities"
+    "otrosEstilos": "Identities",
+    "presenta": "Presented by {nombre}",
+    "quitarAvatar": "Remove"
+  },
+  "accion": {
+    "que": "What should happen?",
+    "placeholder": "A tabby cat runs across the roof of a house and jumps into the pool",
+    "consejo": "Say who it is, what they do and where. One clear action works better than many at once.",
+    "dura": "How long?",
+    "segundos": "{n} seconds",
+    "forma": "Video shape",
+    "tarda": "Estimate: about {min} minutes using the graphics card. It comes out silent; add music and effects later in the editor.",
+    "faltaQue": "say what should happen",
+    "crear": "Create the scene",
+    "creando": "Creating…"
   },
   "tablaVideos": {
     "excel": "That's an Excel file. In Excel: File → Save as → “CSV”. Or easier: select the rows, copy them and paste them in the box below.",
@@ -831,6 +881,7 @@
     "tusVideos": "Your videos from folders"
   },
   "trabajos": {
+    "promedio": "Average · {n} running · {espera} waiting",
     "tipos": {
       "mpt": {
         "generar": "Making the new video"
@@ -943,6 +994,9 @@
       },
       "modelo3d": {
         "liviano": "Lightening a 3D model"
+      },
+      "accion": {
+        "crear": "Filming your action scene"
       }
     },
     "tipoOtro": "Geeper job",
@@ -966,9 +1020,9 @@
     },
     "grupos": {
       "curso": "In progress",
-      "turno": "Waiting their turn",
+      "turno": "Queued",
       "pausa": "Paused",
-      "atencion": "Need attention",
+      "atencion": "Attention",
       "terminados": "Done"
     },
     "falta": "{n, plural, =0 {Less than a minute left} one {About 1 minute left} other {About # minutes left}}",
@@ -987,9 +1041,9 @@
     "pausaAnimar": "Paused. When resumed it continues with the remaining scenes, from the last frame drawn.",
     "pausa": "Paused: it won't start until you resume it. Whatever comes next waits for it to finish.",
     "vacio": "Nothing here yet: you'll see everything Geeper does for you here.",
+    "secciones": "Task groups",
     "vacioAccion": "Create a video",
     "vacioEjemplo": "When you create a video, “Putting your video together” shows up with a progress bar, and when it's done it moves to “Done” with a button to watch it.",
-    "verMas": "See more ({n})",
     "cambiarLink": "Change the link",
     "usarGrabacion": "Use my own recording"
   },
@@ -1059,7 +1113,7 @@
     "terminado": "Done",
     "cancelado": "Canceled",
     "trabajando": "Working…",
-    "titulo": "{n, plural, one {1 task in progress} other {# tasks in progress}}",
+    "titulo": "{n, plural, one {1 active task} other {# active tasks}}",
     "terminadas": "Finished tasks",
     "aria": "Tasks in progress",
     "achicar": "▾ shrink",

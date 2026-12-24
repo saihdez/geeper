@@ -17,11 +17,14 @@ import { ModelosIaBajar } from "./modelos-ia-bajar";
 import { AVISO_RECORDADO, sinCraft, useRecordar, type FilaApp } from "./media";
 import { AJUSTES_INICIALES, BOTON, Caja, ConfiguracionMedia, Dato, Fila, Lateral, type AjustesMedia } from "./media-ajustes";
 import { TEXTO_PRUEBA, type AjustesFuentes } from "./media-fuentes";
+import { ExploradorArchivos } from "./explorador-archivos";
+import { FilaMiCarpeta } from "./mi-carpeta";
 import { SelectorIdioma } from "./selector-idioma";
 import { SelectorModelo } from "./selector-modelo";
 import { TAREAS_IA, type TareaIa } from "@/lib/modelos-ia-tareas";
 import { ES_WEB } from "@/lib/web";
 import { useTema } from "./tema";
+import { usePaginado } from "./ventanas";
 
 /** Lo que se genera con IA, en palabras de la persona: «ajustes.configuracion.que.<tarea>». Las que no están ahí no se muestran. */
 const CON_NOMBRE: ReadonlySet<TareaIa> = new Set<TareaIa>([
@@ -71,6 +74,8 @@ export function ConfiguracionGeeper({ inicial }: { inicial?: string }) {
   const { datos, recargar } = useSondeo<FilaApp[]>("/api/media", Infinity, undefined, { recordar: true });
   const [revisando, setRevisando] = useState(false);
 
+  const { pagina, botones } = usePaginado(elegibles, [8, 5]);
+
   const apps = (datos ?? []).map((a) => ({ ...a, nombre: sinCraft(a.nombre) }));
   const comprobado = datos?.find((a) => a.comprobado)?.comprobado ?? null;
 
@@ -98,14 +103,10 @@ export function ConfiguracionGeeper({ inicial }: { inicial?: string }) {
                 ))}
               </div>
             </Fila>
+            {!ES_WEB && <ExploradorArchivos />}
+            {!ES_WEB && <FilaMiCarpeta />}
           </Caja>
           <ActualizarApp />
-          <Caja titulo={t("comunidad")}>
-            <Fila titulo={t("cuentanos.titulo")} ayuda={t("cuentanos.ayuda")}>
-              <button type="button" className={BOTON} onClick={() => abrirCuentanos()}>{t("cuentanos.boton")}</button>
-            </Fila>
-          </Caja>
-          <AjustesOpiniones />
         </>
       ),
       lateral: (
@@ -120,23 +121,44 @@ export function ConfiguracionGeeper({ inicial }: { inicial?: string }) {
       ),
     },
     {
+      valor: "opiniones",
+      texto: t("opiniones"),
+      centro: (
+        <>
+          <Caja titulo={t("comunidad")}>
+            <Fila titulo={t("cuentanos.titulo")} ayuda={t("cuentanos.ayuda")}>
+              <button type="button" className={BOTON} onClick={() => abrirCuentanos()}>{t("cuentanos.boton")}</button>
+            </Fila>
+          </Caja>
+          <AjustesOpiniones />
+        </>
+      ),
+    },
+    ...(ES_WEB ? [] : [{
       valor: "ia",
       texto: t("ia"),
       centro: (
         <>
-          {!ES_WEB && (
-            <Caja titulo={t("tusCuentas")}>
-              <div className="px-4 py-3.5"><PanelCuentas /></div>
-            </Caja>
-          )}
+          <Caja titulo={t("tusCuentas")}>
+            <div className="px-4 py-3.5"><PanelCuentas /></div>
+          </Caja>
+          <ModelosIaBajar />
+        </>
+      ),
+    }]),
+    {
+      valor: "modelos",
+      texto: t("modelos"),
+      centro: (
+        <>
           <Caja titulo={t("queModelo")}>
-            {elegibles.map(([tarea]) => (
+            {pagina.map(([tarea]) => (
               <Fila key={tarea} titulo={queHace(tarea)}>
                 <SelectorModelo tarea={tarea} etiqueta={t("modelo")} className="max-w-full sm:max-w-sm" />
               </Fila>
             ))}
           </Caja>
-          {!ES_WEB && <ModelosIaBajar />}
+          {botones}
         </>
       ),
       lateral: (
@@ -153,10 +175,10 @@ export function ConfiguracionGeeper({ inicial }: { inicial?: string }) {
   ];
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3 lg:space-y-4">
       <div>
         <h1 className="titulo-pagina">{t("titulo")}</h1>
-        <p className="mt-1 max-w-3xl text-sm text-tenue">
+        <p className="mt-1 max-w-3xl text-sm text-tenue max-sm:hidden">
           {t("intro")}
         </p>
       </div>

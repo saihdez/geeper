@@ -1,4 +1,25 @@
 {
+  "miCarpeta": {
+    "nombre": "Your creations folder",
+    "titulo": "Keep everything you create in one folder",
+    "ayuda": "Geeper saves a copy of each finished item on your computer, sorted by brand and type.",
+    "ayudaConRustyfiles": "Geeper saves a copy of each finished item on your computer, sorted by brand and type, and installs rustyfiles (free) to open it quickly.",
+    "preparar": "Set up my folder",
+    "instalarTodo": "Install and set everything up",
+    "despues": "Not now",
+    "instalando": "Installing rustyfiles… {n}%",
+    "lista": "Your folder is ready",
+    "listaAyuda": "It is called “Mis creaciones de Geeper”. New items are copied automatically.",
+    "abrir": "Open my folder",
+    "apagar": "Stop copying"
+  },
+  "explorador": {
+    "titulo": "File explorer",
+    "ayuda": "Install rustyfiles, free and faster, and set up your creations folder. Until then your computer's own explorer is used.",
+    "ayudaInstalado": "Geeper opens your folders with rustyfiles.",
+    "instalar": "Install rustyfiles",
+    "instalando": "Installing… {n}%"
+  },
   "layout": {
     "enVivo": "Live",
     "titulo": "Home · Geeper",
@@ -39,6 +60,8 @@
     "intro": "How Geeper looks and works: AI, your apps and fonts, disk space and advanced options. Everything is saved on this computer.",
     "general": "General",
     "ia": "Artificial intelligence",
+    "opiniones": "Feedback",
+    "modelos": "Models",
     "modo": {
       "titulo": "Mode",
       "ayuda": "Dark, light or automatic (follows your computer). You can also change it with the sun or moon icon at the top.",
@@ -69,6 +92,13 @@
     }
   },
   "sistema": {
+    "secciones": {
+      "revision": "Checkup",
+      "estudio": "Studio",
+      "ia": "AI models",
+      "espacio": "Storage",
+      "mas": "More"
+    },
     "titulo": "System",
     "intro": "Check which programs are installed and whether they work. Looking changes nothing; only the install and fix buttons change things.",
     "volverARevisar": "Check again",
@@ -795,10 +825,11 @@
       "crear": "Create a video",
       "antes": "First, if you want, complete <enlace>«{paso}»</enlace> so it comes out more like you."
     },
-    "esProducto": "Is it a product of another of your brands?",
+    "esProducto": "Does it belong to another of your brands?",
     "porSuCuenta": "No, it stands on its own",
-    "productoDe": "Yes, of {nombre}",
-    "esProductoAyuda": "They're kept together, and the AI knows whose it is. Each one keeps its own logo, colors and font."
+    "productoDe": "It's a product of {nombre}",
+    "esProductoAyuda": "A product is kept with its company, and the AI knows whose it is. A client is a separate business: its details never mix with anyone else's.",
+    "clienteDe": "It's a client of {nombre}"
   },
   "miNegocio": {
     "crearVideo": "Create a video",
@@ -813,6 +844,7 @@
     "listo": "Done",
     "falta": "To do",
     "sigue": "Next up",
+    "catalogo": "Get a catalog from a website",
     "marketing": "Marketing"
   },
   "pasoImagen": {
@@ -902,18 +934,20 @@
     "guardado": "Saved."
   },
   "negocios": {
+    "estilos": "Video styles",
     "editar": "Edit {nombre}",
     "agregarUno": "Add a brand",
     "guardar": "Save",
     "titulo": "My business",
     "agregarOtro": "Add a brand",
-    "intro": "Each brand has its details and its look here. A company can have products, each with its name, logo and what it offers: they share one identity or use their own. What you create comes out with the brand in use; what you already made doesn't change.",
+    "intro": "Each brand has its details and its look here. A company can have products, and each brand its clients: separate businesses you do marketing for. Geeper shows and creates what belongs to the brand in use; what you already made doesn't change.",
     "cargando": "Loading your brands…",
     "ninguno": "You haven't added any brands yet.",
     "usarEste": "Use this one",
     "editarBoton": "Edit",
     "borrar": "Delete",
-    "confirmarBorrar": "Delete «{nombre}»?\n\nOnly the brand's details are deleted. Your videos stay and so do its products, if it has any.",
+    "confirmarBorrar": "Delete «{nombre}»?\n\nOnly the brand's details are deleted. Your videos stay, and so do its products and clients, if it has any.",
+    "catalogo": "Get a catalog from a website",
     "marketing": "Marketing",
     "agregarProducto": "Add product",
     "agregarProductoDe": "Add a product of {nombre}",
@@ -923,7 +957,12 @@
     "productosDe": "Products of {nombre}",
     "masOpciones": "More options for {nombre}",
     "sinPagina": "No website",
-    "identidadDe": "{nombre} identity"
+    "identidadDe": "{nombre} identity",
+    "agregarCliente": "Add client",
+    "agregarClienteDe": "Add a client of {nombre}",
+    "clientesDe": "Clients of {nombre}",
+    "esClienteDe": "client of {nombre}",
+    "conClientes": "{n, plural, one {1 client} other {# clients}}"
   },
   "datosNegocio": {
     "palabras": "Words that are written this way (separated by commas)",
@@ -977,7 +1016,7 @@
     "envioApagado": "Sending is turned off on this computer: your messages are saved here and don't go out.",
     "tusMensajes": "Your messages",
     "nadaTodavia": "You haven't told us anything yet. When something doesn't work or you think of an idea, click «Tell us».",
-    "conArchivo": "📎 With a .{adjunto} file",
+    "conArchivo": "With a .{adjunto} file",
     "otrosPidieron": "What others asked for",
     "sumate": "If you want it too, join in: what most people ask for gets done first.",
     "sinIdeas": "There are no ideas to show right now.",
@@ -987,7 +1026,10 @@
     "yoTambien": "I want it too"
   },
   "selectorNegocio": {
-    "trabajandoCon": "Working with"
+    "trabajandoCon": "Working with",
+    "cambiar": "Switch business",
+    "error": "Couldn’t switch businesses. Try again.",
+    "cliente": "{nombre} (client)"
   },
   "dialogoOpinion": {
     "titulo": "Tell us",
@@ -1092,7 +1134,27 @@
       "verMensajes": "See your messages and ideas"
     }
   },
+  "respuestasWhatsapp": {
+    "titulo": "Ready-made WhatsApp replies",
+    "detalle": "Answer quickly with what you sell and your saved prices. You send them, not a robot. They're written in Spanish.",
+    "pasos": {
+      "abre": "Open WhatsApp Business (it's free) and go to “Business tools”.",
+      "agrega": "In “Quick replies” tap “+”, paste the text and set its shortcut.",
+      "usa": "In a chat type “/” and pick the reply. The away one goes in “Away message”."
+    },
+    "tipos": {
+      "saludo": "Greeting",
+      "ausencia": "When you're away",
+      "precios": "Prices",
+      "producto": "About {de}",
+      "ubicacion": "Where you are",
+      "persona": "When you don't know the answer",
+      "seguimiento": "If they stopped replying",
+      "opinion": "Ask for a review"
+    }
+  },
   "marketing": {
+    "secciones": "Marketing sections",
     "titulo": "{nombre} marketing",
     "intro": "What Geeper needs to run this business's campaigns for you: what it sells, how often to post, what you want to achieve, on which accounts and with which website.",
     "volver": "My businesses",
@@ -1156,7 +1218,44 @@
       "seVende": "On sale",
       "borrar": "Delete",
       "confirmarBorrar": "Delete this product from the catalog?",
-      "agregar": "Add"
+      "agregar": "Add",
+      "traer": {
+        "boton": "Get a catalog from a website",
+        "enlace": "Address of the page that shows what you sell",
+        "buscar": "Search",
+        "buscando": "Reading the page… it can take half a minute.",
+        "nada": "We found no products with a price on that page. Try the address of your store, menu or pricing page.",
+        "elige": "{n, plural, one {We found #} other {We found #}}. Choose the ones to use and check the prices: they come from the page.",
+        "sinPrecio": "No visible price",
+        "antes": "Now says {precio}",
+        "yaEsta": "Already there",
+        "sumar": "{n, plural, =0 {Add to the catalog} one {Add # to the catalog} other {Add # to the catalog}}",
+        "lleno": "This catalog holds 60 products and only {n} more fit. Loading them into Farol or Booka has no such limit.",
+        "cerrar": "Close",
+        "todo": "Read the whole store, not just this page",
+        "permiso": "Use it with your own site or a client's site you have permission for.",
+        "buscandoTodo": "Reading the store… it can take up to three minutes.",
+        "incompleto": "The store is very large and we couldn't read all of it. Here is what we read; try the address of each category.",
+        "todos": "Select all",
+        "ninguno": "Clear all",
+        "archivo": {
+          "titulo": "Load them into Farol or Booka",
+          "farol": "Farol: products",
+          "booka": "Booka: products",
+          "bookaServicios": "Booka: services",
+          "cambio": "How many colones is 1 {moneda}?",
+          "cabys": "CABYS (optional)",
+          "cabysFormato": "13 digits",
+          "cabysBooka": "13 digits, if they all share one. Booka also creates them without a CABYS: you can add it later on each product.",
+          "cabysFarol": "13 digits, if they all share one. Farol doesn't create new products without a CABYS: if you leave it empty, fill it in the Excel file.",
+          "minutos": "{n, plural, one {Minutes it takes (# doesn't say)} other {Minutes they take (# don't say)}}",
+          "sinPrecio": "{n, plural, one {# has no visible price: fill it in the Excel file.} other {# have no visible price: fill them in the Excel file.}}",
+          "bajar": "{n, plural, one {Download Excel with #} other {Download Excel with #}}",
+          "dondeFarol": "In Farol: Productos → Importar. Before saving, it shows what is created and what is updated. Prices include VAT.",
+          "dondeBooka": "In Booka: Configuración → Importar datos → Productos. Before saving, it shows what is created; what already exists doesn't change. Prices include VAT.",
+          "dondeBookaServicios": "In Booka: Configuración → Importar datos → Servicios. Before saving, it shows what is created. Prices include VAT."
+        }
+      }
     },
     "plan": {
       "titulo": "Plan and goals",
@@ -1374,5 +1473,12 @@
     "sinPagina": "Geeper can make one with its identity.",
     "crearla": "Make its website",
     "crearOtra": "Make another similar website"
+  },
+  "deNegocio": {
+    "etiqueta": "Which brand",
+    "sin": "No brand",
+    "todo": "Everything",
+    "vacio": "Nothing from {nombre} here yet. What you create now will be theirs.",
+    "asignar": "Which brand it belongs to"
   }
 }

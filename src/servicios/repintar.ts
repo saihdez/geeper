@@ -19,7 +19,7 @@ import { correr } from "@/lib/proceso";
 import { versionDeProyecto } from "@/lib/render";
 import { dibujarNube } from "./nvidia-visual";
 import { FFMPEG } from "@/lib/rutas";
-import { generarImagenesLote, instalacionWan2gp } from "@/lib/wan2gp";
+import { generarImagenesLote, instalacionWan2gp, Wan2gpColgado } from "@/lib/wan2gp";
 
 /** Las escenas con la imagen de MPT y lo que se le pide al modelo para cada una (función pura). */
 export function pedidosRepintar(p: Proyecto): { escena: string; numero: number; asset: string; prompt: string }[] {
@@ -59,7 +59,7 @@ export async function repintarEscenas(ctx: ContextoPlano, proyectoId: string, mo
   } else try {
     rutas = await generarImagenesLote({ instalacion: instalacionWan2gp(), ajustes, dirCorrida: corrida, signal: ctx.signal, log: ctx.log, alAvanzar: ctx.alAvanzar });
   } catch (e) {
-    if (ctx.signal?.aborted) throw e;
+    if (ctx.signal?.aborted || e instanceof Wan2gpColgado) throw e;
     ctx.log(`No salieron las imágenes con ${m.nombre} (${e instanceof Error ? e.message.split("\n")[0] : e}); el video sigue con las de MoneyPrinterTurbo.`);
     return [];
   }

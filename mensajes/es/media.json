@@ -9,6 +9,8 @@
       "avanzado": "Avanzado"
     },
     "volver": "Volver",
+    "verResumen": "Ver resumen",
+    "ocultarResumen": "Ocultar resumen",
     "seccionesTitulo": "Secciones de la configuración",
     "apps": {
       "dondeTitulo": "Dónde se abren las apps",
@@ -70,6 +72,7 @@
     "alm": {
       "apps": "Apps",
       "anteriores": "Versiones anteriores",
+      "porPrograma": "Ver cuánto ocupa cada uno",
       "anterioresAyuda": "{tam} en versiones que ya no usas. Sirven para volver atrás desde el menú «…» de cada app.",
       "calculando": "Calculando…",
       "liberado": "Listo: se liberaron {tam}.",
@@ -214,6 +217,7 @@
     "seguirDesdeEsta": "Seguir desde esta"
   },
   "biblioteca": {
+    "todosNegocios": "Todos los negocios",
     "titulo": "Biblioteca",
     "texto": "Todo lo que hiciste con Geeper, por tipo. Elige una categoría para ver lo que hay y crear más.",
     "todasCategorias": "Todas las categorías",
@@ -228,7 +232,6 @@
     "nadaConNombre": "No encontré nada con ese nombre.",
     "todaviaNoHay": "Todavía no hay {categoria}.",
     "todaviaNada": "Todavía no hiciste nada.",
-    "verMas": "Ver más ({n})",
     "ordenarVideos": "Ordenar, buscar y borrar tus videos en Mis videos",
     "categorias": {
       "videos": {
@@ -402,7 +405,7 @@
       "mejorarVozAyuda": "Quita el ruido de fondo (ventilador, teclado, zumbido) y empareja gritos y susurros. Apágalo si la voz ya suena bien o si notas que cambia de más.",
       "preparando": "Preparando (unos segundos)…",
       "volverAPreparar": "↻ Volver a preparar",
-      "escuchar": "🎧 Escuchar antes y después",
+      "escuchar": "Escuchar antes y después",
       "cambiasteRecorte": "Cambiaste el recorte: vuelve a prepararlo para oír el nuevo tramo.",
       "noPrueba": "No se pudo preparar la prueba: {error}",
       "antes": "Antes (como está)",
@@ -547,7 +550,6 @@
     "quitar": "Quitar",
     "instalando": "Instalando…",
     "instalar": "Instalar",
-    "verMas": "Ver más letras",
     "textoPrueba": "Haz tuyo cada píxel"
   },
   "fotosDeVideo": {
@@ -936,6 +938,7 @@
     "texto": "Ver todo en la Biblioteca"
   },
   "foto3d": {
+    "pestanas": {"foto": "Foto", "crear": "Crear", "resultado": "Resultado", "hechos": "Hechos"},
     "objeto": {
       "titulo": "De foto a 3D",
       "texto": "Convierte la foto de cualquier cosa (un producto, una persona, un animal, un dibujo) en un modelo 3D que puedes girar, descargar o abrir en Blender.",
@@ -983,14 +986,23 @@
     "pidiendo": "Pidiendo…",
     "elegirOtra": "Elegir otra foto",
     "eligeFoto": "Elige la foto",
-    "listoPedido": "Listo el pedido: su avance sale abajo.",
+    "listoPedido": "Listo, ya está en marcha.",
     "noSePudoLeer": "No se pudo leer cómo van: {error}",
-    "girarlo": "Verlo en 3D",
     "verTodos": "Ver todos tus modelos 3D",
     "liviano": "Hacer también una versión liviana",
-    "livianoExplica": "El mismo modelo con 8.000 caras, para juegos, webs y teléfonos. Suma un minuto o dos."
+    "livianoExplica": "El mismo modelo con 8.000 caras, para juegos, webs y teléfonos. Suma un minuto o dos.",
+    "version": "Versión",
+    "completa": "Completa",
+    "ligera": "Liviana",
+    "haciendose": "En marcha",
+    "noSalio": "No salió",
+    "reintentar": "Volver a intentar",
+    "loQueHiciste": "Lo que hiciste"
   },
   "modelos3d": {
+    "mas": "Más opciones",
+    "pestanaModelo": "Modelo",
+    "pestanaTodos": "Todos",
     "titulo": "Modelos 3D",
     "texto": "Todos tus modelos 3D: gíralos, descárgalos o ábrelos en Blender para cambiarlos.",
     "desdeFoto": "Crear desde una foto",
@@ -1044,7 +1056,9 @@
     "texto": "Por dónde empezar y qué hacer si algo sale mal.",
     "secciones": {
       "tutoriales": "Tutoriales",
-      "preguntas": "Preguntas frecuentes"
+      "preguntas": "Preguntas",
+      "videos": "Videos",
+      "novedades": "Novedades"
     },
     "pasos": {
       "video": {

@@ -7,7 +7,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { correr } from "../../src/lib/proceso";
 import { REPOS } from "../../src/servicios/shady/github";
-import { CAMPOS_PR, datosPr, evaluarPruebas, pedidoCambios, planSinCambios, type DatosPr, type PrTarea } from "../../src/servicios/shady/prs";
+import { CAMPOS_PR, datosPr, evaluarPruebas, pedidoCambios, planSinCambios, publicaAlSubir, separarDescripcion, type DatosPr, type PrTarea } from "../../src/servicios/shady/prs";
 import { destinoGithub } from "./repos";
 
 export interface TareaPr { id: string; rama: string; worktree: string; estado: string; pr?: PrTarea }
@@ -27,16 +27,17 @@ class Freno extends Error {
   constructor(mensaje: string, readonly datos: Partial<PrTarea> = {}) { super(mensaje); }
 }
 
-async function intentar(cwd: string, cmd: "git" | "gh", args: string[], timeout = 2 * minuto) {
-  return correr(cmd, args, { cwd, permitirFallo: true, timeout, signal: null, env: { GIT_TERMINAL_PROMPT: "0", GH_PROMPT_DISABLED: "1" } });
+async function intentar(cwd: string, cmd: "git" | "gh", args: string[], timeout = 2 * minuto, env: Record<string, string> = {}) {
+  return correr(cmd, args, { cwd, permitirFallo: true, timeout, signal: null, env: { GIT_TERMINAL_PROMPT: "0", GH_PROMPT_DISABLED: "1", ...env } });
 }
 /** El mensaje lo ve la persona: nunca lleva la salida de git, que puede incluir direcciones privadas. */
-async function exigir(cwd: string, cmd: "git" | "gh", args: string[], error: string, timeout?: number) {
-  const r = await intentar(cwd, cmd, args, timeout).catch(() => null);
+async function exigir(cwd: string, cmd: "git" | "gh", args: string[], error: string, timeout?: number, env?: Record<string, string>) {
+  const r = await intentar(cwd, cmd, args, timeout, env).catch(() => null);
   if (r?.codigo !== 0) throw new Freno(error);
   return r.stdout.trim();
 }
 
+export const PR_CERRADO = "Ese PR ya está cerrado.";
 const ACCESO = "No pude leer el PR en GitHub. Revisa la conexión y tu sesión de GitHub.";
 export async function leerPr(cwd: string, pr: Pick<PrTarea, "producto" | "numero">): Promise<DatosPr> {
   return datosPr.parse(JSON.parse(await exigir(cwd, "gh", ["pr", "view", String(pr.numero), "-R", REPOS[pr.producto], "--json", CAMPOS_PR], ACCESO)));
@@ -53,7 +54,7 @@ export async function copiaDelPr(raiz: string, id: string, rama: string, worktre
   const remoto = await exigir(raiz, "git", ["remote", "get-url", "--push", "origin"], "No pude comprobar el repositorio.");
   if (destinoGithub(remoto)?.toLowerCase() !== REPOS[pr.producto].toLowerCase()) throw new Freno("La carpeta de este producto no corresponde a su repo de GitHub.");
   const d = await leerPr(raiz, pr);
-  if (d.state !== "OPEN") throw new Freno("Ese PR ya está cerrado.");
+  if (d.state !== "OPEN") throw new Freno(PR_CERRADO);
   if (d.isCrossRepository) throw new Freno("Ese PR viene de una copia ajena del repo: revísalo en GitHub.");
   if (["main", "master"].includes(d.headRefName)) throw new Freno("Ese PR sale de la rama principal: revísalo en GitHub.");
   await traer(raiz, id, d.headRefName, d.baseRefName);
@@ -88,6 +89,8 @@ export interface DatosFlujo<T extends TareaPr> {
   guardar: (t: T) => void;
   /** Guarda en la rama de la copia lo que dejó el agente. */
   confirmar: (t: T, mensaje: string) => Promise<void>;
+  /** Trae a la carpeta de la persona lo que se integró, si esa carpeta trabaja en la rama del PR. */
+  alDia: (t: T, raiz: string) => Promise<void>;
 }
 
 export function flujoPr<T extends TareaPr>(d: DatosFlujo<T>) {
@@ -107,9 +110,18 @@ export function flujoPr<T extends TareaPr>(d: DatosFlujo<T>) {
     else {
       await traer(t.worktree, t.id, pr.cabeza, pr.base);
       choca = await mezclar(t.worktree, ref(t.id, "cabeza")) || await mezclar(t.worktree, ref(t.id, "base"));
+      // Lo ya guardado en esa rama en la PC y sin subir también es parte de la versión.
+      const local = `refs/heads/${pr.cabeza}`;
+      if (!choca && publicaAlSubir(pr) && (await intentar(t.worktree, "git", ["rev-parse", "--verify", "-q", local])).codigo === 0) choca = await mezclar(t.worktree, local);
     }
     return pedidoCambios({ plan: pr.fase === "plan", texto, problema: pr.problema, registros: await registros(t.worktree, pr), choca, base: pr.base });
   }
+
+  /** Sin forzar: si la rama avanzó, GitHub lo rechaza. Los controles del repo antes de subir pueden tardar. */
+  const empujar = ({ worktree, pr }: ConPr<T>) => exigir(worktree, "git", ["push", "--no-follow-tags", "origin", `HEAD:refs/heads/${pr.cabeza}`],
+    "No pude subir los cambios al PR: falló la conexión o un control del repo.", 15 * minuto,
+    // El permiso que pide docs/EN-VIVO.md: aquí sólo se llega con el «Integrar» de la persona, que avisa que publica.
+    publicaAlSubir(pr) ? { GEEPER_RELEASE: "1" } : undefined);
 
   async function subir(t: ConPr<T>) {
     const { pr } = t;
@@ -125,10 +137,9 @@ export function flujoPr<T extends TareaPr>(d: DatosFlujo<T>) {
         await intentar(t.worktree, "git", ["merge", "--abort"]);
         throw new Freno("Alguien más cambió este PR mientras tanto y choca con lo hecho aquí.", { arreglable: true });
       }
-      // Sin forzar: si la rama avanzó, GitHub lo rechaza. Los controles del repo antes de subir pueden tardar.
-      await exigir(t.worktree, "git", ["push", "--no-follow-tags", "origin", `HEAD:refs/heads/${pr.cabeza}`],
-        "No pude subir los cambios al PR: falló la conexión o un control del repo.", 15 * minuto);
-      poner(t, { fase: "revisar", sha: await exigir(t.worktree, "git", ["rev-parse", "HEAD"], "No pude leer la copia del PR.") });
+      const porSubir = publicaAlSubir(pr);
+      if (!porSubir) await empujar(t);
+      poner(t, { fase: "revisar", porSubir: porSubir || undefined, sha: await exigir(t.worktree, "git", ["rev-parse", "HEAD"], "No pude leer la copia del PR.") });
     } catch (e) {
       frenar(t, e instanceof Freno && !e.datos.arreglable ? new Freno(e.message, { arreglable: true }) : e);
     }
@@ -137,7 +148,9 @@ export function flujoPr<T extends TareaPr>(d: DatosFlujo<T>) {
   /** El agente terminó una vuelta sin errores. */
   function alTerminar(t: ConPr<T>, texto: string) {
     if (t.pr.fase === "plan") return poner(t, { plan: texto, fase: planSinCambios(texto) ? "revisar" : "plan" });
-    poner(t, { resumen: texto });
+    const { resumen, descripcion } = separarDescripcion(texto);
+    poner(t, { resumen });
+    if (descripcion) void intentar(t.worktree, "gh", ["pr", "edit", String(t.pr.numero), "-R", REPOS[t.pr.producto], "--body", descripcion]).catch(() => null);
     void subir(t);
   }
 
@@ -146,6 +159,7 @@ export function flujoPr<T extends TareaPr>(d: DatosFlujo<T>) {
     t.estado = "integrada";
     poner(t, { ...LIMPIO, fase: "integrado" });
     if (raiz) {
+      if (publicaAlSubir(t.pr)) await d.alDia(t, raiz);
       await intentar(raiz, "git", ["worktree", "remove", "--force", t.worktree]);
       await intentar(raiz, "git", ["branch", "-D", t.rama]);
       await olvidar(raiz, t.id);
@@ -162,6 +176,13 @@ export function flujoPr<T extends TareaPr>(d: DatosFlujo<T>) {
     if (g.state === "CLOSED") throw new Freno("Alguien cerró este PR en GitHub.");
     const lleva = Date.now() - pr.desde!;
     if (g.baseRefName !== pr.base) throw new Freno(`Este PR ahora entra en ${g.baseRefName}, no en ${pr.base}. Descártalo aquí y empieza de nuevo.`);
+    if (pr.porSubir) {
+      // Hasta aquí se puede cancelar sin que se publique nada.
+      if (lleva < GRACIA) return;
+      try { await empujar(t); }
+      catch (e) { throw e instanceof Freno ? new Freno(e.message, { arreglable: true }) : e; }
+      return poner(t, { porSubir: undefined, desde: Date.now() });
+    }
     if (g.headRefOid !== pr.sha) {
       if (lleva < GRACIA) return;
       throw new Freno("El PR cambió en GitHub después de tu revisión.", { arreglable: true });
@@ -214,6 +235,12 @@ export function flujoPr<T extends TareaPr>(d: DatosFlujo<T>) {
     void vigilar(t);
   }
 
+  /** Cierra en GitHub un PR que no conviene integrar. La rama queda, así que se puede volver a abrir. */
+  async function cerrar({ worktree, pr }: ConPr<T>) {
+    const g = await leerPr(worktree, pr);
+    if (g.state === "OPEN") await exigir(worktree, "gh", ["pr", "close", String(pr.numero), "-R", REPOS[pr.producto]], "GitHub no dejó cerrar el PR. Ábrelo en GitHub para ver el motivo.");
+  }
+
   /** Al encender el servicio: sigue lo que la persona ya había aprobado. */
   function reanudar(t: ConPr<T>) {
     if (t.estado !== "lista") return;
@@ -221,7 +248,7 @@ export function flujoPr<T extends TareaPr>(d: DatosFlujo<T>) {
     if (t.pr.fase === "integrar") void vigilar(t);
   }
 
-  return { prepararCambios, alTerminar, integrar, reanudar, soltar: (t: ConPr<T>) => { if (t.pr.fase === "integrar") poner(t, { ...LIMPIO, fase: "revisar" }); } };
+  return { prepararCambios, alTerminar, integrar, cerrar, reanudar, soltar: (t: ConPr<T>) => { if (t.pr.fase === "integrar") poner(t, { ...LIMPIO, fase: "revisar" }); } };
 }
 
 /** Borra las referencias que se trajeron para un PR. */

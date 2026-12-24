@@ -1,10 +1,14 @@
 "use client";
+import { MejorarVideo, useIdeaVideo } from "./mejorar-video";
+import { VIDEO_LIBRE } from "@/lib/video-libre";
+import { PedidoAccion, SEGUNDOS_TOMA } from "@/lib/accion";
+import { AjustesClip } from "./form-accion";
 import { IdeasTema } from "@/components/ideas-tema";
 import { SelectorModelo } from "@/components/selector-modelo";
 import { useTranslations } from "next-intl";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useFrase, useTiempos } from "@/i18n/textos";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { SugerenciasBusqueda, cambiarUltimaLinea, ultimaLinea } from "./sugerencias-busqueda";
 import { Aviso, AvisoTarjeta, LineaFalta, postJson, useGuardeAntes, useSondeo } from "./comun";
 import { ESTILOS_GENERACION, pasosDe, type EstiloGeneracion } from "@/lib/estilos-generacion";
@@ -40,6 +44,12 @@ export function faltaNuevo(o: { temas: number; necesitaGpu: boolean; aceptoGpu: 
   return falta;
 }
 
+/** La identidad elegida; si ya no existe, la de partida o la primera que no es de una marca. */
+function plantillaDisponible(plantillas: Plantilla[] | undefined, elegida: string): string {
+  if (!plantillas || plantillas.some((p) => p.slug === elegida)) return elegida;
+  return plantillas.find((p) => p.slug === ESTILO_INICIAL)?.slug ?? plantillas.find((p) => !p.negocio)?.slug ?? "";
+}
+
 export function FormNuevo() {
   const router = useRouter();
   const t = useTranslations("nuevo");
@@ -48,41 +58,39 @@ export function FormNuevo() {
   const tForma = useTranslations("formas");
   const tiempos = useTiempos();
   const frase = useFrase();
-  const temaDelEnlace = useSearchParams().get("tema") ?? "";
+  const params = useSearchParams();
+  const temaDelEnlace = params.get("tema") ?? "";
   const { datos } = useSondeo<{ plantillas: Plantilla[] }>("/api/plantillas", 60_000, undefined, { recordar: true });
   // Un tema que llega por el enlace (los de la portada).
-  const [temas, setTemas] = useState(temaDelEnlace);
+  const idea = useIdeaVideo(temaDelEnlace);
+  const { texto: temas, cambiar: setTemas, sugerido } = idea;
   // Varios videos desde una tabla (tabla-videos.ts): si hay tabla, manda ella.
   const [tabla, setTabla] = useState("");
   const [verTabla, setVerTabla] = useState(false);
-  const [formato, setFormato] = useState("9:16");
-  const [plantillaElegida, setPlantilla] = useState(ESTILO_INICIAL);
-  // Si el estilo que toca no existe aquí (Geeper en la web, o se borró), va el de siempre.
-  const plantilla = datos && !datos.plantillas.some((p) => p.slug === plantillaElegida) ? ESTILO_INICIAL : plantillaElegida;
+  const [negocio, setNegocio] = useState(params.get("negocio") === "1");
+  const [duracionManual, setTomas] = useState<number>();
+  const [porLinea, setPorLinea] = useState(false);
+  const [narrar, setNarrar] = useState(false);
+  const [formaManual, setFormato] = useState<string>();
+  const tomas = duracionManual ?? sugerido.tomas;
+  const { perfil } = usePerfil();
+  const valores = negocio && perfil ? valoresPara(perfil, "nuevo-video") : null;
+  const formato = formaManual ?? valores?.forma ?? sugerido.formato;
+  const [plantillaElegida, setPlantilla] = useState<string>();
+  const plantilla = negocio ? plantillaDisponible(datos?.plantillas, plantillaElegida ?? valores?.estilo ?? ESTILO_INICIAL) : VIDEO_LIBRE;
   const [mptTaskId, setMpt] = useState("");
   const [rehacerVoz, setRehacerVoz] = useState(true);
   const guarde = useGuardeAntes();
   // Tu avatar en el video (protagonista.ts): protagoniza cada escena, dentro de su fondo, y es la única persona.
   const { datos: lib } = useSondeo<{ avatares: { id: string; nombre: string; retrato: string }[] }>("/api/avatares", 60_000, undefined, { recordar: true });
-  const [avatar, setAvatar] = useState<string | null>(null);
-  // Qué tan real (estilos-generacion.ts): «Máxima calidad» anima cada escena con Wan 2.2 y la interpola a 32 fps.
-  const [estilo, setEstilo] = useState<EstiloGeneracion>("rapido");
-  // «Tu negocio» da los valores de partida (forma, estilo del canal, qué tan real); lo que la persona toque no se pisa.
-  const { perfil } = usePerfil();
+  // «Crear un video» en su tarjeta (avatares.tsx) lo trae elegido.
+  const [avatar, setAvatar] = useState<string | null>(params.get("avatar"));
   const [avanzado] = useModoAvanzado();
-  const aplicadoPerfil = useRef(false);
-  // El setup del preset (setup-video.ts): elegir un preset lo reinicia; «Personalizar el setup» lo cambia.
-  const [setup, setSetup] = useState<SetupVideo>(ESTILOS_GENERACION.rapido.setup);
-  const elegirEstilo = (id: EstiloGeneracion) => { setEstilo(id); setSetup(ESTILOS_GENERACION[id].setup); };
-  useEffect(() => {
-    if (!perfil || aplicadoPerfil.current) return;
-    aplicadoPerfil.current = true;
-    const v = valoresPara(perfil, "nuevo-video");
-    setFormato(v.forma);
-    setPlantilla(v.estilo);
-    setEstilo(v.estiloGeneracion);
-    setSetup(ESTILOS_GENERACION[v.estiloGeneracion].setup);
-  }, [perfil]);
+  const [manual, setEstilo] = useState<EstiloGeneracion>();
+  const [ajuste, setSetup] = useState<SetupVideo>();
+  const estilo = manual ?? valores?.estiloGeneracion ?? sugerido.estilo;
+  const setup = ajuste ?? ESTILOS_GENERACION[estilo].setup;
+  const elegirEstilo = (id: EstiloGeneracion) => { setEstilo(id); setSetup(undefined); };
   const personalizado = !mismoSetup(setup, ESTILOS_GENERACION[estilo].setup);
   const [cuerpo, setCuerpo] = useState<"medio" | "completo">("medio");
   // Otra voz que la del estilo (selector-voz-nuevo.tsx); con avatar habla el avatar.
@@ -90,27 +98,37 @@ export function FormNuevo() {
   const idiomaVoz = datos?.plantillas.find((x) => x.slug === plantilla)?.datos.voz?.idioma ?? "es";
   const [usarDatos, setUsarDatos] = useState(true);
   const { datos: delNegocio, cambiar } = useMemoria();
-  const propios = temasPropios(delNegocio?.memoria.diferencia);
+  const propios = negocio ? temasPropios(delNegocio?.memoria.diferencia) : [];
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const importa = mptTaskId.trim().length > 0;
   const filas = tabla.trim() && !importa ? leerTabla(tabla).filas : [];
-  const lista = filas.length ? filas.map((f) => f.tema) : temas.split("\n").map((t) => t.trim()).filter(Boolean);
+  const lote = porLinea || negocio;
+  const texto = lote ? temas : temas.replace(/\s+/g, " ").trim();
+  const clip = !lote && !filas.length && !importa && !narrar && sugerido.clip;
+  const accion = PedidoAccion.safeParse({ que: texto, formato, tomas });
+  const lista = filas.length ? filas.map((f) => f.tema) : texto.split("\n").map((t) => t.trim()).filter(Boolean);
   const codigoMal = importa && !CODIGO_MPT.test(mptTaskId.trim());
   const necesitaGpu = !importa;
-  const faltan = [...faltaNuevo({ temas: lista.length, necesitaGpu, aceptoGpu: guarde.guardado }), ...(codigoMal ? ["codigo" as const] : [])].map((k) => t(`falta.${k}`));
+  const faltan = clip && !accion.success ? [t("largoClip")] : [...faltaNuevo({ temas: lista.length, necesitaGpu, aceptoGpu: guarde.guardado }), ...(codigoMal ? ["codigo" as const] : [])].map((k) => t(`falta.${k}`));
 
   async function enviar(e: React.FormEvent) {
     e.preventDefault();
+    if (!plantilla || enviando || faltan.length) return;
     setEnviando(true);
     setError(null);
     try {
-      const r = await postJson<{ proyectos: { id: string }[] }>("/api/proyectos", { temas: filas.length ? lista.join("\n") : temas, filas: filas.length ? filas : undefined, formato, plantilla, mptTaskId: mptTaskId.trim() || undefined, rehacerVoz, avatar: !importa && avatar ? avatar : undefined, estilo: importa ? undefined : estilo, setup: !importa && personalizado ? setup : undefined, cuerpo: !importa && avatar ? cuerpo : undefined, voz: !importa && !avatar && voz ? voz : undefined, usarDatos });
+      if (clip && accion.success) {
+        const r = await postJson<{ id: string }>("/api/accion", accion.data);
+        router.push(`/proyectos/${r.id}`);
+        return;
+      }
+      const r = await postJson<{ proyectos: { id: string }[] }>("/api/proyectos", { temas: filas.length ? lista.join("\n") : texto, filas: filas.length ? filas : undefined, formato, plantilla, mptTaskId: mptTaskId.trim() || undefined, rehacerVoz, avatar: !importa && avatar ? avatar : undefined, estilo: importa ? undefined : estilo, setup: !importa && personalizado ? setup : undefined, cuerpo: !importa && avatar ? cuerpo : undefined, voz: !importa && !avatar && voz ? voz : undefined, usarDatos: negocio && usarDatos });
       // Las ideas anotadas que ya son un video dejan la lista (sólo si se creó).
-      const negocio = delNegocio?.negocio;
+      const propietario = negocio && usarDatos && delNegocio?.negocio;
       const creados = new Set(lista.map(llano));
       const hechas = (delNegocio?.memoria.ideas ?? []).filter((i) => i.estado === "por_hacer" && creados.has(llano(i.texto)));
-      if (negocio && !importa) await Promise.all(hechas.map((i) => cambiar(negocio.id, { accion: "estadoIdea", id: i.id, estado: "hecha" }).catch(() => {})));
+      if (propietario && !importa) await Promise.all(hechas.map((i) => cambiar(propietario.id, { accion: "estadoIdea", id: i.id, estado: "hecha" }).catch(() => {})));
       router.push(r.proyectos.length === 1 ? `/proyectos/${r.proyectos[0]!.id}` : "/");
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -121,11 +139,11 @@ export function FormNuevo() {
   function entradaTemas() {
     return (
       <div>
-        <label className="etiqueta" htmlFor="temas">{t("tema")}</label>
+        <label className="etiqueta" htmlFor="temas">{lote ? t("tema") : t("pedidoLibre")}</label>
         {filas.length > 0 ? (
           <p className="campo text-sm text-tenue">{t("temasDeTabla", { n: filas.length })}</p>
         ) : (
-          <textarea id="temas" className="campo min-h-36" value={temas}
+          <textarea id="temas" className="campo min-h-36 max-sm:min-h-24" value={temas}
             onChange={(e) => {
               // Una tabla pegada aquí (con tabuladores, desde Excel o Sheets) va a la tabla.
               if (pareceTabla(e.target.value) && e.target.value.includes("\n")) {
@@ -133,9 +151,14 @@ export function FormNuevo() {
                 setVerTabla(true);
               } else setTemas(e.target.value);
             }}
-            placeholder={perfil ? `${[...propios, ...valoresPara(perfil, "nuevo-video").temas].slice(0, 2).join("\n")}` : t("placeholderTemas")} required={!filas.length} />
+            placeholder={negocio && perfil ? `${[...propios, ...valoresPara(perfil, "nuevo-video").temas].slice(0, 2).join("\n")}` : t("placeholderTemas")} required={!filas.length} />
         )}
         <p className="mt-1 text-xs text-tenue">{lista.length === 0 ? t("sinTemas") : t("cuantos", { n: lista.length })}</p>
+        {!filas.length && !importa && (!lote || lista.length <= 1) && (
+          <MejorarVideo idea={idea} enviando={enviando} objetivo={clip
+            ? { tipo: "clip", formato, tomas }
+            : { tipo: "narrado", formato, estilo: tEstilo(`${estilo}.nombre`) }} />
+        )}
         {!filas.length && !importa && propios.length > 0 && (
           <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label={t("temasNegocio")}>
             {propios.map((t) => (
@@ -143,14 +166,27 @@ export function FormNuevo() {
             ))}
           </div>
         )}
-        {!filas.length && !importa && (
+        {negocio && !filas.length && !importa && (
           <>
             <MisIdeas alUsar={(t) => setTemas(cambiarUltimaLinea(temas, t))} />
             <GuardarIdea texto={ultimaLinea(temas)} origen="escrita" etiqueta={t("guardarTema")} />
           </>
         )}
-        {!filas.length && <SugerenciasBusqueda consulta={ultimaLinea(temas)} alElegir={(s) => setTemas(cambiarUltimaLinea(temas, s))} texto={t("tocaTema")} />}
-        {!filas.length && !importa && <IdeasTema plantilla={plantilla} escrito={ultimaLinea(temas)} alElegir={(i) => setTemas(cambiarUltimaLinea(temas, i))} />}
+        {negocio && !filas.length && <SugerenciasBusqueda consulta={ultimaLinea(temas)} alElegir={(s) => setTemas(cambiarUltimaLinea(temas, s))} texto={t("tocaTema")} />}
+        {negocio && !filas.length && !importa && <IdeasTema plantilla={plantilla} escrito={ultimaLinea(temas)} alElegir={(i) => setTemas(cambiarUltimaLinea(temas, i))} />}
+      </div>
+    );
+  }
+
+  /** Quién presenta, a la vista: elegirlo está dentro de «Ajustes». */
+  function presentadorElegido() {
+    const a = !importa && lib?.avatares.find((x) => x.id === avatar);
+    return a && (
+      <div className="flex w-fit max-w-full items-center gap-3 rounded-[var(--radius-control)] border border-borde p-2 pr-3 text-sm">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={a.retrato} alt="" className="size-10 shrink-0 rounded-lg object-cover object-top" />
+        <span className="min-w-0 truncate">{t("presenta", { nombre: a.nombre })}</span>
+        <button type="button" className="min-h-10 shrink-0 text-enlace underline" onClick={() => setAvatar(null)}>{t("quitarAvatar")}</button>
       </div>
     );
   }
@@ -215,7 +251,7 @@ export function FormNuevo() {
               </button>
             ))}
           </div>
-          {avanzado && <PanelSetup setup={setup} preset={ESTILOS_GENERACION[estilo].setup} nombrePreset={tEstilo(`${estilo}.nombre`)} conAvatar={!!avatar} todo3d={estilo === "3d"} alCambiar={setSetup}
+          {avanzado && <PanelSetup setup={setup} preset={ESTILOS_GENERACION[estilo].setup} nombrePreset={tEstilo(`${estilo}.nombre`)} conAvatar={!!avatar} todo3d={estilo === "3d"} alCambiar={(valor) => { setEstilo(estilo); setSetup(valor); }}
             voz={<SelectorVozNuevo idioma={idiomaVoz} valor={voz} alCambiar={setVoz} etiqueta={t("voz")} />} />}
           <p className="text-xs text-tenue">{estilo === "3d" ? t("tiempo3d", { tiempo: tiempos.estimado("3d") }) : avatar ? t("conAvatarAcabado") : tiempos.estimado(setup)}</p>
         </fieldset>
@@ -263,15 +299,19 @@ export function FormNuevo() {
             </fieldset>
             <div>
               <label className="etiqueta" htmlFor="plantilla">{t("estiloCanal")}</label>
+              {!negocio ? <p className="text-sm text-tenue">{t("sinMarca")}</p> : <>
               <select id="plantilla" className="campo" value={plantilla} onChange={(e) => setPlantilla(e.target.value)}>
+                {!plantilla && <option value="" disabled>{t("estiloCanal")}</option>}
                 {[{ id: "tusMarcas" as const, filas: datos?.plantillas.filter((p) => p.negocio) }, { id: "otrosEstilos" as const, filas: datos?.plantillas.filter((p) => !p.negocio) }].map((g) => !!g.filas?.length && (
                   <optgroup key={g.id} label={t(g.id)}>{g.filas.map((p) => <option key={p.slug} value={p.slug}>{p.nombre}</option>)}</optgroup>
                 ))}
               </select>
               <p className="mt-1 text-xs text-tenue">{datos?.plantillas.find((p) => p.slug === plantilla)?.datos.descripcion}</p>
               <a href={ruta("/negocios?nueva=1#estilos")} className="mt-1 inline-block text-xs text-cyan-300 underline">{t("creaTuyo")}</a>
+              </>}
             </div>
           </div>
+          {!negocio && !importa && <label className="flex gap-2 text-sm"><input type="checkbox" checked={porLinea} onChange={e => setPorLinea(e.target.checked)} />{t("porLinea")}</label>}
           {opcionesAvatar()}
           {opcionesEstilo()}
           {/* Para quien instaló MoneyPrinterTurbo (UX-39): queda guardado en «Más opciones». */}
@@ -289,31 +329,59 @@ export function FormNuevo() {
     );
   }
 
-  return (
-    <form onSubmit={enviar} className="space-y-5">
-      {entradaTemas()}
-      {masOpciones()}
-      {!importa && (
+  function opcionesGuion() {
+    return (
+      !importa && (
         <div className="space-y-2">
-          <UsarDatos para="guion" plantilla={plantilla} usar={usarDatos} alCambiar={setUsarDatos} />
+          {negocio && <UsarDatos para="guion" plantilla={plantilla} usar={usarDatos} alCambiar={setUsarDatos} />}
           {/* En modo avanzado, los modelos de cada paso se eligen juntos en «Personalizar el setup». */}
           {!avanzado && <SelectorModelo tarea="guion" etiqueta={t("modeloGuion")} />}
           {!avanzado && <SelectorModelo tarea="imagen-video" etiqueta={t("modeloImagenes")} />}
           {!avanzado && !avatar && <SelectorVozNuevo idioma={idiomaVoz} valor={voz} alCambiar={setVoz} />}
         </div>
+      )
+    );
+  }
+
+  function botonEnviar() {
+    return (
+      <div className="space-y-1">
+        {!plantilla && <a href={ruta("/negocios#estilos")} className="text-enlace underline">{t("creaTuyo")}</a>}
+        <button className="boton boton-primario" disabled={enviando || !plantilla || faltan.length > 0} aria-describedby={faltan.length ? guarde.idFalta : undefined}>
+          {enviando ? t("creando") : clip ? t("crearClip") : importa ? t("importar") : lista.length > 1 ? t("crearN", { n: lista.length }) : t("crear")}
+        </button>
+        <LineaFalta id={guarde.idFalta} faltan={faltan} />
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={enviar} className="space-y-5 max-lg:space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
+        {[false, true].map(con => <button type="button" key={String(con)} className="opcion" aria-pressed={negocio === con}
+          onClick={() => setNegocio(con)}>{con ? t("conNegocio", { nombre: perfil?.nombre || t("miNegocio") }) : t("libre")}</button>)}
+      </div>
+      {presentadorElegido()}
+      {entradaTemas()}
+      {!negocio && !importa && !filas.length && (
+        <div className="flex flex-wrap items-center gap-3 text-sm text-tenue">
+          <span role="status">{clip ? t("planClip", { n: tomas * SEGUNDOS_TOMA }) : t("planVideo", { estilo: tEstilo(`${estilo}.nombre`) })} · {formato}</span>
+          {!lote && sugerido.clip && <button type="button" className="text-enlace underline" onClick={() => setNarrar(!narrar)}>{clip ? t("narrar") : t("crearClip")}</button>}
+          {(manual || formaManual || duracionManual) && <button type="button" className="text-enlace underline" onClick={() => { setFormato(undefined); setTomas(undefined); setEstilo(undefined); setSetup(undefined); }}>{t("automatico")}</button>}
+        </div>
       )}
-      {necesitaGpu && (
+      {clip ? <details className="tarjeta space-y-3 p-3">
+        <summary className="cursor-pointer text-sm font-medium">{t("ajustes")}</summary>
+        <AjustesClip formato={formato} tomas={tomas} setFormato={setFormato} setTomas={setTomas} />
+      </details> : masOpciones()}
+      {!clip && opcionesGuion()}
+      {necesitaGpu && !clip && (
         <AvisoTarjeta g={guarde}>
           {t("avisoGpu")}
         </AvisoTarjeta>
       )}
       {error && <Aviso tipo="error">{error}</Aviso>}
-      <div className="space-y-1">
-        <button className="boton boton-primario" disabled={enviando || faltan.length > 0} aria-describedby={faltan.length ? guarde.idFalta : undefined}>
-          {enviando ? t("creando") : importa ? t("importar") : lista.length > 1 ? t("crearN", { n: lista.length }) : t("crear")}
-        </button>
-        <LineaFalta id={guarde.idFalta} faltan={faltan} />
-      </div>
+      {botonEnviar()}
     </form>
   );
 }

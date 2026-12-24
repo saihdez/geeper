@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { ICONOS_MOMENTO, type IconoMomento, type Momento, type Tipo } from "@/lib/invitaciones/esquema";
 import { Aviso, postJson } from "./comun";
+import { usePaginado } from "./ventanas";
 
 export interface FilaMomento {
   hora: string;
@@ -50,6 +51,11 @@ export function EditorCronograma({ filas, cambiar, contexto, alCambiarHora, form
   const [antes, setAntes] = useState<FilaMomento[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  // Los lugares y no las filas: al editar hace falta saber cuál es en la lista entera.
+  const { pagina, botones, irA } = usePaginado(filas.map((_, i) => i), [5, 4]);
+  // En el teléfono cada momento es una línea y el ícono, el detalle y el orden se abren de a uno.
+  const [abierta, setAbierta] = useState<number | null>(null);
+
   const poner = (i: number, c: Partial<FilaMomento>) => cambiar(filas.map((f, j) => (j === i ? { ...f, ...c } : f)));
   const mover = (i: number, d: -1 | 1) => {
     const j = i + d;
@@ -64,6 +70,7 @@ export function EditorCronograma({ filas, cambiar, contexto, alCambiarHora, form
     const base = ultima && HORA.test(ultima) ? ultima : contexto.hora;
     const min = (Number(base.slice(0, 2)) * 60 + Number(base.slice(3)) + (ultima ? 60 : 0)) % 1440;
     cambiar([...filas, { hora: `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`, titulo: "", detalle: "", icono: "" }]);
+    irA(Infinity);
   };
 
   async function conIa(modo: "sugerir" | "mejorar" | "texto", sinIa = false) {
@@ -114,11 +121,11 @@ export function EditorCronograma({ filas, cambiar, contexto, alCambiarHora, form
   }
 
   return (
-    <div className="space-y-3">
-      <p className="text-sm text-tenue">{t("explica")}</p>
+    <div className="space-y-2 sm:space-y-3">
+      <p className={`text-sm text-tenue ${filas.length ? "max-lg:hidden" : ""}`}>{t("explica")}</p>
       <fieldset className="flex flex-wrap items-center gap-2 text-sm">
         <legend className="sr-only">{t("formato")}</legend>
-        <span className="text-tenue" aria-hidden>{t("formato")}</span>
+        <span className="text-tenue max-sm:hidden" aria-hidden>{t("formato")}</span>
         {(["12", "24"] as const).map((f) => (
           <label key={f} className={`cursor-pointer rounded-full border px-3 py-1 ${formato === f ? "border-cyan-600 bg-cyan-950/50" : "border-borde text-tenue"}`}>
             <input type="radio" name="crono-formato" className="sr-only" checked={formato === f} onChange={() => alCambiarFormato(f)} />
@@ -135,13 +142,14 @@ export function EditorCronograma({ filas, cambiar, contexto, alCambiarHora, form
       {pegarCronograma()}
       {filas.length > 0 && (
         <ol className="space-y-2">
-          {filas.map((f, i) => (
-            <li key={i} className="tarjeta space-y-2 p-3">
-              <div className="grid grid-cols-[7.5rem_1fr] gap-2">
+          {pagina.map((i) => ({ f: filas[i]!, i })).map(({ f, i }) => (
+            <li key={i} className="tarjeta grid gap-2 p-2 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+              <div className="grid grid-cols-[7.5rem_minmax(0,1fr)_auto] gap-2 sm:grid-cols-[7.5rem_1fr]">
                 <input type="time" aria-label={t("hora")} className="campo" value={f.hora} onChange={(e) => poner(i, { hora: e.target.value })} />
                 <input aria-label={t("titulo")} className="campo" maxLength={60} value={f.titulo} placeholder={t("tituloEjemplo")} onChange={(e) => poner(i, { titulo: e.target.value })} />
+                <button type="button" className="boton px-3 sm:hidden!" aria-expanded={abierta === i} aria-label={t("masDe", { titulo: f.titulo || f.hora })} onClick={() => setAbierta(abierta === i ? null : i)}>⋯</button>
               </div>
-              <div className="grid grid-cols-[1fr_auto] gap-2 sm:grid-cols-[13rem_1fr_auto]">
+              <div className={`grid grid-cols-[1fr_auto] gap-2 ${abierta === i ? "" : "max-sm:hidden"} sm:grid-cols-[13rem_1fr_auto]`}>
                 <select aria-label={t("icono")} className="campo" value={f.icono} onChange={(e) => poner(i, { icono: e.target.value as FilaMomento["icono"] })}>
                   <option value="">{t("iconoSolo")}</option>
                   {ICONOS_MOMENTO.map((k) => <option key={k} value={k}>{t(`iconos.${k}`)}</option>)}
@@ -157,6 +165,7 @@ export function EditorCronograma({ filas, cambiar, contexto, alCambiarHora, form
           ))}
         </ol>
       )}
+      {botones}
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" className="boton" disabled={filas.length >= MAX} onClick={agregar}>{t("agregar")}</button>
         {!pegando && <button type="button" className="boton" onClick={() => setPegando(true)}>{t("pegar")}</button>}
@@ -170,7 +179,7 @@ export function EditorCronograma({ filas, cambiar, contexto, alCambiarHora, form
           <button type="button" className="text-sm text-tenue underline" onClick={() => { cambiar(antes); setAntes(null); setNota(null); }}>{t("deshacer")}</button>
         )}
       </div>
-      <p className="text-xs text-tenue">{t("iaExplica")}</p>
+      <p className={`text-xs text-tenue ${filas.length ? "max-lg:hidden" : ""}`}>{t("iaExplica")}</p>
       {nota && <Aviso tipo={nota.tipo}>{nota.texto}</Aviso>}
       {error && <Aviso tipo="error">{error}</Aviso>}
     </div>

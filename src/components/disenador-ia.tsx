@@ -15,6 +15,7 @@ import { esDeshacer } from "@/lib/webs/disenador-ia-nombres";
 import { estiloEnUso, type Web } from "@/lib/webs/esquema";
 import { pedir } from "./comun";
 import { BotonDictar, useDictado } from "./dictado";
+import { componiendo } from "@/lib/teclado";
 
 interface Mensaje {
   quien: "tu" | "ia";
@@ -231,7 +232,7 @@ export function AsistenteIa({ id, editor, web, pantalla, paginas, cambiarWeb }: 
           disabled={!editor || ocupado}
           onChange={(e) => setTexto(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+            if (e.key === "Enter" && !e.shiftKey && !componiendo(e)) {
               e.preventDefault();
               void enviar();
             }

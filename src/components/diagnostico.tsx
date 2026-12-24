@@ -1,0 +1,135 @@
+"use client";
+/**
+ * «Diagnóstico»: se pega un enlace, Geeper sabe solo de qué es y lo revisa. Un perfil de red social se copia a mano
+ * (las redes no dejan leerlos). Arriba el pedido, abajo el resultado y los que ya se hicieron.
+ */
+import { useTranslations } from "next-intl";
+import { useId, useState } from "react";
+import { negocioActivo } from "@/lib/negocios";
+import { claveDe, tipoDeEnlace, type Diagnostico as Datos } from "@/lib/diagnostico/tipos";
+import { Campo } from "./anuncios/ui";
+import { Aviso, Cargando, haceCuanto, pedir, postJson, useSondeo } from "./comun";
+import { useDeNegocio } from "./de-negocio";
+import { ResultadoDiagnostico } from "./diagnostico-resultado";
+import { CabeceraEstudio } from "./estudio-comun";
+import { useNegocios } from "./use-negocios";
+
+const mensaje = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const PERFIL_VACIO = { nombre: "", oficio: "", bio: "", ganchos: "", alcance: "", visitas: "", clics: "" };
+const entero = (t: string) => (/\d/.test(t) ? Number(t.replace(/\D/g, "")) : undefined);
+
+export function Diagnostico() {
+  const t = useTranslations("diagnostico");
+  const { lista } = useNegocios();
+  const negocio = lista ? negocioActivo(lista) : null;
+  const { datos, error, recargar } = useSondeo<{ diagnosticos: Datos[] }>("/api/diagnostico", (d) => (d?.diagnosticos.some((x) => x.estado === "corriendo") ? 1500 : 60_000));
+  const deNegocio = useDeNegocio(datos?.diagnosticos);
+  const [escrito, setEscrito] = useState<string | null>(null);
+  const [perfil, setPerfil] = useState(PERFIL_VACIO);
+  const [enlaceBio, setEnlaceBio] = useState<string | null>(null);
+  const [abierto, setAbierto] = useState<string | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  const [fallo, setFallo] = useState<string | null>(null);
+  const idAyuda = useId();
+
+  // El enlace de su negocio ya puesto: con un toque sale el primer diagnóstico.
+  const propio = negocio && tipoDeEnlace(negocio.enlace) ? negocio.enlace : "";
+  const enlace = escrito ?? propio;
+  const que = tipoDeEnlace(enlace);
+  const bioEnlace = enlaceBio ?? propio;
+  const falta = !que || (que.tipo === "perfil" && perfil.oficio.trim().length < 3);
+
+  async function revisar(cual: string, conPerfil: boolean) {
+    setOcupado(true);
+    setFallo(null);
+    try {
+      const d = await postJson<Datos>("/api/diagnostico", {
+        enlace: cual,
+        ...(conPerfil && {
+          perfil: {
+            nombre: perfil.nombre, oficio: perfil.oficio, bio: perfil.bio, enlaceBio: bioEnlace,
+            ganchos: perfil.ganchos.split("\n").map((g) => g.trim().slice(0, 300)).filter(Boolean).slice(0, 12),
+            alcance: entero(perfil.alcance), visitas: entero(perfil.visitas), clics: entero(perfil.clics),
+          },
+        }),
+      });
+      setAbierto(d.id);
+      await recargar();
+    } catch (e) {
+      setFallo(mensaje(e));
+    }
+    setOcupado(false);
+  }
+
+  async function borrar(id: string) {
+    try {
+      await pedir(`/api/diagnostico/${id}`, { method: "DELETE" });
+      setAbierto(null);
+      await recargar();
+    } catch (e) {
+      setFallo(mensaje(e));
+    }
+  }
+
+  const campo = (k: keyof typeof PERFIL_VACIO) => ({ value: perfil[k], onChange: (e: { target: { value: string } }) => setPerfil({ ...perfil, [k]: e.target.value }) });
+  const visibles = deNegocio.visibles;
+  const actual = datos?.diagnosticos.find((d) => d.id === abierto) ?? visibles?.[0];
+  const anterior = actual && datos?.diagnosticos.find((d) => d.estado === "listo" && d.tipo === actual.tipo && d.creado < actual.creado && claveDe(d.enlace) === claveDe(actual.enlace));
+
+  return (
+    <div className="space-y-6">
+      <CabeceraEstudio titulo={t("titulo")} texto={t("texto")} />
+      <form className="tarjeta space-y-4 p-4" onSubmit={(e) => { e.preventDefault(); if (!falta && !ocupado) void revisar(enlace, que.tipo === "perfil"); }}>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <input className="campo min-w-0 flex-1" aria-label={t("enlace")} aria-describedby={idAyuda} inputMode="url" autoCapitalize="none" autoComplete="off" spellCheck={false} maxLength={500}
+            placeholder={t("ejemplo")} value={enlace} onChange={(e) => setEscrito(e.target.value)} />
+          <button type="submit" className="boton boton-primario" disabled={falta || ocupado}>{ocupado ? t("revisando") : t("revisar")}</button>
+        </div>
+        <p id={idAyuda} className="text-sm text-tenue" aria-live="polite">{que ? t(`es.${que.tipo}`, { red: que.red ?? "" }) : t("sinIa")}</p>
+        {que?.tipo === "perfil" && (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Campo etiqueta={t("perfil.oficio")}><input className="campo" maxLength={200} placeholder={t("perfil.oficioEjemplo")} {...campo("oficio")} /></Campo>
+            <Campo etiqueta={t("perfil.nombre")} ayuda={t("perfil.nombreAyuda")}><input className="campo" maxLength={120} {...campo("nombre")} /></Campo>
+            <Campo etiqueta={t("perfil.bio")}><textarea className="campo" rows={4} maxLength={1000} {...campo("bio")} /></Campo>
+            <Campo etiqueta={t("perfil.ganchos")} ayuda={t("perfil.ganchosAyuda")}><textarea className="campo" rows={4} {...campo("ganchos")} /></Campo>
+            <Campo etiqueta={t("perfil.enlaceBio")}><input className="campo" inputMode="url" maxLength={500} value={bioEnlace} onChange={(e) => setEnlaceBio(e.target.value)} /></Campo>
+            <fieldset>
+              <legend className="etiqueta">{t("perfil.numeros")}</legend>
+              <div className="grid grid-cols-3 gap-2">
+                {(["alcance", "visitas", "clics"] as const).map((k) => (
+                  <label key={k} className="flex flex-col justify-between gap-1 text-xs text-tenue">{t(`perfil.${k}`)}<input className="campo" inputMode="numeric" maxLength={15} {...campo(k)} /></label>
+                ))}
+              </div>
+            </fieldset>
+          </div>
+        )}
+        {fallo && <Aviso tipo="error">{fallo}</Aviso>}
+      </form>
+
+      {deNegocio.barra}
+      {!visibles && (error ? <Aviso tipo="error">{error}</Aviso> : <Cargando />)}
+      {!actual && deNegocio.vacio}
+      {actual && (
+        <ResultadoDiagnostico key={actual.id} d={actual} anterior={anterior} ocupado={ocupado} recargar={recargar} borrar={() => borrar(actual.id)}
+          otraVez={actual.tipo === "perfil" ? undefined : () => void revisar(actual.enlace, false)} />
+      )}
+
+      {!!visibles && visibles.length > 1 && (
+        <section className="space-y-2">
+          <h2 className="font-semibold">{t("anteriores")}</h2>
+          <ul className="tarjeta divide-y divide-borde">
+            {visibles.map((d) => (
+              <li key={d.id}>
+                <button type="button" className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm" aria-current={d.id === actual?.id ? "true" : undefined} onClick={() => { setAbierto(d.id); scrollTo({ top: 0 }); }}>
+                  <span className="w-8 text-right font-semibold tabular-nums">{d.resultado.nota ?? "–"}</span>
+                  <span className={`min-w-0 flex-1 truncate ${d.id === actual?.id ? "font-medium" : ""}`}>{d.nombre}</span>
+                  <span className="shrink-0 text-xs text-tenue">{haceCuanto(d.creado)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+}

@@ -1,5 +1,6 @@
 /**
- * Iconos del panel de la izquierda (barra.tsx): uno por sección de DESTINOS, dibujados a mano en 24×24 con
+ * Iconos del panel de la izquierda (barra.tsx): uno por sección de DESTINOS, y al final los de objetos sueltos
+ * (carpeta, clip, papelera…). En la interfaz van éstos y nunca un emoji (`tests/aspecto-ia.test.ts`). Dibujados a mano en 24×24 con
  * trazo, para que se reconozcan también con el panel cerrado (sólo iconos).
  */
 const TRAZOS: Record<string, React.ReactNode> = {
@@ -54,11 +55,22 @@ const TRAZOS: Record<string, React.ReactNode> = {
   // Cómo les fue: barras que suben.
   "/shady": <><path d="M4 5h16v11H9l-5 4z" /><path d="M9 10.5h.01M12 10.5h.01M15 10.5h.01" /></>,
   "/resultados": <><path d="M4 20h16" /><rect x="5" y="12" width="3" height="6" rx="1" /><rect x="10.5" y="8" width="3" height="10" rx="1" /><rect x="16" y="4" width="3" height="14" rx="1" /></>,
+  // Diagnóstico: una lupa con pulso.
+  "/diagnostico": <><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4M8 11h1.5l1.5-2.5 1.5 4 1-1.5H15" /></>,
   // Cuentas: compartir en redes.
   "/cuentas": <><circle cx="18" cy="5" r="2.5" /><circle cx="6" cy="12" r="2.5" /><circle cx="18" cy="19" r="2.5" /><path d="m8.2 10.8 7.6-4.6M8.2 13.2l7.6 4.6" /></>,
   // Sistema: controles deslizantes.
   "/configuracion": <><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.8 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3.2 14H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 3.2V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></>,
   "/sistema": <><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0" /><circle cx="16" cy="6" r="2" /><circle cx="10" cy="12" r="2" /><circle cx="18" cy="18" r="2" /></>,
+  carpeta: <path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />,
+  clip: <path d="m20 11.5-8.2 8.2a5 5 0 0 1-7-7l8.4-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.4 8.4a1.7 1.7 0 0 1-2.4-2.4l7.7-7.7" />,
+  papelera: <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5" />,
+  lupa: <><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></>,
+  cara: <><circle cx="12" cy="12" r="9" /><path d="M8.5 14.5c1.8 2.2 5.2 2.2 7 0M9 9.5h.01M15 9.5h.01" /></>,
+  bien: <path d="M7 10v11H3V10h4Zm0 0 4-8a3 3 0 0 1 3 3v4h6a2 2 0 0 1 2 2.3l-1.4 7A2 2 0 0 1 18.6 21H7" />,
+  mal: <path d="M17 14V3h4v11h-4Zm0 0-4 8a3 3 0 0 1-3-3v-4H4a2 2 0 0 1-2-2.3l1.4-7A2 2 0 0 1 5.4 3H17" />,
+  pantalla: <><rect x="3" y="4" width="18" height="13" rx="2" /><path d="M8 21h8M12 14V8M9.5 10 12 7.5l2.5 2.5" /></>,
+  onda: <path d="M2 9c2.5-3 5-3 7 0s4.5 3 6.5 0 4.5-3 6.5 0M2 16c2.5-3 5-3 7 0s4.5 3 6.5 0 4.5-3 6.5 0" />,
 };
 
 /** Las rutas que tienen icono (la prueba comprueba que no falte ninguna sección). */

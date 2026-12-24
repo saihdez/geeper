@@ -47,6 +47,7 @@ const I = {
   destello: "M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z",
   megafono: "M3 11v2a1 1 0 0 0 1 1h3l5 4V6L7 10H4a1 1 0 0 0-1 1M16 8a5 5 0 0 1 0 8M19 5a9 9 0 0 1 0 14",
   enlace: "M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7",
+  lupa: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14M20 20l-4-4M8 11h1.5l1.5-2.5 1.5 4 1-1.5H15",
   grafica: "M3 3v18h18M7 15l4-4 3 3 5-6",
   pasos: "M6 8.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5M18 8.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5M12 20.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5M8.5 6h7M7.3 8.2l3.4 7.6M16.7 8.2l-3.4 7.6",
 };
@@ -72,6 +73,7 @@ const TARJETAS: Record<IdHerramienta, Tarjeta> = {
   webs: { color: "#2dd4bf", icono: I.web },
   juegos: { color: "#c084fc", icono: I.juego },
   anuncios: { color: "#fbbf24", icono: I.megafono },
+  diagnostico: { color: "#f87171", icono: I.lupa, insignia: "nuevo" },
   cuentas: { color: "#34d399", icono: I.enlace },
   resultados: { color: "#60a5fa", icono: I.grafica },
 };

@@ -7,7 +7,7 @@ import { Plegable } from "./plegable";
 import { SelectorModelo } from "./selector-modelo";
 import { UsarDatos } from "./usar-datos";
 
-function Copiar({ texto, que }: { texto: string; que: string }) {
+export function Copiar({ texto, que }: { texto: string; que: string }) {
   const t = useTranslations("ajustes.mensajesClientes");
   const [hecho, setHecho] = useState(false);
   return (

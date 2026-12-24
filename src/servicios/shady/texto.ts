@@ -16,7 +16,7 @@ export const PUERTO_SHADY_APP = 3323;
  * Sube cada vez que el servicio aprende algo que la página usa (rutas o campos nuevos). Si Geeper encuentra
  * corriendo uno más viejo, lo reinicia solo (cliente.ts), siempre que no haya un cambio trabajando (15: Mapas de código; 17: la charla con Claude lee los repos y las tareas instalan antes de empezar).
  */
-export const VERSION_SHADY = 59;
+export const VERSION_SHADY = 64;
 
 /** Motores para conversar. «auto» = Nemotron Ultra si hay clave; si no, la IA local. */
 export const MOTORES_CHARLA = ["auto", "nemotron-ultra", "nemotron-lightning", "local"] as const;
@@ -118,11 +118,19 @@ export const PERMITIDO_CLAUDE = [
   "Bash(ls:*)", "Bash(wc:*)", "Bash(node:*)", "Bash(python3:*)", "Bash(uv run:*)",
   // El mapa de código (Archify): sólo lee el repo; «Arreglar todo» lo usa para ver la lista y comprobar al final.
   "Bash(archify-mapa:*)",
+  // Consultar cómo se comporta un componente o partir de una plantilla en una app nueva (skill `astryx`).
+  "Bash(astryx search:*)", "Bash(astryx component:*)", "Bash(astryx docs:*)", "Bash(astryx build:*)", "Bash(astryx template:*)",
+  // Componentes de React Bits del catálogo de esta PC: busca y copia al repo, sin red ni paquetes nuevos.
+  "Bash(bits:*)",
 ];
 
 const AHORRO = "Busca primero, lee por rangos y filtra salidas largas. Agrupa consultas y pruebas. Si falta contexto, pide sólo el fragmento omitido. Evita releer archivos y repetir planes.";
 /** Escribir poco código y sin rodeos: lo esencial de la skill nano-coding de nanolize (NVIDIA, Apache-2.0). */
 export const NANO = "Escribe el código mínimo que cumple lo pedido: reusa lo que ya hay en el repo, la biblioteca estándar y las dependencias instaladas antes de escribir algo nuevo; sin opciones, capas, envoltorios ni archivos para un solo uso. Respeta las convenciones del repo y conserva tipos, validaciones, mensajes de error y comportamiento.";
+/** Interfaz: lo esencial de las skills de Emil Kowalski (MIT) y, al final, tres reglas de Astryx (Meta, MIT). `tests/movimiento.test.ts` lo exige en Geeper. */
+export const INTERFAZ = "Si tocas interfaz: no animes lo que se usa cien veces al día ni lo que se hace con el teclado; ease-out con curva marcada y menos de 300 ms; sólo transform y opacity, nunca «transition: all», ease-in ni scale(0); respuesta al apretar (:active), :hover que mueve sólo con ratón, prefers-reduced-motion, 100dvh en vez de 100vh, y que aguante textos largos, vacíos y 390 px de ancho. Texto con contraste de 4,5:1 en claro y oscuro, el foco con :focus-visible, y Enter no manda mientras se compone una letra (isComposing).";
+/** Diseño y textos: lo esencial de Taste Skill (Leonxlnx, MIT) y Hallmark (Together AI, MIT), para que nada parezca hecho por IA. */
+export const DISENO = "Si diseñas una pantalla o una web: respeta la identidad que ya tiene; que en tres segundos se entienda qué es y qué hacer; sin brillos, degradados morados, etiquetas sobre cada título, tríos de tarjetas iguales ni números de adorno; etiquetas en minúsculas normales, sin emojis como iconos; la portada entera (título, una frase y su botón) en la primera pantalla; una página nueva sin identidad toma su aspecto de lo que vende, no del morado ni del crema de siempre; textos concretos en palabras simples, botones de 2 a 4 palabras que digan qué hacen, y nunca datos, cifras ni opiniones inventadas. Un estado vacío, un 404 o una portada sin foto puede llevar un dibujo de línea de la skill hairline-create (en Geeper, `Dibujo`): uno por pantalla y sólo si el objeto dice algo. Si piden un efecto llamativo en un repo con React y existe el comando «bits», mira ahí antes de escribirlo («bits buscar» en inglés, «bits poner Nombre»): uno por página y nunca en pantallas de trabajo diario.";
 const SOLO = "Trabaja sin subagentes salvo que te lo pidan.";
 
 export function instruccionesClaude(ultracode = false): string {
@@ -130,7 +138,7 @@ export function instruccionesClaude(ultracode = false): string {
     // Igual en todas las tareas (sin la rama ni la carpeta): así el comienzo de la conversación se reusa del caché.
     "Trabajas desde ShadyAI, en una copia aparte del repo, en su propia rama. La persona revisa tus cambios y decide si se integran.",
     "Sigue el CLAUDE.md/AGENTS.md del repo. Las dependencias ya están instaladas; si aun así falta node_modules, `pnpm install --frozen-lockfile --prefer-offline --reporter=silent`.",
-    AHORRO, NANO, ...(ultracode ? [] : [SOLO]),
+    AHORRO, NANO, INTERFAZ, DISENO, ...(ultracode ? [] : [SOLO]),
     "No subas nada, no toques datos reales ni la GPU, no leas secretos. Al terminar, haz commit en esta rama (Conventional Commits en español)",
     "y resume en español simple qué cambiaste, qué probaste y qué falta probar.",
   ].join(" ");
@@ -140,13 +148,15 @@ export function instruccionesClaude(ultracode = false): string {
  * Los argumentos de `codex exec --json` para una vuelta de una tarea. Escribe sólo dentro de la copia aparte y
  * sin red (así no puede subir nada); sin navegador, pantalla ni conectores. No hace commit: el gitdir de la copia
  * está fuera de lo que puede escribir; ShadyAI guarda los cambios al integrar. El pedido va por la entrada.
+ * `enPc`: en «Esta PC», las carpetas donde puede escribir, y con red (para instalar); lo demás, sólo leer.
  */
-export function argsCodex(o: { modelo: string[]; sinHerramientas: string[]; hilo?: string; soloLeer?: boolean }): string[] {
+export function argsCodex(o: { modelo: string[]; sinHerramientas: string[]; hilo?: string; soloLeer?: boolean; enPc?: string[] }): string[] {
   return [
     "exec",
     ...(o.hilo ? ["resume"] : []),
     "--json", "--ignore-user-config", "--ignore-rules", "--skip-git-repo-check",
     "-c", `sandbox_mode="${o.soloLeer ? "read-only" : "workspace-write"}"`, "-c", 'approval_policy="never"',
+    ...(o.enPc ? ["-c", "sandbox_workspace_write.network_access=true", "-c", `sandbox_workspace_write.writable_roots=${JSON.stringify(o.enPc)}`] : []),
     "-c", "tool_output_token_limit=1600",
     ...o.sinHerramientas,
     ...o.modelo,
@@ -160,7 +170,7 @@ export function argsCodex(o: { modelo: string[]; sinHerramientas: string[]; hilo
 export function instruccionesCodex(rama: string): string {
   return [
     `ShadyAI, copia aislada (rama ${rama}). La persona decide si integra tus cambios.`,
-    "Sigue AGENTS.md/CLAUDE.md. Sin red ni instalaciones que la requieran.", AHORRO, NANO, SOLO,
+    "Sigue AGENTS.md/CLAUDE.md. Sin red ni instalaciones que la requieran.", AHORRO, NANO, INTERFAZ, DISENO, SOLO,
     "No subas nada, no toques datos reales ni la GPU, no leas secretos (.env*, claves, ~/.ssh, ~/.config). No hagas commit: ShadyAI guarda tus cambios.",
     "Al terminar, resume en español simple qué cambiaste, qué probaste y qué falta probar.",
   ].join(" ");

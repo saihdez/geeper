@@ -79,13 +79,20 @@
       },
       "columnas": {
         "issue": "Open issues",
-        "borrador": "Draft PRs",
-        "revision": "Open PRs",
-        "fusionado": "Merged PRs",
+        "revisar": "Not reviewed",
+        "plan": "Plan ready",
+        "cola": "In line",
+        "trabajo": "In progress",
+        "listo": "Ready to merge",
+        "integrando": "Merging",
+        "atencion": "Need attention",
+        "fusionado": "Merged",
         "cerrado": "Closed"
       },
       "nada": "Nothing here",
-      "verMas": "Show more ({n})"
+      "verMas": "Show more ({n})",
+      "arrastra": "Drag a PR to the next column to approve that step. When merging, you have over a minute to cancel.",
+      "borrador": "Draft"
     }
   },
   "espera": {
@@ -99,8 +106,8 @@
     "contextoLargo": "What you sent, together with the earlier chat, is too long for this model to read at once. Start a new chat or write something shorter."
   },
   "respuesta": {
-    "penso": "💭 Thought for {n} s · tap to see",
-    "comoPenso": "💭 How it thought · tap to see",
+    "penso": "Thought for {n} s · tap to see",
+    "comoPenso": "How it thought · tap to see",
     "incompleta": "It got stuck thinking and never answered. Try again or use another model."
   },
   "adjunto": {
@@ -170,7 +177,7 @@
     "mejorando": "Improving the instruction",
     "mejorar": "Improve the instruction before sending",
     "noPude": "I could not improve it this time. Try again or use another model.",
-    "mejorado": "✨ I improved it; check it before sending.",
+    "mejorado": "I improved it; check it before sending.",
     "volver": "Go back to what I wrote",
     "esperando": "Waiting for the answer",
     "detener": "Stop",
@@ -298,6 +305,8 @@
     "no": "No",
     "borrando": "Deleting…",
     "borrada": "Deleted.",
+    "ejecutar": "Run it in Geeper",
+    "ejecutarAyuda": "{modelo} turns it into steps and you approve them before it starts.",
     "otraVuelta": "Ask for another round",
     "durante": "Add instructions for when this turn ends…",
     "retomarLightning": "Continue with Nemotron Lightning",
@@ -411,6 +420,13 @@
     "contextoDetalle": "Apply a relevant pinned skill or look up configured names when requested."
   },
   "packs": {
+    "propia": {
+      "titulo": "Create my own guide",
+      "ayuda": "Say what you give it and what you want back. ShadyAI writes it, tests it with an example and leaves it ready in the / menu.",
+      "ejemplo": "I give it a customer's voice note and it returns a draft quote",
+      "crear": "Create",
+      "pedido": "Create a skill of my own for this: “{que}”.\n\nDo it like this:\n1. Sum up in one sentence what it receives and what it delivers. If my request isn't enough to know, ask me before going on.\n2. Check ~/.claude/skills for one that already does it; if there is one, tell me and don't duplicate it.\n3. Write it in ~/.claude/skills/short-name/SKILL.md, with a description that says when to use it and which words I'd ask for it with, short steps and what it must never do (make up data, delete or publish without my permission).\n4. Prepare an invented practice example with two or three deliberate mistakes, and check that the skill finds them.\n5. Tell me its name, how to use it and what came out of the test.\n\nDon't install programs, and don't use paid services or the graphics card."
+    },
     "version": "ShadyAI needs an update. Try again when active tasks finish.",
     "titulo": "Recommended packs",
     "intro": "Mix skills from any pack. Pin those already in Claude Code or Codex to the top of ShadyAI’s / menu.",
@@ -633,6 +649,10 @@
         "titulo": "Security",
         "motivo": "The best is claude-security: it really finds flaws in the code and in each change. web-security-review is a checklist; agent-security-hardening, a guide for AI agents."
       },
+      "rediseno": {
+        "titulo": "Not looking AI-made",
+        "motivo": "The best is design-taste-frontend: it suggests different directions and checks the page on several screens. unslop is for cleaning up a screen you already have. hallmark is for a new page that has no identity yet."
+      },
       "idea": {
         "titulo": "Is it worth building?",
         "motivo": "The best is founder-board: a board of three experts votes on the idea and it connects with the rest of the business skills. product-lens does something similar for one app feature."
@@ -695,22 +715,29 @@
     "nivelLibreTitulo": "This model has no effort levels: it decides how much to think."
   },
   "flotante": {
-    "intro": "Ask me anything about Geeper: fix something on this page, change how it looks, or add something new.",
-    "introNota": "I do it on a separate copy and show you the changes. Nothing changes until you press “Merge”.",
+    "ejecutaPlan": "Run this plan in Geeper",
+    "introCambiar": "What do you want to change in Geeper?",
+    "introCambiarNota": "I do it in a separate copy and show you the changes. Nothing changes until you press “Integrate”.",
+    "modo": "What to do",
+    "enGeeper": "Do it in Geeper",
+    "cambiarGeeper": "Change Geeper",
+    "modoHacer": "Uses Geeper for you: videos, websites, images, publishing…",
+    "modoCambiar": "Changes how Geeper works or looks",
+    "notaCambio": "This changes Geeper itself. Check the request and send it.",
+    "planIntro": "I can do that for you. These are the steps:",
+    "noEraEso": "Not what I meant: ask the AI",
+    "intro": "What would you like me to do?",
+    "introNota": "I show you the steps and start when you say yes.",
+    "ideas": ["Create a video about coffee and translate it to English", "Make an image of a cup of coffee in soft light", "Create calm piano music", "Make a website for my business"],
+    "ideasVideo": ["Translate this video to English", "Publish this video", "Create calm piano music"],
     "sinRepo": "ShadyAI does not have Geeper among its repos.",
-    "sinMotor": "To make changes it needs Claude Code or Codex on Linux, signed in. Until then, it can only chat.",
+    "sinMotor": "To change Geeper itself I need Claude Code or Codex on Linux, signed in. I can still do everything else.",
     "modelo": "Model",
-    "grupoHacen": "Make changes to Geeper",
-    "grupoResponden": "Only answer",
-    "paginaAyuda": "Tells it which page you are on",
-    "sobre": "About “{pagina}”",
-    "charlaNueva": "New chat",
     "etiqueta": "What you want it to do",
-    "placeholderHacer": "Ask for anything: fix something, change how it looks, a new feature…",
-    "placeholderHablar": "Ask it something…",
-    "hacer": "Do it",
-    "enviar": "Send",
-    "verDetalle": " · see details"
+    "placeholderHacer": "Ask for a fix or something new…",
+    "placeholderHablar": "Ask me something…",
+    "historial": "History",
+    "volver": "Back"
   },
   "programas": {
     "titulo": "Connect other programs",
@@ -721,7 +748,7 @@
     "preparando": "Getting ready… you can keep going elsewhere, progress is in Jobs.",
     "botonPreparar": "Set up",
     "pedirTitulo": "Ask a program for something",
-    "pedirVacio": "Pick an installed program below and press “Ask for something”.",
+    "pedirVacio": "Choose an installed program in the other tabs and press “Ask for something”.",
     "todosLosDemas": "All the others ({n})",
     "buscarPlaceholder": "Search for a program (for example: craft, diagram, 3d, music)",
     "buscarEtiqueta": "Search for a program",
@@ -773,6 +800,7 @@
       "verRespuesta": "See the program's answer"
     },
     "nuevo": {
+      "pestana": "Add another",
       "titulo": "Is the program you want missing?",
       "texto": "Claude can set it up. Paste the link to its code (GitHub) or the folder where it is, copy the instruction and paste it into Claude Code. When it finishes, the program shows up in “All the others”.",
       "etiqueta": "Link or folder of the program's code",
@@ -872,7 +900,7 @@
       "manual": "Only uses what is allowed in advance (tests, types, git); skips the rest.",
       "plan": "Explores the repo and presents a plan without changing anything."
     },
-    "rapido": "⚡ Fast"
+    "rapido": "Fast"
   },
   "repos": {
     "administrar": "Manage repos…",
@@ -923,7 +951,7 @@
   },
   "rendimiento": {
     "segundos": "answers in ~{s} s",
-    "aprobacion": "👍 {p}%",
+    "aprobacion": "{p}% helpful",
     "falla": "fails {p}%"
   },
   "red": {
@@ -955,7 +983,8 @@
       "integrando": "Merging into {base}…",
       "integrado": "Merged into {base} ✓",
       "cortada": "It stopped before finishing.",
-      "descartada": "You stopped following it. The PR is unchanged on GitHub."
+      "descartada": "You stopped following it. The PR is unchanged on GitHub.",
+      "noConviene": "It should not be merged: read why and close it. It can be reopened on GitHub."
     },
     "insignias": {
       "planeando": "Preparing plan",
@@ -975,7 +1004,8 @@
     "notas": {
       "booka": "Once in main, Booka may release to production on its own. GitHub only scans its PRs for exposed keys: check below what was tested.",
       "delfin": "Delfín has no GitHub checks: see below what was tested on this computer.",
-      "farol": "It merges only when Farol's four required checks pass. It does not launch a release."
+      "farol": "It merges only when Farol's four required checks pass. It does not launch a release.",
+      "geeper": "Merging publishes a new Geeper version: these changes and what is saved on this PC in that branch go up, and installed apps update."
     },
     "aprobar": "Approve and do it",
     "integrar": "Merge into {base}",
@@ -1000,6 +1030,65 @@
     "descartar": "Stop following this PR",
     "descartarPregunta": "This deletes the working copy and anything not pushed. The PR stays on GitHub.",
     "descartarSi": "Yes, stop",
-    "no": "No"
+    "no": "No",
+    "cerrar": "Close the PR",
+    "hacerIgual": "Do it anyway"
+  },
+  "lote": {
+    "terminar": {
+      "boton": "Test and finish all ({n})",
+      "titulo": "Test and finish {n, plural, one {# PR} other {# PRs}}?",
+      "que": "The AI reviews each PR, does what's missing, runs the repo's tests and uploads the changes to that PR. It merges nothing: at the end you see which ones are ready.",
+      "gasto": "It goes one at a time, uses your AI account and can take hours. To do fewer, pick a product or search by title first.",
+      "si": "Yes, test and finish"
+    },
+    "integrar": {
+      "boton": "Merge all ({n})",
+      "titulo": "Merge {n, plural, =0 {or close what is already decided} one {# ready PR} other {# ready PRs}}?",
+      "que": "They go in one after another, once their GitHub checks pass. If one conflicts or fails, the AI fixes it and it's ready for next time.",
+      "gasto": "The ones without checks on GitHub go in with what was reviewed on this PC.",
+      "si": "Yes, do it all"
+    },
+    "notas": {
+      "booka": "Merging into Booka may publish to production on its own.",
+      "geeper": "Merging into Geeper updates its website and, if the PR carries a version, it is also published to installed apps."
+    },
+    "no": "No",
+    "sola": "You can leave this page: it keeps going.",
+    "detener": "Stop",
+    "corte": {
+      "terminado": "All done.",
+      "detenido": "You stopped it. What was already done stays done.",
+      "fallos": "I stopped: several failed in a row. Check your AI account and connection, then start again.",
+      "disco": "I stopped: disk space is low. Merge or discard some PRs, then start again."
+    },
+    "faltaron": "{n} left to do.",
+    "como": {
+      "noConviene": "Shouldn't be merged",
+      "fallo": "Couldn't do it",
+      "cerrado": "Closed"
+    },
+    "avisos": "See the notices",
+    "mover": {
+      "terminar": "Test and finish",
+      "integrar": "Merge",
+      "quitar": "Remove from line",
+      "cancelar": "Cancel",
+      "cerrar": "Close the PR"
+    },
+    "va": {
+      "planear": "Reviewing",
+      "terminar": "Testing and finishing",
+      "integrar": "Merging",
+      "cerrar": "Closing"
+    },
+    "avance": "{que} {cual} · {n} of {total}",
+    "freno": {
+      "titulo": "ShadyAI needs to update and this is still working:",
+      "que": "You can wait for it to finish or stop it. What it already did is saved, and you can ask it to continue later.",
+      "boton": "Stop it, update and continue",
+      "espera": "Updating ShadyAI…"
+    },
+    "cierra": "{n, plural, one {1 PR that should not be merged gets closed on GitHub} other {# PRs that should not be merged get closed on GitHub}} ({cuales}). They can be reopened."
   }
 }

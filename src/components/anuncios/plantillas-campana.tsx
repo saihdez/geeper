@@ -12,16 +12,35 @@ import { CLIENTES } from "@/lib/paquetes/clientes";
 import { SECCIONES_PIEZA } from "@/lib/paquetes/secciones";
 import { Aviso, postJson, LineaFalta } from "../comun";
 import { usePerfil } from "../use-perfil";
+import { useNegocios } from "../use-negocios";
+import { llano } from "@/lib/memoria";
+import { negocioActivo, type Negocio } from "@/lib/negocios";
 import { valoresPara } from "@/lib/presets";
 import { Chip, hoy, Seccion } from "./ui";
+import { Secciones, useAngosta } from "../ventanas";
 
 type Modo = "propia" | "cliente";
+
+/** Cuál de los productos de Dimerso es esta marca, por su nombre. */
+const productoDe = (n: Negocio | null | undefined) => (Object.keys(PRODUCTOS_DIMERSO) as ProductoDimerso[]).find((p) => p === llano(n?.nombre ?? ""));
+
+/** Lo que falta decidir, en el orden en que aparece en la pantalla. */
+function loQueFalta(t: ReturnType<typeof useTranslations<"anuncios.plantillas">>, p: { modo: Modo; negocio?: string; destino: string; confirmo: boolean; plataformas: string[] }) {
+  const faltan: string[] = [];
+  if (p.modo === "cliente" && !p.negocio) faltan.push(t("faltaNombre"));
+  if (!p.destino) faltan.push(t("faltaEnlace"));
+  else if (!/^https?:\/\/\S+\.\S+/.test(p.destino)) faltan.push(t("faltaEnlaceCompleto"));
+  if (!p.confirmo) faltan.push(t("faltaConfirmar"));
+  if (!p.plataformas.length) faltan.push(t("faltaPlataforma"));
+  return faltan;
+}
 
 export function PlantillasCampana() {
   const t = useTranslations("anuncios.plantillas");
   const cat = useCatalogoAnuncios();
   const fr = useFraseAnuncios();
   const router = useRouter();
+  const angosta = useAngosta();
   const inicial = recomendado("booka", "propia");
   const [producto, setProducto] = useState<ProductoDimerso>("booka");
   const [modo, setModo] = useState<Modo>("propia");
@@ -37,10 +56,15 @@ export function PlantillasCampana() {
   const [error, setError] = useState<string | null>(null);
   // «Tu negocio» llena el nombre y el enlace; si la persona ya escribió, no se pisa.
   const { perfil } = usePerfil();
+  const { lista, error: sinLista } = useNegocios();
   const [aplicadoPerfil, setAplicadoPerfil] = useState(false);
-  if (perfil && !aplicadoPerfil) {
+  if (perfil && (lista || sinLista) && !aplicadoPerfil) {
     setAplicadoPerfil(true);
     const v = valoresPara(perfil, "anuncios");
+    // Con un producto en uso la campaña es de ese producto; con un cliente suyo, para ese cliente.
+    const enUso = lista && negocioActivo(lista);
+    const suyo = productoDe(enUso) ?? productoDe(lista?.negocios.find((n) => n.id === enUso?.clienteDe));
+    if (suyo) elegir(suyo, enUso?.clienteDe ? "cliente" : "propia");
     setNegocio((n) => n || v.marca);
     if (/^https?:\/\//.test(v.destino)) setDestino(v.destino);
   }
@@ -68,13 +92,7 @@ export function PlantillasCampana() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [producto, modo, cliente?.id, negocio, plataformas, calendarioId, inicio, destino, oferta, confirmo]);
 
-  // Lo que falta decidir, en el orden en que aparece arriba.
-  const faltan: string[] = [];
-  if (modo === "cliente" && !negocio.trim()) faltan.push(t("faltaNombre"));
-  if (!destino.trim()) faltan.push(t("faltaEnlace"));
-  else if (!/^https?:\/\/\S+\.\S+/.test(destino.trim())) faltan.push(t("faltaEnlaceCompleto"));
-  if (!confirmo) faltan.push(t("faltaConfirmar"));
-  if (!plataformas.length) faltan.push(t("faltaPlataforma"));
+  const faltan = loQueFalta(t, pedido);
 
   const alternar = (u: string) =>
     setPlataformas((p) => (p.includes(u) ? p.filter((x) => x !== u) : p.length >= MAX_PLATAFORMAS ? p : [...p, u]));
@@ -98,7 +116,9 @@ export function PlantillasCampana() {
 
   function preguntasCampana() {
     return (
-      <Seccion titulo={t("decides.titulo")} descripcion={t("decides.descripcion")}>
+      <Secciones grupo="modelo" etiqueta={t("decides.titulo")} pasoAPaso items={[
+        { id: "producto", titulo: t("pasos.producto"), contenido: (
+          <div className="tarjeta space-y-4 p-4">
         <div>
           <p className="etiqueta">{t("q1")}</p>
           <div className="flex flex-wrap gap-2" role="group" aria-label={t("producto")}>
@@ -131,7 +151,10 @@ export function PlantillasCampana() {
             </div>
           )}
         </div>
-
+          </div>
+        ) },
+        { id: "enlace", titulo: t("pasos.enlace"), aviso: !destino.trim(), contenido: (
+          <div className="tarjeta space-y-4 p-4">
         <label className="block text-sm">
           <span className="etiqueta">{t("q3", { boton: modo === "cliente" ? cliente?.botonCta ?? "" : PRODUCTOS[producto].botonCta })}</span>
           <input className="campo" value={destino} inputMode="url" placeholder="https://" onChange={(e) => setDestino(e.target.value)} />
@@ -143,7 +166,9 @@ export function PlantillasCampana() {
           <input type="date" className="campo" value={inicio} onChange={(e) => e.target.value && setInicio(e.target.value)} />
           {inicio !== lunesDesde(inicio) && <span className="mt-1 block text-xs text-tenue">{t("noEsLunes", { fecha: lunesDesde(inicio) })}</span>}
         </label>
-
+          </div>
+        ) },
+        { id: "confirma", titulo: t("pasos.confirma"), aviso: !confirmo, contenido: (
         <div className="rounded-lg border border-borde bg-fondo p-3">
           <p className="text-sm font-medium">{t("q5")}</p>
           <p className="mt-0.5 text-xs text-tenue">{t("q5Detalle")}</p>
@@ -155,7 +180,46 @@ export function PlantillasCampana() {
             <span>{modo === "cliente" ? t("confirmoCliente") : t("confirmoPropia", { nombre: PRODUCTOS[producto].nombre })}</span>
           </label>
         </div>
-      </Seccion>
+        ) },
+        { id: "ajustes", titulo: t("ajustes"), contenido: (
+          <div className="tarjeta p-3 lg:p-4">
+        <div className="space-y-3 lg:space-y-4">
+          <div>
+            <p className="etiqueta">{t("plataformas", { max: MAX_PLATAFORMAS })}</p>
+            <div className="flex flex-wrap gap-1.5 max-sm:[&>button]:py-1 max-sm:[&>button]:text-xs" role="group" aria-label={t("plataformasLabel")}>
+              {PERFILES.map((p) => (
+                <Chip key={p.ubicacion} activo={plataformas.includes(p.ubicacion)} onClick={() => alternar(p.ubicacion)}>{cat.ubicacion(p.ubicacion)}</Chip>
+              ))}
+            </div>
+            <details className="mt-2 text-sm text-tenue" open={!angosta}>
+              <summary className="cursor-pointer">{t("consejos")}</summary>
+              <ul className="mt-1 space-y-1">
+                {plataformas.map((u) => <li key={u}><strong className="text-slate-200">{cat.ubicacion(u)}:</strong> {fr(PERFILES.find((p) => p.ubicacion === u)?.consejos[0] ?? "")}</li>)}
+              </ul>
+            </details>
+          </div>
+          <div>
+            <p className="etiqueta">{t("calendario")}</p>
+            <div className="grid gap-2 md:grid-cols-3">
+              {CALENDARIOS.map((c) => (
+                <button key={c.id} type="button" onClick={() => setCalendarioId(c.id)} aria-pressed={calendarioId === c.id}
+                  className={`rounded-lg border p-3 text-left text-sm transition-colors ${calendarioId === c.id ? "border-cyan-600 bg-cyan-950/50" : "border-borde bg-fondo hover:border-cyan-800"}`}>
+                  <span className="block font-semibold">{fr(c.nombre)}</span>
+                  <span className={`mt-1 block text-tenue ${calendarioId === c.id ? "" : "max-sm:hidden"}`}>{fr(c.que)}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+          <label className="block text-sm">
+            <span className="etiqueta">{t("oferta")}</span>
+            <input className="campo" value={oferta} maxLength={600} placeholder={t("ofertaEjemplo")} onChange={(e) => setOferta(e.target.value)} />
+          </label>
+        </div>
+          </div>
+        ) },
+        // En el teléfono el resumen y «Crear» son el último paso.
+        angosta && { id: "crear", titulo: t("pasos.crear"), contenido: resumenCampana() },
+      ]} />
     );
   }
 
@@ -184,51 +248,19 @@ export function PlantillasCampana() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3 lg:space-y-5">
       <div>
         <Link href="/anuncios" className="text-sm text-tenue hover:text-white">{t("volver")}</Link>
         <h1 className="titulo-pagina mt-1">{t("titulo")}</h1>
-        <p className="mt-1 max-w-2xl text-sm text-tenue">
+        <p className="mt-1 max-w-2xl text-sm text-tenue max-sm:hidden">
           {t("intro")}
         </p>
       </div>
 
-      {preguntasCampana()}
-
-      {resumenCampana()}
-
-      <details className="tarjeta p-4">
-        <summary className="cursor-pointer font-semibold">{t("ajustes")}</summary>
-        <div className="mt-4 space-y-4">
-          <div>
-            <p className="etiqueta">{t("plataformas", { max: MAX_PLATAFORMAS })}</p>
-            <div className="flex flex-wrap gap-2" role="group" aria-label={t("plataformasLabel")}>
-              {PERFILES.map((p) => (
-                <Chip key={p.ubicacion} activo={plataformas.includes(p.ubicacion)} onClick={() => alternar(p.ubicacion)}>{cat.ubicacion(p.ubicacion)}</Chip>
-              ))}
-            </div>
-            <ul className="mt-2 space-y-1 text-sm text-tenue">
-              {plataformas.map((u) => <li key={u}><strong className="text-slate-200">{cat.ubicacion(u)}:</strong> {fr(PERFILES.find((p) => p.ubicacion === u)?.consejos[0] ?? "")}</li>)}
-            </ul>
-          </div>
-          <div>
-            <p className="etiqueta">{t("calendario")}</p>
-            <div className="grid gap-2 md:grid-cols-3">
-              {CALENDARIOS.map((c) => (
-                <button key={c.id} type="button" onClick={() => setCalendarioId(c.id)} aria-pressed={calendarioId === c.id}
-                  className={`rounded-lg border p-3 text-left text-sm transition-colors ${calendarioId === c.id ? "border-cyan-600 bg-cyan-950/50" : "border-borde bg-fondo hover:border-cyan-800"}`}>
-                  <span className="block font-semibold">{fr(c.nombre)}</span>
-                  <span className="mt-1 block text-tenue">{fr(c.que)}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-          <label className="block text-sm">
-            <span className="etiqueta">{t("oferta")}</span>
-            <input className="campo" value={oferta} maxLength={600} placeholder={t("ofertaEjemplo")} onChange={(e) => setOferta(e.target.value)} />
-          </label>
-        </div>
-      </details>
+      <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:gap-6">
+        {preguntasCampana()}
+        {!angosta && resumenCampana()}
+      </div>
     </div>
   );
 }

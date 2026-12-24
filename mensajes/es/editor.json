@@ -41,7 +41,7 @@
     "pie": "¿Es lo que querías decir? Si no, cambia lo que se oye o los textos. Aquí no se cambia nada solo."
   },
   "panelOtroEditor": {
-    "titulo": "Terminar en otro editor",
+    "titulo": "Editar a mano en FilmCraft",
     "intro": "Para retocar el video a mano en <b>FilmCraft</b>, el editor de video de Media: se abre aquí mismo con cada cosa por separado y en su lugar (escenas, voz, música, efectos de sonido, presentador, textos, cada subtítulo, la marca y la tarjeta final). Si no está instalado, se instala en un paso.",
     "abrir": "Abrir en FilmCraft",
     "usaVersion": "Usa la versión actual (v{version}), aunque no esté renderizada.",
@@ -107,7 +107,7 @@
     "naturalGpu": "{origen} · más natural, usa la tarjeta de video",
     "guardada": "«{nombre}» quedó guardada en tu biblioteca de voces. Ya puedes usarla en este y en cualquier otro video.",
     "clonada": "Tu voz «{nombre}» quedó guardada en tu biblioteca. Ya puedes usarla en este y en cualquier otro video, o ponérsela a un avatar.",
-    "usarMiVoz": "🎙 Usar mi voz (grabarla o subirla)",
+    "usarMiVoz": "Usar mi voz (grabarla o subirla)",
     "crearNueva": "+ Crear una voz nueva describiéndola"
   },
   "listaProyectos": {
@@ -121,7 +121,10 @@
       "aprobado": "aprobado",
       "rechazado": "descartado"
     },
-    "confirmarEliminar": "¿Eliminar «{nombre}»?\n\nSale de la lista con sus versiones y renders. Su carpeta no se borra: pasa a la papelera de Geeper (carpeta «papelera» de los datos), de donde se puede recuperar a mano.",
+    "papelera": "Papelera ({n})",
+    "restaurar": "Restaurar",
+    "restaurado": "Recuperaste «{nombre}» con su historial.",
+    "confirmarEliminar": "¿Mover «{nombre}» a la papelera? Podrás restaurar el video, sus versiones y resultados desde Mis videos. Las publicaciones en redes seguirán visibles.",
     "eliminado": "«{nombre}» se eliminó. Su carpeta quedó en la papelera de Geeper.",
     "titulo": "Mis videos",
     "nuevo": "Nuevo video",
@@ -182,6 +185,14 @@
     "editar": "Editar",
     "colorPortada": "Color y portada",
     "duplicar": "Duplicar",
+    "ocultarEditor": "Ocultar editor",
+    "eliminar": "Eliminar identidad",
+    "confirmarEliminar": "¿Enviar «{nombre}» a la papelera?",
+    "efectoEliminar": "Puedes restaurarla después. Los proyectos y las marcas que ya la usan conservarán su diseño.",
+    "perderCambios": "Se perderán los cambios sin guardar de esta identidad.",
+    "papelera": "Papelera de identidades ({n})",
+    "restaurar": "Restaurar",
+    "enPapelera": "{nombre} (en la papelera)",
     "sufijoCopia": " (copia)",
     "caminos": {
       "web": {
@@ -268,6 +279,7 @@
     "muestraAlt": "Muestra con tu diseño"
   },
   "ventanas": {
+    "paginas": "Páginas",
     "hayAlgo": "(hay algo para mirar)",
     "anterior": "‹ Anterior",
     "siguiente": "Siguiente ›",
@@ -789,7 +801,7 @@
         },
         "duplicados": {
           "que": "Que la imagen no se quede congelada.",
-          "hacer": "Mira la escena donde se congela: cambia su clip o quítala."
+          "hacer": "Pulsa «Arreglar todo». Si sigue, mira la escena donde se congela: cambia su clip o quítala."
         },
         "subtitulos": {
           "que": "Que los subtítulos se puedan leer: líneas cortas y no más de dos.",
@@ -848,6 +860,22 @@
     "hojaPie": "Hoja de contacto: {lista}",
     "vectorizarTitle": "Convierte la imagen en trazos nítidos con VectorCraft. Sirve para logos e íconos planos, no para fotos. Se deshace desde Historial.",
     "vectorizar": "Vectorizar {donde} (si es un logo)",
+    "arreglar": {
+      "boton": "Arreglar todo",
+      "arreglando": "Arreglando…",
+      "ayuda": "Corrige lo que marcó la revisión y vuelve a crear el video. Si no te gusta, «Deshacer» lo devuelve como estaba.",
+      "nada": "Esto necesita que lo decidas tú: mira cada aviso y qué hacer.",
+      "listo": "Arreglé {lista}. Estoy creando el video otra vez para revisarlo.",
+      "quedan": "{n, plural, one {Queda 1 cosa que decides tú.} other {Quedan # cosas que decides tú.}}",
+      "hecho": {
+        "imagen": "el movimiento de la imagen",
+        "palabras": "el tiempo de las palabras",
+        "subtitulos": "los subtítulos",
+        "musica": "el ritmo de la música",
+        "tecnico": "los ajustes del video",
+        "revision": "la revisión de la imagen"
+      }
+    },
     "hayQueArreglar": "Hay que arreglarlo: ",
     "paraMirar": "Para mirar: ",
     "queHacer": "Qué hacer: {hacer}",
@@ -1016,8 +1044,9 @@
     "vPortadaDet": "La imagen antes de darle a reproducir",
     "vIdioma": "Otro idioma",
     "vIdiomaDet": "Una copia con voz y subtítulos en otro idioma",
-    "vOtroEditor": "Terminar en otro editor",
-    "vOtroEditorDet": "Para seguir en otro programa de edición",
+    "abrirFilmcraft": "Abrir en FilmCraft",
+    "vOtroEditor": "Editar a mano en FilmCraft",
+    "vOtroEditorDet": "El video en una línea de tiempo, para cortar y mover todo a mano",
     "vHistorial": "Historial",
     "vHistorialDet": "Todas las versiones; puedes volver a cualquiera",
     "volverEsta": "Volver a esta",

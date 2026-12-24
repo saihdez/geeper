@@ -2,8 +2,8 @@
  * El calendario de Anuncios: en un solo lugar, todo lo planeado en la pestaña «Calendario» de cada campaña y
  * las publicaciones reales (programadas, subiendo, publicadas…), para filtrar por producto, red y campaña.
  *
- * Una fecha del plan cuyo video ya tiene una publicación real en la misma red y el mismo día no se repite:
- * se ve sólo la real. Las fechas del plan van como día y hora locales (así se guardan); las reales, como
+ * Una fecha vinculada sólo se sustituye por su propia publicación. Para datos antiguos sin vínculo
+ * se compara proyecto, red y día. Las fechas del plan van como día y hora locales (así se guardan); las reales, como
  * instante ISO, y la pantalla las pasa a la hora de la persona. Sólo lee; sin IA, red ni GPU.
  */
 import { ubicacion } from "./catalogo";
@@ -73,6 +73,10 @@ export interface FilaPublicacionAgenda {
   proyectoId: string;
   titulo: string;
   estado: string;
+  prevista?: Date | null;
+  campanaId?: string | null;
+  entradaId?: string | null;
+  negocioId?: string | null;
   programada: Date | null;
   publicadaEn: Date | null;
   /** Para las publicadas antes de que existiera `publicadaEn`. */
@@ -108,10 +112,10 @@ function itemDePublicacion(
   negocioDe: Map<string, string | null>,
 ): PublicacionReal | null {
   if (!esRed(p.cuenta.red)) return null;
-  const momento = p.publicadaEn ?? p.programada ?? (p.estado === "publicada" ? p.actualizado : null);
+  const momento = p.publicadaEn ?? p.programada ?? p.prevista ?? (["publicada", "fallida", "cancelada", "procesando", "subiendo"].includes(p.estado) ? p.actualizado : null);
   if (momento) {
     const dia = diaLocal(momento);
-    reales.add(`${p.proyectoId}|${p.cuenta.red}|${dia}`);
+    reales.add(p.campanaId && p.entradaId ? `entrada:${p.campanaId}:${p.entradaId}` : `${p.proyectoId}|${p.cuenta.red}|${dia}`);
     if (dia < desde || dia > hasta) return null;
   } else if (p.estado !== "pendiente" && p.estado !== "borrador") return null;
   const v = vinculos.get(p.proyectoId);
@@ -121,8 +125,8 @@ function itemDePublicacion(
     titulo: p.titulo.trim() || "",
     red: p.cuenta.red,
     producto: productoValido(p.productoDimerso) ?? v?.producto ?? null,
-    negocio: v?.campana ? (negocioDe.get(v.campana) ?? null) : null,
-    campanaId: v?.campana ?? null,
+    negocio: p.negocioId ?? (v?.campana ? (negocioDe.get(v.campana) ?? null) : null),
+    campanaId: p.campanaId ?? v?.campana ?? null,
     proyectoId: p.proyectoId,
     estado: p.estado,
     cuenta: p.cuenta.alias?.trim() || p.cuenta.usuario,
@@ -142,6 +146,7 @@ function fechasDelPlan(campanaId: string, d: DatosLeidos, desde: string, hasta: 
     const red = ubicacion(e.ubicacion)?.red;
     if (!red || !esRed(red)) continue;
     const c = conceptos.get(e.conceptoId);
+    if (reales.has(`entrada:${campanaId}:${e.id}`)) continue;
     if (c?.proyectoId && reales.has(`${c.proyectoId}|${red}|${e.fecha}`)) continue;
     salida.push({
       tipo: "plan",
@@ -218,11 +223,12 @@ export async function agendaDesdeLaBase(desde: string, hasta: string): Promise<A
           { publicadaEn: { gte: inicio, lte: fin } },
           { publicadaEn: null, programada: { gte: inicio, lte: fin } },
           { publicadaEn: null, programada: null, estado: { in: ["pendiente", "borrador"] } },
-          { publicadaEn: null, programada: null, estado: "publicada", actualizado: { gte: inicio, lte: fin } },
+          { prevista: { gte: inicio, lte: fin } },
+          { publicadaEn: null, programada: null, prevista: null, estado: { in: ["publicada", "fallida", "cancelada", "procesando", "subiendo"] }, actualizado: { gte: inicio, lte: fin } },
         ],
       },
       select: {
-        id: true, proyectoId: true, titulo: true, estado: true, programada: true, publicadaEn: true, actualizado: true, productoDimerso: true, urlExterna: true,
+        id: true, proyectoId: true, titulo: true, estado: true, programada: true, prevista: true, negocioId: true, campanaId: true, entradaId: true, publicadaEn: true, actualizado: true, productoDimerso: true, urlExterna: true,
         cuenta: { select: { red: true, usuario: true, alias: true } },
       },
       take: 3000,

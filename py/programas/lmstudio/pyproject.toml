@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cli-anything-lmstudio"
+version = "0.1.0"
+description = "LM Studio para agentes: modelos, servidor y preguntas, con el comando lms de LM Studio."
+requires-python = ">=3.10"
+dependencies = ["click>=8"]
+license = "Apache-2.0"
+
+[project.scripts]
+cli-anything-lmstudio = "cli_anything_lmstudio.cli:main"
+
+[tool.setuptools]
+packages = ["cli_anything_lmstudio"]

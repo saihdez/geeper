@@ -79,13 +79,20 @@
       },
       "columnas": {
         "issue": "Issues abiertos",
-        "borrador": "PR en borrador",
-        "revision": "PR abiertos",
-        "fusionado": "PR integrados",
+        "revisar": "Sin revisar",
+        "plan": "Plan listo",
+        "cola": "En fila",
+        "trabajo": "En trabajo",
+        "listo": "Listos para integrar",
+        "integrando": "Integrando",
+        "atencion": "Necesitan atención",
+        "fusionado": "Integrados",
         "cerrado": "Cerrados"
       },
       "nada": "Nada por aquí",
-      "verMas": "Ver más ({n})"
+      "verMas": "Ver más ({n})",
+      "arrastra": "Arrastra un PR a la columna siguiente para aprobar ese paso. Al integrar, tienes más de un minuto para cancelar.",
+      "borrador": "Borrador"
     }
   },
   "espera": {
@@ -99,8 +106,8 @@
     "contextoLargo": "Lo que mandaste, con la charla de antes, es muy largo para lo que este modelo puede leer de una vez. Empieza una charla nueva o escribe algo más corto."
   },
   "respuesta": {
-    "penso": "💭 Pensó durante {n} s · toca para ver",
-    "comoPenso": "💭 Cómo lo pensó · toca para ver",
+    "penso": "Pensó durante {n} s · toca para ver",
+    "comoPenso": "Cómo lo pensó · toca para ver",
     "incompleta": "Se quedó pensando y no llegó a responder. Prueba otra vez o con otro modelo."
   },
   "adjunto": {
@@ -170,7 +177,7 @@
     "mejorando": "Mejorando la instrucción",
     "mejorar": "Mejorar la instrucción antes de enviar",
     "noPude": "No pude mejorarlo esta vez. Prueba otra vez o con otro modelo.",
-    "mejorado": "✨ Lo dejé mejorado; revísalo antes de enviar.",
+    "mejorado": "Lo dejé mejorado; revísalo antes de enviar.",
     "volver": "Volver a lo que escribí",
     "esperando": "Esperando la respuesta",
     "detener": "Detener",
@@ -298,6 +305,8 @@
     "no": "No",
     "borrando": "Borrando…",
     "borrada": "Borrada.",
+    "ejecutar": "Ejecutar en Geeper",
+    "ejecutarAyuda": "{modelo} lo convierte en pasos y tú los apruebas antes de empezar.",
     "otraVuelta": "Pídele otra vuelta",
     "durante": "Añade instrucciones para cuando termine este turno…",
     "retomarLightning": "Continuar con Nemotron Lightning",
@@ -411,6 +420,13 @@
     "contextoDetalle": "Aplica una guía destacada compatible o consulta los nombres configurados cuando los pides."
   },
   "packs": {
+    "propia": {
+      "titulo": "Crear mi propia guía",
+      "ayuda": "Di qué le das y qué quieres recibir. ShadyAI la escribe, la prueba con un ejemplo y la deja lista en el menú /.",
+      "ejemplo": "Le doy la nota de voz de un cliente y me devuelve una cotización en borrador",
+      "crear": "Crear",
+      "pedido": "Crea una skill propia para esto: «{que}».\n\nHazlo así:\n1. Resume en una frase qué recibe y qué entrega. Si mi pedido no alcanza para saberlo, pregúntame antes de seguir.\n2. Mira en ~/.claude/skills si ya hay una que lo haga; si la hay, dímelo y no la dupliques.\n3. Escríbela en ~/.claude/skills/nombre-corto/SKILL.md, con una descripción que diga cuándo usarla y con qué palabras la pediría, pasos cortos y lo que nunca debe hacer (inventar datos, borrar o publicar sin mi permiso).\n4. Prepara un ejemplo de práctica inventado, con dos o tres errores puestos a propósito, y comprueba que la skill los encuentra.\n5. Dime cómo se llama, cómo usarla y qué salió en la prueba.\n\nNo instales programas, no uses servicios de pago ni la tarjeta de video."
+    },
     "version": "ShadyAI necesita actualizarse. Vuelve a intentar cuando terminen las tareas activas.",
     "titulo": "Packs recomendados",
     "intro": "Elige skills de uno o varios packs. Las que ya tienes en Claude Code o Codex se pueden destacar en el menú de ShadyAI al escribir /.",
@@ -633,6 +649,10 @@
         "titulo": "Seguridad",
         "motivo": "La mejor es claude-security: busca fallos de verdad en el código y en cada cambio. web-security-review es una lista para tener a mano; agent-security-hardening, una guía para agentes de IA."
       },
+      "rediseno": {
+        "titulo": "Que no parezca hecho por IA",
+        "motivo": "La mejor es design-taste-frontend: propone direcciones distintas y revisa la página en varias pantallas. unslop sirve para limpiar una pantalla que ya existe. hallmark sirve para una página nueva que todavía no tiene identidad."
+      },
       "idea": {
         "titulo": "¿Vale la pena construirlo?",
         "motivo": "La mejor es founder-board: un directorio de tres expertos vota la idea y se conecta con el resto de las skills de negocio. product-lens hace algo parecido para una función de una app."
@@ -695,22 +715,29 @@
     "nivelLibreTitulo": "Este modelo no tiene niveles de esfuerzo: decide solo cuánto pensar."
   },
   "flotante": {
-    "intro": "Pídeme lo que sea sobre Geeper: arreglar algo de esta página, cambiar cómo se ve o agregar algo nuevo.",
-    "introNota": "Lo hago en una copia aparte y te muestro los cambios. Nada cambia hasta que pulses «Integrar».",
+    "ejecutaPlan": "Ejecuta este plan en Geeper",
+    "introCambiar": "¿Qué quieres cambiar de Geeper?",
+    "introCambiarNota": "Lo hago en una copia aparte y te muestro los cambios. Nada cambia hasta que pulses «Integrar».",
+    "modo": "Qué hacer",
+    "enGeeper": "Hacer en Geeper",
+    "cambiarGeeper": "Cambiar Geeper",
+    "modoHacer": "Usa Geeper por ti: videos, webs, imágenes, publicar…",
+    "modoCambiar": "Cambia cómo funciona o cómo se ve Geeper",
+    "notaCambio": "Esto cambia Geeper por dentro. Revisa el pedido y envíalo.",
+    "planIntro": "Puedo hacerlo por ti. Estos son los pasos:",
+    "noEraEso": "No era eso: preguntarle a la IA",
+    "intro": "¿Qué quieres que haga?",
+    "introNota": "Te muestro los pasos y empiezo cuando me digas que sí.",
+    "ideas": ["Crea un video sobre café y tradúcelo al inglés", "Haz una imagen de una taza de café con luz suave", "Crea música tranquila de piano", "Haz una página web para mi negocio"],
+    "ideasVideo": ["Traduce este video al inglés", "Publica este video", "Crea música tranquila de piano"],
     "sinRepo": "ShadyAI no tiene Geeper entre sus repos.",
-    "sinMotor": "Para que haga cambios hace falta Claude Code o Codex en Linux, con tu sesión iniciada. Mientras, sólo puede conversar.",
+    "sinMotor": "Para cambiar Geeper por dentro hace falta Claude Code o Codex en Linux, con tu sesión iniciada. Lo demás lo puedo hacer igual.",
     "modelo": "Modelo",
-    "grupoHacen": "Hacen cambios en Geeper",
-    "grupoResponden": "Sólo responden",
-    "paginaAyuda": "Le dice en qué página estás",
-    "sobre": "Sobre «{pagina}»",
-    "charlaNueva": "Charla nueva",
     "etiqueta": "Lo que quieres que haga",
-    "placeholderHacer": "Pídele lo que sea: arreglar algo, cambiar cómo se ve, una función nueva…",
-    "placeholderHablar": "Pregúntale algo…",
-    "hacer": "Hacer",
-    "enviar": "Enviar",
-    "verDetalle": " · ver detalle"
+    "placeholderHacer": "Pídele un arreglo o algo nuevo…",
+    "placeholderHablar": "Pídeme algo…",
+    "historial": "Historial",
+    "volver": "Volver"
   },
   "programas": {
     "titulo": "Conectar otros programas",
@@ -721,7 +748,7 @@
     "preparando": "Preparando… puedes seguir en otra parte, el avance está en Trabajos.",
     "botonPreparar": "Preparar",
     "pedirTitulo": "Pídele algo a un programa",
-    "pedirVacio": "Elige abajo un programa instalado y pulsa «Pedirle algo».",
+    "pedirVacio": "Elige un programa instalado en las otras pestañas y pulsa «Pedirle algo».",
     "todosLosDemas": "Todos los demás ({n})",
     "buscarPlaceholder": "Busca un programa (por ejemplo: craft, diagrama, 3d, música)",
     "buscarEtiqueta": "Buscar un programa",
@@ -773,6 +800,7 @@
       "verRespuesta": "Ver la respuesta del programa"
     },
     "nuevo": {
+      "pestana": "Agregar otro",
       "titulo": "¿No está el programa que quieres?",
       "texto": "Claude puede prepararlo. Pega aquí el enlace de su código (GitHub) o la carpeta donde está, copia la instrucción y pégala en Claude Code. Cuando termine, el programa aparece en «Todos los demás».",
       "etiqueta": "Enlace o carpeta del código del programa",
@@ -872,7 +900,7 @@
       "manual": "Sólo usa lo permitido de antemano (pruebas, tipos, git); lo demás lo salta.",
       "plan": "Revisa el repo y presenta un plan sin cambiar nada."
     },
-    "rapido": "⚡ Rápido"
+    "rapido": "Rápido"
   },
   "repos": {
     "administrar": "Administrar repos…",
@@ -923,7 +951,7 @@
   },
   "rendimiento": {
     "segundos": "responde en ~{s} s",
-    "aprobacion": "👍 {p} %",
+    "aprobacion": "{p} % útil",
     "falla": "falla {p} %"
   },
   "red": {
@@ -955,7 +983,8 @@
       "integrando": "Integrando en {base}…",
       "integrado": "Integrado en {base} ✓",
       "cortada": "Se detuvo antes de terminar.",
-      "descartada": "Lo dejaste de seguir. El PR sigue igual en GitHub."
+      "descartada": "Lo dejaste de seguir. El PR sigue igual en GitHub.",
+      "noConviene": "No conviene integrarlo: lee por qué y ciérralo. En GitHub se puede volver a abrir."
     },
     "insignias": {
       "planeando": "Preparando el plan",
@@ -975,7 +1004,8 @@
     "notas": {
       "booka": "Al entrar en main, Booka puede publicarse en producción por su cuenta. GitHub sólo busca claves expuestas en sus PR: revisa abajo qué se probó.",
       "delfin": "Delfín no tiene pruebas en GitHub: revisa abajo qué se probó en esta PC.",
-      "farol": "Se integra sólo cuando pasan las cuatro pruebas obligatorias de Farol. No lanza una versión."
+      "farol": "Se integra sólo cuando pasan las cuatro pruebas obligatorias de Farol. No lanza una versión.",
+      "geeper": "Al integrarlo se publica una versión nueva de Geeper: suben estos cambios y lo guardado en esta PC en esa rama, y las apps instaladas se actualizan."
     },
     "aprobar": "Aprobar y hacerlo",
     "integrar": "Integrar en {base}",
@@ -1000,6 +1030,65 @@
     "descartar": "Dejar de seguir este PR",
     "descartarPregunta": "Se borra la copia de trabajo y lo que no se haya subido. El PR sigue en GitHub.",
     "descartarSi": "Sí, dejarlo",
-    "no": "No"
+    "no": "No",
+    "cerrar": "Cerrar el PR",
+    "hacerIgual": "Hacerlo de todas formas"
+  },
+  "lote": {
+    "terminar": {
+      "boton": "Probar y terminar todo ({n})",
+      "titulo": "¿Probar y terminar {n, plural, one {# PR} other {# PR}}?",
+      "que": "La IA revisa cada PR, hace lo que le falta, corre las pruebas del repo y sube los cambios a ese PR. No integra nada: al final ves cuáles quedaron listos.",
+      "gasto": "Va de a uno, usa tu cuenta de IA y puede tardar horas. Para hacer menos, elige antes un producto o busca por título.",
+      "si": "Sí, probar y terminar"
+    },
+    "integrar": {
+      "boton": "Integrar todo ({n})",
+      "titulo": "¿Integrar {n, plural, =0 {o cerrar lo que quedó decidido} one {# PR listo} other {# PR listos}}?",
+      "que": "Entran uno tras otro, cuando pasan sus pruebas en GitHub. Si uno choca o falla, la IA lo arregla y queda listo para la próxima vez.",
+      "gasto": "Los que no tienen pruebas en GitHub entran con lo que se revisó en esta PC.",
+      "si": "Sí, hacerlo todo"
+    },
+    "notas": {
+      "booka": "Al integrar en Booka, puede publicarse en producción por su cuenta.",
+      "geeper": "Al integrar en Geeper se actualiza su web y, si el PR trae una versión, también se publica para las apps instaladas."
+    },
+    "no": "No",
+    "sola": "Puedes salir de aquí: sigue solo.",
+    "detener": "Detener",
+    "corte": {
+      "terminado": "Terminé con todos.",
+      "detenido": "Lo detuviste. Lo ya hecho queda hecho.",
+      "fallos": "Me detuve: fallaron varios seguidos. Revisa tu cuenta de IA y la conexión, y vuelve a empezar.",
+      "disco": "Me detuve: queda poco espacio en el disco. Integra o descarta algunos PR y vuelve a empezar."
+    },
+    "faltaron": "Quedaron {n} sin hacer.",
+    "como": {
+      "noConviene": "No conviene integrar",
+      "fallo": "No se pudo",
+      "cerrado": "Cerrado"
+    },
+    "avisos": "Ver los avisos",
+    "mover": {
+      "terminar": "Probar y terminar",
+      "integrar": "Integrar",
+      "quitar": "Quitar de la fila",
+      "cancelar": "Cancelar",
+      "cerrar": "Cerrar el PR"
+    },
+    "va": {
+      "planear": "Revisando",
+      "terminar": "Probando y terminando",
+      "integrar": "Integrando",
+      "cerrar": "Cerrando"
+    },
+    "avance": "{que} {cual} · {n} de {total}",
+    "freno": {
+      "titulo": "ShadyAI se tiene que actualizar y esto sigue trabajando:",
+      "que": "Puedes esperar a que termine o detenerlo. Lo que ya hizo queda guardado y después puedes pedirle que siga.",
+      "boton": "Detenerlo, actualizar y seguir",
+      "espera": "Actualizando ShadyAI…"
+    },
+    "cierra": "{n, plural, one {Se cierra en GitHub 1 PR que no conviene integrar} other {Se cierran en GitHub # PR que no conviene integrar}} ({cuales}). Se pueden volver a abrir."
   }
 }

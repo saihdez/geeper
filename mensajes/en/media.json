@@ -9,6 +9,8 @@
       "avanzado": "Advanced"
     },
     "volver": "Back",
+    "verResumen": "Show summary",
+    "ocultarResumen": "Hide summary",
     "seccionesTitulo": "Settings sections",
     "apps": {
       "dondeTitulo": "Where apps open",
@@ -70,6 +72,7 @@
     "alm": {
       "apps": "Apps",
       "anteriores": "Previous versions",
+      "porPrograma": "See how much each one takes",
       "anterioresAyuda": "{tam} in versions you no longer use. They let you go back from each app's \"…\" menu.",
       "calculando": "Calculating…",
       "liberado": "Done: {tam} freed.",
@@ -214,6 +217,7 @@
     "seguirDesdeEsta": "Continue from this one"
   },
   "biblioteca": {
+    "todosNegocios": "All businesses",
     "titulo": "Library",
     "texto": "Everything you made with Geeper, by type. Choose a category to see what is there and make more.",
     "todasCategorias": "All categories",
@@ -228,7 +232,6 @@
     "nadaConNombre": "I didn't find anything with that name.",
     "todaviaNoHay": "There are no {categoria} yet.",
     "todaviaNada": "You haven't made anything yet.",
-    "verMas": "See more ({n})",
     "ordenarVideos": "Sort, search and delete your videos in My videos",
     "categorias": {
       "videos": {
@@ -402,7 +405,7 @@
       "mejorarVozAyuda": "Removes background noise (fan, keyboard, hum) and evens out shouts and whispers. Turn it off if the voice already sounds good or if you notice it changes too much.",
       "preparando": "Preparing (a few seconds)…",
       "volverAPreparar": "↻ Prepare again",
-      "escuchar": "🎧 Listen before and after",
+      "escuchar": "Listen before and after",
       "cambiasteRecorte": "You changed the cut: prepare it again to hear the new section.",
       "noPrueba": "Could not prepare the test: {error}",
       "antes": "Before (as it is)",
@@ -547,7 +550,6 @@
     "quitar": "Remove",
     "instalando": "Installing…",
     "instalar": "Install",
-    "verMas": "See more fonts",
     "textoPrueba": "Make every pixel yours"
   },
   "fotosDeVideo": {
@@ -936,6 +938,7 @@
     "texto": "See everything in the Library"
   },
   "foto3d": {
+    "pestanas": {"foto": "Photo", "crear": "Create", "resultado": "Result", "hechos": "History"},
     "objeto": {
       "titulo": "Photo to 3D",
       "texto": "Turn a photo of anything (a product, a person, an animal, a drawing) into a 3D model you can rotate, download or open in Blender.",
@@ -983,14 +986,23 @@
     "pidiendo": "Sending…",
     "elegirOtra": "Choose another photo",
     "eligeFoto": "Choose the photo",
-    "listoPedido": "Request sent: its progress shows below.",
+    "listoPedido": "Done, it's on its way.",
     "noSePudoLeer": "Could not read how they are going: {error}",
-    "girarlo": "See it in 3D",
     "verTodos": "See all your 3D models",
     "liviano": "Also make a light version",
-    "livianoExplica": "The same model with 8,000 faces, for games, websites and phones. Adds a minute or two."
+    "livianoExplica": "The same model with 8,000 faces, for games, websites and phones. Adds a minute or two.",
+    "version": "Version",
+    "completa": "Full",
+    "ligera": "Light",
+    "haciendose": "In progress",
+    "noSalio": "Didn't work",
+    "reintentar": "Try again",
+    "loQueHiciste": "What you made"
   },
   "modelos3d": {
+    "mas": "More options",
+    "pestanaModelo": "Model",
+    "pestanaTodos": "All",
     "titulo": "3D models",
     "texto": "All your 3D models: rotate them, download them or open them in Blender to change them.",
     "desdeFoto": "Create from a photo",
@@ -1044,7 +1056,9 @@
     "texto": "Where to start and what to do if something goes wrong.",
     "secciones": {
       "tutoriales": "Tutorials",
-      "preguntas": "Frequently asked questions"
+      "preguntas": "Questions",
+      "videos": "Videos",
+      "novedades": "What's new"
     },
     "pasos": {
       "video": {

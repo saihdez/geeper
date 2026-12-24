@@ -1,4 +1,25 @@
 {
+  "miCarpeta": {
+    "nombre": "Tu carpeta de creaciones",
+    "titulo": "Ten todo lo que creas en una sola carpeta",
+    "ayuda": "Geeper guarda en tu computadora una copia de cada cosa terminada, ordenada por marca y tipo.",
+    "ayudaConRustyfiles": "Geeper guarda en tu computadora una copia de cada cosa terminada, ordenada por marca y tipo, e instala rustyfiles (gratis) para abrirla rápido.",
+    "preparar": "Preparar mi carpeta",
+    "instalarTodo": "Instalar y dejar todo listo",
+    "despues": "Ahora no",
+    "instalando": "Instalando rustyfiles… {n} %",
+    "lista": "Tu carpeta está lista",
+    "listaAyuda": "Se llama «Mis creaciones de Geeper». Lo nuevo se copia solo.",
+    "abrir": "Abrir mi carpeta",
+    "apagar": "Dejar de copiar"
+  },
+  "explorador": {
+    "titulo": "Explorador de archivos",
+    "ayuda": "Instala rustyfiles, gratis y más rápido, y deja lista tu carpeta de creaciones. Mientras tanto se usa el explorador de tu computadora.",
+    "ayudaInstalado": "Geeper abre tus carpetas con rustyfiles.",
+    "instalar": "Instalar rustyfiles",
+    "instalando": "Instalando… {n} %"
+  },
   "layout": {
     "enVivo": "En vivo",
     "titulo": "Inicio · Geeper",
@@ -39,6 +60,8 @@
     "intro": "Cómo se ve y cómo funciona Geeper: la IA, tus apps y letras, el espacio en el disco y lo avanzado. Todo se guarda en esta computadora.",
     "general": "General",
     "ia": "Inteligencia artificial",
+    "opiniones": "Opiniones",
+    "modelos": "Modelos",
     "modo": {
       "titulo": "Modo",
       "ayuda": "Oscuro, claro o automático (sigue lo que use tu computadora). También se cambia con el sol o la luna de arriba.",
@@ -69,6 +92,13 @@
     }
   },
   "sistema": {
+    "secciones": {
+      "revision": "Revisión",
+      "estudio": "Estudio",
+      "ia": "Modelos de IA",
+      "espacio": "Espacio",
+      "mas": "Más"
+    },
     "titulo": "Sistema",
     "intro": "Revisa qué programas están instalados y si funcionan. Mirar no cambia nada; sólo cambian cosas los botones de instalar o arreglar.",
     "volverARevisar": "Volver a revisar",
@@ -795,10 +825,11 @@
       "crear": "Crear un video",
       "antes": "Antes, si quieres, completa <enlace>«{paso}»</enlace> para que salga más tuyo."
     },
-    "esProducto": "¿Es un producto de otra de tus marcas?",
+    "esProducto": "¿Es parte de otra de tus marcas?",
     "porSuCuenta": "No, va por su cuenta",
-    "productoDe": "Sí, de {nombre}",
-    "esProductoAyuda": "Quedan juntos, y la IA sabe de quién es. Cada uno conserva su propio logo, colores y letra."
+    "productoDe": "Es un producto de {nombre}",
+    "esProductoAyuda": "Un producto queda junto a su empresa, y la IA sabe de quién es. Un cliente es un negocio aparte: sus datos no se mezclan con los de nadie.",
+    "clienteDe": "Es un cliente de {nombre}"
   },
   "miNegocio": {
     "crearVideo": "Crear un video",
@@ -813,6 +844,7 @@
     "listo": "Listo",
     "falta": "Falta",
     "sigue": "Sigue por aquí",
+    "catalogo": "Sacar catálogo de una web",
     "marketing": "Marketing"
   },
   "pasoImagen": {
@@ -902,18 +934,20 @@
     "guardado": "Guardado."
   },
   "negocios": {
+    "estilos": "Estilos de video",
     "editar": "Editar {nombre}",
     "agregarUno": "Agregar una marca",
     "guardar": "Guardar",
     "titulo": "Mi negocio",
     "agregarOtro": "Agregar una marca",
-    "intro": "Cada marca tiene aquí sus datos y su imagen. Una empresa puede tener productos, cada uno con su nombre, su logo y lo que ofrece: comparten una misma identidad o usan la suya. Lo que crees sale con la marca en uso; lo que ya hiciste no cambia.",
+    "intro": "Cada marca tiene aquí sus datos y su imagen. Una empresa puede tener productos, y cada marca, sus clientes: negocios aparte a los que les haces el marketing. Geeper muestra y crea lo de la marca en uso; lo que ya hiciste no cambia.",
     "cargando": "Cargando tus marcas…",
     "ninguno": "Todavía no has agregado ninguna marca.",
     "usarEste": "Usar esta",
     "editarBoton": "Editar",
     "borrar": "Borrar",
-    "confirmarBorrar": "¿Borrar «{nombre}»?\n\nSólo se borran los datos de la marca. Tus videos se quedan y, si tiene productos, también.",
+    "confirmarBorrar": "¿Borrar «{nombre}»?\n\nSólo se borran los datos de la marca. Tus videos se quedan y, si tiene productos o clientes, también.",
+    "catalogo": "Sacar catálogo de una web",
     "marketing": "Marketing",
     "agregarProducto": "Agregar producto",
     "agregarProductoDe": "Agregar un producto de {nombre}",
@@ -923,7 +957,12 @@
     "productosDe": "Productos de {nombre}",
     "masOpciones": "Más opciones de {nombre}",
     "sinPagina": "Sin página de internet",
-    "identidadDe": "identidad de {nombre}"
+    "identidadDe": "identidad de {nombre}",
+    "agregarCliente": "Agregar cliente",
+    "agregarClienteDe": "Agregar un cliente de {nombre}",
+    "clientesDe": "Clientes de {nombre}",
+    "esClienteDe": "cliente de {nombre}",
+    "conClientes": "{n, plural, one {1 cliente} other {# clientes}}"
   },
   "datosNegocio": {
     "palabras": "Palabras que se escriben así (separadas con comas)",
@@ -977,7 +1016,7 @@
     "envioApagado": "El envío está apagado en esta computadora: tus mensajes se guardan aquí y no salen.",
     "tusMensajes": "Tus mensajes",
     "nadaTodavia": "Todavía no nos contaste nada. Cuando algo no funcione o se te ocurra una idea, pulsa «Cuéntanos».",
-    "conArchivo": "📎 Con un archivo .{adjunto}",
+    "conArchivo": "Con un archivo .{adjunto}",
     "otrosPidieron": "Lo que otros pidieron",
     "sumate": "Si también lo quieres, súmate: lo que más gente pide se hace antes.",
     "sinIdeas": "Por ahora no hay ideas para mostrar.",
@@ -987,7 +1026,10 @@
     "yoTambien": "Yo también lo quiero"
   },
   "selectorNegocio": {
-    "trabajandoCon": "Trabajando con"
+    "trabajandoCon": "Trabajando con",
+    "cambiar": "Cambiar de negocio",
+    "error": "No se pudo cambiar de negocio. Inténtalo de nuevo.",
+    "cliente": "{nombre} (cliente)"
   },
   "dialogoOpinion": {
     "titulo": "Cuéntanos",
@@ -1092,7 +1134,27 @@
       "verMensajes": "Ver tus mensajes e ideas"
     }
   },
+  "respuestasWhatsapp": {
+    "titulo": "Respuestas listas para WhatsApp",
+    "detalle": "Para contestar rápido con lo que vendes y tus precios guardados. Las mandas tú, no un robot.",
+    "pasos": {
+      "abre": "Abre WhatsApp Business (es gratis) y entra a «Herramientas para la empresa».",
+      "agrega": "En «Respuestas rápidas» toca «+», pega el texto y pon su atajo.",
+      "usa": "En un chat escribe «/» y elige la respuesta. La de ausencia va en «Mensaje de ausencia»."
+    },
+    "tipos": {
+      "saludo": "Saludo",
+      "ausencia": "Cuando no estás",
+      "precios": "Precios",
+      "producto": "Sobre {de}",
+      "ubicacion": "Dónde estás",
+      "persona": "Cuando no sabes la respuesta",
+      "seguimiento": "Si dejó de contestar",
+      "opinion": "Pedir una opinión"
+    }
+  },
   "marketing": {
+    "secciones": "Partes del marketing",
     "titulo": "Marketing de {nombre}",
     "intro": "Lo que Geeper necesita para hacer las campañas de este negocio por ti: qué vende, cuánto publicar, qué quieres lograr, en qué cuentas y con qué web.",
     "volver": "Mis negocios",
@@ -1156,7 +1218,44 @@
       "seVende": "Se está vendiendo",
       "borrar": "Borrar",
       "confirmarBorrar": "¿Borrar este producto del catálogo?",
-      "agregar": "Agregar"
+      "agregar": "Agregar",
+      "traer": {
+        "boton": "Sacar catálogo de una web",
+        "enlace": "Dirección de la página donde está lo que vendes",
+        "buscar": "Buscar",
+        "buscando": "Leyendo la página… puede tardar medio minuto.",
+        "nada": "No encontramos productos con precio en esa página. Prueba con la dirección de tu tienda, tu menú o tus precios.",
+        "elige": "{n, plural, one {Encontramos #} other {Encontramos #}}. Elige los que quieres usar y revisa los precios: salen de la página.",
+        "sinPrecio": "Sin precio a la vista",
+        "antes": "Ahora dice {precio}",
+        "yaEsta": "Ya está",
+        "sumar": "{n, plural, =0 {Sumar al catálogo} one {Sumar # al catálogo} other {Sumar # al catálogo}}",
+        "lleno": "Este catálogo admite 60 productos y sólo caben {n} más. Para cargarlos en Farol o Booka no hay ese límite.",
+        "cerrar": "Cerrar",
+        "todo": "Leer toda la tienda, no sólo esta página",
+        "permiso": "Úsalo con tu web o la de un cliente que te dio permiso.",
+        "buscandoTodo": "Leyendo la tienda… puede tardar hasta tres minutos.",
+        "incompleto": "La tienda es muy grande y no alcanzamos a leerla toda. Aquí está lo que se leyó; prueba con la dirección de cada categoría.",
+        "todos": "Elegir todos",
+        "ninguno": "Quitar todos",
+        "archivo": {
+          "titulo": "Cargarlos en Farol o Booka",
+          "farol": "Farol: productos",
+          "booka": "Booka: productos",
+          "bookaServicios": "Booka: servicios",
+          "cambio": "¿Cuántos colones vale 1 {moneda}?",
+          "cabys": "CABYS (opcional)",
+          "cabysFormato": "13 números",
+          "cabysBooka": "13 números, si todos llevan el mismo. Booka los crea también sin CABYS: puedes ponerlo después en cada producto.",
+          "cabysFarol": "13 números, si todos llevan el mismo. Farol no crea productos nuevos sin CABYS: si lo dejas vacío, complétalo en el Excel.",
+          "minutos": "{n, plural, one {Minutos que dura (# no lo dice)} other {Minutos que duran (# no lo dicen)}}",
+          "sinPrecio": "{n, plural, one {# no tiene precio a la vista: complétalo en el Excel.} other {# no tienen precio a la vista: complétalos en el Excel.}}",
+          "bajar": "{n, plural, one {Descargar Excel con #} other {Descargar Excel con #}}",
+          "dondeFarol": "En Farol: Productos → Importar. Antes de guardar te muestra qué se crea y qué se actualiza. Los precios van con IVA incluido.",
+          "dondeBooka": "En Booka: Configuración → Importar datos → Productos. Antes de guardar te muestra qué se crea; lo que ya existe no cambia. Los precios van con IVA incluido.",
+          "dondeBookaServicios": "En Booka: Configuración → Importar datos → Servicios. Antes de guardar te muestra qué se crea. Los precios van con IVA incluido."
+        }
+      }
     },
     "plan": {
       "titulo": "Plan y metas",
@@ -1374,5 +1473,12 @@
     "sinPagina": "Geeper puede hacerle una con su identidad.",
     "crearla": "Hacer su web",
     "crearOtra": "Hacer otra web parecida"
+  },
+  "deNegocio": {
+    "etiqueta": "De qué marca",
+    "sin": "Sin marca",
+    "todo": "Todo",
+    "vacio": "Todavía no hay nada de {nombre} aquí. Lo que crees ahora será suyo.",
+    "asignar": "De qué marca es"
   }
 }

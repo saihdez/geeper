@@ -1,3 +1,5 @@
+import { negocioDeMedios } from "@/servicios/biblioteca";
+import { listarMedios } from "@/servicios/artcraft-motor/medios";
 import { listarModelos3d, MAX_GLB, subirModelo3d } from "@/servicios/modelos3d";
 import { json, manejar } from "@/lib/http";
 
@@ -5,7 +7,11 @@ export const dynamic = "force-dynamic";
 
 /** Los modelos 3D de la biblioteca, del más nuevo al más viejo. */
 export async function GET() {
-  return manejar(async () => json({ modelos: await listarModelos3d() }));
+  return manejar(async () => {
+    const modelos = await listarModelos3d();
+    const suyos = await negocioDeMedios(await listarMedios());
+    return json({ modelos: modelos.map((m) => ({ ...m, negocioId: suyos.get(m.token) ?? null })) });
+  });
 }
 
 /** Sube un modelo 3D: el GLB es el cuerpo entero del pedido y su nombre va en `?nombre=`. */

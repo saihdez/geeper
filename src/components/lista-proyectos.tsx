@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
+import { useDeNegocio } from "./de-negocio";
 import { AvisoEstudio, useEstudio } from "./aviso-estudio";
 import { Aviso, Barra, Cargando, Estado, pedir, useSondeo } from "./comun";
 import { TuSemana, useSemana } from "./tu-semana";
@@ -27,6 +28,7 @@ const leerAhoraNo = () => {
 interface Fila {
   /** Sólo con dos negocios o más. */
   negocio?: string;
+  negocioId?: string | null;
   id: string;
   slug: string;
   nombre: string;
@@ -48,9 +50,37 @@ export function claveFormato(formato: string): "v916" | "v169" | "v11" | null {
 
 const VIDEO = ["renderizado", "aprobado", "rechazado"] as const;
 
+/**
+ * Mientras llega el perfil vale lo de la última visita: la tarjeta «Completa tu negocio» sale de entrada
+ * en su sitio, en vez de entrar después y empujar la lista. `sabido`: ya llegó o se recuerda.
+ */
+function useSinPerfil(hayPerfil: boolean, cargando: boolean) {
+  const recordado = useRecordado<boolean>("sin-perfil");
+  useEffect(() => {
+    if (!cargando) recordar("sin-perfil", !hayPerfil);
+  }, [cargando, hayPerfil]);
+  return { sinPerfil: cargando ? recordado === true : !hayPerfil, sabido: !cargando || recordado !== null };
+}
+
+function Papelera({ videos, ocupado, restaurar }: { videos: Pick<Fila, "id" | "nombre">[] | undefined; ocupado: boolean; restaurar: (p: Pick<Fila, "id" | "nombre">) => Promise<void> }) {
+  const tr = useTranslations("editor.listaProyectos");
+  if (!videos?.length) return null;
+  return (
+    <details className="tarjeta mb-4 p-3">
+      <summary className="cursor-pointer text-sm font-medium">{tr("papelera", { n: videos.length })}</summary>
+      {videos.map((p) => (
+        <div key={p.id} className="mt-2 flex items-center justify-between gap-2">
+          <span className="truncate">{p.nombre}</span>
+          <button className="boton" disabled={ocupado} onClick={() => void restaurar(p)}>{tr("restaurar")}</button>
+        </div>
+      ))}
+    </details>
+  );
+}
+
 export function ListaProyectos() {
   const tr = useTranslations("editor.listaProyectos");
-  const { datos, error } = useSondeo<{ proyectos: Fila[] }>("/api/proyectos", 3000, ["proyecto", "trabajos"], { recordar: true });
+  const { datos, error, recargar } = useSondeo<{ proyectos: Fila[]; papelera?: Pick<Fila, "id" | "nombre">[] }>("/api/proyectos", 3000, ["proyecto", "trabajos"], { recordar: true });
   // Los eliminados se quitan al instante (el sondeo los saca en la próxima vuelta).
   const [eliminados, setEliminados] = useState<string[]>([]);
   const [borrando, setBorrando] = useState<string | null>(null);
@@ -74,23 +104,31 @@ export function ListaProyectos() {
       setBorrando(null);
     }
   }
+
+  async function restaurar(p: Pick<Fila, "id" | "nombre">) {
+    setBorrando(p.id);
+    try {
+      await pedir(`/api/proyectos/${p.id}`, { method: "PATCH", body: JSON.stringify({ accion: "restaurar" }) });
+      setEliminados((ids) => ids.filter((x) => x !== p.id));
+      setAviso(tr("restaurado", { nombre: p.nombre }));
+      recargar();
+    } catch (e) {
+      setAviso((e as Error).message);
+    } finally {
+      setBorrando(null);
+    }
+  }
   const proyectos = datos?.proyectos.filter((p) => !eliminados.includes(p.id));
-  // Mientras llega el perfil vale lo de la última visita: la tarjeta «Completa tu negocio» sale de entrada
-  // en su sitio, en vez de entrar después y empujar la lista.
-  const sinPerfilRecordado = useRecordado<boolean>("sin-perfil");
-  const sinPerfilAntes = sinPerfilRecordado === true;
-  useEffect(() => {
-    if (!cargando) recordar("sin-perfil", !perfil);
-  }, [cargando, perfil]);
-  const sinPerfil = cargando ? sinPerfilAntes : !perfil;
+  const { sinPerfil, sabido } = useSinPerfil(!!perfil, cargando);
   // Lo que va encima de la lista se pide a la vez que ella, y la portada se pinta cuando está todo (o con lo
   // de la última visita): si cada tarjeta entrara por su lado, empujaría la lista hacia abajo.
   const semana = useSemana();
   const estudio = useEstudio();
-  const encimaListo = semana.listo && estudio.listo && (!cargando || sinPerfilRecordado !== null);
-  const lista = encimaListo ? proyectos : undefined;
+  const encimaListo = semana.listo && estudio.listo && sabido;
+  const { visibles, barra, vacio } = useDeNegocio(proyectos);
+  const lista = encimaListo ? visibles : undefined;
   // Instalación nueva (sin videos ni perfil): sólo se pide «Tu negocio», en la misma portada.
-  if (sinPerfil && proyectos && proyectos.length === 0) {
+  if (sinPerfil && proyectos && proyectos.length === 0 && !datos?.papelera?.length && !eliminados.length) {
     return (
       <section>
         <PrimerArranque alGuardar={guardar} alSaltar={() => guardar(perfilGenerico())} />
@@ -100,7 +138,7 @@ export function ListaProyectos() {
 
   function completarPerfil() {
     return (
-      sinPerfil && !ahoraNo && lista && lista.length > 0 && (
+      sinPerfil && !ahoraNo && lista && !!proyectos?.length && (
         <div className="tarjeta mb-4 space-y-2 p-4">
           {abrirPerfil ? (
             <PrimerArranque subtitulo alGuardar={guardar} />
@@ -179,6 +217,7 @@ export function ListaProyectos() {
         <h1 className="titulo-pagina">{tr("titulo")}</h1>
         <Link href="/nuevo" className="boton boton-primario">{tr("nuevo")}</Link>
       </div>
+      <Papelera videos={datos?.papelera} ocupado={!!borrando} restaurar={restaurar} />
       {completarPerfil()}
       {lista && encimaListo && <TuSemana datos={semana.datos} recargar={semana.recargar} />}
       {error && (
@@ -189,7 +228,9 @@ export function ListaProyectos() {
       )}
       {aviso && <p className="mb-3 text-sm text-amber-200" role="status">{aviso}</p>}
       {((!datos && !error) || !encimaListo) && <Cargando>{tr("cargando")}</Cargando>}
-      {lista && lista.length === 0 && perfil && <PrimerVideo perfil={perfil} />}
+      {lista && barra}
+      {lista && vacio}
+      {lista && !proyectos?.length && perfil && <PrimerVideo perfil={perfil} />}
       {sinVideos()}
       {videos()}
     </section>

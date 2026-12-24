@@ -1,5 +1,7 @@
 "use client";
 /** «Webs»: un paso a la vez, de «¿para qué es?» al sitio descargado (docs/PLAN-WEBS.md). */
+import { encargarWeb, TareasWeb } from "./tareas-web";
+import { BaseWeb, PuntoDePartida } from "./base-web";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -8,14 +10,19 @@ import { useCatalogoWebs } from "@/i18n/invitaciones";
 import type { Negocio } from "@/lib/negocios";
 import { IDS_PRESET, type IdPreset } from "@/lib/perfil";
 import { ruta } from "@/lib/web";
-import { CATALOGO, ESTILOS, temaRecomendado } from "@/lib/webs/catalogo";
+import { DIBUJOS } from "@/lib/webs/dibujos";
+import { CATALOGO, ESTILOS, temasPara } from "@/lib/webs/catalogo";
 import { numeroWhatsapp } from "@/lib/webs/contacto";
-import { estiloEnUso, OBJETIVOS, TEMAS, TIPOS_SECCION, type IdEstiloWeb, type IdObjetivo, type IdTema, type Item, type NegocioWeb, type Seccion, type Web } from "@/lib/webs/esquema";
+import { estiloEnUso, OBJETIVOS, TIPOS_SECCION, type IdEstiloWeb, type IdObjetivo, type IdTema, type Item, type NegocioWeb, type Seccion, type Web } from "@/lib/webs/esquema";
+import { limpiarWeb } from "@/lib/webs/limpieza";
 import { pendientes } from "@/lib/webs/revisar";
+import { useDeNegocio } from "./de-negocio";
 import { Aviso, CIRCULO_PASO, CLASE_PASO, pedir, postJson, useSondeo } from "./comun";
 import { PartirDeOtraWeb, ReferenciaWeb } from "./partir-de-web";
+import { Dibujo } from "./dibujo";
 import { useNegocios } from "./use-negocios";
 import { Vacio } from "./vacio";
+import { GrupoVentanas, PartesAngosta, usePaginado } from "./ventanas";
 
 const mensaje = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -30,6 +37,7 @@ interface Resumen {
   elegido: boolean;
   libre: boolean;
   actualizada: string;
+  negocioId?: string | null;
 }
 
 export function PaginaWebs() {
@@ -37,6 +45,7 @@ export function PaginaWebs() {
   const cw = useCatalogoWebs();
   const formato = useFormatter();
   const { datos, error, recargar } = useSondeo<{ webs: Resumen[] }>("/api/webs", 30_000);
+  const { visibles, barra, vacio } = useDeNegocio(datos?.webs);
   const [borrando, setBorrando] = useState<string | null>(null);
   const [falla, setFalla] = useState<string | null>(null);
 
@@ -61,13 +70,16 @@ export function PaginaWebs() {
         {!!datos?.webs.length && <Link href="/webs/nueva" className="boton boton-primario">{t("nueva")}</Link>}
       </div>
       <p className="text-sm text-tenue">{t("intro")}</p>
+      <TareasWeb alTerminar={recargar} />
       {(falla ?? error) && <Aviso tipo="error">{falla ?? error}</Aviso>}
       {datos && !datos.webs.length && (
-        <Vacio texto={t("vacio")} accion={{ texto: t("crearPrimera"), href: "/webs/nueva" }} ejemplo={t("vacioEjemplo")} />
+        <Vacio dibujo="laptop" texto={t("vacio")} accion={{ texto: t("crearPrimera"), href: "/webs/nueva" }} ejemplo={t("vacioEjemplo")} />
       )}
       <PartirDeOtraWeb />
+      {barra}
+      {vacio}
       <ul className="grid gap-3 sm:grid-cols-2">
-        {datos?.webs.map((w) => (
+        {visibles?.map((w) => (
           <li key={w.id} className="tarjeta flex flex-wrap items-center gap-2 p-2 pr-3">
             <Link href={`/webs/${w.id}`} className="flex min-w-0 flex-[1_1_12rem] items-center gap-3 rounded-[10px] p-1 hover:bg-white/5">
               <span className="h-12 w-12 shrink-0 rounded-lg border border-borde" style={{ background: `linear-gradient(135deg, ${(w.marca ?? ESTILOS[w.tema]).fondo} 55%, ${(w.marca ?? ESTILOS[w.tema]).acento} 55%)` }} aria-hidden />
@@ -78,6 +90,7 @@ export function PaginaWebs() {
               </span>
             </Link>
             <Link href={`/webs/${w.id}/disenar${w.libre ? "" : "?plantillas=1"}`} className="boton shrink-0">{w.libre ? t("abrirDisenador") : t("disenarAMano")}</Link>
+            <BaseWeb web={w} />
             <button type="button" className="boton shrink-0" disabled={borrando === w.id} aria-label={t("borrarNombre", { nombre: w.nombre })} onClick={() => void borrar(w)}>{t("borrar")}</button>
           </li>
         ))}
@@ -154,9 +167,9 @@ function CamposContacto({ d, cambiar }: { d: Borrador; cambiar: (c: Partial<Borr
 }
 
 export function NuevaWeb() {
+  const { datos: guardadas, recargar: recargarBases } = useSondeo<{ webs: Resumen[] }>("/api/webs", 30_000);
   const t = useTranslations("invitaciones.webNueva");
   const cw = useCatalogoWebs();
-  const router = useRouter();
   const { lista } = useNegocios();
   const [origen, setOrigen] = useState<string | null>(null);
   const [propio, setPropio] = useState<{ de: string; datos: Borrador; logo?: string } | null>(null);
@@ -194,8 +207,8 @@ export function NuevaWeb() {
     setOcupado("crear");
     setError(null);
     try {
-      const { id } = await postJson<{ id: string }>("/api/webs", { negocio: d, objetivo, logo, marca: elegido === "otro" ? undefined : elegido });
-      router.push(`/webs/${id}`);
+      await encargarWeb("/api/webs?fondo=ajustes", { negocio: d, objetivo, logo, marca: elegido === "otro" ? undefined : elegido });
+      setOcupado(null);
     } catch (e) {
       setError(mensaje(e));
       setOcupado(null);
@@ -204,54 +217,69 @@ export function NuevaWeb() {
 
   if (!lista && origen === null) return <p className="text-sm text-tenue">{t("cargando")}</p>;
   return (
-    <div className="space-y-5">
-      <Link href="/webs" className="text-xs text-tenue hover:text-white">{t("volver")}</Link>
-      <Pasos actual={0} />
+    <div className="space-y-3 max-lg:space-y-2">
+      <div className="space-y-2 lg:flex lg:items-center lg:gap-6 lg:space-y-0">
+        <Link href="/webs" className="block text-xs text-tenue hover:text-white">{t("volver")}</Link>
+        <Pasos actual={0} />
+      </div>
       <h1 className="titulo-pagina">{t("titulo")}</h1>
 
-      <fieldset className="space-y-2">
-        <legend className="etiqueta">{t("deQueNegocio")}</legend>
-        <div className="flex flex-wrap gap-2">
-          {lista?.negocios.map((n) => (
-            <button key={n.id} type="button" className="opcion" aria-pressed={elegido === n.id} onClick={() => setOrigen(n.id)}>{n.nombre}</button>
-          ))}
-          <button type="button" className="opcion" aria-pressed={elegido === "otro"} onClick={() => setOrigen("otro")}>{t("otro")}</button>
-        </div>
-      </fieldset>
+      <TareasWeb alTerminar={recargarBases} />
+      <PuntoDePartida webs={guardadas?.webs} ocupado={ocupado !== null}>
+        {/* En el teléfono, el negocio y cómo contactarlo van en dos pestañas. */}
+        <PartesAngosta grupo="webNueva" etiqueta={t("titulo")} items={[
+          { id: "negocio", titulo: t("pestanaNegocio"), contenido: (
+            <>
+              <fieldset className="space-y-2">
+                <legend className="etiqueta">{t("deQueNegocio")}</legend>
+                <div className="flex flex-wrap gap-2">
+                  {lista?.negocios.map((n) => (
+                    <button key={n.id} type="button" className="opcion" aria-pressed={elegido === n.id} onClick={() => setOrigen(n.id)}>{n.nombre}</button>
+                  ))}
+                  <button type="button" className="opcion" aria-pressed={elegido === "otro"} onClick={() => setOrigen("otro")}>{t("otro")}</button>
+                </div>
+              </fieldset>
 
-      {elegido === "otro" && (
-        <div className="tarjeta space-y-2 p-4">
-          <p className="text-sm text-tenue">{t("yaTiene")}</p>
-          <div className="flex flex-wrap gap-2">
-            <input aria-label={t("enlaceEtiqueta")} className="campo flex-1" inputMode="url" placeholder={t("enlaceEjemplo")} value={link} onChange={(e) => setLink(e.target.value)} />
-            <button type="button" className="boton" disabled={!link.trim() || ocupado !== null} onClick={() => void leer()}>{ocupado === "leer" ? t("leyendo") : t("leer")}</button>
-          </div>
-        </div>
-      )}
+              {elegido === "otro" && (
+                <div className="tarjeta space-y-2 p-4">
+                  <p className="text-sm text-tenue">{t("yaTiene")}</p>
+                  <div className="flex flex-wrap gap-2">
+                    <input aria-label={t("enlaceEtiqueta")} className="campo flex-1" inputMode="url" placeholder={t("enlaceEjemplo")} value={link} onChange={(e) => setLink(e.target.value)} />
+                    <button type="button" className="boton" disabled={!link.trim() || ocupado !== null} onClick={() => void leer()}>{ocupado === "leer" ? t("leyendo") : t("leer")}</button>
+                  </div>
+                </div>
+              )}
 
-      <div className="space-y-3">
-        <Campo etiqueta={t("nombre")} valor={d.nombre} poner={(nombre) => cambiar({ nombre })} maxLength={80} />
-        <Campo etiqueta={t("queHacen")} valor={d.descripcion} poner={(descripcion) => cambiar({ descripcion })} largo maxLength={400} placeholder={t("queHacenEjemplo")} />
-        <label className="block">
-          <span className="etiqueta">{t("tipo")}</span>
-          <select className="campo" value={d.preset} onChange={(e) => cambiar({ preset: e.target.value as IdPreset })}>
-            {IDS_PRESET.map((id) => <option key={id} value={id}>{cw.negocio(id)}</option>)}
-          </select>
-        </label>
-        <CamposContacto d={d} cambiar={cambiar} />
-      </div>
+              <div className="space-y-3">
+                <Campo etiqueta={t("nombre")} valor={d.nombre} poner={(nombre) => cambiar({ nombre })} maxLength={80} />
+                <Campo etiqueta={t("queHacen")} valor={d.descripcion} poner={(descripcion) => cambiar({ descripcion })} largo maxLength={400} placeholder={t("queHacenEjemplo")} />
+                <label className="block">
+                  <span className="etiqueta">{t("tipo")}</span>
+                  <select className="campo" value={d.preset} onChange={(e) => cambiar({ preset: e.target.value as IdPreset })}>
+                    {IDS_PRESET.map((id) => <option key={id} value={id}>{cw.negocio(id)}</option>)}
+                  </select>
+                </label>
+              </div>
+            </>
+          ) },
+          { id: "contacto", titulo: t("pestanaContacto"), contenido: (
+            <>
+              <CamposContacto d={d} cambiar={cambiar} />
+              <fieldset className="space-y-2">
+                <legend className="etiqueta">{t("lograr")}</legend>
+                <div className="flex flex-wrap gap-2">
+                  {OBJETIVOS.map((o) => <button key={o} type="button" className="opcion max-sm:px-2.5 max-sm:py-1.5" aria-pressed={objetivo === o} onClick={() => setObjetivo(o)}>{cw.objetivo(o)}</button>)}
+                </div>
+              </fieldset>
+            </>
+          ) },
+        ]} />
 
-      <fieldset className="space-y-2">
-        <legend className="etiqueta">{t("lograr")}</legend>
-        <div className="flex flex-wrap gap-2">
-          {OBJETIVOS.map((o) => <button key={o} type="button" className="opcion" aria-pressed={objetivo === o} onClick={() => setObjetivo(o)}>{cw.objetivo(o)}</button>)}
-        </div>
-      </fieldset>
-
-      {error && <Aviso tipo="error">{error}</Aviso>}
-      <button type="button" className="boton boton-primario" disabled={!d.nombre.trim() || ocupado !== null} onClick={() => void crear()}>
-        {ocupado === "crear" ? t(elegido === "otro" ? "momento" : "leyendoMarca") : d.nombre.trim() ? t("verEstilos") : t("faltaNombre")}
-      </button>
+        {error && <Aviso tipo="error">{error}</Aviso>}
+        <button type="button" className="boton boton-primario" disabled={!d.nombre.trim() || ocupado !== null} onClick={() => void crear()}>
+          {ocupado === "crear" ? t(elegido === "otro" ? "momento" : "leyendoMarca") : d.nombre.trim() ? t("verEstilos") : t("faltaNombre")}
+        </button>
+      </PuntoDePartida>
     </div>
   );
 }
@@ -279,14 +307,41 @@ function Marco({ src, titulo, ancho, alto }: { src: string; titulo: string; anch
   );
 }
 
+/** Primero los estilos que mejor le van a este negocio, de a tres; los demás, en las páginas que siguen. */
+function ElegirEstilo({ web, ocupado, usar }: { web: Web; ocupado: boolean; usar: (tema: IdEstiloWeb) => void }) {
+  const t = useTranslations("invitaciones.webVista");
+  const cw = useCatalogoWebs();
+  const estilos: IdEstiloWeb[] = [...(web.estilo.marca ? ["marca" as const] : []), ...temasPara(web.negocio)];
+  const { pagina, botones } = usePaginado(estilos, [3, 1]);
+  return (
+    <div className="space-y-4">
+      <ul className="grid gap-4 md:grid-cols-3">
+        {pagina.map((tema) => (
+          <li key={tema} className="tarjeta min-w-0 space-y-2 p-3">
+            <Marco src={urlVista(web, `&tema=${tema}`)} titulo={t("vistaEstilo", { nombre: cw.estilo(tema) })} ancho={390} alto={420} />
+            <p className="text-sm">
+              <b>{cw.estilo(tema)}</b> · {cw.estiloDesc(tema)}
+              {tema === estilos[0] && <span className="ml-1 text-xs text-acento">{t("recomendado")}</span>}
+            </p>
+            <button type="button" className={`boton ${tema === estiloEnUso(web) ? "boton-primario" : ""}`} disabled={ocupado} onClick={() => usar(tema)}>
+              {t("usar", { nombre: cw.estilo(tema) })}
+            </button>
+          </li>
+        ))}
+      </ul>
+      {botones}
+    </div>
+  );
+}
+
 export function VistaWeb({ id }: { id: string }) {
   const t = useTranslations("invitaciones.webVista");
   const cw = useCatalogoWebs();
   const router = useRouter();
-  const { datos, error, recargar } = useSondeo<{ web: Web; deshacer: boolean; relleno?: boolean }>(`/api/webs/${id}`, 600_000);
+  const { datos, error, recargar } = useSondeo<{ web: Web; deshacer: boolean; relleno?: boolean; adornos?: boolean }>(`/api/webs/${id}`, 600_000);
   // «Listo: publicar» del diseñador llega con ?paso=3. Mientras carga se ve «Cargando…»: no hay salto.
   const [paso, setPaso] = useState<number | null>(() => (typeof location !== "undefined" && new URLSearchParams(location.search).get("paso") === "3" ? 3 : null));
-  const [vista, setVista] = useState<"telefono" | "computadora">("telefono");
+  const [vista, setVista] = useState<"telefono" | "computadora" | "original">("telefono");
   const [ocupado, setOcupado] = useState(false);
   const [falla, setFalla] = useState<string | null>(null);
   const [ancla, setAncla] = useState("");
@@ -294,6 +349,8 @@ export function VistaWeb({ id }: { id: string }) {
   if (error) return <Aviso tipo="error">{error}</Aviso>;
   if (!web) return <p className="text-sm text-tenue">{t("cargando")}</p>;
   const actual = paso ?? (web.elegido ? 2 : 1);
+  // La vista entra en la ventana, sin bajar.
+  const altoVista = Math.min(720, Math.max(480, window.innerHeight - 270));
 
   async function hacer(cambio: object, seccion?: string): Promise<boolean> {
     setOcupado(true);
@@ -328,17 +385,19 @@ export function VistaWeb({ id }: { id: string }) {
             </div>
             <div className="flex flex-wrap gap-2">
               <button type="button" className="boton" disabled={!datos.deshacer || ocupado} onClick={() => void hacer({ accion: "deshacer" })}>{t("deshacer")}</button>
-              <button type="button" className="boton" disabled={ocupado} aria-pressed={web.estilo.movimiento === "suave"}
-                onClick={() => void hacer({ accion: "movimiento", movimiento: web.estilo.movimiento === "suave" ? "ninguno" : "suave" })}>
-                {t("movimiento", { si: web.estilo.movimiento === "suave" ? "si" : "no" })}
-              </button>
             </div>
-            <ul className="space-y-3">
-              {web.secciones.map((s, i) => (
-                <TarjetaSeccion key={s.id} s={s} ocupado={ocupado} hacer={hacer}
-                  sube={!CATALOGO[web.secciones[i - 1]?.tipo ?? "menu"].fija} baja={!CATALOGO[web.secciones[i + 1]?.tipo ?? "pie"].fija} />
-              ))}
-            </ul>
+            <div className="space-y-1">
+              <span className="etiqueta">{t("movimiento")}</span>
+              <div className="segmentado" role="group" aria-label={t("movimiento")}>
+                {(["ninguno", "suave", "vivo", "profundo"] as const).map((m) => (
+                  <button key={m} type="button" className="segmento" disabled={ocupado} aria-pressed={web.estilo.movimiento === m} onClick={() => void hacer({ accion: "movimiento", movimiento: m })}>{t(`movimientos.${m}`)}</button>
+                ))}
+              </div>
+            </div>
+            <GrupoVentanas grupo={`web-${id}`} etiqueta={t("partes")} arriba items={web.secciones.map((s, i) => ({ id: s.id, titulo: cw.seccion(s.tipo), aviso: !!s.borrador, contenido: (
+              <TarjetaSeccion s={s} ocupado={ocupado} hacer={hacer}
+                sube={!CATALOGO[web.secciones[i - 1]?.tipo ?? "menu"].fija} baja={!CATALOGO[web.secciones[i + 1]?.tipo ?? "pie"].fija} />
+            ) }))} />
             <Agregar web={web} ocupado={ocupado} hacer={hacer} />
             <button type="button" className="boton boton-primario" onClick={() => setPaso(3)}>{t("seguirPublicar")}</button>
           </div>
@@ -346,9 +405,10 @@ export function VistaWeb({ id }: { id: string }) {
             <div className="flex gap-2">
               <button type="button" className="opcion" aria-pressed={vista === "telefono"} onClick={() => setVista("telefono")}>{t("telefono")}</button>
               <button type="button" className="opcion" aria-pressed={vista === "computadora"} onClick={() => setVista("computadora")}>{t("computadora")}</button>
+              {web.origen && <button type="button" className="opcion" aria-pressed={vista === "original"} onClick={() => setVista("original")}>{t("original")}</button>}
             </div>
             <div className="lg:sticky lg:top-4">
-              <Marco key={vista} src={urlVista(web) + ancla} titulo={t("vistaWeb")} ancho={vista === "telefono" ? 390 : 1280} alto={720} />
+              {vista === "original" ? <ReferenciaWeb web={web} /> : <Marco key={vista} src={urlVista(web) + ancla} titulo={t("vistaWeb")} ancho={vista === "telefono" ? 390 : 1280} alto={altoVista} />}
             </div>
           </div>
         </div>
@@ -366,21 +426,7 @@ export function VistaWeb({ id }: { id: string }) {
       {actual === 1 && (
         <>
           <p className="text-sm text-tenue">{t("asiQuedaria")}</p>
-          <ul className={`grid gap-4 ${web.estilo.marca ? "sm:grid-cols-2 xl:grid-cols-4" : "sm:grid-cols-3"}`}>
-            {([...(web.estilo.marca ? ["marca" as const] : []), ...TEMAS] satisfies IdEstiloWeb[]).map((tema) => (
-              <li key={tema} className="tarjeta min-w-0 space-y-2 p-3">
-                <Marco src={urlVista(web, `&tema=${tema}`)} titulo={t("vistaEstilo", { nombre: cw.estilo(tema) })} ancho={390} alto={420} />
-                <p className="text-sm">
-                  <b>{cw.estilo(tema)}</b> · {cw.estiloDesc(tema)}
-                  {tema === (web.estilo.marca ? "marca" : temaRecomendado(web.negocio.preset)) && <span className="ml-1 text-xs text-acento">{t("recomendado")}</span>}
-                </p>
-                <button type="button" className={`boton ${tema === estiloEnUso(web) ? "boton-primario" : ""}`} disabled={ocupado}
-                  onClick={async () => { if (await hacer({ accion: "estilo", tema })) setPaso(2); }}>
-                  {t("usar", { nombre: cw.estilo(tema) })}
-                </button>
-              </li>
-            ))}
-          </ul>
+          <ElegirEstilo web={web} ocupado={ocupado} usar={async (tema) => { if (await hacer({ accion: "estilo", tema })) setPaso(2); }} />
           <div className="tarjeta flex flex-wrap items-center justify-between gap-3 p-4">
             <div className="min-w-0 flex-1">
               <h2 className="font-medium">{t("prefieres")}</h2>
@@ -405,17 +451,16 @@ export function VistaWeb({ id }: { id: string }) {
             <div className="flex gap-2">
               <button type="button" className="opcion" aria-pressed={vista === "telefono"} onClick={() => setVista("telefono")}>{t("telefono")}</button>
               <button type="button" className="opcion" aria-pressed={vista === "computadora"} onClick={() => setVista("computadora")}>{t("computadora")}</button>
+              {web.origen && <button type="button" className="opcion" aria-pressed={vista === "original"} onClick={() => setVista("original")}>{t("original")}</button>}
             </div>
-            <Marco key={vista} src={urlVista(web)} titulo={t("vistaWeb")} ancho={vista === "telefono" ? 390 : 1280} alto={720} />
+            {vista === "original" ? <ReferenciaWeb web={web} /> : <Marco key={vista} src={urlVista(web)} titulo={t("vistaWeb")} ancho={vista === "telefono" ? 390 : 1280} alto={altoVista} />}
           </div>
         </div>
       )}
 
       {accionesWeb()}
 
-      {actual === 2 && <ReferenciaWeb web={web} />}
-
-      {actual === 3 && <Publicar web={web} relleno={!!datos.relleno} ocupado={ocupado} hacer={hacer} irA={() => setPaso(2)} borrar={borrar} />}
+      {actual === 3 && <Publicar web={web} revision={datos} ocupado={ocupado} hacer={hacer} irA={() => setPaso(2)} borrar={borrar} />}
     </div>
   );
 }
@@ -427,11 +472,12 @@ function TarjetaSeccion({ s, sube, baja, ocupado, hacer }: { s: Seccion; sube: b
   const cw = useCatalogoWebs();
   const info = CATALOGO[s.tipo];
   const [editando, setEditando] = useState<Seccion["datos"] | null>(null);
+  const [eligiendo, setEligiendo] = useState(false);
   const items: Item[] = editando?.items ?? [];
   const ponerItem = (i: number, c: Partial<Item>) => setEditando({ ...editando, items: items.map((x, j) => (j === i ? { ...x, ...c } : x)) });
 
   return (
-    <li id={`edita-${s.id}`} className="tarjeta space-y-2 p-3">
+    <div id={`edita-${s.id}`} className="tarjeta space-y-2 p-3">
       <div className="flex items-baseline justify-between gap-2">
         <h2 className="font-medium">{cw.seccion(s.tipo)}</h2>
         {s.borrador && <span className="text-xs text-tenue">{t("sinRevisar")}</span>}
@@ -440,6 +486,10 @@ function TarjetaSeccion({ s, sube, baja, ocupado, hacer }: { s: Seccion; sube: b
       <div className="flex flex-wrap gap-2">
         {info.variantes.length > 1 && <button type="button" className="boton" disabled={ocupado} onClick={() => void hacer({ accion: "variante", seccion: s.id }, s.id)}>{t("otraVersion")}</button>}
         <button type="button" className="boton" aria-expanded={!!editando} onClick={() => setEditando(editando ? null : s.datos)}>{t("cambiarTexto")}</button>
+        {/* Con foto, la portada muestra la foto. */}
+        {s.tipo === "portada" && !s.datos.imagenes?.length && !s.datos.telon && (
+          <button type="button" className="boton" aria-expanded={eligiendo} onClick={() => setEligiendo(!eligiendo)}>{t(s.datos.dibujo ? "cambiarDibujo" : "ponerDibujo")}</button>
+        )}
         {!info.fija && (
           <>
             <button type="button" className="boton" disabled={ocupado || !sube} onClick={() => void hacer({ accion: "mover", seccion: s.id, hacia: "arriba" }, s.id)}>{t("subir")}</button>
@@ -448,6 +498,21 @@ function TarjetaSeccion({ s, sube, baja, ocupado, hacer }: { s: Seccion; sube: b
           </>
         )}
       </div>
+      {eligiendo && (
+        <div className="space-y-2 border-t border-borde pt-3">
+          <p className="text-xs text-tenue">{t("dibujoAyuda")}</p>
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-4" role="group" aria-label={t("dibujo")}>
+            {DIBUJOS.map((d) => (
+              <button key={d} type="button" className="opcion-tarjeta min-w-0 px-1 pb-2 pt-1 text-xs" disabled={ocupado} aria-pressed={s.datos.dibujo === d}
+                onClick={() => void hacer({ accion: "dibujo", seccion: s.id, dibujo: d }, s.id)}>
+                <Dibujo nombre={d} />
+                <span className="block text-center">{cw.dibujo(d)}</span>
+              </button>
+            ))}
+          </div>
+          {s.datos.dibujo && <button type="button" className="boton" disabled={ocupado} onClick={() => void hacer({ accion: "dibujo", seccion: s.id, dibujo: null }, s.id)}>{t("sinDibujo")}</button>}
+        </div>
+      )}
       {editando && (
         <form className="space-y-2 border-t border-borde pt-3" onSubmit={async (e) => {
           e.preventDefault();
@@ -479,7 +544,7 @@ function TarjetaSeccion({ s, sube, baja, ocupado, hacer }: { s: Seccion; sube: b
           <button type="submit" className="boton boton-primario" disabled={ocupado}>{t("guardarTextos")}</button>
         </form>
       )}
-    </li>
+    </div>
   );
 }
 
@@ -496,23 +561,60 @@ function Agregar({ web, ocupado, hacer }: { web: Web; ocupado: boolean; hacer: H
   );
 }
 
-function Publicar({ web, relleno, ocupado, hacer, irA, borrar }: { web: Web; relleno: boolean; ocupado: boolean; hacer: Hacer; irA: () => void; borrar: () => void }) {
+/** Lo que se puede dejar más cuidado con un toque: se ve cómo queda antes de tocar y se puede volver atrás. */
+function Limpieza({ web, ocupado, hacer }: { web: Web; ocupado: boolean; hacer: Hacer }) {
+  const t = useTranslations("invitaciones.webPublicar.limpieza");
+  // «Deshacer» vuelve atrás el último cambio: si después se guardó el contacto, ya no es éste.
+  const [hecho, setHecho] = useState<string | null>(null);
+  const contacto = JSON.stringify(web.negocio);
+  const cambios = web.libre || web.origen?.propia ? [] : limpiarWeb(web).cambios;
+  const VISTOS = 4;
+  if (!cambios.length) {
+    return hecho === contacto ? (
+      <div role="status" className="tarjeta flex flex-wrap items-center justify-between gap-2 p-4 text-sm">
+        <span className="text-verde">{t("listo")}</span>
+        <button type="button" className="boton" disabled={ocupado} onClick={async () => { if (await hacer({ accion: "deshacer" })) setHecho(null); }}>{t("deshacer")}</button>
+      </div>
+    ) : null;
+  }
+  return (
+    <section className="tarjeta space-y-3 p-4">
+      <div>
+        <h2 className="font-medium">{t("titulo")}</h2>
+        <p className="text-sm text-tenue">{t("ayuda")}</p>
+      </div>
+      <ul className="space-y-2 text-sm">
+        {cambios.slice(0, VISTOS).map((c, i) => (
+          <li key={i} className="min-w-0 [overflow-wrap:anywhere]">
+            <del className="line-clamp-2 text-tenue no-underline"><span className="sr-only">{t("antes")} </span>{c.antes}</del>
+            <ins className="line-clamp-2 no-underline"><span className="sr-only">{t("despues")} </span>{c.despues}</ins>
+          </li>
+        ))}
+        {cambios.length > VISTOS && <li className="text-tenue">{t("mas", { n: cambios.length - VISTOS })}</li>}
+      </ul>
+      <button type="button" className="boton boton-primario" disabled={ocupado} onClick={async () => { if (await hacer({ accion: "limpiar" })) setHecho(contacto); }}>{t("arreglar", { n: cambios.length })}</button>
+    </section>
+  );
+}
+
+function Publicar({ web, revision, ocupado, hacer, irA, borrar }: { web: Web; revision: { relleno?: boolean; adornos?: boolean }; ocupado: boolean; hacer: Hacer; irA: () => void; borrar: () => void }) {
   const t = useTranslations("invitaciones.webPublicar");
   const cw = useCatalogoWebs();
   const { logo: _logo, ...inicial } = web.negocio;
   const [d, setD] = useState<Borrador>(inicial);
-  const falta = pendientes(web, { relleno });
+  const falta = pendientes(web, revision);
   return (
     <div className="space-y-5">
       {falta.length ? (
         <section className="tarjeta space-y-2 p-4">
           <h2 className="font-medium">{t("antes")}</h2>
           <ul className="list-disc space-y-1 pl-5 text-sm">
-            {falta.map((p) => <li key={p.texto} className={p.importante ? "text-amber-300" : "text-tenue"}>{t(`pendiente.${p.clave}`, { nombre: p.tipo ? cw.seccion(p.tipo) : "" })}</li>)}
+            {falta.map((p) => <li key={p.texto} className={p.importante ? "text-amber-300" : "text-tenue"}>{t(`pendiente.${p.clave}`, { nombre: p.tipo ? cw.seccion(p.tipo) : "", frase: p.frase ?? "" })}</li>)}
           </ul>
           <button type="button" className="boton" onClick={irA}>{t("volverSecciones")}</button>
         </section>
       ) : <Aviso tipo="ok">{t("lista")}</Aviso>}
+      <Limpieza web={web} ocupado={ocupado} hacer={hacer} />
 
       <details className="tarjeta p-4" open={falta.some((p) => p.importante)}>
         <summary className="cursor-pointer font-medium">{t("comoEscriben")}</summary>

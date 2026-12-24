@@ -42,7 +42,8 @@ export function cargarConfigDeArchivos(dir = process.cwd(), env: Entorno = proce
   for (const nombre of [".env.local", ".env"]) {
     let texto: string;
     try {
-      texto = fsSync.readFileSync(path.join(dir, nombre), "utf8");
+      // La configuración pertenece al equipo en ejecución y no debe incluirse en la distribución.
+      texto = fsSync.readFileSync(/* turbopackIgnore: true */ path.join(/* turbopackIgnore: true */ dir, nombre), "utf8");
     } catch {
       continue;
     }

@@ -18,7 +18,8 @@ function enUso(actual: { motor: string; voz: string }, motor: MotorVoz, voz: str
   return actual.motor !== "voxcpm" && actual.motor !== "wan2gp" && actual.voz.split(":").pop() === voz;
 }
 
-export function Escuchar({ ruta, kokoro }: { ruta?: string; kokoro?: string }) {
+/** `latina`: la voz rápida como suena en los videos con acento latino. */
+export function Escuchar({ ruta, kokoro, latina = false }: { ruta?: string; kokoro?: string; latina?: boolean }) {
   const t = useTranslations("editor.elegirVoz");
   const [src, setSrc] = useState<string | null>(ruta ? archivo(ruta) : null);
   const [cargando, setCargando] = useState(false);
@@ -28,7 +29,7 @@ export function Escuchar({ ruta, kokoro }: { ruta?: string; kokoro?: string }) {
     <div className="space-y-1">
       <button type="button" className="boton" disabled={cargando} onClick={() => {
         setCargando(true);
-        pedir<{ ruta: string }>(`/api/voces/muestra?kokoro=${kokoro}`)
+        pedir<{ ruta: string }>(`/api/voces/muestra?kokoro=${kokoro}${latina ? "&latina" : ""}`)
           .then((r) => setSrc(archivo(r.ruta)))
           .catch((e: Error) => setError(e.message))
           .finally(() => setCargando(false));
@@ -42,7 +43,7 @@ export function Escuchar({ ruta, kokoro }: { ruta?: string; kokoro?: string }) {
  * Elegir la voz del video escuchándola (no por el nombre del modelo) y crear una nueva describiéndola.
  * `usar` cambia la voz del proyecto y ofrece ponerla en el video (regenerar el guion completo).
  */
-export function ElegirVoz({ actual, idioma, usar, ocupado }: { actual: { motor: string; voz: string }; idioma: string; usar: (motor: MotorVoz, voz: string, nombre: string) => Promise<void>; ocupado: boolean }) {
+export function ElegirVoz({ actual, idioma, usar, ocupado }: { actual: { motor: string; voz: string; acento?: "latino" }; idioma: string; usar: (motor: MotorVoz, voz: string, nombre: string) => Promise<void>; ocupado: boolean }) {
   const t = useTranslations("editor.elegirVoz");
   const { datos, recargar } = useSondeo<Voces>(`/api/voces?idioma=${encodeURIComponent(idioma)}`, 60_000);
   const [abierto, setAbierto] = useState(false);
@@ -71,7 +72,7 @@ export function ElegirVoz({ actual, idioma, usar, ocupado }: { actual: { motor: 
       </div>
       {aviso && <Aviso tipo="ok">{aviso}</Aviso>}
       <ul className="rejilla-tarjetas gap-2">
-        {(datos?.kokoro ?? []).map((k) => tarjeta(k.voz, k.nombre, t("rapida", { detalle: k.detalle }), <Escuchar kokoro={k.voz} />, "kokoro", k.voz))}
+        {(datos?.kokoro ?? []).map((k) => tarjeta(k.voz, k.nombre, t("rapida", { detalle: k.detalle }), <Escuchar kokoro={k.voz} latina={actual.acento === "latino"} />, "kokoro", k.voz))}
         {(datos?.guardadas ?? []).map((g) => tarjeta(g.id, g.nombre, t("naturalGpu", { origen: g.descripcion ? t("creadaPorTi", { descripcion: g.descripcion }) : t("tuVoz") }), <Escuchar ruta={g.muestra} />, "voxcpm", g.id))}
       </ul>
       {datos?.estudio && (

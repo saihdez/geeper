@@ -1,4 +1,5 @@
 "use client";
+import { AsignarNegocio, useDeNegocio } from "./de-negocio";
 import { EnlaceWorkflows } from "@/components/enlace-workflows";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
@@ -17,8 +18,10 @@ import { MenuOpciones } from "./menu-opciones";
 import { ElegirVozAvatar, type VozElegida } from "./elegir-voz-avatar";
 import { ruta } from "@/lib/web";
 import { useIrAlAncla } from "./ir-al-ancla";
+import { GrupoVentanas, PartesAngosta, usePaginado } from "./ventanas";
 
 export interface AvatarV {
+  negocioId?: string | null;
   id: string;
   nombre: string;
   descripcion: string;
@@ -64,12 +67,17 @@ function guardarEnUrl(e: EstadoAsistente | null) {
   }
 }
 
+/** «Nuevo video» con este avatar ya elegido. */
+const videoCon = (id: string) => `/nuevo?avatar=${encodeURIComponent(id)}`;
+
 /** Avatares: crear (describirlo o desde una foto), elegir entre varias tomas, nombrarlo y retocarlo. */
 export function PaginaAvatares() {
   const t = useTranslations("voces.avatares");
   const tComun = useTranslations("comun");
   const { datos, error, recargar } = useSondeo<Datos>("/api/avatares", 5000, ["trabajos"]);
   useIrAlAncla(!!datos?.avatares.length);
+  const { visibles, barra, vacio, abierto } = useDeNegocio(datos?.avatares, { siVacio: "todo" });
+  const { pagina, botones } = usePaginado(visibles ?? [], [12, 2], "", (a) => `avatar-${a.id}`);
   const [creando, setCreando] = useState(false);
   const [inicial, setInicial] = useState<EstadoAsistente | null>(null);
   // Al llegar los datos: retomar lo que dice la URL o, si no, las opciones que se están dibujando (UX-13).
@@ -77,7 +85,7 @@ export function PaginaAvatares() {
   const [retomado, setRetomado] = useState(false);
   // Si se llegó desde un video («Presentador»), el enlace para volver a él (UX-32).
   const [volver, setVolver] = useState<string | null>(null);
-  const [guardado, setGuardado] = useState(false);
+  const [guardado, setGuardado] = useState<string | null>(null);
   if (datos && !retomado) {
     setRetomado(true);
     setVolver(volverSeguro(new URLSearchParams(window.location.search).get("volver")));
@@ -107,9 +115,9 @@ export function PaginaAvatares() {
           <a className="boton boton-primario inline-block" href={ruta("/sistema#wan2gp")}>{t("irASistema")}</a>
         </div>
       ) : creando ? (
-        <Crear datos={datos} inicial={inicial} alGuardar={() => setGuardado(true)} cerrar={() => { guardarEnUrl(null); setInicial(null); setCreando(false); void recargar(); }} />
+        <Crear datos={datos} inicial={inicial} alGuardar={setGuardado} cerrar={() => { guardarEnUrl(null); setInicial(null); setCreando(false); void recargar(); }} />
       ) : datos.avatares.length > 0 ? null : (
-        <Vacio texto={t("vacioTexto")} accion={{ texto: t("crearAvatar"), alPulsar: () => { setGuardado(false); setCreando(true); } }} ejemplo={t("vacioEjemplo")} />
+        <Vacio texto={t("vacioTexto")} accion={{ texto: t("crearAvatar"), alPulsar: () => { setGuardado(null); setCreando(true); } }} ejemplo={t("vacioEjemplo")} />
       )
     );
   }
@@ -122,37 +130,45 @@ export function PaginaAvatares() {
             <h2 className="text-lg font-semibold">{t("tusAvatares")} <span className="text-sm font-normal text-tenue">{datos.avatares.length}</span></h2>
             <Link href="/biblioteca?c=avatares" className="text-sm text-tenue underline">{t("verEnBiblioteca")}</Link>
           </div>
+          {barra}
+          {vacio}
           <div className="grid grid-cols-2 gap-3 sm:[grid-template-columns:repeat(auto-fill,minmax(12.5rem,1fr))]">
-            {datos.avatares.map((a) => (
-              <Tarjeta key={a.id} avatar={a} listo={datos.wan2gp.listo} trabajo={datos.trabajos.find((x) => (x.tipo === "avatar.retocar" || x.tipo === "avatar.mejorar") && x.avatar === a.id) ?? null} cambio={() => void recargar()} />
+            {pagina.map((a) => (
+              <Tarjeta key={a.id} avatar={a} conMarca={abierto} listo={datos.wan2gp.listo} trabajo={datos.trabajos.find((x) => (x.tipo === "avatar.retocar" || x.tipo === "avatar.mejorar") && x.avatar === a.id) ?? null} cambio={() => void recargar()} />
             ))}
           </div>
+          {botones}
         </section>
       ) : null
     );
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3 lg:space-y-6">
       <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div className="w-full min-w-0 max-w-3xl space-y-1 sm:w-auto sm:flex-1">
           <h1 className="titulo-pagina">{t("titulo")}</h1>
-          <p className="text-sm text-tenue">{t("descripcion")}</p>
+          {!creando && <p className="text-sm text-tenue">{t("descripcion")}</p>}
           {volver && !guardado && <a className="inline-block text-sm text-acento underline" href={volver}>{t("volverAtras")}</a>}
-          <EnlaceWorkflows categoria="Personajes y moda" />
+          {!creando && <EnlaceWorkflows categoria="Personajes y moda" />}
         </div>
         {datos.wan2gp.listo && !creando && datos.avatares.length > 0 && (
-          <button className="boton boton-primario shrink-0" onClick={() => { setGuardado(false); setCreando(true); }}>{t("crearAvatar")}</button>
+          <button className="boton boton-primario shrink-0" onClick={() => { setGuardado(null); setCreando(true); }}>{t("crearAvatar")}</button>
         )}
       </header>
       {guardado && (
         <Aviso tipo="ok">
           {t("guardado")}{" "}
-          {volver ? <>{t("guardadoConVolver")} <a className="boton boton-primario ml-2 inline-block" href={volver}>{t("volverBoton")}</a></> : t("guardadoSinVolver")}
+          {volver ? <>{t("guardadoConVolver")} <a className="boton boton-primario ml-2 inline-block" href={volver}>{t("volverBoton")}</a></> : <>{t("guardadoSinVolver")} <Link className="boton boton-primario ml-2" href={videoCon(guardado)}>{t("tarjeta.crearVideo")}</Link></>}
         </Aviso>
       )}
-      {creacionAvatar(datos)}
-      {avataresGuardados(datos)}
+      {/* Mientras se crea uno, los guardados van en otra pestaña: juntos no entran en la pantalla. */}
+      {creando ? (
+        <GrupoVentanas grupo="avatares" etiqueta={t("titulo")} arriba items={[
+          { id: "crear", titulo: t("pestanaCrear"), contenido: creacionAvatar(datos) },
+          datos.avatares.length > 0 && { id: "tuyos", titulo: t("tusAvatares"), contenido: avataresGuardados(datos) },
+        ]} />
+      ) : <>{creacionAvatar(datos)}{avataresGuardados(datos)}</>}
     </div>
   );
 }
@@ -166,7 +182,7 @@ function Paso({ actual, n, titulo }: { actual: number; n: number; titulo: string
   );
 }
 
-function Crear({ datos, inicial, cerrar, alGuardar }: { datos: Datos; inicial: EstadoAsistente | null; cerrar: () => void; alGuardar: () => void }) {
+function Crear({ datos, inicial, cerrar, alGuardar }: { datos: Datos; inicial: EstadoAsistente | null; cerrar: () => void; alGuardar: (id: string) => void }) {
   const t = useTranslations("voces.avatares");
   const fr = useFraseServidor();
   const [paso, setPaso] = useState<1 | 2 | 3>(inicial ? 2 : 1);
@@ -294,8 +310,8 @@ function Crear({ datos, inicial, cerrar, alGuardar }: { datos: Datos; inicial: E
     setError(null);
     setEnviando(true);
     try {
-      await postJson("/api/avatares/propuestas", { accion: "guardar", propuesta: pedido.propuesta, toma: elegida, nombre, ...(voz ? { voz } : {}) });
-      alGuardar();
+      const r = await postJson<{ avatar: { id: string } }>("/api/avatares/propuestas", { accion: "guardar", propuesta: pedido.propuesta, toma: elegida, nombre, ...(voz ? { voz } : {}) });
+      alGuardar(r.avatar.id);
       cerrar();
     } catch (e) {
       setError((e as Error).message);
@@ -335,11 +351,11 @@ function Crear({ datos, inicial, cerrar, alGuardar }: { datos: Datos; inicial: E
 
         <div className="space-y-2">
           <label className="block text-sm font-medium" htmlFor="desc-avatar">{conFoto ? t("algoQueCambiar") : t("comoEs")}</label>
-          <textarea id="desc-avatar" className="campo min-h-24" maxLength={datos.maxDescripcion} value={descripcion} onChange={(ev) => setDescripcion(ev.target.value)}
+          <textarea id="desc-avatar" className="campo min-h-20 sm:min-h-24" maxLength={datos.maxDescripcion} value={descripcion} onChange={(ev) => setDescripcion(ev.target.value)}
             placeholder={conFoto ? t("placeholderFoto") : t("placeholderPalabras")} />
           {!conFoto && (
             <div className="flex flex-wrap gap-2">
-              {ejemplos.map((x) => <button key={x} type="button" className="boton text-xs" onClick={() => setDescripcion(x)}>{x}</button>)}
+              {ejemplos.map((x) => <button key={x} type="button" className="boton max-w-full text-xs" title={x} onClick={() => setDescripcion(x)}><span className="truncate">{x}</span></button>)}
             </div>
           )}
         </div>
@@ -348,24 +364,28 @@ function Crear({ datos, inicial, cerrar, alGuardar }: { datos: Datos; inicial: E
     );
   }
 
-  function aparienciaAvatar() {
+  function estiloAvatar() {
+    return (
+      <fieldset className="space-y-2">
+        <legend className="text-sm font-medium max-lg:sr-only">{t("estilo")}</legend>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3">
+          {datos.estilos.map((e) => (
+            <button key={e.id} type="button" aria-pressed={estilo === e.id} onClick={() => setEstilo(e.id)}
+              className="opcion-tarjeta px-2 py-1.5 sm:p-3">
+              <span className="block font-medium">{fr(e.nombre)}</span>
+              <span className="block text-xs text-tenue max-sm:truncate">{fr(e.detalle ?? "")}</span>
+            </button>
+          ))}
+        </div>
+      </fieldset>
+    );
+  }
+
+  function fondoAvatar() {
     return (
       <div className="space-y-4">
         <fieldset className="space-y-2">
-          <legend className="text-sm font-medium">{t("estilo")}</legend>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3">
-            {datos.estilos.map((e) => (
-              <button key={e.id} type="button" aria-pressed={estilo === e.id} onClick={() => setEstilo(e.id)}
-                className="opcion-tarjeta p-3">
-                <span className="block font-medium">{fr(e.nombre)}</span>
-                <span className="block text-xs text-tenue">{fr(e.detalle ?? "")}</span>
-              </button>
-            ))}
-          </div>
-        </fieldset>
-
-        <fieldset className="space-y-2">
-          <legend className="text-sm font-medium">{t("fondo")}</legend>
+          <legend className="text-sm font-medium max-lg:sr-only">{t("fondo")}</legend>
           <div className="flex flex-wrap gap-2">
             {datos.fondos.map((f) => <button key={f.id} type="button" aria-pressed={fondo === f.id} className="opcion" onClick={() => setFondo(f.id)}>{fr(f.nombre)}</button>)}
           </div>
@@ -413,7 +433,7 @@ function Crear({ datos, inicial, cerrar, alGuardar }: { datos: Datos; inicial: E
                 <button key={toma.url} type="button" aria-pressed={elegida === toma.numero} onClick={() => setElegida(toma.numero)}
                   className="opcion-tarjeta overflow-hidden">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={toma.url} alt={t("opcion", { n: toma.numero })} className="aspect-[832/1216] w-full object-cover" />
+                  <img src={toma.url} alt={t("opcion", { n: toma.numero })} className="aspect-[832/1216] w-full object-cover object-top max-sm:aspect-square" />
                 </button>
               ))}
             </div>
@@ -435,8 +455,8 @@ function Crear({ datos, inicial, cerrar, alGuardar }: { datos: Datos; inicial: E
   function nombreYVoz() {
     return (
       <div className="space-y-4">
-        <div className="grid gap-5 md:grid-cols-[minmax(10rem,14rem)_1fr]">
-          <div className="space-y-3">
+        <PartesAngosta grupo="avatar-final" etiqueta={t("paso3")} columnas="lg:grid-cols-[14rem_minmax(0,1fr)]" items={[
+          { id: "nombre", titulo: t("parteNombre"), aviso: !nombre.trim(), contenido: <>
             {retratoElegido && (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={retratoElegido} alt={t("opcion", { n: elegida ?? 1 })} className="mx-auto aspect-[832/1216] w-full max-w-48 rounded-lg object-cover md:max-w-none" />
@@ -445,15 +465,15 @@ function Crear({ datos, inicial, cerrar, alGuardar }: { datos: Datos; inicial: E
               <span className="text-sm font-medium">{t("comoSeLlama")}</span>
               <input className="campo" maxLength={60} value={nombre} onChange={(ev) => setNombre(ev.target.value)} placeholder={t("ejemploNombre")} />
             </label>
-          </div>
-          <fieldset className="min-w-0 space-y-2">
-            <legend className="text-sm font-medium">{t("conQueVoz")} <span className="font-normal text-tenue">{t("conQueVozNota")}</span></legend>
+          </> },
+          { id: "voz", titulo: t("parteVoz"), aviso: !voz, contenido: <fieldset className="min-w-0 space-y-2">
+            <legend className="text-sm font-medium">{t("conQueVoz")} <span className="font-normal text-tenue max-sm:hidden">{t("conQueVozNota")}</span></legend>
             <ElegirVozAvatar valor={voz} cambiar={setVoz} nombreAvatar={nombre} />
-          </fieldset>
-        </div>
+          </fieldset> },
+        ]} />
         <div className="flex flex-wrap items-center gap-2 border-t border-borde pt-4">
           <button className="boton" onClick={() => setPaso(2)}>{t("elegirOtro")}</button>
-          {(!nombre.trim() || !voz) && <p className="text-xs text-tenue sm:ml-auto">{!nombre.trim() && !voz ? t("faltaNombreYVoz") : !nombre.trim() ? t("faltaNombre") : t("faltaVoz")}</p>}
+          {(!nombre.trim() || !voz) && <p className="text-xs text-tenue max-sm:order-last max-sm:basis-full sm:ml-auto">{!nombre.trim() && !voz ? t("faltaNombreYVoz") : !nombre.trim() ? t("faltaNombre") : t("faltaVoz")}</p>}
           <button className={`boton boton-primario ${nombre.trim() && voz ? "sm:ml-auto" : ""}`} disabled={!nombre.trim() || !voz || enviando} onClick={() => void guardar()}>{t("guardarEnBiblioteca")}</button>
         </div>
       </div>
@@ -463,12 +483,12 @@ function Crear({ datos, inicial, cerrar, alGuardar }: { datos: Datos; inicial: E
   function pasoDescripcion() {
     return (
       paso === 1 && (
-        <div className="space-y-5">
-          <div className="grid gap-x-8 gap-y-5 lg:grid-cols-2">
-            {descripcionAvatar()}
-
-            {aparienciaAvatar()}
-          </div>
+        <div className="space-y-3 sm:space-y-5">
+          <PartesAngosta grupo="avatar-nuevo" etiqueta={t("paso1")} columnas="lg:grid-cols-2 lg:grid-rows-[auto_1fr] lg:[&>:first-child]:row-span-2" items={[
+            { id: "persona", titulo: t("partePersona"), contenido: descripcionAvatar() },
+            { id: "estilo", titulo: t("estilo"), contenido: estiloAvatar() },
+            { id: "fondo", titulo: t("fondo"), contenido: fondoAvatar() },
+          ]} />
 
           <AvisoTarjeta g={guarde}>
             {t("avisoTarjeta")}
@@ -487,9 +507,9 @@ function Crear({ datos, inicial, cerrar, alGuardar }: { datos: Datos; inicial: E
   }
 
   return (
-    <section className="tarjeta space-y-4 p-4">
+    <section className="tarjeta space-y-3 p-3 sm:space-y-4 sm:p-4">
       <div className="flex items-center justify-between gap-2">
-        <ol className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+        <ol className="flex items-center gap-x-2 sm:flex-wrap sm:gap-x-4 gap-y-2 text-sm">
           <Paso actual={paso} n={1} titulo={t("paso1")} />
           <Paso actual={paso} n={2} titulo={t("paso2")} />
           <Paso actual={paso} n={3} titulo={t("paso3")} />
@@ -506,12 +526,13 @@ function Crear({ datos, inicial, cerrar, alGuardar }: { datos: Datos; inicial: E
   );
 }
 
-function Tarjeta({ avatar: a, listo, trabajo, cambio }: { avatar: AvatarV; listo: boolean; trabajo: TrabajoV | null; cambio: () => void }) {
+function Tarjeta({ avatar: a, conMarca, listo, trabajo, cambio }: { avatar: AvatarV; conMarca: boolean; listo: boolean; trabajo: TrabajoV | null; cambio: () => void }) {
   const t = useTranslations("voces.avatares.tarjeta");
   const tr = useTranslations("voces.avatares.retoque");
   const fr = useFraseServidor();
   const tRet = useTranslations("voces.avatares.retoques");
-  const [ventana, setVentana] = useState<"retocar" | "mejorar" | "voz" | "retoque" | null>(null);
+  const [ventana, setVentana] = useState<"ver" | "retocar" | "mejorar" | "voz" | "retoque" | null>(null);
+  const [vozGuardada, setVozGuardada] = useState(false);
   const [ampliar, setAmpliar] = useState<number>(AMPLIAR_POR[1]);
   const [renombrando, setRenombrando] = useState(false);
   const [nuevoNombre, setNuevoNombre] = useState(a.nombre);
@@ -538,6 +559,8 @@ function Tarjeta({ avatar: a, listo, trabajo, cambio }: { avatar: AvatarV; listo
 
   const patch = (cuerpo: unknown) => pedir(`/api/avatares/${a.id}`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify(cuerpo) });
   const retocando = trabajo && enCurso(trabajo.estado);
+  const mejorando = trabajo?.tipo === "avatar.mejorar";
+  const abrir = (v: typeof ventana) => { setError(null); setVozGuardada(false); setVentana(v); };
   const renombrar = async () => {
     const n = nuevoNombre.trim();
     if (!n || n === a.nombre) return setRenombrando(false);
@@ -561,7 +584,7 @@ function Tarjeta({ avatar: a, listo, trabajo, cambio }: { avatar: AvatarV; listo
         </div>
         <MenuOpciones etiqueta={t("masOpciones", { nombre: a.nombre })} opciones={[
           { texto: t("renombrar"), alPulsar: () => { setNuevoNombre(a.nombre); setRenombrando(true); }, desactivada: ocupado },
-          ...(a.puedeDeshacer ? [{ texto: t("deshacer"), alPulsar: () => void hacer(() => patch({ deshacer: true })), desactivada: ocupado || !!retocando }] : []),
+          ...(a.puedeDeshacer ? [{ texto: t("deshacer"), alPulsar: () => { if (confirm(t("confirmarDeshacer"))) void hacer(() => patch({ deshacer: true })); }, desactivada: ocupado || !!retocando }] : []),
           { texto: t("borrar"), peligro: true, desactivada: ocupado || !!retocando, alPulsar: () => {
             if (confirm(t("confirmarBorrar", { nombre: a.nombre }))) void hacer(() => pedir(`/api/avatares/${a.id}`, { method: "DELETE" }));
           } },
@@ -629,11 +652,13 @@ function Tarjeta({ avatar: a, listo, trabajo, cambio }: { avatar: AvatarV; listo
   return (
     <article id={`avatar-${a.id}`} className="tarjeta flex flex-col overflow-hidden">
       <div className="relative">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={a.retrato} alt={t("retrato", { nombre: a.nombre })} className={`aspect-[832/1216] w-full object-cover ${retocando ? "opacity-60" : ""}`} />
+        <button type="button" className="block w-full cursor-zoom-in" aria-label={t("verGrande", { nombre: a.nombre })} onClick={() => abrir("ver")}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={a.retrato} alt="" className={`aspect-[832/1216] w-full object-cover ${retocando ? "opacity-60" : ""}`} />
+        </button>
         {retocando && (
-          <div className="absolute inset-x-0 bottom-0 space-y-1 bg-black/60 p-2 text-white">
-            <p className="text-xs">{trabajo.estado === "pendiente" ? t("retoqueEnEspera") : trabajo.etapa || t("retocando")}</p>
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 space-y-1 bg-black/60 p-2 text-white">
+            <p className="text-xs">{mejorando ? t("mejorando") : trabajo.estado === "pendiente" ? t("retoqueEnEspera") : trabajo.etapa || t("retocando")}</p>
             <Barra valor={trabajo.progreso} />
           </div>
         )}
@@ -642,39 +667,50 @@ function Tarjeta({ avatar: a, listo, trabajo, cambio }: { avatar: AvatarV; listo
         {encabezadoAvatar()}
 
         <button type="button" className={`flex w-full items-center gap-2 rounded-[var(--radius-control)] border px-2 py-1.5 text-left text-xs hover:bg-white/5 ${a.voz ? "border-borde" : "border-amber-500/50 text-amber-300"}`}
-          disabled={ocupado} onClick={() => setVentana("voz")} aria-label={a.voz ? t("cambiarVozDe", { nombre: a.voz.nombre }) : t("elegirVoz")}>
+          disabled={ocupado} onClick={() => abrir("voz")} aria-label={a.voz ? t("cambiarVozDe", { nombre: a.voz.nombre }) : t("elegirVoz")}>
           <svg viewBox="0 0 24 24" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3ZM5 11a7 7 0 0 0 14 0M12 18v3" /></svg>
           <span className="min-w-0 flex-1 truncate">{a.voz ? a.voz.nombre : t("sinVoz")}</span>
           <span className="text-tenue" aria-hidden="true">›</span>
         </button>
 
         {trabajo?.estado === "fallido" && !a.retoque && (
-          <Aviso tipo="error">{trabajo.error ? t("noSePudoRetocarConError", { error: trabajo.error }) : t("noSePudoRetocar")}</Aviso>
+          <Aviso tipo="error">{mejorando ? t("noSePudoMejorar") : trabajo.error ? t("noSePudoRetocarConError", { error: trabajo.error }) : t("noSePudoRetocar")}</Aviso>
         )}
         {error && !ventana && <Aviso tipo="error">{error}</Aviso>}
 
-        <div className="mt-auto">
+        <div className="mt-auto space-y-1.5">
+          {!a.retoque && <Link className="boton boton-primario w-full" href={videoCon(a.id)}>{t("crearVideo")}</Link>}
           {a.retoque && !retocando ? (
-            <button type="button" className="boton boton-primario w-full" onClick={() => setVentana("retoque")}>{t("elegirRetoque")}</button>
+            <button type="button" className="boton boton-primario w-full" onClick={() => abrir("retoque")}>{t("elegirRetoque")}</button>
           ) : (
             <div className="grid grid-cols-2 gap-1.5">
-              <SoloAvanzado><button type="button" className="boton w-full" disabled={!listo || !!retocando} onClick={() => setVentana("mejorar")}>{t("mejorar")}</button></SoloAvanzado>
-              <SoloAvanzado><button type="button" className="boton w-full" disabled={!listo || !!retocando} onClick={() => setVentana("retocar")}>{t("retocar")}</button></SoloAvanzado>
+              <SoloAvanzado><button type="button" className="boton w-full" disabled={!!retocando} onClick={() => abrir("mejorar")}>{t("mejorar")}</button></SoloAvanzado>
+              <SoloAvanzado><button type="button" className="boton w-full" disabled={!listo || !!retocando} onClick={() => abrir("retocar")}>{t("retocar")}</button></SoloAvanzado>
             </div>
           )}
         </div>
       </div>
+      {conMarca && <AsignarNegocio clave={`avatares:${a.id}`} negocioId={a.negocioId} alCambiar={async () => cambio()} />}
+
+      <Ventana abierta={ventana === "ver"} cerrar={() => setVentana(null)} titulo={a.nombre} ancho="34rem">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={a.retrato} alt={t("retrato", { nombre: a.nombre })} className="mx-auto max-h-[70dvh] rounded-lg object-contain" />
+      </Ventana>
 
       <Ventana abierta={ventana === "voz"} cerrar={() => setVentana(null)} titulo={t("vozDe", { nombre: a.nombre })}>
         {error && <Aviso tipo="error">{error}</Aviso>}
-        <ElegirVozAvatar valor={a.voz ?? null} nombreAvatar={a.nombre} cambiar={(v) => void hacer(() => patch({ voz: v }))} />
+        <ElegirVozAvatar valor={a.voz ?? null} nombreAvatar={a.nombre} cambiar={(v) => { setVozGuardada(false); void hacer(() => patch({ voz: v })).then(setVozGuardada); }} />
+        <div className="sticky -bottom-5 -mx-5 -mb-5 flex items-center justify-between gap-3 border-t border-borde bg-panel px-5 py-3">
+          <p role="status" className="min-w-0 text-sm text-verde">{vozGuardada && a.voz ? t("vozGuardada", { nombre: a.voz.nombre }) : ""}</p>
+          <button type="button" className="boton boton-primario shrink-0" onClick={() => setVentana(null)}>{t("listo")}</button>
+        </div>
       </Ventana>
 
       {ventanaRetocar()}
 
       {ventanaMejorar()}
 
-      <Ventana abierta={ventana === "retoque" && !!a.retoque} cerrar={() => setVentana(null)} titulo={tr("elige")} ancho="52rem">
+      <Ventana abierta={ventana === "retoque" && !!a.retoque} cerrar={() => setVentana(null)} titulo={tr(a.retoque && esMejora(a.retoque.nota) ? "eligeMejora" : "elige")} ancho="52rem">
         {a.retoque && <ElegirRetoque avatar={a} ocupado={ocupado} elegir={(toma) => void hacer(() => patch({ elegirRetoque: toma })).then((ok) => { if (ok) setVentana(null); })} />}
       </Ventana>
     </article>
@@ -685,28 +721,35 @@ function Tarjeta({ avatar: a, listo, trabajo, cambio }: { avatar: AvatarV; listo
  * Después de retocar: el retrato actual y las opciones, lado a lado. Nada cambia hasta que la persona
  * elige; «Quedarme con el actual» descarta el retoque (por si salió raro: imagen doble, otro encuadre…).
  */
+/** «Ampliar ×2»: la nota que deja mejorarAvatar (avatares.ts). */
+const esMejora = (nota: string) => nota.startsWith("Ampliar ×");
+
 function ElegirRetoque({ avatar: a, ocupado, elegir }: { avatar: AvatarV; ocupado: boolean; elegir: (toma: number | null) => void }) {
   const t = useTranslations("voces.avatares");
   const tr = useTranslations("voces.avatares.retoque");
-  const [elegida, setElegida] = useState<number | null>(null);
   const r = a.retoque!;
+  const mejora = esMejora(r.nota);
+  // Con una sola opción, viene elegida: es lo que la persona pidió.
+  const [elegida, setElegida] = useState<number | null>(r.opciones.length === 1 ? 1 : null);
+  // Mejorar no se nota en chiquito: el tamaño dice qué cambió.
+  const [medidas, setMedidas] = useState<Record<string, string>>({});
   return (
     <div className="space-y-3">
-      <p className="text-sm text-tenue">{tr("pediste", { nota: r.nota })}</p>
+      <p className="text-sm text-tenue">{mejora ? tr("comparaMejora") : tr("pediste", { nota: r.nota })}</p>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3" role="radiogroup" aria-label={tr("opciones")}>
-        {[{ toma: null as number | null, url: a.retrato, titulo: tr("actual") }, ...r.opciones.map((url, i) => ({ toma: i + 1 as number | null, url, titulo: t("opcion", { n: i + 1 }) }))].map((o) => (
+        {[{ toma: null as number | null, url: a.retrato, titulo: tr("actual") }, ...r.opciones.map((url, i) => ({ toma: i + 1 as number | null, url, titulo: mejora ? tr("mejorado") : t("opcion", { n: i + 1 }) }))].map((o) => (
           <button key={o.titulo} type="button" role="radio" aria-checked={elegida === o.toma}
             className="opcion-tarjeta overflow-hidden text-xs"
             onClick={() => setElegida(o.toma)}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={o.url} alt={o.titulo} className="aspect-[832/1216] w-full object-cover" />
-            <span className="block py-1 text-sm">{o.titulo}</span>
+            <img src={o.url} alt="" className="aspect-[832/1216] w-full object-cover" onLoad={(ev) => { const { naturalWidth: w, naturalHeight: h } = ev.currentTarget; setMedidas((m) => ({ ...m, [o.url]: `${w} × ${h}` })); }} />
+            <span className="block px-2 py-1 text-sm">{o.titulo}{mejora && medidas[o.url] && <span className="block text-xs tabular-nums text-tenue">{medidas[o.url]}</span>}</span>
           </button>
         ))}
       </div>
       <div className="flex flex-wrap justify-end gap-2">
-        {elegida !== null && <button className="boton" disabled={ocupado} onClick={() => elegir(null)}>{tr("ninguna")}</button>}
-        <button className="boton boton-primario" disabled={ocupado} onClick={() => elegir(elegida)}>{elegida === null ? tr("quedarmeActual") : tr("usarOpcion", { n: elegida })}</button>
+        {elegida !== null && <button className="boton" disabled={ocupado} onClick={() => elegir(null)}>{tr(mejora ? "quedarmeActual" : "ninguna")}</button>}
+        <button className="boton boton-primario" disabled={ocupado} onClick={() => elegir(elegida)}>{elegida === null ? tr("quedarmeActual") : mejora ? tr("usarMejorado") : tr("usarOpcion", { n: elegida })}</button>
       </div>
     </div>
   );

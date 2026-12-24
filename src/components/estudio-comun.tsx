@@ -8,15 +8,16 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useId, useRef, useState } from "react";
 import { Aviso, Barra, pedir, useSondeo } from "./comun";
+import { useDeNegocio } from "./de-negocio";
 import type { ModoFoto3d } from "@/lib/foto3d-catalogo";
 import { haceCuanto } from "@/lib/formato";
 
 export interface ImagenBiblioteca { token: string; nombre: string; ancho: number | null; alto: number | null; creado: string; origen: string; motor: string | null }
-export interface TrabajoEstudio { id: string; estado: string; etapa: string; progreso: number; error: string | null; creado: string; origen: string[]; que: string; medios: string[]; modo?: ModoFoto3d }
+export interface TrabajoEstudio { id: string; estado: string; etapa: string; progreso: number; error: string | null; creado: string; origen: string[]; que: string; medios: string[]; modo?: ModoFoto3d; negocioId?: string | null }
 export interface Listo { fondo: boolean; fondoModeloBajado: boolean; wan2gp: boolean; retoque: boolean; imagen: boolean; foto3d: { comfyui: boolean; porBajar: Record<ModoFoto3d, number> } }
 
 export const urlImagen = (token: string, miniatura = false) => `/api/biblioteca/${token}${miniatura ? "?miniatura" : ""}`;
-const enCurso = (t: TrabajoEstudio) => t.estado === "pendiente" || t.estado === "corriendo";
+export const enCurso = (t: TrabajoEstudio) => t.estado === "pendiente" || t.estado === "corriendo";
 
 /** Lo que hay listo y los trabajos de una herramienta; pregunta seguido mientras algo se está haciendo. */
 export function useEstudio(herramienta: "fondo" | "angulos" | "tablero" | "foto3d" | "lugar3d" | "liviano") {
@@ -27,6 +28,8 @@ export async function pedirEstudio(cuerpo: Record<string, unknown>): Promise<str
   const r = await pedir<{ trabajo: string }>("/api/estudio", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...cuerpo, clave: crypto.randomUUID() }) });
   return r.trabajo;
 }
+
+export const cancelarEstudio = (id: string) => pedir(`/api/estudio?trabajo=${encodeURIComponent(id)}`, { method: "DELETE" });
 
 /** Sube una imagen (o una foto sacada de un video) a la biblioteca. */
 export async function subirImagen(archivo: Blob, nombre: string): Promise<ImagenBiblioteca> {
@@ -136,31 +139,32 @@ export function ElegirImagen({ alElegir, titulo, elegidas = [] }: { alElegir: (i
 }
 
 /** Lo que se está haciendo y lo que salió, con descargar y, si se pasa, «seguir con esta». */
-export function ResultadosEstudio({ trabajos, recargar, vacio, acciones, resultado, fondoTransparente = false }: {
+export function ResultadosEstudio({ trabajos, recargar, vacio, acciones, fondoTransparente = false }: {
   trabajos: TrabajoEstudio[];
   recargar: () => Promise<unknown>;
   vacio: string;
   acciones?: (token: string) => React.ReactNode;
-  /** Cómo se muestra cada resultado, si no es una imagen (los modelos 3D). */
-  resultado?: (token: string, trabajo: TrabajoEstudio) => React.ReactNode;
   fondoTransparente?: boolean;
 }) {
   const tx = useTranslations("media.estudioComun");
   const [fallo, setFallo] = useState<string | null>(null);
   async function cancelar(id: string) {
     try {
-      await pedir(`/api/estudio?trabajo=${encodeURIComponent(id)}`, { method: "DELETE" });
+      await cancelarEstudio(id);
       await recargar();
     } catch (e) {
       setFallo((e as Error).message);
     }
   }
-  const visibles = trabajos.filter((t) => t.estado !== "cancelado");
+  const hechos = trabajos.filter((t) => t.estado !== "cancelado");
+  const { visibles = [], barra, vacio: nadaSuyo } = useDeNegocio(hechos);
   return (
     <div className="space-y-3">
       <h2 className="titulo-grupo">{tx("loQueHiciste")}</h2>
       {fallo && <Aviso tipo="error">{fallo}</Aviso>}
-      {visibles.length === 0 && <p className="text-sm text-tenue">{vacio}</p>}
+      {hechos.length === 0 && <p className="text-sm text-tenue">{vacio}</p>}
+      {barra}
+      {nadaSuyo}
       <ul className="space-y-3">
         {visibles.map((t) => (
           <li key={t.id} className="space-y-3 rounded-[var(--radius-tarjeta)] border border-white/[.06] bg-panel p-3">
@@ -180,8 +184,7 @@ export function ResultadosEstudio({ trabajos, recargar, vacio, acciones, resulta
             {(t.estado === "fallido" || t.estado === "interrumpido") && (
               <p className="text-xs text-amber-300">{t.estado === "fallido" ? tx("noSePudoHacer", { error: t.error ?? tx("errorSinDetalle") }) : tx("seCorto")}</p>
             )}
-            {resultado && t.medios.map((m) => resultado(m, t))}
-            {!resultado && t.medios.length > 0 && (
+            {t.medios.length > 0 && (
               <ul className="grid gap-3 sm:grid-cols-2">
                 {[...t.origen.slice(0, 1).map((o) => ({ token: o, antes: true })), ...t.medios.map((m) => ({ token: m, antes: false }))].map(({ token, antes }) => (
                   <li key={`${antes ? "a" : "d"}-${token}`} className="space-y-2">

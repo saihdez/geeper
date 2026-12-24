@@ -16,7 +16,7 @@ export function IaNemotron() {
   return (
     <section className="space-y-2" aria-labelledby="titulo-nemotron">
       <h2 id="titulo-nemotron" className="titulo-grupo px-4">{t("titulo")}</h2>
-      <div className="space-y-3 rounded-[var(--radius-tarjeta)] border border-white/[.06] bg-panel px-4 py-3.5 text-sm">
+      <div className="space-y-3 rounded-[var(--radius-tarjeta)] border border-white/[.06] bg-panel px-4 py-3.5 text-sm max-sm:space-y-2 max-sm:py-2.5">
         <div className="flex flex-wrap items-center gap-2">
           <span className={`inline-block size-2 rounded-full ${estado.configurada ? "bg-emerald-500" : "bg-amber-500"}`} aria-hidden />
           <p className="font-medium">{estado.configurada ? t("conectado") : t("sinClave")}</p>

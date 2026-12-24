@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
+import { usePaginado } from "./ventanas";
 import { Aviso, pedir } from "./comun";
 import { GRUPOS_LUGAR, type GrupoLugar, type RecursoPh } from "@/lib/polyhaven-catalogo";
 
@@ -26,6 +27,8 @@ export function ElegirLugar({ valor, cambiar, conFotos = false }: { valor: strin
     return () => { vivo = false; };
   }, [grupo, porGrupo, conFotos]);
 
+  const { pagina, botones } = usePaginado(lugares ?? [], [8, 4], grupo);
+
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap gap-1" role="group" aria-label={t("tipo")}>
@@ -39,8 +42,8 @@ export function ElegirLugar({ valor, cambiar, conFotos = false }: { valor: strin
       {fallo && <Aviso tipo="error">{fallo}</Aviso>}
       {!lugares && !fallo && <p className="text-xs text-tenue" aria-live="polite">{t("buscando")}</p>}
       {lugares && (
-        <div className="rejilla-miniaturas max-h-80 gap-2 overflow-y-auto pr-1">
-          {lugares.map((l) => (
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {pagina.map((l) => (
             <button key={l.id} type="button" aria-pressed={valor === l.id} onClick={() => { setElegido(l); cambiar(l.id); }}
               className={`overflow-hidden rounded-lg border text-left ${valor === l.id ? "border-acento ring-2 ring-acento" : "border-borde hover:border-acento/60"}`}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -50,6 +53,7 @@ export function ElegirLugar({ valor, cambiar, conFotos = false }: { valor: strin
           ))}
         </div>
       )}
+      {botones}
       {lugares && !lugares.length && <p className="text-xs text-tenue">{conFotos ? t("sinLugaresFotos") : t("sinLugares")}</p>}
       {!conFotos && (
         <p className="text-xs text-tenue">

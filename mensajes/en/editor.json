@@ -41,7 +41,7 @@
     "pie": "Is that what you meant to say? If not, change what is heard or the texts. Nothing changes by itself here."
   },
   "panelOtroEditor": {
-    "titulo": "Finish in another editor",
+    "titulo": "Edit by hand in FilmCraft",
     "intro": "To fine-tune the video by hand in <b>FilmCraft</b>, the video editor in Media: it opens right here with everything separate and in place (scenes, voice, music, sound effects, presenter, texts, each subtitle, the brand and the end card). If it isn't installed, it installs in one step.",
     "abrir": "Open in FilmCraft",
     "usaVersion": "It uses the current version (v{version}), even if it isn't rendered.",
@@ -107,7 +107,7 @@
     "naturalGpu": "{origen} · more natural, uses the video card",
     "guardada": "\"{nombre}\" was saved in your voice library. You can now use it in this video and any other.",
     "clonada": "Your voice \"{nombre}\" was saved in your library. You can now use it in this video and any other, or give it to an avatar.",
-    "usarMiVoz": "🎙 Use my voice (record it or upload it)",
+    "usarMiVoz": "Use my voice (record it or upload it)",
     "crearNueva": "+ Create a new voice by describing it"
   },
   "listaProyectos": {
@@ -121,7 +121,10 @@
       "aprobado": "approved",
       "rechazado": "discarded"
     },
-    "confirmarEliminar": "Delete \"{nombre}\"?\n\nIt leaves the list with its versions and renders. Its folder isn't erased: it goes to Geeper's trash (the \"papelera\" folder in your data), where you can recover it by hand.",
+    "papelera": "Trash ({n})",
+    "restaurar": "Restore",
+    "restaurado": "Restored “{nombre}” with its history.",
+    "confirmarEliminar": "Move “{nombre}” to the trash? You can restore the video, versions and results from My videos. Social posts will stay online.",
     "eliminado": "\"{nombre}\" was deleted. Its folder is in Geeper's trash.",
     "titulo": "My videos",
     "nuevo": "New video",
@@ -182,6 +185,14 @@
     "editar": "Edit",
     "colorPortada": "Color and cover",
     "duplicar": "Duplicate",
+    "ocultarEditor": "Hide editor",
+    "eliminar": "Delete identity",
+    "confirmarEliminar": "Move “{nombre}” to the trash?",
+    "efectoEliminar": "You can restore it later. Projects and brands already using it will keep their design.",
+    "perderCambios": "Any unsaved changes to this identity will be lost.",
+    "papelera": "Identity trash ({n})",
+    "restaurar": "Restore",
+    "enPapelera": "{nombre} (in trash)",
     "sufijoCopia": " (copy)",
     "caminos": {
       "web": {
@@ -268,6 +279,7 @@
     "muestraAlt": "Sample with your design"
   },
   "ventanas": {
+    "paginas": "Pages",
     "hayAlgo": "(there's something to look at)",
     "anterior": "‹ Previous",
     "siguiente": "Next ›",
@@ -789,7 +801,7 @@
         },
         "duplicados": {
           "que": "That the picture doesn't freeze.",
-          "hacer": "Look at the scene where it freezes: change its clip or remove it."
+          "hacer": "Press \"Fix everything\". If it still fails, look at the scene where it freezes: change its clip or remove it."
         },
         "subtitulos": {
           "que": "That the subtitles are readable: short lines and no more than two.",
@@ -848,6 +860,22 @@
     "hojaPie": "Contact sheet: {lista}",
     "vectorizarTitle": "Turns the image into sharp strokes with VectorCraft. Good for logos and flat icons, not for photos. You can undo it from History.",
     "vectorizar": "Vectorize {donde} (if it's a logo)",
+    "arreglar": {
+      "boton": "Fix everything",
+      "arreglando": "Fixing…",
+      "ayuda": "Fixes what the review found and creates the video again. If you don't like it, \"Undo\" puts it back.",
+      "nada": "This needs your decision: check each notice and what to do.",
+      "listo": "I fixed {lista}. I'm creating the video again to review it.",
+      "quedan": "{n, plural, one {1 thing is left for you to decide.} other {# things are left for you to decide.}}",
+      "hecho": {
+        "imagen": "the picture movement",
+        "palabras": "the word timing",
+        "subtitulos": "the subtitles",
+        "musica": "the music rhythm",
+        "tecnico": "the video settings",
+        "revision": "the picture review"
+      }
+    },
     "hayQueArreglar": "It has to be fixed: ",
     "paraMirar": "To look at: ",
     "queHacer": "What to do: {hacer}",
@@ -1016,8 +1044,9 @@
     "vPortadaDet": "The picture before you press play",
     "vIdioma": "Another language",
     "vIdiomaDet": "A copy with voice and subtitles in another language",
-    "vOtroEditor": "Finish in another editor",
-    "vOtroEditorDet": "To keep going in another editing program",
+    "abrirFilmcraft": "Open in FilmCraft",
+    "vOtroEditor": "Edit by hand in FilmCraft",
+    "vOtroEditorDet": "The video on a timeline, to cut and move everything by hand",
     "vHistorial": "History",
     "vHistorialDet": "All the versions; you can go back to any",
     "volverEsta": "Go back to this one",

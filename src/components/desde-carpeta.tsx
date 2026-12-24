@@ -4,6 +4,8 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { useNombreEstado } from "@/i18n/textos";
 import { Aviso, archivo, Barra, Cargando, postJson, useSondeo, LineaFalta } from "./comun";
+import { Icono } from "./iconos-secciones";
+import { componiendo } from "@/lib/teclado";
 
 interface Listado {
   ruta: string;
@@ -61,7 +63,7 @@ function Carpetas({ elegida, elegir }: { elegida: string; elegir: (ruta: string)
           <ul className="max-h-64 overflow-y-auto" aria-label={t("carpetas")}>
             {datos.carpetas.map((c) => (
               <li key={c.ruta}>
-                <button type="button" className="w-full rounded px-2 py-1.5 text-left text-sm hover:bg-white/5" onClick={() => ir(c.ruta)}>📁 {c.nombre}</button>
+                <button type="button" className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-white/5" onClick={() => ir(c.ruta)}><Icono ruta="carpeta" className="size-4 text-tenue" /> <span className="min-w-0 [overflow-wrap:anywhere]">{c.nombre}</span></button>
               </li>
             ))}
             {!datos.carpetas.length && <li className="px-2 py-1.5 text-sm text-tenue">{t("noHayMas")}</li>}
@@ -76,7 +78,7 @@ function Carpetas({ elegida, elegir }: { elegida: string; elegir: (ruta: string)
           <span className="etiqueta">{t("pegar")}</span>
           <input className="campo" value={pegada} onChange={(e) => setPegada(e.target.value)} placeholder={t("placeholder")}
             onKeyDown={(e) => {
-              if (e.key !== "Enter") return;
+              if (e.key !== "Enter" || componiendo(e)) return;
               e.preventDefault();
               ir(pegada);
             }} />

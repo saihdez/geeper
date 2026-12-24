@@ -17,6 +17,7 @@ import { enTrabajo } from "@/lib/proceso";
 import { cerrarHuerfanos } from "@/lib/procesos-largos";
 import { tapar } from "@/servicios/redes/secretos";
 import { respaldarSiToca } from "@/lib/respaldo";
+import { ordenarMiCarpeta } from "@/servicios/mi-carpeta";
 import { dirProyecto } from "@/lib/rutas";
 import { EJECUTORES, rutaLog } from "./ejecutores";
 import { conMedidas, medidasDeLinea, muestrearGpu, type MedidasGpu } from "./telemetria";
@@ -74,6 +75,18 @@ async function pilotoSiToca() {
     avisar(`El piloto no pudo revisar las publicaciones aprobadas: ${tapar(mensaje(e) ?? "")} (se vuelve a probar en 1 min)`);
   } finally {
     publicandoPiloto = false;
+  }
+}
+
+/** Cada cuánto se copia lo nuevo a «Mis creaciones de Geeper» (src/servicios/mi-carpeta.ts). */
+const ORDENAR_CARPETA_MS = 2 * 60 * 1000;
+
+async function carpetaSiToca() {
+  if (apagando) return;
+  try {
+    await ordenarMiCarpeta();
+  } catch (e) {
+    avisar(`No se pudo ordenar «Mis creaciones»: ${mensaje(e)} (se vuelve a probar en 2 min)`);
   }
 }
 
@@ -252,6 +265,7 @@ async function main() {
   const vigiaRespaldo = setInterval(() => void respaldoSiToca(), REVISAR_RESPALDO_MS);
   void estadisticasSiToca();
   const vigiaEstadisticas = setInterval(() => void estadisticasSiToca(), REVISAR_ESTADISTICAS_MS);
+  const vigiaCarpeta = setInterval(() => void carpetaSiToca(), ORDENAR_CARPETA_MS);
   const vigiaPiloto = setInterval(() => void pilotoSiToca(), REVISAR_PILOTO_MS);
   // Lo de MPT que Wan dejó parado (liberar-mpt.ts) si el worker se cortó a mitad.
   void reanudarPendientes();
@@ -290,6 +304,7 @@ async function main() {
     clearInterval(vigiaRespaldo);
     clearInterval(vigiaEstadisticas);
     clearInterval(vigiaPiloto);
+    clearInterval(vigiaCarpeta);
     // Se espera a que cada trabajo cortado termine (sus procesos salieron, p. ej. gpu-solo ya volvió a
     // encender la IA de MPT, y quedó anotado «interrumpido»), con un tope de 12 s (WRK-07).
     const vacio = await esperarVacio(enCurso);

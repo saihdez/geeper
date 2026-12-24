@@ -1,19 +1,20 @@
 "use client";
 /** ShadyAI → Sites: crear o cambiar una página web conversando. Usa las mismas webs y el mismo editor de «Webs». */
+import { BaseWeb, PuntoDePartida } from "./base-web";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { encargarWeb, TareasWeb } from "./tareas-web";
 import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { ruta } from "@/lib/web";
 import { crearSite } from "./shady-sites-cliente";
-import { IDEAS, MAX_DESCRIPCION, rutaEditor, rutaPagina } from "@/servicios/shady/sites";
-import { Aviso, useSondeo } from "./comun";
+import { pedidoDe, enlaceSite, IDEAS, MAX_DESCRIPCION, rutaEditor, rutaPagina } from "@/servicios/shady/sites";
+import { Aviso, pedir, useSondeo } from "./comun";
 import { PartirDeOtraWeb } from "./partir-de-web";
 import type { Vista } from "./shady-historial";
 
 export { crearSite };
 
-interface Resumen { id: string; nombre: string; libre: boolean; actualizada: string }
+interface Resumen { id: string; nombre: string; libre: boolean; actualizada: string; cobertura?: { leidas: number; encontradas: number; omitidas: number } }
 
 /** Una miniatura de la página: se carga sólo cuando entra en pantalla y no recibe toques. */
 function Miniatura({ src, titulo }: { src: string; titulo: string }) {
@@ -47,21 +48,42 @@ export function VistaSites({ id, ir }: { id?: string; ir: (v: Vista) => void }) 
   void id; void ir;
   const t = useTranslations("shadySites");
   const idioma = useLocale();
-  const router = useRouter();
-  const { datos, error } = useSondeo<{ webs: Resumen[] }>("/api/webs", 30_000);
+  const { datos, error, recargar } = useSondeo<{ webs: Resumen[] }>("/api/webs", 30_000);
   const [texto, setTexto] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const [fallo, setFallo] = useState<string | null>(null);
+  const enlace = enlaceSite(texto);
+  const [confirmar, setConfirmar] = useState<string | null>(null);
+  const [borrando, setBorrando] = useState(false);
+  const [errorBorrar, setErrorBorrar] = useState("");
+  const [eliminada, setEliminada] = useState("");
+  const fecha = new Intl.DateTimeFormat(idioma, { dateStyle: "medium", timeStyle: "short" });
+
+  async function eliminar(w: Resumen) {
+    if (borrando || confirmar !== w.id) return;
+    setBorrando(true);
+    setErrorBorrar("");
+    try {
+      await pedir(`/api/webs/${encodeURIComponent(w.id)}`, { method: "DELETE" });
+      setEliminada(w.nombre);
+      setConfirmar(null);
+      await recargar();
+    } catch (err) {
+      setErrorBorrar(err instanceof Error ? err.message : String(err));
+    } finally { setBorrando(false); }
+  }
+
   const campo = useRef<HTMLTextAreaElement>(null);
 
   async function crear(e?: React.FormEvent) {
     e?.preventDefault();
-    if (ocupado || !texto.trim()) return;
+    if (ocupado || enlace || !texto.trim() || texto.trim().length > MAX_DESCRIPCION) return;
     setOcupado(true);
     setFallo(null);
     try {
-      const { enlace } = await crearSite(texto, idioma);
-      router.push(enlace);
+      await encargarWeb("/api/webs?fondo=sites", pedidoDe(texto, idioma));
+      setTexto("");
+      setOcupado(false);
     } catch (err) {
       setFallo(err instanceof Error ? err.message : String(err));
       setOcupado(false);
@@ -72,47 +94,98 @@ export function VistaSites({ id, ir }: { id?: string; ir: (v: Vista) => void }) 
     <div className="mx-auto w-full max-w-4xl flex-1 space-y-6">
       <header className="space-y-1">
         <h2 className="text-lg font-semibold">{t("titulo")}</h2>
-        <p className="text-sm text-tenue">{t("pronto")}</p>
       </header>
 
-      <form onSubmit={crear} className="tarjeta space-y-3 p-3 sm:p-4">
-        <label htmlFor="sites-describe" className="text-sm font-medium">{t("describe")}</label>
-        <textarea ref={campo} id="sites-describe" className="campo" rows={3} maxLength={MAX_DESCRIPCION} value={texto} disabled={ocupado}
-          placeholder={t("ejemplo")} onChange={(e) => setTexto(e.target.value)}
-          onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) void crear(); }} />
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-xs text-tenue">{t("ayuda")}</p>
-          <button type="submit" className="boton boton-primario" disabled={ocupado || !texto.trim()}>{ocupado ? t("creando") : t("crear")}</button>
-        </div>
-        {fallo && <Aviso tipo="error">{fallo}</Aviso>}
-        <div className="space-y-1.5">
-          <p className="text-xs text-tenue">{t("ideas")}</p>
-          <ul className="flex flex-wrap gap-1.5">
-            {IDEAS.map((i) => (
-              <li key={i}>
-                <button type="button" className="pastilla-sutil" disabled={ocupado} onClick={() => { setTexto(t(`idea.${i}`)); campo.current?.focus(); }}>{t(`ideaNombre.${i}`)}</button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </form>
-
-      <PartirDeOtraWeb />
+      <TareasWeb alTerminar={recargar} />
+      <section className="tarjeta space-y-3 p-3 sm:p-4" aria-busy={ocupado}>
+        <PuntoDePartida webs={datos?.webs} ocupado={ocupado}>
+          <label htmlFor="sites-describe" className="block text-sm font-medium">{t("entrada")}</label>
+          <textarea ref={campo} id="sites-describe" form="sites-accion" className="campo" rows={enlace ? 2 : 3}
+            maxLength={2000} value={texto} disabled={ocupado} placeholder={t("ejemploUnico")}
+            onChange={e => { setTexto(e.target.value); setFallo(null); }}
+            onKeyDown={e => {
+              if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+                e.preventDefault();
+                e.currentTarget.form?.requestSubmit();
+              }
+            }} />
+          {!texto.trim() && (
+            <div className="flex flex-wrap items-center gap-2 text-xs text-tenue">
+              {t("webPublica")}
+              {Object.entries({ Dimerso: "https://www.dimerso.com/es", Farol: "https://farol.cr/" }).map(([marca, url]) =>
+                <button key={marca} type="button" className="pastilla-sutil" disabled={ocupado}
+                  onClick={() => { setTexto(url); setFallo(null); }}>{marca}</button>
+              )}
+            </div>
+          )}
+          {enlace ? (
+            <PartirDeOtraWeb key={enlace.origin} enlace={enlace.href} alOcupar={setOcupado} />
+          ) : (
+            <form id="sites-accion" onSubmit={crear} className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <details className="min-w-0 flex-1 text-xs text-tenue">
+                  <summary className="cursor-pointer">{t("ideas")}</summary>
+                  <ul className="mt-2 flex flex-wrap gap-1.5">
+                    {IDEAS.map(i => <li key={i}>
+                      <button type="button" className="pastilla-sutil" disabled={ocupado} onClick={() => {
+                        setTexto(t(`idea.${i}`)); setFallo(null); campo.current?.focus();
+                      }}>{t(`ideaNombre.${i}`)}</button>
+                    </li>)}
+                  </ul>
+                </details>
+                <button type="submit" className="boton boton-primario" disabled={ocupado || !texto.trim() || texto.trim().length > MAX_DESCRIPCION}>
+                  {ocupado ? t("creando") : t("crear")}
+                </button>
+              </div>
+              {texto.trim().length > MAX_DESCRIPCION && <Aviso tipo="error">{t("limite", { max: MAX_DESCRIPCION })}</Aviso>}
+              {fallo && <Aviso tipo="error">{fallo}</Aviso>}
+            </form>
+          )}
+        </PuntoDePartida>
+      </section>
 
       <section aria-labelledby="sites-tus" className="space-y-3">
         <h3 id="sites-tus" className="text-sm font-medium">{t("tus")}</h3>
+        {eliminada && <p role="status" className="text-sm text-tenue">{t("eliminada", {nombre: eliminada})}</p>}
         {error && <Aviso tipo="error">{error}</Aviso>}
         {datos && !datos.webs.length && <p className="text-sm text-tenue">{t("vacio")}</p>}
         <ul className="grid gap-3 sm:grid-cols-2">
           {datos?.webs.map((w) => (
             <li key={w.id} className="tarjeta space-y-2 p-2.5">
               <Miniatura src={`/api/webs/${w.id}/vista?v=${encodeURIComponent(w.actualizada)}`} titulo={t("vistaDe", { nombre: w.nombre })} />
-              <p className="truncate text-sm font-medium">{w.nombre}</p>
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium">{w.nombre}</p>
+                  {w.cobertura && <p className="text-xs text-tenue">
+                    {t("cobertura", w.cobertura)}
+                  </p>}
+                  <p className="break-all text-xs text-tenue">
+                    <time dateTime={w.actualizada}>{fecha.format(new Date(w.actualizada))}</time> · {w.id}
+                  </p>
+                </div>
+                {confirmar !== w.id && <button type="button" className="boton shrink-0" disabled={borrando}
+                  aria-label={t("eliminarCopia",{nombre:w.nombre,id:w.id})}
+                  onClick={() => { setConfirmar(w.id); setErrorBorrar(""); setEliminada(""); }}>{t("eliminar")}</button>}
+              </div>
+              {confirmar === w.id ? (
+                <div className="space-y-2 rounded-lg border border-borde p-3" role="group" aria-label={t("eliminar")}>
+                  <p className="text-sm">{t("confirmar", {nombre:w.nombre})}</p>
+                  {errorBorrar && <Aviso tipo="error">{errorBorrar}</Aviso>}
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" className="boton" disabled={borrando} onClick={() => setConfirmar(null)}>{t("cancelar")}</button>
+                    <button type="button" className="boton boton-peligro" disabled={borrando} onClick={() => void eliminar(w)}>
+                      {borrando ? t("eliminando") : t("papelera")}
+                    </button>
+                  </div>
+                </div>
+              ) : (
               <div className="flex flex-wrap gap-2">
                 <Link href={rutaEditor(w.id, !w.libre)} className="boton boton-primario">{t("abrir")}</Link>
                 <a href={ruta(`/api/webs/${w.id}/vista?v=${encodeURIComponent(w.actualizada)}`)} target="_blank" rel="noopener" className="boton">{t("verla")}</a>
                 <Link href={rutaPagina(w.id)} className="boton">{t("ajustes")}</Link>
+                <BaseWeb web={w} />
               </div>
+              )}
             </li>
           ))}
         </ul>

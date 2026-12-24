@@ -4,6 +4,7 @@
  * que más rinden, cada campaña y sus metas. Datos de src/lib/marketing/reporte.ts.
  */
 import Link from "next/link";
+import { useNegocioPedido } from "./de-negocio";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useSyncExternalStore } from "react";
@@ -27,8 +28,8 @@ function moverMes(mes: string, n: number) {
 export function ReporteNegocio() {
   const t = useTranslations("ajustes.reporte");
   const hoy = useSyncExternalStore(sinCambios, mesHoy, () => null);
-  const q = useSearchParams();
-  const negocio = q.get("negocio");
+  const { id: negocio, listo } = useNegocioPedido();
+  if (!listo) return <Cargando>{t("cargando")}</Cargando>;
   if (!negocio) return <Aviso>{t("sinNegocio")}</Aviso>;
   return hoy ? <Contenido negocio={negocio} hoy={hoy} /> : <Cargando>{t("cargando")}</Cargando>;
 }

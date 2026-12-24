@@ -5,6 +5,7 @@ import { PRODUCTOS_DIMERSO, type Afirmacion } from "@/lib/anuncios/esquema";
 import { avisoDeConsulta, fechaCorta } from "@/lib/anuncios/producto-real";
 import { Aviso, archivo, haceCuanto, pedir } from "../comun";
 import type { Ctx } from "./campana";
+import { usePaginado } from "../ventanas";
 import { Seccion } from "./ui";
 
 interface Salida {
@@ -102,8 +103,9 @@ export function SeccionProductoReal({ ctx }: { ctx: Ctx }) {
   const conectada = useConsolaConectada();
   const { ocupado, salida, correr } = useAccion(ctx);
   const nombre = nombreDe(ctx);
-  if (!nombre) return null;
   const vigente = real && real.producto === ctx.datos.brief.productoDimerso ? real : null;
+  const capturas = usePaginado(vigente?.capturas ?? [], [4, 2]);
+  if (!nombre) return null;
   if (!vigente && !conectada) return null;
   const conVideo = ctx.datos.conceptos.filter((c) => c.proyectoId);
 
@@ -137,12 +139,12 @@ export function SeccionProductoReal({ ctx }: { ctx: Ctx }) {
           {vigente.capturas.length > 0 && (
             <div>
               <h4 className="text-sm font-semibold">{t("lo.capturas")}</h4>
-              <ul className="mt-2 rejilla-tarjetas gap-3">
-                {vigente.capturas.map((c) => (
+              <ul className="mt-2 rejilla-tarjetas gap-3 max-sm:!grid-cols-2">
+                {capturas.pagina.map((c) => (
                   <li key={c.id} className="rounded-lg border border-borde bg-fondo p-2">
                     {c.ruta ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={archivo(c.ruta)} alt={c.descripcion} width={c.ancho} height={c.alto} className="mx-auto h-auto max-h-80 w-auto max-w-full rounded object-contain" loading="lazy" />
+                      <img src={archivo(c.ruta)} alt={c.descripcion} width={c.ancho} height={c.alto} className="mx-auto h-auto max-h-32 w-auto lg:max-h-48 max-w-full rounded object-contain" loading="lazy" />
                     ) : (
                       <p className="rounded bg-slate-900 p-3 text-xs text-tenue">{t("lo.noBajo")}</p>
                     )}
@@ -152,6 +154,7 @@ export function SeccionProductoReal({ ctx }: { ctx: Ctx }) {
                   </li>
                 ))}
               </ul>
+              {capturas.botones}
             </div>
           )}
         </>

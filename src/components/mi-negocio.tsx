@@ -25,7 +25,7 @@ function PasoCrear({ tema }: { tema?: string }) {
   const listo = datos?.proyectos.find((p) => p.renders[0]?.estado === "aprobado");
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <a className="boton boton-primario" href={ruta(tema ? `/nuevo?tema=${encodeURIComponent(tema)}` : "/nuevo")}>{t("crearVideo")}</a>
+      <a className="boton boton-primario" href={ruta(tema ? `/nuevo?negocio=1&tema=${encodeURIComponent(tema)}` : "/nuevo?negocio=1")}>{t("crearVideo")}</a>
       <a className="boton" href={ruta("/anuncios/nueva")}>{t("campana")}</a>
       {listo ? (
         <a className="boton" href={ruta(`/proyectos/${listo.id}`)}>{t("mensajes")}</a>
@@ -77,6 +77,7 @@ export function MiNegocio({ negocio, alEditar }: { negocio: Negocio; alEditar: (
       <EncabezadoSeccion titulo={negocio.nombre} texto={t("avance", { n: pasos.filter((p) => listos[p.id]).length, total: pasos.length })}>
         {!ES_WEB && <button type="button" className="boton" onClick={() => void copiar()}>{copiado ?? t("copiar")}</button>}
         <Link className="boton" href={`/negocios/marketing?negocio=${negocio.id}`}>{t("marketing")}</Link>
+        <Link className="boton" href={`/negocios/marketing?negocio=${negocio.id}&traer=1`}>{t("catalogo")}</Link>
       </EncabezadoSeccion>
       <ol className="space-y-2">
         {pasos.map((p, i) => (

@@ -9,12 +9,20 @@ import { separarPensamiento } from "./charla";
 /** El «repo» que elige trabajar en la PC. No es un repo: no hay copia, rama, cambios que ver ni integrar. */
 export const REPO_PC = "esta-pc";
 
-export function instruccionesPc(): string {
+/**
+ * Dónde escribe Codex en «Esta PC»: donde se instala y se configura. Fuera quedan las claves (~/.ssh, ~/.config…), los
+ * datos de Geeper y de ShadyAI, y el sistema. La carpeta entera no sirve: con un enlace como ~/.aws (Docker en WSL), Codex no arranca.
+ */
+export const CARPETAS_PC = [".local/bin", ".local/lib", ".local/opt", ".local/share/applications", ".local/share/fonts", ".local/share/icons", ".local/share/pnpm", ".local/share/uv", ".cache", ".npm", ".nvm", ".cargo", ".rustup", ".gradle", ".android", ".agents", "Android", "Applications", "Documents", "Downloads", "bin", "dev"];
+
+/** `carpetas`: las únicas donde puede escribir (Codex); Claude Code pide permiso por su cuenta. */
+export function instruccionesPc(carpetas?: string[]): string {
   return [
     "Trabajas desde ShadyAI directamente en la PC del dueño (Linux en WSL, no en una copia): lo que hagas queda hecho.",
     "Puedes instalar y configurar programas en su carpeta de usuario. Sin sudo: si algo lo necesita, dale el comando exacto y explica para qué.",
-    "Antes de instalar, revisa si ya está (las notas del dueño en su CLAUDE.md dicen qué hay y dónde). No borres ni cambies datos que no son del pedido,",
+    "Antes de instalar, revisa si ya está (las notas del dueño en ~/.claude/CLAUDE.md dicen qué hay y dónde). No borres ni cambies datos que no son del pedido,",
     "no toques ~/geeper-data ni la tarjeta de video sin que lo pida, no subas nada a internet y no leas secretos.",
+    ...(carpetas ? [`Empiezas en una carpeta vacía: usa rutas completas. Sólo puedes escribir en: ${carpetas.join(", ")}. Si hace falta otra, dale el comando al dueño. No hagas git push.`] : []),
     "Ahorra contexto: filtra las salidas largas de los comandos (| tail -40).",
     "Al terminar, resume en español simple qué instalaste o cambiaste, dónde quedó, cómo se usa y qué falta que haga el dueño.",
   ].join(" ");

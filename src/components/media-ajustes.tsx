@@ -6,6 +6,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Aviso, pedir } from "./comun";
 import { abrirCuentanos } from "./dialogo-opinion";
 import { LiberarEspacio } from "./liberar-espacio";
+import { usePaginado } from "./ventanas";
 import Link from "next/link";
 import { numero } from "@/lib/formato";
 import type { DatosFuentes } from "./media-fuentes";
@@ -108,6 +109,9 @@ export function ConfiguracionMedia({ ajustes, cambiar, fuentes, cambiarFuentes, 
   const [ocupado, setOcupado] = useState(false);
   const titulo = useRef<HTMLHeadingElement>(null);
   const idSecciones = useId();
+  const porPrograma = usePaginado(almac?.apps ?? [], [8, 5]);
+  // En el teléfono el resumen de al lado se abre con un botón.
+  const [verResumen, setVerResumen] = useState(false);
 
   useEffect(() => {
     titulo.current?.focus();
@@ -222,7 +226,9 @@ export function ConfiguracionMedia({ ajustes, cambiar, fuentes, cambiarFuentes, 
                   <p className="text-lg font-semibold">{tr("alm.enTotal", { tam: bytes(almac.apps.reduce((s, a) => s + a.bytes, 0) + almac.letras.bytes) })}</p>
                   <p className="text-sm text-tenue">{tr("alm.instaladas", { n: almac.apps.length })}</p>
                 </div>
-                {almac.apps.map((a) => (
+                <details>
+                  <summary className="cursor-pointer px-5 py-3 text-sm text-tenue">{tr("alm.porPrograma")}</summary>
+                {porPrograma.pagina.map((a) => (
                   <div key={a.app} className="flex items-center justify-between gap-3 border-b border-borde px-5 py-3 text-sm last:border-b-0">
                     <span className="min-w-0 truncate">{a.nombre.replace(/Craft$/, "")}<span className="text-tenue"> · {a.enUso ? `v${a.enUso}` : tr("alm.sinVersion")}{a.anteriores.length ? ` · ${tr("alm.nAnteriores", { n: a.anteriores.length })}` : ""}</span></span>
                     <span className="font-mono text-xs tabular-nums text-tenue">{bytes(a.bytes)}</span>
@@ -232,6 +238,8 @@ export function ConfiguracionMedia({ ajustes, cambiar, fuentes, cambiarFuentes, 
                   <span>{tr("alm.letras")}<span className="text-tenue"> · {almac.letras.familias}</span></span>
                   <span className="font-mono text-xs tabular-nums text-tenue">{bytes(almac.letras.bytes)}</span>
                 </div>
+                  {porPrograma.botones && <div className="pb-3">{porPrograma.botones}</div>}
+                </details>
               </>
             )}
           </Caja>
@@ -375,7 +383,7 @@ export function ConfiguracionMedia({ ajustes, cambiar, fuentes, cambiarFuentes, 
         {tr("volver")}
       </button>}
       <h2 ref={titulo} tabIndex={-1} className="sr-only">{tr("seccionesTitulo")}</h2>
-      <div className="grid gap-6 lg:grid-cols-[14rem_minmax(0,1fr)] xl:grid-cols-[15rem_minmax(0,46rem)_minmax(16rem,20rem)]">
+      <div className="grid gap-3 lg:gap-6 lg:grid-cols-[14rem_minmax(0,1fr)] xl:grid-cols-[15rem_minmax(0,46rem)_minmax(16rem,20rem)]">
         <nav aria-label={tr("seccionesTitulo")} id={idSecciones}>
           <ul className="flex gap-1 overflow-x-auto pb-1 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:pb-0">
             {todas.map((s) => (
@@ -388,11 +396,14 @@ export function ConfiguracionMedia({ ajustes, cambiar, fuentes, cambiarFuentes, 
             ))}
           </ul>
         </nav>
-        <div className="min-w-0 space-y-6">
+        <div className="min-w-0 space-y-3 lg:space-y-6">
           {msg && <Aviso tipo={msg.tipo}>{msg.texto}</Aviso>}
           {extra?.centro ?? (activa && contenidoCentral(activa))}
         </div>
-        <div className="min-w-0 lg:col-start-2 xl:col-start-auto">{extra?.lateral ?? (activa && panelLateral(activa))}</div>
+        <div className="min-w-0 space-y-3 lg:col-start-2 xl:col-start-auto">
+          <button type="button" className="boton lg:hidden!" aria-expanded={verResumen} onClick={() => setVerResumen(!verResumen)}>{tr(verResumen ? "ocultarResumen" : "verResumen")}</button>
+          <div className={verResumen ? "" : "max-lg:hidden"}>{extra?.lateral ?? (activa && panelLateral(activa))}</div>
+        </div>
       </div>
     </div>
   );

@@ -1,3 +1,4 @@
+import { VIDEO_LIBRE } from "@/lib/video-libre";
 /**
  * El estilo de canal de cada negocio («mi-negocio» y «mi-negocio-<id>»): nombre, color, logo, frase final,
  * voz y música. Es el que viene puesto al crear un video. Se crea la primera vez que hace falta y, al cambiar
@@ -76,6 +77,12 @@ export async function duenoEstilo(): Promise<string | null> {
 
 export async function slugDeNegocio(id: string): Promise<string> {
   return slugEstilo(id, await duenoEstilo());
+}
+
+/** Estilo → negocio: de quién es un video de antes de guardar su negocio. */
+export async function negocioPorEstilo(): Promise<Map<string, string>> {
+  const dueno = await duenoEstilo();
+  return new Map(leerNegocios().negocios.map((n) => [slugEstilo(n.id, dueno), n.id]));
 }
 
 /** El slug del negocio en uso (lo que traen puesto los formularios). undefined sin negocios. */
@@ -165,6 +172,7 @@ export async function asegurarEstiloDeSlug(slug: string): Promise<void> {
  * null si el estilo es de un negocio que ya se borró (no se le ponen los datos de otro).
  */
 export async function negocioDeEstilo(slug?: string | null): Promise<Negocio | null> {
+  if (slug === VIDEO_LIBRE) return null;
   const lista = leerNegocios();
   const activo = negocioActivo(lista);
   if (!slug || !esEstiloDeNegocio(slug)) return activo;

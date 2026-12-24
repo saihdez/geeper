@@ -203,33 +203,44 @@ const DOBLES_INTENCIONALES = new Set([
 
 /** Pausa (s) a partir de la cual una repetición es intención («Fue… fue increíble») y no tartamudeo. */
 const PAUSA_REPETICION = 1.0;
-/** Frase más larga que se busca repetida («en el en el»). */
-const MAX_FRASE_REPETIDA = 3;
+/** Frase más larga que se busca repetida («en el en el», «hoy te quiero contar hoy te quiero contar»). */
+const MAX_FRASE_REPETIDA = 6;
+/** Desde aquí es una toma repetida: nadie dice cuatro palabras iguales seguidas a propósito, aunque tome aire. */
+const TOMA_REPETIDA = 4;
+const PAUSA_TOMA = 3;
 
 /**
  * Tartamudeos: una palabra o frase corta dicha dos veces seguidas («el el problema», «en la en la casa»).
  * Devuelve los rangos [desde, hasta) de la PRIMERA vez, que es la que se quita. Reglas de Cap
  * (`detect_repetitions`) pasadas al español: se saltan las vacilaciones intermedias («el, eh, el»), no
  * cuenta si la primera vez cierra una oración, si hay una pausa ≥ 1 s o si es un doble intencional.
+ * En las tomas repetidas también se quita la palabra que quedó a medias («hoy te quiero con hoy te quiero contar»).
  */
 export function repeticiones(palabras: { texto: string; inicio: number; fin: number }[]): [number, number][] {
   const dichas = palabras.map((_, i) => i).filter((i) => !esMuletilla(palabras[i]!.texto) && norm(palabras[i]!.texto));
   const cierra = (i: number) => /[.?!…]["'”’)\]]*$/.test(palabras[i]!.texto.trim());
+  /** ¿`i` es el comienzo de la palabra `j` («con» de «contar»)? */
+  const aMedias = (i: number | undefined, j: number | undefined) => {
+    if (i === undefined || j === undefined) return false;
+    const [corta, entera] = [norm(palabras[i]!.texto), norm(palabras[j]!.texto)];
+    return corta.length >= 2 && entera.length > corta.length && entera.startsWith(corta);
+  };
   const out: [number, number][] = [];
   let k = 0;
   while (k < dichas.length) {
     let tam = 0;
     for (let n = MAX_FRASE_REPETIDA; n >= 1; n--) {
-      if (k + 2 * n > dichas.length) continue;
+      const corte = n + 1 >= TOMA_REPETIDA && aMedias(dichas[k + n], dichas[k + 2 * n + 1]) ? 1 : 0;
+      if (k + 2 * n + corte > dichas.length) continue;
       const a = dichas.slice(k, k + n);
-      const b = dichas.slice(k + n, k + 2 * n);
+      const b = dichas.slice(k + n + corte, k + 2 * n + corte);
       if (!a.every((x, j) => norm(palabras[x]!.texto) === norm(palabras[b[j]!]!.texto))) continue;
       if ([...a, ...b.slice(0, -1)].some(cierra)) continue;
       if (a.every((x) => DOBLES_INTENCIONALES.has(norm(palabras[x]!.texto)) || /^\d+$/.test(norm(palabras[x]!.texto)))) continue;
       let pausa = 0;
       for (let x = a[0]!; x < b[n - 1]!; x++) pausa = Math.max(pausa, palabras[x + 1]!.inicio - palabras[x]!.fin);
-      if (pausa >= PAUSA_REPETICION) continue;
-      tam = n;
+      if (pausa >= (n >= TOMA_REPETIDA || corte ? PAUSA_TOMA : PAUSA_REPETICION)) continue;
+      tam = n + corte;
       break;
     }
     if (tam) {

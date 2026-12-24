@@ -1,5 +1,4 @@
 @import "tailwindcss";
-@import "./tema-claro.css";
 
 @theme {
   /* Paleta oscura al estilo de Apple: fondo casi negro, grupos en gris, separadores finos y un solo azul de acción. */
@@ -43,6 +42,10 @@ body { background: var(--color-fondo); color: var(--color-texto); overflow-wrap:
 .bajada-pagina { margin-top: .375rem; max-width: 46rem; font-size: .9375rem; line-height: 1.45; color: var(--color-tenue); }
 /* La frase que va justo debajo del título se ve igual en todas las páginas. */
 .titulo-pagina + p { margin-top: .375rem; max-width: 46rem; font-size: .9375rem; line-height: 1.45; color: var(--color-tenue); }
+/* Dibujos de línea que responden al cursor (components/dibujo.tsx): los colores salen del tema, claro u oscuro. */
+.dibujo { aspect-ratio: 5 / 4; --hairline-hi: var(--color-acento); --hairline-edge: var(--color-tenue);
+          --hairline-mid: color-mix(in srgb, var(--color-tenue) 60%, var(--color-panel)); --hairline-lo: color-mix(in srgb, var(--color-tenue) 32%, var(--color-panel)); }
+:where(:root) { --hairline-plate: var(--color-panel); }
 /* Título de un grupo dentro de una página (como «Crear», «Editar»): chico y gris, en minúsculas normales. */
 .titulo-grupo { font-size: .8125rem; font-weight: 600; color: var(--color-tenue); letter-spacing: 0; }
 /* Una celda de cuadrícula o un grupo de opciones no se ensancha por lo que lleva dentro: sin esto, un solo
@@ -78,10 +81,10 @@ body { background: var(--color-fondo); color: var(--color-texto); overflow-wrap:
   .opcion:active { transform: scale(.97); }
   .opcion-tarjeta:active { transform: scale(.985); }
   @media (prefers-reduced-motion: reduce) { .opcion:active, .opcion-tarjeta:active { transform: none; } }
-  .opcion:is([aria-pressed="true"], [aria-checked="true"], :has(> input:checked)),
-  .opcion-tarjeta:is([aria-pressed="true"], [aria-checked="true"], :has(> input:checked)) {
+  .opcion:is([aria-pressed="true"], [aria-checked="true"], [aria-current="true"], :has(> input:checked)),
+  .opcion-tarjeta:is([aria-pressed="true"], [aria-checked="true"], [aria-current="true"], :has(> input:checked)) {
     border-color: var(--color-acento); background: rgb(10 132 255 / .14); box-shadow: inset 0 0 0 1px var(--color-acento); }
-  .opcion:is([aria-pressed="true"], [aria-checked="true"], :has(> input:checked))::before { content: "✓"; color: var(--color-acento); font-weight: 700; }
+  .opcion:is([aria-pressed="true"], [aria-checked="true"], [aria-current="true"], :has(> input:checked))::before { content: "✓"; color: var(--color-acento); font-weight: 700; }
   .opcion-tarjeta:is([aria-pressed="true"], [aria-checked="true"], :has(> input:checked))::after {
     content: "✓"; position: absolute; top: .35rem; right: .35rem; width: 1.15rem; height: 1.15rem; border-radius: 999px;
     display: grid; place-items: center; background: var(--color-acento); color: #fff; font-size: .7rem; font-weight: 700; }
@@ -93,6 +96,16 @@ body { background: var(--color-fondo); color: var(--color-texto); overflow-wrap:
   border-radius: 8px; font-size: .875rem; font-weight: 500; color: var(--color-texto); transition: background-color .15s var(--ease-out), color .15s ease; }
 .segmento:is([aria-selected="true"], [aria-pressed="true"], [aria-checked="true"], [aria-current="page"]) { background: var(--color-segmento); color: var(--color-texto); box-shadow: 0 1px 3px rgb(0 0 0 / .35); }
 @media (hover: hover) and (pointer: fine) { .segmento:not([aria-selected="true"], [aria-pressed="true"], [aria-checked="true"], [aria-current="page"]):hover { background: rgb(var(--tinta) / .06); } }
+/* En pantallas angostas las pestañas van en una sola línea que se corre con el dedo, y los encabezados ocupan menos:
+   así entra más de cada pantalla sin bajar. */
+@media (max-width: 1023.98px) {
+  .segmentado[role="tablist"] { display: flex; width: fit-content; max-width: 100%; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+  .segmentado[role="tablist"] > * { flex-shrink: 0; }
+}
+@media (max-width: 767.98px) {
+  .titulo-pagina { font-size: 1.5rem; }
+  .bajada-pagina, .titulo-pagina + p { margin-top: .125rem; font-size: .8125rem; line-height: 1.35; }
+}
 .campo { width: 100%; background: var(--color-panel); border: 1px solid var(--color-campo-borde); border-radius: var(--radius-control); padding: .55rem .75rem; font-size: .9rem; }
 /* Con el dedo, menos de 16 px hace que el iPhone acerque la página al escribir y no la devuelva. */
 @media (pointer: coarse) { input, textarea, select, .campo { font-size: 16px; } }
@@ -185,19 +198,22 @@ html[data-panel="cerrado"] { --ancho-panel: 4.25rem; }
   .panel-cabeza { padding: 0 .5rem 0 1rem; }
   .panel-menu, .panel-fondo { display: none; }
   .panel-plegar { display: flex; }
-  .panel-secciones { display: block; flex: 1; overflow-x: hidden; overflow-y: auto; scrollbar-width: none; padding: .25rem .5rem 5rem; }
-  .panel-secciones::-webkit-scrollbar { display: none; }
+  .panel-secciones { display: block; flex: 1; overflow-x: hidden; overflow-y: auto; scrollbar-width: thin; padding: .25rem .5rem .75rem; }
+  /* Caben más herramientas al abrir todos los grupos. En el teléfono se conserva el espacio para tocar. */
+  .panel-secciones ul { gap: 1px; }
+  .panel-enlace { gap: .5rem; padding: .25rem .5rem; }
+  .panel-grupo-titulo { padding-block: .375rem; }
   /* Cerrado: sólo iconos; el nombre lo sigue leyendo el lector de pantalla y sale al pasar el ratón (title). */
   html[data-panel="cerrado"] .panel-cabeza { height: auto; flex-direction: column; gap: .35rem; padding: .6rem 0; }
   html[data-panel="cerrado"] .panel-marca { display: none; }
   html[data-panel="cerrado"] .panel-plegar { order: -1; }
-  html[data-panel="cerrado"] .panel-enlace { justify-content: center; padding: .6rem 0; }
+  html[data-panel="cerrado"] .panel-enlace { justify-content: center; padding-inline: 0; }
   html[data-panel="cerrado"] .panel-grupo-titulo { display: none; }
   html[data-panel="cerrado"] .panel-grupo ul { padding-left: 0; }
   html[data-panel="cerrado"] .panel-modo { justify-content: center; padding: .6rem 0; }
   html[data-panel="cerrado"] .panel-negocio { display: block; padding: 0 0 .25rem; }
   html[data-panel="cerrado"] .panel-negocio :is(.etiqueta, select) { display: none; }
-  html[data-panel="cerrado"] .panel-negocio .panel-enlace { padding: .6rem 0; }
+  html[data-panel="cerrado"] .panel-negocio .panel-enlace { padding: .3rem 0; }
   html[data-panel="cerrado"] .panel-negocio .panel-enlace svg { width: 1.25rem; height: 1.25rem; }
   html[data-panel="cerrado"] .panel-nombre { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
@@ -293,6 +309,9 @@ button.pastilla-sutil:focus-visible { outline: 2px solid var(--color-acento); ou
 }
 @keyframes asistente-entra { from { transform: translateX(1.5rem); opacity: 0; } }
 @media (min-width: 1100px) { html[data-asistente] :is(.trabajos-flotantes, .aviso-version) { right: calc(var(--ancho-asistente) + 1rem); } }
+/* Las pantallas entran justas: sin este espacio, el aviso de tareas taparía lo último y no habría cómo llegar. */
+body:has(.trabajos-flotantes) #contenido { padding-bottom: 6.5rem; }
+@media (max-width: 767.98px) { body:has(.trabajos-flotantes) #contenido { padding-bottom: 4rem; } }
 /* Aviso de versión nueva (aviso-version.tsx): entra desde arriba, bajo la cabecera. */
 @media (prefers-reduced-motion: no-preference) { .aviso-version { animation: aviso-version-entra .22s var(--ease-out); } }
 @keyframes aviso-version-entra { from { transform: translateY(-.75rem); opacity: 0; } }

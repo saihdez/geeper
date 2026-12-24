@@ -9,6 +9,8 @@ import { archivo, Aviso, AvisoTarjeta, Barra, LineaFalta, faltanConGuardar, post
 import type { Ctx } from "./campana";
 import { Chip, nuevoId } from "./ui";
 import { GuardarIdea } from "../mis-ideas";
+import { mostrarLugar, usePaginado } from "../ventanas";
+import { Icono } from "../iconos-secciones";
 
 interface Trabajo { id: string; tipo: string; estado: string; etapa: string | null; progreso: number; error: string | null }
 interface Estado { espia: EspiaT | null; trabajo: Trabajo | null }
@@ -34,8 +36,8 @@ export function Espia({ ctx, abierto: abiertoInicial = false }: { ctx: Ctx; abie
     return (
       <button className="flex w-full flex-wrap items-center justify-between gap-2 text-left" onClick={() => setAbierto(!abierto)} aria-expanded={abierto}>
         <span>
-          <span id="espia-titulo" className="font-semibold"><span aria-hidden>🔍</span> {t("titulo")}</span>
-          <span className="block text-sm text-tenue">{t("descripcion")}</span>
+          <span id="espia-titulo" className="flex items-center gap-2 font-semibold"><Icono ruta="lupa" className="size-4" /> {t("titulo")}</span>
+          <span className="block text-sm text-tenue max-sm:hidden">{t("descripcion")}</span>
         </span>
         <span className="text-sm text-tenue">{enCurso ? t("buscando") : hay ? t("nVideos", { n: espia!.videos.length }) : ""} {abierto ? "▲" : "▼"}</span>
       </button>
@@ -47,12 +49,22 @@ export function Espia({ ctx, abierto: abiertoInicial = false }: { ctx: Ctx; abie
       {cabeceraEspia()}
       {abierto && (
         <div className="mt-4 space-y-4">
-          {!enCurso && <Formulario ctx={ctx} previo={espia} alEnviar={() => void recargar()} />}
+          {!enCurso && (espia && hay ? (
+            <details className="text-sm">
+              <summary className="cursor-pointer font-semibold">{t("buscarGanchos")}</summary>
+              <div className="mt-3"><Formulario ctx={ctx} previo={espia} alEnviar={() => void recargar()} /></div>
+            </details>
+          ) : <Formulario ctx={ctx} previo={espia} alEnviar={() => void recargar()} />)}
           {enCurso && espia && <EnCurso espia={espia} trabajo={datos?.trabajo ?? null} />}
           {espia?.estado === "fallo" && <Aviso tipo="error">{fr(espia.error) || t("noTermino")}</Aviso>}
           {espia && espia.cuentas.length > 0 && <Cuentas espia={espia} />}
           {espia?.estado === "listo" && <Ranking ctx={ctx} espia={espia} />}
-          {espia?.estado === "listo" && conTexto(espia.videos).length >= MINIMO_PARA_HUECOS && <LoQueNadieCuenta ctx={ctx} espia={espia} trabajo={datos?.trabajo ?? null} alEnviar={() => void recargar()} />}
+          {espia?.estado === "listo" && conTexto(espia.videos).length >= MINIMO_PARA_HUECOS && (
+            <details>
+              <summary className="cursor-pointer text-sm font-semibold">{t("nadieCuenta")}</summary>
+              <div className="mt-2"><LoQueNadieCuenta ctx={ctx} espia={espia} trabajo={datos?.trabajo ?? null} alEnviar={() => void recargar()} /></div>
+            </details>
+          )}
           {espia && hay && !enCurso && <Videos ctx={ctx} videos={espia.videos} />}
         </div>
       )}
@@ -90,7 +102,7 @@ function Formulario({ ctx, previo, alEnviar }: { ctx: Ctx; previo: EspiaT | null
     <div className="space-y-3">
       <div>
         <label className="etiqueta" htmlFor={`espia-${ctx.id}`}>{t("perfiles")}</label>
-        <textarea id={`espia-${ctx.id}`} className="campo min-h-28 text-base" value={entradas} onChange={(e) => setEntradas(e.target.value)} placeholder={t("ejemplo")} maxLength={4000} />
+        <textarea id={`espia-${ctx.id}`} className="campo min-h-20 text-base" value={entradas} onChange={(e) => setEntradas(e.target.value)} placeholder={t("ejemplo")} maxLength={4000} />
       </div>
       <div className="space-y-1">
         <p className="etiqueta">{t("soloUsuario")}</p>
@@ -175,6 +187,7 @@ function usarGancho(ctx: Ctx, t: ReturnType<typeof useTranslations<"anuncios.esp
   });
   ctx.cambiar((d) => ({ ...d, conceptos: [...d.conceptos, c] }));
   ctx.irA("conceptos", c.id);
+  mostrarLugar("#ideas-mias");
 }
 
 /** Una idea con el tema (no es un gancho: no pasa por las plantillas). */
@@ -187,6 +200,7 @@ function usarTema(ctx: Ctx, t: ReturnType<typeof useTranslations<"anuncios.espia
   });
   ctx.cambiar((d) => ({ ...d, conceptos: [...d.conceptos, c] }));
   ctx.irA("conceptos", c.id);
+  mostrarLugar("#ideas-mias");
 }
 
 function Apoyo({ ids, videos }: { ids: string[]; videos: VideoEspiado[] }) {
@@ -233,7 +247,6 @@ function LoQueNadieCuenta({ ctx, espia, trabajo, alEnviar }: { ctx: Ctx; espia: 
 
   return (
     <div className="space-y-2 text-sm">
-      <h3 className="text-base font-semibold">{t("nadieCuenta")}</h3>
       <p className="text-xs text-tenue">{t("segunComoEmpiezan")}</p>
       {r && r.huecos.length > 0 && (
         <ul className="space-y-2">
@@ -277,7 +290,8 @@ function LoQueNadieCuenta({ ctx, espia, trabajo, alEnviar }: { ctx: Ctx; espia: 
 
 function Ranking({ ctx, espia }: { ctx: Ctx; espia: EspiaT }) {
   const t = useTranslations("anuncios.espia");
-  const r = ranking(espia.videos);
+  const r = ranking(espia.videos).slice(0, 8);
+  const { pagina, botones } = usePaginado(r, [4, 2]);
   if (!r.length) return <Aviso tipo="info">{t("sinGanchos")}</Aviso>;
   const lleno = ctx.datos.conceptos.length >= 30;
   return (
@@ -285,8 +299,9 @@ function Ranking({ ctx, espia }: { ctx: Ctx; espia: EspiaT }) {
       <h3 className="font-semibold">{t("mejores")}</h3>
       <p className="text-xs text-tenue">{t("primeroVarias")}</p>
       <ol className="space-y-2">
-        {r.slice(0, 8).map((p, i) => <FilaRanking key={p.plantilla} p={p} n={i + 1} lleno={lleno} usar={() => usarGancho(ctx, t, p.plantilla, `${p.cuentas.join(", ") || t("otraCuenta")} (${cifra(p.total)} ${p.metrica})`)} />)}
+        {pagina.map((p) => <FilaRanking key={p.plantilla} p={p} n={r.indexOf(p) + 1} lleno={lleno} usar={() => usarGancho(ctx, t, p.plantilla, `${p.cuentas.join(", ") || t("otraCuenta")} (${cifra(p.total)} ${p.metrica})`)} />)}
       </ol>
+      {botones}
     </div>
   );
 }
@@ -310,12 +325,14 @@ function FilaRanking({ p, n, lleno, usar }: { p: PlantillaRanking; n: number; ll
 
 function Videos({ ctx, videos }: { ctx: Ctx; videos: VideoEspiado[] }) {
   const t = useTranslations("anuncios.espia");
+  const { pagina, botones } = usePaginado(videos, [4, 2]);
   return (
     <details className="text-sm">
       <summary className="cursor-pointer font-semibold">{t("verCada", { n: videos.length })}</summary>
       <ul className="mt-3 grid gap-3 md:grid-cols-2">
-        {videos.map((v) => <TarjetaVideo key={v.id} ctx={ctx} v={v} />)}
+        {pagina.map((v) => <TarjetaVideo key={v.id} ctx={ctx} v={v} />)}
       </ul>
+      <div className="mt-3">{botones}</div>
     </details>
   );
 }

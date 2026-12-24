@@ -10,6 +10,7 @@ import { idiomaFormato } from "@/lib/formato";
 import { limitesAgotados, usoTotal } from "@/lib/uso-total";
 import { pedir, postJson } from "./comun";
 import { PasosClaveNvidia, useClaveNemotron } from "./clave-nemotron";
+import { componiendo } from "@/lib/teclado";
 
 interface UnaCuenta { id: string; nombre: string | null; terminal: boolean; sesion: boolean; correo: string | null }
 interface EstadoCuenta {
@@ -145,7 +146,7 @@ export function PanelCuentas({ alConectar, alContar, conUso = true }: { alConect
             <div className="flex gap-1.5">
               <label className="sr-only" htmlFor={`codigo-${c}`}>{t("codigoDe")}</label>
               <input id={`codigo-${c}`} className="campo min-w-0 flex-1 text-base sm:text-xs" value={codigo} onChange={(ev) => setCodigo(ev.target.value)} placeholder={t("pegaCodigo")}
-                onKeyDown={(ev) => { if (ev.key === "Enter") { ev.preventDefault(); if (codigo.trim().length >= 4) void accion(c, "codigo"); } }} />
+                onKeyDown={(ev) => { if (ev.key === "Enter" && !componiendo(ev)) { ev.preventDefault(); if (codigo.trim().length >= 4) void accion(c, "codigo"); } }} />
               <button type="button" className="boton px-2 text-xs" disabled={codigo.trim().length < 4} onClick={() => void accion(c, "codigo")}>{t("listo")}</button>
             </div>
           )}
@@ -166,7 +167,7 @@ export function PanelCuentas({ alConectar, alContar, conUso = true }: { alConect
         )}
         {!e.instalado && e.instalando && !e.instalando.error && (
           <div className="h-1.5 overflow-hidden rounded bg-[rgb(var(--tinta)/.1)]" role="progressbar" aria-valuenow={e.instalando.pct} aria-valuemin={0} aria-valuemax={100}>
-            <div className="h-full rounded bg-acento transition-[width] duration-300" style={{ width: `${e.instalando.pct}%` }} />
+            <div className="h-full w-full origin-left bg-acento transition-transform duration-300 ease-out motion-reduce:transition-none" style={{ transform: `scaleX(${e.instalando.pct / 100})` }} />
           </div>
         )}
         {!e.instalado && !e.instalando && <p className="text-xs text-tenue">{c === "claude" ? t("instalarClaude") : t("instalarCodex")}</p>}
@@ -259,7 +260,7 @@ function DetalleCuenta({ c, nombre: titulo, uso, ocupado, entrar, enviar, edicio
           <div className="flex min-w-0 flex-1 gap-1">
             <label className="sr-only" htmlFor={`nombre-${c.id}`}>{t("nombreDe")}</label>
             <input id={`nombre-${c.id}`} autoFocus className="campo min-w-0 flex-1 py-0.5 text-base sm:text-xs" value={nombre} maxLength={60} onChange={(ev) => setNombre(ev.target.value)}
-              onKeyDown={(ev) => { if (ev.key === "Enter") { ev.preventDefault(); setEditando(null); void enviar({ accion: "nombre", id: c.id, nombre }); } }} />
+              onKeyDown={(ev) => { if (ev.key === "Enter" && !componiendo(ev)) { ev.preventDefault(); setEditando(null); void enviar({ accion: "nombre", id: c.id, nombre }); } }} />
             <button type="button" className="boton px-2 text-xs" onClick={() => { setEditando(null); void enviar({ accion: "nombre", id: c.id, nombre }); }}>{t("guardarNombre")}</button>
           </div>
         ) : (
@@ -304,7 +305,7 @@ function TodasLasCuentas({ cuentas, nombres, uso }: { cuentas: UnaCuenta[]; nomb
         <div role="status" className="space-y-1 text-xs">
           {sinCupo ? (
             <>
-              <p className="font-medium text-red-500">{t("sinCupo")}</p>
+              <p className="font-medium text-red-400">{t("sinCupo")}</p>
               {conectadas.map((c) => (
                 <div key={c.id}>
                   <p className="truncate font-medium">{nombres.get(c.id)}</p>
@@ -478,7 +479,7 @@ function FilaNemotron({ n }: { n: ReturnType<typeof useClaveNemotron> }) {
             <label className="sr-only" htmlFor="clave-nvidia-cuentas">{t("nemotron.claveDe")}</label>
             <input id="clave-nvidia-cuentas" type="password" autoComplete="off" spellCheck={false} className="campo min-w-0 flex-1 text-base sm:text-xs"
               placeholder="nvapi-…" value={clave} onChange={(e) => setClave(e.target.value)}
-              onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (!ocupado && clave.trim()) void guardar(); } }} />
+              onKeyDown={(e) => { if (e.key === "Enter" && !componiendo(e)) { e.preventDefault(); if (!ocupado && clave.trim()) void guardar(); } }} />
             <button type="button" className="boton boton-primario px-2 text-xs" disabled={!!ocupado || !clave.trim()} onClick={() => void guardar()}>{ocupado === "guardar" ? t("nemotron.probando") : t("nemotron.guardar")}</button>
           </div>
           <button type="button" className="text-enlace" onClick={() => { setCambiando(false); setClave(""); }}>{t("nemotron.cancelar")}</button>

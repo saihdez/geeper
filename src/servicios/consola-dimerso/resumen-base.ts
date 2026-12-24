@@ -19,7 +19,7 @@ export async function resumenDesdeLaBase(ahora = new Date()): Promise<ResumenCam
   const desde = new Date(ahora.getTime() - DIAS_PASADOS_CALENDARIO * 86_400_000);
   // `actualizado` ≥ `creado` y ≥ la fecha de publicada: con eso y `programada` alcanza para la ventana.
   const pubs = await db.publicacion.findMany({
-    where: { OR: [{ actualizado: { gte: desde } }, { programada: { gte: desde } }] },
+    where: { OR: [{ actualizado: { gte: desde } }, { programada: { gte: desde } }, { prevista: { gte: desde } }] },
     select: { ...COLUMNAS_RESUMEN, cuenta: { select: { red: true, usuario: true, alias: true } } },
   });
   const reales = publicacionesDelCalendario(pubs, vinculosDeProyectos(filas), ahora);

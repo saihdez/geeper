@@ -10,6 +10,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Aviso, Cargando, haceCuanto, numero, pedir, useSondeo } from "./comun";
+import { useDeNegocio } from "./de-negocio";
 
 export interface CifrasV {
   vistas: number | null;
@@ -29,6 +30,7 @@ interface VideoV extends CifrasV {
   pocosDatos: boolean;
   fuente: "red" | "manual" | null;
   medidas: string | null;
+  negocioId?: string | null;
 }
 
 interface Refresco {
@@ -155,6 +157,8 @@ export function LoQueFunciono({ videos }: { videos: Pick<VideoV, "titulo" | "poc
 export function ComoLesFue() {
   const t = useTranslations("resultados");
   const { datos, error, recargar } = useSondeo<DatosEstadisticas>("/api/estadisticas", 60_000);
+  const { visibles = [], barra, vacio, todo } = useDeNegocio(datos?.grupos.flatMap((g) => g.videos));
+  const grupos = (datos?.grupos ?? []).map((g) => ({ ...g, videos: g.videos.filter((v) => visibles.includes(v)) })).filter((g) => g.videos.length);
   const [leyendo, setLeyendo] = useState(false);
   const [msg, setMsg] = useState<{ tipo: "ok" | "error" | "alerta"; t: string } | null>(null);
 
@@ -194,7 +198,10 @@ export function ComoLesFue() {
       {msg && <Aviso tipo={msg.tipo}>{msg.t}</Aviso>}
       {error && !datos && <Aviso tipo="error">{error}</Aviso>}
       {!datos && !error && <Cargando />}
-      {datos && datos.grupos.length > 0 && <ReporteSemana reporte={datos.reporte} />}
+      {barra}
+      {vacio}
+      {/* El resumen de la semana junta todas las marcas. */}
+      {datos && datos.grupos.length > 0 && todo && <ReporteSemana reporte={datos.reporte} />}
       {datos && datos.avisos.length > 0 && (
         <Aviso tipo="alerta">
           <ul className="space-y-1">
@@ -204,9 +211,9 @@ export function ComoLesFue() {
         </Aviso>
       )}
       {datos && datos.grupos.length === 0 && (
-        <Vacio texto={t("vacio")} accion={{ texto: t("vacioAccion"), href: "/" }} ejemplo={t("vacioEjemplo")} />
+        <Vacio dibujo="plot" texto={t("vacio")} accion={{ texto: t("vacioAccion"), href: "/" }} ejemplo={t("vacioEjemplo")} />
       )}
-      {datos?.grupos.map((g) => (
+      {grupos.map((g) => (
         <section key={g.red} className="tarjeta p-4" aria-labelledby={`red-${g.red}`}>
           <h2 id={`red-${g.red}`} className="text-lg font-semibold">{g.nombre}</h2>
           <LoQueFunciono videos={g.videos} />

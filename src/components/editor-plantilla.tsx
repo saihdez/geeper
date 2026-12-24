@@ -33,7 +33,8 @@ const ROLES: { id: RolColor; transparencia?: boolean }[] = [
 const FUENTES = [...new Set([
   "Archivo Black", "Anton", "Bebas Neue", "Oswald", "Montserrat", "Inter", "Poppins", "Outfit", "Rubik",
   "Barlow", "DM Sans", "Work Sans", "Space Grotesk", "Nunito", "Lato", "Roboto", "Raleway",
-  "Playfair Display", "Merriweather",
+  "Playfair Display", "Merriweather", "Vollkorn", "Hanken Grotesk", "Young Serif", "Instrument Sans", "Prata", "Manrope",
+  "Hedvig Letters Serif", "Funnel Display", "Funnel Sans", "Syne", "Onest", "Saira Condensed", "Gabarito", "Schibsted Grotesk",
   ...FUENTES_ESTILOS,
 ])];
 
@@ -275,7 +276,16 @@ export function MarcaDeWeb({ alElegir, alUsar, textoUsar }: { alElegir?: (hex: s
   );
 }
 
-function Grupo({ titulo, descripcion, children }: { titulo: string; descripcion?: string; children: React.ReactNode }) {
+function Grupo({ titulo, descripcion, plegable, children }: { titulo: string; descripcion?: string; plegable?: boolean; children: React.ReactNode }) {
+  if (plegable) return (
+    <details className="rounded-lg border border-borde p-3">
+      <summary className="cursor-pointer text-sm font-semibold">{titulo}</summary>
+      <div className="mt-3 space-y-3">
+        {descripcion && <p className="text-xs text-tenue">{descripcion}</p>}
+        {children}
+      </div>
+    </details>
+  );
   return (
     <fieldset className="space-y-3 rounded-lg border border-borde p-3">
       <legend className="px-1 text-sm font-semibold">{titulo}</legend>
@@ -496,7 +506,7 @@ export function EditorPlantilla({ fila, alGuardar, alCerrar }: { fila: FilaPlant
           <p className="mt-1 text-xs text-tenue">{tr("empezarAyuda")}</p>
           {verEstilos && <div className="mt-3"><EstilosDePartida alElegir={usarEstilo} /></div>}
         </details>
-        <Grupo titulo={tr("grupoMarca")}>
+        <Grupo plegable titulo={tr("grupoMarca")}>
           <div className="grid gap-3 sm:grid-cols-2">
             <Campo etiqueta={tr("nombreEstilo")} ayuda={tr("nombreEstiloAyuda")}><input className="campo" value={nombre} maxLength={80} onChange={(e) => setNombre(e.target.value)} /></Campo>
             <Campo etiqueta={tr("nombreMarca")} ayuda={tr("nombreMarcaAyuda")}><input className="campo" value={d.marca.texto} maxLength={40} onChange={(e) => cambiar((x) => { x.marca.texto = e.target.value; })} /></Campo>
@@ -532,7 +542,7 @@ export function EditorPlantilla({ fila, alGuardar, alCerrar }: { fila: FilaPlant
           </div>
         </Grupo>
 
-        <Grupo titulo={tr("grupoColores")} descripcion={tr("coloresAyuda")}>
+        <Grupo plegable titulo={tr("grupoColores")} descripcion={tr("coloresAyuda")}>
           <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
             {ROLES.map((r) => (
               <ControlColor key={r.id} rol={r} valor={d.colores[r.id]} activo={rol === r.id} alActivar={() => setRol(r.id)} alCambiar={(v) => ponerColor(r.id, v)} />

@@ -43,7 +43,7 @@ export async function guardarProyecto(proyectoId: string, datos: Proyecto, nota:
     db.$transaction(
       async (tx) => {
         const fila = await tx.proyecto.update({
-          where: { id: proyectoId },
+          where: { id: proyectoId, estado: { not: "papelera" } },
           data: { versionActual: { increment: 1 }, formato: p.formato, plantilla: p.plantilla, nombre: p.nombre },
           select: { slug: true, versionActual: true },
         });
@@ -72,20 +72,20 @@ export interface PartidaTrabajo {
  * `partida`: si nadie guardó nada desde que empezó el trabajo, `aplicar` recibe la copia del trabajo (así
  * no se pierden sus cambios sin guardar); si alguien guardó, recibe la versión de ahora.
  */
-export async function guardarEncima(proyectoId: string, nota: string, aplicar: (actual: Proyecto) => Proyecto, partida?: PartidaTrabajo): Promise<number> {
+export async function guardarEncima(proyectoId: string, nota: string, aplicar: (actual: Proyecto, version: number) => Proyecto, partida?: PartidaTrabajo): Promise<number> {
   return conReintentos(() =>
     db.$transaction(
       async (tx) => {
         // Empieza escribiendo (SEG-04): desde aquí nadie más guarda hasta que esto termine.
         const fila = await tx.proyecto.update({
-          where: { id: proyectoId },
+          where: { id: proyectoId, estado: { not: "papelera" } },
           data: { versionActual: { increment: 1 } },
           select: { slug: true, versionActual: true },
         });
         const actual = await leerProyecto(fila.slug);
         if (!actual) throw new Error("El proyecto ya no tiene geeper.json: no hay sobre qué guardar.");
         const base = partida?.guardada && mismoProyecto(actual, partida.guardada) ? partida.copia : actual;
-        const p = validarProyecto(aplicar(structuredClone(base)));
+        const p = validarProyecto(aplicar(structuredClone(base), fila.versionActual - 1));
         await tx.proyecto.update({ where: { id: proyectoId }, data: { formato: p.formato, plantilla: p.plantilla, nombre: p.nombre } });
         return cerrarGuardado(tx, proyectoId, fila, p, nota);
       },

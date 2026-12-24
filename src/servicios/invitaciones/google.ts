@@ -92,7 +92,7 @@ export function estadoGoogle(): EstadoGoogle {
 
 export function urlConexionGoogle(state: string, challenge: string): string {
   const app = appGoogle();
-  if (!app) throw new Error("Falta la app de Google: cárgala en Invitaciones → «Pedir los datos con Google Forms».");
+  if (!app) throw new Error("Falta la app de Google: cárgala en Nueva invitación → «Que la llene mi cliente».");
   const q = new URLSearchParams({
     client_id: app.clientId,
     redirect_uri: urlVueltaGoogle(),

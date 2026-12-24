@@ -1,0 +1,391 @@
+{
+  "titulo": "Checkup",
+  "texto": "Paste the link to your site, store, channel or profile. I'll tell you what's failing, where to start and how to fix it.",
+  "enlace": "Link",
+  "ejemplo": "mybusiness.com or youtube.com/@mychannel",
+  "revisar": "Check",
+  "revisando": "Checking…",
+  "es": {
+    "web": "It's a website. I'll also check whether it's a store.",
+    "canal": "It's a YouTube channel. I'll look at its latest and most watched videos.",
+    "perfil": "{red} doesn't allow reading profiles from outside. Copy what yours says here and I'll check it."
+  },
+  "sinIa": "It doesn't use the graphics card or your accounts.",
+  "perfil": {
+    "nombre": "Name shown at the top",
+    "nombreAyuda": "The name, not the @.",
+    "oficio": "What you sell or do",
+    "oficioEjemplo": "wedding cakes",
+    "bio": "Your bio",
+    "enlaceBio": "Link on your profile",
+    "ganchos": "First line of your latest posts",
+    "ganchosAyuda": "One per line, up to 12.",
+    "numeros": "Your numbers for the last 30 days (optional)",
+    "alcance": "People reached",
+    "visitas": "Profile visits",
+    "clics": "Link taps"
+  },
+  "corriendo": {
+    "web": "I'm opening your page as on a phone and checking each part. It takes less than a minute.",
+    "tienda": "I'm opening your store as on a phone and checking each part. It takes less than a minute.",
+    "canal": "I'm looking at your videos one by one. It takes a minute or two; you can carry on with something else.",
+    "perfil": "I'm checking what you copied."
+  },
+  "fallo": {
+    "noAbre": "I couldn't open that link. Check that it's spelled right and visible without signing in.",
+    "sinVideos": "That channel has no public videos I can look at.",
+    "tardo": "It took too long. Try again in a moment."
+  },
+  "otraVez": "Check again",
+  "borrar": "Delete",
+  "borrarSeguro": "Yes, delete",
+  "anteriores": "Ones you've already done",
+  "nota": "{n} out of 100",
+  "banda": {
+    "critico": "Needs help",
+    "flojo": "Falling short",
+    "aceptable": "Doing fine, with things to fix",
+    "bueno": "Very good"
+  },
+  "sinNota": "I couldn't check enough to give a score.",
+  "cambio": {
+    "sube": "{n, plural, one {# point more} other {# points more}} than last time ({cuando})",
+    "baja": "{n, plural, one {# point less} other {# points less}} than last time ({cuando})",
+    "igual": "Same as last time ({cuando})"
+  },
+  "camino": "Your customer's path",
+  "empieza": "Start here",
+  "empiezaPorque": "Start with “{area}”: while that's failing, you lose people before they reach the rest.",
+  "sinDatos": "No data",
+  "hecha": "Built with or uses: {lista}",
+  "foto": "How it looks on a phone",
+  "arreglar": "What to fix, in order",
+  "comoArreglar": "How to fix it:",
+  "loQueLei": "What I read",
+  "verMas": "{n, plural, one {See # more} other {See # more}}",
+  "nadaQueArreglar": "I found nothing to fix.",
+  "bien": "What's already good ({n})",
+  "noPude": "What I couldn't check ({n})",
+  "noPudeTexto": "It doesn't count towards the score.",
+  "canal": {
+    "resumen": "A normal video on this channel gets {mediana} views.",
+    "sinNormal": "There are still too few videos to know what's normal for this channel.",
+    "mejores": "What people liked most",
+    "mejoresTexto": "Compared with what's normal for your channel. Covers are shown at phone size: if you can't read them here, nobody can there.",
+    "veces": "{n}× normal",
+    "vistas": "{n} views",
+    "otro": "Create another like it",
+    "clasicos": "Most watched of all time",
+    "clasicosTexto": "They've had longer to collect views, so they aren't compared with recent ones. Use them to return to a topic people already liked.",
+    "suscriptores": "{n} subscribers."
+  },
+  "cadena": {
+    "titulo": "Where you lose people",
+    "alcanceVisitas": "Of those who saw you, visited your profile: {p}%",
+    "visitasClics": "Of those who visited, tapped your link: {p}%"
+  },
+  "ideas": {
+    "titulo": "Copy and videos to fix it",
+    "texto": "AI rewrites your copy and suggests five videos based on what was read. It won't add figures that aren't there.",
+    "pedir": "Give me ideas",
+    "otras": "Give me others",
+    "pensando": "Thinking…",
+    "antes": "Before",
+    "despues": "After",
+    "copiar": "Copy",
+    "copiado": "Copied",
+    "crear": "Create this video",
+    "gancho": "Open by saying:"
+  },
+  "acciones": {
+    "web": "Make a new site from this",
+    "copiar": "Copy the summary",
+    "copiarAyuda": "Ready to send to your client or whoever builds your site."
+  },
+  "resumen": {
+    "titulo": "Checkup of {nombre}: {nota} out of 100",
+    "primero": "Where to start: {area}"
+  },
+  "cuentas": {
+    "titulo": "What is fixing it worth?",
+    "texto": "With your numbers, in plain view. Nothing is saved.",
+    "visitas": "Visits a month",
+    "pedidos": "Orders a month",
+    "ticket": "What each customer spends",
+    "tienda": "Out of every 1000 visits, {porMil} buy: {ventas} a month. If one more in every 1000 buys, that's {unaMas} more a month.",
+    "horas": "Hours a week on manual tasks (same answers, scheduling)",
+    "costoHora": "What an hour costs",
+    "aMano": "{semana} hours × 4.3 weeks = {horas} hours a month, costing {dinero}."
+  },
+  "areas": {
+    "encuentran": "They find you",
+    "carga": "It opens well",
+    "entienden": "They get it",
+    "confian": "They trust you",
+    "contactan": "They contact you",
+    "compran": "They buy",
+    "reparten": "YouTube shows you",
+    "clic": "They click",
+    "quedan": "They stay",
+    "vuelven": "They come back",
+    "creen": "They believe you",
+    "contratan": "They hire you"
+  },
+  "revisiones": {
+    "tituloGoogle": {
+      "que": "Title on Google",
+      "mal": "The title shown on Google doesn't say what you offer, or gets cut off.",
+      "arreglo": "Say what you do and where in under 65 characters, then your name."
+    },
+    "descripcionGoogle": {
+      "que": "Text under the title on Google",
+      "mal": "It's missing or too short, so Google picks any part of the page.",
+      "arreglo": "Write one or two sentences: what you solve, for whom and what to do next."
+    },
+    "datosGoogle": {
+      "que": "Business details for search engines",
+      "mal": "The page doesn't tell Google what business it is (address, hours, products).",
+      "arreglo": "Ask whoever built your site to add your business's “structured data”."
+    },
+    "alCompartir": {
+      "que": "Photo when sharing the link",
+      "mal": "When someone sends your link on WhatsApp it shows no photo.",
+      "arreglo": "Add a sharing image: your best photo with your name."
+    },
+    "medicion": {
+      "que": "Counts visits",
+      "mal": "I found nothing that counts how many people come in. Without it you can't tell what works.",
+      "arreglo": "Install a free visit counter, such as Google Analytics."
+    },
+    "candado": {
+      "que": "Secure connection",
+      "mal": "The browser warns “Not secure” when people enter.",
+      "arreglo": "Turn on the free certificate where your site is hosted; it's usually one button."
+    },
+    "celular": {
+      "que": "Looks right on a phone",
+      "mal": "On a phone the page runs off the screen or looks tiny.",
+      "arreglo": "Make the wide blocks (photos, tables) fit the screen."
+    },
+    "fotosPesadas": {
+      "que": "Light photos",
+      "mal": "The heaviest photo is {mb} MB and makes people on mobile data wait.",
+      "arreglo": "Shrink photos to under 250 KB; you won't see the difference."
+    },
+    "fotosRotas": {
+      "que": "All photos load",
+      "mal": "Not loading: {n}. An empty gap makes the site look abandoned.",
+      "arreglo": "Upload those photos again or remove them."
+    },
+    "tituloPrincipal": {
+      "que": "First line on the page",
+      "mal": "The first thing people read doesn't say what you offer.",
+      "arreglo": "Replace it with the result your customer gets, in your own words."
+    },
+    "hablaDelCliente": {
+      "que": "Talks about the buyer",
+      "mal": "It talks about you {nosotros, plural, one {# time} other {# times}} and about the reader {ti, plural, one {# time} other {# times}}.",
+      "arreglo": "Turn “we are” and “we offer” into “you get”."
+    },
+    "precios": {
+      "que": "Prices in view",
+      "mal": "There's no price at all, not even “from”.",
+      "arreglo": "Show a starting price, or say how it's worked out."
+    },
+    "relleno": {
+      "que": "No filler text",
+      "mal": "Some sample text (“Lorem ipsum”) was never replaced.",
+      "arreglo": "Replace it with yours or delete that block."
+    },
+    "opiniones": {
+      "que": "Customer reviews",
+      "mal": "There's no review from anyone who already bought from you.",
+      "arreglo": "Ask three customers for a sentence with their name and place them near the button."
+    },
+    "alDia": {
+      "que": "Up to date",
+      "mal": "The footer says {anio}: it looks like nobody looks after it.",
+      "arreglo": "Update the year and check hours, prices and phone."
+    },
+    "quienes": {
+      "que": "Who's behind it",
+      "mal": "I couldn't find where you say who you are.",
+      "arreglo": "Add a short part with your photo and your story."
+    },
+    "privacidad": {
+      "que": "Privacy notice",
+      "mal": "I couldn't find what you do with people's data.",
+      "arreglo": "Add a link to your privacy notice at the bottom of the page."
+    },
+    "contactoArriba": {
+      "que": "Action button without scrolling",
+      "mal": "The first screen has no way to order, book or write to you.",
+      "arreglo": "Put one big button at the top: “Message us” or “Book”."
+    },
+    "contactoTocable": {
+      "que": "Tappable contact",
+      "mal": "There's no phone, email or WhatsApp that opens when tapped, and no form.",
+      "arreglo": "Turn your number and email into links."
+    },
+    "whatsapp": {
+      "que": "Direct WhatsApp",
+      "mal": "There's no button that opens WhatsApp.",
+      "arreglo": "If you answer there, add a button with the message already written."
+    },
+    "fichaPrecio": {
+      "que": "Price on the product",
+      "mal": "The product page doesn't show the price.",
+      "arreglo": "Place it next to the name, before scrolling."
+    },
+    "fichaBoton": {
+      "que": "Buy button",
+      "mal": "I couldn't find a buy button on the product page.",
+      "arreglo": "Call it “Add to cart” or “Buy” and make it easy to spot."
+    },
+    "fichaFotos": {
+      "que": "Product photos",
+      "mal": "Different photos on the product page: {n}. Buyers want to see it from several sides.",
+      "arreglo": "Upload at least three: the product alone, in use and a close-up."
+    },
+    "fichaEnvio": {
+      "que": "Shipping explained",
+      "mal": "The product page doesn't say what shipping costs or how long it takes.",
+      "arreglo": "Say it under the button, in one line."
+    },
+    "fichaDevolucion": {
+      "que": "Exchanges and returns",
+      "mal": "The product page doesn't say what happens if it's not right.",
+      "arreglo": "State how many days people have to exchange it and how."
+    },
+    "fichaOpiniones": {
+      "que": "Product reviews",
+      "mal": "The product shows no reviews.",
+      "arreglo": "Write to people who already bought it and ask for a photo and a sentence."
+    },
+    "fichaGoogle": {
+      "que": "Product on Google",
+      "mal": "Google can't show the price or whether it's in stock.",
+      "arreglo": "Turn on “product data” in your store; most of them include it."
+    },
+    "buscador": {
+      "que": "Search",
+      "mal": "I couldn't find where to search for a product.",
+      "arreglo": "Add search at the top, especially if you sell more than 20 things."
+    },
+    "ritmo": {
+      "que": "Posts regularly",
+      "mal": "You went up to {n, plural, one {# day} other {# days}} without posting.",
+      "arreglo": "Pick a fixed day each week and keep two videos ready in reserve."
+    },
+    "descripcionPropia": {
+      "que": "Its own description on each video",
+      "mal": "Starting with the same text: {n} of {total}.",
+      "arreglo": "Make the first two lines say what that video is about."
+    },
+    "capitulos": {
+      "que": "Chapters on long videos",
+      "mal": "Long videos split into chapters: {n} of {total}.",
+      "arreglo": "List at least three times in the description, starting at 00:00 and 10 seconds or longer."
+    },
+    "hashtags": {
+      "que": "A sensible number of hashtags",
+      "mal": "Some videos have more than 60 hashtags, so YouTube ignores them all.",
+      "arreglo": "Keep three that say what the video is about."
+    },
+    "titulosLargos": {
+      "que": "Titles that don't get cut",
+      "mal": "Titles cut off on a phone: {n} of {total}.",
+      "arreglo": "Put what matters in the first 50 characters and drop the rest."
+    },
+    "titulosCuriosos": {
+      "que": "Titles that make people click",
+      "mal": "Titles with a question, a number or a reason to click: {n} of {total}.",
+      "arreglo": "Say what people get or which mistake they'll avoid."
+    },
+    "titulosGritan": {
+      "que": "Titles that don't shout",
+      "mal": "Titles almost entirely in capitals: {n}.",
+      "arreglo": "Use capitals on one word only, the one that matters."
+    },
+    "saludo": {
+      "que": "Starts with the interesting part",
+      "mal": "Starting with a greeting: {n} of the {total} I could listen to.",
+      "arreglo": "Drop the greeting and open with what the title promises."
+    },
+    "arranque": {
+      "que": "The opening hooks people",
+      "mal": "Viewing right after the opening drops {n}% (approximate public YouTube data).",
+      "arreglo": "Show the result in the first 5 seconds and explain afterwards."
+    },
+    "alFinal": {
+      "que": "The best part isn't hidden",
+      "mal": "Videos where the most watched part is at the end: {n}. People skip to it.",
+      "arreglo": "Bring a piece of that part to the beginning."
+    },
+    "listas": {
+      "que": "Playlists to keep watching",
+      "mal": "The channel has no playlists: when a video ends there's no next one waiting.",
+      "arreglo": "Group your videos by topic into two or three playlists."
+    },
+    "enlacePropio": {
+      "que": "Link to your own site",
+      "mal": "Neither the channel nor its videos lead to your site.",
+      "arreglo": "Put your link on the first line of every description."
+    },
+    "presentacion": {
+      "que": "The channel introduces itself",
+      "mal": "The channel description is missing or doesn't explain why to subscribe.",
+      "arreglo": "Say who it's for, what you talk about and which day you post."
+    },
+    "nombreBuscable": {
+      "que": "A name people can find",
+      "mal": "Your name doesn't say what you do, and search looks at it first.",
+      "arreglo": "Write “Your name | what you do”."
+    },
+    "ganchosSaludan": {
+      "que": "Opening lines that hook",
+      "mal": "Posts that start with a greeting: {n} of {total}.",
+      "arreglo": "Start with the problem or the result."
+    },
+    "bioDice": {
+      "que": "The bio says what you do",
+      "mal": "People who arrive can't tell what you sell.",
+      "arreglo": "First line: what you do and for whom."
+    },
+    "bioParaQuien": {
+      "que": "Says who it's for",
+      "mal": "It talks about you, but not about who you help.",
+      "arreglo": "Add “for” and name your customer."
+    },
+    "bioUtil": {
+      "que": "Uses the space",
+      "mal": "Without the emoji, {n} characters actually say something.",
+      "arreglo": "Swap loose emoji for words."
+    },
+    "bioPrueba": {
+      "que": "Proof you know your craft",
+      "mal": "There's no number, case or customer backing what you say.",
+      "arreglo": "Add one true fact of yours: years, customers or a result."
+    },
+    "ganchosDelTema": {
+      "que": "You post about your work",
+      "mal": "None of your opening lines mention “{oficio}”.",
+      "arreglo": "Make every other post about what you sell."
+    },
+    "enlaceBio": {
+      "que": "A link that leads to buying",
+      "mal": "The link is missing, doesn't open or goes through a page full of buttons.",
+      "arreglo": "Use just one, straight to where people write to you or buy."
+    },
+    "infoPrivado": {
+      "que": "Information in view",
+      "mal": "You ask people to message you for the price, and many won't.",
+      "arreglo": "Say what it starts at."
+    },
+    "bioPaso": {
+      "que": "Says what to do next",
+      "mal": "The bio doesn't invite people to take a step.",
+      "arreglo": "End with an action: “Book here 👇”."
+    }
+  }
+}

@@ -7,6 +7,7 @@ import { retoquesVisibles } from "@/lib/asistente-avatar";
 import { encolar } from "@/lib/cola";
 import { db } from "@/lib/db";
 import { json, manejar } from "@/lib/http";
+import { conNegocio } from "@/lib/pertenencia";
 import { guardarImagenSubida } from "@/lib/imagen-subida";
 import { imagenElegida } from "@/servicios/modelos-ia";
 import { revisarWan2gp } from "@/lib/instalar-wan2gp";
@@ -35,7 +36,7 @@ export async function GET() {
     const trabajos = [...proponer, ...retocar];
     return json({
       wan2gp: { listo: !w.falta, falta: w.falta, instalando: w.corriendo },
-      avatares: avatares.map(vistaAvatar),
+      avatares: conNegocio(avatares.map(vistaAvatar), (a) => `avatares:${a.id}`),
       estilos: Object.entries(ESTILOS).map(([id, e]) => ({ id, nombre: e.nombre, detalle: e.detalle })),
       fondos: Object.entries(FONDOS).map(([id, f]) => ({ id, nombre: f.nombre })),
       luces: Object.keys(LUCES).map((id) => ({ id, nombre: NOMBRES.luz[id as keyof typeof LUCES] })),

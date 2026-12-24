@@ -185,7 +185,7 @@ export async function vistaProyecto(id: string) {
       },
     },
   });
-  if (!fila) return null;
+  if (!fila || fila.estado === "papelera") return null;
   const p = await proyectoActual(id, fila.versionActual);
   const { escenas, total, subtitulosRapidos } = p ? await escenasDeVista(p) : { escenas: [], total: 0, subtitulosRapidos: null };
   const extras = p ? extrasDeVista(p) : null;
@@ -195,7 +195,9 @@ export async function vistaProyecto(id: string) {
   // La vista viaja cada pocos segundos: el informe de QC sólo del último render (el que se muestra) y
   // del proyecto sólo lo liviano; lo pesado (assets, pistas, escenas) ya va digerido en `escenas`/`extras`.
   // UX-28: los videos de antes del 18 de noviembre no tienen .srt: el botón sólo sale si existe.
-  const renders = fila.renders.map((r, i) => (i === 0 ? { ...r, srt: tieneSrt(dirProyecto(fila.slug), r.ruta) } : { ...r, informeQc: null }));
+  // Una entrega histórica recién creada no desplaza a la de la edición actual.
+  const actual = fila.renders.findIndex((r) => r.versionNumero === fila.versionActual);
+  const renders = fila.renders.map((r, i) => (i === Math.max(actual, 0) ? { ...r, srt: tieneSrt(dirProyecto(fila.slug), r.ruta) } : { ...r, informeQc: null }));
   return { fila: { ...fila, renders }, p: p ? proyectoLiviano(p) : null, escenas, total, extras, carasPendientes, subtitulosRapidos, voces };
 }
 

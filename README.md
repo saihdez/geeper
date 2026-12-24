@@ -6,6 +6,16 @@ El estudio de video local de Dimerso: de un tema a un short terminado, **editabl
 calidad. Corre en una sola PC con GPU, US$0 al mes, sin nube. Ver `docs/PRODUCTO.md` (qué es y hacia dónde va),
 `docs/DECISIONES.md` (lo que cambió y por qué) y `MODELOS.md` (licencias).
 
+## Trabajo, campañas y recuperación
+
+- **Inicio** muestra todas las herramientas de Crear, Editar y Publicar. Puedes buscarlas por nombre o entrar directamente a Biblioteca, Apps y ShadyAI. Si tienes varias marcas, pulsa el nombre junto a **Mi negocio** para elegir otra sin salir de Inicio. Pulsa **Mi negocio** para editar tus marcas o agregar una.
+- En **Mi negocio → Identidades**, pulsa **Marca** o **Colores** para plegar cada sección. **Ocultar editor** conserva lo escrito mientras sigues en esa identidad. Para retirarla, elige **⋯ → Eliminar identidad** y confirma. Puedes recuperarla en **Papelera de identidades**. Los proyectos y marcas que ya la usan conservan su diseño.
+- En **Trabajos**, el avance es el promedio de la cola activa. Cambia cuando entran o salen tareas.
+- En **Anuncios → Aprueba la semana**, revisa la entrega, la cuenta y su privacidad. La barra semanal cuenta las publicaciones confirmadas. Cada combinación de entrega y cuenta admite un único envío.
+- Retira una aprobación anterior para confirmar de nuevo si cambiaste la cuenta, el video o la privacidad. En el asistente, la confirmación aparece cuando el video ya está preparado.
+- En **Mis videos → Papelera** se restauran los proyectos archivados con su historial. Los archivos antiguos que ya habían perdido las filas de SQLite requieren una copia previa.
+- El [manual de escritorio](docs/ESCRITORIO.md#compatibilidad-y-datos) describe las columnas opcionales y la comprobación de actualización. Para verificar las dos salidas en la misma copia, ejecuta primero `pnpm web:armar`, después `pnpm build` y finalmente `node scripts/comprobar-salida.mjs`. Ambas compilaciones usan `.next` durante el proceso.
+
 ## Qué hace
 
 1. **Fábrica:** un tema (o un lote, uno por línea) → MoneyPrinterTurbo genera guion, voz e imágenes
@@ -130,7 +140,7 @@ pnpm tsx scripts/proponer.ts <slug> propuesta.json [--aplicar] [--informe]   # v
 pnpm tsx scripts/encolar.ts <slug> render.entregar
 pnpm tsx scripts/revisar-subtitulos.ts <slug>                       # QC de subtítulos sin renderizar
 pnpm tsx scripts/recomendar.ts <slug> [--json]                     # lo que el «Asistente» recomienda mejorar (sin GPU)
-pnpm tsx scripts/exportar-otio.ts <slug>                           # .otio con rutas de Linux (en la web: «Terminar en otro editor», con rutas de Windows y guía)
+pnpm tsx scripts/exportar-otio.ts <slug>                           # .otio con rutas de Linux (en la web: «Editar a mano en FilmCraft», con rutas de Windows y guía)
 pnpm tsx scripts/analizar-caras.ts <slug> [--aplicar]             # busca caras para el reencuadre (lo nuevo lo hace solo)
 pnpm tsx scripts/plano.ts <slug> <escena> [--probar]              # animar una escena con Wan2GP (usa la GPU; en la web: «Animar esta escena con IA»)
 pnpm tsx scripts/instalar-wan2gp.ts                                # instala Wan2GP (en la web: Sistema → «Instalar con un clic»)
@@ -196,7 +206,7 @@ proyecto Hyperframes compilado; se abre con `npx hyperframes@0.9.27 preview buil
 - La vista «En vivo» es la composición sin renderizar (player oficial de Hyperframes): el QC y la descarga son del render.
 - Corregir un subtítulo se pierde si después se regenera la voz con otras palabras.
 - El worker no recarga código en caliente: tras cambiar código, reinicia `dev:up`.
-- M5 (plano Wan) no está hecho; era opcional.
+- La animación de planos con Wan2GP es opcional. Requiere instalar el motor, disponer de sus modelos y contar con recursos compatibles. Sistema muestra su estado.
 
 ## Lo que Geeper envía («Cuéntanos»)
 

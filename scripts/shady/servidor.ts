@@ -14,7 +14,7 @@ import { sumarTokens, tokensDeResultado, type Tokens } from "../../src/servicios
 import { contextoCodex } from "../../src/servicios/chatgpt-texto";
 import { entradaClaude, type Contexto } from "../../src/servicios/shady/contexto";
 import { z } from "zod";
-import { mkdtempSync, rmSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { lstatSync, mkdtempSync, rmSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
@@ -38,11 +38,12 @@ import { cambiarPacks, estadoPacks, prepararPack } from "../../src/servicios/sha
 import { leerSkill } from "../../src/servicios/shady/complementos";
 import { mediana, MUESTRAS } from "../../src/servicios/shady/tiempos";
 import { atenderProgramadas, iniciarProgramadas } from "./programadas";
-import { instruccionesPc, REPO_PC } from "../../src/servicios/shady/pc";
+import { CARPETAS_PC, instruccionesPc, REPO_PC } from "../../src/servicios/shady/pc";
 import { atenderPublicacion } from "./rutas-publicar";
 import { integrarEncima } from "./integrar";
+import { lotePrs } from "./lote-prs";
 import { copiaDelPr, flujoPr, leerPr, olvidar, refBasePr } from "./prs";
-import { PedidoAccionPr, PedidoPr, pedidoAjustePlan, pedidoPlan, type ConQuien, type PrTarea } from "../../src/servicios/shady/prs";
+import { PedidoAccionPr, PedidoPr, pedidoAjustePlan, pedidoPlan, SIN_GIT_ADD, type ConQuien, type PrTarea } from "../../src/servicios/shady/prs";
 import { conReposPropios, elegidoParaMapas, impedimentoGit, impedimentoTarea, reposParaMapas } from "./repos";
 import { iniciarArreglo, siguienteLote, type ArregloMapa } from "./arreglo-mapa";
 import { comprobarCopia, actualizarMapaTrasIntegrar, atenderMapas, servirPaginaMapa, servirVisorArchify, vigilarMapas } from "./mapas";
@@ -247,15 +248,24 @@ function vuelta(t: Tarea, pedido: string, nueva: boolean, imagenes: Contexto["im
 async function prepararPuente(t: Tarea, imagenes: Contexto["imagenes"], signal: AbortSignal, aviso: (t: string) => void): Promise<Puente> {
   if (imagenes?.length) throw new Error("Este modelo no ve imágenes: elige Claude o ChatGPT abajo para usarlas.");
   if (!rutaCodex()) throw new Error("Para cambiar código con este modelo falta Codex: instálalo en «Cuentas» → ChatGPT (no hace falta iniciar sesión).");
-  const motor = await abrirMotorCodigo(t.modelo, signal, aviso);
+  const motor = await abrirMotorCodigo(t.modelo, signal, aviso, t.id);
   if (signal.aborted) {
     await motor.cerrar();
     throw new Error("cancelado");
   }
-  const puente = await abrirPuente(motor, (usado) => { t.contexto = { usado, tope: motor.contexto }; });
+  const puente = await abrirPuente(motor, (usado) => { t.contexto = { usado, tope: motor.contexto }; })
+    .catch(async (error) => { await motor.cerrar(); throw error; });
+  if (signal.aborted) {
+    await puente.cerrar();
+    throw new Error("cancelado");
+  }
   puentes.add(puente);
   return puente;
 }
+
+/** Las de CARPETAS_PC que existen de verdad (un enlace no sirve como espacio de trabajo de Codex). */
+const carpetasPc = () => CARPETAS_PC.map((c) => path.join(os.homedir(), c)).filter((c) => lstatSync(c, { throwIfNoEntry: false })?.isDirectory());
+const TRABAJO_PC = path.join(DATOS, "pc");
 
 /** Corre una vuelta con Claude Code o con Codex; `puente`, cuando Codex habla con Nemotron o un modelo de esta PC. */
 function correrAgente(t: Tarea, pedido: string, nueva: boolean, imagenes: Contexto["imagenes"], puente?: Puente) {
@@ -263,6 +273,7 @@ function correrAgente(t: Tarea, pedido: string, nueva: boolean, imagenes: Contex
   const usaCodex = ladoDe(t.modelo) !== "claude";
   const codex = usaCodex ? rutaCodex() : null;
   if (usaCodex && !codex) {
+    if (puente) void puente.cerrar().catch(console.warn).finally(() => puentes.delete(puente));
     t.eventos.push({ tipo: "error", texto: "No encontré Codex en esta computadora." });
     t.estado = "error";
     guardar(t);
@@ -306,7 +317,7 @@ function correrAgente(t: Tarea, pedido: string, nueva: boolean, imagenes: Contex
   };
   // comoAbrir: en Windows, un .cmd de npm se corre sin pasar el pedido por la consola.
   const abrir = (a: { cmd: string; args: string[]; env: NodeJS.ProcessEnv }) =>
-    spawn(a.cmd, a.args, { cwd: t.worktree, env: a.env, stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
+    spawn(a.cmd, a.args, { cwd: t.pc && codex ? TRABAJO_PC : t.worktree, env: a.env, stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
   // El historial conserva el texto original. El perfil de packs vive junto al servicio.
   const comando = skillDelMensaje(pedido);
   let pack: ReturnType<typeof prepararPack> = null;
@@ -317,19 +328,34 @@ function correrAgente(t: Tarea, pedido: string, nueva: boolean, imagenes: Contex
       return abrir(comoAbrir(programaClaude(), argsClaude({ ...contexto, pedido: tarea, rama: t.rama, modelo: t.modelo as ModeloClaude, permisos: t.permisos, sesion: t.sesion, nueva, mcp: archivoMcp(t), ...(t.pc ? { instrucciones: instruccionesPc() } : {}) }),
         { BASH_MAX_OUTPUT_LENGTH: "6000", ...entornoClaude(), ...entornoDeCuenta("claude", t.cuenta ?? TERMINAL) }));
     }
-    return abrir(comoAbrir(codex, argsCodex({ modelo: puente ? argsPuente(puente, t.modelo) : [...argModeloCodex(t.modelo.slice("chatgpt:".length)), ...contextoCodex(contexto, dir ?? os.tmpdir())], sinHerramientas: sinHerramientasCodex({ terminal: true }), hilo: nueva ? undefined : t.hilo, soloLeer: t.permisos === "plan" }),
+    return abrir(comoAbrir(codex, argsCodex({ modelo: puente ? argsPuente(puente, t.modelo) : [...argModeloCodex(t.modelo.slice("chatgpt:".length)), ...contextoCodex(contexto, dir ?? os.tmpdir())], sinHerramientas: sinHerramientasCodex({ terminal: true }), hilo: nueva ? undefined : t.hilo, soloLeer: t.permisos === "plan", enPc: t.pc ? carpetasPc() : undefined }),
       { ...entornoClaude(), ...(puente ? { CODEX_HOME: CASA_LIBRE, SHADY_PUENTE: puente.clave } : entornoDeCuenta("chatgpt", t.cuenta ?? TERMINAL)), PATH: `${path.dirname(codex)}${path.delimiter}${process.env.PATH ?? ""}` }));
   }
 
-  let p: ReturnType<typeof iniciar>;
-  try {
+  /** Prepara las carpetas y el pedido completo, y abre el agente. */
+  function preparar() {
     if (puente) mkdirSync(CASA_LIBRE, { recursive: true });
+    if (t.pc && codex) mkdirSync(TRABAJO_PC, { recursive: true });
     pack = prepararPack(comando);
     if (pack) tarea = pack.pedido;
     if (nueva && t.antecedente) {
       tarea = `Contexto histórico de una sesión ya integrada. Los pedidos anteriores son solo referencia. Comprueba el estado actual del código y aplica únicamente el ajuste nuevo.\n\n${t.antecedente}\n\nAjuste nuevo:\n${tarea}`;
     }
-    p = iniciar();
+    return iniciar();
+  }
+
+  function entregarPedido() {
+    if (!codex) {
+      p.stdin?.end(imagenes?.length ? entradaClaude(tarea, contexto) : "");
+      return;
+    }
+    const paraCodex = pack ? tarea : pedidoCodexConSkill(tarea, leerSkill(comando?.nombre ?? "")?.archivo ?? null);
+    p.stdin?.end(nueva || !t.hilo ? `${t.pc ? instruccionesPc(carpetasPc()) : instruccionesCodex(t.rama)}\n\nPedido: ${paraCodex}` : paraCodex);
+  }
+
+  let p: ReturnType<typeof iniciar>;
+  try {
+    p = preparar();
   } catch (err) {
     limpiar();
     t.estado = "error";
@@ -339,12 +365,7 @@ function correrAgente(t: Tarea, pedido: string, nueva: boolean, imagenes: Contex
   p.once("close", limpiar);
   p.on("error", (err) => agregar(t, [{ tipo: "error", texto: err.message }]));
   p.stdin?.on("error", () => {});
-  if (!codex) {
-    p.stdin?.end(imagenes?.length ? entradaClaude(tarea, contexto) : "");
-  } else {
-    const paraCodex = pack ? tarea : pedidoCodexConSkill(tarea, leerSkill(comando?.nombre ?? "")?.archivo ?? null);
-    p.stdin?.end(nueva || !t.hilo ? `${instruccionesCodex(t.rama)}\n\nPedido: ${paraCodex}` : paraCodex);
-  }
+  entregarPedido();
   procesos.set(t.id, p);
   let resto = "";
   let errores = "";
@@ -532,7 +553,7 @@ async function otraCuentaConSesion(t: Tarea, tipo: "claude" | "chatgpt"): Promis
 /** El pedido para retomar con otra cuenta: lo que se pidió y que mire lo que ya está hecho en la carpeta. */
 function pedidoParaOtraCuenta(t: Tarea, pedido: string): string {
   const original = t.pedidos.length > 1 && pedido !== t.pedidos[0] ? `Pedido inicial de la tarea: ${t.pedidos[0]}\n\nÚltimo pedido: ${pedido}` : `Pedido: ${pedido}`;
-  return `Retoma una tarea que empezó otra sesión (otro modelo u otra cuenta). Lo que ya hizo está en esta carpeta: revísalo con git status y git diff antes de seguir, no lo rehagas desde cero, y termina lo que falte.\n\n${original}`;
+  return `Retoma una tarea que empezó otra sesión (otro modelo u otra cuenta). ${t.pc ? "Trabajó directo en esta PC: comprueba qué quedó hecho" : "Lo que ya hizo está en esta carpeta: revísalo con git status y git diff"} antes de seguir, no lo rehagas desde cero, y termina lo que falte.\n\n${original}`;
 }
 
 /** La cuenta con margen para ese modelo; Nemotron y los de esta PC no usan ninguna. */
@@ -543,9 +564,8 @@ async function cuentaPara(modelo: string): Promise<string | undefined> {
 
 /** Una tarea en la PC: sin copia ni rama, en la carpeta de la persona y con permisos en automático. */
 async function nuevaTareaPc(d: PedidoCambio): Promise<Tarea> {
-  if (ladoDe(d.modelo) !== "claude") throw new ErrorPedido("«Esta PC» trabaja con Claude Code: elige un modelo de Claude.");
   const id = randomBytes(5).toString("hex");
-  const cuenta = await cuentaConMargen("claude");
+  const cuenta = await cuentaPara(d.modelo);
   const t: Tarea = { id, repo: REPO_PC, rama: "", worktree: os.homedir(), base: "", ramaBase: "", pc: true, sesion: randomUUID(), cuenta, modelo: d.modelo, nivel: d.nivel, rapido: d.rapido, ultracode: d.ultracode, permisos: "auto", pedidos: [], estado: "trabajando", eventos: [], creada: new Date().toISOString() };
   tareas.set(id, t);
   vuelta(t, d.pedido, true, d.imagenes);
@@ -618,7 +638,20 @@ async function nuevaTarea(d: PedidoCambio, origen?: Tarea): Promise<Tarea> {
 }
 
 const esDePr = (t: Tarea): t is Tarea & { pr: PrTarea } => !!t.pr;
-const prs = flujoPr<Tarea>({ viva: (t) => tareas.get(t.id) === t, raiz: (t) => repos()[t.repo], guardar, confirmar: confirmarCopia });
+const prs = flujoPr<Tarea>({ viva: (t) => tareas.get(t.id) === t, raiz: (t) => repos()[t.repo], guardar, confirmar: confirmarCopia, alDia: traerIntegrado });
+
+/** Lo que se integró desde un PR de Geeper también se ve en la carpeta en vivo, sin tocar lo que haya sin guardar. */
+async function traerIntegrado(t: Tarea, raiz: string) {
+  if ((await git(raiz, ["branch", "--show-current"])).stdout.trim() !== t.pr!.cabeza) return;
+  const r = await integrarEncimaConReintento(raiz, t.rama, `Merge branch '${t.rama}'`).catch(() => null);
+  if (!r?.ok) t.eventos.push({ tipo: "aviso", texto: "El PR quedó integrado en GitHub, pero no pude traerlo a tu carpeta porque choca con lo que hay ahí. Llega con la próxima versión." });
+}
+
+/** Cierra el PR en GitHub y deja de seguirlo aquí. */
+async function cerrarPr(t: Tarea & { pr: PrTarea }) {
+  await prs.cerrar(t);
+  await descartar(t);
+}
 /** La última respuesta del agente (el plan o lo que hizo). */
 const ultimoTexto = (t: Tarea) => t.eventos.findLast((e) => e.tipo === "texto" || (e.tipo === "fin" && e.texto !== "Terminado."))?.texto ?? "";
 /** El modelo más capaz planea y el normal implementa. */
@@ -661,12 +694,13 @@ async function seguirPr(t: Tarea & { pr: PrTarea }, accion: "aprobar" | "pedir" 
   if (!["plan", "implementar", "revisar"].includes(pr.fase)) return [409, { error: "Espera a que termine este paso." }];
   if (accion === "aprobar" && (pr.fase !== "plan" || !pr.plan || t.estado !== "lista")) return [409, { error: "Todavía no hay un plan para aprobar." }];
   if (accion === "pedir" && !texto) return [400, { error: "Escribe qué quieres ajustar." }];
-  const raiz = await destinoCambio(t.repo, t);
   const planea = pr.fase === "plan" && accion !== "aprobar";
   const venia = t.estado;
+  // Antes de cualquier espera: otra ventana no puede poner a dos IA en la misma copia.
   t.estado = "trabajando";
   let d: PedidoCambio;
   try {
+    const raiz = await destinoCambio(t.repo, t);
     const pedido = !planea ? await prs.prepararCambios(t, texto)
       : pr.plan ? pedidoAjustePlan(texto ?? "Revísalo de nuevo con el código de ahora.") : pedidoPlan(pr.numero, await leerPr(raiz, pr), refBasePr(t.id));
     const visible = texto ?? (accion === "aprobar" ? "Plan aprobado: hazlo." : "Sigue y arregla lo que falta.");
@@ -692,9 +726,35 @@ async function seguirPr(t: Tarea & { pr: PrTarea }, accion: "aprobar" | "pedir" 
   return [202, resumen(t)];
 }
 
-/** /prs (abrir uno) y /prs/<id>/<aprobar|pedir|arreglar|integrar>. */
+const lote = lotePrs<Tarea>({
+  archivo: path.join(DATOS, "lote-prs.json"),
+  async abrir({ producto, numero, con }) {
+    const [, r] = await abrirPr({ producto, numero, con }) as [number, { id?: string; error?: string }];
+    const t = tareas.get(r.id ?? "");
+    if (!t || !esDePr(t)) throw new Error(r.error ?? "No pude abrir el PR.");
+    return t;
+  },
+  async seguir(t, que, con) {
+    const [codigo, r] = await seguirPr(t, que, undefined, con);
+    if (codigo >= 400) throw new Error((r as { error: string }).error);
+  },
+  // La confirmación ya dijo que los que no tienen pruebas en GitHub entran con lo revisado aquí.
+  integrar: (t) => prs.integrar(t, true),
+  cerrar: cerrarPr,
+  parar: pararAgente,
+});
+
+/** /prs (abrir uno), /prs/lote (la fila; /quitar y /detener) y /prs/<id>/<aprobar|pedir|arreglar|integrar>. */
 async function atenderPrs({ partes, metodo, cuerpo }: Entrada): Promise<Respuesta | null> {
-  if (partes[0] !== "prs" || metodo !== "POST") return null;
+  if (partes[0] !== "prs") return null;
+  if (partes[1] === "lote" && metodo === "GET") return [200, { lote: lote.ver() }];
+  if (metodo !== "POST") return null;
+  if (partes[1] === "lote") {
+    if (partes[2] === "detener") lote.detener();
+    else if (partes[2] === "quitar") lote.quitar(await cuerpo());
+    else lote.sumar(await cuerpo());
+    return [202, { lote: lote.ver() }];
+  }
   if (partes.length === 1) return abrirPr(await cuerpo());
   const t = tareas.get(partes[1] ?? "");
   if (!t || !esDePr(t)) return [404, { error: "No existe esa tarea." }];
@@ -705,6 +765,10 @@ async function atenderPrs({ partes, metodo, cuerpo }: Entrada): Promise<Respuest
     if (t.pr.fase !== "revisar" || t.estado !== "lista") return [409, { error: "Todavía no está listo para integrar." }];
     prs.integrar(t, sinPruebas);
     return [202, resumen(t)];
+  }
+  if (accion === "cerrar") {
+    await cerrarPr(t);
+    return [200, resumen(t)];
   }
   if (accion === "aprobar" || accion === "pedir" || accion === "arreglar") return seguirPr(t, accion, texto, con);
   return null;
@@ -824,7 +888,7 @@ async function integrarEncimaConReintento(raiz: string, rama: string, mensaje: s
 }
 
 /** Lo que se le pide al agente cuando su rama choca con cambios nuevos del repo. */
-const RESOLVER = (rama: string) => `Mientras trabajabas, ${rama} recibió otros cambios y ahora chocan con los tuyos: ya empecé a mezclar ${rama} en tu copia y quedaron conflictos (git status los muestra). Resuélvelos conservando lo que ya está en ${rama} y sumando lo tuyo; si los dos hacen lo mismo, quédate con lo de ${rama} y agrega sólo lo que falte. Comprueba que compile (pnpm typecheck si existe) y termina el merge con git commit --no-edit. No cambies nada más.`;
+const RESOLVER = (rama: string) => `Mientras trabajabas, ${rama} recibió otros cambios y ahora chocan con los tuyos: ya empecé a mezclar ${rama} en tu copia y quedaron conflictos (git status los muestra). Resuélvelos conservando lo que ya está en ${rama} y sumando lo tuyo; si los dos hacen lo mismo, quédate con lo de ${rama} y agrega sólo lo que falte. Comprueba que compile (pnpm typecheck si existe). No cambies nada más. ${SIN_GIT_ADD}`;
 
 /** Los hooks pueden imprimir código o secretos. Muestra la causa sin volcar su salida. */
 function motivoCommit(salida: string): string {
@@ -843,6 +907,8 @@ async function confirmarCopia(t: Tarea, mensaje: string) {
   if (sucio.codigo !== 0) throw new ErrorPedido("No pude revisar la copia de la tarea.");
   // Un merge resuelto puede no dejar diferencias y aun así falta cerrarlo.
   if (sucio.stdout.trim() || (await git(t.worktree, ["rev-parse", "-q", "--verify", "MERGE_HEAD"])).codigo === 0) {
+    const abiertos = (await git(t.worktree, ["diff", "--name-only", "--diff-filter=U", "-z"])).stdout.split("\0").filter(Boolean);
+    if (abiertos.some((f) => existsSync(path.join(t.worktree, f)) && /^(<{7}|>{7}) /m.test(readFileSync(path.join(t.worktree, f), "utf8")))) throw new ErrorPedido("Quedaron choques sin resolver. Pídele a la IA que los termine y vuelve a integrar.");
     const agregar = await git(t.worktree, ["add", "-A"]);
     if (agregar.codigo !== 0) throw new ErrorPedido("No pude preparar los cambios de la tarea. La copia sigue disponible.");
     // El pedido puede empezar en mayúscula, incluir adjuntos o contener datos privados.
@@ -858,7 +924,7 @@ async function confirmarCopia(t: Tarea, mensaje: string) {
  * Integra la rama de la tarea en el repo. Si choca con cambios nuevos, mezcla primero esos cambios en la copia
  * aparte; si hay conflictos, la IA los resuelve y la tarea se integra sola al terminar. Devuelve qué pasó.
  */
-async function integrar(t: Tarea): Promise<string> {
+async function integrarTarea(t: Tarea): Promise<string> {
   const raiz = await destinoCambio(t.repo, t);
   await confirmarCopia(t, `chore(shady): aplica los cambios de la tarea ${t.id}`);
   const rama = (await git(raiz, ["rev-parse", "--abbrev-ref", "HEAD"])).stdout.trim();
@@ -893,6 +959,20 @@ async function integrar(t: Tarea): Promise<string> {
   t.eventos.push({ tipo: "aviso", texto: "Chocaba con cambios nuevos: estoy juntando las dos versiones y la integro sola al terminar." });
   guardar(t);
   return "Chocaba con cambios nuevos de Geeper. La IA está juntando las dos versiones y la integra sola al terminar.";
+}
+
+const integrando = new Map<string, Promise<string>>();
+
+/**
+ * Una sola integración a la vez por tarea; quien la pide de nuevo recibe la misma respuesta. Dos juntas son
+ * peligrosas: mientras una borra la copia aparte, la otra guardaría los archivos que faltan como borrados.
+ */
+function integrar(t: Tarea): Promise<string> {
+  const enCurso = integrando.get(t.id);
+  if (enCurso) return enCurso;
+  const nueva = integrarTarea(t).finally(() => integrando.delete(t.id));
+  integrando.set(t.id, nueva);
+  return nueva;
 }
 
 async function terminarIntegracion(t: Tarea, raiz: string): Promise<string> {
@@ -1010,7 +1090,7 @@ const resumen = (t: Tarea) => ({ id: t.id, repo: t.repo, pc: !!t.pc, rama: t.ram
   ...(t.estado === "trabajando" ? { inicio: t.inicio, estimado: estimado(t.modelo) } : {}), prueba: prueba?.id === t.id ? prueba.url : undefined,
   ...(t.cola?.length ? { enCola: t.cola.map(d => textoVisible(d).slice(0, 180)) } : {}),
   ...(t.publicacion ? { urlPr: t.publicacion.url } : {}),
-  ...(t.pr ? { pr: { ...t.pr, plan: undefined, resumen: undefined } } : {}),
+  ...(t.pr ? { pr: { ...t.pr, plan: t.pr.plan?.split("\n", 1)[0], resumen: undefined } } : {}),
   ...(t.tokens ? { tokens: t.tokens } : {}),
   ...(t.contexto ? { contexto: t.contexto } : {}) });
 
@@ -1038,7 +1118,7 @@ interface Entrada { url: URL; partes: string[]; metodo: string; cuerpo: () => Pr
 async function atenderEstado(): Promise<Respuesta> {
   const [claude, chatgpt, locales, conCodex] = await Promise.all([modelosClaude(), modelosChatgpt(), modelosLocales(), haySuscripcionChatgpt()]);
   return [200, {
-    version: VERSION_SHADY, trabajando: [...tareas.values()].some((t) => t.estado === "trabajando"),
+    version: VERSION_SHADY, trabajando: lote.activo() || [...tareas.values()].some((t) => t.estado === "trabajando"),
     repos: Object.keys(await reposParaCambios()), nube: !!claveNvidia(), local: llamaDisponible(),
     modelos: [...claude, ...chatgpt, ...locales, ...opcionesCatalogo().filter((o) => !o.id.startsWith("claude:") || claude.length > 0)],
     nuevosModelos: nuevosCatalogo(),
@@ -1137,7 +1217,6 @@ async function continuarIntegrada(d: PedidoCambio, previa: Tarea | undefined, pc
 async function otraVuelta(previa: Tarea, d: PedidoCambio): Promise<Respuesta> {
   if (previa.pr) return [409, { error: "Este PR se sigue desde el Tablero de mejoras." }];
   if (previa.estado === "integrada" || previa.estado === "descartada") return [409, { error: "Esa tarea ya terminó; empieza otra." }];
-  if (d.cambiarModelo && previa.pc && ladoDe(d.modelo) !== "claude") return [400, { error: "«Esta PC» trabaja con Claude Code: elige un modelo de Claude." }];
   if (previa.estado !== "trabajando") {
     await continuarTarea(previa, d, false);
     return [202, resumen(previa)];
@@ -1209,6 +1288,7 @@ async function continuarTarea(previa: Tarea, d: PedidoCambio, enCola: boolean) {
 async function accionDeTarea(t: Tarea, accion: string | undefined): Promise<Respuesta | null> {
   if (t.pr && (accion === "integrar" || accion === "probar")) return [409, { error: "Este PR se sigue desde el Tablero de mejoras." }];
   if (t.pr?.fase === "subir" && (accion === "descartar" || accion === "borrar")) return [409, { error: "Estoy subiendo los cambios al PR. Espera a que termine." }];
+  if (accion !== "integrar" && integrando.has(t.id)) return [409, { error: "Estoy integrando esta tarea. Espera a que termine." }];
   if (accion === "integrar") {
     if (t.estado !== "lista") return [409, { error: "Sólo se integra una tarea terminada." }];
     const mensaje = await integrar(t);
@@ -1355,6 +1435,7 @@ const servidor = http
     console.log(`ShadyAI escuchando en 127.0.0.1:${Number(process.env.SHADY_PUERTO) || PUERTO_SHADY}`);
     for (const t of cortadas) void retomar(t);
     for (const t of tareas.values()) if (esDePr(t)) prs.reanudar(t);
+    lote.reanudar();
     iniciarProgramadas(charlar);
     vigilarMapas(reposParaCambios);
   });

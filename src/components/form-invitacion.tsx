@@ -1,7 +1,7 @@
 "use client";
 import { SelectorModelo } from "@/components/selector-modelo";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useCatalogoInvitaciones } from "@/i18n/invitaciones";
 import { ruta } from "@/lib/web";
@@ -11,11 +11,18 @@ import { type Tema } from "@/lib/invitaciones/tema";
 import { Aviso, postJson, LineaFalta } from "./comun";
 import { valoresPara } from "@/lib/presets";
 import { usePerfil } from "./use-perfil";
+import { PartesAngosta, usePaginado } from "./ventanas";
 import { MusicaVistaPrevia } from "./musica-vista-previa";
 import { opcionesDeZona, recordarZona, zonaLocal, zonaRecordada } from "@/lib/invitaciones/zonas";
 import { EditorCronograma, filasDe, momentosDe, type FilaMomento } from "./invitacion-cronograma";
 
 const SIN_CAMBIOS = () => () => {};
+
+/** Las secciones del formulario, en orden. */
+const PASOS = ["evento", "lugar", "programa", "diseno", "estilo", "fotoMusica", "textos", "detalles", "confirmar"] as const;
+type Paso = (typeof PASOS)[number];
+/** Las que ya vienen listas: no tienen nada obligatorio. */
+const OPCIONALES: readonly Paso[] = ["programa", "diseno", "estilo", "fotoMusica", "textos", "detalles"];
 
 const IDEAS = ["bosque", "mar", "estrellas", "princesas", "gala", "jardin"] as const;
 
@@ -42,6 +49,7 @@ type DatosIniciales = BorradorFormulario["datos"] | undefined;
 function useEvento(ini: DatosIniciales) {
   const [tipo, setTipo] = useState<Tipo>(ini?.tipo ?? "boda");
   const [nombres, setNombres] = useState(ini?.nombres ?? "");
+  const [titulo, setTitulo] = useState(ini?.titulo ?? "");
   const [fecha, setFecha] = useState(ini?.fecha ?? "");
   const [hora, setHora] = useState(ini?.hora ?? "18:00");
   // Al crear: la última que eligió aquí; si nunca eligió, la del equipo.
@@ -71,7 +79,7 @@ function useEvento(ini: DatosIniciales) {
   const [duracion, setDuracion] = useState(String(ini?.duracionHoras ?? 5));
   const digitos = whatsapp.replace(/\D/g, "");
   return {
-    tipo, setTipo, nombres, setNombres, fecha, setFecha, hora, setHora, zona, setZona,
+    tipo, setTipo, nombres, setNombres, titulo, setTitulo, fecha, setFecha, hora, setHora, zona, setZona,
     lugarNombre, setLugarNombre, direccion, setDireccion, mapa, setMapa, waze, setWaze,
     cronograma, setCronograma, formatoHora, setFormatoHora, duracion, setDuracion,
     whatsapp, setWhatsapp, digitos, perfil, mensaje, setMensaje, ideasIa, setIdeasIa, pensando, setPensando,
@@ -109,13 +117,13 @@ function useFoto(ini: DatosIniciales) {
   return { foto, setFoto, quitarFoto, setQuitarFoto, fotoIdea, setFotoIdea, textoFoto, setTextoFoto };
 }
 
-function useMusica(inicial: Invitacion | undefined, tipo: Tipo) {
+function useMusica(inicial: Invitacion | undefined, tipo: Tipo, enlace = "") {
   const [musicaModo, setMusicaModo] = useState<"libre" | "enlace" | "archivo" | "ninguna">(
-    !inicial || inicial.musicaLibre ? "libre" : inicial.musica.tipo === "archivo" ? "archivo" : inicial.musica.tipo === "ninguna" ? "ninguna" : "enlace",
+    !inicial ? (enlace ? "enlace" : "libre") : inicial.musicaLibre ? "libre" : inicial.musica.tipo === "archivo" ? "archivo" : inicial.musica.tipo === "ninguna" ? "ninguna" : "enlace",
   );
   // Vacía = la canción que va con el tipo de evento.
   const [pistaElegida, setPistaElegida] = useState(inicial?.musicaLibre ?? "");
-  const [musicaEnlace, setMusicaEnlace] = useState(inicial?.musicaEnlace ?? "");
+  const [musicaEnlace, setMusicaEnlace] = useState(enlace);
   const [audio, setAudio] = useState<File | null>(null);
   const [audioInicio, setAudioInicio] = useState(0);
   const [permiso, setPermiso] = useState(false);
@@ -153,10 +161,8 @@ function CamposEvento({ evento, inicial, setPrevia }: VistaPrevia & { evento: Ev
   const idioma = useLocale();
   const cat = useCatalogoInvitaciones();
   const {
-    tipo, setTipo, nombres, setNombres, fecha, setFecha, hora, setHora, zona, setZona,
-    lugarNombre, setLugarNombre, direccion, setDireccion, mapa, setMapa, waze, setWaze,
-    cronograma, setCronograma, formatoHora, setFormatoHora, duracion,
-    whatsapp, setWhatsapp, digitos, setIdeasIa,
+    tipo, setTipo, nombres, setNombres, titulo, setTitulo, fecha, setFecha, hora, setHora, zona, setZona,
+    duracion, setDuracion, setIdeasIa,
   } = evento;
   const hoy = useMemo(() => new Date().toISOString().slice(0, 10), []);
 
@@ -164,9 +170,9 @@ function CamposEvento({ evento, inicial, setPrevia }: VistaPrevia & { evento: Ev
     <>
       <section>
         <h2 className="mb-2 font-medium">{t("p1")}</h2>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="radiogroup" aria-label={t("tipoEvento")}>
+        <div className="grid grid-cols-3 gap-2 sm:grid-cols-4" role="radiogroup" aria-label={t("tipoEvento")}>
           {TIPOS.map((k) => (
-            <label key={k} className={`boton cursor-pointer justify-center ${tipo === k ? "boton-primario" : ""}`}>
+            <label key={k} className={`boton cursor-pointer justify-center max-sm:px-1! max-sm:text-center max-sm:text-xs ${tipo === k ? "boton-primario" : ""}`}>
               <input type="radio" name="inv-tipo" className="sr-only" checked={tipo === k} onChange={() => { setTipo(k); setIdeasIa([]); }} />
               {cat.tipo(k)}
             </label>
@@ -175,14 +181,16 @@ function CamposEvento({ evento, inicial, setPrevia }: VistaPrevia & { evento: Ev
       </section>
 
       <section>
-        <h2 className="mb-2 font-medium">{t("p2")}</h2>
+        <h2 className="mb-2 font-medium max-sm:hidden">{t("p2")}</h2>
         <label className="etiqueta" htmlFor="inv-nombres">{tipo === "boda" ? t("nombresBoda") : t("nombres")}</label>
         <input id="inv-nombres" className="campo" value={nombres} maxLength={80} onChange={(e) => setNombres(e.target.value)} placeholder={tipo === "boda" ? t("ejemploBoda") : t("ejemploNombre")} required />
+        <label className="etiqueta mt-3" htmlFor="inv-titulo">{t("titulo")}</label>
+        <input id="inv-titulo" className="campo" maxLength={60} value={titulo} onChange={(e) => setTitulo(e.target.value)} placeholder={TIPOS_INFO[tipo].titulo} />
       </section>
 
       <section>
-        <h2 className="mb-2 font-medium">{t("p3")}</h2>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <h2 className="mb-2 font-medium max-sm:hidden">{t("p3")}</h2>
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-[1fr_1fr_8rem_1.4fr]">
           <div>
             <label className="etiqueta" htmlFor="inv-fecha">{t("dia")}</label>
             <input id="inv-fecha" type="date" className="campo" min={inicial ? undefined : hoy} value={fecha} onChange={(e) => setFecha(e.target.value)} required />
@@ -191,14 +199,27 @@ function CamposEvento({ evento, inicial, setPrevia }: VistaPrevia & { evento: Ev
             <label className="etiqueta" htmlFor="inv-hora">{t("hora")}</label>
             <input id="inv-hora" type="time" className="campo" value={hora} onChange={(e) => setHora(e.target.value)} required />
           </div>
-        </div>
-        <label className="etiqueta mt-3" htmlFor="inv-zona">{t("zona")}</label>
+          <div>
+            <label className="etiqueta" htmlFor="inv-duracion">{t("duracion")}</label>
+            <input id="inv-duracion" type="number" min={1} max={24} className="campo" value={duracion} onChange={(e) => setDuracion(e.target.value)} />
+          </div>
+          <div className="min-w-0">
+        <label className="etiqueta" htmlFor="inv-zona">{t("zona")}</label>
         <select id="inv-zona" className="campo" value={zona} onChange={(e) => { setZona(e.target.value); recordarZona(e.target.value); setPrevia(null); }}>
           {opcionesDeZona(zona, idioma).map((z) => <option key={z.zona} value={z.zona}>{z.nombre}</option>)}
         </select>
+          </div>
+        </div>
         <p className="mt-1 text-xs text-tenue">{t("zonaAyuda")}</p>
       </section>
+    </>
+  );
+}
 
+function CamposLugar({ evento }: { evento: Evento }) {
+  const t = useTranslations("invitaciones.form");
+  const { lugarNombre, setLugarNombre, direccion, setDireccion, mapa, setMapa, waze, setWaze } = evento;
+  return (
       <section>
         <h2 className="mb-2 font-medium">{t("p4")}</h2>
         <label className="etiqueta" htmlFor="inv-lugar">{t("lugar")}</label>
@@ -212,17 +233,29 @@ function CamposEvento({ evento, inicial, setPrevia }: VistaPrevia & { evento: Ev
         <input id="inv-waze" className="campo" inputMode="url" value={waze} onChange={(e) => setWaze(e.target.value)} placeholder="https://waze.com/ul/…" />
         <p className="mt-1 text-xs text-tenue">{t("wazeAyuda")}</p>
       </section>
+  );
+}
 
-      <details className="tarjeta p-4" open={cronograma.length > 0}>
-        <summary className="cursor-pointer font-medium">{t("cronograma")}</summary>
-        <div className="mt-3">
-          <EditorCronograma filas={cronograma} cambiar={(f) => { setCronograma(f); setPrevia(null); }}
+function CamposPrograma({ evento, setPrevia }: VistaPrevia & { evento: Evento }) {
+  const t = useTranslations("invitaciones.form");
+  const { tipo, nombres, hora, setHora, lugarNombre, cronograma, setCronograma, formatoHora, setFormatoHora, duracion } = evento;
+  return (
+    <section>
+      <h2 className="mb-2 font-medium">{t("cronograma")}</h2>
+      <EditorCronograma filas={cronograma} cambiar={(f) => { setCronograma(f); setPrevia(null); }}
             contexto={{ tipo, hora, duracionHoras: Number(duracion) || 5, nombres, lugar: lugarNombre }}
             alCambiarHora={(h) => { setHora(h); setPrevia(null); }}
             formato={formatoHora} alCambiarFormato={(f) => { setFormatoHora(f); setPrevia(null); }} />
-        </div>
-      </details>
+    </section>
+  );
+}
 
+function CamposConfirmar({ evento, detalles }: { evento: Evento; detalles: Detalles }) {
+  const t = useTranslations("invitaciones.form");
+  const { fecha, whatsapp, setWhatsapp, digitos } = evento;
+  const { confirmarAntes, setConfirmarAntes, pases, setPases } = detalles;
+  return (
+    <>
       <section>
         <h2 className="mb-2 font-medium">{t("p5")}</h2>
         <label className="etiqueta" htmlFor="inv-wa">{t("whatsapp")}</label>
@@ -231,6 +264,16 @@ function CamposEvento({ evento, inicial, setPrevia }: VistaPrevia & { evento: Ev
           {t("whatsappAyuda")}
         </p>
       </section>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div>
+          <label className="etiqueta" htmlFor="inv-limite">{t("confirmarAntes")}</label>
+          <input id="inv-limite" type="date" className="campo" value={confirmarAntes} max={fecha || undefined} onChange={(e) => setConfirmarAntes(e.target.value)} />
+        </div>
+        <div>
+          <label className="etiqueta" htmlFor="inv-pases">{t("pases")}</label>
+          <input id="inv-pases" type="number" min={1} max={20} className="campo" value={pases} onChange={(e) => setPases(e.target.value)} placeholder={t("sinLimite")} />
+        </div>
+      </div>
     </>
   );
 }
@@ -290,7 +333,7 @@ function EditorTema({ evento, diseno, detalles, setPrevia }: VistaPrevia & {
       <label className="etiqueta" htmlFor="inv-idea">{t("idea")}</label>
       <textarea id="inv-idea" className="campo min-h-20" maxLength={300} value={idea} onChange={(e) => setIdea(e.target.value)}
         placeholder={t("ideaEjemplo")} />
-      <div className="mt-2 flex flex-wrap gap-2" aria-label={t("ideasEjemplo")}>
+      <div className={`mt-2 flex flex-wrap gap-2 ${tema ? "max-sm:hidden" : ""}`} aria-label={t("ideasEjemplo")}>
         {IDEAS.slice(0, 3).map((k) => <button key={k} type="button" className="rounded-full border border-borde px-3 py-1 text-xs text-tenue hover:text-white" onClick={() => setIdea(t(`ideas.${k}`))}>{t(`ideas.${k}`)}</button>)}
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -333,7 +376,7 @@ function AjustesEstilo({ diseno, inicial, setPrevia }: VistaPrevia & { diseno: D
     <>
       <fieldset>
         <legend className="etiqueta">{t("estilo")}</legend>
-        <div className={`grid gap-3 ${tema ? "sm:grid-cols-4" : "sm:grid-cols-3"}`}>
+        <div className={`grid grid-cols-2 gap-3 ${tema ? "sm:grid-cols-4" : "sm:grid-cols-3"}`}>
           {tema && (
             <label className={`tarjeta cursor-pointer p-2 ${estilo === "tema" ? "ring-2 ring-cyan-600" : ""}`}>
               <input type="radio" name="inv-estilo" className="sr-only" checked={estilo === "tema"} onChange={() => setPlantilla("tema")} />
@@ -347,12 +390,13 @@ function AjustesEstilo({ diseno, inicial, setPrevia }: VistaPrevia & { diseno: D
               <input type="radio" name="inv-estilo" className="sr-only" checked={estilo === p} onChange={() => { setPlantilla(p); setPrevia(null); }} />
               <MuestraEstilo c={PLANTILLAS_INFO[p].colores} />
               <span className="mt-2 block text-sm font-medium">{cat.plantilla(p)}{p === info.plantilla ? ` ${t("recomendado")}` : ""}</span>
-              <span className="block text-xs text-tenue">{cat.plantillaDesc(p)}</span>
+              <span className="block text-xs text-tenue max-sm:hidden">{cat.plantillaDesc(p)}</span>
             </label>
           ))}
         </div>
       </fieldset>
 
+      <div className="grid gap-2 sm:grid-cols-2 sm:gap-4">
       <div>
         <p className="etiqueta">{t("colorBoton")}</p>
         <div className="flex flex-wrap items-center gap-3">
@@ -366,7 +410,7 @@ function AjustesEstilo({ diseno, inicial, setPrevia }: VistaPrevia & { diseno: D
               onChange={(e) => { setColorBoton(e.target.value); setPrevia(null); }} />
           )}
         </div>
-        <p className="mt-1 text-xs text-tenue">{t("colorBotonAyuda")}</p>
+        <p className="mt-1 text-xs text-tenue max-sm:hidden">{t("colorBotonAyuda")}</p>
       </div>
 
       <div>
@@ -375,6 +419,7 @@ function AjustesEstilo({ diseno, inicial, setPrevia }: VistaPrevia & { diseno: D
           {EFECTOS_SOBRE.filter((k) => k !== "propio" || inicial?.efectoPropio).map((k) => <option key={k} value={k}>{cat.efecto(k)}</option>)}
         </select>
         <p className="mt-1 text-xs text-tenue">{t("efectoAyuda")}</p>
+      </div>
       </div>
     </>
   );
@@ -439,16 +484,19 @@ function CamposMensaje({ evento, diseno, setError }: {
     }
   }
 
+  const { pagina, botones } = usePaginado([...new Set([...(estilo === "tema" && tema?.mensaje ? [tema.mensaje] : []), ...info.mensajes, ...ideasIa])], [4, 2]);
+
   return (
     <fieldset>
       <legend className="etiqueta">{t("mensaje")}</legend>
       <div className="space-y-2">
-        {[...new Set([...(estilo === "tema" && tema?.mensaje ? [tema.mensaje] : []), ...info.mensajes, ...ideasIa])].map((m) => (
+        {pagina.map((m) => (
           <label key={m} className={`tarjeta flex cursor-pointer gap-2 p-3 text-sm ${mensaje === m ? "ring-2 ring-cyan-600" : ""}`}>
             <input type="radio" name="inv-mensaje" className="mt-1" checked={mensaje === m} onChange={() => setMensaje(m)} />
             <span>{m}</span>
           </label>
         ))}
+        {botones}
       </div>
       <label className="etiqueta mt-3" htmlFor="inv-mensaje">{t("mensajeEscribe")}</label>
       <textarea id="inv-mensaje" className="campo min-h-20" maxLength={600} value={mensaje} onChange={(e) => setMensaje(e.target.value)} placeholder={info.mensajes[0]} />
@@ -516,12 +564,11 @@ function CamposDetalles({ evento, diseno, detalles, setPrevia }: VistaPrevia & {
   evento: Evento; diseno: Diseno; detalles: Detalles;
 }) {
   const t = useTranslations("invitaciones.form");
-  const { tipo, nombres, fecha, duracion, setDuracion } = evento;
+  const { tipo, nombres, fecha } = evento;
   const { tema, estilo, idea } = diseno;
   const {
     dressEstilo, setDressEstilo, usarColores, setUsarColores, setColores, coloresDress,
-    evitar, setEvitar, confirmarAntes, setConfirmarAntes, pases, setPases,
-    regalos, setRegalos, hashtag, setHashtag,
+    evitar, setEvitar, regalos, setRegalos, hashtag, setHashtag,
   } = detalles;
   const [mejorandoTextos, setMejorandoTextos] = useState(false);
   const [textosAntes, setTextosAntes] = useState<{ dressEstilo: string; evitar: string; regalos: string; hashtag: string } | null>(null);
@@ -579,20 +626,6 @@ function CamposDetalles({ evento, diseno, detalles, setPrevia }: VistaPrevia & {
         <input aria-label={t("coloresEvitar")} className="campo mt-2" value={evitar} maxLength={120} onChange={(e) => setEvitar(e.target.value)} placeholder={t("evitarEjemplo")} />
       </fieldset>
 
-      <div className="grid gap-3 sm:grid-cols-3">
-        <div>
-          <label className="etiqueta" htmlFor="inv-limite">{t("confirmarAntes")}</label>
-          <input id="inv-limite" type="date" className="campo" value={confirmarAntes} max={fecha || undefined} onChange={(e) => setConfirmarAntes(e.target.value)} />
-        </div>
-        <div>
-          <label className="etiqueta" htmlFor="inv-pases">{t("pases")}</label>
-          <input id="inv-pases" type="number" min={1} max={20} className="campo" value={pases} onChange={(e) => setPases(e.target.value)} placeholder={t("sinLimite")} />
-        </div>
-        <div>
-          <label className="etiqueta" htmlFor="inv-duracion">{t("duracion")}</label>
-          <input id="inv-duracion" type="number" min={1} max={24} className="campo" value={duracion} onChange={(e) => setDuracion(e.target.value)} />
-        </div>
-      </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
           <label className="etiqueta" htmlFor="inv-regalos">{t("regalos")}</label>
@@ -621,13 +654,13 @@ function useValidacion(evento: Evento, musica: ReturnType<typeof useMusica>) {
   const t = useTranslations("invitaciones.form");
   const { nombres, fecha, hora, lugarNombre, digitos } = evento;
   const { musicaModo, audio, permiso } = musica;
-  const faltan: string[] = [];
-  if (!nombres.trim()) faltan.push(t("faltaNombres"));
-  if (!fecha) faltan.push(t("faltaDia"));
-  if (!hora) faltan.push(t("faltaHora"));
-  if (!lugarNombre.trim()) faltan.push(t("faltaLugar"));
-  if (digitos.length < 8) faltan.push(t("faltaWhatsapp"));
-  if (musicaModo === "archivo" && audio && !permiso) faltan.push(t("faltaPermiso"));
+  const faltan: { paso: Paso; que: string }[] = [];
+  if (!nombres.trim()) faltan.push({ paso: "evento", que: t("faltaNombres") });
+  if (!fecha) faltan.push({ paso: "evento", que: t("faltaDia") });
+  if (!hora) faltan.push({ paso: "evento", que: t("faltaHora") });
+  if (!lugarNombre.trim()) faltan.push({ paso: "lugar", que: t("faltaLugar") });
+  if (musicaModo === "archivo" && audio && !permiso) faltan.push({ paso: "fotoMusica", que: t("faltaPermiso") });
+  if (digitos.length < 8) faltan.push({ paso: "confirmar", que: t("faltaWhatsapp") });
   return { listo: faltan.length === 0, faltan };
 }
 
@@ -638,10 +671,10 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
   const evento = useEvento(ini);
   const diseno = useDiseno(ini, evento.tipo);
   const imagen = useFoto(ini);
-  const musica = useMusica(inicial, evento.tipo);
+  const musica = useMusica(inicial, evento.tipo, ini?.musicaEnlace);
   const detalles = useDetalles(ini, diseno);
   const {
-    tipo, nombres, fecha, hora, zona, lugarNombre, direccion, mapa, waze, cronograma,
+    tipo, nombres, titulo, fecha, hora, zona, lugarNombre, direccion, mapa, waze, cronograma,
     formatoHora, duracion, whatsapp, mensaje,
   } = evento;
   const { colorBoton, tema, efectoSobre, estilo } = diseno;
@@ -653,11 +686,21 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { listo, faltan } = useValidacion(evento, musica);
+  // Al completar la respuesta de un cliente se abre donde falta algo.
+  const [paso, setPaso] = useState<Paso>(() => (desde && faltan[0]?.paso) || "evento");
+  const arriba = useRef<HTMLFormElement>(null);
+  const siguiente = PASOS[PASOS.indexOf(paso) + 1];
+  const anterior = PASOS[PASOS.indexOf(paso) - 1];
+
+  function irA(p: Paso) {
+    setPaso(p);
+    requestAnimationFrame(() => document.getElementById(`inv-tab-${p}`)?.scrollIntoView({ block: "nearest", inline: "center" }));
+    if ((arriba.current?.getBoundingClientRect().top ?? 0) < 0) arriba.current?.scrollIntoView();
+  }
 
   function datosFormulario() {
     return {
-      // El título no tiene campo aquí (llega de Google Forms o del tema): se conserva.
-      tipo, nombres, titulo: ini?.titulo, fecha, hora, zona, duracionHoras: Number(duracion) || 5,
+      tipo, nombres, titulo, fecha, hora, zona, duracionHoras: Number(duracion) || 5,
       lugar: { nombre: lugarNombre, direccion, mapa, waze },
       whatsapp, plantilla: estilo, tema: estilo === "tema" && tema ? tema : undefined, mensaje,
       musicaEnlace: musicaModo === "enlace" ? musicaEnlace : "",
@@ -685,6 +728,8 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
 
   async function enviar(e: React.FormEvent) {
     e.preventDefault();
+    // «Siguiente» es el primer botón de enviar: con Enter se avanza en vez de crear a medias.
+    if (siguiente && (e.nativeEvent as SubmitEvent).submitter?.hasAttribute("data-siguiente")) return irA(siguiente);
     setEnviando(true);
     setError(null);
     const datos = datosFormulario();
@@ -717,24 +762,58 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
     }
   }
 
-  return (
-    <form onSubmit={enviar} className="space-y-7">
-      <CamposEvento evento={evento} inicial={inicial} setPrevia={setPrevia} />
-      <EditorTema evento={evento} diseno={diseno} detalles={detalles} setPrevia={setPrevia} />
+  const secciones: Record<Paso, React.ReactNode> = {
+    evento: <CamposEvento evento={evento} inicial={inicial} setPrevia={setPrevia} />,
+    lugar: <CamposLugar evento={evento} />,
+    programa: <CamposPrograma evento={evento} setPrevia={setPrevia} />,
+    diseno: <EditorTema evento={evento} diseno={diseno} detalles={detalles} setPrevia={setPrevia} />,
+    estilo: <AjustesEstilo diseno={diseno} inicial={inicial} setPrevia={setPrevia} />,
+    fotoMusica: (
+      <PartesAngosta grupo="inv-foto-musica" etiqueta={t("pasos.fotoMusica")} items={[
+        { id: "foto", titulo: t("parteFoto"), contenido: <CamposFoto imagen={imagen} diseno={diseno} inicial={inicial} setPrevia={setPrevia} /> },
+        { id: "musica", titulo: t("musica"), contenido: <CamposMusica musica={musica} /> },
+      ]} />
+    ),
+    textos: <CamposMensaje evento={evento} diseno={diseno} setError={setError} />,
+    detalles: <CamposDetalles evento={evento} diseno={diseno} detalles={detalles} setPrevia={setPrevia} />,
+    confirmar: <CamposConfirmar evento={evento} detalles={detalles} />,
+  };
 
-      <details className="tarjeta p-4" open={!!inicial}>
-        <summary className="cursor-pointer font-medium">{t("ajustes")}</summary>
-        <div className="mt-4 space-y-6">
-          <AjustesEstilo diseno={diseno} inicial={inicial} setPrevia={setPrevia} />
-          <CamposFoto imagen={imagen} diseno={diseno} inicial={inicial} setPrevia={setPrevia} />
-          <CamposMensaje evento={evento} diseno={diseno} setError={setError} />
-          <CamposMusica musica={musica} />
-          <CamposDetalles evento={evento} diseno={diseno} detalles={detalles} setPrevia={setPrevia} />
+  return (
+    // noValidate: el navegador no puede señalar un campo de una sección que no se ve; lo que falta se dice abajo.
+    <form ref={arriba} onSubmit={enviar} noValidate className={`scroll-mt-20 ${previa ? "grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_auto]" : ""}`}>
+      <div className="min-w-0 space-y-3 lg:space-y-6">
+        <div className="segmentado" role="tablist" aria-label={t("secciones")}>
+          {PASOS.map((p) => (
+            <button key={p} type="button" role="tab" id={`inv-tab-${p}`} aria-controls={`inv-sec-${p}`} aria-selected={paso === p} className="segmento" onClick={() => irA(p)}>
+              {t(`pasos.${p}`)}
+              {faltan.some((x) => x.paso === p) && <span className="size-1.5 rounded-full bg-amber-400" role="img" aria-label={t("faltaAlgo")} />}
+            </button>
+          ))}
         </div>
-      </details>
+        {/* Todas siguen montadas: la foto y el audio elegidos no se pierden al cambiar de sección. */}
+        {PASOS.map((p) => (
+          <div key={p} role="tabpanel" id={`inv-sec-${p}`} aria-labelledby={`inv-tab-${p}`} className={paso === p ? "space-y-3 lg:space-y-6" : "hidden"}>
+            {!inicial && OPCIONALES.includes(p) && <p className="text-xs text-tenue sm:text-sm">{t("yaListo")}</p>}
+            {secciones[p]}
+          </div>
+        ))}
+
+        {error && <Aviso tipo="error">{error}</Aviso>}
+        <div className="flex flex-wrap items-center gap-2 border-t border-white/10 pt-3 sm:gap-3 sm:pt-4">
+          {anterior && <button type="button" className="boton max-sm:hidden!" onClick={() => irA(anterior)}>{t("atras")}</button>}
+          {siguiente && <button data-siguiente className={`boton ${inicial ? "" : "boton-primario"}`}><span>{t.rich("siguiente", { seccion: t(`pasos.${siguiente}`), largo: (c) => <span className="max-sm:hidden">{c}</span> })}</span></button>}
+          <button type="button" className="boton" disabled={cargandoPrevia} onClick={verPrevia}>{cargandoPrevia ? t("armando") : previa ? t("actualizarVista") : <span>{t.rich("verComoQueda", { largo: (c) => <span className="max-sm:hidden">{c}</span> })}</span>}</button>
+          {(inicial || !siguiente || listo) && (
+            <button className={`boton ${inicial || !siguiente ? "boton-primario" : ""}`} disabled={enviando || !listo} aria-describedby={listo ? undefined : "inv-falta"}>{enviando ? t("creando") : inicial ? t("guardarCambios") : t("crear")}</button>
+          )}
+          {(inicial || !siguiente) && <LineaFalta id="inv-falta" faltan={faltan.map((x) => x.que)} />}
+          {!siguiente && <span className="text-xs text-tenue">{t("tarda")}</span>}
+        </div>
+      </div>
 
       {previa && (
-        <section className="space-y-2">
+        <section className="space-y-2 lg:sticky lg:top-20">
           <div className="flex items-center justify-between">
             <h2 className="font-medium">{t("asiVa")}</h2>
             <button type="button" className="boton" onClick={() => setPrevia(null)}>{t("cerrarVista")}</button>
@@ -746,14 +825,6 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
           <p className="text-center text-xs text-tenue">{t("vistaAyuda")}</p>
         </section>
       )}
-
-      {error && <Aviso tipo="error">{error}</Aviso>}
-      <div className="flex flex-wrap items-center gap-3">
-        <button type="button" className="boton" disabled={cargandoPrevia} onClick={verPrevia}>{cargandoPrevia ? t("armando") : previa ? t("actualizarVista") : t("verComoQueda")}</button>
-        <button className="boton boton-primario" disabled={enviando || !listo} aria-describedby={listo ? undefined : "inv-falta"}>{enviando ? t("creando") : inicial ? t("guardarCambios") : t("crear")}</button>
-        <LineaFalta id="inv-falta" faltan={faltan} />
-        <span className="text-xs text-tenue">{t("tarda")}</span>
-      </div>
     </form>
   );
 }

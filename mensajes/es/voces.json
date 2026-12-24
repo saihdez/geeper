@@ -1,18 +1,22 @@
 {
   "avatares": {
     "titulo": "Avatares",
-    "descripcion": "Un personaje, realista o animado, que presenta tus videos hablando con la voz del video. Se crea una vez y después lo eliges desde cualquier proyecto («Presentador»). Todo se hace en esta computadora, sin pagar nada.",
+    "descripcion": "Crea un presentador, realista o animado, y ponlo a hablar en tus videos. Lo haces una vez y lo usas cuando quieras, sin pagar nada.",
     "volverAtras": "← Volver a tu video",
     "guardado": "Listo: ya está en «Tus avatares», aquí abajo, y en la Biblioteca.",
     "guardadoConVolver": "Ahora vuelve a tu video y elígelo en «Presentador».",
-    "guardadoSinVolver": "Ya lo puedes elegir en «Presentador» desde cualquier video.",
+    "guardadoSinVolver": "Ya puedes hacer un video con él.",
     "volverBoton": "Volver a tu video",
     "instalando": "Se está instalando el programa que dibuja y anima los avatares. Cuando termine (míralo en Sistema), vuelve aquí.",
-    "faltaPrograma": "Para crear avatares hace falta instalar una vez Wan2GP, el programa gratuito que usa la tarjeta de video de este equipo (el mismo de «Animar esta escena»).",
-    "irASistema": "Ir a Sistema para instalarlo",
+    "faltaPrograma": "Para crear avatares falta instalar, una sola vez, un programa gratuito que dibuja con la tarjeta de video de este equipo.",
+    "irASistema": "Ir a instalarlo",
     "crearAvatar": "＋ Crear un avatar",
     "vacioTexto": "Todavía no tienes avatares. Crear el primero tarda unos 2 minutos.",
     "vacioEjemplo": "Escribes «chef de unos 35 años con delantal oscuro», eliges una voz y le pones nombre. Después, ese presentador puede decir el texto de tus videos mirando a la cámara.",
+    "pestanaCrear": "Crear",
+    "partePersona": "La persona",
+    "parteNombre": "Nombre",
+    "parteVoz": "Voz",
     "tusAvatares": "Tus avatares",
     "verEnBiblioteca": "Ver todo en la Biblioteca",
     "paso1": "Cómo lo quieres",
@@ -36,10 +40,10 @@
     "placeholderFoto": "Por ejemplo: con camisa azul",
     "placeholderPalabras": "Edad, pelo, ropa, actitud… mientras más detalle, mejor",
     "fondo": "Fondo",
-    "masOpciones": "Más opciones (luz y look)",
+    "masOpciones": "Más opciones (luz y acabado)",
     "luz": "Luz",
     "luzRecomendada": "Luz de estudio uniforme (recomendada)",
-    "look": "Look",
+    "look": "Acabado",
     "lookNatural": "Natural",
     "avisoTarjeta": "Mientras tanto se pausa la generación de videos. Tarda unos 2 minutos; la primera vez, unos 6, porque baja el modelo (unos 11 GB).",
     "enviando": "Enviando…",
@@ -96,7 +100,7 @@
       "queHaceMejorar": "Lo hace más grande y más nítido, sin cambiar su cara. No usa la tarjeta de video: tarda unos segundos.",
       "cuantoAmpliar": "Cuánto más grande",
       "ampliarX": "{n}× más grande",
-      "deshacer": "Deshacer retoque",
+      "deshacer": "Volver al retrato anterior",
       "elegirVoz": "Elegir voz",
       "renombrar": "Renombrar",
       "borrar": "Borrar",
@@ -105,7 +109,14 @@
       "cambiarVozDe": "Voz: {nombre}. Cambiarla",
       "vozDe": "La voz de {nombre}",
       "retocarA": "Retocar a {nombre}",
-      "elegirRetoque": "Elegir cómo quedó el retoque"
+      "elegirRetoque": "Ver cómo quedó",
+      "crearVideo": "Crear un video",
+      "verGrande": "Ver a {nombre} en grande",
+      "mejorando": "Mejorando: tarda unos segundos",
+      "noSePudoMejorar": "No se pudo mejorar. Puedes volver a intentarlo.",
+      "confirmarDeshacer": "¿Volver al retrato anterior? El de ahora se pierde.",
+      "vozGuardada": "✓ Guardado: habla con la voz {nombre}",
+      "listo": "Listo"
     },
     "retoque": {
       "elige": "Elige el retoque",
@@ -114,16 +125,23 @@
       "actual": "Actual",
       "quedarmeActual": "Quedarme con el actual",
       "usarOpcion": "Usar la opción {n}",
-      "ninguna": "Ninguna: quedarme con el actual"
+      "ninguna": "Ninguna: quedarme con el actual",
+      "eligeMejora": "¿Te gusta cómo quedó?",
+      "comparaMejora": "Es la misma imagen, más grande y más nítida. Si prefieres la de antes, no cambia nada.",
+      "mejorado": "Mejorado",
+      "usarMejorado": "Usar el mejorado"
     }
   },
   "elegirVozAvatar": {
-    "muestraDe": "Muestra de {nombre}",
-    "preparando": "Preparando…",
-    "escuchar": "▶ Escuchar",
     "cargando": "Cargando voces…",
     "vozDelAvatar": "Voz del avatar",
-    "vozDe": "Voz de {nombre}"
+    "vozDe": "Voz de {nombre}",
+    "estudio": "De estudio",
+    "rapidas": "Rápidas",
+    "ayuda": "Toca ▶ para escucharla y su nombre para elegirla. Usa el idioma en que hablan tus videos.",
+    "error": "No se pudieron cargar las voces.",
+    "idioma": "Idioma de la voz",
+    "tuyas": "Tus voces"
   },
   "clonarVoz": {
     "consentimiento": "Es mi voz, o tengo el permiso por escrito de la persona que habla para crear una copia de su voz y usarla en videos.",
@@ -136,8 +154,8 @@
     "faltaConsentimiento": "confirmar que es tu voz o tienes permiso",
     "intro": "Geeper aprende cómo suena tu voz y después puede decir cualquier guion con ella (o ponérsela a un avatar). Bastan unos 15 a 30 segundos hablando.",
     "nombreDeLaVoz": "Nombre de la voz",
-    "grabarOtraVez": "🎙 Grabar otra vez",
-    "grabarConMicrofono": "🎙 Grabar con el micrófono",
+    "grabarOtraVez": "Grabar otra vez",
+    "grabarConMicrofono": "Grabar con el micrófono",
     "terminar": "⏹ Terminar ({segundos} s)",
     "o": "o",
     "subirAudio": "Subir un audio o video",
@@ -192,12 +210,73 @@
     "descripcion": "Más naturales y con más emoción. Usan la tarjeta de video al decir el guion, así que tardan un poco más.",
     "sinMuestra": "Sin muestra todavía",
     "creandoMuestras": "Creando las muestras…",
-    "avisoMuestras": "{n, plural, one {Se crea la muestra en unos 2 minutos.} other {Se crean las # muestras juntas, en unos 2 minutos.}} La primera vez baja el modelo de voz (unos 3 GB).",
+    "avisoMuestras": "{n, plural, one {Se crea la muestra en unos 2 minutos.} other {Se crean las # muestras juntas, en unos minutos.}} La primera vez baja el modelo de voz (unos 3 GB).",
+    "sigueSolo": "Puedes cerrar esto o irte a otra página: sigue sola.",
     "crearMuestras": "Crear las muestras para escucharlas",
     "tusVoces": "Tus voces, dichas por otro modelo (la misma voz, otra forma de actuar):",
     "enUsoDetalle": "En uso · {detalle}"
   },
+  "ajustarVoz": {
+    "titulo": "Ajusta la voz a tu gusto",
+    "normal": "Normal",
+    "unPoco": "Un poco: {lado}",
+    "mucho": "Mucho: {lado}",
+    "escuchar": "Escuchar cómo queda",
+    "preparando": "Preparando la muestra…",
+    "comoVenia": "Volver a como venía",
+    "usaTarjeta": "Usa la tarjeta de video: espera su turno.",
+    "probadas": "Lo que ya probaste",
+    "prueba": "Prueba {n}",
+    "esLaDeAhora": "La de ahora",
+    "volverAEsta": "Volver a ésta",
+    "guardarla": "Guardarla en tus voces",
+    "ejemploNombre": "Ponle nombre: «Mi narradora»",
+    "guardar": "Guardar",
+    "guardando": "Guardando…",
+    "primeroEscucha": "Escúchala primero para poder guardarla.",
+    "controles": {
+      "animo": {
+        "nombre": "Ánimo",
+        "menos": "Serena",
+        "mas": "Alegre"
+      },
+      "ritmo": {
+        "nombre": "Ritmo",
+        "menos": "Pausado",
+        "mas": "Ágil"
+      },
+      "energia": {
+        "nombre": "Energía",
+        "menos": "Contenida",
+        "mas": "Con fuerza"
+      },
+      "forma": {
+        "nombre": "Forma de hablar",
+        "menos": "Leída",
+        "mas": "Conversada"
+      },
+      "tono": {
+        "nombre": "Tono",
+        "menos": "Grave",
+        "mas": "Agudo"
+      },
+      "caracter": {
+        "nombre": "Carácter",
+        "menos": "Suave",
+        "mas": "Firme"
+      },
+      "edad": {
+        "nombre": "Edad",
+        "menos": "Joven",
+        "mas": "Mayor"
+      }
+    }
+  },
   "crearAudio": {
+    "ajustarVoz": "Ajustar la voz",
+    "comoLaDice": "Cómo la dice",
+    "comoSiempre": "Como siempre",
+    "vozGuardada": "«{nombre}» quedó en tus voces y elegida.",
     "duracionSegundos": "{n} segundos",
     "duracionMinutos": "{n, plural, one {# minuto} other {# minutos}}",
     "duracionMixta": "{m} min {s} s",
@@ -207,7 +286,7 @@
       "rapido": "Más rápido"
     },
     "grupoRapidas": "{idioma} · rápidas (sin tarjeta)",
-    "grupoEstudio": "{idioma} · de estudio (usa la tarjeta)",
+    "grupoEstudio": "{idioma} · de estudio, las más naturales (usa la tarjeta)",
     "grupoTuyas": "Tus voces (usa la tarjeta)",
     "idiomas": {
       "es": "Español",
@@ -293,7 +372,7 @@
     "quitada": "Quitaste la voz «{nombre}».",
     "quitadaConAvatares": "Quitaste la voz «{nombre}». Elige otra voz para: {avatares}.",
     "lista": "«{nombre}» quedó en tus voces y elegida.",
-    "usarMiVoz": "🎙 Usar mi voz (grabarla o subirla)",
+    "usarMiVoz": "Usar mi voz (grabarla o subirla)",
     "crearDescribiendola": "+ Crear una voz nueva describiéndola",
     "ningunaConvence": "¿Ninguna te convence? Usa tu voz o descríbela y elige entre 3 opciones."
   },

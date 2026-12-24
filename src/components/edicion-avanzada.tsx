@@ -9,6 +9,7 @@ import { ACCEPT_IMAGEN } from "@/lib/formatos-vector";
 import type { Fusion } from "@/lib/efectos-esquema";
 import { numero, segundos } from "./comun";
 import { ASPECTOS, claveAspecto, claveTransicion, GaleriaAspectos, GaleriaTransiciones, SelectorMezcla, SelectorRitmo, TRANSICIONES, useNombreOpcion, type TransicionV } from "./galeria-efectos";
+import { componiendo } from "@/lib/teclado";
 
 export type Motivo = "palabras" | "silencio" | "muletilla";
 
@@ -275,7 +276,7 @@ export function EdicionPorTexto({ escena, audio, palabras, duracion, duracionOri
             <input id={`corregir-${escena}`} className="campo grow" autoFocus value={corrigiendo} maxLength={80}
               onChange={(e) => setCorrigiendo(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === "Enter" && corrigiendo.trim()) { e.preventDefault(); void resolver({ tipo: "corregirSubtitulo", escena, desde: sel[0], hasta: sel[1], texto: corrigiendo, revisada: true }); }
+                if (e.key === "Enter" && corrigiendo.trim() && !componiendo(e)) { e.preventDefault(); void resolver({ tipo: "corregirSubtitulo", escena, desde: sel[0], hasta: sel[1], texto: corrigiendo, revisada: true }); }
                 if (e.key === "Escape") setCorrigiendo(null);
               }} />
             <button type="button" className="boton py-1" onClick={() => (sonando ? parar() : escuchar(sel[0], sel[1]))}>{sonando ? t("parar") : t("escucharOtraVez")}</button>

@@ -6,12 +6,14 @@
 import { Icono } from "./iconos-secciones";
 import { guardarPermiso, leerPermiso } from "@/lib/permiso-canal";
 import { SelectorModelo } from "@/components/selector-modelo";
-import { ESTILO_INICIAL, valoresPara } from "@/lib/presets";
+import { valoresPara } from "@/lib/presets";
+import { VIDEO_LIBRE } from "@/lib/video-libre";
 import { usePerfil } from "./use-perfil";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { AVISO_DESPERTANDO, Aviso, Barra, CIRCULO_PASO, CLASE_PASO, MotorApagado, archivo, numero, pedir, postJson, segundos, useSondeo, LineaFalta } from "./comun";
+import { useDeNegocio } from "./de-negocio";
 import { SugerenciasBusqueda } from "./sugerencias-busqueda";
 import { sugerirGlosario, sumarAlGlosario } from "@/lib/glosario";
 import { useMemoria } from "./use-memoria";
@@ -30,6 +32,7 @@ interface Fuente {
   opciones?: { top: number; min: number; max: number } | null;
   /** Segundos que se revisaron (menos que la duración si el video pasa del tope). */
   revisado?: number;
+  negocioId?: string | null;
 }
 interface TrabajoM {
   id: string; estado: string; etapa: string; progreso: number; error: string | null;
@@ -128,13 +131,8 @@ export function Paso1({ datos, recargar, elegir, trabajoInicial = null }: { dato
   const [modo, setModo] = useState<"enlace" | "archivo">("enlace");
   const [url, setUrl] = useState("");
   const [idioma, setIdioma] = useState("es");
-  // El idioma de «Tu negocio» es el de partida; si la persona lo cambia, no se vuelve a pisar.
   const { perfil } = usePerfil();
-  const [idiomaDelPerfil, setIdiomaDelPerfil] = useState(false);
-  if (perfil && !idiomaDelPerfil) {
-    setIdiomaDelPerfil(true);
-    setIdioma(valoresPara(perfil, "clips").idioma);
-  }
+  const idiomaNegocio = perfil && valoresPara(perfil, "clips").idioma;
   const [min, setMin] = useState(15);
   const [max, setMax] = useState(40);
   const [subida, setSubida] = useState<number | null>(null);
@@ -208,14 +206,17 @@ export function Paso1({ datos, recargar, elegir, trabajoInicial = null }: { dato
   const enCurso = datos.trabajos.filter((t) => t.estado === "pendiente" || t.estado === "corriendo");
   const fallo = trabajo && ["fallido", "interrumpido", "cancelado"].includes(trabajo.estado) ? trabajo : null;
   const conMomentos = datos.fuentes.filter((f) => f.candidatos?.length);
+  const { visibles: anteriores = [], barra, vacio } = useDeNegocio(conMomentos);
 
   function clipsAnteriores() {
     return (
       conMomentos.length > 0 && (
         <details className="space-y-3">
-          <summary className="cursor-pointer font-medium">{tr("verAnteriores", { n: conMomentos.length })}</summary>
+          <summary className="cursor-pointer font-medium">{tr("verAnteriores", { n: anteriores.length })}</summary>
+          {barra}
+          {vacio}
           <ul className="grid gap-3 sm:grid-cols-2">
-            {conMomentos.map((f) => {
+            {anteriores.map((f) => {
               const poster = f.candidatos!.find((c) => c.vista)?.vista?.poster;
               return (
                 <li key={f.id} id={`fuente-${f.id}`}>
@@ -280,6 +281,7 @@ export function Paso1({ datos, recargar, elegir, trabajoInicial = null }: { dato
               <select id="idioma" className="campo" value={idioma} onChange={(e) => setIdioma(e.target.value)}>
                 <option value="es">{tr("idiomas.es")}</option><option value="en">{tr("idiomas.en")}</option><option value="pt">{tr("idiomas.pt")}</option>
               </select>
+              {perfil && idiomaNegocio && idiomaNegocio !== idioma && <button type="button" className="text-xs text-enlace underline" onClick={() => setIdioma(idiomaNegocio)}>{perfil.nombre} · {idiomaNegocio.toUpperCase()}</button>}
             </div>
             <div><label className="etiqueta" htmlFor="min">{tr("clipCorto")}</label><input id="min" type="number" className="campo w-24" value={min} min={3} max={120} onChange={(e) => setMin(Number(e.target.value))} /></div>
             <div><label className="etiqueta" htmlFor="max">{tr("clipLargo")}</label><input id="max" type="number" className="campo w-24" value={max} min={3} max={180} onChange={(e) => setMax(Number(e.target.value))} /></div>
@@ -527,8 +529,8 @@ const ESTILOS = ["react", "cara", "contener"] as const;
 
 function Dibujo({ id }: { id: string }) {
   const caja = "mx-auto grid h-24 w-14 overflow-hidden rounded border border-borde bg-fondo";
-  if (id === "react") return <span className={`${caja} grid-rows-[38%_62%]`} aria-hidden><span className="grid place-items-center bg-[#334155] text-lg">🙂</span><span className="bg-gradient-to-br from-emerald-700 to-cyan-800" /></span>;
-  if (id === "cara") return <span className={`${caja} place-items-center bg-[#334155] text-2xl`} aria-hidden>🙂</span>;
+  if (id === "react") return <span className={`${caja} grid-rows-[38%_62%]`} aria-hidden><span className="grid place-items-center bg-[#334155] text-white"><Icono ruta="cara" className="size-5" /></span><span className="bg-gradient-to-br from-emerald-700 to-cyan-800" /></span>;
+  if (id === "cara") return <span className={`${caja} place-items-center bg-[#334155] text-white`} aria-hidden><Icono ruta="cara" className="size-7" /></span>;
   if (id === "contener") return <span className={`${caja} place-items-center bg-gradient-to-b from-[#1e293b] to-[#0f172a]`} aria-hidden><span className="h-7 w-full bg-gradient-to-br from-emerald-700 to-cyan-800" /></span>;
   return <span className={`${caja} place-items-center bg-gradient-to-br from-emerald-700 to-cyan-800`} aria-hidden />;
 }
@@ -540,6 +542,8 @@ function Paso3({ f, c, volver }: { f: Fuente; c: Candidato; volver: () => void }
   const tr = useTranslations("media.clips");
   const idioma = useLocale();
   const { perfil } = usePerfil();
+  const [conMarca, setConMarca] = useState(false);
+  const tNuevo = useTranslations("nuevo");
   const router = useRouter();
   const ref = useRef<HTMLVideoElement>(null);
   const v = c.vista;
@@ -562,7 +566,7 @@ function Paso3({ f, c, volver }: { f: Fuente; c: Candidato; volver: () => void }
   // Arranca con las «Palabras que se escriben así» del negocio, hasta que la persona escriba.
   const { datos: delNegocio } = useMemoria();
   const [glosarioEscrito, setGlosario] = useState<string | null>(null);
-  const glosario = glosarioEscrito ?? (delNegocio?.memoria.palabras ?? []).reduce(sumarAlGlosario, "");
+  const glosario = glosarioEscrito ?? (conMarca ? (delNegocio?.memoria.palabras ?? []).reduce(sumarAlGlosario, "") : "");
   const [mejorarVoz, setMejorarVoz] = useState(true);
   const [prueba, setPrueba] = useState<{ antes: string; despues: string; clave: string } | null>(null);
   const [probando, setProbando] = useState(false);
@@ -615,7 +619,7 @@ function Paso3({ f, c, volver }: { f: Fuente; c: Candidato; volver: () => void }
     try {
       const r = await postJson<{ proyecto: { id: string } }>("/api/clips", {
         fuenteId: f.id, inicio: Math.round(inicio * 10) / 10, fin: Math.round(fin * 10) / 10, encuadre: estilo, formato,
-        idioma: f.idioma ?? "es", plantilla: perfil ? valoresPara(perfil, "clips").estilo : ESTILO_INICIAL, gancho, titulo: estilo === "react" ? titulo : "", permiso, glosario: glosario.trim() || undefined, mejorarVoz,
+        idioma: f.idioma ?? "es", plantilla: conMarca && perfil ? valoresPara(perfil, "clips").estilo : VIDEO_LIBRE, gancho, titulo: estilo === "react" ? titulo : "", permiso, glosario: glosario.trim() || undefined, mejorarVoz,
       });
       guardarPermiso(f.info.canal, tienePermiso ? { tipo: tipoPermiso, detalle: detallePermiso.trim() } : null);
       router.push(`/proyectos/${r.proyecto.id}`);
@@ -727,6 +731,7 @@ function Paso3({ f, c, volver }: { f: Fuente; c: Candidato; volver: () => void }
         <button type="button" className="boton ml-auto" onClick={volver}>{tr("elegirOtroMomento")}</button>
       </div>
 
+      {perfil && <label className="flex gap-2 text-sm"><input type="checkbox" checked={conMarca} onChange={e => { setGlosario(null); setConMarca(e.target.checked); }} />{tNuevo("conNegocio", { nombre: perfil.nombre || tNuevo("miNegocio") })}</label>}
       {recorteYVoz()}
 
       <section className="tarjeta space-y-3 p-4">

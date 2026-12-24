@@ -77,9 +77,22 @@ export async function diagnosticar(): Promise<Chequeo[]> {
   return c;
 }
 
+function chequearContenedor(n: string, f: { estado?: string; status?: string } | undefined): Chequeo {
+  const activo = f?.estado === "running" && !f.status?.includes("unhealthy");
+  const detenido = f?.estado === "paused" || (f?.estado === "exited" && !/Exited \([1-9]/.test(f.status ?? ""));
+  const enEspera = detenido && ["mpt-ollama", "mpt-image-server"].includes(n);
+  const detalle = !f ? "No instalado" : enEspera ? "Detenido. Se inicia cuando haga falta."
+    : detenido ? "Detenido" : activo ? `${f.estado} (${f.status})` : `Revisar · ${f.estado} (${f.status})`;
+  return {
+    nombre: `Contenedor ${n}`, ok: activo || enEspera, aviso: enEspera || (ESCRITORIO && !activo), detalle,
+    arreglo: activo || enEspera ? undefined : "cd ~/dev/MoneyPrinterTurbo && docker compose up -d   (nunca `down -v` ni `prune`)",
+    reparo: activo || enEspera ? undefined : "contenedores-mpt",
+  };
+}
+
 async function diagnosticarDocker(): Promise<Chequeo[]> {
   const c: Chequeo[] = [];
-  const docker = await intento("docker", ["ps", "--format", "{{.Names}}\t{{.State}}\t{{.Status}}"]);
+  const docker = await intento("docker", ["ps", "-a", "--format", "{{.Names}}\t{{.State}}\t{{.Status}}"]);
   if (docker.codigo !== 0 && ESCRITORIO) {
     // Decidido el 2026-11-20: MPT y la IA local viven en el PC del estudio; aquí es opcional.
     c.push({
@@ -101,16 +114,8 @@ async function diagnosticarDocker(): Promise<Chequeo[]> {
       const [n, estado, status] = l.split("\t");
       return [n!, { estado, status }];
     }));
-    for (const n of CONTENEDORES_MPT) {
-      const f = filas.get(n);
-      const activo = f?.estado === "running";
-      c.push({
-        nombre: `Contenedor ${n}`, ok: activo, aviso: ESCRITORIO && !activo, detalle: f ? `${f.estado} (${f.status})` : "no existe o está detenido",
-        arreglo: activo ? undefined : "cd ~/dev/MoneyPrinterTurbo && docker compose up -d   (nunca `down -v` ni `prune`)",
-        reparo: activo ? undefined : "contenedores-mpt",
-      });
-    }
-    const farol = [...filas.keys()].filter((n) => n.startsWith("supabase_") || n === "farol-dev-redis");
+    for (const n of CONTENEDORES_MPT) c.push(chequearContenedor(n, filas.get(n)));
+    const farol = [...filas.keys()].filter((n) => filas.get(n)?.estado === "running" && (n.startsWith("supabase_") || n === "farol-dev-redis"));
     if (!ESCRITORIO) c.push({ nombre: "Contenedores de Farol", ok: true, aviso: true, detalle: `${farol.length} corriendo; Geeper no los toca` });
   }
 

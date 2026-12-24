@@ -3,6 +3,10 @@
  * lee lo que ya guarda cada herramienta (la base, el almacén de medios, las carpetas de avatares, escenas,
  * tableros, invitaciones, webs, juegos y clips). Si una fuente falla, las demás se muestran igual.
  */
+import { negocioPorEstilo } from "@/lib/estilo-negocio";
+import { negocioDeMarca } from "@/lib/memoria-disco";
+import { leerNegocios } from "@/lib/perfil-disco";
+import { conNegocio, leerPertenencias } from "@/lib/pertenencia";
 import { listarAvatares, vistaAvatar } from "@/lib/avatares";
 import { existsSync } from "node:fs";
 import { listarMedios, rutaMiniatura, type Medio } from "./artcraft-motor/medios";
@@ -31,6 +35,8 @@ export type Categoria = (typeof CATEGORIAS)[number]["id"];
 export interface ElementoBiblioteca {
   /** Único en toda la biblioteca: «categoría:id». */
   clave: string;
+  negocioId?: string;
+  negocio?: string;
   categoria: Categoria;
   titulo: string;
   /** El título es el de relleno («Imagen», «Video largo»), no uno de la persona: se dice en el idioma de la interfaz. */
@@ -47,21 +53,70 @@ export interface ElementoBiblioteca {
   detalle?: string;
 }
 
-const MAX_POR_FUENTE = 500;
+/** De qué negocio es cada medio: lo que dijo la persona, el video del trabajo que lo hizo o el negocio que lo pidió. */
+export async function negocioDeMedios(lista: Pick<Medio, "token" | "trabajo">[]): Promise<Map<string, string | null>> {
+  const anotado = leerPertenencias();
+  const ids = [...new Set(lista.flatMap((m) => m.trabajo ? [m.trabajo] : []))];
+  const porTrabajo = new Map<string, string | null>();
+  for (let i = 0; i < ids.length; i += 400) {
+    const trabajos = await db.trabajo.findMany({
+      where: { id: { in: ids.slice(i, i + 400) } },
+      select: { id: true, proyecto: { select: { negocioId: true } } },
+    });
+    for (const t of trabajos) porTrabajo.set(t.id, t.proyecto?.negocioId ?? null);
+  }
+  return new Map(lista.map(({ token, trabajo }) => {
+    const suyo = anotado.get(`medio:${token}`);
+    return [token, suyo !== undefined ? suyo : trabajo ? (porTrabajo.get(trabajo) ?? anotado.get(`trabajo:${trabajo}`) ?? null) : null];
+  }));
+}
+
+/** De qué negocio es cada video largo de «Clips»: el que pidió buscarle momentos. */
+export async function negocioDeFuentes(): Promise<Map<string, string>> {
+  const anotado = leerPertenencias();
+  const trabajos = await db.trabajo.findMany({ where: { tipo: "clip.momentos", estado: "hecho" }, orderBy: { creado: "asc" }, select: { id: true, resultado: true } });
+  return new Map(trabajos.flatMap((t) => {
+    const fuente = (t.resultado as { fuente?: unknown } | null)?.fuente;
+    const id = anotado.get(`trabajo:${t.id}`);
+    return typeof fuente === "string" && id ? [[fuente, id] as const] : [];
+  }));
+}
+
+function nombresNegocios() {
+  return new Map(leerNegocios().negocios.map((n) => [n.id, n.nombre]));
+}
+
+function marca(id: string | null | undefined, nombres: Map<string, string>) {
+  return id ? { negocioId: id, negocio: nombres.get(id) ?? id } : {};
+}
 const archivo = (relativaADatos: string) => `/api/archivos/${relativaADatos.split(/[\\/]/).map(encodeURIComponent).join("/")}`;
 const medio = (token: string, miniatura = false) => `/api/biblioteca/${token}${miniatura ? "?miniatura" : ""}`;
 const corto = (t: string, max = 80) => (t.length > max ? `${t.slice(0, max - 1)}…` : t);
 
-async function videos(): Promise<ElementoBiblioteca[]> {
-  const proyectos = await db.proyecto.findMany({
-    orderBy: { creado: "desc" },
-    take: MAX_POR_FUENTE,
-    select: { id: true, slug: true, nombre: true, tema: true, estado: true, creado: true, renders: { orderBy: { creado: "desc" }, take: 1, select: { ruta: true, estado: true } } },
+function paginaVideos(skip: number) {
+  return db.proyecto.findMany({
+    skip, take: 400,
+    where: { estado: { not: "papelera" } },
+    orderBy: [{ creado: "desc" }, { id: "asc" }],
+    select: { id: true, negocioId: true, plantilla: true, slug: true, nombre: true, tema: true, estado: true, creado: true, renders: { orderBy: { creado: "desc" }, take: 1, select: { ruta: true, estado: true } } },
   });
+}
+
+/** Limita parámetros de SQLite por consulta sin recortar el conjunto que la persona puede buscar. */
+export async function videos(): Promise<ElementoBiblioteca[]> {
+  const proyectos: Awaited<ReturnType<typeof paginaVideos>> = [];
+  for (;;) {
+    const pagina = await paginaVideos(proyectos.length);
+    proyectos.push(...pagina);
+    if (pagina.length < 400) break;
+  }
+  const negocios = nombresNegocios();
+  const porEstilo = negocios.size > 1 ? await negocioPorEstilo() : null;
   return proyectos.map((p) => {
     const render = p.renders[0];
     return {
       clave: `videos:${p.id}`,
+      ...marca(p.negocioId ?? porEstilo?.get(p.plantilla), negocios),
       categoria: "videos",
       titulo: corto(p.nombre || p.tema || "Video"),
       ...(p.nombre || p.tema ? {} : { tituloGenerico: true as const }),
@@ -74,15 +129,17 @@ async function videos(): Promise<ElementoBiblioteca[]> {
 }
 
 /** Imágenes, audios, videos con IA y objetos 3D del almacén de medios (lo de las herramientas y ArtCraft). */
-async function medios(): Promise<ElementoBiblioteca[]> {
+export async function medios(): Promise<ElementoBiblioteca[]> {
   const lista = (await listarMedios()).filter((m) => !m.interno && !m.quitado);
   const nombre = (m: Medio, defecto: string) => corto(m.nombre ?? m.prompt ?? defecto);
   const generico = (m: Medio) => (m.nombre ?? m.prompt ? {} : { tituloGenerico: true as const });
-  return lista.slice(-MAX_POR_FUENTE * 2).map((m): ElementoBiblioteca => {
-    const base = { clave: `medio:${m.token}`, fecha: m.creado, abrir: medio(m.token), ...(m.motor ? { detalle: m.motor } : {}) };
+  const negocios = nombresNegocios();
+  const suyos = await negocioDeMedios(lista);
+  return lista.map((m): ElementoBiblioteca => {
+    const base = { ...marca(suyos.get(m.token), negocios), clave: `medio:${m.token}`, fecha: m.creado, abrir: medio(m.token), ...(m.motor ? { detalle: m.motor } : {}) };
     if (m.clase === "image") return { ...base, ...generico(m), categoria: "imagenes", titulo: nombre(m, "Imagen"), miniatura: medio(m.token, true) };
     if (m.clase === "audio") return { ...base, ...generico(m), categoria: "audio", titulo: nombre(m, "Audio"), miniatura: null, abrir: `/api/audio/${m.token}`, reproducir: { tipo: "audio", url: `/api/audio/${m.token}` } };
-    if (m.clase === "video") return { ...base, ...generico(m), categoria: "imagenes", titulo: nombre(m, "Video"), miniatura: medio(m.token, true), reproducir: { tipo: "video", url: medio(m.token) } };
+    if (m.clase === "video") return { ...base, ...generico(m), categoria: "videos", titulo: nombre(m, "Video"), miniatura: medio(m.token, true), reproducir: { tipo: "video", url: medio(m.token) } };
     return { ...base, ...generico(m), categoria: "3d", titulo: nombre(m, "Objeto 3D"), miniatura: existsSync(rutaMiniatura(m.token)) ? medio(m.token, true) : null, abrir: `/modelos-3d?m=${m.token}`, detalle: "Objeto 3D" };
   });
 }
@@ -112,11 +169,15 @@ async function escenas(): Promise<ElementoBiblioteca[]> {
 }
 
 async function clips(): Promise<ElementoBiblioteca[]> {
+  const negocios = nombresNegocios();
+  const suyos = await negocioDeFuentes();
+  const anotado = leerPertenencias();
   return (await listarFuentes()).map((f) => {
     const vista = f.candidatos?.find((c) => c.vista)?.vista;
     const n = f.candidatos?.length ?? 0;
     return {
       clave: `clips:${f.id}`,
+      ...(anotado.has(`clips:${f.id}`) ? {} : marca(suyos.get(f.id), negocios)),
       categoria: "clips",
       titulo: corto(f.info.titulo || "Video largo"),
       ...(f.info.titulo ? {} : { tituloGenerico: true as const }),
@@ -155,7 +216,8 @@ async function invitaciones(): Promise<ElementoBiblioteca[]> {
 }
 
 async function webs(): Promise<ElementoBiblioteca[]> {
-  return (await listarWebs()).map((w) => ({ clave: `webs:${w.id}`, categoria: "webs", titulo: w.nombre, fecha: w.actualizada, miniatura: null, abrir: `/webs/${w.id}` }));
+  const negocios = nombresNegocios();
+  return conNegocio(await listarWebs(), (w) => `webs:${w.id}`, (w) => negocioDeMarca(w.nombre)?.id).map((w) => ({ ...marca(w.negocioId, negocios), clave: `webs:${w.id}`, categoria: "webs", titulo: w.nombre, fecha: w.actualizada, miniatura: null, abrir: `/webs/${w.id}` }));
 }
 
 async function juegos(): Promise<ElementoBiblioteca[]> {
@@ -184,5 +246,8 @@ export async function listarBiblioteca(fuentes: Fuentes = FUENTES): Promise<{ el
     else fallaron.push(nombres[i]!);
   });
   elementos.sort((a, b) => b.fecha.localeCompare(a.fecha));
-  return { elementos, fallaron };
+  // Los videos y los medios ya lo traen; de lo demás, lo anotado al crearlo.
+  const anotado = leerPertenencias();
+  const deNegocios = nombresNegocios();
+  return { elementos: elementos.map((e) => (e.negocioId || !anotado.get(e.clave) ? e : { ...e, ...marca(anotado.get(e.clave), deNegocios) })), fallaron };
 }

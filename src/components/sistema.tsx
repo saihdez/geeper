@@ -16,6 +16,7 @@ import { PrepararEstudio } from "./preparar-estudio";
 import { ModelosIaBajar } from "./modelos-ia-bajar";
 import { ES_WEB } from "@/lib/web";
 import { useFraseServidor } from "@/i18n/textos";
+import { Secciones } from "./ventanas";
 
 interface Chequeo { nombre: string; ok: boolean; aviso?: boolean; detalle: string; arreglo?: string; reparo?: string }
 interface Hecho { reparo: string; ok: boolean; texto: string }
@@ -191,43 +192,49 @@ export function Sistema() {
 
   return (
     <section className="space-y-3">
+      <div className="max-sm:flex max-sm:flex-wrap max-sm:items-center max-sm:justify-between max-sm:gap-2 sm:space-y-3">
       <h1 className="titulo-pagina">{t("titulo")}</h1>
-      <p className="text-sm text-tenue">{t("intro")}</p>
+      <p className="text-sm text-tenue max-sm:hidden">{t("intro")}</p>
       <div className="flex flex-wrap items-center gap-3">
         <button type="button" className="boton" disabled={revisando} onClick={() => void recargar()}>
           {revisando ? t("revisando") : t("volverARevisar")}
         </button>
-        {datos && <span className="text-xs text-tenue" role="status">{t("revisadoALas", { hora: hora(datos.revisado) })}</span>}
+        {datos && <span className="text-xs text-tenue max-sm:sr-only" role="status">{t("revisadoALas", { hora: hora(datos.revisado) })}</span>}
+      </div>
       </div>
       {/* El resumen ocupa desde el principio el recuadro de «Revisando…»: al llegar no empuja lo de abajo. */}
       {resumen ? <Aviso tipo={resumen.bien ? "ok" : "alerta"}><p className="font-medium">{resumen.texto}</p></Aviso>
         : error ? <Aviso tipo="error">{error}</Aviso>
         : <Aviso tipo="info"><p className="font-medium">{t("revisandoLargo")}</p></Aviso>}
-      {datos && !ES_WEB && <ArreglarTodo chequeos={datos.chequeos} alTerminar={recargar} />}
-      <PrepararEstudio alTerminar={() => void recargar()} />
-      {!ES_WEB && <ModelosIaBajar />}
-      {!ES_WEB && <IaNemotron />}
-      <AvisoPrivados alCambiar={() => void recargar()} />
-      <LiberarEspacio />
-      <AjustesOpiniones />
-      {!ES_WEB && (
-        <p className="tarjeta p-3 text-sm">
-          {t.rich("web", { b: (c) => <span className="font-medium">{c}</span>, enlace: (c) => <Link href="/sistema/web" className="underline">{c}</Link> })}
-        </p>
-      )}
-      {/* Llega con la revisión, como la lista: va junto a ella para no empujar las tarjetas de arriba. */}
-      {datos?.respaldo && <CopiaSeguridad respaldo={datos.respaldo} />}
-      {listaDiagnosticos()}
-      {datos && (
-        <button type="button" className="boton" aria-expanded={verTodo} onClick={() => setVerTodo((v) => !v)}>
-          {verTodo ? t("verSoloFalta") : t("verTodo")}
-        </button>
-      )}
-      {verTodo && (
-        <div className="pt-4">
-          <Novedades />
-        </div>
-      )}
+      <Secciones grupo="sistema" etiqueta={t("titulo")} listo={!!datos} items={[
+        { id: "revision", titulo: t("secciones.revision"), aviso: resumen?.bien === false, contenido: (
+          <>
+            {datos && !ES_WEB && <ArreglarTodo chequeos={datos.chequeos} alTerminar={recargar} />}
+            <AvisoPrivados alCambiar={() => void recargar()} />
+            {datos?.respaldo && <CopiaSeguridad respaldo={datos.respaldo} />}
+            {listaDiagnosticos()}
+            {datos && (
+              <button type="button" className="boton" aria-expanded={verTodo} onClick={() => setVerTodo((v) => !v)}>
+                {verTodo ? t("verSoloFalta") : t("verTodo")}
+              </button>
+            )}
+          </>
+        ) },
+        { id: "estudio", titulo: t("secciones.estudio"), contenido: <PrepararEstudio alTerminar={() => void recargar()} /> },
+        !ES_WEB && { id: "ia", titulo: t("secciones.ia"), contenido: <><ModelosIaBajar /><IaNemotron /></> },
+        { id: "espacio", titulo: t("secciones.espacio"), contenido: <LiberarEspacio /> },
+        { id: "mas", titulo: t("secciones.mas"), contenido: (
+          <>
+            <AjustesOpiniones />
+            {!ES_WEB && (
+              <p className="tarjeta p-3 text-sm">
+                {t.rich("web", { b: (c) => <span className="font-medium">{c}</span>, enlace: (c) => <Link href="/sistema/web" className="underline">{c}</Link> })}
+              </p>
+            )}
+            <Novedades />
+          </>
+        ) },
+      ]} />
     </section>
   );
 }

@@ -13,7 +13,7 @@ export function PestanasSeccion() {
   const pestanas = pestanasDe(ruta);
   if (!pestanas.length) return null;
   return (
-    <nav aria-label={t("enEstaSeccion")} className="mb-6 max-w-full overflow-x-auto [scrollbar-width:none]">
+    <nav aria-label={t("enEstaSeccion")} className="mb-3 max-w-full md:mb-6 overflow-x-auto [scrollbar-width:none]">
       <div className="segmentado w-max">
         {pestanas.map((d) => (
           <Link key={d.id} href={d.ruta} aria-current={d.ruta === ruta ? "page" : undefined} className="segmento">{texto(d).titulo}</Link>

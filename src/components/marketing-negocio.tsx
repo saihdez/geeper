@@ -20,10 +20,14 @@ import {
   type Producto,
 } from "@/lib/marketing/esquema";
 import type { Negocio } from "@/lib/negocios";
+import { useNegocioPedido } from "./de-negocio";
 import { useCatalogoAnuncios } from "@/i18n/anuncios";
 import { Aviso, Cargando, pedir, postJson, useSondeo } from "./comun";
 import { Campo, Seccion } from "./anuncios/ui";
+import { TraerDeMiPagina } from "./catalogo-traer";
 import { PilotoNegocio } from "./marketing-piloto";
+import { RespuestasWhatsapp } from "./respuestas-whatsapp";
+import { GrupoVentanas, Secciones, useVentana } from "./ventanas";
 
 const dos = (n: number) => String(n).padStart(2, "0");
 const mesActual = () => {
@@ -35,14 +39,15 @@ const idNuevo = (prefijo: string) => `${prefijo}-${Math.random().toString(36).sl
 type Guardado = "guardado" | "guardando" | "pendiente" | "error";
 
 export function PaginaMarketing() {
-  const q = useSearchParams();
-  const id = q.get("negocio");
+  const { id, listo } = useNegocioPedido();
   const t = useTranslations("ajustes.marketing");
+  if (!listo) return <Cargando>{t("cargando")}</Cargando>;
   if (!id) return <Aviso tipo="error">{t("sinNegocio")}</Aviso>;
   return <MarketingDe key={id} id={id} />;
 }
 
 function MarketingDe({ id }: { id: string }) {
+  const traer = useSearchParams().has("traer");
   const t = useTranslations("ajustes.marketing");
   const [negocio, setNegocio] = useState<Negocio | null>(null);
   const [m, setM] = useState<MarketingNegocio | null>(null);
@@ -109,12 +114,12 @@ function MarketingDe({ id }: { id: string }) {
   const falta = faltaDelMarketing(m, negocio);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-2.5 lg:space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <Link href="/negocios" className="text-sm text-tenue hover:underline">← {t("volver")}</Link>
           <h1 className="titulo-pagina">{t("titulo", { nombre: negocio.nombre })}</h1>
-          <p className="mt-1 max-w-2xl text-sm text-tenue">{t("intro")}</p>
+          <p className="mt-1 max-w-2xl text-sm text-tenue max-sm:hidden">{t("intro")}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs text-tenue" role="status">{t(`guardado.${guardado}`)}</span>
@@ -123,16 +128,20 @@ function MarketingDe({ id }: { id: string }) {
         </div>
       </div>
       {error && <Aviso tipo="error">{error}</Aviso>}
-      {falta.length > 0 && (
+      <Secciones grupo="marketing" etiqueta={t("secciones")} porDefecto={traer ? "vende" : "piloto"} items={[
+        { id: "piloto", titulo: t("piloto.titulo"), aviso: falta.length > 0, contenido: (
+          <>
+            {falta.length > 0 && (
         <div className="tarjeta space-y-1 p-4">
           <h2 className="font-semibold">{t("falta")}</h2>
           <ul className="list-disc space-y-0.5 pl-5 text-sm text-tenue">{falta.map((f) => <li key={f}>{f}</li>)}</ul>
         </div>
       )}
-
-      <PilotoNegocio negocioId={id} negocio={negocio} marketing={m} cambiar={cambiar} />
-
-      <Seccion titulo={t("quien.titulo")} descripcion={t("quien.descripcion")}>
+            <PilotoNegocio negocioId={id} negocio={negocio} marketing={m} cambiar={cambiar} />
+          </>
+        ) },
+        { id: "quien", titulo: t("quien.titulo"), contenido: (
+          <Seccion titulo={t("quien.titulo")} descripcion={t("quien.descripcion")}>
         <div className="grid gap-3 sm:grid-cols-2">
           <Campo etiqueta={t("quien.tipo")}>
             <select className="campo" value={m.tipo} onChange={(e) => cambiar((x) => ({ ...x, tipo: e.target.value as MarketingNegocio["tipo"] }))}>
@@ -149,11 +158,13 @@ function MarketingDe({ id }: { id: string }) {
         </div>
         {m.tipo === "cliente" && <DatosCliente m={m} cambiar={cambiar} />}
       </Seccion>
-
-      <Catalogo m={m} cambiar={cambiar} />
-      <PlanYMetas m={m} cambiar={cambiar} negocio={negocio} />
-      <CuentasDelNegocio negocioId={id} m={m} cambiar={cambiar} />
-      <WebDelNegocio negocioId={id} m={m} cambiar={cambiar} alPublicar={(web) => setM((x) => (x ? { ...x, web } : x))} />
+        ) },
+        { id: "vende", titulo: t("catalogo.titulo"), contenido: <Catalogo m={m} cambiar={cambiar} pagina={m.web.url || negocio.enlace} /> },
+        { id: "whatsapp", titulo: "WhatsApp", contenido: <RespuestasWhatsapp negocio={negocio} m={m} /> },
+        { id: "plan", titulo: t("plan.titulo"), contenido: <PlanYMetas m={m} cambiar={cambiar} negocio={negocio} /> },
+        { id: "cuentas", titulo: t("cuentas.titulo"), contenido: <CuentasDelNegocio negocioId={id} m={m} cambiar={cambiar} /> },
+        { id: "web", titulo: t("web.titulo"), contenido: <WebDelNegocio negocioId={id} m={m} cambiar={cambiar} alPublicar={(web) => setM((x) => (x ? { ...x, web } : x))} /> },
+      ]} />
     </div>
   );
 }
@@ -189,22 +200,26 @@ function DatosCliente({ m, cambiar }: { m: MarketingNegocio; cambiar: Cambiar })
   );
 }
 
-function Catalogo({ m, cambiar }: { m: MarketingNegocio; cambiar: Cambiar }) {
+function Catalogo({ m, cambiar, pagina }: { m: MarketingNegocio; cambiar: Cambiar; pagina: string }) {
   const t = useTranslations("ajustes.marketing.catalogo");
   const setP = (pid: string, cambio: Partial<Producto>) => cambiar((x) => ({ ...x, catalogo: x.catalogo.map((p) => (p.id === pid ? { ...p, ...cambio } : p)) }));
-  const nuevo = () => cambiar((x) => ({ ...x, catalogo: [...x.catalogo, { id: idNuevo("p"), nombre: t("nuevoNombre"), que: "", paraQuien: "", precio: "", enlace: "", afirmaciones: [], activo: true }] }));
+  const [, verProducto] = useVentana("producto", "");
+  const nuevo = () => {
+    const id = idNuevo("p");
+    cambiar((x) => ({ ...x, catalogo: [...x.catalogo, { id, nombre: t("nuevoNombre"), que: "", paraQuien: "", precio: "", enlace: "", afirmaciones: [], activo: true }] }));
+    verProducto(id);
+  };
   return (
-    <Seccion titulo={t("titulo")} descripcion={t("descripcion")}>
+    <Seccion titulo={t("titulo")} descripcion={<span className="max-sm:hidden">{t("descripcion")}</span>}>
       {m.catalogo.length === 0 && <p className="text-sm text-tenue">{t("vacio")}</p>}
-      <ul className="space-y-3">
-        {m.catalogo.map((p) => (
-          <li key={p.id} className={`tarjeta space-y-3 p-3 ${p.activo ? "" : "opacity-60"}`}>
-            <div className="grid gap-3 sm:grid-cols-2">
+      <GrupoVentanas grupo="producto" etiqueta={t("titulo")} items={m.catalogo.map((p) => ({ id: p.id, titulo: p.nombre || t("nuevoNombre"), detalle: p.precio, contenido: (
+          <div className={`space-y-2 sm:space-y-3 ${p.activo ? "" : "opacity-60"}`}>
+            <div className="grid grid-cols-2 items-end gap-2 sm:gap-3 max-sm:[&>:nth-child(n+3)]:col-span-2">
               <Campo etiqueta={t("nombre")}><input className="campo" value={p.nombre} maxLength={80} onChange={(e) => setP(p.id, { nombre: e.target.value })} /></Campo>
-              <Campo etiqueta={t("precio")} ayuda={t("precioAyuda")}><input className="campo" value={p.precio} maxLength={60} onChange={(e) => setP(p.id, { precio: e.target.value })} /></Campo>
+              <Campo etiqueta={t("precio")} que={t("precioAyuda")}><input className="campo" value={p.precio} maxLength={60} onChange={(e) => setP(p.id, { precio: e.target.value })} /></Campo>
               <Campo etiqueta={t("que")}><input className="campo" value={p.que} maxLength={300} onChange={(e) => setP(p.id, { que: e.target.value })} /></Campo>
               <Campo etiqueta={t("paraQuien")}><input className="campo" value={p.paraQuien} maxLength={300} onChange={(e) => setP(p.id, { paraQuien: e.target.value })} /></Campo>
-              <Campo etiqueta={t("enlace")} ayuda={t("enlaceAyuda")}><input className="campo" type="url" inputMode="url" placeholder="https://" value={p.enlace} maxLength={500} onChange={(e) => setP(p.id, { enlace: e.target.value })} /></Campo>
+              <Campo etiqueta={t("enlace")} que={t("enlaceAyuda")}><input className="campo" type="url" inputMode="url" placeholder="https://" value={p.enlace} maxLength={500} onChange={(e) => setP(p.id, { enlace: e.target.value })} /></Campo>
             </div>
             <div className="space-y-2">
               <p className="etiqueta">{t("afirmaciones")}</p>
@@ -221,10 +236,12 @@ function Catalogo({ m, cambiar }: { m: MarketingNegocio; cambiar: Cambiar }) {
               <button type="button" className="opcion" aria-pressed={p.activo} onClick={() => setP(p.id, { activo: !p.activo })}>{t("seVende")}</button>
               <button type="button" className="boton" onClick={() => { if (confirm(t("confirmarBorrar", { nombre: p.nombre }))) cambiar((x) => ({ ...x, catalogo: x.catalogo.filter((y) => y.id !== p.id) })); }}>{t("borrar")}</button>
             </div>
-          </li>
-        ))}
-      </ul>
-      <button type="button" className="boton boton-primario" onClick={nuevo}>{t("agregar")}</button>
+          </div>
+      ) }))} />
+      <div className="flex flex-wrap items-start gap-2">
+        <button type="button" className="boton boton-primario" onClick={nuevo}>{t("agregar")}</button>
+        <TraerDeMiPagina pagina={pagina} catalogo={m.catalogo} alSumar={(f) => cambiar((x) => ({ ...x, catalogo: f(x.catalogo) }))} />
+      </div>
     </Seccion>
   );
 }
@@ -237,17 +254,19 @@ function PlanYMetas({ m, cambiar, negocio }: { m: MarketingNegocio; cambiar: Cam
   const setMeta = (mid: string, cambio: Partial<Meta>) => setPlan({ metas: m.plan.metas.map((x) => (x.id === mid ? { ...x, ...cambio } : x)) });
   const ubic = m.plan.ubicaciones.length ? m.plan.ubicaciones : negocio.redes;
   return (
-    <Seccion titulo={t("titulo")} descripcion={t("descripcion")}>
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Campo etiqueta={t("porSemana")} ayuda={t("porSemanaAyuda")}>
+    <Seccion titulo={t("titulo")} descripcion={<span className="max-sm:hidden">{t("descripcion")}</span>}>
+      <div className="grid grid-cols-2 items-start gap-3 sm:grid-cols-3">
+        <Campo etiqueta={t("porSemana")} que={t("porSemanaAyuda")}>
           <input className="campo" type="number" min={0} max={28} value={m.plan.porSemana} onChange={(e) => setPlan({ porSemana: Math.max(0, Math.min(28, Number(e.target.value) || 0)) })} />
         </Campo>
-        <Campo etiqueta={t("hora")} ayuda={t("horaAyuda")}>
+        <Campo etiqueta={t("hora")} que={t("horaAyuda")}>
           <input className="campo" type="time" value={m.plan.hora} onChange={(e) => setPlan({ hora: e.target.value })} />
         </Campo>
+        <div className="max-sm:col-span-2">
         <Campo etiqueta={t("pilares")} ayuda={t("pilaresAyuda")}>
           <Temas valor={m.plan.pilares} cambiar={(pilares) => setPlan({ pilares })} />
         </Campo>
+        </div>
       </div>
       <fieldset className="space-y-1">
         <legend className="etiqueta">{t("redes")}</legend>
@@ -255,7 +274,7 @@ function PlanYMetas({ m, cambiar, negocio }: { m: MarketingNegocio; cambiar: Cam
           {UBICACIONES.map((u) => {
             const sel = ubic.includes(u.id);
             return (
-              <button key={u.id} type="button" className="opcion" aria-pressed={sel}
+              <button key={u.id} type="button" className="opcion max-sm:px-2! max-sm:py-1! max-sm:text-xs!" aria-pressed={sel}
                 onClick={() => setPlan({ ubicaciones: (sel ? ubic.filter((x) => x !== u.id) : [...ubic, u.id]) as MarketingNegocio["plan"]["ubicaciones"] })}>
                 {cat.ubicacion(u.id)}
               </button>
@@ -269,7 +288,7 @@ function PlanYMetas({ m, cambiar, negocio }: { m: MarketingNegocio; cambiar: Cam
         {m.plan.metas.map((meta) => {
           const av = avanceMeta(meta, mes);
           return (
-            <div key={meta.id} className="grid items-end gap-2 sm:grid-cols-[1fr_1fr_1fr_1fr_auto]">
+            <div key={meta.id} className="grid grid-cols-2 items-end gap-2 sm:grid-cols-[1fr_1fr_1fr_1fr_auto]">
               <Campo etiqueta={t("queMedir")}>
                 <select className="campo" value={meta.metrica} onChange={(e) => setMeta(meta.id, { metrica: e.target.value as Meta["metrica"] })}>
                   {(Object.keys(METRICAS_META) as Meta["metrica"][]).map((k) => <option key={k} value={k}>{t(`metricas.${k}`)}</option>)}
@@ -381,7 +400,7 @@ function Temas({ valor, cambiar }: { valor: string[]; cambiar: (v: string[]) => 
   const [texto, setTexto] = useState(() => valor.join("\n"));
   const limpiar = (t: string) => t.split("\n").map((x) => x.trim()).filter(Boolean).slice(0, 8);
   return (
-    <textarea className="campo min-h-24" value={texto} maxLength={800}
+    <textarea className="campo min-h-16 lg:min-h-24" value={texto} maxLength={800}
       onChange={(e) => { setTexto(e.target.value); cambiar(limpiar(e.target.value)); }}
       onBlur={() => setTexto(limpiar(texto).join("\n"))} />
   );

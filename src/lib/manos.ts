@@ -31,7 +31,7 @@ export interface Campo {
 export interface Catalogo {
   apps: { id: string; nombre: string }[];
   /** `privacidad`: con la que publica esa cuenta si no se pide otra. */
-  cuentas: { red: string; nombre: string; privacidad?: string }[];
+  cuentas: { id?: string; red: string; nombre: string; privacidad?: string; huella?: string; pie?: string }[];
   /** Listas que sólo conoce el servidor, por nombre (`Campo.opcionesDe`). */
   opciones?: Record<string, { valor: string; etiqueta: string }[]>;
 }
@@ -117,13 +117,13 @@ function appNombrada(t: string, c: Catalogo): string | undefined {
 }
 
 const nombreApp = (id: string | undefined, c: Catalogo) => c.apps.find((a) => a.id === id)?.nombre ?? id ?? "la app";
-const nombreRed = (red: string | undefined, c: Catalogo) => c.cuentas.find((x) => x.red === red)?.nombre ?? red ?? "la red";
+const nombreRed = (red: string | undefined, c: Catalogo) => c.cuentas.find((x) => (x.id ?? x.red) === red)?.nombre ?? red ?? "la red";
 
 const opcionesApps = (c: Catalogo) => c.apps.map((a) => ({ valor: a.id, etiqueta: a.nombre }));
 
 const PRIVACIDAD: Datos = { publico: "a la vista de todos", no_listado: "sólo con el enlace", privado: "privado (sólo tú)", borrador: "como borrador (lo terminas en la app de la red)" };
 const quienLoVe = (d: Datos, c: Catalogo) => {
-  const p = d.privacidad ?? c.cuentas.find((x) => x.red === d.red)?.privacidad ?? "privado";
+  const p = d.privacidad ?? c.cuentas.find((x) => (x.id ?? x.red) === d.red)?.privacidad ?? "privado";
   return PRIVACIDAD[p] ?? p;
 };
 
@@ -224,7 +224,7 @@ const BASICAS: Mano[] = [
     tarjeta: false,
     tarda: "uno o dos minutos",
     campos: (c) => [
-      { clave: "red", etiqueta: "¿Dónde?", tipo: "opcion", requerido: true, opciones: c.cuentas.map((x) => ({ valor: x.red, etiqueta: x.nombre })) },
+      { clave: "red", etiqueta: "¿Dónde?", tipo: "opcion", requerido: true, opciones: c.cuentas.map((x) => ({ valor: x.id ?? x.red, etiqueta: x.nombre })) },
       { clave: "privacidad", etiqueta: "¿Quién lo ve?", tipo: "opcion", opciones: Object.entries(PRIVACIDAD).map(([valor, etiqueta]) => ({ valor, etiqueta })) },
     ],
     resumen: (d, c) => `Publicarlo en ${d.red ? nombreRed(d.red, c) : "una red"}, ${quienLoVe(d, c)}`,
@@ -232,7 +232,9 @@ const BASICAS: Mano[] = [
     reconocer: (t, _o, c) => {
       if (!/\b(publica|publicalo|publicala|publicar|sube(lo|la)?|subir|comparte(lo)?|postea(lo)?)\b/.test(t)) return null;
       if (/\b(archivo|foto|imagen|musica|cancion|logo)\b/.test(t) && !/\bvideo\b/.test(t)) return null;
-      const red = primero(REDES, t) ?? (c.cuentas.length === 1 ? c.cuentas[0]!.red : undefined);
+      const redPedida = primero(REDES, t);
+      const canales = c.cuentas.filter((x) => !redPedida || x.red === redPedida);
+      const red = canales.length === 1 ? (canales[0]!.id ?? canales[0]!.red) : undefined;
       const privacidad = /\bprivad/.test(t) ? "privado" : /\b(no listado|solo con (el )?enlace|oculto)\b/.test(t) ? "no_listado" : undefined;
       return { ...(red ? { red } : {}), ...(privacidad ? { privacidad } : {}) };
     },
@@ -726,7 +728,7 @@ export function limpiarDatos(m: Mano, datos: Datos, c: Catalogo): Datos {
     const v = datos[campo.clave];
     if (typeof v !== "string" || !v.trim()) continue;
     if (campo.tipo === "opcion" && (campo.opciones ?? []).length && !campo.opciones!.some((o) => o.valor === v)) continue;
-    if (campo.tipo === "opcion" && campo.opcionesDe && !campo.opciones?.length) continue;
+    if (campo.tipo === "opcion" && (campo.opcionesDe || m.id === "video.publicar") && !campo.opciones?.length) continue;
     if (campo.tipo === "fecha" && !/^\d{4}-\d{2}-\d{2}$/.test(v.trim())) continue;
     if (campo.tipo === "hora" && !/^([01]\d|2[0-3]):[0-5]\d$/.test(v.trim())) continue;
     limpio[campo.clave] = v.trim().slice(0, campo.tipo === "largo" ? 4000 : 400);
@@ -795,7 +797,10 @@ export function textoManos(c: Catalogo): string {
   }).join("\n");
 }
 
-export const PlanIa = z.array(z.object({ mano: z.string(), datos: z.record(z.string(), z.unknown()).default({}) })).max(5).default([]);
+const PasoIa = z.object({ mano: z.string(), datos: z.record(z.string(), z.unknown()).default({}) });
+export const PlanIa = z.array(PasoIa).max(5).default([]);
+/** Un plan largo que se manda a ejecutar puede traer más pasos que un pedido suelto. */
+const TOPE_PASOS = 10;
 
 /** Pasa el plan de la IA a pasos válidos: descarta manos inventadas y datos que no existen. */
 export function pasosDeIa(plan: z.infer<typeof PlanIa>, c: Catalogo): Paso[] {
@@ -812,10 +817,46 @@ export function pasosDeIa(plan: z.infer<typeof PlanIa>, c: Catalogo): Paso[] {
   return pasos;
 }
 
+const BLOQUE_PLAN = /```plan\s*([\s\S]*?)(?:```|$)/;
+
+/**
+ * Lo que se le suma al mensaje de una charla libre (ShadyAI en el panel) para que cualquier modelo pueda proponer
+ * pasos: responde con sus palabras y, si hay algo que hacer, cierra con un bloque «plan» que lee `leerPlanIa`.
+ */
+export function guiaManos(manos: string, op: { hayVideo: boolean; contexto?: string }): string {
+  return [
+    "(Instrucciones de Geeper. Estás dentro de Geeper y puedes HACER cosas por la persona con las «manos» de abajo.",
+    `Si pide que hagas algo que esas manos hacen, dilo en una o dos frases y termina con los pasos en orden (hasta ${TOPE_PASOS}), así:`,
+    '```plan\n[{"mano": "id", "datos": {"clave": "valor"}}]\n```',
+    "Pon sólo los datos que dio; lo que falte, Geeper se lo pregunta. La persona aprueba el plan antes de que empiece: no digas que ya está hecho.",
+    "Si te da un plan ya escrito para ejecutar, conviértelo en pasos con sus datos completos; lo que ninguna mano haga, dilo en una frase.",
+    "Si pide varias cosas, encadénalas en un solo plan. Si pide cambiar cómo funciona Geeper (un botón, un arreglo, una función), usa shady.pedir.",
+    "Si sólo pregunta o conversa, responde normal y sin bloque. No inventes manos, y no hagas nada que no pidió.",
+    op.contexto ? `\nLo que sabes de Geeper:\n${op.contexto}` : "",
+    `\nManos (id(datos; ? = opcional; = opciones válidas): qué hace):\n${manos}`,
+    op.hayVideo ? "Hay un video abierto.)" : "No hay un video abierto.)",
+  ].filter(Boolean).join("\n");
+}
+
+/** Separa la respuesta de su bloque «plan». Un bloque mal escrito se quita y no propone nada. */
+export function leerPlanIa(respuesta: string): { texto: string; plan: z.infer<typeof PlanIa> } {
+  const bloque = BLOQUE_PLAN.exec(respuesta);
+  if (!bloque) return { texto: respuesta, plan: [] };
+  const texto = respuesta.replace(BLOQUE_PLAN, "").trim();
+  try {
+    return { texto, plan: z.array(PasoIa).parse(JSON.parse(bloque[1]!)).slice(0, TOPE_PASOS) };
+  } catch {
+    return { texto, plan: [] };
+  }
+}
+
 // ---- Ejecutar ------------------------------------------------------------------------------------------
 
 export const PedidoManos = z.discriminatedUnion("accion", [
   z.object({ accion: z.literal("entender"), texto: z.string().trim().min(1).max(4000), proyecto: z.string().max(80).nullable().optional() }),
+  z.object({ accion: z.literal("guia"), texto: z.string().max(20_000), proyecto: z.string().max(80).nullable().optional() }),
+  z.object({ accion: z.literal("leer"), texto: z.string().max(200_000) }),
+  z.object({ accion: z.literal("revisarEnvio"), datos: z.record(z.string(), z.string().max(4000)), proyecto: z.string().min(1).max(80) }),
   z.object({ accion: z.literal("hacer"), mano: z.string().max(40), datos: z.record(z.string(), z.string().max(4000)).default({}), proyecto: z.string().max(80).nullable().optional() }),
   z.object({ accion: z.literal("armar"), mano: z.string().max(40), datos: z.record(z.string(), z.string().max(4000)).default({}) }),
 ]);
