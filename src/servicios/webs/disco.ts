@@ -12,7 +12,7 @@ import { nombreProhibido } from "@/lib/archivos-servibles";
 import { FAMILIAS_LOCALES, fuentesParaProyecto, FUENTES_EN_PROYECTO } from "@/lib/fuentes-letra";
 import { dirDatos } from "@/lib/rutas";
 import { aplicar, type Accion } from "@/lib/webs/acciones";
-import { temaDe, temaRecomendado } from "@/lib/webs/catalogo";
+import { temaDe, temasPara } from "@/lib/webs/catalogo";
 import { compilar, documento } from "@/lib/webs/compilar";
 import { bloquesCatalogo, conMedios, Diseno, limpiarDiseno, MAX_PROYECTO, nombreMedioValido, piezasDiseno, prefijoMedios } from "@/lib/webs/diseno";
 import type { Recursos } from "@/lib/webs/disenador-ia";
@@ -381,7 +381,7 @@ export async function crearWeb(entrada: NuevaWeb, leer?: LeerPagina, propietario
     negocio,
     objetivo: e.objetivo,
     ...(producto ? { elegido:true, libre:true } : {}),
-    estilo: { tema: temaRecomendado(negocio.preset), movimiento: "vivo", ...(partida ? { marca: partida.aspecto, conMarca: true } : {}) },
+    estilo: { tema: temasPara(negocio)[0]!, movimiento: "vivo", ...(partida ? { marca: partida.aspecto, conMarca: true } : {}) },
     secciones: partida ? await seccionesDeMarca(id, partida, seccionesIniciales(negocio, e.objetivo), leer) : seccionesIniciales(negocio, e.objetivo),
     actualizada: "",
   });

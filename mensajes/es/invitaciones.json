@@ -662,7 +662,7 @@
     "cargando": "Cargando…",
     "confirmarBorrar": "¿Borrar esta web de Geeper? Pasa a la papelera de Geeper. Si ya la subiste a internet, bórrala también allí.",
     "volver": "← Webs",
-    "asiQuedaria": "Así quedaría tu web en un teléfono. Elige el que más te guste; después puedes cambiarlo.",
+    "asiQuedaria": "Así quedaría tu web en un teléfono. Primero van los estilos que mejor le quedan a tu negocio; los demás están en las páginas que siguen. Después puedes cambiarlo.",
     "vistaEstilo": "Vista del estilo {nombre}",
     "recomendado": "Recomendado",
     "usar": "Usar {nombre}",
@@ -713,6 +713,7 @@
       "revisar": "Revisa los textos de «{nombre}»: son un punto de partida.",
       "portadaLarga": "La portada tiene mucho texto. Deja una idea en el título y una frase debajo: tiene que entenderse en tres segundos.",
       "botonLargo": "El botón «{frase}» es largo. Con dos a cuatro palabras se entiende mejor, por ejemplo «Pide tu cita».",
+      "cifra": "En «{nombre}» dice «{frase}». Déjalo sólo si es cierto y puedes mostrarlo; un número inventado le quita confianza a tu página.",
       "fraseHecha": "En «{nombre}», «{frase}» le sirve a cualquier negocio. Cámbiala por un dato tuyo: qué haces, para quién o desde cuándo."
     },
     "volverSecciones": "Volver a las secciones",
@@ -753,6 +754,42 @@
       "calido": {
         "nombre": "Cálido",
         "descripcion": "Crema con letra de revista"
+      },
+      "huerta": {
+        "nombre": "Huerta",
+        "descripcion": "Natural, crema y verde hoja"
+      },
+      "velada": {
+        "nombre": "Velada",
+        "descripcion": "Oscuro y cálido, de noche"
+      },
+      "bosque": {
+        "nombre": "Bosque",
+        "descripcion": "Verde profundo y elegante"
+      },
+      "galeria": {
+        "nombre": "Galería",
+        "descripcion": "Blanco frío para lucir tu trabajo"
+      },
+      "agua": {
+        "nombre": "Agua",
+        "descripcion": "Luminoso, suave y tranquilo"
+      },
+      "vitrina": {
+        "nombre": "Vitrina",
+        "descripcion": "Letra ancha y bordes firmes"
+      },
+      "cancha": {
+        "nombre": "Cancha",
+        "descripcion": "Letra alta y deportiva"
+      },
+      "fruta": {
+        "nombre": "Fruta",
+        "descripcion": "Verde alegre y redondo"
+      },
+      "consulta": {
+        "nombre": "Consulta",
+        "descripcion": "Sereno, claro y cuidado"
       },
       "marca": {
         "nombre": "Tu marca",

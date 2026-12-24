@@ -10,16 +10,16 @@ import { useCatalogoWebs } from "@/i18n/invitaciones";
 import type { Negocio } from "@/lib/negocios";
 import { IDS_PRESET, type IdPreset } from "@/lib/perfil";
 import { ruta } from "@/lib/web";
-import { CATALOGO, ESTILOS, temaRecomendado } from "@/lib/webs/catalogo";
+import { CATALOGO, ESTILOS, temasPara } from "@/lib/webs/catalogo";
 import { numeroWhatsapp } from "@/lib/webs/contacto";
-import { estiloEnUso, OBJETIVOS, TEMAS, TIPOS_SECCION, type IdEstiloWeb, type IdObjetivo, type IdTema, type Item, type NegocioWeb, type Seccion, type Web } from "@/lib/webs/esquema";
+import { estiloEnUso, OBJETIVOS, TIPOS_SECCION, type IdEstiloWeb, type IdObjetivo, type IdTema, type Item, type NegocioWeb, type Seccion, type Web } from "@/lib/webs/esquema";
 import { pendientes } from "@/lib/webs/revisar";
 import { useDeNegocio } from "./de-negocio";
 import { Aviso, CIRCULO_PASO, CLASE_PASO, pedir, postJson, useSondeo } from "./comun";
 import { PartirDeOtraWeb, ReferenciaWeb } from "./partir-de-web";
 import { useNegocios } from "./use-negocios";
 import { Vacio } from "./vacio";
-import { GrupoVentanas, PartesAngosta } from "./ventanas";
+import { GrupoVentanas, PartesAngosta, usePaginado } from "./ventanas";
 
 const mensaje = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -304,6 +304,33 @@ function Marco({ src, titulo, ancho, alto }: { src: string; titulo: string; anch
   );
 }
 
+/** Primero los estilos que mejor le van a este negocio, de a tres; los demás, en las páginas que siguen. */
+function ElegirEstilo({ web, ocupado, usar }: { web: Web; ocupado: boolean; usar: (tema: IdEstiloWeb) => void }) {
+  const t = useTranslations("invitaciones.webVista");
+  const cw = useCatalogoWebs();
+  const estilos: IdEstiloWeb[] = [...(web.estilo.marca ? ["marca" as const] : []), ...temasPara(web.negocio)];
+  const { pagina, botones } = usePaginado(estilos, [3, 1]);
+  return (
+    <div className="space-y-4">
+      <ul className="grid gap-4 md:grid-cols-3">
+        {pagina.map((tema) => (
+          <li key={tema} className="tarjeta min-w-0 space-y-2 p-3">
+            <Marco src={urlVista(web, `&tema=${tema}`)} titulo={t("vistaEstilo", { nombre: cw.estilo(tema) })} ancho={390} alto={420} />
+            <p className="text-sm">
+              <b>{cw.estilo(tema)}</b> · {cw.estiloDesc(tema)}
+              {tema === estilos[0] && <span className="ml-1 text-xs text-acento">{t("recomendado")}</span>}
+            </p>
+            <button type="button" className={`boton ${tema === estiloEnUso(web) ? "boton-primario" : ""}`} disabled={ocupado} onClick={() => usar(tema)}>
+              {t("usar", { nombre: cw.estilo(tema) })}
+            </button>
+          </li>
+        ))}
+      </ul>
+      {botones}
+    </div>
+  );
+}
+
 export function VistaWeb({ id }: { id: string }) {
   const t = useTranslations("invitaciones.webVista");
   const cw = useCatalogoWebs();
@@ -396,21 +423,7 @@ export function VistaWeb({ id }: { id: string }) {
       {actual === 1 && (
         <>
           <p className="text-sm text-tenue">{t("asiQuedaria")}</p>
-          <ul className={`grid gap-4 ${web.estilo.marca ? "sm:grid-cols-2 xl:grid-cols-4" : "sm:grid-cols-3"}`}>
-            {([...(web.estilo.marca ? ["marca" as const] : []), ...TEMAS] satisfies IdEstiloWeb[]).map((tema) => (
-              <li key={tema} className="tarjeta min-w-0 space-y-2 p-3">
-                <Marco src={urlVista(web, `&tema=${tema}`)} titulo={t("vistaEstilo", { nombre: cw.estilo(tema) })} ancho={390} alto={420} />
-                <p className="text-sm">
-                  <b>{cw.estilo(tema)}</b> · {cw.estiloDesc(tema)}
-                  {tema === (web.estilo.marca ? "marca" : temaRecomendado(web.negocio.preset)) && <span className="ml-1 text-xs text-acento">{t("recomendado")}</span>}
-                </p>
-                <button type="button" className={`boton ${tema === estiloEnUso(web) ? "boton-primario" : ""}`} disabled={ocupado}
-                  onClick={async () => { if (await hacer({ accion: "estilo", tema })) setPaso(2); }}>
-                  {t("usar", { nombre: cw.estilo(tema) })}
-                </button>
-              </li>
-            ))}
-          </ul>
+          <ElegirEstilo web={web} ocupado={ocupado} usar={async (tema) => { if (await hacer({ accion: "estilo", tema })) setPaso(2); }} />
           <div className="tarjeta flex flex-wrap items-center justify-between gap-3 p-4">
             <div className="min-w-0 flex-1">
               <h2 className="font-medium">{t("prefieres")}</h2>

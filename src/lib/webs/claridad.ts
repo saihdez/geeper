@@ -1,7 +1,7 @@
 /**
  * Textos de una web que suenan a relleno o cuestan de leer: portada larga, botones que no se entienden solos
  * y frases que sirven para cualquier negocio. Sólo avisa. Puro.
- * Las reglas salen de Taste Skill (Leonxlnx, MIT), llevadas al español.
+ * Las reglas salen de Taste Skill (Leonxlnx, MIT) y de Hallmark (Together AI, MIT), llevadas al español.
  */
 import type { Seccion } from "./esquema";
 
@@ -22,7 +22,10 @@ export function fraseHecha(texto: string): string | null {
   return null;
 }
 
-export type Claridad = { clave: "portadaLarga" } | { clave: "botonLargo"; frase: string } | { clave: "fraseHecha"; frase: string };
+/** Lo que la gente lee como prueba: clientes, porcentajes, años o estrellas. Un precio no cuenta. */
+const CIFRA = /(?:\+\s?\d+(?:[.,]\d+)*(?![\d.,]|\s*\d)|\d[\d.,]*\s?\+|m[aá]s de \d[\d.,]*|\d{2,3}\s?%)(?:\s+(?:de\s+)?\p{L}+)?|\d[\d.,]*\s+(?:clientes|familias|empresas|estrellas|customers|clients)(?!\p{L})/iu;
+
+export type Claridad = { clave: "portadaLarga" } | { clave: "botonLargo"; frase: string } | { clave: "fraseHecha" | "cifra"; frase: string };
 
 const MAX_TITULO = 80, MAX_BAJADA = 220, MAX_PALABRAS_BOTON = 4;
 
@@ -30,6 +33,9 @@ const MAX_TITULO = 80, MAX_BAJADA = 220, MAX_PALABRAS_BOTON = 4;
 export function claridadDe({ tipo, datos: d }: Seccion): Claridad | null {
   if (tipo === "portada" && ((d.titulo?.length ?? 0) > MAX_TITULO || (d.texto?.length ?? 0) > MAX_BAJADA)) return { clave: "portadaLarga" };
   if (d.boton && d.boton.trim().split(/\s+/).length > MAX_PALABRAS_BOTON) return { clave: "botonLargo", frase: d.boton };
-  const frase = fraseHecha([d.titulo, d.texto, ...(d.items ?? []).flatMap((i) => [i.titulo, i.texto])].filter(Boolean).join("\n"));
+  const textos = [d.titulo, d.texto, ...(d.items ?? []).flatMap((i) => [i.titulo, i.texto])].filter(Boolean).join("\n");
+  const cifra = tipo === "precios" ? null : CIFRA.exec(textos);
+  if (cifra) return { clave: "cifra", frase: cifra[0] };
+  const frase = fraseHecha(textos);
   return frase ? { clave: "fraseHecha", frase } : null;
 }

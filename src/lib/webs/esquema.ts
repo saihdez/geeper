@@ -9,11 +9,11 @@ import { Aspecto } from "./aspecto";
 export const VERSION = 1;
 export const SLUG = /^[a-z0-9][a-z0-9-]{0,80}$/;
 
-export const TEMAS = ["limpio", "nocturno", "calido"] as const;
+export const TEMAS = ["limpio", "nocturno", "calido", "huerta", "velada", "bosque", "galeria", "agua", "vitrina", "cancha", "fruta", "consulta"] as const;
 export const IdTema = z.enum(TEMAS);
 export type IdTema = z.infer<typeof IdTema>;
 
-/** Uno de los tres de fábrica, o el de la marca. */
+/** Uno de los de fábrica, o el de la marca. */
 export const IdEstiloWeb = z.enum([...TEMAS, "marca"]);
 export type IdEstiloWeb = z.infer<typeof IdEstiloWeb>;
 

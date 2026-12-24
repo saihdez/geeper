@@ -8,7 +8,7 @@ import { RELLENO } from "./plantillas";
 export interface Pendiente {
   /** En español, para registros y pruebas; la pantalla usa `clave` (y `tipo`) para decirlo en el idioma de la interfaz. */
   texto: string;
-  clave: "contacto" | "relleno" | "sinPuntos" | "revisar" | "portadaLarga" | "botonLargo" | "fraseHecha";
+  clave: "contacto" | "relleno" | "sinPuntos" | "revisar" | "portadaLarga" | "botonLargo" | "fraseHecha" | "cifra";
   /** Lo que conviene cambiar, tal como está escrito. */
   frase?: string;
   /** El tipo de sección de la que habla, si es una. */
@@ -35,7 +35,7 @@ export function pendientes(web: Web, extra: { relleno?: boolean } = {}): Pendien
     }
     const c = claridadDe(s);
     if (c?.clave === "portadaLarga") out.push({ texto: "La portada tiene mucho texto.", importante: false, seccion: s.id, ...c, tipo: s.tipo });
-    else if (c) out.push({ texto: `En «${nombre}», ${c.clave === "botonLargo" ? "el botón es largo" : "hay una frase hecha"}: «${c.frase}».`, importante: false, seccion: s.id, ...c, tipo: s.tipo });
+    else if (c) out.push({ texto: `En «${nombre}», ${{ botonLargo: "el botón es largo", fraseHecha: "hay una frase hecha", cifra: "hay una cifra que conviene confirmar" }[c.clave]}: «${c.frase}».`, importante: false, seccion: s.id, ...c, tipo: s.tipo });
   }
   return out;
 }

@@ -1989,3 +1989,24 @@ producto, pero no redistribuirlos, ni en paquete ni portados; este repo es públ
 - **Límites:** nada de WebGL ni bibliotecas nuevas. La cinta tiene pausa, las palabras paran en la última y los puntos no gastan en reposo. Con
   «Ninguno», sin JavaScript o con movimiento reducido, todo queda quieto y a la vista (`tests/webs-efectos.test.ts`).
 - **En otros repos con React** sí se instalan los componentes: comando `bits` de la PC, que ShadyAI también puede usar. En Geeper se niega.
+
+## 113. Doce estilos de web y el revisor de Hallmark (2026-12-24, Hallmark de Together AI)
+
+**Decisión:** de `Nutlope/hallmark` (MIT) se usan sus materiales y sus reglas. Su código no entra en Geeper.
+
+- **Nueve estilos nuevos** (`src/lib/webs/catalogo.ts`): Huerta, Velada, Bosque, Galería, Agua, Vitrina, Cancha, Fruta y Consulta.
+  Salen de sus temas garden, spore, hedgerow, studio, refract, terrazzo, sport, squeeze y dose. Cada uno trae colores, letras
+  y `rasgos` (esquinas, sombras, bordes). Un estilo es un material: no decide qué secciones hay.
+- **El estilo se elige solo** con `temasPara`: pesa lo que dice el nombre y la descripción del negocio, después su rubro, y entre
+  empatados reparte por el nombre, para que dos negocios iguales no salgan iguales. En «Elige un estilo» van los tres mejores
+  primero. «Cálido» sigue disponible, pero ya no se recomienda: crema con letra de revista es lo típico de una web hecha por IA.
+- **Todas las webs guiadas** (también las viejas, al volver a armarse): la portada sin foto llena la primera pantalla, el pie se
+  reparte a lo ancho, nada se sale de lado y un color de marca casi igual al fondo se ajusta para que el botón se vea.
+- **«Antes de publicar»** pide confirmar las cifras que parecen prueba («más de 500 clientes»). Es un aviso, no frena.
+- **Catorce familias de letra** más en `public/fuentes` (872 KB, OFL). `tests/webs-temas.test.ts` exige contraste AA, letra local y
+  nombre en los dos idiomas a cada estilo.
+- **Para revisar una página:** `mirar-web` corre también su revisor (`sloplint`) en el navegador, sin tarjeta.
+
+**Lo que no se usa:** generar bocetos (pide la API de pago de Together), sus fotos de Wikimedia (la web lleva las del negocio) y
+sus reglas que chocan con la identidad de cada producto. El revisor marca la sección «Objeto que gira» por tener dos piezas fijas
+arriba: es a propósito, y ahora deja libre el alto del menú.

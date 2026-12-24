@@ -11,23 +11,26 @@ const NEGRO = { r: 10, g: 10, b: 12 };
 export function acentos(tema: Tema, color: string | undefined): { acento: string; sobreAcento: string; enlace: string } {
   if (tema.propio) return { acento: tema.propio.boton, sobreAcento: tema.propio.sobreBoton, enlace: ajustarHasta(tema.acento, tema.fondo, 4.5) ?? tema.acento };
   const c = (color && leerColor(color)) || leerColor(tema.acento)!;
-  const acento = aHex(c);
-  const sobre = contraste(BLANCO, c) >= contraste(NEGRO, c) ? BLANCO : NEGRO;
+  const elegido = aHex(c);
+  // Un color casi igual al fondo del estilo dejaría un botón que no se ve.
+  const acento = contraste(leerColor(tema.fondo)!, c) < 1.2 ? ajustarHasta(elegido, tema.fondo, 3) ?? elegido : elegido;
+  const sobre = contraste(BLANCO, leerColor(acento)!) >= contraste(NEGRO, leerColor(acento)!) ? BLANCO : NEGRO;
   return { acento, sobreAcento: aHex(sobre), enlace: ajustarHasta(acento, tema.fondo, 4.5) ?? acento };
 }
 
-/** Los colores de una franja oscura: la banda de la marca o, si no, la tinta del estilo como fondo. */
+/** Los colores de la franja que contrasta: la banda de la marca o del estilo o, si no, la tinta como fondo. */
 function franjaOscura(t: Tema): string {
   const oscuro = esOscuro(t.fondo);
-  const fondo = t.propio && esOscuro(t.propio.banda) ? t.propio.banda : oscuro ? t.superficie : t.tinta;
-  const tinta = oscuro ? t.tinta : mezclar(fondo, "#ffffff", 0.96);
-  const luz = ajustarHasta(t.acento, fondo, 4.5) ?? t.acento;
-  return `--fondo:${fondo};--superficie:${mezclar(fondo, tinta, 0.07)};--tinta:${tinta};--tenue:${mezclar(tinta, fondo, 0.25)};--borde:${mezclar(fondo, tinta, 0.18)};--acento:${luz};--sobre-acento:${legibleSobre(luz)};--enlace:${luz};--luz:${luz}`;
+  const fondo = t.propio && esOscuro(t.propio.banda) ? t.propio.banda : t.banda ?? (oscuro ? t.superficie : t.tinta);
+  const tinta = !esOscuro(fondo) ? t.fondo : oscuro ? t.tinta : mezclar(fondo, "#ffffff", 0.96);
+  // En una franja clara de un estilo oscuro, los botones toman el fondo del estilo.
+  const luz = esOscuro(fondo) ? ajustarHasta(t.acento, fondo, 4.5) ?? t.acento : t.fondo;
+  return `--fondo:${fondo};--superficie:${mezclar(fondo, tinta, 0.07)};--tinta:${tinta};--tenue:${ajustarHasta(mezclar(tinta, fondo, 0.25), fondo, 4.5) ?? tinta};--borde:${mezclar(fondo, tinta, 0.18)};--acento:${luz};--sobre-acento:${legibleSobre(luz)};--enlace:${luz};--luz:${luz}`;
 }
 
 /** Las secciones que pinta Geeper: letra grande, mucho aire y fondos que se alternan. Sin brillos ni adornos: el color va en lo que se toca. */
 function hojaSecciones(t: Tema): string {
-  const peso = t.propio?.peso ?? 700;
+  const peso = t.propio?.peso ?? t.peso ?? 700;
   return `.sec{--carta:var(--superficie);background:var(--fondo);color:var(--tinta);padding-block:clamp(4.5rem,10vw,8.5rem);scroll-margin-top:4rem}
 .sec.f-alterna{--carta:var(--fondo);background:var(--superficie)}
 .sec.f-oscura{${franjaOscura(t)};background:var(--fondo)}
@@ -45,6 +48,7 @@ function hojaSecciones(t: Tema): string {
 .botones{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:2.25rem}
 .foto img{width:100%;height:auto;max-height:46rem;object-fit:contain}
 .sec.portada{padding-block:clamp(4rem,9vw,8rem)}
+@media(min-width:48rem){.portada:not(.con-foto,.con-telon){display:grid;align-items:center;min-height:min(100svh - 6rem,52rem)}.portada:not(.con-foto,.con-telon) h1:not(.largo){font-size:clamp(3.4rem,8.4vw,7.2rem)}}
 .con-telon{position:relative;isolation:isolate;min-height:min(86vh,54rem);display:grid;align-items:center}
 .con-telon::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,color-mix(in srgb,var(--fondo) 70%,transparent),transparent 75%),linear-gradient(transparent 55%,var(--fondo))}
 .telon{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover}
@@ -113,7 +117,9 @@ function hojaSecciones(t: Tema): string {
 .sec.llamado .boton{margin-top:2.25rem}
 .sec.llamado-tarjeta .cuadro{background:var(--carta);border-radius:min(var(--radio),24px)}
 .pie .ancho{align-items:start}
+@media(min-width:48rem){.pie-minimo .ancho{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1.5rem 3rem}.pie-minimo .ancho>div:first-child{flex:1 1 20rem;max-width:32rem}.pie-minimo .ancho>ul{margin-top:.4rem}}
 @media(max-width:40rem){.pie-minimo .ancho>ul{flex-direction:column}}
+${t.rasgos ?? ""}
 `;
 }
 
@@ -121,6 +127,7 @@ export function hojaEstilos(t: Tema, color: string | undefined): string {
   const a = acentos(t, color);
   return `:root{--fondo:${t.fondo};--superficie:${t.superficie};--tinta:${t.tinta};--tenue:${t.tenue};--borde:${t.borde};--acento:${a.acento};--sobre-acento:${a.sobreAcento};--enlace:${a.enlace};--luz:${t.propio ? t.acento : a.acento};--radio:${t.radio};--titulos:"${t.titulos}",system-ui,sans-serif;--texto:"${t.texto}",system-ui,sans-serif}
 *{box-sizing:border-box;margin:0;padding:0}
+html,body{overflow-x:clip}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 body{background:var(--fondo);color:var(--tinta);font:400 1.0625rem/1.6 var(--texto);overflow-wrap:anywhere}
 img{max-width:100%;display:block}
@@ -173,7 +180,7 @@ details p{margin-top:.5rem}
 .objeto h2{margin:0}
 .objeto img{width:min(30rem,100%);max-height:60vh;object-fit:contain}
 .js .objeto.gira{height:300vh;padding:0}
-.js .objeto.gira .fijo{position:sticky;top:0;height:100vh;height:100svh}
+.js .objeto.gira .fijo{padding-top:4.5rem;position:sticky;top:0;height:100vh;height:100svh}
 .js.mueve .aparece{opacity:0;transform:translateY(1.25rem);transition:opacity .5s cubic-bezier(.23,1,.32,1),transform .5s cubic-bezier(.23,1,.32,1)}
 .js.mueve .aparece.visto{opacity:1;transform:none}
 @supports(animation-timeline:view()){@media(prefers-reduced-motion:no-preference){.js.hondo .aparece{opacity:1;transform:none;transition:none;transform-origin:50% 100%;animation:llega linear both;animation-timeline:view();animation-range:entry 0% entry 90%}.js.hondo section:first-of-type .aparece{animation:none}}}

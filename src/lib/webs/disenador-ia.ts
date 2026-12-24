@@ -165,7 +165,8 @@ const SINONIMOS_PANTALLA: Record<string, Pantalla> = {
 const SINONIMOS_DONDE: Record<string, Donde> = { antes: "antes", before: "antes", arriba: "antes", despues: "despues", after: "despues", abajo: "despues", dentro: "dentro", inside: "dentro", adentro: "dentro" };
 const SINONIMOS_TEMA: Record<string, (typeof TEMAS)[number]> = {
   limpio: "limpio", claro: "limpio", blanco: "limpio", light: "limpio", nocturno: "nocturno", oscuro: "nocturno", negro: "nocturno", dark: "nocturno", noche: "nocturno",
-  calido: "calido", crema: "calido", revista: "calido", warm: "calido",
+  ...Object.fromEntries(TEMAS.map((t) => [t, t])), crema: "calido", revista: "calido", warm: "calido",
+  natural: "huerta", elegante: "bosque", portafolio: "galeria", suave: "agua", deportivo: "cancha", alegre: "fruta", sereno: "consulta",
 };
 const NOMBRA: Record<Exclude<Pantalla, "todas">, RegExp> = {
   telefono: /tel[eé]fono|celular|m[oó]vil|pantalla (chica|peque)/i,
@@ -173,7 +174,7 @@ const NOMBRA: Record<Exclude<Pantalla, "todas">, RegExp> = {
   computadora: /computadora|escritorio|laptop|port[aá]til|\bpc\b|pantalla grande/i,
 };
 /** El estilo de toda la web cambia sólo si el pedido habla de eso (un modelo chico lo usa para «el fondo de la portada»). */
-const PIDE_ESTILO_WEB = /estilo|toda la (web|p[aá]gina)|oscur|clar[oa]|nocturn|c[aá]lid|limpi|tema|aspecto general|letras y colores/i;
+const PIDE_ESTILO_WEB = /estilo|toda la (web|p[aá]gina)|oscur|clar[oa]|nocturn|c[aá]lid|limpi|tema|aspecto general|huerta|velada|bosque|galer[ií]a|agua|vitrina|cancha|fruta|consulta|natural|elegante|deportiv|alegre|seren|letras y colores/i;
 
 function normalizarCambio(crudo: RespuestaIa["cambios"][number], texto?: string) {
   // Si el pedido no nombra una pantalla, lo que cambia vale en todas (el modelo a veces copia la que se ve).
@@ -352,7 +353,7 @@ Cada cambio tiene "tipo" y sus datos. Los "id" son los de la lista de piezas; nu
 - {"tipo":"enlace","id","href"}: a dónde lleva un botón o enlace (https://, mailto:, tel:, #seccion; WhatsApp: https://wa.me/<número sin +>).
 - {"tipo":"imagen","id","src"}: pone una de las fotos del negocio (sólo esas direcciones).
 - {"tipo":"pagina","pagina"}: cambia TODA la página por una página lista. Sólo si piden una página entera nueva.
-- {"tipo":"estiloWeb","tema"} con tema "limpio" (claro), "nocturno" (oscuro) o "calido" (crema, letra de revista); o {"tipo":"estiloWeb","movimiento":"suave"|"vivo"|"profundo"|"ninguno"} ("vivo" = con más vida o animación).
+- {"tipo":"estiloWeb","tema"} con uno de los temas de «Estilo actual»; o {"tipo":"estiloWeb","movimiento":"suave"|"vivo"|"profundo"|"ninguno"} ("vivo" = con más vida o animación).
 Reglas:
 - Haz exactamente lo que piden, nada más. Si hay una pieza ELEGIDA y el pedido no nombra otra, el cambio es sobre ella (o sobre la sección que la contiene si piden algo de la sección).
 - El fondo, los espacios y el alto son de la SECCIÓN (section, header o footer; la portada es la section con clase "portada"), no de su título. Si cambias el fondo, cambia también el color de sus textos para que se lean (sobre var(--acento) va var(--sobre-acento)).
