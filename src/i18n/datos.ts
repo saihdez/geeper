@@ -65,6 +65,7 @@ export function useHechoWeb() {
     if ((m = /^Puse otra foto en (.+)\.$/.exec(h))) return t("imagen", { pieza: pieza(m[1]!) });
     if (h === "Cambié el estilo de toda la web.") return t("estiloWeb");
     if (h === "Las secciones aparecen con suavidad al bajar.") return t("movSuave");
+    if (h === "Las secciones llegan desde el fondo al bajar.") return t("movProfundo");
     if (h === "Quité el movimiento al bajar.") return t("movNinguno");
     return h;
   }, [idioma, t, tp, fr]);

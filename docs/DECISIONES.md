@@ -1849,3 +1849,22 @@ son los pasos de §91 (`src/servicios/shady/flujo-prs.ts`) y todo entra en una s
 - **Sin marca, voz ni sonido.** Cada toma es una escena del proyecto: se puede rehacer sola en el editor.
 - **Al volver a intentar** no se repite lo que ya está en `build/accion/`.
 - Sin medir con la tarjeta: el tiempo que se muestra es una estimación. «Desde un tema» sigue en «Rápido», que ahora dice que son fotos.
+
+## 102. «Diagnóstico» y lo que se aprovechó de ocho kits (2026-12-24)
+
+**Decisión:** los ocho kits que bajó el dueño (`01-kit-…` a `08-kit-…`) dan ideas, no código: el segundo prohíbe publicarlo y este repo es
+público. Todo se escribió de nuevo, sin sus textos, sonidos ni letras.
+
+- **Una sola sección en vez de cinco** (`/diagnostico`): se pega un enlace y se sabe solo si es web, tienda, canal o perfil. Las reglas están en
+  `src/lib/diagnostico/` y leer la página o el canal, en `src/servicios/diagnostico.ts`. Sin tarjeta, sin cuenta y sin IA, salvo «Dame ideas».
+- **Lo que no se pudo comprobar no puntúa:** su peso se reparte. Se empieza por la primera área floja del camino, no por la peor.
+- **Un video se compara con lo normal de su canal** (mediana de los de 28 días a 18 meses). Los más viejos van aparte, sin comparar.
+- **La curva de YouTube es lo más visto, no la retención:** se dice que es aproximada.
+- **Hashtags:** YouTube los ignora con más de 60, según su ayuda oficial. El kit decía 15.
+- **Instagram, TikTok y Facebook no se leen:** la persona copia lo que dice su perfil.
+- **La IA no puede agregar cifras** que no estén en lo leído, ni «reescribir» un texto que no existe (`filtrarIdeas`).
+- **WhatsApp:** no se integró el robot (usa una conexión no oficial que puede costar el número, y pide un servidor siempre encendido y una IA de
+  pago). En su lugar, «Respuestas listas para WhatsApp» en Marketing, para la app gratis WhatsApp Business.
+- **Tomas repetidas:** «Quitar muletillas» quita también frases de 4 a 6 palabras dichas dos veces seguidas. No se aceptan palabras sueltas en
+  medio, como hacía el kit: cortaría «la mejor forma de ganar, la mejor forma de crecer».
+- **Webs «Con profundidad»:** sólo CSS (`animation-timeline: view()`); sin soporte o con movimiento reducido, no cambia nada.

@@ -57,6 +57,7 @@ export const DESTINOS: Destino[] = [
   { id: "portada", ruta: "/media/avnac", grupo: "editar" },
   { id: "animarTextos", ruta: "/media/effectcraft", grupo: "editar" },
   { id: "anuncios", ruta: "/anuncios", grupo: "publicar" },
+  { id: "diagnostico", ruta: "/diagnostico", grupo: "publicar" },
   { id: "cuentas", ruta: "/cuentas", grupo: "publicar" },
   { id: "resultados", ruta: "/resultados", grupo: "publicar" },
   { id: "negocio", ruta: "/negocios", grupo: "negocio" },

@@ -38,6 +38,14 @@ describe("muletillas (reglas de Cap pasadas al español)", () => {
     expect(repeticiones(palabras("fue fue increíble", { 1: 1.2 }))).toEqual([]);
   });
 
+  it("quita la toma repetida entera, aunque tome aire o la palabra quede a medias", () => {
+    expect(repeticiones(palabras("hoy te quiero contar hoy te quiero contar algo", { 4: 2 }))).toEqual([[0, 4]]);
+    expect(repeticiones(palabras("hoy te quiero con hoy te quiero contar algo"))).toEqual([[0, 4]]);
+    // Repetir el comienzo a propósito no es un error.
+    expect(repeticiones(palabras("la mejor forma de ganar la mejor forma de crecer"))).toEqual([]);
+    expect(repeticiones(palabras("nunca es tarde para empezar. Nunca es tarde para empezar"))).toEqual([]);
+  });
+
   it("«Quitar muletillas» recorta vacilaciones y tartamudeos, y no duplica al repetirlo", () => {
     const p = proyectoDePrueba();
     const e = p.escenas.e02!;

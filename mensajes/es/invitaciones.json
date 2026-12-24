@@ -628,7 +628,12 @@
     "vistaWeb": "Vista de tu web",
     "quieresMoverlo": "¿Quieres moverlo todo a tu gusto? Arrastra piezas, cambia letras, colores y espacios.",
     "deshacer": "↩ Deshacer",
-    "movimiento": "Movimiento: {si, select, si {sí} other {no}}",
+    "movimiento": "Movimiento al bajar",
+    "movimientos": {
+      "ninguno": "Ninguno",
+      "suave": "Suave",
+      "profundo": "Con profundidad"
+    },
     "telefono": "Teléfono",
     "computadora": "Computadora"
   },
@@ -779,9 +784,12 @@
     "estiloWeb": "Estilo de la web",
     "estiloAyuda": "Letras y colores de toda la página. Lo que cambies a mano en una pieza se queda.",
     "movimiento": "Movimiento al bajar",
-    "movimientoSi": "Sí, suave",
-    "movimientoNo": "No",
-    "movimientoAyuda": "Las secciones de Geeper aparecen con suavidad al bajar. Se apaga solo para quien pidió menos movimiento en su equipo.",
+    "movimientos": {
+      "ninguno": "Ninguno",
+      "suave": "Suave",
+      "profundo": "Con profundidad"
+    },
+    "movimientoAyuda": "«Suave»: las secciones aparecen poco a poco. «Con profundidad»: llegan desde el fondo mientras bajas; en los navegadores que no pueden, queda el suave. Se apaga solo para quien pidió menos movimiento en su equipo.",
     "guiado": "Modo guiado",
     "guiadoAyuda": "Vuelve a las secciones con «Otra versión» y «Cambiar texto». Este diseño queda guardado aparte.",
     "volverGuiado": "Volver al modo guiado",
@@ -1067,6 +1075,7 @@
     "pagina": "Cambié toda la página por «{nombre}».",
     "estiloWeb": "Cambié el estilo de toda la web.",
     "movSuave": "Las secciones aparecen con suavidad al bajar.",
+    "movProfundo": "Las secciones llegan desde el fondo al bajar.",
     "movNinguno": "Quité el movimiento al bajar.",
     "antes": "antes de",
     "despues": "después de",

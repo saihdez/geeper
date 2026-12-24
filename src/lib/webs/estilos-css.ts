@@ -175,6 +175,8 @@ details p{margin-top:.5rem}
 .js .objeto.gira .fijo{position:sticky;top:0;height:100vh;height:100svh}
 .js.mueve .aparece{opacity:0;transform:translateY(1.25rem);transition:opacity .5s cubic-bezier(.23,1,.32,1),transform .5s cubic-bezier(.23,1,.32,1)}
 .js.mueve .aparece.visto{opacity:1;transform:none}
+@supports(animation-timeline:view()){@media(prefers-reduced-motion:no-preference){.js.hondo .aparece{opacity:1;transform:none;transition:none;transform-origin:50% 100%;animation:llega linear both;animation-timeline:view();animation-range:entry 0% entry 90%}.js.hondo section:first-of-type .aparece{animation:none}}}
+@keyframes llega{from{opacity:.2;transform:perspective(60rem) translateY(3rem) translateZ(-14rem) rotateX(14deg)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.js.mueve .aparece{opacity:1;transform:none;transition:none}.boton{transition:none}}
 ${hojaSecciones(t)}`;
 }

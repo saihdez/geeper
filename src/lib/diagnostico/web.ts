@@ -1,0 +1,166 @@
+/**
+ * Revisa una página web o una tienda: `LEER_HECHOS` corre dentro de la página (a tamaño de teléfono) y trae lo
+ * que se ve; `revisarWeb` decide con eso. Sin IA: cada revisión se puede comprobar mirando la página.
+ */
+import type { Revision, Veredicto } from "./tipos";
+
+export interface HechosWeb {
+  url: string;
+  titulo: string;
+  descripcion: string;
+  h1: string[];
+  texto: string;
+  /** Lo que se lee sin bajar. */
+  primeraPantalla: string;
+  viewport: boolean;
+  /** Cuántos píxeles se sale de la pantalla del teléfono. */
+  desborde: number;
+  imagenCompartir: boolean;
+  /** Los `@type` de sus datos para buscadores. */
+  datos: string[];
+  enlaces: { href: string; texto: string; arriba: boolean }[];
+  botones: { texto: string; arriba: boolean }[];
+  formulario: boolean;
+  buscador: boolean;
+  fotos: { src: string; ancho: number; rota: boolean }[];
+}
+
+export const LEER_HECHOS = `(() => {
+  const limpio = (s) => (s || '').replace(/\\s+/g, ' ').trim();
+  const visible = (e) => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return r.width > 1 && r.height > 1 && c.visibility !== 'hidden' && c.display !== 'none' && c.opacity !== '0'; };
+  const arriba = (e) => e.getBoundingClientRect().top + scrollY < innerHeight;
+  const meta = (n) => limpio(document.querySelector('meta[name="' + n + '"],meta[property="' + n + '"]')?.content);
+  const datos = [];
+  const tipos = (x) => { if (Array.isArray(x)) x.forEach(tipos); else if (x && typeof x === 'object') { if (x['@type']) datos.push(...[x['@type']].flat().map(String)); Object.values(x).forEach(tipos); } };
+  document.querySelectorAll('script[type="application/ld+json"]').forEach((s) => { try { tipos(JSON.parse(s.textContent)); } catch {} });
+  const primera = [];
+  const paso = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n; primera.length < 80 && (n = paso.nextNode());) { const p = n.parentElement; if (limpio(n.data) && p && !/^(SCRIPT|STYLE|NOSCRIPT)$/.test(p.tagName) && visible(p) && arriba(p)) primera.push(limpio(n.data)); }
+  return {
+    url: location.href, titulo: limpio(document.title), descripcion: meta('description') || meta('og:description'),
+    h1: [...document.querySelectorAll('h1')].map((e) => limpio(e.innerText)).filter(Boolean).slice(0, 5),
+    texto: limpio(document.body.innerText).slice(0, 40000), primeraPantalla: primera.join(' ').slice(0, 2000),
+    viewport: /width|initial-scale/.test(document.querySelector('meta[name=viewport]')?.content || ''),
+    desborde: Math.max(0, document.documentElement.scrollWidth - innerWidth),
+    imagenCompartir: !!meta('og:image'), datos: [...new Set(datos)].slice(0, 40),
+    enlaces: [...document.querySelectorAll('a[href]')].slice(0, 3000).map((a) => ({ href: a.href, texto: limpio(a.innerText || a.getAttribute('aria-label')).slice(0, 80), arriba: visible(a) && arriba(a) })),
+    botones: [...document.querySelectorAll('button,[role=button],input[type=submit]')].filter(visible).slice(0, 200).map((b) => ({ texto: limpio(b.innerText || b.value || b.getAttribute('aria-label')).slice(0, 80), arriba: arriba(b) })),
+    formulario: [...document.querySelectorAll('form')].some((f) => f.querySelector('input[type=email],input[type=tel],textarea')),
+    buscador: !!document.querySelector('input[type=search],form[role=search],[role=search],a[href*="/search"],a[href*="/buscar"]'),
+    fotos: [...document.images].filter((i) => /^https?:/.test(i.currentSrc || i.src)).slice(0, 200).map((i) => ({ src: i.currentSrc || i.src, ancho: Math.round(i.getBoundingClientRect().width), rota: i.complete && i.naturalWidth === 0 })),
+  };
+})()`;
+
+const PLATAFORMAS: [string, RegExp, boolean][] = [
+  ["Shopify", /cdn\.shopify\.com|Shopify\.theme|myshopify\.com/, true],
+  ["WooCommerce", /plugins\/woocommerce|wc-ajax/, true],
+  ["PrestaShop", /prestashop/i, true],
+  ["Magento", /Mage\.Cookies|\/static\/version\d+\/frontend/, true],
+  ["Wix", /static\.parastorage\.com|static\.wixstatic\.com/, false],
+  ["Squarespace", /static1?\.squarespace\.com/, false],
+  ["WordPress", /\/wp-content\//, false],
+  ["Webflow", /assets(-global)?\.website-files\.com|data-wf-site/, false],
+];
+const MEDICION: [string, RegExp][] = [
+  ["Google Analytics", /googletagmanager\.com\/gtag|google-analytics\.com/],
+  ["Google Tag Manager", /googletagmanager\.com\/gtm/],
+  ["Píxel de Meta", /connect\.facebook\.net|fbq\(/],
+  ["Píxel de TikTok", /analytics\.tiktok\.com/],
+  ["Plausible", /plausible\.io\/js/],
+  ["Clarity", /clarity\.ms\/tag/],
+];
+
+export interface Huella { plataforma: string | null; tienda: boolean; medicion: string[] }
+
+/** Con qué está hecha y si mide sus visitas, por lo que se ve en su código. */
+export function huellaDe(html: string, h: Pick<HechosWeb, "datos" | "enlaces">): Huella {
+  const p = PLATAFORMAS.find(([, re]) => re.test(html));
+  const carrito = h.enlaces.some((e) => /\/(cart|carrito|cesta|checkout)(\/|\?|$)/i.test(e.href));
+  return { plataforma: p?.[0] ?? null, tienda: !!p?.[2] || carrito || h.datos.includes("Product"), medicion: MEDICION.filter(([, re]) => re.test(html)).map(([n]) => n) };
+}
+
+/** Una página de producto de la misma tienda, para mirarla también. */
+export function enlaceDeProducto(h: Pick<HechosWeb, "url" | "enlaces">): string | null {
+  const host = new URL(h.url).host;
+  return h.enlaces.find((e) => {
+    try {
+      const u = new URL(e.href);
+      return u.host === host && /\/(products?|productos?|tienda|shop|p)\/[^/]{3,}/i.test(u.pathname) && !/\/(category|categoria|page|tag)\//i.test(u.pathname);
+    } catch {
+      return false;
+    }
+  })?.href ?? null;
+}
+
+const PRECIO = /(?:US\$|RD\$|[$€£₡])\s?\d|\d[\d.,]*\s?(?:€|USD|EUR|MXN|COP|pesos|euros|d[oó]lares)/i;
+const OPINIONES = /\b(opiniones|rese[ñn]as|testimonios?|testimonials?|reviews?|clientes (?:dicen|opinan|felices)|lo que dicen)\b|★/i;
+const ACCION = /\b(compra|comprar|reserva|reservar|agenda|agendar|pide|pedir|cotiza|cotizar|contacta|cont[aá]ctanos|escr[ií]benos|ll[aá]manos|empieza|empezar|prueba|probar|suscr[ií]bete|reg[ií]strate|buy|shop|book|get started|contact|call|try|sign up|order)\b/i;
+const CONTACTO = /^(tel:|mailto:|https?:\/\/(wa\.me|api\.whatsapp\.com|(www\.)?m\.me)\b)/i;
+const GENERICO = /^(bienvenid[oa]s?|inicio|home|welcome|p[aá]gina principal|mi sitio|untitled)\b/i;
+
+const si = (x: boolean, no: Veredicto = "mal"): Veredicto => (x ? "bien" : no);
+const cuantas = (t: string, re: RegExp) => t.match(re)?.length ?? 0;
+
+export interface Extras {
+  html: string;
+  /** Lo que pesan sus fotos más grandes, en bytes. */
+  pesos: { src: string; bytes: number }[];
+  /** Su página de producto; null si no se encontró o no abrió. */
+  producto: HechosWeb | null;
+  ahora: Date;
+}
+
+export function revisarWeb(h: HechosWeb, x: Extras, huella = huellaDe(x.html, h)): Revision[] {
+  const h1 = h.h1[0] ?? "";
+  const nombre = (src: string) => decodeURIComponent(src.split(/[?#]/)[0]!.split("/").pop() || src).slice(0, 60);
+  const rotas = h.fotos.filter((f) => f.rota);
+  const pesada = [...x.pesos].sort((a, b) => b.bytes - a.bytes)[0];
+  const deNosotros = cuantas(h.texto, /\b(somos|nosotros|nuestr[oa]s?|contamos con|our|we)\b/gi);
+  const deTi = cuantas(h.texto, /\b(t[uú]|tus|te|ti|usted|you|your)\b/gi);
+  const anios = [...h.texto.matchAll(/(?:©|copyright)[^\d]{0,20}((?:19|20)\d\d)(?:\s*[-–]\s*((?:19|20)\d\d))?/gi)].map((m) => Number(m[2] ?? m[1]));
+  const anio = anios.length ? Math.max(...anios) : null;
+  const contactos = h.enlaces.filter((e) => CONTACTO.test(e.href));
+  const invita = [...h.enlaces, ...h.botones].filter((e) => e.arriba && ACCION.test(e.texto));
+  const arriba = contactos.some((e) => e.arriba) || invita.length > 0;
+  const enlaza = (re: RegExp) => h.enlaces.some((e) => re.test(e.texto) || re.test(e.href));
+  const mb = (b: number) => Math.round(b / 104_857.6) / 10;
+
+  const lista: Revision[] = [
+    { id: "tituloGoogle", area: "encuentran", peso: 2, veredicto: !h.titulo || GENERICO.test(h.titulo) ? "mal" : si(h.titulo.length <= 65, "regular"), valores: { n: h.titulo.length }, pruebas: [h.titulo].filter(Boolean) },
+    { id: "descripcionGoogle", area: "encuentran", peso: 2, veredicto: !h.descripcion ? "mal" : si(h.descripcion.length >= 50, "regular"), pruebas: [h.descripcion].filter(Boolean) },
+    { id: "datosGoogle", area: "encuentran", peso: 1, veredicto: si(h.datos.length > 0) },
+    { id: "alCompartir", area: "encuentran", peso: 1, veredicto: si(h.imagenCompartir) },
+    { id: "medicion", area: "encuentran", peso: 2, veredicto: si(huella.medicion.length > 0), pruebas: huella.medicion },
+    { id: "candado", area: "carga", peso: 3, veredicto: si(h.url.startsWith("https:")) },
+    { id: "celular", area: "carga", peso: 3, veredicto: si(h.viewport && h.desborde <= 4), valores: { n: h.desborde } },
+    { id: "fotosPesadas", area: "carga", peso: 2, veredicto: !pesada ? "sinDatos" : pesada.bytes > 1_048_576 ? "mal" : si(pesada.bytes <= 409_600, "regular"), valores: { mb: pesada ? mb(pesada.bytes) : 0 }, pruebas: pesada && pesada.bytes > 409_600 ? [nombre(pesada.src)] : [] },
+    { id: "fotosRotas", area: "carga", peso: 2, veredicto: !h.fotos.length ? "sinDatos" : si(!rotas.length), valores: { n: rotas.length }, pruebas: rotas.slice(0, 3).map((f) => nombre(f.src)) },
+    { id: "tituloPrincipal", area: "entienden", peso: 3, veredicto: !h1 || GENERICO.test(h1) ? "mal" : si(h1.length >= 12, "regular"), pruebas: [h1].filter(Boolean) },
+    { id: "hablaDelCliente", area: "entienden", peso: 2, veredicto: deTi + deNosotros < 4 ? "sinDatos" : deTi >= deNosotros ? "bien" : deTi * 2 >= deNosotros ? "regular" : "mal", valores: { ti: deTi, nosotros: deNosotros } },
+    { id: "precios", area: "entienden", peso: 2, veredicto: si(PRECIO.test(h.texto) || !!x.producto && PRECIO.test(x.producto.texto)) },
+    { id: "relleno", area: "entienden", peso: 2, veredicto: si(!/lorem ipsum|dolor sit amet/i.test(h.texto)) },
+    { id: "opiniones", area: "confian", peso: 3, veredicto: si(OPINIONES.test(h.texto) || h.datos.some((d) => /Review|AggregateRating/.test(d))) },
+    { id: "alDia", area: "confian", peso: 2, veredicto: anio === null ? "sinDatos" : si(anio >= x.ahora.getFullYear() - 1), valores: { anio: String(anio ?? "") } },
+    { id: "quienes", area: "confian", peso: 1, veredicto: si(enlaza(/nosotros|qui[eé]n(es)?[ -]som?|about|conoce(nos)?|historia/i)) },
+    { id: "privacidad", area: "confian", peso: 1, veredicto: si(enlaza(/privacidad|privacy|aviso[ -]legal|t[eé]rminos|terms/i)) },
+    { id: "contactoArriba", area: "contactan", peso: 3, veredicto: si(arriba), pruebas: invita.slice(0, 2).map((i) => i.texto) },
+    { id: "contactoTocable", area: "contactan", peso: 3, veredicto: contactos.length ? "bien" : si(h.formulario, "mal") },
+    { id: "whatsapp", area: "contactan", peso: 1, veredicto: si(contactos.some((e) => /wa\.me|whatsapp/i.test(e.href)), "regular") },
+  ];
+  if (!huella.tienda) return lista;
+
+  const p = x.producto;
+  const enFicha = (id: string, peso: number, v: (f: HechosWeb) => Veredicto, extra: Partial<Revision> = {}): Revision => ({ id, area: "compran", peso, veredicto: p ? v(p) : "sinDatos", ...extra });
+  const grandes = p ? new Set(p.fotos.filter((f) => f.ancho >= 40).map((f) => nombre(f.src))).size : 0;
+  return [
+    ...lista,
+    enFicha("fichaPrecio", 3, (f) => si(PRECIO.test(f.texto))),
+    enFicha("fichaBoton", 3, (f) => si(f.botones.some((b) => /carrito|cesta|bolsa|comprar|cart|bag|buy/i.test(b.texto)))),
+    enFicha("fichaFotos", 2, () => (grandes >= 3 ? "bien" : grandes === 2 ? "regular" : "mal"), { valores: { n: grandes } }),
+    enFicha("fichaEnvio", 2, (f) => si(/\b(env[ií]os?|entrega|llega|shipping|delivery)\b/i.test(f.texto))),
+    enFicha("fichaDevolucion", 2, (f) => si(/devoluci[oó]n|devolver|cambios|returns?|refund/i.test(f.texto))),
+    enFicha("fichaOpiniones", 2, (f) => si(OPINIONES.test(f.texto) || f.datos.includes("AggregateRating"))),
+    enFicha("fichaGoogle", 1, (f) => si(f.datos.includes("Product"))),
+    { id: "buscador", area: "compran", peso: 1, veredicto: si(h.buscador) },
+  ];
+}

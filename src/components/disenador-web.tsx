@@ -287,10 +287,11 @@ export function DisenadorWeb({ id }: { id: string }) {
             </section>
             <section className="space-y-2">
               <h2 className="font-medium">{t("movimiento")}</h2>
-              <button type="button" className="boton" aria-pressed={web.estilo.movimiento === "suave"}
-                onClick={() => void cambiarWeb({ accion: "movimiento", movimiento: web.estilo.movimiento === "suave" ? "ninguno" : "suave" })}>
-                {web.estilo.movimiento === "suave" ? t("movimientoSi") : t("movimientoNo")}
-              </button>
+              <div className="segmentado" role="group" aria-label={t("movimiento")}>
+                {(["ninguno", "suave", "profundo"] as const).map((m) => (
+                  <button key={m} type="button" className="segmento" aria-pressed={web.estilo.movimiento === m} onClick={() => void cambiarWeb({ accion: "movimiento", movimiento: m })}>{t(`movimientos.${m}`)}</button>
+                ))}
+              </div>
               <p className="text-xs text-tenue">{t("movimientoAyuda")}</p>
             </section>
             <section className="space-y-2 border-t border-borde pt-3">

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { CATEGORIAS, type Categoria } from "@/servicios/shady/categorias";
 import { instalada, type EstadoPacks } from "@/servicios/shady/packs";
@@ -63,7 +63,25 @@ function presentarSkill(s: Skill, idioma: string, t: (k: "desfijar" | "quitar" |
   };
 }
 
-export function VistaPacks() {
+/** Una guía propia: la persona dice qué entrega y qué quiere recibir; ShadyAI la arma y la prueba. */
+function CrearGuia({ crear }: { crear: (pedido: string) => void }) {
+  const t = useTranslations("shady.packs.propia");
+  const [que, setQue] = useState("");
+  const id = useId();
+  return (
+    <form className="tarjeta space-y-2 p-4" onSubmit={(e) => { e.preventDefault(); if (que.trim()) crear(t("pedido", { que: que.trim() })); }}>
+      <label htmlFor={id} className="font-medium">{t("titulo")}</label>
+      <p id={`${id}-ayuda`} className="text-sm text-tenue">{t("ayuda")}</p>
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <input id={id} aria-describedby={`${id}-ayuda`} className="campo min-w-0 flex-1" maxLength={300} placeholder={t("ejemplo")} value={que} onChange={(e) => setQue(e.target.value)} />
+        <button type="submit" className="boton" disabled={!que.trim()}>{t("crear")}</button>
+      </div>
+    </form>
+  );
+}
+
+/** `crearGuia`: sólo sentado en la PC, porque la guía se guarda en ella. */
+export function VistaPacks({ crearGuia }: { crearGuia?: (pedido: string) => void }) {
   const t = useTranslations("shady.packs");
   const idioma = useLocale();
   const plugins = useTranslations("shady.plugins");
@@ -197,6 +215,7 @@ export function VistaPacks() {
         <h2 className="text-2xl font-semibold tracking-tight">{t("titulo")}</h2>
         <p className="max-w-2xl text-sm text-tenue">{t("intro")}</p>
       </header>
+      {crearGuia && <CrearGuia crear={crearGuia} />}
       <div className="flex flex-wrap items-center gap-2">
         <input type="search" className="campo min-w-0 flex-1 basis-60 text-base sm:text-sm" value={buscar} placeholder={t("buscar")} aria-label={t("buscar")} onChange={(e) => setBuscar(e.target.value)} />
         <div className="grid grid-cols-2 gap-1 max-sm:w-full sm:flex">

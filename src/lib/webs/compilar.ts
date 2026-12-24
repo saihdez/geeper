@@ -72,7 +72,7 @@ export function documento(web: Web, p: Piezas, incrustar?: { letrasCss: string }
     description: descripcion.slice(0, 160),
     inLanguage: n.idioma || "es",
   }).replaceAll("<", "\\u003c");
-  const marca = web.estilo.movimiento === "suave" ? `"js","mueve"` : `"js"`;
+  const marca = { suave: `"js","mueve"`, profundo: `"js","mueve","hondo"`, ninguno: `"js"` }[web.estilo.movimiento];
   return `<!doctype html>
 <html lang="${esc(n.idioma || "es")}">
 <head>

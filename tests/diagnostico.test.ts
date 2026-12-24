@@ -1,0 +1,165 @@
+import { describe, expect, it } from "vitest";
+import { conVeces, leerCurva, normalDelCanal, revisarCanal, type VideoCrudo } from "@/lib/diagnostico/canal";
+import { cadenaDe, revisarPerfil } from "@/lib/diagnostico/perfil";
+import { AREAS, calificar, claveDe, costoAMano, cuentasTienda, porArreglar, tipoDeEnlace, type Revision } from "@/lib/diagnostico/tipos";
+import { enlaceDeProducto, huellaDe, revisarWeb, type HechosWeb } from "@/lib/diagnostico/web";
+import { filtrarIdeas } from "@/servicios/diagnostico";
+import en from "../mensajes/en/diagnostico.json";
+import es from "../mensajes/es/diagnostico.json";
+
+const AHORA = Date.parse("2026-12-24T12:00:00Z");
+const ver = (lista: Revision[], id: string) => lista.find((r) => r.id === id)?.veredicto;
+
+describe("la nota", () => {
+  const r = (area: Revision["area"], veredicto: Revision["veredicto"], peso = 1): Revision => ({ id: `${area}-${veredicto}`, area, peso, veredicto });
+
+  it("lo que no se pudo comprobar no baja la nota: su peso se reparte", () => {
+    const x = calificar("canal", [r("reparten", "bien"), r("clic", "bien"), r("quedan", "sinDatos"), r("vuelven", "bien")]);
+    expect(x.nota).toBe(100);
+    expect(x.areas.find((a) => a.id === "quedan")!.nota).toBeNull();
+    expect(calificar("canal", []).nota).toBeNull();
+  });
+
+  it("se empieza por la primera área floja, aunque otra más abajo esté peor", () => {
+    const revisiones = [r("reparten", "bien"), r("clic", "regular"), r("quedan", "mal"), r("vuelven", "mal")];
+    const x = calificar("canal", revisiones);
+    expect(x.primero).toBe("clic");
+    expect(porArreglar("canal", revisiones, x.primero)[0]!.area).toBe("clic");
+    expect(calificar("canal", [r("clic", "bien")]).primero).toBeNull();
+  });
+
+  it("los pesos de cada tipo suman 100", () => {
+    for (const a of Object.values(AREAS)) expect(Object.values(a).reduce((n: number, x) => n + x, 0)).toBe(100);
+  });
+});
+
+it("reconoce de qué es cada enlace", () => {
+  expect(tipoDeEnlace("https://www.youtube.com/@canal")).toEqual({ tipo: "canal" });
+  expect(tipoDeEnlace("@canal")).toEqual({ tipo: "canal" });
+  expect(tipoDeEnlace("instagram.com/alguien")).toEqual({ tipo: "perfil", red: "Instagram" });
+  expect(tipoDeEnlace("minegocio.com")).toEqual({ tipo: "web" });
+  expect(tipoDeEnlace("hola que tal")).toBeNull();
+  expect(tipoDeEnlace("")).toBeNull();
+  expect(claveDe("HTTPS://www.Ejemplo.com/?utm=1")).toBe("ejemplo.com");
+});
+
+it("las cuentas salen sólo de lo que escribe la persona", () => {
+  expect(costoAMano(10, 8)).toEqual({ horas: 43, dinero: 344 });
+  expect(cuentasTienda(2000, 20, 50)).toEqual({ porMil: 10, ventas: 1000, unaMas: 100 });
+  expect(cuentasTienda(10, 20, 50)).toBeNull();
+  expect(cuentasTienda(0, 0, 50)).toBeNull();
+});
+
+const PAGINA: HechosWeb = {
+  url: "https://ejemplo.com/", titulo: "Pasteles por encargo en Santo Domingo", descripcion: "Pide tu pastel para bodas y cumpleaños, con entrega el mismo día en toda la ciudad.",
+  h1: ["Tu pastel listo mañana"], texto: "Tu pastel, tus sabores, te lo llevamos. Desde US$ 20. Lo que dicen nuestros clientes. © 2026", primeraPantalla: "Tu pastel listo mañana",
+  viewport: true, desborde: 0, imagenCompartir: true, datos: ["Bakery"],
+  enlaces: [{ href: "https://wa.me/1", texto: "Escríbenos", arriba: true }, { href: "https://ejemplo.com/nosotros", texto: "Nosotros", arriba: false }, { href: "https://ejemplo.com/privacidad", texto: "Privacidad", arriba: false }],
+  botones: [], formulario: false, buscador: false, fotos: [{ src: "https://ejemplo.com/a.jpg", ancho: 300, rota: false }],
+};
+const EXTRAS = { html: '<script src="https://www.googletagmanager.com/gtag/js"></script>', pesos: [{ src: "https://ejemplo.com/a.jpg", bytes: 90_000 }], producto: null, ahora: new Date(AHORA) };
+
+describe("una web", () => {
+  it("bien hecha saca 100", () => {
+    expect(revisarWeb(PAGINA, EXTRAS).filter((r) => r.veredicto !== "bien").map((r) => r.id)).toEqual([]);
+  });
+
+  it("encuentra lo que falla", () => {
+    const mala = revisarWeb(
+      { ...PAGINA, url: "http://ejemplo.com/", titulo: "Inicio", h1: ["Bienvenidos"], texto: "Somos una empresa. Nosotros, nuestra historia, nuestros valores. Contamos con años. © 2015-2019", enlaces: [], desborde: 120, fotos: [{ src: "https://ejemplo.com/foto%20rota.jpg", ancho: 10, rota: true }] },
+      { ...EXTRAS, html: "", pesos: [{ src: "https://ejemplo.com/b.png", bytes: 4_000_000 }] },
+    );
+    for (const id of ["candado", "tituloGoogle", "tituloPrincipal", "hablaDelCliente", "precios", "alDia", "celular", "fotosRotas", "fotosPesadas", "medicion", "contactoArriba", "contactoTocable"]) expect(ver(mala, id), id).toBe("mal");
+    expect(mala.find((r) => r.id === "fotosRotas")!.pruebas).toEqual(["foto rota.jpg"]);
+  });
+
+  it("una tienda se revisa con su página de producto; sin ella, no se adivina", () => {
+    const html = '<link href="https://cdn.shopify.com/x.css">';
+    expect(huellaDe(html, PAGINA)).toMatchObject({ plataforma: "Shopify", tienda: true, medicion: [] });
+    const enlaces = [{ href: "https://otra.com/products/no", texto: "", arriba: false }, { href: "https://ejemplo.com/products/pastel-rojo", texto: "", arriba: false }];
+    expect(enlaceDeProducto({ url: PAGINA.url, enlaces })).toBe("https://ejemplo.com/products/pastel-rojo");
+    expect(ver(revisarWeb(PAGINA, { ...EXTRAS, html }), "fichaBoton")).toBe("sinDatos");
+    const producto = { ...PAGINA, texto: "US$ 30. Envíos a todo el país.", datos: ["Product"], botones: [{ texto: "Agregar al carrito", arriba: true }] };
+    const r = revisarWeb(PAGINA, { ...EXTRAS, html, producto });
+    expect([ver(r, "fichaPrecio"), ver(r, "fichaBoton"), ver(r, "fichaEnvio"), ver(r, "fichaDevolucion"), ver(r, "fichaFotos")]).toEqual(["bien", "bien", "bien", "mal", "mal"]);
+  });
+});
+
+const video = (n: number, x: Partial<VideoCrudo> = {}): VideoCrudo => ({
+  id: `video${n}`, titulo: `Cómo hacer pan número ${n}`, segundos: 300, vistas: 100, fecha: new Date(AHORA - n * 7 * 86_400_000).toISOString().slice(0, 10), capitulos: 0, descripcion: `Receta ${n} en https://mipan.com`, curva: null, ...x,
+});
+
+describe("un canal", () => {
+  it("compara con lo normal del canal, sin los dos más nuevos", () => {
+    const videos = Array.from({ length: 12 }, (_, i) => video(i + 1, { vistas: i < 2 ? 5 : 100 }));
+    expect(normalDelCanal(videos, AHORA)).toEqual({ mediana: 100, comparados: 9 });
+    expect(conVeces([video(1, { vistas: 350 })], 100, AHORA)[0]!.veces).toBe(3.5);
+    expect(normalDelCanal([video(3), video(4)], AHORA).mediana).toBeNull();
+    expect(conVeces([video(1)], null, AHORA)[0]!.veces).toBeNull();
+    // Uno de hace años lleva mucho más tiempo sumando vistas: no se compara.
+    expect(conVeces([video(100, { vistas: 9000 })], 100, AHORA)[0]!.veces).toBeNull();
+  });
+
+  it("lee la curva: la caída del comienzo y lo mejor guardado para el final", () => {
+    const plana = Array.from({ length: 100 }, (_, i) => (i === 0 ? 1 : 0.8));
+    expect(leerCurva(plana).caida).toBeCloseTo(0.2);
+    expect(leerCurva(plana).alFinal).toBe(false);
+    expect(leerCurva(Array.from({ length: 100 }, (_, i) => (i === 0 ? 1 : i > 90 ? 0.9 : 0.2)))).toMatchObject({ alFinal: true });
+  });
+
+  it("señala saludos, descripciones copiadas, huecos y videos largos sin partes", () => {
+    const videos = [1, 2, 3, 12].map((n) => video(n, { descripcion: "La misma de siempre en todos mis videos", segundos: 900, inicio: "[Música] Hola a todos, bienvenidos" }));
+    const r = revisarCanal({ descripcion: "", suscriptores: 10, listas: false, videos }, AHORA);
+    for (const id of ["ritmo", "descripcionPropia", "capitulos", "saludo", "listas", "enlacePropio", "presentacion"]) expect(ver(r, id), id).toBe("mal");
+    expect(ver(r, "arranque")).toBe("sinDatos");
+    // YouTube los ignora con más de 60, no con más de 15.
+    expect(ver(r, "hashtags")).toBe("bien");
+    expect(ver(revisarCanal({ descripcion: "", suscriptores: null, listas: null, videos: [video(1, { descripcion: Array.from({ length: 61 }, (_, i) => `#a${i}`).join(" ") })] }, AHORA), "hashtags")).toBe("mal");
+  });
+
+  it("sin videos no inventa nada", () => {
+    expect(calificar("canal", revisarCanal({ descripcion: "x", suscriptores: null, listas: null, videos: [] }, AHORA).filter((r) => r.area !== "vuelven")).nota).toBeNull();
+  });
+});
+
+describe("un perfil", () => {
+  const base = { nombre: "Ana | Repostería", bio: "Ayudo a novias con pasteles de repostería. 200 bodas. Reserva aquí 👇", oficio: "repostera de bodas", enlaceBio: "ana.com", ganchos: ["3 errores al elegir tu pastel de bodas"] };
+
+  it("bien contado queda en verde; sin publicaciones no se juzgan", () => {
+    expect(revisarPerfil(base, true).filter((r) => r.veredicto !== "bien")).toEqual([]);
+    expect(ver(revisarPerfil({ ...base, ganchos: [] }, null), "ganchosSaludan")).toBe("sinDatos");
+  });
+
+  it("señala el nombre que no dice qué hace y el «info por privado»", () => {
+    const r = revisarPerfil({ ...base, nombre: "Ana 🌸", bio: "Soñadora ✨ info por privado", ganchos: ["Hola, feliz lunes"] }, false);
+    for (const id of ["nombreBuscable", "bioDice", "ganchosSaludan", "infoPrivado", "enlaceBio", "bioPaso"]) expect(ver(r, id), id).toBe("mal");
+  });
+
+  it("los tres números sólo si cuadran", () => {
+    expect(cadenaDe({ ...base, alcance: 1000, visitas: 50, clics: 0 })).toEqual({ alcance: 1000, visitas: 50, clics: 0 });
+    expect(cadenaDe({ ...base, alcance: 10, visitas: 50, clics: 1 })).toBeUndefined();
+    expect(cadenaDe({ ...base, alcance: 10 })).toBeUndefined();
+  });
+});
+
+it("de la IA no pasa una cifra que nadie dio ni la mejora de un texto que no existía", () => {
+  const r = filtrarIdeas({
+    reescrituras: [{ antes: "Bienvenidos", despues: "Tu pastel en 24 horas", porque: "" }, { antes: "Bienvenidos", despues: "Tu pastel, listo mañana", porque: "" }, { antes: "No existe", despues: "Otra", porque: "" }],
+    videos: [{ titulo: "3 errores", gancho: "Esto te cuesta clientes", porque: "" }, { titulo: "El error del pastel", gancho: "Nadie te lo dice", porque: "" }],
+  }, ["Bienvenidos a la tienda"]);
+  expect(r.reescrituras.map((x) => x.despues)).toEqual(["Tu pastel, listo mañana"]);
+  expect(r.videos.map((x) => x.titulo)).toEqual(["El error del pastel"]);
+});
+
+it("cada revisión y cada área tienen su explicación, en los dos idiomas", () => {
+  const crudo: VideoCrudo[] = [video(1)];
+  const revisiones = [
+    ...revisarWeb(PAGINA, { ...EXTRAS, html: "cdn.shopify.com" }),
+    ...revisarCanal({ descripcion: "", suscriptores: null, listas: null, videos: crudo }, AHORA),
+    ...revisarPerfil({ nombre: "", bio: "", oficio: "x", enlaceBio: "", ganchos: [] }, null),
+  ];
+  for (const textos of [es, en]) {
+    expect(Object.keys(textos.revisiones).sort()).toEqual([...new Set(revisiones.map((r) => r.id))].sort());
+    expect(Object.keys(textos.areas).sort()).toEqual([...new Set(Object.values(AREAS).flatMap((a) => Object.keys(a)))].sort());
+  }
+});

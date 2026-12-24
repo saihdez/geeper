@@ -1101,6 +1101,25 @@
       "verMensajes": "See your messages and ideas"
     }
   },
+  "respuestasWhatsapp": {
+    "titulo": "Ready-made WhatsApp replies",
+    "detalle": "Answer quickly with what you sell and your saved prices. You send them, not a robot. They're written in Spanish.",
+    "pasos": {
+      "abre": "Open WhatsApp Business (it's free) and go to “Business tools”.",
+      "agrega": "In “Quick replies” tap “+”, paste the text and set its shortcut.",
+      "usa": "In a chat type “/” and pick the reply. The away one goes in “Away message”."
+    },
+    "tipos": {
+      "saludo": "Greeting",
+      "ausencia": "When you're away",
+      "precios": "Prices",
+      "producto": "About {de}",
+      "ubicacion": "Where you are",
+      "persona": "When you don't know the answer",
+      "seguimiento": "If they stopped replying",
+      "opinion": "Ask for a review"
+    }
+  },
   "marketing": {
     "titulo": "{nombre} marketing",
     "intro": "What Geeper needs to run this business's campaigns for you: what it sells, how often to post, what you want to achieve, on which accounts and with which website.",

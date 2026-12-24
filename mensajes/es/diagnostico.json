@@ -1,0 +1,391 @@
+{
+  "titulo": "Diagnóstico",
+  "texto": "Pega el enlace de tu página, tu tienda, tu canal o tu cuenta de Instagram, TikTok o Facebook. Te digo qué está fallando, por dónde empezar y cómo arreglarlo.",
+  "enlace": "Enlace",
+  "ejemplo": "minegocio.com o youtube.com/@micanal",
+  "revisar": "Revisar",
+  "revisando": "Revisando…",
+  "es": {
+    "web": "Es una página web. También reviso si es una tienda.",
+    "canal": "Es un canal de YouTube. Miro sus últimos videos y los más vistos.",
+    "perfil": "{red} no deja leer cuentas desde afuera. Copia aquí lo que dice el tuyo y lo reviso."
+  },
+  "sinIa": "No usa la tarjeta de video ni inicia sesión en ningún lado.",
+  "perfil": {
+    "nombre": "Nombre que se ve arriba",
+    "nombreAyuda": "El nombre, no el @.",
+    "oficio": "Qué vendes o qué haces",
+    "oficioEjemplo": "pasteles para bodas",
+    "bio": "Tu presentación (bio)",
+    "enlaceBio": "Enlace que pusiste en tu cuenta",
+    "ganchos": "Primera línea de tus últimas publicaciones",
+    "ganchosAyuda": "Una por renglón, hasta 12.",
+    "numeros": "Tus números de los últimos 30 días (opcional)",
+    "alcance": "Personas alcanzadas",
+    "visitas": "Visitas a tu cuenta",
+    "clics": "Toques en el enlace"
+  },
+  "corriendo": {
+    "web": "Abro tu página como en un teléfono y reviso cada parte. Tarda menos de un minuto.",
+    "tienda": "Abro tu tienda como en un teléfono y reviso cada parte. Tarda menos de un minuto.",
+    "canal": "Miro tus videos uno por uno. Tarda uno o dos minutos; puedes seguir con otra cosa.",
+    "perfil": "Reviso lo que copiaste."
+  },
+  "fallo": {
+    "noAbre": "No pude abrir ese enlace. Revisa que esté bien escrito y que se vea sin iniciar sesión.",
+    "sinVideos": "Ese canal no tiene videos públicos que pueda mirar.",
+    "tardo": "Tardó demasiado. Prueba otra vez en un momento."
+  },
+  "otraVez": "Revisar otra vez",
+  "borrar": "Borrar",
+  "borrarSeguro": "Sí, borrar",
+  "anteriores": "Los que ya hiciste",
+  "nota": "{n} de 100",
+  "banda": {
+    "critico": "Necesita ayuda",
+    "flojo": "Le falta",
+    "aceptable": "Va bien, con cosas por arreglar",
+    "bueno": "Muy bien"
+  },
+  "sinNota": "No pude comprobar lo suficiente para poner una nota.",
+  "cambio": {
+    "sube": "{n, plural, one {# punto más} other {# puntos más}} que la vez anterior ({cuando})",
+    "baja": "{n, plural, one {# punto menos} other {# puntos menos}} que la vez anterior ({cuando})",
+    "igual": "Igual que la vez anterior ({cuando})"
+  },
+  "camino": "El camino de tu cliente",
+  "empieza": "Empieza aquí",
+  "empiezaPorque": "Empieza por «{area}»: mientras eso falle, se pierde gente antes de llegar a lo demás.",
+  "sinDatos": "Sin datos",
+  "hecha": "Hecha con o usa: {lista}",
+  "foto": "Así se ve en un teléfono",
+  "arreglar": "Qué arreglar, en orden",
+  "comoArreglar": "Cómo se arregla:",
+  "loQueLei": "Lo que leí",
+  "verMas": "{n, plural, one {Ver # más} other {Ver # más}}",
+  "nadaQueArreglar": "No encontré nada que arreglar.",
+  "bien": "Lo que ya está bien ({n})",
+  "noPude": "Lo que no pude comprobar ({n})",
+  "noPudeTexto": "No cuenta para la nota.",
+  "canal": {
+    "resumen": "Un video normal del canal tiene {mediana} vistas.",
+    "sinNormal": "Todavía hay pocos videos para saber cuál es lo normal del canal.",
+    "mejores": "Lo que más gustó",
+    "mejoresTexto": "Comparado con lo normal de tu canal. Las portadas salen al tamaño del teléfono: si no se leen aquí, no se leen allá.",
+    "veces": "{n}× lo normal",
+    "vistas": "{n} vistas",
+    "otro": "Crear otro así",
+    "clasicos": "Los más vistos de siempre",
+    "clasicosTexto": "Llevan más tiempo sumando vistas, así que no se comparan con los de ahora. Sirven para volver a un tema que ya gustó.",
+    "suscriptores": "{n} suscriptores."
+  },
+  "cadena": {
+    "titulo": "Dónde se te va la gente",
+    "alcanceVisitas": "De quienes te vieron, entraron a tu cuenta: {p} %",
+    "visitasClics": "De quienes entraron, tocaron tu enlace: {p} %"
+  },
+  "ideas": {
+    "titulo": "Textos y videos para arreglarlo",
+    "texto": "La IA reescribe tus textos y propone cinco videos con lo que se leyó. No agrega cifras que no estén ahí.",
+    "pedir": "Dame ideas",
+    "otras": "Dame otras",
+    "pensando": "Pensando…",
+    "antes": "Antes",
+    "despues": "Después",
+    "copiar": "Copiar",
+    "copiado": "Copiado",
+    "crear": "Crear este video",
+    "gancho": "Empieza diciendo:"
+  },
+  "acciones": {
+    "web": "Hacer una web nueva con esto",
+    "copiar": "Copiar el resumen",
+    "copiarAyuda": "Listo para mandarlo a tu cliente o a quien te hace la web."
+  },
+  "resumen": {
+    "titulo": "Revisión de {nombre}: {nota} de 100",
+    "primero": "Por dónde empezar: {area}"
+  },
+  "cuentas": {
+    "titulo": "¿Cuánto vale arreglarlo?",
+    "texto": "Con tus números, a la vista. No guardo nada.",
+    "visitas": "Visitas al mes",
+    "pedidos": "Pedidos al mes",
+    "ticket": "Lo que gasta cada cliente",
+    "tienda": "De cada 1000 visitas compran {porMil}: {ventas} al mes. Si compra una más de cada 1000, son {unaMas} más al mes.",
+    "horas": "Horas por semana en tareas a mano (contestar lo mismo, agendar)",
+    "costoHora": "Lo que cuesta una hora",
+    "aMano": "{semana} horas × 4,3 semanas = {horas} horas al mes, que cuestan {dinero}."
+  },
+  "areas": {
+    "encuentran": "Te encuentran",
+    "carga": "Abre bien",
+    "entienden": "Te entienden",
+    "confian": "Confían en ti",
+    "contactan": "Te escriben",
+    "compran": "Compran",
+    "reparten": "YouTube te muestra",
+    "clic": "Hacen clic",
+    "quedan": "Se quedan",
+    "vuelven": "Vuelven",
+    "creen": "Te creen",
+    "contratan": "Te contratan"
+  },
+  "revisiones": {
+    "tituloGoogle": {
+      "que": "Título en Google",
+      "mal": "El título que sale en Google no dice qué ofreces, o se corta.",
+      "arreglo": "Pon qué haces y dónde en menos de 65 letras, y luego tu nombre."
+    },
+    "descripcionGoogle": {
+      "que": "Texto debajo del título en Google",
+      "mal": "Falta o es muy corto, así que Google pone cualquier parte de la página.",
+      "arreglo": "Escribe una o dos frases: qué resuelves, para quién y qué hacer ahora."
+    },
+    "datosGoogle": {
+      "que": "Ficha para buscadores",
+      "mal": "La página no le dice a Google qué negocio es (dirección, horario, productos).",
+      "arreglo": "Pide a quien hizo tu web que agregue los «datos estructurados» de tu negocio."
+    },
+    "alCompartir": {
+      "que": "Foto al compartir el enlace",
+      "mal": "Cuando alguien manda tu enlace por WhatsApp sale sin foto.",
+      "arreglo": "Agrega una imagen para compartir: tu mejor foto con tu nombre."
+    },
+    "medicion": {
+      "que": "Cuenta las visitas",
+      "mal": "No vi nada que cuente cuánta gente entra. Sin eso no sabes qué funciona.",
+      "arreglo": "Instala un contador de visitas gratis, como Google Analytics."
+    },
+    "candado": {
+      "que": "Conexión segura",
+      "mal": "El navegador avisa «No es seguro» al entrar.",
+      "arreglo": "Activa el certificado gratis en donde tienes tu página; suele ser un botón."
+    },
+    "celular": {
+      "que": "Se ve bien en el teléfono",
+      "mal": "En el teléfono la página se sale de la pantalla o sale diminuta.",
+      "arreglo": "Ajusta los bloques anchos (fotos, tablas) para que quepan en la pantalla."
+    },
+    "fotosPesadas": {
+      "que": "Fotos livianas",
+      "mal": "La foto más pesada ocupa {mb} MB y hace esperar a quien entra con datos.",
+      "arreglo": "Achica las fotos a menos de 250 KB; a simple vista no se nota."
+    },
+    "fotosRotas": {
+      "que": "Todas las fotos cargan",
+      "mal": "No cargan: {n}. Un hueco vacío da imagen de abandono.",
+      "arreglo": "Vuelve a subir esas fotos o quítalas."
+    },
+    "tituloPrincipal": {
+      "que": "Primera frase de la página",
+      "mal": "Lo primero que se lee no dice qué ofreces.",
+      "arreglo": "Cámbiala por el resultado que consigue tu cliente, con tus palabras."
+    },
+    "hablaDelCliente": {
+      "que": "Habla de quien compra",
+      "mal": "Habla de ti {nosotros, plural, one {# vez} other {# veces}} y de quien te lee {ti, plural, one {# vez} other {# veces}}.",
+      "arreglo": "Pasa las frases de «somos» y «ofrecemos» a «tú consigues»."
+    },
+    "precios": {
+      "que": "Precios a la vista",
+      "mal": "No hay ningún precio, ni siquiera «desde».",
+      "arreglo": "Pon un precio desde el que empiezas, o di cómo se calcula."
+    },
+    "relleno": {
+      "que": "Sin textos de relleno",
+      "mal": "Quedó texto de ejemplo («Lorem ipsum») sin cambiar.",
+      "arreglo": "Cámbialo por el tuyo o borra ese bloque."
+    },
+    "opiniones": {
+      "que": "Opiniones de clientes",
+      "mal": "No se ve ninguna opinión de alguien que ya te compró.",
+      "arreglo": "Pide a tres clientes una frase con su nombre y ponlas cerca del botón."
+    },
+    "alDia": {
+      "que": "Página al día",
+      "mal": "Abajo dice {anio}: parece que nadie la atiende.",
+      "arreglo": "Cambia el año y revisa horarios, precios y teléfono."
+    },
+    "quienes": {
+      "que": "Quién está detrás",
+      "mal": "No encontré dónde cuentas quién eres.",
+      "arreglo": "Agrega una parte corta con tu foto y tu historia."
+    },
+    "privacidad": {
+      "que": "Aviso de privacidad",
+      "mal": "No encontré qué haces con los datos de la gente.",
+      "arreglo": "Agrega un enlace a tu aviso de privacidad al final de la página."
+    },
+    "contactoArriba": {
+      "que": "Botón para actuar, sin bajar",
+      "mal": "En la primera pantalla no hay cómo pedir, reservar o escribirte.",
+      "arreglo": "Pon un solo botón grande arriba: «Escríbenos» o «Reserva»."
+    },
+    "contactoTocable": {
+      "que": "Contacto que se toca",
+      "mal": "No hay teléfono, correo ni WhatsApp que se abra al tocarlo, ni un formulario.",
+      "arreglo": "Convierte tu número y tu correo en enlaces."
+    },
+    "whatsapp": {
+      "que": "WhatsApp directo",
+      "mal": "No hay un botón que abra WhatsApp.",
+      "arreglo": "Si atiendes por ahí, agrega un botón con el mensaje ya escrito."
+    },
+    "fichaPrecio": {
+      "que": "Precio en el producto",
+      "mal": "En la página del producto no se ve el precio.",
+      "arreglo": "Ponlo junto al nombre, antes de bajar."
+    },
+    "fichaBoton": {
+      "que": "Botón de comprar",
+      "mal": "En la página del producto no encontré el botón de comprar.",
+      "arreglo": "Que se llame «Agregar al carrito» o «Comprar» y se vea sin buscarlo."
+    },
+    "fichaFotos": {
+      "que": "Fotos del producto",
+      "mal": "Fotos distintas en la página del producto: {n}. Quien compra quiere verlo de varios lados.",
+      "arreglo": "Sube al menos tres: el producto solo, en uso y un detalle."
+    },
+    "fichaEnvio": {
+      "que": "Envío explicado",
+      "mal": "La página del producto no dice cuánto cuesta ni cuánto tarda el envío.",
+      "arreglo": "Dilo debajo del botón, en una línea."
+    },
+    "fichaDevolucion": {
+      "que": "Cambios y devoluciones",
+      "mal": "La página del producto no dice qué pasa si no le sirve.",
+      "arreglo": "Pon cuántos días hay para cambiarlo y cómo se hace."
+    },
+    "fichaOpiniones": {
+      "que": "Opiniones del producto",
+      "mal": "El producto no tiene opiniones a la vista.",
+      "arreglo": "Escribe a quienes ya lo compraron y pide una foto y una frase."
+    },
+    "fichaGoogle": {
+      "que": "Producto en Google",
+      "mal": "Google no puede mostrar el precio ni si hay existencias.",
+      "arreglo": "Activa los «datos de producto» en tu tienda; casi todas lo traen."
+    },
+    "buscador": {
+      "que": "Buscador",
+      "mal": "No encontré dónde buscar un producto.",
+      "arreglo": "Agrega el buscador arriba, sobre todo si vendes más de 20 cosas."
+    },
+    "ritmo": {
+      "que": "Publica seguido",
+      "mal": "Llegaste a pasar {n, plural, one {# día} other {# días}} sin publicar.",
+      "arreglo": "Elige un día fijo por semana y deja dos videos listos de reserva."
+    },
+    "descripcionPropia": {
+      "que": "Descripción propia en cada video",
+      "mal": "Empiezan con el mismo texto: {n} de {total}.",
+      "arreglo": "Que las dos primeras líneas digan de qué va ese video."
+    },
+    "capitulos": {
+      "que": "Partes en los videos largos",
+      "mal": "Videos largos divididos en partes: {n} de {total}.",
+      "arreglo": "Escribe en la descripción al menos tres tiempos, empezando por 00:00 y de 10 segundos o más."
+    },
+    "hashtags": {
+      "que": "Hashtags en su medida",
+      "mal": "Hay videos con más de 60 hashtags y YouTube los ignora todos.",
+      "arreglo": "Deja tres que digan de qué va el video."
+    },
+    "titulosLargos": {
+      "que": "Títulos que no se cortan",
+      "mal": "Títulos que se cortan en el teléfono: {n} de {total}.",
+      "arreglo": "Lo importante en las primeras 50 letras; el resto, fuera."
+    },
+    "titulosCuriosos": {
+      "que": "Títulos que dan ganas",
+      "mal": "Títulos con una pregunta, un número o un motivo para entrar: {n} de {total}.",
+      "arreglo": "Di qué se llevan o qué error van a evitar."
+    },
+    "titulosGritan": {
+      "que": "Títulos sin gritar",
+      "mal": "Títulos casi todos en mayúsculas: {n}.",
+      "arreglo": "Usa mayúsculas sólo en una palabra, la que importa."
+    },
+    "saludo": {
+      "que": "Empieza por lo interesante",
+      "mal": "Empiezan saludando: {n} de {total} de los que pude escuchar.",
+      "arreglo": "Quita el saludo y abre con lo que promete el título."
+    },
+    "arranque": {
+      "que": "El comienzo engancha",
+      "mal": "Lo que se ve justo después del comienzo baja {n} % (dato público de YouTube, aproximado).",
+      "arreglo": "Muestra el resultado en los primeros 5 segundos y explica después."
+    },
+    "alFinal": {
+      "que": "Lo mejor no está escondido",
+      "mal": "Videos en los que lo más visto está al final: {n}. La gente salta hasta ahí.",
+      "arreglo": "Adelanta un pedazo de esa parte al comienzo."
+    },
+    "listas": {
+      "que": "Listas para seguir viendo",
+      "mal": "El canal no tiene listas: al terminar un video no hay otro esperando.",
+      "arreglo": "Junta tus videos por tema en dos o tres listas."
+    },
+    "enlacePropio": {
+      "que": "Enlace a lo tuyo",
+      "mal": "Ni el canal ni sus videos llevan a tu página.",
+      "arreglo": "Pon tu enlace en la primera línea de cada descripción."
+    },
+    "presentacion": {
+      "que": "El canal se presenta",
+      "mal": "La presentación del canal falta o no explica qué se gana al suscribirse.",
+      "arreglo": "Di para quién es, de qué hablas y qué día publicas."
+    },
+    "nombreBuscable": {
+      "que": "Nombre que se encuentra",
+      "mal": "Tu nombre no dice qué haces, y es de lo primero que mira el buscador.",
+      "arreglo": "Escribe «Tu nombre | lo que haces»."
+    },
+    "ganchosSaludan": {
+      "que": "Primeras líneas con gancho",
+      "mal": "Publicaciones que empiezan saludando: {n} de {total}.",
+      "arreglo": "Empieza por el problema o el resultado."
+    },
+    "bioDice": {
+      "que": "La presentación dice qué haces",
+      "mal": "Quien llega no entiende qué vendes.",
+      "arreglo": "Primera línea: qué haces y para quién."
+    },
+    "bioParaQuien": {
+      "que": "Dice para quién es",
+      "mal": "Habla de ti, pero no de a quién ayudas.",
+      "arreglo": "Agrega «para» y nombra a tu cliente."
+    },
+    "bioUtil": {
+      "que": "Aprovecha el espacio",
+      "mal": "Sin contar los dibujitos quedan {n} letras que dicen algo.",
+      "arreglo": "Cambia los emojis sueltos por palabras."
+    },
+    "bioPrueba": {
+      "que": "Una prueba de que sabes",
+      "mal": "No hay un número, un caso ni un cliente que respalde lo que dices.",
+      "arreglo": "Agrega un dato tuyo y verdadero: años, clientes o un resultado."
+    },
+    "ganchosDelTema": {
+      "que": "Publicas sobre lo tuyo",
+      "mal": "Ninguna de tus primeras líneas menciona «{oficio}».",
+      "arreglo": "Haz que una de cada dos publicaciones hable de lo que vendes."
+    },
+    "enlaceBio": {
+      "que": "Enlace que lleva a comprarte",
+      "mal": "El enlace falta, no abre o pasa por una página con muchos botones.",
+      "arreglo": "Pon uno solo, directo a donde te escriben o te compran."
+    },
+    "infoPrivado": {
+      "que": "Información a la vista",
+      "mal": "Pides que te escriban para saber el precio y muchos no lo hacen.",
+      "arreglo": "Di desde cuánto empieza."
+    },
+    "bioPaso": {
+      "que": "Dice qué hacer ahora",
+      "mal": "La presentación no invita a dar un paso.",
+      "arreglo": "Termina con una acción: «Reserva aquí 👇»."
+    }
+  }
+}

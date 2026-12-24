@@ -5,7 +5,7 @@
  * salió así, la original al lado con «¿Cuánto se parece?» (su paso «Revisar»). Va en ShadyAI → Sites y en Webs.
  */
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useId, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { ruta } from "@/lib/web";
@@ -20,7 +20,9 @@ export function PartirDeOtraWeb({ enlace, alOcupar }: { enlace?: string; alOcupa
   const router = useRouter();
   const id = useId();
   const { datos } = useSondeo<{ disponible: boolean }>("/api/webs/replicar", 600_000);
-  const [direccion, setUrl] = useState("");
+  // «?de=»: la página que se acaba de revisar en «Diagnóstico».
+  const de = useSearchParams().get("de") ?? "";
+  const [direccion, setUrl] = useState(de && !/^https?:/i.test(de) ? `https://${de}` : de);
   const url = enlace ?? direccion;
   const [nombre, setNombre] = useState("");
   const [propia, setPropia] = useState(false);

@@ -124,6 +124,10 @@
       "titulo": "Ads",
       "palabras": "campaigns ads advertising calendar marketing"
     },
+    "diagnostico": {
+      "titulo": "Checkup",
+      "palabras": "checkup audit review analyze website store channel youtube profile instagram tiktok what fails improve score"
+    },
     "cuentas": {
       "titulo": "Accounts",
       "palabras": "social networks youtube tiktok instagram facebook connect vpn publish post accounts"
@@ -244,6 +248,7 @@
     "webs": "Your business page, ready to share.",
     "juegos": "A simple game you can play and record.",
     "anuncios": "Campaigns and their calendar, with ideas to get started.",
+    "diagnostico": "What's failing on your site, store, channel or profile, and how to fix it.",
     "cuentas": "YouTube, TikTok, Instagram and Facebook.",
     "resultados": "Views, likes and your best videos.",
     "imagenes": "Ready-made AI recipes for images, video, sound and 3D."

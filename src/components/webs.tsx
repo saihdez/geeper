@@ -333,10 +333,14 @@ export function VistaWeb({ id }: { id: string }) {
             </div>
             <div className="flex flex-wrap gap-2">
               <button type="button" className="boton" disabled={!datos.deshacer || ocupado} onClick={() => void hacer({ accion: "deshacer" })}>{t("deshacer")}</button>
-              <button type="button" className="boton" disabled={ocupado} aria-pressed={web.estilo.movimiento === "suave"}
-                onClick={() => void hacer({ accion: "movimiento", movimiento: web.estilo.movimiento === "suave" ? "ninguno" : "suave" })}>
-                {t("movimiento", { si: web.estilo.movimiento === "suave" ? "si" : "no" })}
-              </button>
+            </div>
+            <div className="space-y-1">
+              <span className="etiqueta">{t("movimiento")}</span>
+              <div className="segmentado" role="group" aria-label={t("movimiento")}>
+                {(["ninguno", "suave", "profundo"] as const).map((m) => (
+                  <button key={m} type="button" className="segmento" disabled={ocupado} aria-pressed={web.estilo.movimiento === m} onClick={() => void hacer({ accion: "movimiento", movimiento: m })}>{t(`movimientos.${m}`)}</button>
+                ))}
+              </div>
             </div>
             <ul className="space-y-3">
               {web.secciones.map((s, i) => (

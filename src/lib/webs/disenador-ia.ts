@@ -89,7 +89,7 @@ export type Cambio = { descripcion: string } & (
   | { tipo: "enlace"; id: string; href: string }
   | { tipo: "imagen"; id: string; src: string }
   | { tipo: "pagina"; pagina: string }
-  | { tipo: "estiloWeb"; tema?: (typeof TEMAS)[number]; movimiento?: "suave" | "ninguno" }
+  | { tipo: "estiloWeb"; tema?: (typeof TEMAS)[number]; movimiento?: "suave" | "profundo" | "ninguno" }
 );
 
 /** Lo que la IA puede usar, además de las piezas de la página. */
@@ -186,7 +186,7 @@ function normalizarCambio(crudo: RespuestaIa["cambios"][number], texto?: string)
     pantalla: pantallaValida(pantallaPedida),
     donde: SINONIMOS_DONDE[sinTildes(crudo.donde)],
     tema: SINONIMOS_TEMA[sinTildes(crudo.tema)],
-    movimiento: (["suave", "ninguno"] as const).find((m) => m === sinTildes(crudo.movimiento)) ?? (/^(no|sin|nada|off)/.test(sinTildes(crudo.movimiento)) ? "ninguno" : sinTildes(crudo.movimiento) ? "suave" : undefined),
+    movimiento: (["suave", "profundo", "ninguno"] as const).find((m) => m === sinTildes(crudo.movimiento)) ?? (/^(no|sin|nada|off)/.test(sinTildes(crudo.movimiento)) ? "ninguno" : sinTildes(crudo.movimiento) ? "suave" : undefined),
   };
 }
 
@@ -227,7 +227,7 @@ function revisarPagina(c: Propuesta, rec: Recursos, texto?: string): Cambio | nu
     case "estiloWeb":
       if (c.tema && texto !== undefined && !PIDE_ESTILO_WEB.test(texto)) break;
       if (c.tema || c.movimiento) {
-        return { tipo: "estiloWeb", ...(c.tema ? { tema: c.tema } : {}), ...(c.movimiento ? { movimiento: c.movimiento } : {}), descripcion: c.tema ? "Cambié el estilo de toda la web." : c.movimiento === "suave" ? "Las secciones aparecen con suavidad al bajar." : "Quité el movimiento al bajar." };
+        return { tipo: "estiloWeb", ...(c.tema ? { tema: c.tema } : {}), ...(c.movimiento ? { movimiento: c.movimiento } : {}), descripcion: c.tema ? "Cambié el estilo de toda la web." : c.movimiento === "profundo" ? "Las secciones llegan desde el fondo al bajar." : c.movimiento === "suave" ? "Las secciones aparecen con suavidad al bajar." : "Quité el movimiento al bajar." };
       }
       break;
   }
@@ -352,7 +352,7 @@ Cada cambio tiene "tipo" y sus datos. Los "id" son los de la lista de piezas; nu
 - {"tipo":"enlace","id","href"}: a dónde lleva un botón o enlace (https://, mailto:, tel:, #seccion; WhatsApp: https://wa.me/<número sin +>).
 - {"tipo":"imagen","id","src"}: pone una de las fotos del negocio (sólo esas direcciones).
 - {"tipo":"pagina","pagina"}: cambia TODA la página por una página lista. Sólo si piden una página entera nueva.
-- {"tipo":"estiloWeb","tema"} con tema "limpio" (claro), "nocturno" (oscuro) o "calido" (crema, letra de revista); o {"tipo":"estiloWeb","movimiento":"suave"|"ninguno"}.
+- {"tipo":"estiloWeb","tema"} con tema "limpio" (claro), "nocturno" (oscuro) o "calido" (crema, letra de revista); o {"tipo":"estiloWeb","movimiento":"suave"|"profundo"|"ninguno"}.
 Reglas:
 - Haz exactamente lo que piden, nada más. Si hay una pieza ELEGIDA y el pedido no nombra otra, el cambio es sobre ella (o sobre la sección que la contiene si piden algo de la sección).
 - El fondo, los espacios y el alto son de la SECCIÓN (section, header o footer; la portada es la section con clase "portada"), no de su título. Si cambias el fondo, cambia también el color de sus textos para que se lean (sobre var(--acento) va var(--sobre-acento)).

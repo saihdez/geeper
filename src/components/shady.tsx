@@ -483,6 +483,7 @@ export function Shady() {
   const [modo, setModo] = useState<Modo>("charlar");
   const [vista, setVista] = useState<Vista>({ tipo: "nueva" });
   const [barraTel, setBarraTel] = useState(false);
+  const enEstaPc = useEnEstaPc();
   const tEstado = useTranslations("shady.estado");
   const [estadoPanel, setEstadoPanel] = usePreferencia(CLAVE_PANEL, "visible");
   const panel = estadoPanel !== "oculto";
@@ -542,7 +543,7 @@ export function Shady() {
 
   function contenidoVista() {
     switch (vista.tipo) {
-      case "packs": return <VistaPacks />;
+      case "packs": return <VistaPacks crearGuia={enEstaPc ? (p) => { prepararCambio(REPO_PC, p); elegirModo("cambiar"); } : undefined} />;
       case "plugins": return <VistaPlugins />;
       case "imagenes": return <VistaImagenes key={vista.id ?? ""} id={vista.id} />;
       case "sites": return <VistaSites key={vista.id ?? ""} id={vista.id} ir={ir} />;

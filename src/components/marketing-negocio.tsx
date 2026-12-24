@@ -24,6 +24,7 @@ import { useCatalogoAnuncios } from "@/i18n/anuncios";
 import { Aviso, Cargando, pedir, postJson, useSondeo } from "./comun";
 import { Campo, Seccion } from "./anuncios/ui";
 import { PilotoNegocio } from "./marketing-piloto";
+import { RespuestasWhatsapp } from "./respuestas-whatsapp";
 
 const dos = (n: number) => String(n).padStart(2, "0");
 const mesActual = () => {
@@ -151,6 +152,7 @@ function MarketingDe({ id }: { id: string }) {
       </Seccion>
 
       <Catalogo m={m} cambiar={cambiar} />
+      <RespuestasWhatsapp negocio={negocio} m={m} />
       <PlanYMetas m={m} cambiar={cambiar} negocio={negocio} />
       <CuentasDelNegocio negocioId={id} m={m} cambiar={cambiar} />
       <WebDelNegocio negocioId={id} m={m} cambiar={cambiar} alPublicar={(web) => setM((x) => (x ? { ...x, web } : x))} />

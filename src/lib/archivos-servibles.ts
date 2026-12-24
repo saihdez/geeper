@@ -14,6 +14,7 @@ export const CARPETAS_MEDIOS = new Set([
   "anuncios",
   "avatares",
   "color",
+  "diagnosticos", // cómo se ve la página en un teléfono y las miniaturas del canal
   "efectos",
   "marcas-web", // logos de «Tu negocio»
   "escenas-3d", // videos y portadas de «Tus escenas 3D»

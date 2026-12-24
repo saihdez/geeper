@@ -124,6 +124,10 @@
       "titulo": "Anuncios",
       "palabras": "campañas ads publicidad calendario"
     },
+    "diagnostico": {
+      "titulo": "Diagnóstico",
+      "palabras": "diagnostico revisar analizar auditoria web tienda canal youtube perfil instagram tiktok que falla mejorar nota competencia cazador"
+    },
     "cuentas": {
       "titulo": "Cuentas",
       "palabras": "redes youtube tiktok instagram facebook conectar vpn publicar"
@@ -244,6 +248,7 @@
     "webs": "La página de tu negocio, lista para compartir.",
     "juegos": "Un juego sencillo que puedes jugar y grabar.",
     "anuncios": "Campañas y su calendario, con ideas para empezar.",
+    "diagnostico": "Qué falla en tu web, tu tienda, tu canal o tu cuenta, y cómo arreglarlo.",
     "cuentas": "YouTube, TikTok, Instagram y Facebook.",
     "resultados": "Vistas, me gusta y tus mejores videos.",
     "imagenes": "Recetas de IA listas para imagen, video, sonido y 3D."

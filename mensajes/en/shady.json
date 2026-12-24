@@ -418,6 +418,13 @@
     "contextoDetalle": "Apply a relevant pinned skill or look up configured names when requested."
   },
   "packs": {
+    "propia": {
+      "titulo": "Create my own guide",
+      "ayuda": "Say what you give it and what you want back. ShadyAI writes it, tests it with an example and leaves it ready in the / menu.",
+      "ejemplo": "I give it a customer's voice note and it returns a draft quote",
+      "crear": "Create",
+      "pedido": "Create a skill of my own for this: “{que}”.\n\nDo it like this:\n1. Sum up in one sentence what it receives and what it delivers. If my request isn't enough to know, ask me before going on.\n2. Check ~/.claude/skills for one that already does it; if there is one, tell me and don't duplicate it.\n3. Write it in ~/.claude/skills/short-name/SKILL.md, with a description that says when to use it and which words I'd ask for it with, short steps and what it must never do (make up data, delete or publish without my permission).\n4. Prepare an invented practice example with two or three deliberate mistakes, and check that the skill finds them.\n5. Tell me its name, how to use it and what came out of the test.\n\nDon't install programs, and don't use paid services or the graphics card."
+    },
     "version": "ShadyAI needs an update. Try again when active tasks finish.",
     "titulo": "Recommended packs",
     "intro": "Mix skills from any pack. Pin those already in Claude Code or Codex to the top of ShadyAI’s / menu.",

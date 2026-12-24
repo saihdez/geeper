@@ -418,6 +418,13 @@
     "contextoDetalle": "Aplica una guía destacada compatible o consulta los nombres configurados cuando los pides."
   },
   "packs": {
+    "propia": {
+      "titulo": "Crear mi propia guía",
+      "ayuda": "Di qué le das y qué quieres recibir. ShadyAI la escribe, la prueba con un ejemplo y la deja lista en el menú /.",
+      "ejemplo": "Le doy la nota de voz de un cliente y me devuelve una cotización en borrador",
+      "crear": "Crear",
+      "pedido": "Crea una skill propia para esto: «{que}».\n\nHazlo así:\n1. Resume en una frase qué recibe y qué entrega. Si mi pedido no alcanza para saberlo, pregúntame antes de seguir.\n2. Mira en ~/.claude/skills si ya hay una que lo haga; si la hay, dímelo y no la dupliques.\n3. Escríbela en ~/.claude/skills/nombre-corto/SKILL.md, con una descripción que diga cuándo usarla y con qué palabras la pediría, pasos cortos y lo que nunca debe hacer (inventar datos, borrar o publicar sin mi permiso).\n4. Prepara un ejemplo de práctica inventado, con dos o tres errores puestos a propósito, y comprueba que la skill los encuentra.\n5. Dime cómo se llama, cómo usarla y qué salió en la prueba.\n\nNo instales programas, no uses servicios de pago ni la tarjeta de video."
+    },
     "version": "ShadyAI necesita actualizarse. Vuelve a intentar cuando terminen las tareas activas.",
     "titulo": "Packs recomendados",
     "intro": "Elige skills de uno o varios packs. Las que ya tienes en Claude Code o Codex se pueden destacar en el menú de ShadyAI al escribir /.",

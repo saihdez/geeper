@@ -1101,6 +1101,25 @@
       "verMensajes": "Ver tus mensajes e ideas"
     }
   },
+  "respuestasWhatsapp": {
+    "titulo": "Respuestas listas para WhatsApp",
+    "detalle": "Para contestar rápido con lo que vendes y tus precios guardados. Las mandas tú, no un robot.",
+    "pasos": {
+      "abre": "Abre WhatsApp Business (es gratis) y entra a «Herramientas para la empresa».",
+      "agrega": "En «Respuestas rápidas» toca «+», pega el texto y pon su atajo.",
+      "usa": "En un chat escribe «/» y elige la respuesta. La de ausencia va en «Mensaje de ausencia»."
+    },
+    "tipos": {
+      "saludo": "Saludo",
+      "ausencia": "Cuando no estás",
+      "precios": "Precios",
+      "producto": "Sobre {de}",
+      "ubicacion": "Dónde estás",
+      "persona": "Cuando no sabes la respuesta",
+      "seguimiento": "Si dejó de contestar",
+      "opinion": "Pedir una opinión"
+    }
+  },
   "marketing": {
     "titulo": "Marketing de {nombre}",
     "intro": "Lo que Geeper necesita para hacer las campañas de este negocio por ti: qué vende, cuánto publicar, qué quieres lograr, en qué cuentas y con qué web.",

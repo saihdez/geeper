@@ -628,7 +628,12 @@
     "vistaWeb": "Preview of your website",
     "quieresMoverlo": "Want to move everything around your way? Drag pieces, change fonts, colors and spacing.",
     "deshacer": "↩ Undo",
-    "movimiento": "Motion: {si, select, si {on} other {off}}",
+    "movimiento": "Movement on scroll",
+    "movimientos": {
+      "ninguno": "None",
+      "suave": "Soft",
+      "profundo": "With depth"
+    },
     "telefono": "Phone",
     "computadora": "Computer"
   },
@@ -779,9 +784,12 @@
     "estiloWeb": "Website style",
     "estiloAyuda": "Fonts and colors for the whole page. Whatever you change by hand on a piece stays.",
     "movimiento": "Motion when scrolling",
-    "movimientoSi": "Yes, gentle",
-    "movimientoNo": "No",
-    "movimientoAyuda": "Geeper's sections fade in gently as you scroll down. It turns itself off for anyone who asked for less motion on their device.",
+    "movimientos": {
+      "ninguno": "None",
+      "suave": "Soft",
+      "profundo": "With depth"
+    },
+    "movimientoAyuda": "“Soft”: sections fade in. “With depth”: they come forward as you scroll; browsers that can't do it use the soft one. It turns off for anyone who asked for less motion on their device.",
     "guiado": "Guided mode",
     "guiadoAyuda": "Go back to the sections with «Another version» and «Change text». This design is kept separately.",
     "volverGuiado": "Go back to guided mode",
@@ -1067,6 +1075,7 @@
     "pagina": "I changed the whole page to «{nombre}».",
     "estiloWeb": "I changed the style of the whole website.",
     "movSuave": "Sections now appear smoothly as you scroll.",
+    "movProfundo": "Sections come forward as you scroll.",
     "movNinguno": "I removed the scrolling movement.",
     "antes": "before",
     "despues": "after",
