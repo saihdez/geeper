@@ -966,7 +966,8 @@
       "integrando": "Integrando en {base}…",
       "integrado": "Integrado en {base} ✓",
       "cortada": "Se detuvo antes de terminar.",
-      "descartada": "Lo dejaste de seguir. El PR sigue igual en GitHub."
+      "descartada": "Lo dejaste de seguir. El PR sigue igual en GitHub.",
+      "noConviene": "No conviene integrarlo: lee por qué y ciérralo. En GitHub se puede volver a abrir."
     },
     "insignias": {
       "planeando": "Preparando el plan",
@@ -986,7 +987,8 @@
     "notas": {
       "booka": "Al entrar en main, Booka puede publicarse en producción por su cuenta. GitHub sólo busca claves expuestas en sus PR: revisa abajo qué se probó.",
       "delfin": "Delfín no tiene pruebas en GitHub: revisa abajo qué se probó en esta PC.",
-      "farol": "Se integra sólo cuando pasan las cuatro pruebas obligatorias de Farol. No lanza una versión."
+      "farol": "Se integra sólo cuando pasan las cuatro pruebas obligatorias de Farol. No lanza una versión.",
+      "geeper": "Al integrarlo se publica una versión nueva de Geeper: suben estos cambios y lo guardado en esta PC en esa rama, y las apps instaladas se actualizan."
     },
     "aprobar": "Aprobar y hacerlo",
     "integrar": "Integrar en {base}",
@@ -1011,7 +1013,9 @@
     "descartar": "Dejar de seguir este PR",
     "descartarPregunta": "Se borra la copia de trabajo y lo que no se haya subido. El PR sigue en GitHub.",
     "descartarSi": "Sí, dejarlo",
-    "no": "No"
+    "no": "No",
+    "cerrar": "Cerrar el PR",
+    "hacerIgual": "Hacerlo de todas formas"
   },
   "lote": {
     "terminar": {
@@ -1023,14 +1027,14 @@
     },
     "integrar": {
       "boton": "Integrar todo ({n})",
-      "titulo": "¿Integrar {n, plural, one {# PR listo} other {# PR listos}}?",
+      "titulo": "¿Integrar {n, plural, =0 {o cerrar lo que quedó decidido} one {# PR listo} other {# PR listos}}?",
       "que": "Entran uno tras otro, cuando pasan sus pruebas en GitHub. Si uno choca o falla, la IA lo arregla y queda listo para la próxima vez.",
       "gasto": "Los que no tienen pruebas en GitHub entran con lo que se revisó en esta PC.",
-      "si": "Sí, integrar todo"
+      "si": "Sí, hacerlo todo"
     },
     "notas": {
       "booka": "Al integrar en Booka, puede publicarse en producción por su cuenta.",
-      "geeper": "Al integrar en Geeper, se actualiza la web de Geeper."
+      "geeper": "Al integrar en Geeper se actualiza su web y, si el PR trae una versión, también se publica para las apps instaladas."
     },
     "no": "No",
     "sola": "Puedes salir de aquí: sigue solo.",
@@ -1044,19 +1048,22 @@
     "faltaron": "Quedaron {n} sin hacer.",
     "como": {
       "noConviene": "No conviene integrar",
-      "fallo": "No se pudo"
+      "fallo": "No se pudo",
+      "cerrado": "Cerrado"
     },
     "avisos": "Ver los avisos",
     "mover": {
       "terminar": "Probar y terminar",
       "integrar": "Integrar",
       "quitar": "Quitar de la fila",
-      "cancelar": "Cancelar"
+      "cancelar": "Cancelar",
+      "cerrar": "Cerrar el PR"
     },
     "va": {
       "planear": "Revisando",
       "terminar": "Probando y terminando",
-      "integrar": "Integrando"
+      "integrar": "Integrando",
+      "cerrar": "Cerrando"
     },
     "avance": "{que} {cual} · {n} de {total}",
     "freno": {
@@ -1064,6 +1071,7 @@
       "que": "Puedes esperar a que termine o detenerlo. Lo que ya hizo queda guardado y después puedes pedirle que siga.",
       "boton": "Detenerlo, actualizar y seguir",
       "espera": "Actualizando ShadyAI…"
-    }
+    },
+    "cierra": "{n, plural, one {Se cierra en GitHub 1 PR que no conviene integrar} other {Se cierran en GitHub # PR que no conviene integrar}} ({cuales}). Se pueden volver a abrir."
   }
 }

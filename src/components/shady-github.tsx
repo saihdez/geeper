@@ -84,7 +84,7 @@ function TarjetaGithub({ e, c, fecha, enCurso, abrir, hacer, enviando, arrastrar
   const tarea = enCurso(e);
   const prAbierto = e.pr && abierta(e.columna);
   const descartado = noConviene(tarea);
-  const paso = descartado ? undefined : siguiente[c];
+  const paso = descartado ? "cerrar" : siguiente[c];
   const contenido = <>
     <span className="block text-xs text-tenue">{NOMBRES[e.producto]} · {e.pr ? "PR" : "Issue"} #{e.numero}{prAbierto ? e.columna === "borrador" && ` · ${t("borrador")}` : " ↗"}</span>
     <span className="block text-sm font-medium">{e.titulo}</span>
@@ -94,7 +94,7 @@ function TarjetaGithub({ e, c, fecha, enCurso, abrir, hacer, enviando, arrastrar
   const clase = "block w-full space-y-1 text-left";
   if (!prAbierto) return <a href={`https://github.com/${REPOS[e.producto]}/${e.pr ? "pull" : "issues"}/${e.numero}`} target="_blank" rel="noopener noreferrer" className={`tarjeta mt-3 break-words p-3 ${clase} hover:underline`}>{contenido}</a>;
   // Un PR abierto se termina desde aquí: abrirlo, moverlo a otra columna o usar el botón del paso siguiente.
-  return <article className={`tarjeta mt-3 space-y-2 break-words p-3 ${paso ? "cursor-grab" : ""}`} draggable={!!paso}
+  return <article className={`tarjeta mt-3 space-y-2 break-words p-3 ${paso && !descartado ? "cursor-grab" : ""}`} draggable={!!paso && !descartado}
     onDragStart={(ev) => { ev.dataTransfer.effectAllowed = "move"; ev.dataTransfer.setData("text/plain", `#${e.numero}`); arrastrar({ e, c }); }} onDragEnd={() => arrastrar(null)}>
     <button type="button" className={`${clase} cursor-pointer hover:underline`} onClick={() => { abrir(e); window.scrollTo({ top: 0 }); }}>{contenido}</button>
     {paso && paso !== "planear" && <button type="button" className="boton w-full px-2 py-1 text-xs" disabled={enviando} onClick={() => hacer(e, paso)}>{tLote(`mover.${paso}`)}</button>}
@@ -179,7 +179,7 @@ export function VistaGithub() {
           {estados.map((x) => <option key={x} value={x}>{t(`estados.${x}`)}</option>)}
         </select>
       </div>
-      <LoteDePrs control={control} grupos={{ terminar: de("revisar", "plan", "atencion").filter((e) => !noConviene(enCurso(e))), integrar: de("listo") }} />
+      <LoteDePrs control={control} grupos={{ terminar: de("revisar", "plan", "atencion").filter((e) => !noConviene(enCurso(e))), integrar: de("listo") }} cierra={de("atencion").filter((e) => noConviene(enCurso(e)))} />
       {estado !== "cerrados" && tipo !== "issues" && <p className="text-sm text-tenue">{t("arrastra")}</p>}
       <div className="grid grid-flow-col items-start gap-3 overflow-x-auto pb-2" style={{ gridAutoColumns: "minmax(11.5rem, 1fr)" }}>
         {visibles.map((c) => {

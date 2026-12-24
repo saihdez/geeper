@@ -1,6 +1,49 @@
 {
   "titulo": "Scheduled tasks",
-  "ayuda": "Ask ShadyAI for something and it will do it on its own at the time you choose. Every result is saved in your conversations.",
+  "ayuda": "Everything Geeper is doing, did and will do, in code and video. Approve, pause or unblock each thing from here.",
+  "seRepiten": "The ones that run on their own schedule",
+  "calendario": {
+    "filtro": "What to show",
+    "filtros": {
+      "todo": "All",
+      "codigo": "Code",
+      "video": "Video",
+      "programada": "Scheduled"
+    },
+    "ahora": "Now",
+    "teToca": "{n, plural, one {1 is waiting for your decision} other {# are waiting for your decision}}",
+    "nadaAhora": "Nothing is running or waiting for you.",
+    "semana": "Week of {fecha}",
+    "anterior": "Previous week",
+    "siguiente": "Next week",
+    "hoy": "Today",
+    "nadaSemana": "Nothing this week.",
+    "sinConexion": "I could not read one part: {partes}. The rest is up to date.",
+    "abrir": "Open",
+    "cerrar": "Close",
+    "abrirDia": "See “{titulo}”",
+    "verMas": "See all {n}",
+    "tonos": {
+      "decidir": "Waiting for your decision",
+      "atascado": "Stuck",
+      "curso": "Running",
+      "cola": "In the queue",
+      "pausa": "Paused",
+      "futuro": "Scheduled",
+      "hecho": "Done",
+      "fallo": "Failed",
+      "apagado": "Not done"
+    },
+    "acciones": {
+      "pausar": "Pause",
+      "reanudar": "Resume",
+      "seguir": "Continue where it left off",
+      "integrar": "Approve and merge",
+      "reintentar": "Try again",
+      "cancelar": "Cancel",
+      "probar": "Run now"
+    }
+  },
   "nueva": "New task",
   "cargando": "Loading your tasks…",
   "vacio": "You have no scheduled tasks yet. Create the first one, for example a summary every Monday at 9.",

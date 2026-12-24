@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useFraseServidor } from "@/i18n/textos";
 import { REPOS, type Elemento, type Github, type Producto } from "@/servicios/shady/github";
-import { momentoPr, SOLO_PR, type ConQuien, type FasePr, type MomentoPr as Momento, type PrTarea } from "@/servicios/shady/prs";
+import { decisionesPr, momentoPr, planNoConviene, publicaAlSubir, SOLO_PR, type ConQuien, type DecisionPr, type FasePr, type MomentoPr as Momento, type PrTarea } from "@/servicios/shady/prs";
 import { Aviso, CIRCULO_PASO, CLASE_PASO, pedir, postJson } from "./comun";
 import { NotasMarkdown } from "./media-ficha";
 import { ListaEventos, type Evento, type Tarea } from "./shady-detalle";
@@ -32,7 +32,7 @@ function Pasos({ fase }: { fase: FasePr | null }) {
   );
 }
 
-type Accion = (que: "aprobar" | "pedir" | "arreglar" | "integrar", mas?: object) => void;
+type Accion = (que: DecisionPr["que"] | "pedir", mas?: object) => void;
 
 /** La tarea del PR (se relee sola mientras Geeper trabaja) y lo que la persona puede pedirle. */
 function usePr(tareaInicial?: string) {
@@ -98,9 +98,11 @@ function usePr(tareaInicial?: string) {
 type ControlPr = ReturnType<typeof usePr>;
 
 /** El producto cuya integración publica o necesita algo más: lleva una nota antes de integrar. */
-function notaDe({ producto }: Elemento, { base }: PrTarea) {
+export function notaDe(pr: PrTarea) {
+  const { producto, base } = pr;
   if (producto === "delfin") return producto;
   if (producto === "booka" && base === "main") return producto;
+  if (publicaAlSubir(pr)) return "geeper";
   return producto === "farol" && base === "master" ? producto : null;
 }
 
@@ -109,32 +111,27 @@ function Principal({ enviando, alPulsar, children }: { enviando: boolean; alPuls
   return <button type="button" className="boton boton-primario px-5 py-2.5" disabled={enviando} onClick={alPulsar}>{enviando ? t("enviando") : children}</button>;
 }
 
-/** El botón que hace avanzar el PR cuando le toca decidir a la persona. */
+/** Los botones que hacen avanzar el PR cuando le toca decidir a la persona. */
 function Decidir({ pr, momento, enviando, accion }: { pr: PrTarea; momento: Momento } & Pick<ControlPr, "enviando" | "accion">) {
   const t = useTranslations("shady.pr");
-  const boton = (nombre: string, alPulsar: () => void) => <Principal enviando={enviando} alPulsar={alPulsar}>{nombre}</Principal>;
-  switch (momento) {
-    case "aprobar": return boton(t("aprobar"), () => accion("aprobar"));
-    case "listo": return boton(t("integrar", { base: pr.base }), () => accion("integrar"));
-    case "sinPruebas": return boton(t("integrarSinPruebas"), () => accion("integrar", { sinPruebas: true }));
-    case "cortada": return boton(t("seguir"), () => accion("arreglar"));
-    case "problema": return pr.arreglable
-      ? <>{boton(t("arreglar"), () => accion("arreglar"))}<button type="button" className="boton" disabled={enviando} onClick={() => accion("integrar")}>{t("reintentar")}</button></>
-      : boton(t("reintentar"), () => accion("integrar"));
-    default: return null;
-  }
+  const [primera, ...otras] = decisionesPr(pr, momento);
+  if (!primera) return null;
+  return <>
+    <Principal enviando={enviando} alPulsar={() => accion(primera.que, primera.cuerpo)}>{t(primera.texto, { base: pr.base })}</Principal>
+    {otras.map((d) => <button key={d.texto} type="button" className="boton" disabled={enviando} onClick={() => accion(d.que, d.cuerpo)}>{t(d.texto, { base: pr.base })}</button>)}
+  </>;
 }
 
 /** Cómo va: el momento en una frase y lo que lo explica. */
-function Situacion({ elemento, pr, momento, eventos }: { elemento: Elemento; pr: PrTarea; momento: Momento; eventos: Evento[] }) {
+function Situacion({ pr, momento, eventos }: { pr: PrTarea; momento: Momento; eventos: Evento[] }) {
   const t = useTranslations("shady.pr");
   const fr = useFraseServidor();
   const solo = SOLO_PR.includes(momento);
   const ultimo = momento === "planeando" || momento === "cambiando" ? eventos.findLast((v) => v.tipo !== "aviso")?.texto : undefined;
-  const nota = momento === "listo" || momento === "sinPruebas" ? notaDe(elemento, pr) : null;
+  const nota = momento === "listo" || momento === "sinPruebas" ? notaDe(pr) : null;
   return (
     <div className="space-y-1">
-      <p className="font-medium">{solo && <span className="mr-2 inline-block size-2 animate-pulse rounded-full bg-sky-400 motion-reduce:animate-none" />}{t(`momentos.${momento}`, { base: pr.base })}</p>
+      <p className="font-medium">{solo && <span className="mr-2 inline-block size-2 animate-pulse rounded-full bg-sky-400 motion-reduce:animate-none" />}{t(`momentos.${momento === "aprobar" && planNoConviene(pr.plan!) ? "noConviene" : momento}`, { base: pr.base })}</p>
       {ultimo && <p className="line-clamp-2 break-words text-xs text-tenue">{ultimo}</p>}
       {momento === "integrando" && <p className="text-xs text-tenue">{pr.esperando?.length ? t("esperando", { pruebas: pr.esperando.join(" · ") }) : t("mirando")}</p>}
       {momento === "cortada" && <p className="break-words text-sm text-rose-400">{fr(eventos.at(-1)?.texto ?? "")}</p>}
@@ -144,12 +141,12 @@ function Situacion({ elemento, pr, momento, eventos }: { elemento: Elemento; pr:
   );
 }
 
-function TarjetaMomento({ elemento, pr, momento, control }: { elemento: Elemento; pr: PrTarea; momento: Momento; control: ControlPr }) {
+function TarjetaMomento({ pr, momento, control }: { pr: PrTarea; momento: Momento; control: ControlPr }) {
   const t = useTranslations("shady.pr");
   const { enviando, diff, verDiff, accion, deTarea, cambios } = control;
   return (
     <div className="tarjeta space-y-4 p-5" role="status">
-      <Situacion elemento={elemento} pr={pr} momento={momento} eventos={control.eventos} />
+      <Situacion pr={pr} momento={momento} eventos={control.eventos} />
       <div className="flex flex-wrap items-center gap-2">
         <Decidir pr={pr} momento={momento} enviando={enviando} accion={accion} />
         {SOLO_PR.includes(momento) && momento !== "subiendo" && <button type="button" className="boton" disabled={enviando} onClick={() => deTarea("detener")}>{t(momento === "integrando" ? "cancelarIntegrar" : "detener")}</button>}
@@ -192,7 +189,7 @@ function Descartar({ control: { descartando, preguntar, enviando, deTarea } }: {
   );
 }
 
-export function VistaPr({ elemento: e, tareaInicial, volver }: { elemento: Elemento; tareaInicial?: string; volver: () => void }) {
+export function VistaPr({ elemento: e, tareaInicial, volver }: { elemento: Pick<Elemento, "producto" | "numero" | "titulo">; tareaInicial?: string; volver: () => void }) {
   const t = useTranslations("shady.pr");
   const fr = useFraseServidor();
   const control = usePr(tareaInicial);
@@ -218,7 +215,7 @@ export function VistaPr({ elemento: e, tareaInicial, volver }: { elemento: Eleme
       </div>}
       {id && !tarea && !error && <p role="status" className="text-sm text-tenue">{t("cargando")}</p>}
 
-      {momento && pr && <TarjetaMomento elemento={e} pr={pr} momento={momento} control={control} />}
+      {momento && pr && <TarjetaMomento pr={pr} momento={momento} control={control} />}
       {pr && <NotasPr pr={pr} />}
       {pr && decide && <PedirAjuste control={control} />}
       {decide && <label className="flex flex-wrap items-center gap-2 text-sm text-tenue">{t("quien")}

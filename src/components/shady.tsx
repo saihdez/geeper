@@ -23,6 +23,7 @@ import { ImagenDeTrabajo, pedirImagen, VistaImagenes } from "./shady-imagenes";
 import { crearSite, VistaSites } from "./shady-sites";
 import { useRouter } from "next/navigation";
 import { VistaPacks } from "./shady-packs";
+import { VistaPr } from "./shady-pr";
 import { VistaEntregas } from "./shady-entregas";
 import { VistaProgramadas } from "./shady-programadas";
 import { contextoProyecto, elegirProyectoNuevo, tomarProyectoNuevo, useProyectos, VistaProyectos, type ResumenProyecto } from "./shady-proyectos";
@@ -555,7 +556,7 @@ export function Shady() {
       case "charla":
         return estado && <Charla key={vista.id} id={vista.id} proyectos={proyectos.proyectos} estado={estado} agentes={agentes} cuentas={<CuentasIa sutil alConectar={alConectar} />} cambiarModo={elegirModo} alGuardar={alGuardar} />;
       case "tarea":
-        return estado && <DetalleTarea estadoMotor={estado} key={vista.id} id={vista.id} alCambiar={alCambiarTarea} alContinuar={nueva => ir({ tipo: "tarea", id: nueva.id })} cuentas={<CuentasIa sutil alConectar={alConectar} />} />;
+        return estado && <DetalleTarea irTablero={() => ir({ tipo: "entregas" })} estadoMotor={estado} key={vista.id} id={vista.id} alCambiar={alCambiarTarea} alContinuar={nueva => ir({ tipo: "tarea", id: nueva.id })} cuentas={<CuentasIa sutil alConectar={alConectar} />} />;
       case "nueva":
         return estado && (modo === "charlar"
           ? <Charla key="nueva" proyectos={proyectos.proyectos} estado={estado} agentes={agentes} cuentas={<CuentasIa sutil alConectar={alConectar} />} cambiarModo={setModo} alGuardar={alGuardar} />
@@ -1180,7 +1181,7 @@ const cercaDelFinal = () => window.innerHeight + window.scrollY >= document.docu
  * Un cambio pedido: su estado, todo lo que hizo, integrar, probar o descartar, y la misma barra del chat para pedirle
  * más. `cuentas`: en la página de ShadyAI ocupa todo el alto, como una conversación; sin él, va dentro del panel flotante.
  */
-export function DetalleTarea({ id, alCambiar, cuentas, alContinuar, estadoMotor }: { estadoMotor: Estado | null; alContinuar: (nueva: Tarea) => void; id: string; alCambiar: () => void; cuentas?: React.ReactNode }) {
+export function DetalleTarea({ id, alCambiar, cuentas, alContinuar, estadoMotor, irTablero }: { irTablero?: () => void; estadoMotor: Estado | null; alContinuar: (nueva: Tarea) => void; id: string; alCambiar: () => void; cuentas?: React.ReactNode }) {
   const enPagina = cuentas !== undefined;
   const t = useTranslations("shady.detalle");
   const [eventos, setEventos] = useState<Evento[]>([]);
@@ -1267,8 +1268,9 @@ export function DetalleTarea({ id, alCambiar, cuentas, alContinuar, estadoMotor 
     };
   }, [id, alCambiar, vuelta]);
 
+  const esPr = !!tarea?.pr;
   // Como en el chat: al abrirla y con lo nuevo, se ve el final.
-  useEffect(() => { if (enPagina && eventos.length && seguirAbajo.current) window.scrollTo({ top: document.documentElement.scrollHeight }); }, [enPagina, eventos.length]);
+  useEffect(() => { if (enPagina && !esPr && eventos.length && seguirAbajo.current) window.scrollTo({ top: document.documentElement.scrollHeight }); }, [enPagina, esPr, eventos.length]);
 
   async function accion(que: "integrar" | "descartar" | "detener") {
     setAviso(null);
@@ -1368,6 +1370,8 @@ export function DetalleTarea({ id, alCambiar, cuentas, alContinuar, estadoMotor 
     return (await seguir({ pedido: dicho.trim() })) ? respuesta : null;
   }
 
+  // Un PR se decide aquí mismo, con los mismos botones que en el tablero.
+  if (tarea?.pr && irTablero) return <VistaPr elemento={tarea.pr} tareaInicial={id} volver={irTablero} />;
   if (borrada) return <p className="mt-2 text-xs text-tenue">{t("borrada")}</p>;
   const botonBorrar = <BotonBorrar borrando={borrando} cambiar={setBorrando} borrar={() => void borrar()} sinIntegrar={sinIntegrar} />;
   const verCambios = () => void pedir<{ diff: string }>(`/api/shady/tareas/${id}/diff`).then((r) => setDiff(r.diff));

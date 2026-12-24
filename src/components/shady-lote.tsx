@@ -80,7 +80,7 @@ function Resultados({ resultados }: { resultados: ResultadoLote[] }) {
   const t = useTranslations("shady.lote");
   const tPr = useTranslations("shady.pr.insignias");
   const fr = useFraseServidor();
-  const nombre = (c: ResultadoLote["como"]) => c === "noConviene" || c === "fallo" ? t(`como.${c}`) : tPr(c);
+  const nombre = (c: ResultadoLote["como"]) => c === "noConviene" || c === "cerrado" || c === "fallo" ? t(`como.${c}`) : tPr(c);
   const avisos = resultados.filter((r) => r.nota);
   return <>
     {!!resultados.length && <ul className="flex flex-wrap gap-2">
@@ -109,15 +109,15 @@ function Avance({ lote, enviando, detener }: { lote: LotePrs; enviando: boolean;
   </div>;
 }
 
-function Confirmar({ modo, prs, enviando, empezar, cerrar }: { modo: Modo; prs: Elemento[]; enviando: boolean; empezar: (con: ConQuien) => void; cerrar: () => void }) {
+function Confirmar({ modo, prs, cierra, enviando, empezar, cerrar }: { modo: Modo; prs: Elemento[]; cierra: Elemento[]; enviando: boolean; empezar: (con: ConQuien) => void; cerrar: () => void }) {
   const t = useTranslations("shady.lote");
   const tPr = useTranslations("shady.pr");
   const [con, elegir] = useState<ConQuien>("claude");
   return <div className="tarjeta max-w-3xl space-y-3 p-4">
     <p className="font-semibold">{t(`${modo}.titulo`, { n: prs.length })}</p>
     <p className="text-sm text-tenue">{agrupar(prs, (e) => e.producto).map(([p, l]) => `${NOMBRES[p]} ${l.length}`).join(" · ")}</p>
-    <p className="text-sm">{t(`${modo}.que`)}</p>
-    <p className="text-sm">{t(`${modo}.gasto`)}</p>
+    {prs.length > 0 && <><p className="text-sm">{t(`${modo}.que`)}</p><p className="text-sm">{t(`${modo}.gasto`)}</p></>}
+    {cierra.length > 0 && <p className="text-sm">{t("cierra", { n: cierra.length, cuales: cierra.map(cual).join(", ") })}</p>}
     {modo === "integrar" && (["booka", "geeper"] as const).filter((p) => prs.some((e) => e.producto === p)).map((p) => <p key={p} className="text-sm text-amber-400">{t(`notas.${p}`)}</p>)}
     <label className="flex flex-wrap items-center gap-2 text-sm text-tenue">{tPr("quien")}
       <select className="rounded-lg border border-current/15 bg-fondo px-3 py-2 text-sm" value={con} onChange={(ev) => elegir(ev.target.value as ConQuien)}>
@@ -131,13 +131,16 @@ function Confirmar({ modo, prs, enviando, empezar, cerrar }: { modo: Modo; prs: 
   </div>;
 }
 
-export function LoteDePrs({ grupos, control: { lote, error, freno, enviando, mandar, liberar } }: { grupos: Record<Modo, Elemento[]>; control: ReturnType<typeof useLote> }) {
+export function LoteDePrs({ grupos, cierra, control: { lote, error, freno, enviando, mandar, liberar } }: { grupos: Record<Modo, Elemento[]>; /** Los que el plan dice que no conviene integrar: «Integrar todo» los cierra. */ cierra: Elemento[]; control: ReturnType<typeof useLote> }) {
   const t = useTranslations("shady.lote");
   const fr = useFraseServidor();
   const [modo, preguntar] = useState<Modo | null>(null);
 
+  const cierran = (m: Modo) => m === "integrar" ? cierra : [];
+  const mandarFila = (que: Modo | "cerrar", con: ConQuien, prs: Elemento[]) =>
+    !prs.length || mandar("/api/shady/prs/lote", { modo: que, con, prs: prs.map(({ producto, numero }) => ({ producto, numero })) });
   async function empezar(con: ConQuien) {
-    if (modo && await mandar("/api/shady/prs/lote", { modo, con, prs: grupos[modo].map(({ producto, numero }) => ({ producto, numero })) })) preguntar(null);
+    if (modo && await mandarFila(modo, con, grupos[modo]) && await mandarFila("cerrar", con, cierran(modo))) preguntar(null);
   }
 
   return <>
@@ -148,10 +151,10 @@ export function LoteDePrs({ grupos, control: { lote, error, freno, enviando, man
       <p className="text-sm text-tenue">{t("freno.que")}</p>
       <button type="button" className="boton boton-primario" disabled={enviando} onClick={() => void liberar(freno)}>{t(enviando ? "freno.espera" : "freno.boton")}</button>
     </div>}
-    {modo && grupos[modo].length > 0
-      ? <Confirmar modo={modo} prs={grupos[modo]} enviando={enviando} empezar={(con) => void empezar(con)} cerrar={() => preguntar(null)} />
+    {modo && grupos[modo].length + cierran(modo).length > 0
+      ? <Confirmar modo={modo} prs={grupos[modo]} cierra={cierran(modo)} enviando={enviando} empezar={(con) => void empezar(con)} cerrar={() => preguntar(null)} />
       : <div className="flex flex-wrap gap-2">
-        {(["terminar", "integrar"] as const).map((m) => grupos[m].length > 0 && <button key={m} type="button" className="boton" onClick={() => preguntar(m)}>{t(`${m}.boton`, { n: grupos[m].length })}</button>)}
+        {(["terminar", "integrar"] as const).map((m) => grupos[m].length + cierran(m).length > 0 && <button key={m} type="button" className="boton" onClick={() => preguntar(m)}>{t(`${m}.boton`, { n: grupos[m].length + cierran(m).length })}</button>)}
       </div>}
     {lote && <Avance lote={lote} enviando={enviando} detener={() => void mandar("/api/shady/prs/lote/detener", {})} />}
   </>;

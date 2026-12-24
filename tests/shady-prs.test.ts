@@ -65,12 +65,15 @@ const fs=require("fs"),{execFileSync}=require("child_process"),a=process.argv.sl
 if(a[0]==="config"){console.log("alguien");process.exit()}
 fs.appendFileSync("${casa}/gh.log",a.join(" ")+"\\n");
 const pr=JSON.parse(fs.readFileSync(f));
-if(a[1]==="view"&&a[0]==="pr")console.log(JSON.stringify({headRefOid:execFileSync("git",["rev-parse","mejora"],{cwd:"${remoto}",encoding:"utf8"}).trim(),...pr}));
+if(a[1]==="view"&&a[0]==="pr")console.log(JSON.stringify({headRefOid:execFileSync("git",["rev-parse",pr.headRefName],{cwd:"${casa}/remotos/"+a[a.indexOf("-R")+1]+".git",encoding:"utf8"}).trim(),...pr}));
+if(a[1]==="close")fs.writeFileSync(f,JSON.stringify({...pr,state:"CLOSED"}));
 if(a[1]==="ready")fs.writeFileSync(f,JSON.stringify({...pr,isDraft:false}));
 `);
     guion("claude", `#!/bin/sh
 case "$2" in
+  *"«Vieja»"*) r="NO CONVIENE INTEGRAR";;
   *"Revisa el PR"*) r="FALTA TERMINARLO";;
+  *"aprobó el plan"*integracion/x*) echo hecho > nuevo.txt; r="Listo <descripcion-pr>Dice la verdad</descripcion-pr>";;
   *"aprobó el plan"*) grep -c "<<<<<<<" a.txt > "$HOME/choque"; printf "main\\nmejora\\n" > a.txt; echo hecho > nuevo.txt; r="Listo el archivo";;
   *"Fallaron pruebas"*) echo arreglado > nuevo.txt; r="Arreglado";;
 esac
@@ -176,9 +179,61 @@ echo "{\\"type\\":\\"result\\",\\"subtype\\":\\"success\\",\\"result\\":\\"$r\\"
     expect(await lote()).toMatchObject({ estado: "terminado", resultados: [{ numero: 7, como: "integrado" }] });
     expect(registro()).toContain("pr merge 7");
 
+    // El que no conviene se cierra en GitHub y se deja de seguir, sin integrar ni subir nada.
+    writeFileSync(path.join(casa, "gh.log"), "");
+    ponerPr({ title: "Vieja" });
+    const otro = [{ producto: "delfin", numero: 9 }];
+    await llamar("POST", "/prs/lote", { prs: otro, modo: "terminar" });
+    expect((await lote()).resultados).toMatchObject([{ numero: 9, como: "noConviene" }]);
+    expect(registro()).not.toContain("pr close");
+    await llamar("POST", "/prs/lote", { prs: otro, modo: "cerrar" });
+    expect((await lote()).resultados).toMatchObject([{ numero: 9, como: "cerrado" }]);
+    expect(registro()).toContain("pr close 9 -R dimerso-global/delfin");
+    expect(registro()).not.toContain("pr merge");
+
     // Ya cerrado en GitHub: se dice y no cuenta como fallo.
     ponerPr({ state: "MERGED" });
     await llamar("POST", "/prs/lote", { prs, modo: "terminar" });
     expect((await lote()).resultados).toEqual([{ producto: "delfin", numero: 7, como: "fallo", nota: "Ese PR ya está cerrado." }]);
+  }, 60_000);
+
+  it("en la rama de versiones de Geeper no sube nada hasta «Integrar», y entonces lo trae a la carpeta", async () => {
+    const rama = "integracion/x";
+    const nube = path.join(casa, "remotos", "saihdez", "geeper.git");
+    const repo = path.join(casa, "dev", "dimerso", "products", "geeper");
+    for (const d of [nube, repo]) mkdirSync(d, { recursive: true });
+    git(nube, "init", "-q", "--bare");
+    git(repo, "init", "-q");
+    git(repo, "remote", "add", "origin", "git@github.com:saihdez/geeper.git");
+    writeFileSync(path.join(casa, ".config", "geeper", "shady.json"), JSON.stringify({ repos: { geeper: repo } }));
+    const guardar = (archivo: string) => { writeFileSync(path.join(repo, archivo), "x\n"); git(repo, "add", "."); git(repo, "commit", "-qm", archivo); };
+    guardar("a.txt");
+    git(repo, "push", "-q", "origin", "main");
+    git(repo, "checkout", "-qb", rama); guardar("b.txt");
+    git(repo, "push", "-q", "origin", rama);
+    // Guardado en la PC y sin subir; y el candado que pide autorización para publicar.
+    guardar("local.txt");
+    writeFileSync(path.join(repo, ".git", "hooks", "pre-push"), '#!/bin/sh\n[ "$GEEPER_RELEASE" = "1" ]\n', { mode: 0o755 });
+    writeFileSync(path.join(casa, "gh.log"), "");
+    const antes = git(nube, "rev-parse", rama);
+    ponerPr({ headRefName: rama, isDraft: false, statusCheckRollup: [{ name: "ci", status: "COMPLETED", conclusion: "SUCCESS" }] });
+
+    const { cuerpo: { id } } = await llamar("POST", "/prs", { producto: "geeper", numero: 5 });
+    await esperar(id, (t) => t.estado === "lista");
+    // El agente de mentira reconoce este caso por la rama, que va en el texto.
+    await llamar("POST", `/prs/${id}/aprobar`, { texto: rama });
+    const hecha = await esperar(id, (t) => t.pr.fase === "revisar");
+    expect(hecha.pr).toMatchObject({ porSubir: true, resumen: "Listo" });
+    expect(hecha.pr.problema).toBeUndefined();
+    expect(git(nube, "rev-parse", rama)).toBe(antes);
+    await vi.waitFor(() => expect(registro()).toContain("pr edit 5 -R saihdez/geeper --body Dice la verdad"));
+
+    await llamar("POST", `/prs/${id}/integrar`, {});
+    await esperar(id, (t) => t.pr.fase === "integrado");
+    expect(git(nube, "rev-parse", rama)).toBe(hecha.pr.sha);
+    expect(git(nube, "ls-tree", "--name-only", rama).split("\n")).toEqual(["a.txt", "b.txt", "local.txt", "nuevo.txt"]);
+    expect(registro()).toContain(`--match-head-commit ${hecha.pr.sha}`);
+    await vi.waitFor(() => expect(existsSync(path.join(repo, "nuevo.txt"))).toBe(true));
+    expect(git(repo, "status", "--porcelain")).toBe("");
   }, 60_000);
 });

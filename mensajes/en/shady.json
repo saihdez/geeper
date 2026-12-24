@@ -966,7 +966,8 @@
       "integrando": "Merging into {base}…",
       "integrado": "Merged into {base} ✓",
       "cortada": "It stopped before finishing.",
-      "descartada": "You stopped following it. The PR is unchanged on GitHub."
+      "descartada": "You stopped following it. The PR is unchanged on GitHub.",
+      "noConviene": "It should not be merged: read why and close it. It can be reopened on GitHub."
     },
     "insignias": {
       "planeando": "Preparing plan",
@@ -986,7 +987,8 @@
     "notas": {
       "booka": "Once in main, Booka may release to production on its own. GitHub only scans its PRs for exposed keys: check below what was tested.",
       "delfin": "Delfín has no GitHub checks: see below what was tested on this computer.",
-      "farol": "It merges only when Farol's four required checks pass. It does not launch a release."
+      "farol": "It merges only when Farol's four required checks pass. It does not launch a release.",
+      "geeper": "Merging publishes a new Geeper version: these changes and what is saved on this PC in that branch go up, and installed apps update."
     },
     "aprobar": "Approve and do it",
     "integrar": "Merge into {base}",
@@ -1011,7 +1013,9 @@
     "descartar": "Stop following this PR",
     "descartarPregunta": "This deletes the working copy and anything not pushed. The PR stays on GitHub.",
     "descartarSi": "Yes, stop",
-    "no": "No"
+    "no": "No",
+    "cerrar": "Close the PR",
+    "hacerIgual": "Do it anyway"
   },
   "lote": {
     "terminar": {
@@ -1023,14 +1027,14 @@
     },
     "integrar": {
       "boton": "Merge all ({n})",
-      "titulo": "Merge {n, plural, one {# ready PR} other {# ready PRs}}?",
+      "titulo": "Merge {n, plural, =0 {or close what is already decided} one {# ready PR} other {# ready PRs}}?",
       "que": "They go in one after another, once their GitHub checks pass. If one conflicts or fails, the AI fixes it and it's ready for next time.",
       "gasto": "The ones without checks on GitHub go in with what was reviewed on this PC.",
-      "si": "Yes, merge all"
+      "si": "Yes, do it all"
     },
     "notas": {
       "booka": "Merging into Booka may publish to production on its own.",
-      "geeper": "Merging into Geeper updates the Geeper website."
+      "geeper": "Merging into Geeper updates its website and, if the PR carries a version, it is also published to installed apps."
     },
     "no": "No",
     "sola": "You can leave this page: it keeps going.",
@@ -1044,19 +1048,22 @@
     "faltaron": "{n} left to do.",
     "como": {
       "noConviene": "Shouldn't be merged",
-      "fallo": "Couldn't do it"
+      "fallo": "Couldn't do it",
+      "cerrado": "Closed"
     },
     "avisos": "See the notices",
     "mover": {
       "terminar": "Test and finish",
       "integrar": "Merge",
       "quitar": "Remove from line",
-      "cancelar": "Cancel"
+      "cancelar": "Cancel",
+      "cerrar": "Close the PR"
     },
     "va": {
       "planear": "Reviewing",
       "terminar": "Testing and finishing",
-      "integrar": "Merging"
+      "integrar": "Merging",
+      "cerrar": "Closing"
     },
     "avance": "{que} {cual} · {n} of {total}",
     "freno": {
@@ -1064,6 +1071,7 @@
       "que": "You can wait for it to finish or stop it. What it already did is saved, and you can ask it to continue later.",
       "boton": "Stop it, update and continue",
       "espera": "Updating ShadyAI…"
-    }
+    },
+    "cierra": "{n, plural, one {1 PR that should not be merged gets closed on GitHub} other {# PRs that should not be merged get closed on GitHub}} ({cuales}). They can be reopened."
   }
 }
