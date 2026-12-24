@@ -1,27 +1,55 @@
 /**
- * «¿Qué quieres hacer?» de Workflows: cada objetivo con la receta que mejor va en una tarjeta de 16 GB (la primera
- * de la lista que esté en el catálogo) o la sección de Geeper que ya lo resuelve. Textos: «workflows.objetivo.<id>».
+ * «¿Qué quieres hacer?» de Workflows. Cada objetivo dice qué recetas lo cumplen (`etiquetas` del catálogo, en inglés),
+ * cuáles van primero en una tarjeta de 16 GB (`recetas`, la mejor al inicio), si parte de un archivo de la persona y,
+ * si lo hay, el lugar de Geeper que ya lo resuelve (`enlace`). Textos: «workflows.objetivo.<id>».
  */
-export const OBJETIVOS: { id: string; icono: string; recetas?: string[]; enlace?: string }[] = [
-  { id: "imagen", icono: "🖼️", recetas: ["image_z_image_turbo", "image_z_image_turbo_int8"] },
-  { id: "cambiarFoto", icono: "🪄", recetas: ["image_flux2_klein_image_edit_4b_distilled", "image_moss_image_edit"] },
-  { id: "animarFoto", icono: "🎞️", recetas: ["video_wan2_2_5B_ti2v"] },
-  { id: "accion", icono: "🎬", enlace: "/nuevo?modo=accion" },
-  { id: "mejorarFoto", icono: "🔍", recetas: ["utility_seedvr2_3b_int8_upscale_image"] },
-  { id: "quitarFondo", icono: "✂️", recetas: ["utility_birefnet_remove_background"] },
-  { id: "mejorarVideo", icono: "📺", recetas: ["utility_seedvr2_3b_int8_upscale_video"] },
-  { id: "videoFluido", icono: "🌊", recetas: ["utility_video_frame_interpolation"] },
-  { id: "musica", icono: "🎵", recetas: ["audio_ace_step_1_5_checkpoint"] },
-  { id: "foto3d", icono: "🧊", enlace: "/foto-a-3d" },
+export const OBJETIVOS: { id: string; icono: string; etiquetas: string[]; archivo?: true; recetas?: string[]; enlace?: string }[] = [
+  { id: "imagen", icono: "🖼️", etiquetas: ["Text to Image"], recetas: ["image_z_image_turbo", "image_z_image_turbo_int8"] },
+  { id: "cambiarFoto", icono: "🪄", archivo: true, etiquetas: ["Image Edit", "Inpainting", "Outpainting", "Style Reference", "Style Transfer", "Relight"], recetas: ["image_flux2_klein_image_edit_4b_distilled", "image_moss_image_edit"] },
+  { id: "animarFoto", icono: "🎞️", archivo: true, etiquetas: ["Image to Video", "FLF2V"], recetas: ["video_wan2_2_5B_ti2v"] },
+  { id: "accion", icono: "🎬", etiquetas: ["Text to Video"], enlace: "/nuevo?modo=accion" },
+  { id: "mejorarFoto", icono: "🔍", archivo: true, etiquetas: ["Image Upscale"], recetas: ["utility_seedvr2_3b_int8_upscale_image"] },
+  { id: "quitarFondo", icono: "✂️", archivo: true, etiquetas: ["Remove Background"], recetas: ["utility_birefnet_remove_background"] },
+  { id: "mejorarVideo", icono: "📺", archivo: true, etiquetas: ["Video Upscale"], recetas: ["utility_seedvr2_3b_int8_upscale_video"] },
+  { id: "videoFluido", icono: "🌊", archivo: true, etiquetas: ["Frame Interpolation"], recetas: ["utility_video_frame_interpolation"] },
+  { id: "musica", icono: "🎵", etiquetas: ["Text to Music", "Music", "Text to Audio"], recetas: ["audio_ace_step_1_5_checkpoint"] },
+  { id: "foto3d", icono: "🧊", archivo: true, etiquetas: ["Image to 3D"], recetas: ["3d_pixal3d_trellis2_image_to_model", "3d_hunyuan3d-v2.1"], enlace: "/foto-a-3d" },
 ];
 
-/** La receta de un objetivo en este catálogo (función pura); null si no hay ninguna que se pueda usar. */
-export function recetaDeObjetivo<T extends { id: string; bloqueo?: unknown }>(lista: T[], id: string): T | null {
-  for (const r of OBJETIVOS.find((o) => o.id === id)?.recetas ?? []) {
-    const w = lista.find((x) => x.id === r && !x.bloqueo);
-    if (w) return w;
-  }
-  return null;
+interface RecetaV { id: string; categoria: string; tipo: string; etiquetas: string[]; entradas: number; tamano: number; local: boolean; bloqueo: string | null; aviso: string | null; comunidad: boolean; lista?: boolean; uso: number }
+
+/** Si una receta sirve para un objetivo (función pura). Cambiar una foto no incluye las que editan un video. */
+export function sirvePara(w: Pick<RecetaV, "id" | "categoria" | "tipo" | "etiquetas" | "entradas">, id: string): boolean {
+  const o = OBJETIVOS.find((x) => x.id === id);
+  if (!o) return false;
+  if (o.recetas?.includes(w.id)) return true;
+  if (id === "cambiarFoto" && seccionReceta(w) !== "imagen") return false;
+  return !!o.archivo === w.entradas > 0 && o.etiquetas.some((e) => w.etiquetas.includes(e));
+}
+
+/**
+ * Hasta cuánto pesan los modelos de una receta que termina en una PC con 32 GB de memoria y 16 GB de tarjeta. Las
+ * más pesadas (Wan 2.2 14B, LTX-2) agotan la memoria y se cierran a la mitad (docs/DECISIONES.md §104).
+ */
+export const CABE = 24e9;
+export const muyPesada = (w: { local: boolean; tamano: number }) => w.local && w.tamano > CABE;
+/** Lo que se ofrece de entrada: corre en esta PC, cabe y no tiene peros. */
+export const recomendable = (w: Pick<RecetaV, "local" | "tamano" | "bloqueo" | "aviso">) => w.local && !w.bloqueo && !w.aviso && !muyPesada(w);
+
+/**
+ * De la que más conviene a la que menos (función pura, para `sort`): primero las que funcionan aquí, después las
+ * elegidas para ese objetivo, las que no piden permisos, las ya descargadas, las que piden un solo archivo y las más usadas.
+ */
+export function compararRecetas(objetivo?: string) {
+  const elegidas = OBJETIVOS.filter((o) => !objetivo || o.id === objetivo).flatMap((o) => o.recetas ?? []);
+  // Sin objetivo, las elegidas van juntas y entre ellas mandan las otras razones.
+  const puesto = (w: RecetaV) => { const i = elegidas.indexOf(w.id); return i < 0 ? elegidas.length : objetivo ? i : 0; };
+  const razones = (w: RecetaV) => [+!!w.bloqueo, +!!w.aviso, +muyPesada(w), puesto(w), +w.comunidad, +!w.lista, +(w.entradas > 1), -w.uso];
+  return (a: RecetaV, b: RecetaV) => {
+    const [x, y] = [razones(a), razones(b)];
+    const i = x.findIndex((n, k) => n !== y[k]);
+    return i < 0 ? 0 : x[i]! - y[i]!;
+  };
 }
 
 export const SECCIONES_RECETA = ["imagen", "nuevo", "audio", "fondo", "modelos-3d"] as const;
@@ -35,6 +63,7 @@ export function seccionReceta(w: Receta, salidas: { tipo: string; archivo: strin
   if (objetivo === "quitarFondo") return "fondo";
   if (objetivo === "musica") return "audio";
   if (objetivo === "animarFoto" || objetivo === "mejorarVideo" || objetivo === "videoFluido") return "nuevo";
+  if (objetivo === "foto3d") return "modelos-3d";
   if (objetivo) return "imagen";
   if (w.categoria === "3D" || w.tipo === "3d" || /^(3d|model_3d)[_-]/i.test(w.id)) return "modelos-3d";
   if (w.categoria === "Audio y música" || w.tipo === "audio" || /^audio[_-]/i.test(w.id)) return "audio";
@@ -47,7 +76,7 @@ export function seccionReceta(w: Receta, salidas: { tipo: string; archivo: strin
   return "imagen";
 }
 
-export function abrirReceta(w: Receta, destino: { proyecto?: string; escena?: string }, objetivo?: string) {
+export function abrirReceta(w: Receta, destino: { proyecto?: string; escena?: string }, objetivo?: string | null) {
   const q = new URLSearchParams({ receta: w.id });
   if (objetivo) q.set("objetivo", objetivo);
   if (destino.proyecto && destino.escena) {

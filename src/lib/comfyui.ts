@@ -155,7 +155,10 @@ interface CacheCatalogo {
   workflows: Workflow[];
   archivos: Record<string, string>;
 }
-const g = globalThis as unknown as { __catalogoComfy?: CacheCatalogo };
+const g = globalThis as unknown as {
+  __catalogoComfy?: CacheCatalogo;
+  __requisitosComfy?: { clave: string; leidas: Promise<{ id: string; entradas: number; modelos: ModeloWorkflow[] }[]> };
+};
 
 /** Subirlo cuando cambia cómo se arma el catálogo: invalida las cachés (disco y memoria). */
 const FORMATO_CATALOGO = 3;
@@ -205,6 +208,22 @@ export async function leerWorkflowJson(id: string): Promise<GrafoUi> {
 
 // ---------------------------------------------------------------------------------------------------
 // Lo que hay dentro de un workflow (funciones puras)
+
+/**
+ * Lo que necesita cada receta de esta PC según su propio archivo, que el catálogo a veces cuenta mal: cuántos archivos
+ * pide y si sus modelos ya están en el disco. Los archivos se leen una vez por versión del catálogo; las recetas que
+ * todavía no se bajaron del hub no están en el mapa (aquí no se baja nada).
+ */
+export async function requisitosDeRecetas({ clave, workflows, archivos }: CacheCatalogo): Promise<Map<string, { entradas: number; lista: boolean }>> {
+  if (!g.__requisitosComfy || g.__requisitosComfy.clave !== clave) {
+    const leidas = Promise.all(workflows.filter((w) => w.local && existsSync(archivos[`${w.id}.json`] ?? "")).map(async (w) => {
+      const grafo = await leerWorkflowJson(w.id).catch(() => null);
+      return grafo && { id: w.id, entradas: entradasDeReceta(grafo, w.entradas).length, modelos: modelosDeWorkflow(grafo) };
+    })).then((l) => l.filter((x) => x !== null));
+    g.__requisitosComfy = { clave, leidas };
+  }
+  return new Map((await g.__requisitosComfy.leidas).map((r) => [r.id, { entradas: r.entradas, lista: r.modelos.length > 0 && estadoModelos(r.modelos).every((m) => m.listo) }]));
+}
 
 export interface NodoUi {
   id: number | string;

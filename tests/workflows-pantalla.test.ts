@@ -26,7 +26,7 @@ vi.mock("next-intl", async (original) => {
   };
 });
 
-const receta = { id: "a", titulo: "Texto a imagen", descripcion: "Prueba", categoria: "Imágenes", tipo: "image", modelos: [], etiquetas: [], miniaturas: [], local: true, tamano: 20, uso: 2 };
+const receta = { id: "a", titulo: "Texto a imagen", descripcion: "Prueba", categoria: "Imágenes", tipo: "image", modelos: [], etiquetas: [] as string[], miniaturas: [], local: true, tamano: 20, uso: 2, entradas: 0 };
 function pintar(datos: Record<string, unknown>, q = "", iniciales: unknown[] = [], instalacion: unknown = null) {
   estado.q = q;
   estado.datos = { comfy: { listo: true }, workflows: [], corridas: [], trabajos: [], ...datos };
@@ -43,7 +43,7 @@ function pintar(datos: Record<string, unknown>, q = "", iniciales: unknown[] = [
   });
 }
 
-it("ordena las ligeras, deja al final los avisos y bloqueos y filtra por destino", () => {
+it("de entrada sólo lo que funciona aquí, y filtra por destino", () => {
   const workflows = [receta, { ...receta, id: "b", titulo: "Bloqueada", bloqueo: "No", tamano: 1 },
     { ...receta, id: "c", titulo: "Experimental", aviso: "Alerta", tamano: 5 },
     { ...receta, id: "d", titulo: "Comunidad", comunidad: true, tamano: 3 },
@@ -60,7 +60,8 @@ it("detalle con ejemplo, archivo obligatorio, textos, descarga y permiso pendien
     nodos: [{ id: "n", nombre: "Comunidad", version: "2", autor: "Autor", megas: 12, permitido: false }],
   };
   const html = pintar({}, "receta=a", [null, detalle]);
-  expect(html).toContain("Descripción");
+  expect(html).toContain("¿Qué quieres que salga?");
+  expect(html).toContain("Falta: tu imagen, tu audio y escribir lo que quieres.");
   expect(html).toMatchSnapshot();
 });
 
@@ -85,7 +86,7 @@ it("una receta bloqueada muestra el motivo sin permitir subir archivos ni crear"
   expect(html).not.toContain("boton-primario");
 });
 
-it("el ejemplo y el permiso ya otorgado permiten crear sin pedir otra autorización", () => {
+it("pide el archivo de la persona (no usa el del autor) y no repite un permiso ya dado", () => {
   const detalle = {
     workflow: receta, entradas: [{ nodo: 1, medio: "image", ejemplo: "/foto.jpg" }],
     textos: [], notas: [], nodos: [{ id: "n", nombre: "Comunidad", permitido: true, instalado: true }],
@@ -93,15 +94,38 @@ it("el ejemplo y el permiso ya otorgado permiten crear sin pedir otra autorizaci
   };
   const html = pintar({}, "receta=a", [null, detalle]);
   expect(html).not.toContain('type="checkbox"');
-  expect(html).toContain('src="/foto.jpg"');
-  expect(html).toMatch(/<button class="boton boton-primario">Crear<\/button>/);
+  expect(html).not.toContain('src="/foto.jpg"');
+  expect(html).toContain("Falta: tu imagen.");
+  expect(html).toMatch(/boton boton-primario" disabled/);
+});
+
+it("al elegir qué hacer quedan las recetas que lo hacen, con la recomendada primero", () => {
+  const workflows = [{ ...receta, id: "otra", titulo: "Otra", etiquetas: ["Text to Image"], uso: 99 }, { ...receta, id: "image_z_image_turbo", titulo: "La elegida" }, { ...receta, id: "musica", titulo: "Canción", etiquetas: ["Music"] }];
+  const html = pintar({ workflows }, "para=imagen&proyecto=p1&escena=e2");
+  expect(html).toMatch(/Recomendado<\/span>.*La elegida.*Otra/);
+  expect(html).not.toContain("Canción");
+  expect(html).toContain("/imagen?receta=otra&amp;objetivo=imagen&amp;proyecto=p1&amp;escena=e2");
+  expect(html).toContain('aria-current="true"');
+  expect(pintar({ workflows }, "para=foto3d")).toContain('href="/foto-a-3d"');
+});
+
+it("una receta de la galería pide sólo lo necesario y avisa si no cabe", () => {
+  const detalle = {
+    workflow: { ...receta, tamano: 40e9 }, entradas: [{ nodo: 1, medio: "image", opcional: true }], notas: ["Nota"], nodos: [], faltan: 0, porBajar: 0, libre: null,
+    textos: [{ nodo: "1", indice: 0, etiqueta: "Qué quieres que salga", valor: "a cat" }, { nodo: "2", indice: 0, etiqueta: "Lo que NO quieres que aparezca", valor: "blurry" }],
+  };
+  const html = pintar({}, "receta=a", [null, detalle]);
+  expect(html).toContain("Falta: escribir lo que quieres.");
+  expect(html).toContain("Ver las que sí caben");
+  expect(html.indexOf("Más opciones")).toBeLessThan(html.indexOf("Lo que NO quieres"));
+  expect(pintar({}, "receta=a&objetivo=animarFoto", [null, detalle])).toContain("Falta: tu imagen y escribir lo que quieres.");
 });
 
 it("Workflows sólo enlaza a las secciones y conserva la escena de origen", () => {
   const workflows = ["image_z_image_turbo", "utility_video_frame_interpolation", "audio_ace_step_1_5_checkpoint"].map(id => ({ ...receta, id }));
   const html = pintar({ workflows, corridas: [{ id: "vieja", titulo: "Trabajo anterior", estado: "hecha", salidas: [] }] }, "proyecto=p1&escena=e2");
-  expect(html).toContain("/imagen?receta=image_z_image_turbo&amp;objetivo=imagen&amp;proyecto=p1&amp;escena=e2");
-  expect(html).toContain("/nuevo?receta=utility_video_frame_interpolation&amp;objetivo=videoFluido");
+  expect(html).toContain("/imagen?receta=image_z_image_turbo&amp;proyecto=p1&amp;escena=e2");
+  expect(html).toContain("/nuevo?receta=utility_video_frame_interpolation");
   expect(html).toContain("/audio?receta=audio_ace_step_1_5_checkpoint");
   expect(html).not.toContain("Trabajo anterior");
   expect(html).not.toContain("<textarea");

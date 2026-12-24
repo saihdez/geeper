@@ -17,6 +17,12 @@ describe("buscador de recetas (UX-25)", () => {
     expect(coincideBusqueda(receta("SDXL Turbo"), "foto")).toBe(true); // por el tipo «image»
   });
 
+  it("entiende una frase entera: lo que no dice qué se busca no estorba", () => {
+    expect(coincideBusqueda(receta("BiRefNet", "Remove background from any image"), "quiero quitar el fondo de una foto")).toBe(true);
+    expect(coincideBusqueda(receta("Wan 2.2 Image-to-Video"), "quiero animar una foto")).toBe(true);
+    expect(coincideBusqueda(receta("Flux Portrait Master"), "quiero hacer una canción")).toBe(false);
+  });
+
   it("cada palabra cuenta: lo que no tiene que ver no sale", () => {
     expect(coincideBusqueda(receta("Flux Portrait Master"), "música")).toBe(false);
     expect(coincideBusqueda(receta("Flux Portrait Master"), "retrato zzz")).toBe(false);

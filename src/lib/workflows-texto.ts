@@ -8,6 +8,13 @@ export const NEGATIVO = "Lo que NO quieres que aparezca";
 export const LETRA = "Letra";
 export const HABLADO = "Lo que va a decir";
 
+/**
+ * Si un pedido corto se completa con luz y encuadre: sólo cuando la receta crea desde cero (con una foto, lo que se sume
+ * podría contradecirla) y no trae su propia IA que mejora el pedido (función pura).
+ */
+export const completaPedido = (etiquetas: string[], textos: { experto?: boolean }[], archivos: number) =>
+  !archivos && !textos.some((t) => t.experto) && etiquetas.some((e) => e === "Text to Image" || e === "Text to Video");
+
 /** Lo que pide cada tipo de entrada, en palabras simples. */
 const TU_ARCHIVO: Record<string, string> = { image: "tu imagen", video: "tu video", audio: "tu audio" };
 export const tuArchivo = (medio: string) => TU_ARCHIVO[medio] ?? "tu archivo";
@@ -68,13 +75,19 @@ export function iconoDeTipo(tipo: string): string {
 
 const sinTildes = (s: string) => s.toLowerCase().normalize("NFKD").replace(/\p{M}/gu, "");
 
+/** Palabras que no dicen qué se busca: «quiero animar una foto» busca lo mismo que «animar foto». */
+const RELLENO = new Set("quiero quisiera necesito puedo como hacer crear poner que un una unos unas el la los las lo de del a al en con para por y o mi mis tu tus su me algo want to the an of my with for make create".split(" "));
+
 /**
  * Palabras en español → cómo las dicen las recetas, que vienen en inglés (UX-25). Sin tildes y en
  * minúsculas; las frases van antes que sus palabras sueltas.
  */
 const EQUIVALENCIAS: [string, string[]][] = [
+  ["quitar el fondo", ["remove background", "background removal", "rmbg", "matting", "background"]],
   ["quitar fondo", ["remove background", "background removal", "rmbg", "matting", "background"]],
   ["sin fondo", ["remove background", "background removal", "rmbg", "matting", "background"]],
+  ["animar una foto", ["image to video", "i2v"]],
+  ["animar foto", ["image to video", "i2v"]],
   ["texto a imagen", ["text to image", "t2i"]],
   ["texto a video", ["text to video", "t2v"]],
   ["imagen a video", ["image to video", "i2v"]],
@@ -123,7 +136,7 @@ export function coincideBusqueda(w: { titulo: string; descripcion: string; etiqu
     grupos.push([frase, ...otras]);
     q = q.replace(` ${frase} `, " ");
   }
-  for (const p of q.trim().split(" ")) if (p) grupos.push([p]);
+  for (const p of q.trim().split(" ")) if (p && !RELLENO.has(p)) grupos.push([p]);
   const texto = sinTildes(`${w.titulo} ${w.original ?? ""} ${w.descripcion} ${w.etiquetas.join(" ")} ${w.modelos.join(" ")} ${w.categoria} ${w.tipo}`).replace(/[-_]/g, " ");
   return grupos.every((g) => g.some((x) => texto.includes(x.replace(/-/g, " "))));
 }

@@ -1,5 +1,5 @@
 import { contextoIdioma } from "@/lib/catalogos-idioma";
-import { A_MEDIAS, leerCatalogo } from "@/lib/comfyui";
+import { A_MEDIAS, leerCatalogo, requisitosDeRecetas } from "@/lib/comfyui";
 import { historialWorkflows } from "@/servicios/historial-workflows";
 import { json, manejar } from "@/lib/http";
 import { recetaEnIdioma } from "@/lib/hub-comfy";
@@ -33,23 +33,24 @@ export async function GET(req?: Request) {
     } else if (e.falta === A_MEDIAS) detalle = g.__comfyAMediasProbada;
     const comfy = { listo: !e.falta && !e.corriendo, falta: e.falta, instalando: e.corriendo, disponible: e.disponible, aMedias: e.falta === A_MEDIAS, ...(detalle ? { detalle } : {}) };
     if (!comfy.listo) return json({ comfy, workflows: [], corridas: [], trabajos: [] });
-    let workflows: Awaited<ReturnType<typeof leerCatalogo>>["workflows"];
+    let catalogo: Awaited<ReturnType<typeof leerCatalogo>>;
     try {
-      ({ workflows } = await leerCatalogo());
+      catalogo = await leerCatalogo();
     } catch (x) {
       // Sin catálogo no hay salida desde la página: se ofrece reparar la instalación en vez de un error (UX-06).
       const detalle = x instanceof Error ? x.message : String(x);
       return json({ comfy: { ...comfy, listo: false, falta: A_MEDIAS, aMedias: true, detalle }, workflows: [], corridas: [], trabajos: [] });
     }
+    const requisitos = await requisitosDeRecetas(catalogo);
     const { idioma, frase } = await contextoIdioma();
     // Con la interfaz en inglés, las recetas van con su título y su descripción originales (hub-comfy.ts).
-    const enIdioma = workflows.map((w) => recetaEnIdioma(w, idioma));
+    const enIdioma = catalogo.workflows.map((w) => recetaEnIdioma(w, idioma));
     const tituloDe = new Map(enIdioma.map((w) => [w.id, w.titulo]));
     return json({
       comfy: { ...comfy, ...(comfy.detalle ? { detalle: frase(comfy.detalle) } : {}) },
       workflows: enIdioma.map((w) => ({
         id: w.id, titulo: w.titulo, descripcion: w.descripcion, categoria: w.categoria, tipo: w.tipo, etiquetas: w.etiquetas, modelos: w.modelos,
-        tamano: w.tamano, local: w.local, bloqueo: dichoOnull(bloqueo(w, frase), frase), aviso: dichoOnull(aviso(w), frase), comunidad: w.complementos.length > 0, entradas: w.entradas.length, uso: w.uso, fecha: w.fecha,
+        tamano: w.tamano, local: w.local, bloqueo: dichoOnull(bloqueo(w, frase), frase), aviso: dichoOnull(aviso(w), frase), comunidad: w.complementos.length > 0, entradas: requisitos.get(w.id)?.entradas ?? w.entradas.length, lista: !!requisitos.get(w.id)?.lista, uso: w.uso, fecha: w.fecha,
         // Las que se pueden ver en la tarjeta, en orden: si una no carga, la página prueba la siguiente (UX-25).
         miniaturas: w.miniaturas.filter((m) => tipoMiniatura(m) !== "audio").slice(0, 3).map((m) => `/api/workflows/archivo/${encodeURIComponent(m)}`),
       })),

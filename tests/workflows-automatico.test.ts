@@ -5,7 +5,7 @@ import path from "node:path";
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 import { aplicarCambios, conSemillasNuevas, entradasDeReceta, normalizarCatalogo, type GrafoUi } from "@/lib/comfyui";
 import { bajarModelo, bloqueo } from "@/lib/workflows";
-import { OBJETIVOS, recetaDeObjetivo } from "@/lib/workflows-objetivos";
+import { compararRecetas, OBJETIVOS, recomendable, sirvePara } from "@/lib/workflows-objetivos";
 import { LETRA } from "@/lib/workflows-texto";
 import { pareceIngles, pedidoEnIngles } from "@/servicios/workflows-idioma";
 import en from "../mensajes/en/escenas.json";
@@ -55,11 +55,25 @@ describe("lo que pide una receta", () => {
 });
 
 describe("¿Qué quieres hacer?", () => {
-  it("usa la primera receta disponible y no ofrece una bloqueada", () => {
-    const [primera, segunda] = OBJETIVOS.find((o) => o.id === "cambiarFoto")!.recetas!;
-    expect(recetaDeObjetivo([{ id: segunda! }, { id: primera! }], "cambiarFoto")?.id).toBe(primera);
-    expect(recetaDeObjetivo([{ id: primera!, bloqueo: "No" }, { id: segunda! }], "cambiarFoto")?.id).toBe(segunda);
-    expect(recetaDeObjetivo([], "cambiarFoto")).toBeNull();
+  const w = (id: string, x: object = {}) => ({ id, categoria: "Imágenes", tipo: "image", etiquetas: [] as string[], entradas: 1, tamano: 10e9, local: true, bloqueo: null, aviso: null, comunidad: false, uso: 0, ...x });
+
+  it("deja sólo las recetas que hacen eso, con lo que pide de verdad cada una", () => {
+    expect(sirvePara(w("editar", { etiquetas: ["Image Edit"] }), "cambiarFoto")).toBe(true);
+    expect(sirvePara(w("editar-video", { etiquetas: ["Image Edit"], categoria: "Video" }), "cambiarFoto")).toBe(false);
+    expect(sirvePara(w("dibujar", { etiquetas: ["Text to Image"], entradas: 0 }), "imagen")).toBe(true);
+    expect(sirvePara(w("con-guia", { etiquetas: ["Text to Image"] }), "imagen")).toBe(false);
+    expect(sirvePara(w("video_wan2_2_5B_ti2v", { etiquetas: ["Text to Video"] }), "animarFoto")).toBe(true);
+    expect(sirvePara(w("x"), "no-existe")).toBe(false);
+  });
+
+  it("primero la elegida; después sin permisos, descargadas y más usadas; al final lo que no cabe o no se puede", () => {
+    const [primera, segunda] = OBJETIVOS.find((o) => o.id === "cambiarFoto")!.recetas! as [string, string];
+    const lista = [
+      w("bloqueada", { bloqueo: "No", uso: 99 }), w("pesada", { tamano: 40e9, uso: 98 }), w("experimental", { aviso: "Ojo", uso: 97 }),
+      w("comunidad", { comunidad: true, uso: 96 }), w("usada", { uso: 50 }), w("poco-usada", { uso: 1 }), w("descargada", { lista: true }), w(segunda), w(primera),
+    ];
+    expect(lista.sort(compararRecetas("cambiarFoto")).map((x) => x.id)).toEqual([primera, segunda, "descargada", "usada", "poco-usada", "comunidad", "pesada", "experimental", "bloqueada"]);
+    expect(lista.filter(recomendable)).toHaveLength(6);
   });
 
   it("cada objetivo tiene sus textos en los dos idiomas", () => {
@@ -67,7 +81,7 @@ describe("¿Qué quieres hacer?", () => {
   });
 });
 
-const receta = vi.hoisted(() => ({ id: "musica", titulo: "Música", categoria: "Audio y música" }));
+const receta = vi.hoisted(() => ({ id: "musica", titulo: "Música", categoria: "Audio y música", etiquetas: [] as string[] }));
 vi.mock("@/lib/comfyui", async (orig) => ({
   ...(await orig<typeof import("@/lib/comfyui")>()),
   leerCatalogo: async () => ({ workflows: [receta], archivos: {} }),
@@ -88,6 +102,22 @@ describe("lo escrito pasa al inglés", () => {
   it("si la IA falla o contesta mal, sigue con lo que escribió la persona", async () => {
     expect(await pedidoEnIngles(pedido, ctx, async () => { throw new Error("apagada"); })).toEqual(pedido);
     expect(await pedidoEnIngles(pedido, ctx, async () => '{"textos":[]}')).toEqual(pedido);
+  });
+
+  it("un pedido corto que crea desde cero se completa con detalle; uno largo o de otra receta, sólo se traduce", async () => {
+    receta.etiquetas = ["Text to Image"];
+    const preguntar = vi.fn(async () => '{"textos":["x"]}');
+    const con = (valor: string) => pedidoEnIngles({ ...pedido, textos: [{ nodo: "1", indice: 0, valor }] }, ctx, preguntar);
+    await con("a cat on the roof");
+    expect(preguntar.mock.lastCall!.at(0)).toContain("Expand: [1]");
+    await con("un gato ".repeat(20));
+    expect(preguntar.mock.lastCall!.at(0)).not.toContain("Expand: [");
+    // Con una foto no se suma nada: podría contradecirla.
+    await pedidoEnIngles({ ...pedido, archivos: [{ nodo: 1, nombre: "a.png" }], textos: [{ nodo: "1", indice: 0, valor: "gato negro" }] }, ctx, preguntar);
+    expect(preguntar.mock.lastCall!.at(0)).not.toContain("Expand: [");
+    receta.etiquetas = [];
+    await con("gato negro");
+    expect(preguntar.mock.lastCall!.at(0)).not.toContain("Expand: [");
   });
 
   it("no despierta a la IA por un texto en inglés", async () => {

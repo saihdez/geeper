@@ -12,9 +12,10 @@ describe("foco visible (A11-02)", () => {
     }
   });
 
-  it("en las recetas lo elegido se marca con .opcion-tarjeta y aria-pressed (A11-08)", () => {
+  it("en las recetas lo elegido se marca con la clase de opción y su aria (A11-08)", () => {
     const s = leer("workflows.tsx");
-    expect(s).toContain('aria-pressed={abierto?.id === w.id} onClick={() => setAbierto({ id: w.id })} className="opcion-tarjeta overflow-hidden"');
+    expect(s).toContain("aria-current={o.id === elegido || undefined}");
+    expect(leer("../app/globals.css")).toMatch(/\.opcion-tarjeta:is\([^)]*\[aria-current="true"\]/);
     expect(s).toContain("aria-pressed={categoria === c}");
   });
 });

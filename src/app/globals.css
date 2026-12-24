@@ -77,10 +77,10 @@ body { background: var(--color-fondo); color: var(--color-texto); overflow-wrap:
   .opcion:active { transform: scale(.97); }
   .opcion-tarjeta:active { transform: scale(.985); }
   @media (prefers-reduced-motion: reduce) { .opcion:active, .opcion-tarjeta:active { transform: none; } }
-  .opcion:is([aria-pressed="true"], [aria-checked="true"], :has(> input:checked)),
-  .opcion-tarjeta:is([aria-pressed="true"], [aria-checked="true"], :has(> input:checked)) {
+  .opcion:is([aria-pressed="true"], [aria-checked="true"], [aria-current="true"], :has(> input:checked)),
+  .opcion-tarjeta:is([aria-pressed="true"], [aria-checked="true"], [aria-current="true"], :has(> input:checked)) {
     border-color: var(--color-acento); background: rgb(10 132 255 / .14); box-shadow: inset 0 0 0 1px var(--color-acento); }
-  .opcion:is([aria-pressed="true"], [aria-checked="true"], :has(> input:checked))::before { content: "✓"; color: var(--color-acento); font-weight: 700; }
+  .opcion:is([aria-pressed="true"], [aria-checked="true"], [aria-current="true"], :has(> input:checked))::before { content: "✓"; color: var(--color-acento); font-weight: 700; }
   .opcion-tarjeta:is([aria-pressed="true"], [aria-checked="true"], :has(> input:checked))::after {
     content: "✓"; position: absolute; top: .35rem; right: .35rem; width: 1.15rem; height: 1.15rem; border-radius: 999px;
     display: grid; place-items: center; background: var(--color-acento); color: #fff; font-size: .7rem; font-weight: 700; }

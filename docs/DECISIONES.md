@@ -1901,6 +1901,12 @@ buscadores y esas respuestas.
 **Decisión:** Workflows empieza por «¿Qué quieres hacer?» (`src/lib/workflows-objetivos.ts`): cada objetivo tiene su receta fija, elegida por lo
 que pesa, lo que cabe en 16 GB y la licencia, y un formulario con lo mínimo. La galería completa queda abajo.
 
+**Actualización (2026-12-24, más tarde):** elegir un objetivo ya no abre la receta: filtra la galería (`?para=<objetivo>`) y ordena de la que más
+conviene a la que menos (`compararRecetas`). Manda que funcione aquí; después, las elegidas a mano, las que no piden permisos, las descargadas, las
+de un solo archivo y las más usadas. «Recomendados» son las que caben (`CABE`, 24 GB de modelos), ya no las de menos de 10 GB. Todas las recetas usan
+el mismo formulario corto, que ya no corre con la foto ni el texto de ejemplo del autor. Un pedido de hasta 25 palabras que crea desde cero, sin foto,
+se completa con luz y encuadre al traducirlo; el registro guarda el texto que se usó.
+
 - **Piezas de la comunidad:** el catálogo oficial declara mal lo que usan algunas recetas (la de FILM no pedía el paquete de FILM). Manda
   `src/lib/complementos-recetas.json`, sacado de los nodos de cada receta. Si una pieza no está en la lista revisada, la receta queda
   bloqueada antes de descargar nada. El permiso con un clic y la versión fija siguen igual (`nodos-comfy.ts`).
