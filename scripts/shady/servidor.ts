@@ -248,12 +248,17 @@ function vuelta(t: Tarea, pedido: string, nueva: boolean, imagenes: Contexto["im
 async function prepararPuente(t: Tarea, imagenes: Contexto["imagenes"], signal: AbortSignal, aviso: (t: string) => void): Promise<Puente> {
   if (imagenes?.length) throw new Error("Este modelo no ve imágenes: elige Claude o ChatGPT abajo para usarlas.");
   if (!rutaCodex()) throw new Error("Para cambiar código con este modelo falta Codex: instálalo en «Cuentas» → ChatGPT (no hace falta iniciar sesión).");
-  const motor = await abrirMotorCodigo(t.modelo, signal, aviso);
+  const motor = await abrirMotorCodigo(t.modelo, signal, aviso, t.id);
   if (signal.aborted) {
     await motor.cerrar();
     throw new Error("cancelado");
   }
-  const puente = await abrirPuente(motor, (usado) => { t.contexto = { usado, tope: motor.contexto }; });
+  const puente = await abrirPuente(motor, (usado) => { t.contexto = { usado, tope: motor.contexto }; })
+    .catch(async (error) => { await motor.cerrar(); throw error; });
+  if (signal.aborted) {
+    await puente.cerrar();
+    throw new Error("cancelado");
+  }
   puentes.add(puente);
   return puente;
 }
@@ -268,6 +273,7 @@ function correrAgente(t: Tarea, pedido: string, nueva: boolean, imagenes: Contex
   const usaCodex = ladoDe(t.modelo) !== "claude";
   const codex = usaCodex ? rutaCodex() : null;
   if (usaCodex && !codex) {
+    if (puente) void puente.cerrar().catch(console.warn).finally(() => puentes.delete(puente));
     t.eventos.push({ tipo: "error", texto: "No encontré Codex en esta computadora." });
     t.estado = "error";
     guardar(t);

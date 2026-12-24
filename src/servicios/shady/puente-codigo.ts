@@ -60,9 +60,9 @@ function motorNemotron(id: string, aviso: (texto: string) => void): MotorCodigo 
   };
 }
 
-async function motorDeEstaPc(id: string, signal: AbortSignal, aviso: (t: string) => void): Promise<MotorCodigo> {
+async function motorDeEstaPc(id: string, signal: AbortSignal, aviso: (t: string) => void, tarea?: string): Promise<MotorCodigo> {
   let esperando = false;
-  const candado = await tomarGpu("ShadyAI: cambiar un repo", {
+  const candado = await tomarGpu(tarea ? `ShadyAI: cambiar un repo #${tarea}` : "ShadyAI: cambiar un repo", {
     esperar: true, signal, soltarAlCancelar: false,
     alEsperar: () => { if (!esperando) aviso("La tarjeta de video está ocupada: empiezo cuando se libere."); esperando = true; },
   });
@@ -98,8 +98,8 @@ async function motorDeEstaPc(id: string, signal: AbortSignal, aviso: (t: string)
 }
 
 /** Deja listo el modelo elegido. `aviso` cuenta lo que se está esperando. */
-export async function abrirMotorCodigo(id: string, signal: AbortSignal, aviso: (t: string) => void): Promise<MotorCodigo> {
-  return esModeloDeEstaPc(id) ? conDiagnostico(await motorDeEstaPc(id, signal, aviso), aviso) : motorNemotron(id, aviso);
+export async function abrirMotorCodigo(id: string, signal: AbortSignal, aviso: (t: string) => void, tarea?: string): Promise<MotorCodigo> {
+  return esModeloDeEstaPc(id) ? conDiagnostico(await motorDeEstaPc(id, signal, aviso, tarea), aviso) : motorNemotron(id, aviso);
 }
 
 class ErrorModelo extends Error {
