@@ -169,7 +169,7 @@ echo "{\\"type\\":\\"result\\",\\"subtype\\":\\"success\\",\\"result\\":\\"$r\\"
     // Pedirlo otra vez no lo repite, y lo que está en la fila se puede quitar.
     await llamar("POST", "/prs/lote", { prs: [...prs, { producto: "delfin", numero: 8 }], modo: "terminar" });
     const { cuerpo } = await llamar("POST", "/prs/lote/quitar", { producto: "delfin", numero: 8 });
-    expect(cuerpo).toMatchObject({ lote: { estado: "trabajando", actual: { numero: 7 }, pendientes: [] } });
+    expect(cuerpo).toMatchObject({ lote: { estado: "trabajando", actuales: [{ numero: 7 }], pendientes: [] } });
     expect((await llamar("GET", "/estado")).cuerpo).toMatchObject({ trabajando: true });
     expect(await lote()).toMatchObject({ estado: "terminado", resultados: [{ numero: 7, como: "listo" }] });
     expect(git(remoto, "show", "mejora:nuevo.txt")).toBe("hecho");

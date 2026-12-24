@@ -1040,13 +1040,13 @@
       "boton": "Probar y terminar todo ({n})",
       "titulo": "¿Probar y terminar {n, plural, one {# PR} other {# PR}}?",
       "que": "La IA revisa cada PR, hace lo que le falta, corre las pruebas del repo y sube los cambios a ese PR. No integra nada: al final ves cuáles quedaron listos.",
-      "gasto": "Va de a uno, usa tu cuenta de IA y puede tardar horas. Para hacer menos, elige antes un producto o busca por título.",
+      "gasto": "Usa tu cuenta de IA y puede tardar horas. Para hacer menos, elige antes un producto o busca por título.",
       "si": "Sí, probar y terminar"
     },
     "integrar": {
       "boton": "Integrar todo ({n})",
       "titulo": "¿Integrar {n, plural, =0 {o cerrar lo que quedó decidido} one {# PR listo} other {# PR listos}}?",
-      "que": "Entran uno tras otro, cuando pasan sus pruebas en GitHub. Si uno choca o falla, la IA lo arregla y queda listo para la próxima vez.",
+      "que": "En cada producto entran uno tras otro, cuando pasan sus pruebas en GitHub. Si uno choca o falla, la IA lo arregla y queda listo para la próxima vez.",
       "gasto": "Los que no tienen pruebas en GitHub entran con lo que se revisó en esta PC.",
       "si": "Sí, hacerlo todo"
     },
@@ -1084,10 +1084,18 @@
       "cerrar": "Cerrando"
     },
     "avance": "{que} {cual} · {n} de {total}",
+    "varios": "{n} a la vez · {hechos} de {total} hechos",
+    "uno": "{que} {cual}",
+    "sinMemoria": "Queda poca memoria en la PC: espero a que se libere para empezar otro.",
+    "aLaVez": {
+      "cuantos": "PR a la vez",
+      "nota": "Con más, termina antes, pero usa más memoria y gasta más rápido tu cuenta de IA."
+    },
     "freno": {
       "titulo": "ShadyAI se tiene que actualizar y esto sigue trabajando:",
-      "que": "Puedes esperar a que termine o detenerlo. Lo que ya hizo queda guardado y después puedes pedirle que siga.",
-      "boton": "Detenerlo, actualizar y seguir",
+      "fila": "La fila de PR ({n, plural, one {falta 1} other {faltan #}})",
+      "que": "Puedes esperar a que termine o actualizarlo ahora. Se pausa un momento, y la fila y los PR siguen donde iban. Las demás tareas quedan detenidas: lo hecho se guarda y puedes pedirles que sigan.",
+      "boton": "Pausar, actualizar y seguir",
       "espera": "Actualizando ShadyAI…"
     },
     "cierra": "{n, plural, one {Se cierra en GitHub 1 PR que no conviene integrar} other {Se cierran en GitHub # PR que no conviene integrar}} ({cuales}). Se pueden volver a abrir."

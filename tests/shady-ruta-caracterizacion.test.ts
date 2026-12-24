@@ -166,3 +166,10 @@ it("una acción que el servicio de antes no conoce dice que falta actualizar, no
   expect(r.status).toBe(409);
   expect((await r.json()).error).toContain("se tiene que actualizar");
 });
+
+it("elegir cuántos PR van a la vez con un servicio de antes y ocupado pide actualizarlo, sin mandárselo", async () => {
+  servicioDeAntes();
+  const r = await pedir("POST", "prs/lote/cuantos", { aLaVez: 3 });
+  expect(r.status).toBe(409);
+  expect(servicio.pedidos.some((p) => p.includes("cuantos"))).toBe(false);
+});

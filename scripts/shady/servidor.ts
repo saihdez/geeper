@@ -745,13 +745,15 @@ const lote = lotePrs<Tarea>({
   parar: pararAgente,
 });
 
-/** /prs (abrir uno), /prs/lote (la fila; /quitar y /detener) y /prs/<id>/<aprobar|pedir|arreglar|integrar>. */
+/** /prs (abrir uno), /prs/lote (la fila; /quitar, /cuantos, /detener y /seguir) y /prs/<id>/<aprobar|pedir|arreglar|integrar>. */
 async function atenderPrs({ partes, metodo, cuerpo }: Entrada): Promise<Respuesta | null> {
   if (partes[0] !== "prs") return null;
   if (partes[1] === "lote" && metodo === "GET") return [200, { lote: lote.ver() }];
   if (metodo !== "POST") return null;
   if (partes[1] === "lote") {
     if (partes[2] === "detener") lote.detener();
+    else if (partes[2] === "seguir") lote.seguir();
+    else if (partes[2] === "cuantos") lote.cuantos(await cuerpo());
     else if (partes[2] === "quitar") lote.quitar(await cuerpo());
     else lote.sumar(await cuerpo());
     return [202, { lote: lote.ver() }];
