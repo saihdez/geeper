@@ -1908,3 +1908,16 @@ que pesa, lo que cabe en 16 GB y la licencia, y un formulario con lo mínimo. La
 **Al actualizar ComfyUI o sus plantillas:** revisar que los ids de `workflows-objetivos.ts` sigan en el catálogo (un objetivo sin receta desaparece
 de la pantalla) y que `complementos-recetas.json` siga valiendo. Las 270 recetas sin código de la comunidad se convirtieron bien con
 ComfyUI 0.46.0 en modo procesador; ninguna se generó con la tarjeta.
+
+## 105. ComfyUI trabaja con memoria RAM de sobra (2026-12-24)
+
+**Problema:** «Pasar una foto a 3D» fallaba con «fetch failed». `earlyoom` cierra el programa más grande cuando queda menos del 10 % de la RAM,
+y cerraba ComfyUI a mitad del cálculo. La app y Geeper en vivo no tienen `gpu-solo`, así que la IA de MoneyPrinterTurbo (unos 10 GB) seguía
+encendida, aunque el registro decía que se pausaba.
+
+**Decisión:** `arrancarComfyui` pausa esos contenedores con `liberar-mpt.ts` cuando no hay `gpu-solo`, y vuelven unos 3 minutos después de
+terminar. Los efectos de sonido hacen lo mismo. El editor de ComfyUI abierto a mano no pausa nada.
+
+- **`--cache-ram` al 30 % de la RAM en Linux** (entre 4 y 12 GB): de fábrica, ComfyUI empieza a soltar modelos con 2 o 3 GB libres, cuando
+  `earlyoom` ya lo cerró. A cambio, puede releer un modelo del disco.
+- **Si aun así se cierra,** el mensaje dice que faltó memoria RAM y qué hacer. No se reintenta solo.
