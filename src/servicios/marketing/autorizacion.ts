@@ -6,6 +6,7 @@ import { DatosCampana, esTareaInterna, type EntradaCalendario } from "@/lib/anun
 import { revisar, type InfoProyecto } from "@/lib/anuncios/revision";
 import { leerMarketing } from "@/lib/marketing/disco";
 import { leerNegocios } from "@/lib/perfil-disco";
+import { infoProyectos } from "../anuncios/info-proyectos";
 import { obtenerRed } from "../redes/index";
 import { privacidadEfectiva, type OpcionesPublicar } from "../redes/opciones";
 
@@ -63,7 +64,6 @@ export function conservarDecisiones(actual: DatosCampana, proxima: DatosCampana)
 
 /** Aplica los controles automáticos a la entrega exacta. La política y la revisión visual siguen siendo manuales. */
 export async function revisarAnuncio(tx: Prisma.TransactionClient, d: DatosCampana, proyectoId: string, renderId: string, entrada?: EntradaCalendario) {
-  const { infoProyectos } = await import("../anuncios/servicio");
   const info = await infoProyectos([proyectoId], tx, renderId);
   const error = impedimentoAnuncio(d, proyectoId, info, entrada);
   if (error) throw new Error(error);
@@ -92,6 +92,17 @@ export interface Despacho {
   aprobada: NonNullable<EntradaCalendario["aprobada"]>;
 }
 
+/** Sin fecha aprobada de por medio, el video tiene que pasar los controles de todas las campañas que lo usan. */
+async function validarEnCampanas(tx: Prisma.TransactionClient, proyectoId: string, renderId: string, cuentaId: string) {
+  const activas = await tx.campana.findMany({ where: { estado: { not: "archivada" } }, select: { datos: true, id: true } });
+  for (const f of activas) {
+    const d = DatosCampana.safeParse(f.datos).data;
+    if (!d?.conceptos.some((c) => c.proyectoId === proyectoId)) continue;
+    await revisarAnuncio(tx, d, proyectoId, renderId);
+    if (d.brief.negocioId && !leerMarketing(d.brief.negocioId).cuentas.includes(cuentaId)) throw new Error("Elige una cuenta del negocio de la campaña.");
+  }
+}
+
 /** Se invoca dentro de la transacción de publicación y antes de iniciar una subida. */
 export async function validarPublicacion(tx: Prisma.TransactionClient, proyectoId: string, renderId: string, cuentaId: string, despacho?: Despacho) {
   const proyecto = await tx.proyecto.findUniqueOrThrow({ where: { id: proyectoId } });
@@ -103,13 +114,7 @@ export async function validarPublicacion(tx: Prisma.TransactionClient, proyectoI
   const cuenta = await tx.cuenta.findUniqueOrThrow({ where: { id: cuentaId } });
   if (cuenta.estado !== "conectada") throw new Error("Vuelve a conectar la cuenta.");
   if (!despacho) {
-    const activas = await tx.campana.findMany({ where: { estado: { not: "archivada" } }, select: { datos: true, id: true } });
-    for (const f of activas) {
-      const d = DatosCampana.safeParse(f.datos).data;
-      if (!d?.conceptos.some((c) => c.proyectoId === proyectoId)) continue;
-      await revisarAnuncio(tx, d, proyectoId, renderId);
-      if (d.brief.negocioId && !leerMarketing(d.brief.negocioId).cuentas.includes(cuentaId)) throw new Error("Elige una cuenta del negocio de la campaña.");
-    }
+    await validarEnCampanas(tx, proyectoId, renderId, cuentaId);
     return { proyecto, cuenta };
   }
   const { campanaId, entradaId, aprobada } = despacho;

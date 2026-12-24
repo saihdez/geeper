@@ -127,6 +127,68 @@ function pedirPaso(plan: string, i: number, paso: PasoPlan, proyecto: string | n
   return pedir<ResultadoMano>("/api/asistente/manos", { method: "POST", body: fd });
 }
 
+/** ¿Ese plan sigue en marcha? La persona pudo pararlo o empezar otro mientras tanto. */
+const sigue = (id: string) => { const p = leer(); return p?.id === id && p.estado === "corriendo"; };
+
+function fallarPaso(id: string, i: number, error: string) {
+  const p = leer();
+  if (p?.id === id) guardarPlan({ ...cambiarPaso(p, i, { estado: "error", error }), estado: "error" });
+}
+
+async function esperarVideo(id: string, proyecto: string, i: number, paso: PasoPlan) {
+  // Dos miradas seguidas sin trabajos: entre un trabajo y el siguiente de la cadena puede haber un instante libre.
+  let libres = 0;
+  while (sigue(id) && libres < 2) {
+    const e: Awaited<ReturnType<typeof estadoVideo>> = await estadoVideo(proyecto, paso.desde ?? 0).catch(() => ({ ocupado: true }));
+    if (e.fallo) return fallarPaso(id, i, e.fallo);
+    libres = e.ocupado ? 0 : libres + 1;
+    await espera(4000);
+  }
+  if (sigue(id)) guardarPlan(cambiarPaso(leer()!, i, { estado: "hecho" }));
+}
+
+/** Pide el paso. Publicar se revisa y se confirma antes: null si la persona no quiso o paró el plan. */
+async function pedirConPermiso(p: Plan, i: number, paso: PasoPlan): Promise<ResultadoMano | null> {
+  if (paso.mano !== "video.publicar") return pedirPaso(p.id, i, paso, p.proyecto);
+  const revision = await postJson<{ pregunta: string; confirmacion: string }>("/api/asistente/manos", {
+    accion: "revisarEnvio", datos: paso.datos, proyecto: p.proyecto,
+  });
+  if (!sigue(p.id)) return null;
+  if (!confirm(revision.pregunta)) {
+    guardarPlan({ ...p, estado: "cancelado" });
+    return null;
+  }
+  return pedirPaso(p.id, i, { ...paso, datos: { ...paso.datos, confirmacion: revision.confirmacion } }, p.proyecto);
+}
+
+/** Lleva a la persona a donde sigue el paso, si no se hace aquí. */
+function irADonde(r: ResultadoMano, ir: (ruta: string) => void, alDelegar: (a: "shady") => void) {
+  if (r.delegar?.a === "shady") { pedirleAShady(r.delegar.pedido); alDelegar("shady"); }
+  if (r.delegar?.a === "app") ir(`/programa-chat?app=${encodeURIComponent(r.delegar.app ?? "")}&pedido=${encodeURIComponent(r.delegar.pedido)}`);
+  if (r.delegar?.a === "programas") ir(`/programas?pedido=${encodeURIComponent(r.delegar.pedido)}`);
+  // Dar permiso en una red social sale de Geeper: la red vuelve a «Cuentas» al terminar.
+  if (r.abrir) window.location.assign(r.abrir);
+}
+
+async function hacerPaso(plan: Plan, i: number, paso: PasoPlan, seguirEn: (r: ResultadoMano) => void) {
+  const p = cambiarPaso(plan, i, { estado: "haciendo" });
+  guardarPlan(p);
+  let r: ResultadoMano | null;
+  try {
+    r = await pedirConPermiso(p, i, paso);
+  } catch (e) {
+    return fallarPaso(p.id, i, e instanceof Error ? e.message : String(e));
+  }
+  if (!r) return;
+  seguirEn(r);
+  const ultimo = i === p.pasos.length - 1;
+  const actualizado = leer();
+  if (actualizado?.id !== p.id) return;
+  const esperar = !!r.esperar && !!r.proyecto && !ultimo && actualizado.estado === "corriendo";
+  const hecho = { ...cambiarPaso(actualizado, i, { estado: esperar ? "esperando" : "hecho", resultado: r, desde: Date.now() }), proyecto: r.proyecto ?? actualizado.proyecto };
+  guardarPlan(ultimo ? { ...hecho, estado: "hecho" } : hecho);
+}
+
 /**
  * Hace avanzar el plan aprobado, un paso a la vez. Se monta una sola vez (en el panel del asistente), así sigue
  * aunque la persona cambie de página. `alDelegar` abre ShadyAI cuando un paso le pasa el pedido.
@@ -141,66 +203,13 @@ export function useAvancePlan(alDelegar: (a: "shady") => void) {
   useEffect(() => {
     if (!plan || plan.estado !== "corriendo" || ocupado.current) return;
     ocupado.current = true;
-    const seguir = () => leer()?.id === plan.id && leer()?.estado === "corriendo";
-
-    async function esperarVideo(id: string, proyecto: string, i: number, paso: PasoPlan) {
-      // Dos miradas seguidas sin trabajos: entre un trabajo y el siguiente de la cadena puede haber un instante libre.
-      let libres = 0;
-      while (seguir() && libres < 2) {
-        const e = await estadoVideo(proyecto, paso.desde ?? 0).catch(() => ({ ocupado: true }) as { ocupado: boolean; fallo?: string });
-        if ("fallo" in e && e.fallo) {
-          const actualizado = leer();
-          if (actualizado?.id === id) guardarPlan({ ...cambiarPaso(actualizado, i, { estado: "error", error: e.fallo }), estado: "error" });
-          return;
-        }
-        libres = e.ocupado ? 0 : libres + 1;
-        await espera(4000);
-      }
-      const actualizado = leer();
-      if (actualizado?.id === id && actualizado.estado === "corriendo") guardarPlan(cambiarPaso(actualizado, i, { estado: "hecho" }));
-    }
-
     void (async () => {
       try {
-        let p = plan;
-        const i = p.pasos.findIndex((x) => x.estado !== "hecho");
-        if (i < 0) return guardarPlan({ ...p, estado: "hecho" });
-        const paso = p.pasos[i]!;
-        if (paso.estado === "pendiente") {
-          guardarPlan((p = cambiarPaso(p, i, { estado: "haciendo" })));
-          let r: ResultadoMano;
-          try {
-            let envio = paso;
-            if (paso.mano === "video.publicar") {
-              const revision = await postJson<{ pregunta: string; confirmacion: string }>("/api/asistente/manos", {
-                accion: "revisarEnvio", datos: paso.datos, proyecto: p.proyecto,
-              });
-              if (!seguir()) return;
-              if (!confirm(revision.pregunta)) return guardarPlan({ ...p, estado: "cancelado" });
-              envio = { ...paso, datos: { ...paso.datos, confirmacion: revision.confirmacion } };
-            }
-            r = await pedirPaso(p.id, i, envio, p.proyecto);
-          } catch (e) {
-            const actualizado = leer();
-            if (actualizado?.id === p.id) guardarPlan({ ...cambiarPaso(actualizado, i, { estado: "error", error: e instanceof Error ? e.message : String(e) }), estado: "error" });
-            return;
-          }
-          if (r.delegar?.a === "shady") { pedirleAShady(r.delegar.pedido); delegar.current("shady"); }
-          if (r.delegar?.a === "app") router.push(`/programa-chat?app=${encodeURIComponent(r.delegar.app ?? "")}&pedido=${encodeURIComponent(r.delegar.pedido)}`);
-          if (r.delegar?.a === "programas") router.push(`/programas?pedido=${encodeURIComponent(r.delegar.pedido)}`);
-          // Dar permiso en una red social sale de Geeper: la red vuelve a «Cuentas» al terminar.
-          if (r.abrir) window.location.assign(r.abrir);
-          const ultimo = i === p.pasos.length - 1;
-          const actualizado = leer();
-          if (actualizado?.id !== p.id) return;
-          const esperar = !!r.esperar && !!r.proyecto && !ultimo && actualizado.estado === "corriendo";
-          p = { ...cambiarPaso(actualizado, i, { estado: esperar ? "esperando" : "hecho", resultado: r, desde: Date.now() }), proyecto: r.proyecto ?? actualizado.proyecto };
-          guardarPlan(ultimo ? { ...p, estado: "hecho" } : p);
-          return;
-        }
-        if (paso.estado === "esperando" && p.proyecto) {
-          await esperarVideo(p.id, p.proyecto, i, paso);
-        }
+        const i = plan.pasos.findIndex((x) => x.estado !== "hecho");
+        if (i < 0) return guardarPlan({ ...plan, estado: "hecho" });
+        const paso = plan.pasos[i]!;
+        if (paso.estado === "pendiente") await hacerPaso(plan, i, paso, (r) => irADonde(r, (ruta) => router.push(ruta), delegar.current));
+        else if (paso.estado === "esperando" && plan.proyecto) await esperarVideo(plan.id, plan.proyecto, i, paso);
       } finally {
         ocupado.current = false;
         // Lo que cambió mientras se hacía el paso se mira de nuevo.
