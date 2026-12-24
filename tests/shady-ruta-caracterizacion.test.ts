@@ -25,6 +25,15 @@ vi.mock("@/servicios/shady/cliente", () => {
   };
 });
 
+const github = vi.hoisted(() => ({ cerrados: [] as string[], falla: false }));
+vi.mock("@/servicios/shady/cerrar-pr", async (original) => ({
+  ...(await original<typeof import("@/servicios/shady/cerrar-pr")>()),
+  cerrarEnGithub: async (pr: { producto: string; numero: number }) => {
+    if (github.falla) throw new Error("GitHub no dejó cerrar el PR. Ábrelo en GitHub para ver el motivo.");
+    github.cerrados.push(`${pr.producto}#${pr.numero}`);
+  },
+}));
+
 const { GET, POST } = await import("@/app/api/shady/[...ruta]/route");
 const { VERSION_SHADY } = await import("@/servicios/shady/texto");
 
@@ -37,6 +46,8 @@ beforeEach(() => {
   servicio.respuestas = {};
   servicio.pedidos = [];
   servicio.apagado = false;
+  github.cerrados = [];
+  github.falla = false;
 });
 
 it("rechaza las rutas que no están permitidas sin llamar al servicio", async () => {
@@ -100,4 +111,58 @@ it("repos/pendientes con un servicio viejo ocupado pide volver a abrir ShadyAI",
   servicio.respuestas["/estado"] = () => Response.json({ version: 1, trabajando: true });
   const r = await pedir("GET", "repos/pendientes?repo=geeper");
   expect(r.status).toBe(409);
+});
+
+/** Un servicio de antes, ocupado, con un PR que no conviene, otro por aprobar y otro que todavía se revisa. */
+const servicioDeAntes = () => {
+  const pr = (numero: number, plan?: string) => ({ producto: "farol", numero, fase: "plan", plan });
+  servicio.respuestas["/estado"] = () => Response.json({ version: 62, trabajando: true });
+  servicio.respuestas["/tareas"] = () => Response.json({ tareas: [
+    { id: "aaaaaa1", estado: "lista", pr: pr(1, "NO CONVIENE INTEGRAR") },
+    { id: "aaaaaa2", estado: "lista", pr: pr(2, "FALTA TERMINARLO") },
+    { id: "aaaaaa3", estado: "trabajando", pr: pr(3, "NO CONVIENE INTEGRAR") },
+  ] });
+  for (const n of [1, 2, 3]) servicio.respuestas[`/tareas/aaaaaa${n}/descartar`] = () => Response.json({ ok: true });
+  servicio.respuestas["/prs/lote"] = () => Response.json({ lote: null });
+};
+const descartadas = () => servicio.pedidos.filter((p) => p.includes("/descartar"));
+
+it("cierra un PR aunque el servicio sea de antes y siga ocupado, sin detener nada", async () => {
+  servicioDeAntes();
+  const r = await pedir("POST", "prs/aaaaaa1/cerrar", { con: "claude" });
+  expect(r.status).toBe(200);
+  expect(await r.json()).toMatchObject({ id: "aaaaaa1", estado: "descartada" });
+  expect(github.cerrados).toEqual(["farol#1"]);
+  expect(descartadas()).toEqual(["POST /tareas/aaaaaa1/descartar {}"]);
+});
+
+it("no cierra un PR que sí conviene ni uno que se está revisando", async () => {
+  servicioDeAntes();
+  for (const id of ["aaaaaa2", "aaaaaa3"]) expect((await pedir("POST", `prs/${id}/cerrar`, {})).status).toBe(409);
+  const r = await pedir("POST", "prs/lote", { modo: "cerrar", prs: [1, 2, 3].map((numero) => ({ producto: "farol", numero })) });
+  expect(r.status).toBe(200);
+  expect(github.cerrados).toEqual(["farol#1"]);
+});
+
+it("si GitHub no deja cerrarlo, lo dice y el PR se sigue viendo", async () => {
+  servicioDeAntes();
+  github.falla = true;
+  const r = await pedir("POST", "prs/aaaaaa1/cerrar", {});
+  expect(r.ok).toBe(false);
+  expect((await r.json()).error).toContain("GitHub no dejó cerrar el PR");
+  expect(descartadas()).toEqual([]);
+});
+
+it("con un servicio al día, cerrar lo hace el servicio", async () => {
+  servicio.respuestas["/estado"] = () => Response.json({ version: VERSION_SHADY, trabajando: true });
+  servicio.respuestas["/prs/aaaaaa1/cerrar"] = () => Response.json({ id: "aaaaaa1" });
+  expect((await pedir("POST", "prs/aaaaaa1/cerrar", {})).status).toBe(200);
+  expect(github.cerrados).toEqual([]);
+});
+
+it("una acción que el servicio de antes no conoce dice que falta actualizar, no «No existe.»", async () => {
+  servicioDeAntes();
+  const r = await pedir("POST", "programadas/aaaaaa1/visto", {});
+  expect(r.status).toBe(409);
+  expect((await r.json()).error).toContain("se tiene que actualizar");
 });

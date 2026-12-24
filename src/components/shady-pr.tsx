@@ -45,6 +45,7 @@ function usePr(tareaInicial?: string) {
   const [texto, escribir] = useState("");
   const [diff, verDiff] = useState<string | null>(null);
   const [descartando, preguntar] = useState(false);
+  const [cerrado, cerro] = useState(false);
   const [vuelta, mirar] = useState(0);
   const leidos = useRef(0);
 
@@ -71,7 +72,7 @@ function usePr(tareaInicial?: string) {
     return () => { vivo = false; clearTimeout(espera); };
   }, [id, vuelta]);
 
-  async function hacer(ruta: string, cuerpo: object) {
+  async function hacer(ruta: string, cuerpo: object): Promise<boolean> {
     enviar(true);
     fallo("");
     try {
@@ -81,19 +82,21 @@ function usePr(tareaInicial?: string) {
       preguntar(false);
       if (!id && r.id) abrir(r.id);
       else mirar((n) => n + 1);
+      return true;
     } catch (err) {
       fallo(err instanceof Error ? err.message : String(err));
+      return false;
     } finally {
       enviar(false);
     }
   }
-  const accion: Accion = (que, mas = {}) => void hacer(`/api/shady/prs/${id}/${que}`, { con, ...mas });
+  const accion: Accion = (que, mas = {}) => void hacer(`/api/shady/prs/${id}/${que}`, { con, ...mas }).then((bien) => { if (bien && que === "cerrar") cerro(true); });
   const deTarea = (que: "detener" | "descartar") => void hacer(`/api/shady/tareas/${id}/${que}`, {});
   async function cambios() {
     try { verDiff((await pedir<{ diff: string }>(`/api/shady/tareas/${id}/diff`)).diff); }
     catch (err) { fallo(err instanceof Error ? err.message : String(err)); }
   }
-  return { id, tarea, eventos, error, enviando, con, elegir, texto, escribir, diff, verDiff, descartando, preguntar, hacer, accion, deTarea, cambios };
+  return { id, tarea, cerrado, eventos, error, enviando, con, elegir, texto, escribir, diff, verDiff, descartando, preguntar, hacer, accion, deTarea, cambios };
 }
 type ControlPr = ReturnType<typeof usePr>;
 
@@ -123,7 +126,7 @@ function Decidir({ pr, momento, enviando, accion }: { pr: PrTarea; momento: Mome
 }
 
 /** Cómo va: el momento en una frase y lo que lo explica. */
-function Situacion({ pr, momento, eventos }: { pr: PrTarea; momento: Momento; eventos: Evento[] }) {
+function Situacion({ pr, momento, eventos, cerrado }: { pr: PrTarea; momento: Momento; eventos: Evento[]; cerrado: boolean }) {
   const t = useTranslations("shady.pr");
   const fr = useFraseServidor();
   const solo = SOLO_PR.includes(momento);
@@ -131,7 +134,7 @@ function Situacion({ pr, momento, eventos }: { pr: PrTarea; momento: Momento; ev
   const nota = momento === "listo" || momento === "sinPruebas" ? notaDe(pr) : null;
   return (
     <div className="space-y-1">
-      <p className="font-medium">{solo && <span className="mr-2 inline-block size-2 animate-pulse rounded-full bg-sky-400 motion-reduce:animate-none" />}{t(`momentos.${momento === "aprobar" && planNoConviene(pr.plan!) ? "noConviene" : momento}`, { base: pr.base })}</p>
+      <p className="font-medium">{solo && <span className="mr-2 inline-block size-2 animate-pulse rounded-full bg-sky-400 motion-reduce:animate-none" />}{t(`momentos.${cerrado && momento === "descartada" ? "cerrado" : momento === "aprobar" && planNoConviene(pr.plan!) ? "noConviene" : momento}`, { base: pr.base })}</p>
       {ultimo && <p className="line-clamp-2 break-words text-xs text-tenue">{ultimo}</p>}
       {momento === "integrando" && <p className="text-xs text-tenue">{pr.esperando?.length ? t("esperando", { pruebas: pr.esperando.join(" · ") }) : t("mirando")}</p>}
       {momento === "cortada" && <p className="break-words text-sm text-rose-400">{fr(eventos.at(-1)?.texto ?? "")}</p>}
@@ -146,7 +149,7 @@ function TarjetaMomento({ pr, momento, control }: { pr: PrTarea; momento: Moment
   const { enviando, diff, verDiff, accion, deTarea, cambios } = control;
   return (
     <div className="tarjeta space-y-4 p-5" role="status">
-      <Situacion pr={pr} momento={momento} eventos={control.eventos} />
+      <Situacion pr={pr} momento={momento} eventos={control.eventos} cerrado={control.cerrado} />
       <div className="flex flex-wrap items-center gap-2">
         <Decidir pr={pr} momento={momento} enviando={enviando} accion={accion} />
         {SOLO_PR.includes(momento) && momento !== "subiendo" && <button type="button" className="boton" disabled={enviando} onClick={() => deTarea("detener")}>{t(momento === "integrando" ? "cancelarIntegrar" : "detener")}</button>}

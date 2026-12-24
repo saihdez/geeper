@@ -235,12 +235,6 @@ export function flujoPr<T extends TareaPr>(d: DatosFlujo<T>) {
     void vigilar(t);
   }
 
-  /** Cierra en GitHub un PR que no conviene integrar. La rama queda, así que se puede volver a abrir. */
-  async function cerrar({ worktree, pr }: ConPr<T>) {
-    const g = await leerPr(worktree, pr);
-    if (g.state === "OPEN") await exigir(worktree, "gh", ["pr", "close", String(pr.numero), "-R", REPOS[pr.producto]], "GitHub no dejó cerrar el PR. Ábrelo en GitHub para ver el motivo.");
-  }
-
   /** Al encender el servicio: sigue lo que la persona ya había aprobado. */
   function reanudar(t: ConPr<T>) {
     if (t.estado !== "lista") return;
@@ -248,7 +242,7 @@ export function flujoPr<T extends TareaPr>(d: DatosFlujo<T>) {
     if (t.pr.fase === "integrar") void vigilar(t);
   }
 
-  return { prepararCambios, alTerminar, integrar, cerrar, reanudar, soltar: (t: ConPr<T>) => { if (t.pr.fase === "integrar") poner(t, { ...LIMPIO, fase: "revisar" }); } };
+  return { prepararCambios, alTerminar, integrar, reanudar, soltar: (t: ConPr<T>) => { if (t.pr.fase === "integrar") poner(t, { ...LIMPIO, fase: "revisar" }); } };
 }
 
 /** Borra las referencias que se trajeron para un PR. */

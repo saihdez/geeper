@@ -983,7 +983,8 @@
       "integrando": "Integrando en {base}…",
       "integrado": "Integrado en {base} ✓",
       "cortada": "Se detuvo antes de terminar.",
-      "descartada": "Lo dejaste de seguir. El PR sigue igual en GitHub.",
+      "descartada": "Geeper ya no lo sigue. Para ver cómo quedó, ábrelo en GitHub.",
+      "cerrado": "El PR quedó cerrado. En GitHub se puede volver a abrir.",
       "noConviene": "No conviene integrarlo: lee por qué y ciérralo. En GitHub se puede volver a abrir."
     },
     "insignias": {

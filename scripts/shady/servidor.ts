@@ -43,6 +43,7 @@ import { atenderPublicacion } from "./rutas-publicar";
 import { integrarEncima } from "./integrar";
 import { lotePrs } from "./lote-prs";
 import { copiaDelPr, flujoPr, leerPr, olvidar, refBasePr } from "./prs";
+import { cerrarEnGithub } from "../../src/servicios/shady/cerrar-pr";
 import { PedidoAccionPr, PedidoPr, pedidoAjustePlan, pedidoPlan, SIN_GIT_ADD, type ConQuien, type PrTarea } from "../../src/servicios/shady/prs";
 import { conReposPropios, elegidoParaMapas, impedimentoGit, impedimentoTarea, reposParaMapas } from "./repos";
 import { iniciarArreglo, siguienteLote, type ArregloMapa } from "./arreglo-mapa";
@@ -649,7 +650,7 @@ async function traerIntegrado(t: Tarea, raiz: string) {
 
 /** Cierra el PR en GitHub y deja de seguirlo aquí. */
 async function cerrarPr(t: Tarea & { pr: PrTarea }) {
-  await prs.cerrar(t);
+  await cerrarEnGithub(t.pr);
   await descartar(t);
 }
 /** La última respuesta del agente (el plan o lo que hizo). */

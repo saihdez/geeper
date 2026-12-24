@@ -1808,6 +1808,8 @@ son los pasos de §91 (`src/servicios/shady/flujo-prs.ts`) y todo entra en una s
 - **Se detiene solo** tras tres fallos seguidos o con menos de 20 GB libres. Si ShadyAI se apaga, sigue donde iba.
 - **Del más nuevo al más viejo:** si un PR ya trae lo de otro anterior, GitHub cierra ese otro.
 - La rama `integracion/*` de Geeper sólo se sube al integrar (§98): cada subida ahí publica una versión.
+- **Cerrar funciona aunque ShadyAI corra una versión anterior** (2026-12-24): con una fila larga no queda libre para actualizarse en horas. Geeper
+  cierra el PR en GitHub y le pide que lo deje de seguir (`cerrar-pr.ts`, la misma pieza que usa el servicio), sin detener lo que trabaja.
 
 ## 98. Los PR se terminan enteros desde Geeper, y el calendario junta código y video (2026-12-24)
 

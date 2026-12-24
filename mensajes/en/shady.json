@@ -983,7 +983,8 @@
       "integrando": "Merging into {base}…",
       "integrado": "Merged into {base} ✓",
       "cortada": "It stopped before finishing.",
-      "descartada": "You stopped following it. The PR is unchanged on GitHub.",
+      "descartada": "Geeper no longer follows it. Open it on GitHub to see how it ended up.",
+      "cerrado": "The PR is closed. You can reopen it on GitHub.",
       "noConviene": "It should not be merged: read why and close it. It can be reopened on GitHub."
     },
     "insignias": {
