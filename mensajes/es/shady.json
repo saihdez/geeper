@@ -1058,6 +1058,12 @@
       "terminar": "Probando y terminando",
       "integrar": "Integrando"
     },
-    "avance": "{que} {cual} · {n} de {total}"
+    "avance": "{que} {cual} · {n} de {total}",
+    "freno": {
+      "titulo": "ShadyAI se tiene que actualizar y esto sigue trabajando:",
+      "que": "Puedes esperar a que termine o detenerlo. Lo que ya hizo queda guardado y después puedes pedirle que siga.",
+      "boton": "Detenerlo, actualizar y seguir",
+      "espera": "Actualizando ShadyAI…"
+    }
   }
 }

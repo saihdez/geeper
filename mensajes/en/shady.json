@@ -1058,6 +1058,12 @@
       "terminar": "Testing and finishing",
       "integrar": "Merging"
     },
-    "avance": "{que} {cual} · {n} of {total}"
+    "avance": "{que} {cual} · {n} of {total}",
+    "freno": {
+      "titulo": "ShadyAI needs to update and this is still working:",
+      "que": "You can wait for it to finish or stop it. What it already did is saved, and you can ask it to continue later.",
+      "boton": "Stop it, update and continue",
+      "espera": "Updating ShadyAI…"
+    }
   }
 }

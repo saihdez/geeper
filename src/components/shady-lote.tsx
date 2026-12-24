@@ -5,12 +5,24 @@ import { useTranslations } from "next-intl";
 import { useFraseServidor } from "@/i18n/textos";
 import type { Elemento } from "@/servicios/shady/github";
 import type { ConQuien, LotePrs, ResultadoLote } from "@/servicios/shady/prs";
+import { VERSION_SHADY } from "@/servicios/shady/texto";
 import { Aviso, pedir, postJson } from "./comun";
+import type { Tarea } from "./shady-detalle";
 import { NOMBRES } from "./shady-pr";
 
 const cual = (p: Pick<Elemento, "producto" | "numero">) => `${NOMBRES[p.producto]} #${p.numero}`;
 
+type Freno = { tareas: Pick<Tarea, "id" | "pedido">[]; ruta: string; cuerpo: object };
+
+/** ShadyAI corre una versión anterior y no se puede actualizar mientras trabaja: qué lo ocupa, para que la persona decida. */
+async function queFrena(): Promise<Freno["tareas"]> {
+  const { version, trabajando } = await pedir<{ version?: number; trabajando?: boolean }>("/api/shady/estado");
+  if (!trabajando || (version ?? 1) >= VERSION_SHADY) return [];
+  return (await pedir<{ tareas: Tarea[] }>("/api/shady/tareas")).tareas.filter((x) => x.estado === "trabajando");
+}
+
 export function useLote() {
+  const [freno, frenar] = useState<Freno | null>(null);
   const [lote, cambiar] = useState<LotePrs | null>(null);
   const [error, fallo] = useState("");
   const [enviando, enviar] = useState(false);
@@ -24,18 +36,34 @@ export function useLote() {
   const mandar = useCallback(async (ruta: string, cuerpo: object) => {
     enviar(true);
     fallo("");
+    frenar(null);
     try {
       const r = await postJson<{ lote?: LotePrs }>(ruta, cuerpo);
       if (r.lote) cambiar(r.lote);
       return true;
     } catch (err) {
-      fallo(err instanceof Error ? err.message : String(err));
+      const tareas = await queFrena().catch(() => []);
+      if (tareas.length) frenar({ tareas, ruta, cuerpo });
+      else fallo(err instanceof Error ? err.message : String(err));
       return false;
     } finally {
       enviar(false);
     }
   }, []);
-  return { lote, error, enviando, mandar };
+  /** Detiene lo que frena la actualización, espera a que ShadyAI vuelva y repite lo que se había pedido. */
+  async function liberar({ tareas, ruta, cuerpo }: Freno) {
+    enviar(true);
+    try {
+      for (const { id } of tareas) await postJson(`/api/shady/tareas/${id}/detener`, {});
+      // Leer el estado ya lo actualiza en cuanto queda libre.
+      for (let i = 0; i < 30 && (await queFrena().catch(() => tareas)).length; i++) await new Promise((r) => setTimeout(r, 1000));
+      await mandar(ruta, cuerpo);
+    } catch (err) {
+      fallo(err instanceof Error ? err.message : String(err));
+      enviar(false);
+    }
+  }
+  return { lote, error, freno, enviando, mandar, liberar };
 }
 
 type Modo = "terminar" | "integrar";
@@ -103,7 +131,7 @@ function Confirmar({ modo, prs, enviando, empezar, cerrar }: { modo: Modo; prs: 
   </div>;
 }
 
-export function LoteDePrs({ grupos, control: { lote, error, enviando, mandar } }: { grupos: Record<Modo, Elemento[]>; control: ReturnType<typeof useLote> }) {
+export function LoteDePrs({ grupos, control: { lote, error, freno, enviando, mandar, liberar } }: { grupos: Record<Modo, Elemento[]>; control: ReturnType<typeof useLote> }) {
   const t = useTranslations("shady.lote");
   const fr = useFraseServidor();
   const [modo, preguntar] = useState<Modo | null>(null);
@@ -114,6 +142,12 @@ export function LoteDePrs({ grupos, control: { lote, error, enviando, mandar } }
 
   return <>
     {error && <Aviso tipo="error">{fr(error)}</Aviso>}
+    {freno && <div className="tarjeta max-w-3xl space-y-3 p-4" role="alert">
+      <p className="font-semibold">{t("freno.titulo")}</p>
+      <ul className="list-disc space-y-1 pl-5 text-sm">{freno.tareas.map((x) => <li key={x.id} className="line-clamp-2 break-words">{x.pedido}</li>)}</ul>
+      <p className="text-sm text-tenue">{t("freno.que")}</p>
+      <button type="button" className="boton boton-primario" disabled={enviando} onClick={() => void liberar(freno)}>{t(enviando ? "freno.espera" : "freno.boton")}</button>
+    </div>}
     {modo && grupos[modo].length > 0
       ? <Confirmar modo={modo} prs={grupos[modo]} enviando={enviando} empezar={(con) => void empezar(con)} cerrar={() => preguntar(null)} />
       : <div className="flex flex-wrap gap-2">
