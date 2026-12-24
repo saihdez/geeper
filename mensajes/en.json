@@ -205,6 +205,8 @@
     "haceD": "{n} d ago"
   },
   "paleta": {
+    "catalogo": "Get a catalog from a website",
+    "catalogoPalabras": "extract bring products services prices store shop page farol booka excel import",
     "buscar": "Search actions",
     "buscarAtajo": "Search actions (Ctrl K)",
     "placeholder": "What do you want to do? For example: remove silences, 16:9, create the video",

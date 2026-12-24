@@ -1,5 +1,5 @@
 /**
- * «Traer de tu página»: lo que vende una web, con su precio, para el catálogo de Marketing. La abre como un
+ * «Sacar catálogo de una web»: lo que vende una web, con su precio, para el catálogo de Marketing. La abre como un
  * visitante y junta tres lecturas: lo que se ve, los datos que declara para buscadores y las respuestas JSON que
  * pide por dentro (la idea de reverse-api-engineer, de kalil0321, MIT; sin su código). Sin IA y sin tarjeta.
  *

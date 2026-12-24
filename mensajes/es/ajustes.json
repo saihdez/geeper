@@ -814,6 +814,7 @@
     "listo": "Listo",
     "falta": "Falta",
     "sigue": "Sigue por aquí",
+    "catalogo": "Sacar catálogo de una web",
     "marketing": "Marketing"
   },
   "pasoImagen": {
@@ -915,6 +916,7 @@
     "editarBoton": "Editar",
     "borrar": "Borrar",
     "confirmarBorrar": "¿Borrar «{nombre}»?\n\nSólo se borran los datos de la marca. Tus videos se quedan y, si tiene productos o clientes, también.",
+    "catalogo": "Sacar catálogo de una web",
     "marketing": "Marketing",
     "agregarProducto": "Agregar producto",
     "agregarProductoDe": "Agregar un producto de {nombre}",
@@ -1186,7 +1188,7 @@
       "confirmarBorrar": "¿Borrar este producto del catálogo?",
       "agregar": "Agregar",
       "traer": {
-        "boton": "Traer de tu página",
+        "boton": "Sacar catálogo de una web",
         "enlace": "Dirección de la página donde está lo que vendes",
         "buscar": "Buscar",
         "buscando": "Leyendo la página… puede tardar medio minuto.",
@@ -1207,15 +1209,19 @@
         "archivo": {
           "titulo": "Cargarlos en Farol o Booka",
           "farol": "Farol: productos",
-          "booka": "Booka: servicios",
+          "booka": "Booka: productos",
+          "bookaServicios": "Booka: servicios",
           "cambio": "¿Cuántos colones vale 1 {moneda}?",
           "cabys": "CABYS (opcional)",
-          "cabysAyuda": "13 números, si todos llevan el mismo. Farol no crea productos nuevos sin CABYS: si lo dejas vacío, complétalo en el Excel.",
+          "cabysFormato": "13 números",
+          "cabysBooka": "13 números, si todos llevan el mismo. Booka los crea también sin CABYS: puedes ponerlo después en cada producto.",
+          "cabysFarol": "13 números, si todos llevan el mismo. Farol no crea productos nuevos sin CABYS: si lo dejas vacío, complétalo en el Excel.",
           "minutos": "{n, plural, one {Minutos que dura (# no lo dice)} other {Minutos que duran (# no lo dicen)}}",
           "sinPrecio": "{n, plural, one {# no tiene precio a la vista: complétalo en el Excel.} other {# no tienen precio a la vista: complétalos en el Excel.}}",
           "bajar": "{n, plural, one {Descargar Excel con #} other {Descargar Excel con #}}",
           "dondeFarol": "En Farol: Productos → Importar. Antes de guardar te muestra qué se crea y qué se actualiza. Los precios van con IVA incluido.",
-          "dondeBooka": "En Booka: Configuración → Importar datos → Servicios. Antes de guardar te muestra qué se crea. Los precios van con IVA incluido."
+          "dondeBooka": "En Booka: Configuración → Importar datos → Productos. Antes de guardar te muestra qué se crea; lo que ya existe no cambia. Los precios van con IVA incluido.",
+          "dondeBookaServicios": "En Booka: Configuración → Importar datos → Servicios. Antes de guardar te muestra qué se crea. Los precios van con IVA incluido."
         }
       }
     },

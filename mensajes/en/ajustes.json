@@ -814,6 +814,7 @@
     "listo": "Done",
     "falta": "To do",
     "sigue": "Next up",
+    "catalogo": "Get a catalog from a website",
     "marketing": "Marketing"
   },
   "pasoImagen": {
@@ -915,6 +916,7 @@
     "editarBoton": "Edit",
     "borrar": "Delete",
     "confirmarBorrar": "Delete «{nombre}»?\n\nOnly the brand's details are deleted. Your videos stay, and so do its products and clients, if it has any.",
+    "catalogo": "Get a catalog from a website",
     "marketing": "Marketing",
     "agregarProducto": "Add product",
     "agregarProductoDe": "Add a product of {nombre}",
@@ -1186,7 +1188,7 @@
       "confirmarBorrar": "Delete this product from the catalog?",
       "agregar": "Add",
       "traer": {
-        "boton": "Bring from your page",
+        "boton": "Get a catalog from a website",
         "enlace": "Address of the page that shows what you sell",
         "buscar": "Search",
         "buscando": "Reading the page… it can take half a minute.",
@@ -1207,15 +1209,19 @@
         "archivo": {
           "titulo": "Load them into Farol or Booka",
           "farol": "Farol: products",
-          "booka": "Booka: services",
+          "booka": "Booka: products",
+          "bookaServicios": "Booka: services",
           "cambio": "How many colones is 1 {moneda}?",
           "cabys": "CABYS (optional)",
-          "cabysAyuda": "13 digits, if they all share one. Farol doesn't create new products without a CABYS: if you leave it empty, fill it in the Excel file.",
+          "cabysFormato": "13 digits",
+          "cabysBooka": "13 digits, if they all share one. Booka also creates them without a CABYS: you can add it later on each product.",
+          "cabysFarol": "13 digits, if they all share one. Farol doesn't create new products without a CABYS: if you leave it empty, fill it in the Excel file.",
           "minutos": "{n, plural, one {Minutes it takes (# doesn't say)} other {Minutes they take (# don't say)}}",
           "sinPrecio": "{n, plural, one {# has no visible price: fill it in the Excel file.} other {# have no visible price: fill them in the Excel file.}}",
           "bajar": "{n, plural, one {Download Excel with #} other {Download Excel with #}}",
           "dondeFarol": "In Farol: Productos → Importar. Before saving, it shows what is created and what is updated. Prices include VAT.",
-          "dondeBooka": "In Booka: Configuración → Importar datos → Servicios. Before saving, it shows what is created. Prices include VAT."
+          "dondeBooka": "In Booka: Configuración → Importar datos → Productos. Before saving, it shows what is created; what already exists doesn't change. Prices include VAT.",
+          "dondeBookaServicios": "In Booka: Configuración → Importar datos → Servicios. Before saving, it shows what is created. Prices include VAT."
         }
       }
     },

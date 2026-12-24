@@ -107,6 +107,7 @@ export function Paleta({ claseBoton = "ml-auto", campo = false }: { claseBoton?:
   const todas = useMemo<AccionPaleta[]>(() => [
     ...propias,
     ...DESTINOS.map((r) => ({ id: `ir:${r.ruta}`, ...texto(r), grupo: t("irA"), hacer: () => router.push(r.ruta) })),
+    { id: "catalogo-web", titulo: t("catalogo"), palabras: t("catalogoPalabras"), grupo: t("irA"), hacer: () => router.push("/negocios/marketing?traer=1") },
   ], [propias, router, texto, t]);
   const lista = useMemo(() => filtrar(todas, consulta), [todas, consulta]);
 

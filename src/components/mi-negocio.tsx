@@ -77,6 +77,7 @@ export function MiNegocio({ negocio, alEditar }: { negocio: Negocio; alEditar: (
       <EncabezadoSeccion titulo={negocio.nombre} texto={t("avance", { n: pasos.filter((p) => listos[p.id]).length, total: pasos.length })}>
         {!ES_WEB && <button type="button" className="boton" onClick={() => void copiar()}>{copiado ?? t("copiar")}</button>}
         <Link className="boton" href={`/negocios/marketing?negocio=${negocio.id}`}>{t("marketing")}</Link>
+        <Link className="boton" href={`/negocios/marketing?negocio=${negocio.id}&traer=1`}>{t("catalogo")}</Link>
       </EncabezadoSeccion>
       <ol className="space-y-2">
         {pasos.map((p, i) => (

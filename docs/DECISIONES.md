@@ -1880,7 +1880,7 @@ público. Todo se escribió de nuevo, sin sus textos, sonidos ni letras.
 ## 103. El catálogo se trae de la página, y reverse-api-engineer queda como herramienta de desarrollo (2026-12-24)
 
 **Decisión:** de reverse-api-engineer (kalil0321, MIT) Geeper toma la idea, no el código: una web pide sus datos en JSON, y ahí están
-completos. «Marketing → Qué vende → Traer de tu página» (`src/lib/productos-web.ts`) junta lo que se ve, lo que la página declara para
+completos. «Marketing → Qué vende → Sacar catálogo de una web» (`src/lib/productos-web.ts`) junta lo que se ve, lo que la página declara para
 buscadores y esas respuestas.
 
 - **Sin IA, sin tarjeta y sin dependencia nueva:** usa el lector de páginas que ya había (`abrirPagina`), con su guardia contra la red local.
@@ -1892,7 +1892,7 @@ buscadores y esas respuestas.
   necesita llaves de producción. `src/lib/catalogo-web.ts` usa sus columnas; si allá cambian, cambian aquí.
 - **Los precios van en colones:** con otra moneda se pide el cambio, y sin él la celda queda vacía. El CABYS lo pone la persona: Farol no crea
   productos sin él y Geeper no lo adivina. Tampoco se mandan existencias ni fotos (esos importadores no traen fotos).
-- **Booka sólo importa servicios:** su CSV de productos cambia existencias, no crea productos.
+- **Booka:** productos y servicios entran por «Importar datos»; su CSV de Productos sólo cambia existencias.
 - **La herramienta completa no va dentro de Geeper:** escribe programas con un modelo que gasta cuota de Claude y corre lo que escribe. En la PC
   del dueño sí está, para desarrollo (skill `reverse-api-engineer`, timer `skills-rae`).
 

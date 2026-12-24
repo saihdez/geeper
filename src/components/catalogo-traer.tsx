@@ -1,10 +1,11 @@
 "use client";
 /**
- * «Traer de tu página», en el catálogo de Marketing: lee la página (o la tienda entera), muestra lo que vende y,
+ * «Sacar catálogo de una web», en el catálogo de Marketing: lee la página (o la tienda entera), muestra lo que vende y,
  * con lo elegido, lo suma al catálogo o baja el Excel que cargan Farol y Booka.
  */
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 import { filasPara, monedasAjenas, nombreCorto, xlsx, type Destino, type ProductoWeb } from "@/lib/catalogo-web";
 import type { Producto } from "@/lib/marketing/esquema";
 import { Aviso, postJson } from "./comun";
@@ -14,7 +15,11 @@ const igual = (a: string, b: string) => nombreCorto(a).trim().toLowerCase() === 
 
 export function TraerDeMiPagina({ pagina, catalogo, alSumar }: { pagina: string; catalogo: Producto[]; alSumar: (f: (c: Producto[]) => Producto[]) => void }) {
   const t = useTranslations("ajustes.marketing.catalogo.traer");
-  const [abierto, setAbierto] = useState(false);
+  // «?traer=1» (Mi negocio, el buscador): llega con el panel abierto y a la vista.
+  const directo = useSearchParams().has("traer");
+  const panel = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (directo) panel.current?.scrollIntoView({ block: "center" }); }, [directo]);
+  const [abierto, setAbierto] = useState(directo);
   const [url, setUrl] = useState(pagina);
   const [todo, setTodo] = useState(false);
   const [leyendo, setLeyendo] = useState(false);
@@ -56,7 +61,7 @@ export function TraerDeMiPagina({ pagina, catalogo, alSumar }: { pagina: string;
 
   if (!abierto) return <button type="button" className="boton" onClick={() => { setUrl(pagina); setAbierto(true); }}>{t("boton")}</button>;
   return (
-    <div className="tarjeta w-full space-y-3 p-3">
+    <div ref={panel} className="tarjeta w-full space-y-3 p-3">
       <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); void buscar(); }}>
         <div className="flex flex-wrap items-end gap-2">
           <label className="min-w-0 flex-1 basis-64">
@@ -122,7 +127,7 @@ function BajarPara({ lista }: { lista: ProductoWeb[] }) {
     const enlace = URL.createObjectURL(new Blob([xlsx(filasPara(destino, lista, { cambios, cabys, minutos }))]));
     const a = document.createElement("a");
     a.href = enlace;
-    a.download = `${destino === "farol" ? "productos-farol" : "servicios-booka"}.xlsx`;
+    a.download = `${{ farol: "productos-farol", booka: "productos-booka", bookaServicios: "servicios-booka" }[destino]}.xlsx`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(enlace), 10_000);
   }
@@ -131,7 +136,7 @@ function BajarPara({ lista }: { lista: ProductoWeb[] }) {
     <form className="space-y-3 border-t border-current/10 pt-3" onSubmit={(e) => { e.preventDefault(); bajar(); }}>
       <p className="font-semibold">{t("titulo")}</p>
       <div className="flex flex-wrap gap-2">
-        {(["farol", "booka"] as const).map((d) => <button key={d} type="button" className="opcion" aria-pressed={destino === d} onClick={() => setDestino(d)}>{t(d)}</button>)}
+        {(["farol", "booka", "bookaServicios"] as const).map((d) => <button key={d} type="button" className="opcion" aria-pressed={destino === d} onClick={() => setDestino(d)}>{t(d)}</button>)}
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         {monedas.map((m) => (
@@ -140,11 +145,11 @@ function BajarPara({ lista }: { lista: ProductoWeb[] }) {
             <input className="campo" type="number" required min="0.01" step="any" value={cambios[m] || ""} onChange={(e) => setCambios((c) => ({ ...c, [m]: Number(e.target.value) }))} />
           </label>
         ))}
-        {destino === "farol" ? (
+        {destino !== "bookaServicios" ? (
           <label>
             <span className="etiqueta">{t("cabys")}</span>
-            <input className="campo" inputMode="numeric" pattern="\d{13}" maxLength={13} title={t("cabysAyuda")} value={cabys} onChange={(e) => setCabys(e.target.value.trim())} />
-            <span className="text-xs text-tenue">{t("cabysAyuda")}</span>
+            <input className="campo" inputMode="numeric" pattern="\d{13}" maxLength={13} title={t("cabysFormato")} value={cabys} onChange={(e) => setCabys(e.target.value.trim())} />
+            <span className="text-xs text-tenue">{t(destino === "farol" ? "cabysFarol" : "cabysBooka")}</span>
           </label>
         ) : sinDuracion > 0 && (
           <label>
@@ -155,7 +160,7 @@ function BajarPara({ lista }: { lista: ProductoWeb[] }) {
       </div>
       {sinPrecio > 0 && <p className="text-sm text-tenue">{t("sinPrecio", { n: sinPrecio })}</p>}
       <button type="submit" className="boton">{t("bajar", { n: lista.length })}</button>
-      <p className="text-xs text-tenue">{t(destino === "farol" ? "dondeFarol" : "dondeBooka")}</p>
+      <p className="text-xs text-tenue">{t(({ farol: "dondeFarol", booka: "dondeBooka", bookaServicios: "dondeBookaServicios" } as const)[destino])}</p>
     </form>
   );
 }

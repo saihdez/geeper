@@ -155,6 +155,7 @@ function TarjetaMarca({ negocio: n, detalle, usando, correr, alEditar, alAgregar
         <button type="button" className="boton" onClick={alEditar}>{t("editarBoton")}</button>
         <MenuOpciones etiqueta={t("masOpciones", { nombre: n.nombre })} opciones={[
           { texto: t("marketing"), alPulsar: () => router.push(`/negocios/marketing?negocio=${n.id}`) },
+          { texto: t("catalogo"), alPulsar: () => router.push(`/negocios/marketing?negocio=${n.id}&traer=1`) },
           ...(n.empresa || n.clienteDe ? [] : [{ texto: t("agregarProducto"), alPulsar: alAgregarProducto }]),
           ...(n.clienteDe ? [] : [{ texto: t("agregarCliente"), alPulsar: alAgregarCliente }]),
           { texto: t("borrar"), peligro: true, alPulsar: () => { if (confirm(t("confirmarBorrar", { nombre: n.nombre }))) correr({ accion: "borrar", id: n.id }); } },

@@ -205,6 +205,8 @@
     "haceD": "hace {n} d"
   },
   "paleta": {
+    "catalogo": "Sacar catálogo de una web",
+    "catalogoPalabras": "extraer traer productos servicios precios tienda página farol booka excel importar",
     "buscar": "Buscar acción",
     "buscarAtajo": "Buscar acción (Ctrl K)",
     "placeholder": "¿Qué quieres hacer? Por ejemplo: quitar silencios, 16:9, crear el video",

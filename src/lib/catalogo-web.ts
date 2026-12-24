@@ -40,11 +40,11 @@ export function duracionDe(texto: string): number | undefined {
 /** El catálogo de Marketing admite 80 letras. */
 export const nombreCorto = (n: string) => (n.length > 80 ? n.slice(0, 80).replace(/\s+\S*$/, "") : n);
 
-export type Destino = "farol" | "booka";
+export type Destino = "farol" | "booka" | "bookaServicios";
 export interface OpcionesArchivo {
   /** Cuántos colones vale 1 de cada moneda («$» → 510). */
   cambios: Record<string, number>;
-  /** Farol: el CABYS de los elegidos; vacío = se completa después. */
+  /** Productos: el CABYS de los elegidos; vacío = se completa después. */
   cabys: string;
   /** Booka: minutos de los servicios que no lo dicen. */
   minutos: number;
@@ -61,6 +61,7 @@ export function filasPara(destino: Destino, l: ProductoWeb[], o: OpcionesArchivo
     return Math.round(valorDe(p.precio) * cambio * 100) / 100 || null;
   };
   // «Categoría» y «Página» no las lee Farol: ayudan a completar el CABYS.
+  if (destino === "booka") return [["Producto", "SKU", "Precio con IVA", "CABYS"], ...l.map((p) => [p.nombre, p.sku ?? null, colones(p), o.cabys || null])];
   return destino === "farol"
     ? [["Producto", "SKU", "Código de barras", "Precio", "CABYS", "Categoría", "Página"], ...l.map((p) => [p.nombre, p.sku ?? null, p.codigo ?? null, colones(p), o.cabys || null, p.categoria ?? null, p.enlace || null])]
     : [["Servicio", "Duración", "Precio con IVA", "Categoría"], ...l.map((p) => [p.nombre, p.duracion ?? o.minutos, colones(p), p.categoria ?? null])];

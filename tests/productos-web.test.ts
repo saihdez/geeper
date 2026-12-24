@@ -54,7 +54,12 @@ describe("el catálogo de una tienda, para Farol y Booka", () => {
     const l = [{ nombre: "A", que: "", precio: "$25", enlace: "" }, { nombre: "B", que: "", precio: "CRC 1 500", enlace: "" }, { nombre: "C", que: "", precio: "", enlace: "" }];
     expect(monedasAjenas(l)).toEqual(["$"]);
     expect(filasPara("farol", l, farol).slice(1).map((f) => f[3])).toEqual([null, 1500, null]);
-    expect(filasPara("booka", l, { ...farol, cambios: { $: 510 } }).slice(1).map((f) => [f[1], f[2]])).toEqual([[60, 12750], [60, 1500], [60, null]]);
+    expect(filasPara("bookaServicios", l, { ...farol, cambios: { $: 510 } }).slice(1).map((f) => [f[1], f[2]])).toEqual([[60, 12750], [60, 1500], [60, null]]);
+  });
+
+  it("para Booka baja los productos con las columnas de su importador", () => {
+    const l = [{ nombre: "Shampoo (250 ml)", que: "", precio: "₡8 500", enlace: "", sku: "SH-1" }];
+    expect(filasPara("booka", l, { ...farol, cabys: "3532100000000" })).toEqual([["Producto", "SKU", "Precio con IVA", "CABYS"], ["Shampoo (250 ml)", "SH-1", 8500, "3532100000000"]]);
   });
 
   it("escribe códigos y fórmulas como texto", () => {
