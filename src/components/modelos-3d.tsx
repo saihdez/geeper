@@ -115,13 +115,15 @@ export function Modelos3d() {
       {error && <Aviso tipo="error">{t("noSePudoLeer", { error })}</Aviso>}
       {pedido && datos && !modelos.some((m) => m.token === pedido) && <Aviso tipo="alerta">{t("yaNoEsta")}</Aviso>}
       {elegido && (
-        <div className="space-y-3 rounded-[var(--radius-tarjeta)] border border-white/[.06] bg-panel p-4">
-          <Elegido key={elegido.token} m={elegido} par={par} idioma={idioma} />
-          <AccionesModelo3d key={`a-${elegido.token}`} token={elegido.token} />
-          {!elegido.deModelo && vistaDe(elegido) === "objeto" && (
-            <VersionLiviana key={`l-${elegido.token}`} modelo={elegido.token} caras={elegido.malla?.caras ?? null} trabajo={trabajos.find((x) => x.origen[0] === elegido.token)} recargar={recargarTrabajos} />
-          )}
-          <p className="text-xs text-tenue">{t("editarExplica")}</p>
+        <div className="grid gap-4 rounded-[var(--radius-tarjeta)] border border-white/[.06] bg-panel p-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
+          <div className="min-w-0 space-y-3"><Elegido key={elegido.token} m={elegido} par={par} idioma={idioma} /></div>
+          <div className="min-w-0 space-y-4">
+            <AccionesModelo3d key={`a-${elegido.token}`} token={elegido.token} />
+            {!elegido.deModelo && vistaDe(elegido) === "objeto" && (
+              <VersionLiviana key={`l-${elegido.token}`} modelo={elegido.token} caras={elegido.malla?.caras ?? null} trabajo={trabajos.find((x) => x.origen[0] === elegido.token)} recargar={recargarTrabajos} />
+            )}
+            <p className="text-xs text-tenue">{t("editarExplica")}</p>
+          </div>
         </div>
       )}
       {datos && modelos.length === 0 && <p className="text-sm text-tenue">{t("vacio")}</p>}

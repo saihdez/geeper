@@ -73,7 +73,8 @@ function trabajando(): boolean {
   try {
     const db = new Database(base, { readonly: true });
     try {
-      return (db.prepare(`SELECT COUNT(*) AS n FROM "Trabajo" WHERE "estado" = 'corriendo'`).get() as { n: number }).n > 0;
+      // Lo recién pedido también cuenta: un trabajo puede encargar otro al terminar, y el reinicio lo cortaba al empezar.
+      return (db.prepare(`SELECT COUNT(*) AS n FROM "Trabajo" WHERE "estado" = 'corriendo' OR ("estado" = 'pendiente' AND datetime("creado") > datetime('now', '-60 seconds'))`).get() as { n: number }).n > 0;
     } finally {
       db.close();
     }

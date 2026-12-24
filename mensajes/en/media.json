@@ -984,12 +984,18 @@
     "pidiendo": "Sending…",
     "elegirOtra": "Choose another photo",
     "eligeFoto": "Choose the photo",
-    "listoPedido": "Request sent: its progress shows below.",
+    "listoPedido": "Done, it's on its way.",
     "noSePudoLeer": "Could not read how they are going: {error}",
-    "girarlo": "See it in 3D",
     "verTodos": "See all your 3D models",
     "liviano": "Also make a light version",
-    "livianoExplica": "The same model with 8,000 faces, for games, websites and phones. Adds a minute or two."
+    "livianoExplica": "The same model with 8,000 faces, for games, websites and phones. Adds a minute or two.",
+    "version": "Version",
+    "completa": "Full",
+    "ligera": "Light",
+    "haciendose": "In progress",
+    "noSalio": "Didn't work",
+    "reintentar": "Try again",
+    "loQueHiciste": "What you made"
   },
   "modelos3d": {
     "titulo": "3D models",

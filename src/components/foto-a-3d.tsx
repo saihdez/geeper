@@ -7,29 +7,100 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { DETALLES_FOTO3D, MODOS_DE_PAGINA, pareceFoto360, type DetalleFoto3d, type ModoFoto3d, type PaginaFoto3d } from "@/lib/foto3d-catalogo";
-import { Aviso } from "./comun";
-import { CabeceraEstudio, ElegirImagen, pedirEstudio, ResultadosEstudio, urlImagen, useEstudio, type ImagenBiblioteca, type TrabajoEstudio } from "./estudio-comun";
+import { haceCuanto } from "@/lib/formato";
+import { Aviso, Barra } from "./comun";
+import { useDeNegocio } from "./de-negocio";
+import { CabeceraEstudio, cancelarEstudio, ElegirImagen, enCurso, pedirEstudio, urlImagen, useEstudio, type ImagenBiblioteca, type TrabajoEstudio } from "./estudio-comun";
 import { AccionesModelo3d } from "./modelo-3d-acciones";
+import { VersionLiviana } from "./modelo-3d-liviano";
 import { Visor3d, type VistaModelo } from "./visor3d";
 
 const VISTA: Record<ModoFoto3d, VistaModelo> = { objeto: "objeto", forma: "objeto", lugar: "lugar", lugar360: "adentro" };
+const TARJETA = "min-w-0 space-y-4 rounded-[var(--radius-tarjeta)] border border-white/[.06] bg-panel p-4";
+/** Lo mismo para el modelo, el avance y el hueco vacío: al terminar, nada salta. */
+const ALTO = "h-80 sm:h-[min(58svh,44rem)] sm:min-h-72";
 
-/** Lo que salió: la foto con «Girarlo», y el visor recién al pulsarlo (cada modelo pesa varios MB). */
-function Resultado({ token, trabajo, abierto }: { token: string; trabajo: TrabajoEstudio; abierto: boolean }) {
+/** Los pedidos que se muestran: sin los que fallaron si la misma foto salió bien después (función pura). */
+export function pedidosVisibles(trabajos: TrabajoEstudio[]): TrabajoEstudio[] {
+  return trabajos.filter((x, i) => x.modo && x.estado !== "cancelado"
+    && (x.medios.length > 0 || enCurso(x) || !trabajos.slice(0, i).some((y) => y.medios.length > 0 && y.modo === x.modo && y.origen[0] === x.origen[0])));
+}
+
+/** El pedido elegido, en grande: cómo va, qué pasó si no salió, o el modelo para girarlo con lo que se puede hacer. */
+function Escenario({ trabajo, liviano, recargar, reintentar, enviando }: {
+  trabajo: TrabajoEstudio; liviano?: TrabajoEstudio; recargar: () => Promise<unknown>; reintentar: () => void; enviando: boolean;
+}) {
   const t = useTranslations("media.foto3d");
-  const [ver, setVer] = useState(abierto);
+  const tx = useTranslations("media.estudioComun");
+  const [verLiviano, setVerLiviano] = useState(false);
+  const [fallo, setFallo] = useState<string | null>(null);
   const foto = trabajo.origen[0] ? urlImagen(trabajo.origen[0], true) : undefined;
+  const vista = VISTA[trabajo.modo ?? "objeto"];
+  const completo = trabajo.medios[0];
+  const ligero = liviano?.medios[0];
+  const token = verLiviano && ligero ? ligero : completo;
   return (
-    <div className="space-y-3">
-      {ver ? <Visor3d src={urlImagen(token)} nombre={trabajo.que} foto={foto} vista={VISTA[trabajo.modo ?? "objeto"]} className="aspect-square sm:aspect-video" /> : (
-        <button type="button" onClick={() => setVer(true)} className="relative grid aspect-square w-full place-items-center overflow-hidden rounded-[10px] border border-borde bg-fondo sm:aspect-video">
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <h2 className="text-sm font-medium">{trabajo.que} <span className="font-normal text-tenue">· {haceCuanto(trabajo.creado)}</span></h2>
+        {completo && ligero && (
+          <div className="segmentado" role="group" aria-label={t("version")}>
+            {[false, true].map((l) => <button key={String(l)} type="button" className="segmento" aria-pressed={verLiviano === l} onClick={() => setVerLiviano(l)}>{t(l ? "ligera" : "completa")}</button>)}
+          </div>
+        )}
+      </div>
+      {token ? (
+        <>
+          <Visor3d key={token} src={urlImagen(token)} nombre={trabajo.que} foto={foto} vista={vista} className={ALTO} />
+          <AccionesModelo3d key={`a-${token}`} token={token} />
+          {vista === "objeto" && !ligero && completo && <VersionLiviana modelo={completo} caras={null} trabajo={liviano} recargar={recargar} />}
+        </>
+      ) : (
+        <div className={`relative grid place-items-center overflow-hidden rounded-[10px] border border-borde bg-fondo p-4 ${ALTO}`}>
           {/* eslint-disable-next-line @next/next/no-img-element -- miniatura local */}
-          {foto && <img src={foto} alt="" loading="lazy" className="absolute inset-0 size-full object-contain opacity-60" />}
-          <span className="boton relative">{t("girarlo")}</span>
-        </button>
+          {foto && <img src={foto} alt="" className="absolute inset-0 size-full object-contain opacity-25" />}
+          <div className="relative w-full max-w-sm space-y-3 rounded-[var(--radius-tarjeta)] border border-white/[.06] bg-panel p-4 text-center text-sm">
+            {enCurso(trabajo) ? (
+              <>
+                <p role="status">{trabajo.estado === "pendiente" ? tx("enFila") : trabajo.etapa}</p>
+                <Barra valor={trabajo.progreso} etiqueta={tx("avanceDe", { que: trabajo.que })} />
+                <button type="button" className="boton" onClick={() => void cancelarEstudio(trabajo.id).then(recargar).catch((e: Error) => setFallo(e.message))}>{tx("cancelar")}</button>
+              </>
+            ) : (
+              <>
+                <p className="[overflow-wrap:anywhere]">{trabajo.estado === "fallido" ? tx("noSePudoHacer", { error: trabajo.error ?? tx("errorSinDetalle") }) : tx("seCorto")}</p>
+                <button type="button" className="boton boton-primario" disabled={enviando} onClick={reintentar}>{enviando ? t("pidiendo") : t("reintentar")}</button>
+              </>
+            )}
+            {fallo && <p className="text-xs text-amber-300" role="alert">{fallo}</p>}
+          </div>
+        </div>
       )}
-      <AccionesModelo3d token={token} />
-    </div>
+    </>
+  );
+}
+
+/** Todo lo pedido, en miniaturas: tocar una la pone en grande. */
+function Pedidos({ trabajos, elegido, elegir }: { trabajos: TrabajoEstudio[]; elegido?: string; elegir: (id: string) => void }) {
+  const t = useTranslations("media.foto3d");
+  return (
+    <ul className="rejilla-miniaturas gap-3">
+      {trabajos.map((x) => (
+        <li key={x.id}>
+          <button type="button" onClick={() => elegir(x.id)} aria-pressed={x.id === elegido}
+            className={`block w-full overflow-hidden rounded-[10px] border bg-panel text-left ${x.id === elegido ? "border-sky-400 ring-2 ring-sky-400" : "border-borde hover:border-white/40"}`}>
+            <span className="block aspect-square bg-fondo">
+              {/* eslint-disable-next-line @next/next/no-img-element -- miniatura local */}
+              {x.origen[0] && <img src={urlImagen(x.origen[0], true)} alt="" loading="lazy" className={`size-full object-cover ${x.medios.length ? "" : "opacity-40"}`} />}
+            </span>
+            <span className="block space-y-0.5 px-3 py-2 text-xs">
+              <span className="block truncate font-medium">{x.que}</span>
+              {x.medios.length ? <span className="block text-tenue">{haceCuanto(x.creado)}</span> : <span className={`block ${enCurso(x) ? "text-enlace" : "text-naranja"}`}>{t(enCurso(x) ? "haciendose" : "noSalio")}</span>}
+            </span>
+          </button>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -43,6 +114,9 @@ export function FotoA3d({ pagina }: { pagina: PaginaFoto3d }) {
   const [liviano, setLiviano] = useState(true);
   const [enviando, setEnviando] = useState(false);
   const [aviso, setAviso] = useState<{ tipo: "ok" | "error"; texto: string } | null>(null);
+  // La versión liviana se pide sola con el modelo («foto3d») o después, a mano («liviano»).
+  const { datos: aparte, recargar: recargarLivianos } = useEstudio("liviano");
+  const [elegido, setElegido] = useState<string | null>(null);
   const listo = datos?.listo.foto3d;
   const bajar = listo ? Math.ceil(listo.porBajar[modo] / 1e8) / 10 : 0;
 
@@ -53,12 +127,13 @@ export function FotoA3d({ pagina }: { pagina: PaginaFoto3d }) {
     if (pagina === "lugar") setModo(pareceFoto360(img.ancho, img.alto) ? "lugar360" : "lugar");
   }
 
-  async function crear(img: ImagenBiblioteca) {
+  async function crear(token: string, como: ModoFoto3d) {
     setEnviando(true);
     setAviso(null);
     try {
-      await pedirEstudio({ herramienta: pagina === "objeto" ? "foto3d" : "lugar3d", modo, imagen: img.token, detalle, ...(pagina === "objeto" && liviano ? { liviano: "medio" } : {}) });
+      const id = await pedirEstudio({ herramienta: pagina === "objeto" ? "foto3d" : "lugar3d", modo: como, imagen: token, detalle, ...(pagina === "objeto" && liviano ? { liviano: "medio" } : {}) });
       setAviso({ tipo: "ok", texto: t("listoPedido") });
+      setElegido(id);
       await recargar();
     } catch (e) {
       setAviso({ tipo: "error", texto: (e as Error).message });
@@ -68,19 +143,24 @@ export function FotoA3d({ pagina }: { pagina: PaginaFoto3d }) {
   }
 
   const trabajos = datos?.trabajos ?? [];
-  const primero = trabajos.find((x) => x.medios.length > 0)?.id;
+  const pedidos = pedidosVisibles(trabajos);
+  const { visibles = [], barra, vacio } = useDeNegocio(pedidos);
+  const actual = visibles.find((x) => x.id === elegido) ?? visibles.find((x) => enCurso(x) || x.medios.length > 0) ?? visibles[0];
+  const livianos = [...(aparte?.trabajos ?? []), ...trabajos.filter((x) => !x.modo)].filter((x) => x.estado !== "cancelado" && x.origen[0] === actual?.medios[0]);
+  const liviana = livianos.find((x) => x.medios.length > 0 || enCurso(x)) ?? livianos[0];
   return (
-    <section className="space-y-8">
+    <section className="space-y-6">
       <CabeceraEstudio titulo={t(`${pagina}.titulo`)} texto={t(`${pagina}.texto`)} />
-      <div className="space-y-4 rounded-[var(--radius-tarjeta)] border border-white/[.06] bg-panel p-4">
-        {listo && !listo.comfyui && <Aviso tipo="alerta">{t.rich("faltaComfy", { enlace: (c) => <Link className="underline" href="/workflows">{c}</Link> })}</Aviso>}
-        {imagen ? (
-          <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_20rem]">
-            <div className="overflow-hidden rounded-[10px] border border-borde bg-fondo">
-              {/* eslint-disable-next-line @next/next/no-img-element -- imagen local de la biblioteca */}
-              <img src={urlImagen(imagen.token)} alt={imagen.nombre} className="mx-auto max-h-[28rem] w-auto object-contain" />
-            </div>
-            <div className="flex flex-col gap-4">
+      <div className="grid gap-4 xl:grid-cols-[23rem_minmax(0,1fr)] xl:items-start">
+        <div className={TARJETA}>
+          {listo && !listo.comfyui && <Aviso tipo="alerta">{t.rich("faltaComfy", { enlace: (c) => <Link className="underline" href="/workflows">{c}</Link> })}</Aviso>}
+          {imagen ? (
+            <>
+              <div className="overflow-hidden rounded-[10px] border border-borde bg-fondo">
+                {/* eslint-disable-next-line @next/next/no-img-element -- imagen local de la biblioteca */}
+                <img src={urlImagen(imagen.token)} alt={imagen.nombre} className="h-60 w-full object-contain" />
+              </div>
+              <button type="button" className="boton w-full justify-center" onClick={() => { setImagen(null); setAviso(null); }}>{t("elegirOtra")}</button>
               <fieldset className="space-y-2">
                 <legend className="mb-2 text-sm font-medium">{t("como")}</legend>
                 {modos.map((m) => (
@@ -104,22 +184,36 @@ export function FotoA3d({ pagina }: { pagina: PaginaFoto3d }) {
                 </label>
               )}
               {modo === "lugar360" && !pareceFoto360(imagen.ancho, imagen.alto) && <Aviso tipo="alerta">{t("noEs360")}</Aviso>}
-              <button type="button" className="boton boton-primario justify-center" disabled={enviando || !listo?.comfyui} onClick={() => void crear(imagen)}>{enviando ? t("pidiendo") : t("crear")}</button>
-              <button type="button" className="boton justify-center" onClick={() => { setImagen(null); setAviso(null); }}>{t("elegirOtra")}</button>
+              <button type="button" className="boton boton-primario w-full justify-center" disabled={enviando || !listo?.comfyui} onClick={() => void crear(imagen.token, modo)}>{enviando ? t("pidiendo") : t("crear")}</button>
               <p className="text-xs text-tenue">{t(`tarda.${pagina}`)}{bajar > 0 ? ` ${t("primeraVez", { gb: bajar })}` : ""}</p>
-            </div>
-          </div>
-        ) : (
-          <>
-            <ElegirImagen titulo={t("eligeFoto")} alElegir={elegir} />
-            <p className="text-xs text-tenue">{t(`${pagina}.consejo`)}</p>
-          </>
-        )}
-        {aviso && <Aviso tipo={aviso.tipo}>{aviso.texto}</Aviso>}
-        {error && <Aviso tipo="error">{t("noSePudoLeer", { error })}</Aviso>}
+            </>
+          ) : (
+            <>
+              <ElegirImagen titulo={t("eligeFoto")} alElegir={elegir} />
+              <p className="text-xs text-tenue">{t(`${pagina}.consejo`)}</p>
+            </>
+          )}
+          {aviso && <Aviso tipo={aviso.tipo}>{aviso.texto}</Aviso>}
+          {error && <Aviso tipo="error">{t("noSePudoLeer", { error })}</Aviso>}
+        </div>
+        <div className={TARJETA}>
+          {actual ? (
+            <Escenario key={actual.id} trabajo={actual} liviano={liviana} enviando={enviando} recargar={() => Promise.all([recargar(), recargarLivianos()])}
+              reintentar={() => void crear(actual.origen[0]!, actual.modo!)} />
+          ) : (
+            <div className={`grid place-items-center rounded-[10px] border border-dashed border-borde p-6 text-center text-sm text-tenue ${ALTO}`}>{datos && !vacio ? t(`${pagina}.vacio`) : vacio}</div>
+          )}
+        </div>
       </div>
-      <ResultadosEstudio trabajos={trabajos} recargar={recargar} vacio={t(`${pagina}.vacio`)}
-        resultado={(token, trabajo) => <Resultado key={token} token={token} trabajo={trabajo} abierto={trabajo.id === primero} />} />
+      {(visibles.length > 1 || pedidos.length > visibles.length) && (
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="titulo-grupo">{t("loQueHiciste")}</h2>
+            {barra}
+          </div>
+          <Pedidos trabajos={visibles} elegido={actual?.id} elegir={setElegido} />
+        </div>
+      )}
       <p className="text-sm"><Link href="/modelos-3d" className="underline">{t("verTodos")}</Link></p>
     </section>
   );

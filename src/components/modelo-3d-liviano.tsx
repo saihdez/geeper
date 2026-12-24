@@ -3,8 +3,8 @@
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { CARAS_LIVIANO, NIVELES_LIVIANO, type NivelLiviano } from "@/lib/foto3d-catalogo";
-import { Barra, pedir } from "./comun";
-import { pedirEstudio, type TrabajoEstudio } from "./estudio-comun";
+import { Barra } from "./comun";
+import { cancelarEstudio, pedirEstudio, type TrabajoEstudio } from "./estudio-comun";
 
 export function VersionLiviana({ modelo, caras, trabajo, recargar }: { modelo: string; caras: number | null; trabajo?: TrabajoEstudio; recargar: () => Promise<unknown> }) {
   const t = useTranslations("media.modelos3d.liviano");
@@ -37,7 +37,7 @@ export function VersionLiviana({ modelo, caras, trabajo, recargar }: { modelo: s
         <div className="space-y-1">
           <div className="flex items-center justify-between gap-2 text-xs">
             <p className="text-sky-200" role="status">{trabajo.estado === "pendiente" ? t("enFila") : trabajo.etapa}</p>
-            <button type="button" className="text-tenue hover:text-red-200" disabled={enviando} onClick={() => void hacer(() => pedir(`/api/estudio?trabajo=${encodeURIComponent(trabajo.id)}`, { method: "DELETE" }))}>{t("cancelar")}</button>
+            <button type="button" className="text-tenue hover:text-red-200" disabled={enviando} onClick={() => void hacer(() => cancelarEstudio(trabajo.id))}>{t("cancelar")}</button>
           </div>
           <Barra valor={trabajo.progreso} etiqueta={t("titulo")} />
         </div>

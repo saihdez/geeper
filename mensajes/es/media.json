@@ -984,12 +984,18 @@
     "pidiendo": "Pidiendo…",
     "elegirOtra": "Elegir otra foto",
     "eligeFoto": "Elige la foto",
-    "listoPedido": "Listo el pedido: su avance sale abajo.",
+    "listoPedido": "Listo, ya está en marcha.",
     "noSePudoLeer": "No se pudo leer cómo van: {error}",
-    "girarlo": "Verlo en 3D",
     "verTodos": "Ver todos tus modelos 3D",
     "liviano": "Hacer también una versión liviana",
-    "livianoExplica": "El mismo modelo con 8.000 caras, para juegos, webs y teléfonos. Suma un minuto o dos."
+    "livianoExplica": "El mismo modelo con 8.000 caras, para juegos, webs y teléfonos. Suma un minuto o dos.",
+    "version": "Versión",
+    "completa": "Completa",
+    "ligera": "Liviana",
+    "haciendose": "En marcha",
+    "noSalio": "No salió",
+    "reintentar": "Volver a intentar",
+    "loQueHiciste": "Lo que hiciste"
   },
   "modelos3d": {
     "titulo": "Modelos 3D",
