@@ -9,7 +9,7 @@ vi.mock("@/servicios/invitaciones/google", () => ({ forms: (...a: unknown[]) => 
 const { basesDe, compilar, retoquesVigentes } = await import("@/lib/invitaciones/compilar");
 const { guardarCambiosMano, guardarInvitacion, htmlEditor, leerInvitacion } = await import("@/lib/invitaciones/construir");
 const { Entrada, Invitacion } = await import("@/lib/invitaciones/esquema");
-const { crearPedido, entradaDeRespuesta, leerPedido, pasarAInvitacion, PREGUNTAS, pedidosFormulario, revisarPedido } = await import("@/servicios/invitaciones/formularios");
+const { actualizarPedido, camposNuevos, crearPedido, entradaDeRespuesta, leerPedido, pasarAInvitacion, PREGUNTAS, pedidosFormulario, revisarPedido } = await import("@/servicios/invitaciones/formularios");
 
 const base = {
   tipo: "boda" as const, nombres: "Ana & Luis", fecha: "2030-12-15", hora: "15:30", zona: "America/Mexico_City",
@@ -113,15 +113,18 @@ describe("Google Forms", () => {
   });
 
   it("arma una pregunta por campo, sin la de tipo si ya se eligió", () => {
-    const todo = pedidosFormulario();
+    const todo = pedidosFormulario({ zona: "America/Mexico_City" });
     expect(todo.campos).toEqual(PREGUNTAS.map((p) => p.campo));
     expect(todo.requests).toHaveLength(PREGUNTAS.length + 1);
-    const conTipo = pedidosFormulario("xv");
+    const conTipo = pedidosFormulario({ tipo: "xv", zona: "America/Mexico_City" });
     expect(conTipo.campos).not.toContain("tipo");
     const json = JSON.stringify(todo.requests);
     expect(json).toContain('"dateQuestion":{"includeYear":true,"includeTime":false}');
     expect(json).toContain('"timeQuestion"');
     expect(json).toContain('"value":"XV años"');
+    expect(json).toContain('"value":"Costa Rica"');
+    // Google rechaza los saltos de línea en los textos de las preguntas.
+    expect(json).not.toContain("\\n");
   });
 
   it("pasa la respuesta a datos de invitación y avisa de lo opcional que no sirve", () => {
@@ -133,6 +136,16 @@ describe("Google Forms", () => {
     expect((entrada.tema as { idea: string }).idea).toBe("bosque encantado con luciérnagas");
     expect(Entrada.safeParse(entrada).success).toBe(true);
     expect(avisos).toHaveLength(2);
+  });
+
+  it("lee el país, la duración, los colores y el efecto del sobre", () => {
+    const { entrada, avisos } = entradaDeRespuesta({ preguntas, zona: "America/Mexico_City" }, r({
+      tipo: "Boda", nombres: "Ana", fecha: "2030-03-02", hora: "17:00", lugar: "Salón", whatsapp: "50688887777",
+      zona: "Costa Rica", duracion: "6 horas", dressColores: "Verde olivo, dorado y tornasol", efecto: "Mariposas",
+    }));
+    expect(entrada).toMatchObject({ zona: "America/Costa_Rica", duracionHoras: 6, efectoSobre: "mariposas", dressCode: { colores: ["#6b7340", "#c9a24a"] } });
+    expect(Entrada.safeParse(entrada).success).toBe(true);
+    expect(avisos).toEqual([expect.stringContaining("tornasol")]);
   });
 
   describe("con la API de Google simulada", () => {
@@ -205,6 +218,45 @@ describe("Google Forms", () => {
       formsFalso.mockResolvedValueOnce({ responses: [{ ...r({ tipo: "XV años", nombres: "Mariangel C.", fecha: "2030-02-21", lugar: "Jardín Real", whatsapp: "525512345678" }), lastSubmittedTime: "2026-12-01T10:00:00Z" }] });
       await revisarPedido(p.id);
       expect(await leerInvitacion(vieja.slug)).toMatchObject({ nombres: "Mariangel C.", hashtag: "#Prueba", tema: { idea: "bosque encantado" } });
+    });
+
+    it("desde una invitación: pregunta sólo cambios, muestra lo de hoy y un dato que no sirve no frena los demás", async () => {
+      const { inv: i } = await guardarInvitacion({ ...base, hora: "19:30", duracionHoras: 7 }, {});
+      formsFalso
+        .mockResolvedValueOnce({ formId: "F2", responderUri: "https://docs.google.com/forms/d/e/F2/viewform" })
+        .mockImplementationOnce(async (_ruta: string, init: { body: { requests: unknown[] } }) => ({
+          replies: [{}, ...init.body.requests.slice(1).map((_, n) => ({ createItem: { questionId: [`a${n}`] } }))],
+        }));
+      const p = await crearPedido({ slug: i.slug });
+      expect(p).toMatchObject({ slug: i.slug, ajuste: true, referencia: "Ana & Luis", zona: "America/Mexico_City" });
+      expect(p.preguntas.tipo).toBeUndefined();
+      const enviado = JSON.stringify(formsFalso.mock.calls[1]![1]);
+      expect(enviado).toContain("Ahora: Hacienda Los Olivos");
+      expect(enviado).not.toContain('"required":true');
+
+      const contesta = (v: Record<string, string>) => ({ responseId: "r2", lastSubmittedTime: "2026-12-24T10:00:00Z", answers: Object.fromEntries(Object.entries(v).map(([c, value]) => [p.preguntas[c], { textAnswers: { answers: [{ value }] } }])) });
+      formsFalso.mockResolvedValueOnce({ responses: [contesta({ lugar: "Salón Real", whatsapp: "llámame", idea: "más flores" })] });
+      const { pedido } = await revisarPedido(p.id);
+      expect(pedido.problemas).toEqual([]);
+      expect(pedido.avisos.join(" ")).toMatch(/WhatsApp.*Se quedó.*más flores/);
+      expect(await leerInvitacion(i.slug)).toMatchObject({ tipo: "boda", nombres: "Ana & Luis", hora: "19:30", duracionHoras: 7, whatsapp: "525512345678", lugar: { nombre: "Salón Real", direccion: "Tequisquiapan, Qro." } });
+    });
+
+    it("suma las preguntas nuevas a un formulario viejo, en su lugar y sin hacerlas obligatorias", async () => {
+      const p = await nuevo();
+      expect(camposNuevos(p)).toEqual([]);
+      const { zona: _z, duracion: _d, ...viejas } = p.preguntas;
+      await fs.writeFile(path.join(dir, "invitaciones-formularios", `${p.id}.json`), JSON.stringify({ ...p, preguntas: viejas }));
+      formsFalso
+        .mockResolvedValueOnce({ items: Object.values(viejas).map((questionId) => ({ questionItem: { question: { questionId } } })) })
+        .mockResolvedValueOnce({ replies: [{ createItem: { questionId: ["n1"] } }, { createItem: { questionId: ["n2"] } }] });
+      const otro = await actualizarPedido(p.id);
+      const { requests } = (formsFalso.mock.calls.at(-1)![1] as { body: { requests: { createItem: { location: { index: number }; item: { questionItem: { question: { required: boolean } } } } }[] } }).body;
+      // Tipo, nombres, fecha, hora → país y duración.
+      expect(requests.map((x) => x.createItem.location.index)).toEqual([4, 5]);
+      expect(requests.every((x) => !x.createItem.item.questionItem.question.required)).toBe(true);
+      expect(otro.preguntas).toMatchObject({ ...viejas, zona: "n1", duracion: "n2" });
+      expect(camposNuevos(await leerPedido(p.id))).toEqual([]);
     });
 
     it("si falta algo obligatorio, guarda las respuestas para completarlas a mano", async () => {

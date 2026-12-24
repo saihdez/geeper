@@ -42,6 +42,7 @@ type DatosIniciales = BorradorFormulario["datos"] | undefined;
 function useEvento(ini: DatosIniciales) {
   const [tipo, setTipo] = useState<Tipo>(ini?.tipo ?? "boda");
   const [nombres, setNombres] = useState(ini?.nombres ?? "");
+  const [titulo, setTitulo] = useState(ini?.titulo ?? "");
   const [fecha, setFecha] = useState(ini?.fecha ?? "");
   const [hora, setHora] = useState(ini?.hora ?? "18:00");
   // Al crear: la última que eligió aquí; si nunca eligió, la del equipo.
@@ -71,7 +72,7 @@ function useEvento(ini: DatosIniciales) {
   const [duracion, setDuracion] = useState(String(ini?.duracionHoras ?? 5));
   const digitos = whatsapp.replace(/\D/g, "");
   return {
-    tipo, setTipo, nombres, setNombres, fecha, setFecha, hora, setHora, zona, setZona,
+    tipo, setTipo, nombres, setNombres, titulo, setTitulo, fecha, setFecha, hora, setHora, zona, setZona,
     lugarNombre, setLugarNombre, direccion, setDireccion, mapa, setMapa, waze, setWaze,
     cronograma, setCronograma, formatoHora, setFormatoHora, duracion, setDuracion,
     whatsapp, setWhatsapp, digitos, perfil, mensaje, setMensaje, ideasIa, setIdeasIa, pensando, setPensando,
@@ -109,13 +110,13 @@ function useFoto(ini: DatosIniciales) {
   return { foto, setFoto, quitarFoto, setQuitarFoto, fotoIdea, setFotoIdea, textoFoto, setTextoFoto };
 }
 
-function useMusica(inicial: Invitacion | undefined, tipo: Tipo) {
+function useMusica(inicial: Invitacion | undefined, tipo: Tipo, enlace = "") {
   const [musicaModo, setMusicaModo] = useState<"libre" | "enlace" | "archivo" | "ninguna">(
-    !inicial || inicial.musicaLibre ? "libre" : inicial.musica.tipo === "archivo" ? "archivo" : inicial.musica.tipo === "ninguna" ? "ninguna" : "enlace",
+    !inicial ? (enlace ? "enlace" : "libre") : inicial.musicaLibre ? "libre" : inicial.musica.tipo === "archivo" ? "archivo" : inicial.musica.tipo === "ninguna" ? "ninguna" : "enlace",
   );
   // Vacía = la canción que va con el tipo de evento.
   const [pistaElegida, setPistaElegida] = useState(inicial?.musicaLibre ?? "");
-  const [musicaEnlace, setMusicaEnlace] = useState(inicial?.musicaEnlace ?? "");
+  const [musicaEnlace, setMusicaEnlace] = useState(enlace);
   const [audio, setAudio] = useState<File | null>(null);
   const [audioInicio, setAudioInicio] = useState(0);
   const [permiso, setPermiso] = useState(false);
@@ -424,7 +425,7 @@ function CamposMensaje({ evento, diseno, setError }: {
   evento: Evento; diseno: Diseno; setError: (error: string | null) => void;
 }) {
   const t = useTranslations("invitaciones.form");
-  const { tipo, nombres, mensaje, setMensaje, ideasIa, setIdeasIa, pensando, setPensando } = evento;
+  const { tipo, nombres, titulo, setTitulo, mensaje, setMensaje, ideasIa, setIdeasIa, pensando, setPensando } = evento;
   const { tema, estilo, info } = diseno;
   async function ideasConIa() {
     setPensando(true);
@@ -440,22 +441,28 @@ function CamposMensaje({ evento, diseno, setError }: {
   }
 
   return (
-    <fieldset>
-      <legend className="etiqueta">{t("mensaje")}</legend>
-      <div className="space-y-2">
-        {[...new Set([...(estilo === "tema" && tema?.mensaje ? [tema.mensaje] : []), ...info.mensajes, ...ideasIa])].map((m) => (
-          <label key={m} className={`tarjeta flex cursor-pointer gap-2 p-3 text-sm ${mensaje === m ? "ring-2 ring-cyan-600" : ""}`}>
-            <input type="radio" name="inv-mensaje" className="mt-1" checked={mensaje === m} onChange={() => setMensaje(m)} />
-            <span>{m}</span>
-          </label>
-        ))}
+    <>
+      <div>
+        <label className="etiqueta" htmlFor="inv-titulo">{t("titulo")}</label>
+        <input id="inv-titulo" className="campo" maxLength={60} value={titulo} onChange={(e) => setTitulo(e.target.value)} placeholder={info.titulo} />
       </div>
-      <label className="etiqueta mt-3" htmlFor="inv-mensaje">{t("mensajeEscribe")}</label>
-      <textarea id="inv-mensaje" className="campo min-h-20" maxLength={600} value={mensaje} onChange={(e) => setMensaje(e.target.value)} placeholder={info.mensajes[0]} />
-      <SelectorModelo tarea="invitacion" />
-      <button type="button" className="boton mt-2" onClick={ideasConIa} disabled={pensando}>{pensando ? t("pensando") : t("conIa")}</button>
-      <p className="mt-1 text-xs text-tenue">{t("conIaAyuda")}</p>
-    </fieldset>
+      <fieldset>
+        <legend className="etiqueta">{t("mensaje")}</legend>
+        <div className="space-y-2">
+          {[...new Set([...(estilo === "tema" && tema?.mensaje ? [tema.mensaje] : []), ...info.mensajes, ...ideasIa])].map((m) => (
+            <label key={m} className={`tarjeta flex cursor-pointer gap-2 p-3 text-sm ${mensaje === m ? "ring-2 ring-cyan-600" : ""}`}>
+              <input type="radio" name="inv-mensaje" className="mt-1" checked={mensaje === m} onChange={() => setMensaje(m)} />
+              <span>{m}</span>
+            </label>
+          ))}
+        </div>
+        <label className="etiqueta mt-3" htmlFor="inv-mensaje">{t("mensajeEscribe")}</label>
+        <textarea id="inv-mensaje" className="campo min-h-20" maxLength={600} value={mensaje} onChange={(e) => setMensaje(e.target.value)} placeholder={info.mensajes[0]} />
+        <SelectorModelo tarea="invitacion" />
+        <button type="button" className="boton mt-2" onClick={ideasConIa} disabled={pensando}>{pensando ? t("pensando") : t("conIa")}</button>
+        <p className="mt-1 text-xs text-tenue">{t("conIaAyuda")}</p>
+      </fieldset>
+    </>
   );
 }
 
@@ -638,10 +645,10 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
   const evento = useEvento(ini);
   const diseno = useDiseno(ini, evento.tipo);
   const imagen = useFoto(ini);
-  const musica = useMusica(inicial, evento.tipo);
+  const musica = useMusica(inicial, evento.tipo, ini?.musicaEnlace);
   const detalles = useDetalles(ini, diseno);
   const {
-    tipo, nombres, fecha, hora, zona, lugarNombre, direccion, mapa, waze, cronograma,
+    tipo, nombres, titulo, fecha, hora, zona, lugarNombre, direccion, mapa, waze, cronograma,
     formatoHora, duracion, whatsapp, mensaje,
   } = evento;
   const { colorBoton, tema, efectoSobre, estilo } = diseno;
@@ -656,8 +663,7 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
 
   function datosFormulario() {
     return {
-      // El título no tiene campo aquí (llega de Google Forms o del tema): se conserva.
-      tipo, nombres, titulo: ini?.titulo, fecha, hora, zona, duracionHoras: Number(duracion) || 5,
+      tipo, nombres, titulo, fecha, hora, zona, duracionHoras: Number(duracion) || 5,
       lugar: { nombre: lugarNombre, direccion, mapa, waze },
       whatsapp, plantilla: estilo, tema: estilo === "tema" && tema ? tema : undefined, mensaje,
       musicaEnlace: musicaModo === "enlace" ? musicaEnlace : "",

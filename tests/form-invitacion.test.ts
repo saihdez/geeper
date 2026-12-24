@@ -33,6 +33,13 @@ describe("Formulario de invitación", () => {
     expect(html).toContain('aria-describedby="inv-falta"');
   });
 
+  it("al completar un formulario de Google conserva su título y su canción", () => {
+    const musicaEnlace = "https://youtu.be/abcdefghijk";
+    const html = renderToStaticMarkup(createElement(FormInvitacion, { desde: { formulario: "prueba", datos: { zona: base.zona, titulo: "Nos casamos", musicaEnlace } } }));
+    expect(html).toContain('value="Nos casamos"');
+    expect(html).toContain(musicaEnlace);
+  });
+
   it("al editar muestra el tema, la foto, el audio propio y las preferencias guardadas", () => {
     const tema = temaPorPalabras("Bosque", "boda");
     const html = pintar({ inicial: {

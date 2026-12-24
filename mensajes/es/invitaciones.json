@@ -34,7 +34,9 @@
     "ultimoPaso": "Último paso: descarga el .zip otra vez y vuelve a arrastrar la carpeta en Netlify (en tu sitio → Deploys). Así la vista previa de WhatsApp sale con la imagen. Comparte el enlace después de eso.",
     "privacidad": "Quien tenga el enlace verá el lugar y el WhatsApp de confirmación. La página no aparece en buscadores.",
     "borrar": "Borrar invitación",
-    "aMano": "Hacerlo a mano (descargar y arrastrar a Netlify Drop)"
+    "aMano": "Hacerlo a mano (descargar y arrastrar a Netlify Drop)",
+    "ajustar": "Ajustar la invitación",
+    "conElCliente": "📝 Que el cliente pida los cambios"
   },
   "editar": {
     "cargando": "Cargando…",
@@ -270,7 +272,8 @@
     "mejorarTextos": "✨ Mejorar estos textos con IA",
     "mejorandoTextos": "Mejorando…",
     "deshacerTextos": "Deshacer",
-    "mejorarTextosAyuda": "Pule la vestimenta, los colores a evitar y los regalos (ortografía y tono), y sugiere un hashtag si no hay. Revisa antes de guardar."
+    "mejorarTextosAyuda": "Pule la vestimenta, los colores a evitar y los regalos (ortografía y tono), y sugiere un hashtag si no hay. Revisa antes de guardar.",
+    "titulo": "Título (opcional)"
   },
   "aMano": {
     "confirmarOriginal": "¿Volver a los textos que puso Geeper? Se quitan todas tus correcciones a mano y se muestran todas las partes.",
@@ -479,7 +482,7 @@
     "buscarRespuesta": "Buscar respuesta",
     "abrirForms": "Abrir en Google Forms",
     "quitar": "Quitar",
-    "seActualiza": "Si el cliente cambia su respuesta, la invitación se actualiza sola (tus correcciones a mano se conservan).",
+    "seActualiza": "Cuando el cliente responde o cambia su respuesta, la invitación se actualiza sola. El diseño y los textos que corregiste se quedan.",
     "confirmarDesconectar": "¿Desconectar Google? Los formularios que ya creaste siguen en tu cuenta, pero Geeper no podrá leer sus respuestas hasta que vuelvas a conectar.",
     "titulo": "📝 Pedirle los datos al cliente con Google Forms",
     "subtitulo": "Le mandas un enlace, llena sus datos y la invitación se arma sola con su respuesta.",
@@ -507,7 +510,12 @@
     "cancelar": "Cancelar",
     "confirmarPasar": "¿Actualizar la invitación de «{nombres}» con las respuestas del cliente? Desde ahora, si el cliente cambia su respuesta, se actualiza ésa.",
     "pasada": "Listo: la invitación quedó con las respuestas del cliente. Si ya estaba publicada, publícala otra vez.",
-    "sinOtras": "No tienes otra invitación a la que pasar estas respuestas."
+    "sinOtras": "No tienes otra invitación a la que pasar estas respuestas.",
+    "respondioCambios": "✓ Respondió: cambios puestos",
+    "sinInvitacion": "Su invitación se borró",
+    "preguntasNuevas": "{n, plural, one {Hay # pregunta nueva que este formulario no tiene.} other {Hay # preguntas nuevas que este formulario no tiene.}}",
+    "ponerAlDia": "Agregarlas al formulario",
+    "pedirCambios": "Le mandas un formulario de Google con lo que dice hoy la invitación. Contesta sólo lo que quiere cambiar y la invitación se actualiza sola."
   },
   "elegirLugar": {
     "tipo": "Tipo de lugar",

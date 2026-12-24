@@ -302,6 +302,12 @@ invitación sola.
   abre el formulario de Geeper ya lleno.
 - Mientras la pantalla está abierta se buscan respuestas cada minuto (pedidos de los últimos 60 días). Si
   el cliente cambia su respuesta, se actualiza la misma invitación y se conservan los retoques a mano.
+- **Dentro de la invitación** («Ajustar la invitación», 2026-12-24): si ya salió de un formulario, ahí se
+  maneja; si no, «Crear formulario» hace uno de cambios (`ajuste`), con todo opcional y lo que dice hoy la
+  invitación en cada pregunta. Lo vacío se queda como está y un dato que no sirve conserva el anterior.
+- **Si sumas un campo a la invitación** que el cliente deba contestar, agrégalo a `PREGUNTAS`,
+  `entradaDeRespuesta` y `valoresActuales`: los formularios ya creados ofrecen «Agregarlas al formulario».
+  La foto no se puede pedir (la API de Google no crea preguntas de archivo): se pide por WhatsApp.
 
 ## 5. Video para estados (opcional, el fuerte de Geeper)
 

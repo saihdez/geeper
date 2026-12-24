@@ -8,7 +8,7 @@ import { nombresEnlace, normalizarUrlPublica, type Invitacion } from "@/lib/invi
 import { useDeNegocio } from "./de-negocio";
 import { Aviso, pedir, useSondeo } from "./comun";
 import { FormInvitacion } from "./form-invitacion";
-import { PanelFormularios } from "./invitacion-formularios";
+import { FormularioDeInvitacion, PanelFormularios } from "./invitacion-formularios";
 import { MusicaVistaPrevia } from "./musica-vista-previa";
 import { PanelNetlify } from "./invitacion-netlify";
 import { PanelAvnac } from "./invitacion-avnac";
@@ -136,9 +136,19 @@ export function VistaInvitacion({ slug }: { slug: string }) {
         <div className="flex flex-wrap gap-2">
           <a className="boton boton-primario" href={archivo(slug, "invitacion.zip", v)}>{t("descargar")}</a>
           <a className="boton" href={archivo(slug, "index.html", v)} target="_blank" rel="noopener">{t("abrirPestana")}</a>
-          <Link className="boton" href={`/invitaciones/${slug}/editar`}>{t("cambiarDatos")}</Link>
-          <Link className="boton" href={`/invitaciones/${slug}/a-mano`}>{t("corregirTextos")}</Link>
         </div>
+
+        <section className="tarjeta space-y-3 p-4">
+          <h2 className="font-medium">{t("ajustar")}</h2>
+          <div className="flex flex-wrap gap-2">
+            <Link className="boton" href={`/invitaciones/${slug}/editar`}>{t("cambiarDatos")}</Link>
+            <Link className="boton" href={`/invitaciones/${slug}/a-mano`}>{t("corregirTextos")}</Link>
+          </div>
+          <div className="space-y-2 border-t border-white/10 pt-3">
+            <h3 className="text-sm font-medium">{t("conElCliente")}</h3>
+            <FormularioDeInvitacion inv={inv} alLlegar={() => void recargar()} />
+          </div>
+        </section>
 
         <section className="tarjeta space-y-3 p-4">
           <h2 className="font-medium">{t("compartir")}</h2>
