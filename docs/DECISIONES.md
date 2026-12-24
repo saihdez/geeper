@@ -1826,3 +1826,26 @@ son los pasos de §91 (`src/servicios/shady/flujo-prs.ts`) y todo entra en una s
   receta es lo que genera la aplicación, así las pruebas los cubren.
 - **El post-proceso lleva el refiner al 60–70 %.** Más fuerte cambia la cara; si la identidad deriva, se baja a 40 % o
   se quita. La pasada corre en CPU sin candado (decisión 83).
+
+## 100. «Arreglar todo» en la revisión del video (2026-12-24)
+
+- **Un botón corrige lo que se puede corregir solo** (`src/lib/arreglar-todo.ts`, ruta `proyectos/<id>/arreglar`), en una sola versión que se
+  deshace de una vez, y vuelve a crear el video. Lo que pide criterio (derechos, imagen borrosa, texto tapado) se queda en la lista.
+- **Cámara lenta no es imagen congelada.** Los clips de Cámara 3D repiten cerca del 24 % de sus cuadros porque se mueven despacio. La regla
+  «duplicados» mide ahora el material (`repetidosMedidos`) y sólo falla si el video repite más que él; un congelado de 1 s bloquea igual.
+- **Palabras dudosas sin escuchar:** sólo con la voz de Geeper, que dice el guion tal cual, y si la palabra de antes y la de después tienen
+  buen tiempo. En grabaciones y clips las sigue escuchando la persona.
+- **Música más corta que el video:** se repite, así que puede empezar en su primer cuarto para caer en los cortes. Antes no se movía nunca.
+- **Subtítulos rápidos:** los acorta la IA elegida para ganchos; se aceptan sólo si caben y conservan las cifras. Sin IA, quedan para la persona.
+
+## 100. Una escena de acción se filma, no se narra (2026-12-24)
+
+**Decisión:** «Nuevo → Una escena de acción» (`src/servicios/accion.ts`, trabajo `accion.crear`) es un camino aparte de «Desde un tema».
+
+- **Por qué:** al pedir «un gato saltando de un techo a una piscina», «Desde un tema» escribió un anuncio de la marca y «Rápido» movió la
+  cámara sobre fotos, con un gato distinto en cada una. Animar esas fotos no lo arreglaba: ninguna mostraba el salto.
+- **Cómo:** la IA reparte la acción en 1 a 3 tomas de 5 s, se dibuja sólo el primer cuadro y Wan 2.2 I2V 14B lo anima; cada toma sigue desde
+  el último cuadro de la anterior. Si el 14B falla, esa toma sale con el 5B.
+- **Sin marca, voz ni sonido.** Cada toma es una escena del proyecto: se puede rehacer sola en el editor.
+- **Al volver a intentar** no se repite lo que ya está en `build/accion/`.
+- Sin medir con la tarjeta: el tiempo que se muestra es una estimación. «Desde un tema» sigue en «Rápido», que ahora dice que son fotos.

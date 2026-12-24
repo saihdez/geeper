@@ -25,7 +25,7 @@ import { entradasCaptura } from "./render-entradas";
 import { obtenerPlantilla } from "./plantillas";
 import { volumenDeVoz } from "./onda";
 import { cortesDe, medirRitmo, pulsosDelVideo, type Ritmo } from "./pulsos";
-import { asegurarPicoReal, correrQc, duplicadosEsperados, ENTREGA, normalizarAudio, TOPES_PICO, type InformeQc } from "./qc";
+import { asegurarPicoReal, correrQc, duplicados, duplicadosEsperados, ENTREGA, normalizarAudio, TOPES_PICO, type InformeQc } from "./qc";
 import { HYPERFRAMES_VERSION, dirProyecto } from "./rutas";
 import { correrHf } from "./hyperframes";
 import { leerCheck, type ResumenCheck } from "./render-check";
@@ -219,6 +219,7 @@ export async function renderEntregar(
       ritmoSubtitulosAviso: origenClip(p) !== null,
       duplicadosAviso: origenClip(p) !== null,
       duplicadosEsperados: await repetidosDelMaterial(p, dir),
+      medirMaterial: () => repetidosMedidos(p, dir),
     },
     path.join(dir, "renders", `${base}-hoja`),
     ctx.log,
@@ -340,4 +341,23 @@ async function repetidosDelMaterial(p: Proyecto, dir: string): Promise<number> {
     escenas.push({ dur: e.duracion, fpsFuente: fpsDe.get(a.id) });
   }
   return duplicadosEsperados(escenas, p.fps);
+}
+
+/**
+ * Lo mismo, medido en cada clip: una cámara lenta y suave (Cámara 3D) repite cuadros casi iguales aunque nada
+ * se congele. El video sólo falla si repite más que su propio material; un congelado de 1 s bloquea igual.
+ */
+export async function repetidosMedidos(p: Proyecto, dir: string): Promise<number> {
+  let repetidos = 0;
+  let total = 0;
+  for (const e of escenasEnLinea(p)) {
+    const a = p.assets[e.visual.asset];
+    total += e.duracion;
+    if (a?.tipo === "imagen" && !e.visual.movimiento) repetidos += e.duracion;
+    if (a?.tipo !== "video") continue;
+    const dur = Math.min(e.duracion, a.duracion ?? e.duracion);
+    const { entrada, salida } = await duplicados(path.join(dir, a.ruta), dur, p.fps);
+    if (entrada) repetidos += e.duracion * Math.max(0, 1 - salida / entrada);
+  }
+  return total ? repetidos / total : 0;
 }

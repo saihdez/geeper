@@ -84,6 +84,8 @@ export interface Esperado {
    * imágenes fijas sin movimiento): se suma al tope de duplicados. Ver `duplicadosEsperados`.
    */
   duplicadosEsperados?: number;
+  /** Lo que repite el material medido clip por clip. Sólo se pide si la proporción se pasa (son varios ffmpeg). */
+  medirMaterial?: () => Promise<number>;
   /**
    * Clips de material ajeno: la proporción de cuadros repetidos sólo avisa; sigue bloqueando un
    * congelado de 1 s o más (`reglasDuplicados`).
@@ -245,7 +247,7 @@ async function congelados(archivo: string, hasta: number): Promise<{ inicio: num
   return out;
 }
 
-async function duplicados(archivo: string, hasta: number, fps: number): Promise<{ entrada: number; salida: number }> {
+export async function duplicados(archivo: string, hasta: number, fps: number): Promise<{ entrada: number; salida: number }> {
   const r = await correr(FFMPEG, [
     "-hide_banner", "-nostdin", "-t", hasta.toFixed(3), "-i", archivo, "-an",
     "-vf", "mpdecimate", "-fps_mode", "vfr", "-f", "null", "-",
@@ -497,7 +499,9 @@ export async function correrQc(archivo: string, esp: Esperado, dirHoja: string, 
   });
   const ratio = dups.entrada ? 1 - dups.salida / dups.entrada : 0;
   const cong = todosCongelados.filter((c) => c.dur >= OBJETIVO.maxCongelado);
-  reglas.push(...reglasDuplicados(ratio, cong, esp.duplicadosEsperados ?? 0, esp.duplicadosAviso === true));
+  let esperadoDup = esp.duplicadosEsperados ?? 0;
+  if (ratio > OBJETIVO.maxDuplicados + esperadoDup && esp.medirMaterial) esperadoDup = Math.max(esperadoDup, await esp.medirMaterial());
+  reglas.push(...reglasDuplicados(ratio, cong, esperadoDup, esp.duplicadosAviso === true));
 
   function agregarReglasSubtitulos() {
     // Subtítulos.

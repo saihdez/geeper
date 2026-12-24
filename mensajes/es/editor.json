@@ -800,7 +800,7 @@
         },
         "duplicados": {
           "que": "Que la imagen no se quede congelada.",
-          "hacer": "Mira la escena donde se congela: cambia su clip o quítala."
+          "hacer": "Pulsa «Arreglar todo». Si sigue, mira la escena donde se congela: cambia su clip o quítala."
         },
         "subtitulos": {
           "que": "Que los subtítulos se puedan leer: líneas cortas y no más de dos.",
@@ -859,6 +859,22 @@
     "hojaPie": "Hoja de contacto: {lista}",
     "vectorizarTitle": "Convierte la imagen en trazos nítidos con VectorCraft. Sirve para logos e íconos planos, no para fotos. Se deshace desde Historial.",
     "vectorizar": "Vectorizar {donde} (si es un logo)",
+    "arreglar": {
+      "boton": "Arreglar todo",
+      "arreglando": "Arreglando…",
+      "ayuda": "Corrige lo que marcó la revisión y vuelve a crear el video. Si no te gusta, «Deshacer» lo devuelve como estaba.",
+      "nada": "Esto necesita que lo decidas tú: mira cada aviso y qué hacer.",
+      "listo": "Arreglé {lista}. Estoy creando el video otra vez para revisarlo.",
+      "quedan": "{n, plural, one {Queda 1 cosa que decides tú.} other {Quedan # cosas que decides tú.}}",
+      "hecho": {
+        "imagen": "el movimiento de la imagen",
+        "palabras": "el tiempo de las palabras",
+        "subtitulos": "los subtítulos",
+        "musica": "el ritmo de la música",
+        "tecnico": "los ajustes del video",
+        "revision": "la revisión de la imagen"
+      }
+    },
     "hayQueArreglar": "Hay que arreglarlo: ",
     "paraMirar": "Para mirar: ",
     "queHacer": "Qué hacer: {hacer}",

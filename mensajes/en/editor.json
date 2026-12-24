@@ -800,7 +800,7 @@
         },
         "duplicados": {
           "que": "That the picture doesn't freeze.",
-          "hacer": "Look at the scene where it freezes: change its clip or remove it."
+          "hacer": "Press \"Fix everything\". If it still fails, look at the scene where it freezes: change its clip or remove it."
         },
         "subtitulos": {
           "que": "That the subtitles are readable: short lines and no more than two.",
@@ -859,6 +859,22 @@
     "hojaPie": "Contact sheet: {lista}",
     "vectorizarTitle": "Turns the image into sharp strokes with VectorCraft. Good for logos and flat icons, not for photos. You can undo it from History.",
     "vectorizar": "Vectorize {donde} (if it's a logo)",
+    "arreglar": {
+      "boton": "Fix everything",
+      "arreglando": "Fixing…",
+      "ayuda": "Fixes what the review found and creates the video again. If you don't like it, \"Undo\" puts it back.",
+      "nada": "This needs your decision: check each notice and what to do.",
+      "listo": "I fixed {lista}. I'm creating the video again to review it.",
+      "quedan": "{n, plural, one {1 thing is left for you to decide.} other {# things are left for you to decide.}}",
+      "hecho": {
+        "imagen": "the picture movement",
+        "palabras": "the word timing",
+        "subtitulos": "the subtitles",
+        "musica": "the music rhythm",
+        "tecnico": "the video settings",
+        "revision": "the picture review"
+      }
+    },
     "hayQueArreglar": "It has to be fixed: ",
     "paraMirar": "To look at: ",
     "queHacer": "What to do: {hacer}",

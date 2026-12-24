@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { hayArreglo, type Arreglo } from "@/lib/qc-explicado";
 import { PreguntaAlTerminar } from "./dialogo-opinion";
 import { Plegado, SoloAvanzado } from "./solo-avanzado";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -470,6 +471,7 @@ interface CtxEditor {
   regenerarVoz: (escena: string | null) => Promise<void>;
   rehacerVoces: (ids: string[], numeros: number[]) => Promise<void>;
   alinearMusica: () => Promise<void>;
+  arreglarTodo: () => Promise<void>;
   vectorizarImagen: (asset: string, donde: string) => Promise<void>;
   subirLibre: (f: File, pista: string, inicio: number, licencia: string) => Promise<void>;
   subirClip: (escena: string, f: File) => Promise<void>;
@@ -597,6 +599,13 @@ function EditorVentanas({ id }: { id: string }) {
     const r = await postJson<{ cambio: boolean; motivo?: string }>(`/api/proyectos/${id}/musica`, {});
     if (!r.cambio) throw new Error(r.motivo ?? te("musicaNo"));
   }, te("musicaAlineada"));
+  /** Corrige de una vez lo que marcó la revisión y vuelve a crear el video. */
+  const arreglarTodo = () => hacer(async () => {
+    const { hecho, quedan } = await postJson<{ hecho: Arreglo[]; quedan: string[] }>(`/api/proyectos/${id}/arreglar`, {});
+    if (!hecho.length) throw new Error(te("arreglar.nada"));
+    const lista = new Intl.ListFormat(idioma).format([...new Set(hecho)].map((h) => te(`arreglar.hecho.${h}`)));
+    return te("arreglar.listo", { lista }) + (quedan.length ? ` ${te("arreglar.quedan", { n: quedan.length })}` : "");
+  }, te("enCola"));
   const vectorizarImagen = (asset: string, donde: string) => hacer(async () =>
     conAvisos(te, await postJson(`/api/proyectos/${id}/vectorizar`, { asset }), te("vectorizada", { donde })),
   te("vectorizadaCorto"));
@@ -672,7 +681,7 @@ function EditorVentanas({ id }: { id: string }) {
     id, te, tf, idioma, fr, frd, explicarError, v, pl, ocupado, caras, setCaras, dejarComoEstaba, mostrarTxt, setMostrarTxt, setPestana,
     pasoActivo, irPaso, paso, modo, irA, fila, p, escenas, render, renderAlDia, enCurso, fallo, otroActivo, activos, deshacer, notaActual,
     volverA, qc, avisoRapidos, otraVoz, textoMostrar, asistente, recargar, hacer, editar, editarOk, editarVarias, renderizar, usarVoz,
-    regenerarVoz, rehacerVoces, alinearMusica, vectorizarImagen, subirLibre, subirClip, reencuadrar, animar, alDia,
+    regenerarVoz, rehacerVoces, alinearMusica, arreglarTodo, vectorizarImagen, subirLibre, subirClip, reencuadrar, animar, alDia,
   };
 
   return (
@@ -733,6 +742,16 @@ function EncabezadoEditor({ c }: { c: CtxEditor }) {
   );
 }
 
+/** «Arreglar todo»: sólo si la revisión marcó algo que Geeper sabe corregir. */
+function BotonArreglar({ c: { te, render, ocupado, activos, arreglarTodo } }: { c: CtxEditor }) {
+  if (!hayArreglo(render?.informeQc?.reglas ?? [])) return null;
+  return (
+    <button type="button" className="boton boton-primario py-1" disabled={ocupado || activos.length > 0} title={te("arreglar.ayuda")} onClick={() => void arreglarTodo()}>
+      {ocupado ? te("arreglar.arreglando") : te("arreglar.boton")}
+    </button>
+  );
+}
+
 function EstadoRender({ c }: { c: CtxEditor }) {
   const { te, explicarError, ocupado, fila, render, renderAlDia, enCurso, fallo, qc, hacer } = c;
   return (
@@ -759,6 +778,7 @@ function EstadoRender({ c }: { c: CtxEditor }) {
             <>
               <p className="min-w-0 flex-1">{qc.titulo}.</p>
               <a className="boton py-1" href="#listo">{te("verQueFalta")}</a>
+              <BotonArreglar c={c} />
             </>
           ) : (
             <>
@@ -933,7 +953,10 @@ function PasoVistaPrevia({ c }: { c: CtxEditor }) {
             </div>
             {render?.informeQc && (
               <section id="listo" className="tarjeta scroll-mt-28 p-4">
-                <h3 className="mb-3 font-medium">{te(renderAlDia ? "listoPublicar" : "hayCambiosSinCrear")}</h3>
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="font-medium">{te(renderAlDia ? "listoPublicar" : "hayCambiosSinCrear")}</h3>
+                  {renderAlDia && c.qc?.estado === "con-avisos" && <BotonArreglar c={c} />}
+                </div>
                 {/* UX-16: si cambió algo después de este video, la revisión es de antes (al día por contenido, UX-21). */}
                 <AvisoRevisionVieja versionRevisada={render.versionNumero} versionActual={renderAlDia ? render.versionNumero : fila.versionActual}
                   ocupado={ocupado || !!enCurso} alCrear={() => void renderizar()} />
