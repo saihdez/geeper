@@ -20,6 +20,7 @@ import { resolverArchivo } from "./hub-comfy";
 import { argsNodos, fijadoDe, infoNodos, instalarNodo } from "./nodos-comfy";
 import type { Contexto } from "./pasos";
 import { GPU_SOLO_BIN } from "./rutas";
+import { SECCIONES_RECETA } from "./workflows-objetivos";
 import { bytesPorBajar } from "./workflows-texto";
 import { exigirEspacio } from "./espacio";
 
@@ -36,6 +37,7 @@ export const PedidoWorkflow = z.object({
 export type PedidoWorkflow = z.infer<typeof PedidoWorkflow>;
 
 export const Corrida = z.object({
+  seccion: z.enum(SECCIONES_RECETA).optional(),
   id: z.string(),
   workflow: z.string(),
   titulo: z.string(),

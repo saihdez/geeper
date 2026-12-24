@@ -97,3 +97,28 @@ describe("Editar un resultado", () => {
     expect(encolados).toEqual([]);
   });
 });
+
+describe("Historial en la herramienta de destino", () => {
+  it("separa resultados, fallos y trabajos en curso incluso de recetas anteriores", async () => {
+    corrida("c-foto", { workflow: "image_z_image_turbo" });
+    corrida("c-pelicula", { workflow: "utility-frame_interpolation-film", estado: "fallida", salidas: [] });
+    corrida("c-en-curso", { workflow: "otra", seccion: "audio", estado: "preparada", salidas: [] });
+    corrida("c-fondo", { workflow: "utility_birefnet_remove_background" });
+    corrida("c-modelo", { workflow: "otra", salidas: [{ archivo: "objeto.glb", tipo: "otro" }] });
+    trabajos = [
+      { id: "tv", estado: "fallido", payload: { corrida: "c-pelicula" } },
+      { id: "ta", estado: "pendiente", payload: { corrida: "c-en-curso" } },
+    ];
+    const { GET } = await import("@/app/api/workflows/corridas/route");
+    const leer = async (seccion: string) => (await GET(new Request("http://x?seccion=" + seccion))).json();
+    expect((await leer("nuevo")).corridas).toMatchObject([{ id: "c-pelicula", trabajo: "tv" }]);
+    expect((await leer("audio")).trabajos).toMatchObject([{ id: "ta" }]);
+    expect((await leer("fondo")).corridas).toMatchObject([{ id: "c-fondo" }]);
+    expect((await leer("modelos-3d")).corridas).toMatchObject([{ id: "c-modelo" }]);
+    const fotos = await leer("imagen");
+    expect(fotos.trabajos).toEqual([]);
+    expect(fotos.corridas).toContainEqual(expect.objectContaining({ id: "c-foto" }));
+    expect(fotos.corridas).not.toContainEqual(expect.objectContaining({ id: "c-fondo" }));
+    expect((await GET(new Request("http://x?seccion=otra"))).status).toBe(400);
+  });
+});

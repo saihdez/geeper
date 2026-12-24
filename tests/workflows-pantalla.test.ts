@@ -1,13 +1,14 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
-import { PaginaWorkflows } from "@/components/workflows";
+import { PaginaWorkflows, SeccionWorkflows } from "@/components/workflows";
 
 const estado = vi.hoisted(() => ({ q: "", datos: {} as Record<string, unknown>, instalacion: null as unknown, iniciales: [] as unknown[] }));
+vi.mock("@/components/de-negocio", () => ({ useDeNegocio: (visibles: unknown) => ({ visibles }) }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(estado.q) }));
 vi.mock("@/components/comun", async (original) => ({
   ...(await original<typeof import("@/components/comun")>()),
-  useSondeo: (ruta: string) => ({ datos: ruta === "/api/workflows" ? estado.datos : ruta === "/api/sistema/comfyui" ? estado.instalacion : null }),
+  useSondeo: (ruta: string) => ({ datos: ruta.startsWith("/api/workflows") ? estado.datos : ruta === "/api/sistema/comfyui" ? estado.instalacion : null }),
 }));
 // Al pintar en el servidor no corren los efectos. Simulamos la receta abierta
 // y su respuesta en los dos primeros estados que empiezan en null.
@@ -34,7 +35,9 @@ function pintar(datos: Record<string, unknown>, q = "", iniciales: unknown[] = [
   // React asigna los identificadores según la posición de cada componente en el árbol.
   // Conservamos las referencias y la distinción entre diálogos aunque se extraiga un componente.
   const ids = new Map<string, string>();
-  return renderToStaticMarkup(createElement(PaginaWorkflows)).replace(/_R_[a-z0-9]+_/g, (id) => {
+  const seccion = q.includes("receta=") || q === "historial";
+  const pagina = seccion ? createElement(SeccionWorkflows, { seccion: "imagen" }, "Formulario nativo") : createElement(PaginaWorkflows);
+  return renderToStaticMarkup(pagina).replace(/_R_[a-z0-9]+_/g, (id) => {
     if (!ids.has(id)) ids.set(id, `id-${ids.size + 1}`);
     return ids.get(id)!;
   });
@@ -56,7 +59,7 @@ it("detalle con ejemplo, archivo obligatorio, textos, descarga y permiso pendien
     faltan: 1, porBajar: 40e9, libre: 1e9, notas: ["Nota"],
     nodos: [{ id: "n", nombre: "Comunidad", version: "2", autor: "Autor", megas: 12, permitido: false }],
   };
-  const html = pintar({}, "", [{ id: receta.id }, detalle]);
+  const html = pintar({}, "receta=a", [null, detalle]);
   expect(html).toContain("Descripción");
   expect(html).toMatchSnapshot();
 });
@@ -69,13 +72,13 @@ it("instalación interrumpida con pasos y registro", () => {
 it("resultados multimedia, reintento y trabajo en espera", () => {
   const salidas = ["imagen", "video", "audio"].map((tipo) => ({ tipo, archivo: tipo }));
   const corridas = [{ id: "a", estado: "hecha", segundos: 123, salidas }, { id: "b", estado: "fallida", trabajo: "2" }, { id: "c", titulo: "Prueba", estado: "preparada" }];
-  expect(pintar({ corridas, trabajos: [{ corrida: "c", progreso: 0, estado: "pendiente" }] })).toMatchSnapshot();
+  expect(pintar({ corridas, trabajos: [{ corrida: "c", progreso: 0, estado: "pendiente" }] }, "historial")).toMatchSnapshot();
 });
 
 it("una receta bloqueada muestra el motivo sin permitir subir archivos ni crear", () => {
   const workflow = { ...receta, bloqueo: "No se puede usar", aviso: "Experimental" };
   const detalle = { workflow, entradas: [{ nodo: 1, medio: "audio" }], textos: [], notas: [], nodos: [] };
-  const html = pintar({}, "", [{ id: receta.id }, detalle]);
+  const html = pintar({}, "receta=a", [null, detalle]);
   expect(html).toContain(workflow.bloqueo);
   expect(html).not.toContain(workflow.aviso);
   expect(html).not.toContain('type="file"');
@@ -88,8 +91,37 @@ it("el ejemplo y el permiso ya otorgado permiten crear sin pedir otra autorizaci
     textos: [], notas: [], nodos: [{ id: "n", nombre: "Comunidad", permitido: true, instalado: true }],
     faltan: 0, porBajar: 0, libre: null,
   };
-  const html = pintar({}, "", [{ id: receta.id }, detalle]);
+  const html = pintar({}, "receta=a", [null, detalle]);
   expect(html).not.toContain('type="checkbox"');
   expect(html).toContain('src="/foto.jpg"');
   expect(html).toMatch(/<button class="boton boton-primario">Crear<\/button>/);
+});
+
+it("Workflows sólo enlaza a las secciones y conserva la escena de origen", () => {
+  const workflows = ["image_z_image_turbo", "utility_video_frame_interpolation", "audio_ace_step_1_5_checkpoint"].map(id => ({ ...receta, id }));
+  const html = pintar({ workflows, corridas: [{ id: "vieja", titulo: "Trabajo anterior", estado: "hecha", salidas: [] }] }, "proyecto=p1&escena=e2");
+  expect(html).toContain("/imagen?receta=image_z_image_turbo&amp;objetivo=imagen&amp;proyecto=p1&amp;escena=e2");
+  expect(html).toContain("/nuevo?receta=utility_video_frame_interpolation&amp;objetivo=videoFluido");
+  expect(html).toContain("/audio?receta=audio_ace_step_1_5_checkpoint");
+  expect(html).not.toContain("Trabajo anterior");
+  expect(html).not.toContain("<textarea");
+});
+
+it("el formulario corto muestra el consentimiento antes de instalar un complemento", () => {
+  const detalle = {
+    workflow: { ...receta, id: "image_z_image_turbo" }, entradas: [], textos: [], notas: [],
+    nodos: [{ id: "n", nombre: "Comunidad", version: "2", autor: "Autor", megas: 12, permitido: false }],
+    faltan: 0, porBajar: 0, libre: null,
+  };
+  const html = pintar({}, "receta=image_z_image_turbo&objetivo=imagen", [null, detalle]);
+  expect(html).toContain('type="checkbox"');
+  expect(html).toMatch(/boton boton-primario" disabled/);
+  expect(html).not.toContain("Formulario nativo");
+});
+
+it("si falta permiso, reabre el pedido para revisarlo antes de ejecutar de nuevo", () => {
+  const corridas = [{ id: "film", workflow: "utility_video_frame_interpolation", estado: "fallida", trabajo: "2", error: "Falta tu permiso para instalar el código de la comunidad" }];
+  const html = pintar({ corridas }, "historial");
+  expect(html).toContain("Revisar permiso");
+  expect(html).not.toContain("Volver a intentar");
 });

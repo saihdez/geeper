@@ -13,13 +13,14 @@ import { useMotorVivo } from "./motor";
 import { ElegirDeGeeper } from "./elegir-de-geeper";
 import type { TipoEntrada } from "@/servicios/medios-geeper";
 import { coincideBusqueda, entradasSinArchivo, iconoDeTipo, LETRA, LIGERA, MARGEN_DISCO, NEGATIVO, textoGb, tipoMiniatura } from "@/lib/workflows-texto";
-import { OBJETIVOS, recetaDeObjetivo } from "@/lib/workflows-objetivos";
+import { useDeNegocio } from "./de-negocio";
+import { abrirReceta, OBJETIVOS, recetaDeObjetivo, type SeccionReceta } from "@/lib/workflows-objetivos";
 import { ruta } from "@/lib/web";
 
 interface WfV { id: string; titulo: string; original?: string | null; descripcion: string; categoria: string; tipo: string; etiquetas: string[]; modelos: string[]; tamano: number; local: boolean; bloqueo: string | null; aviso: string | null; comunidad: boolean; entradas: number; uso: number; fecha: string | null; miniaturas: string[] }
-interface CorridaV { id: string; workflow: string; titulo: string; creada: string; estado: "preparada" | "hecha" | "fallida"; salidas: { archivo: string; tipo: string }[]; segundos?: number; error?: string; trabajo: string | null; cancelada?: boolean }
+interface CorridaV { negocioId?: string | null; id: string; workflow: string; titulo: string; creada: string; estado: "preparada" | "hecha" | "fallida"; salidas: { archivo: string; tipo: string }[]; segundos?: number; error?: string; trabajo: string | null; cancelada?: boolean }
 interface TrabajoV { id: string; estado: string; etapa: string; progreso: number; corrida: string | null; workflow: string | null }
-interface Datos { comfy: { listo: boolean; falta: string | null; instalando: boolean; disponible: boolean; aMedias?: boolean; detalle?: string }; workflows: WfV[]; corridas: CorridaV[]; trabajos: TrabajoV[] }
+interface Datos { comfy: { listo: boolean; falta: string | null; instalando: boolean; disponible: boolean; aMedias?: boolean; detalle?: string }; workflows: WfV[] }
 interface Detalle {
   workflow: WfV & { miniaturas: string[] };
   textos: { nodo: string; indice: number; etiqueta: string; valor: string; experto?: boolean }[];
@@ -97,14 +98,17 @@ function useFiltros(datos: Datos | null, destino: DestinoWorkflow) {
 interface Seleccion { id: string; desde?: string; objetivo?: string }
 
 /** «¿Qué quieres hacer?»: eliges lo que quieres y Geeper pone la receta. */
-function Objetivos({ workflows, elegido, elegir }: { workflows: WfV[]; elegido: string | null; elegir: (id: string) => void }) {
+function Objetivos({ workflows, destino }: { workflows: WfV[]; destino: DestinoWorkflow }) {
   const tr = useTranslations("escenas.workflows");
   const dic = libre(tr);
   return (
     <section className="space-y-3">
       <h2 className="text-lg font-semibold">{tr("queQuieres")}</h2>
       <div className="rejilla-miniaturas gap-2">
-        {OBJETIVOS.filter((o) => o.enlace || recetaDeObjetivo(workflows, o.id)).map((o) => {
+        {OBJETIVOS.map((o) => {
+          const receta = recetaDeObjetivo(workflows, o.id);
+          const href = o.enlace ?? (receta && abrirReceta(receta, destino, o.id));
+          if (!href) return null;
           const dentro = (
             <>
               <span aria-hidden className="block text-2xl">{o.icono}</span>
@@ -112,18 +116,15 @@ function Objetivos({ workflows, elegido, elegir }: { workflows: WfV[]; elegido: 
               <span className="hidden text-xs text-tenue sm:block">{dic(`objetivo.${o.id}.texto`)}</span>
             </>
           );
-          return o.enlace
-            ? <Link key={o.id} href={o.enlace} className="opcion-tarjeta flex flex-col gap-1 p-3">{dentro}</Link>
-            : <button key={o.id} type="button" aria-pressed={elegido === o.id} className="opcion-tarjeta flex flex-col gap-1 p-3" onClick={() => elegir(o.id)}>{dentro}</button>;
+          return <Link key={o.id} href={href} className="opcion-tarjeta flex flex-col gap-1 p-3">{dentro}</Link>;
         })}
       </div>
     </section>
   );
 }
 
-function Galeria({ datos, destino, filtros, avanzado, abierto, setAbierto, conReceta }: {
+function Galeria({ datos, destino, filtros, avanzado }: {
   datos: Datos; destino: DestinoWorkflow; filtros: ReturnType<typeof useFiltros>; avanzado: boolean;
-  abierto: Seleccion | null; setAbierto: (receta: Seleccion) => void; conReceta: boolean;
 }) {
   const tr = useTranslations("escenas.workflows");
   const nombreCategoria = useNombreCategoria();
@@ -132,7 +133,7 @@ function Galeria({ datos, destino, filtros, avanzado, abierto, setAbierto, conRe
   const locales = datos.workflows.filter((w) => w.local).length;
   const ligeras = datos.workflows.filter(esLigera).length;
   return (
-    <details className="space-y-3" open={!conReceta || (destino.categoria && destino.categoria !== "Imágenes") || undefined}>
+    <details className="space-y-3" open={!!destino.categoria || undefined}>
       <summary className="cursor-pointer font-medium">{destino.categoria && destino.categoria !== "Imágenes" ? tr("workflowsDe", { categoria: nombreCategoria(destino.categoria).toLocaleLowerCase() }) : tr("masTipos")}</summary>
       <div className="flex flex-wrap items-center gap-2">
         <input className="campo max-w-sm" type="search" placeholder={tr("buscarEjemplo")} value={buscar} onChange={(ev) => { setBuscar(ev.target.value); setCuantos(48); }} aria-label={tr("buscarEtiqueta")} />
@@ -156,9 +157,9 @@ function Galeria({ datos, destino, filtros, avanzado, abierto, setAbierto, conRe
       ) : (
         <div className="rejilla-miniaturas gap-3">
           {lista.slice(0, cuantos).map((w) => (
-            <button key={w.id} type="button" aria-pressed={abierto?.id === w.id} onClick={() => setAbierto({ id: w.id })} className="opcion-tarjeta overflow-hidden">
+            <Link key={w.id} href={abrirReceta(w, destino)} prefetch={false} className="opcion-tarjeta overflow-hidden">
               <FichaReceta w={w} />
-            </button>
+            </Link>
           ))}
         </div>
       )}
@@ -197,25 +198,14 @@ function FichaReceta({ w }: { w: WfV }) {
 /** Workflows: el catálogo de recetas de ComfyUI, para usar sin saber de nodos. */
 export function PaginaWorkflows() {
   const tr = useTranslations("escenas.workflows");
-  const { datos, error, recargar } = useSondeo<Datos>("/api/workflows", 4000);
+  const { datos, error, recargar } = useSondeo<Datos>("/api/workflows?catalogo=1", 30000);
   // Llegar desde una escena o una sección: el tipo ya filtrado (entre todos los de la PC, para que esté).
   const params = useSearchParams();
   const destino = useMemo<DestinoWorkflow>(() => leerDestinoWorkflow(params.toString()), [params]);
   const filtros = useFiltros(datos, destino);
-  /** La receta abierta; con `desde`, parte de lo que se pidió en ese resultado («Editar»). */
   const [avanzado] = useModoAvanzado();
-  const [abierto, setAbierto] = useState<Seleccion | null>(null);
-  const [objetivo, setObjetivo] = useState<string | null>(!destino.categoria || destino.categoria === "Imágenes" ? "imagen" : destino.categoria === "Video" ? "animarFoto" : null);
-  const detalleRef = useRef<HTMLDivElement>(null);
-  const formularioRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (abierto) detalleRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, [abierto]);
-
   if (error && !datos) return <Aviso tipo="error">{error}</Aviso>;
   if (!datos) return <p className="text-tenue">{tr("cargando")}</p>;
-  const receta = objetivo ? recetaDeObjetivo(datos.workflows, objetivo) : null;
   return (
     <DestinoCtx.Provider value={destino}>
     <div className="space-y-6">
@@ -232,18 +222,48 @@ export function PaginaWorkflows() {
         </Aviso>
       )}
 
-      {!datos.comfy.listo ? (
-        <Instalar comfy={datos.comfy} alTerminar={() => void recargar()} />
-      ) : (
-        <>
-          <Objetivos workflows={datos.workflows} elegido={objetivo} elegir={(id) => { setObjetivo(id); requestAnimationFrame(() => formularioRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" })); }} />
-          {objetivo && receta && <div ref={formularioRef} className="min-h-72 scroll-mt-20"><Detalle key={objetivo} id={receta.id} objetivo={objetivo} creado={() => void recargar()} /></div>}
-          <Resultados corridas={datos.corridas} trabajos={datos.trabajos} cambio={() => void recargar()} editar={(c) => setAbierto({ id: c.workflow, desde: c.id })} />
-          <div ref={detalleRef}>{abierto && <Detalle key={`${abierto.id}:${abierto.desde ?? ""}`} id={abierto.id} desde={abierto.desde} cerrar={() => setAbierto(null)} creado={() => void recargar()} />}</div>
-          <Galeria datos={datos} destino={destino} filtros={filtros} avanzado={avanzado} abierto={abierto} setAbierto={setAbierto} conReceta={!!receta} />
-        </>
-      )}
+      <Objetivos workflows={datos.workflows} destino={destino} />
+      {!datos.comfy.listo
+        ? <Instalar comfy={datos.comfy} alTerminar={() => void recargar()} />
+        : <Galeria datos={datos} destino={destino} filtros={filtros} avanzado={avanzado} />}
     </div>
+    </DestinoCtx.Provider>
+  );
+}
+
+/** En la sección de destino se usa un solo formulario. El historial sigue
+ * disponible al volver desde la barra lateral sin parámetros. */
+export function SeccionWorkflows({ seccion, children }: { seccion: SeccionReceta; children?: React.ReactNode }) {
+  const tr = useTranslations("escenas.workflows");
+  const dic = libre(tr);
+  const params = useSearchParams();
+  const destino = leerDestinoWorkflow(params.toString());
+  const receta = params.get("receta");
+  const objetivo = OBJETIVOS.find(o => o.id === params.get("objetivo") && receta && o.recetas?.includes(receta))?.id;
+  const [editando, editar] = useState<Seleccion | null>(null);
+  const seleccion = editando ?? (receta ? { id: receta, objetivo } : null);
+  const { datos, error, recargar } = useSondeo<{ corridas: CorridaV[]; trabajos: TrabajoV[] }>(
+    `/api/workflows/corridas?seccion=${seccion}`, d => d?.trabajos.length ? 3000 : 30000, ["trabajos"]);
+  const { visibles, barra } = useDeNegocio(datos?.corridas);
+  const detalle = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (editando) detalle.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [editando]);
+  return (
+    <DestinoCtx.Provider value={destino}>
+      {seleccion ? (
+        <div ref={detalle} className="space-y-4">
+          <Link href={`/${seccion}`} className="text-sm text-acento underline" onClick={() => editar(null)}>← {dic(`secciones.${seccion}`)}</Link>
+          <h1 className="titulo-pagina">{seleccion.objetivo ? dic(`objetivo.${seleccion.objetivo}.titulo`) : dic(`secciones.${seccion}`)}</h1>
+          {destino.proyecto && <Link className="text-sm text-acento underline" href={`/proyectos/${destino.proyecto}`}>{tr("volverVideo")}</Link>}
+          <Detalle key={JSON.stringify(seleccion)} {...seleccion} cerrar={editando ? () => editar(null) : undefined} creado={() => void recargar()} />
+        </div>
+      ) : children}
+      {error && <Aviso tipo="error">{error}</Aviso>}
+      {datos && !!datos.corridas.length && <div className="mt-6 space-y-3">
+        {barra}
+        <Resultados corridas={visibles ?? []} trabajos={datos.trabajos} cambio={() => void recargar()} editar={c => editar({ id: c.workflow, desde: c.id })} />
+      </div>}
     </DestinoCtx.Provider>
   );
 }
@@ -625,11 +645,12 @@ function Detalle({ id, desde, objetivo, cerrar, creado }: Seleccion & { cerrar?:
   if (error && !d) return <Aviso tipo="error">{error}</Aviso>;
   if (!d) return <p className="text-sm text-tenue">{tr("cargandoReceta")}</p>;
   const w = d.workflow;
-  if (objetivo) {
+  if (objetivo && !w.bloqueo) {
     return (
       <section className="tarjeta space-y-4 p-4" aria-label={dic(`objetivo.${objetivo}.titulo`)}>
         {d.entradas.length > 0 && <ArchivosReceta d={d} pedido={pedido} objetivo={objetivo} tuArchivo={tuArchivo} />}
         <TextosObjetivo d={d} pedido={pedido} objetivo={objetivo} />
+        {d.nodos.some(n => !n.permitido) && <RequisitosReceta d={d} pedido={pedido} />}
         <CrearReceta d={d} pedido={pedido} guarde={guarde} objetivo={objetivo} tuArchivo={tuArchivo} />
       </section>
     );
@@ -642,7 +663,7 @@ function Detalle({ id, desde, objetivo, cerrar, creado }: Seleccion & { cerrar?:
           {w.original && <p className="text-xs text-tenue">{tr.rich("nombreOriginal", { original: w.original, o: (c) => <span lang="en">{c}</span> })}</p>}
           <p className="text-xs text-tenue">{nombreCategoria(w.categoria)}{w.modelos.length ? ` · ${w.modelos.join(", ")}` : ""}</p>
         </div>
-        <button className="boton" onClick={cerrar}>{tr("cerrar")}</button>
+        {cerrar && <button className="boton" onClick={cerrar}>{tr("cerrar")}</button>}
       </div>
       {desde && <Aviso tipo="info">{tr("editando")}</Aviso>}
       <div className="flex flex-wrap gap-4">
@@ -672,14 +693,17 @@ function Resultados({ corridas, trabajos, cambio, editar }: { corridas: CorridaV
   const textoEspera = useTextoEspera();
   const motorVivo = useMotorVivo();
   // Una corrida «preparada» sin trabajo en marcha pero con uno cortado (se apagó la PC…) también se ve: se puede reintentar.
-  const visibles = corridas.filter((c) => c.estado !== "preparada" || trabajos.some((t) => t.corrida === c.id) || c.trabajo).slice(0, 12);
-  if (!visibles.length && !trabajos.length) return null;
+  const [limite, ampliar] = useState(12);
+  const historial = corridas.filter((c) => c.estado !== "preparada" || trabajos.some((t) => t.corrida === c.id) || c.trabajo);
+  const visibles = historial.slice(0, limite);
+  if (!visibles.length) return null;
   return (
     <section className="space-y-3">
       <h2 className="text-lg font-semibold">{tr("loQueCreas")}</h2>
       <div className="rejilla-tarjetas gap-3">
         {visibles.map((c) => {
           const t = trabajos.find((x) => x.corrida === c.id);
+          const sinPermiso = !c.cancelada && /falta tu permiso para instalar/i.test(c.error ?? "");
           return (
             <article key={c.id} className="tarjeta space-y-2 p-3">
               <p className="text-sm font-medium">{c.titulo}</p>
@@ -696,9 +720,9 @@ function Resultados({ corridas, trabajos, cambio, editar }: { corridas: CorridaV
                   ) : (
                     <Aviso tipo="error">{c.estado === "preparada" ? tr("secorto") : fr(c.error?.split("\n")[0] ?? "", true) || tr("noCreo")}</Aviso>
                   )}
-                  {c.trabajo && <Reintentar trabajo={c.trabajo} cambio={cambio} />}
+                  {c.trabajo && !sinPermiso && <Reintentar trabajo={c.trabajo} cambio={cambio} />}
                   <div className="flex flex-wrap gap-2">
-                    <button type="button" className="boton text-xs" onClick={() => editar(c)}>{tr("editar")}</button>
+                    <button type="button" className="boton text-xs" onClick={() => editar(c)}>{sinPermiso ? tr("revisarPermiso") : tr("editar")}</button>
                     <Eliminar corrida={c} cambio={cambio} />
                   </div>
                 </div>
@@ -735,6 +759,7 @@ function Resultados({ corridas, trabajos, cambio, editar }: { corridas: CorridaV
           );
         })}
       </div>
+      {historial.length > limite && <button type="button" className="boton" onClick={() => ampliar(limite + 12)}>{tr("verMas", { n: historial.length - limite })}</button>}
     </section>
   );
 }

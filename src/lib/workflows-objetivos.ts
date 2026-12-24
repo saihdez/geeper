@@ -23,3 +23,36 @@ export function recetaDeObjetivo<T extends { id: string; bloqueo?: unknown }>(li
   }
   return null;
 }
+
+export const SECCIONES_RECETA = ["imagen", "nuevo", "audio", "fondo", "modelos-3d"] as const;
+export type SeccionReceta = typeof SECCIONES_RECETA[number];
+type Receta = { id: string; categoria?: string; tipo?: string };
+
+/** La misma decisión para el enlace, el trabajo en curso y el historial.
+ * Las recetas antiguas pueden haber desaparecido del catálogo. */
+export function seccionReceta(w: Receta, salidas: { tipo: string; archivo: string }[] = []): SeccionReceta {
+  const objetivo = OBJETIVOS.find(o => o.recetas?.includes(w.id))?.id;
+  if (objetivo === "quitarFondo") return "fondo";
+  if (objetivo === "musica") return "audio";
+  if (objetivo === "animarFoto" || objetivo === "mejorarVideo" || objetivo === "videoFluido") return "nuevo";
+  if (objetivo) return "imagen";
+  if (w.categoria === "3D" || w.tipo === "3d" || /^(3d|model_3d)[_-]/i.test(w.id)) return "modelos-3d";
+  if (w.categoria === "Audio y música" || w.tipo === "audio" || /^audio[_-]/i.test(w.id)) return "audio";
+  if (w.categoria === "Video" || w.categoria === "Herramientas de video" || w.tipo === "video" || /(^video[_-]|frame[_-]interpolation|[_-]video$)/i.test(w.id)) return "nuevo";
+  if (!w.categoria) {
+    if (salidas.some(s => /\.(glb|gltf|obj)$/i.test(s.archivo))) return "modelos-3d";
+    if (salidas.some(s => s.tipo === "video")) return "nuevo";
+    if (salidas.some(s => s.tipo === "audio")) return "audio";
+  }
+  return "imagen";
+}
+
+export function abrirReceta(w: Receta, destino: { proyecto?: string; escena?: string }, objetivo?: string) {
+  const q = new URLSearchParams({ receta: w.id });
+  if (objetivo) q.set("objetivo", objetivo);
+  if (destino.proyecto && destino.escena) {
+    q.set("proyecto", destino.proyecto);
+    q.set("escena", destino.escena);
+  }
+  return `/${seccionReceta(w)}?${q}`;
+}

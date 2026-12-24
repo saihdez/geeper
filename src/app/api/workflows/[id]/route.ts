@@ -1,3 +1,4 @@
+import { seccionReceta } from "@/lib/workflows-objetivos";
 import { existsSync, statSync } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -128,7 +129,7 @@ export async function POST(req: Request, ctx: Ctx) {
         const faltan = entradasSinArchivo(w.entradas, usados.map((u) => u.nodo), (e) => e.opcional || conEjemplo(e.archivo));
         if (faltan.length) throw new Error(`${textoFaltaArchivo(faltan.map((e) => e.medio), idioma, frase)} Esta receta no trae un ejemplo y lo necesita para empezar.`);
         const pedido = PedidoWorkflow.parse({ workflow: w.id, textos, archivos: usados });
-        await escribirCorrida({ id: corrida, workflow: w.id, titulo: w.titulo, creada: new Date().toISOString(), estado: "preparada", salidas: [], textos: pedido.textos });
+        await escribirCorrida({ id: corrida, workflow: w.id, seccion: seccionReceta(w), titulo: w.titulo, creada: new Date().toISOString(), estado: "preparada", salidas: [], textos: pedido.textos });
         creada = true;
         anotarNegocio(`workflows:${corrida}`);
         const t = await encolar(null, "workflow.correr", { corrida, pedido });
