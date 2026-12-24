@@ -6,11 +6,14 @@ import type { IdPreset } from "../perfil";
 import { temaDeAspecto } from "./aspecto";
 import type { Datos, IdObjetivo, IdTema, IdTipo, Web } from "./esquema";
 
+/** Lo que se escribe a mano; las imágenes van aparte. */
+type Campo = Exclude<keyof Datos, "imagenes" | "telon">;
+
 export interface TipoSeccion {
   nombre: string;
   /** La primera es la de partida. */
   variantes: string[];
-  campos: Exclude<keyof Datos, "imagenes">[];
+  campos: Campo[];
   /** Menú arriba y pie abajo: no se quitan ni se mueven. */
   fija?: boolean;
   /** Todavía no se ofrece en «Agregar sección» (falta cómo poner sus imágenes). */
@@ -21,13 +24,17 @@ export const CATALOGO: Record<IdTipo, TipoSeccion> = {
   menu: { nombre: "Menú", variantes: ["simple", "pantalla"], campos: ["boton"], fija: true },
   portada: { nombre: "Portada", variantes: ["centrada", "lateral"], campos: ["sobretitulo", "titulo", "texto", "boton"] },
   objeto: { nombre: "Objeto que gira", variantes: ["giro"], campos: ["titulo", "texto"], oculta: true },
-  beneficios: { nombre: "Beneficios", variantes: ["tarjetas", "lista"], campos: ["titulo", "items"] },
+  beneficios: { nombre: "Beneficios", variantes: ["tarjetas", "lista"], campos: ["sobretitulo", "titulo", "texto", "items"] },
+  pasos: { nombre: "Paso a paso", variantes: ["fila", "vertical"], campos: ["sobretitulo", "titulo", "texto", "items"] },
+  muestra: { nombre: "Lo que haces, con imagen", variantes: ["alternada"], campos: ["sobretitulo", "titulo", "texto", "items"] },
+  detalle: { nombre: "Todo lo que incluye", variantes: ["columnas", "etiquetas"], campos: ["sobretitulo", "titulo", "texto", "items"] },
+  precios: { nombre: "Precios", variantes: ["planes"], campos: ["sobretitulo", "titulo", "texto", "boton", "items"] },
   preguntas: { nombre: "Preguntas", variantes: ["plegadas", "abiertas"], campos: ["titulo", "items"] },
   llamado: { nombre: "Llamado a escribir", variantes: ["banda", "tarjeta"], campos: ["titulo", "texto", "boton"] },
   pie: { nombre: "Pie de página", variantes: ["minimo", "columnas"], campos: ["texto"], fija: true },
 };
 
-export const ETIQUETAS: Record<Exclude<keyof Datos, "imagenes">, string> = {
+export const ETIQUETAS: Record<Campo, string> = {
   sobretitulo: "Texto pequeño de arriba",
   titulo: "Título",
   texto: "Texto",

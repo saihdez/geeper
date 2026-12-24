@@ -9,6 +9,7 @@ import { useNombreMotor } from "@/i18n/shady";
 import { presentar } from "@/servicios/shady/duenos";
 import { sinLecturasDeCache } from "@/servicios/shady/tokens";
 import { MODELOS_CLAUDE, type Permisos } from "@/servicios/shady/texto";
+import type { PrTarea } from "@/servicios/shady/prs";
 import { Aviso } from "./comun";
 
 export interface Evento { tipo: "texto" | "herramienta" | "fin" | "error" | "aviso"; texto: string }
@@ -23,6 +24,8 @@ export interface Tarea {
   rapido?: boolean; ultracode?: boolean;
   /** Trabajó directo en la PC (modo «Esta PC»): no hay cambios que ver ni integrar. */
   pc?: boolean;
+  /** Termina un PR: se sigue y se integra desde el Tablero de mejoras (shady-pr.tsx). */
+  pr?: PrTarea;
   /** Cuánto ocupa su conversación y cuánto cabe en el modelo (tokens). */
   contexto?: { usado: number; tope: number };
 }
@@ -36,7 +39,7 @@ export function sinRepetir(eventos: Evento[], i: number): boolean {
 /** En qué punto está una tarea. Cada parte que se muestra trae la tarea (o null si no toca mostrarla). */
 export function fasesTarea(tarea: Tarea | null, afinando: boolean) {
   const estado = tarea?.estado;
-  const integrada = estado === "integrada" && !tarea?.pc;
+  const integrada = estado === "integrada" && !tarea?.pc && !tarea?.pr;
   const abierta = estado === "lista" || estado === "error" ? tarea : null;
   const trabajando = estado === "trabajando" ? tarea : null;
   const sinIntegrar = !!(abierta || trabajando);
@@ -45,7 +48,7 @@ export function fasesTarea(tarea: Tarea | null, afinando: boolean) {
     /** Integrada o descartada: «Continuar» y «Borrar». */
     cerrada: tarea && !sinIntegrar ? tarea : null,
     /** La barra para pedirle más: mientras siga abierta, o al continuar una integrada. */
-    conCompositor: tarea && !tarea.bloqueo && (sinIntegrar || (integrada && afinando)) ? tarea : null,
+    conCompositor: tarea && !tarea.pr && !tarea.bloqueo && (sinIntegrar || (integrada && afinando)) ? tarea : null,
   };
 }
 
@@ -139,11 +142,12 @@ export function AccionesTarea({ tarea, diff, verCambios, preparando, probar, acc
   const t = useTranslations("shady.detalle");
   const fr = useFraseServidor();
   const enRepo = !tarea.pc;
-  const puedeProbar = !tarea.bloqueo && tarea.repo === "geeper" && !tarea.prueba;
-  const puedeIntegrar = tarea.estado === "lista" && enRepo && !tarea.bloqueo;
+  const puedeProbar = !tarea.pr && !tarea.bloqueo && tarea.repo === "geeper" && !tarea.prueba;
+  const puedeIntegrar = tarea.estado === "lista" && enRepo && !tarea.pr && !tarea.bloqueo;
   return (
     <>
       {tarea.bloqueo && <Aviso tipo="alerta">{fr(tarea.bloqueo)} {t("sinIntegrar", { repo: tarea.repo })}</Aviso>}
+      {tarea.pr && <p className="text-xs text-tenue">{t("esDePr", { numero: tarea.pr.numero })}</p>}
       {tarea.pc && <p className="text-xs text-tenue">{t("enPc")}</p>}
       <div className="flex flex-wrap gap-2">
         {enRepo && <button type="button" className="boton" onClick={verCambios}>{t("verCambios")}</button>}

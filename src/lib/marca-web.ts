@@ -409,10 +409,10 @@ async function abrirNavegador(): Promise<import("playwright-core").Browser> {
  * Cada pedido lo hace este proceso, sin seguir redirecciones: el salto vuelve al navegador, que lo pide de
  * nuevo y pasa otra vez por aquí. Videos, audio y letras no hacen falta para leer la marca.
  */
-async function pasarPorGuardia(ctx: import("playwright-core").BrowserContext, publica: Guardia): Promise<void> {
+async function pasarPorGuardia(ctx: import("playwright-core").BrowserContext, publica: Guardia, letras = false): Promise<void> {
   await ctx.route("**/*", async (route) => {
     const req = route.request();
-    if (["media", "font", "websocket", "eventsource"].includes(req.resourceType())) return route.abort();
+    if (["media", "websocket", "eventsource", ...(letras ? [] : ["font"])].includes(req.resourceType())) return route.abort();
     if (req.url().startsWith("data:") || req.url().startsWith("blob:")) return route.continue();
     if (!(await publica(req.url()))) return route.abort("blockedbyclient");
     try {
@@ -421,6 +421,23 @@ async function pasarPorGuardia(ctx: import("playwright-core").BrowserContext, pu
       return route.abort().catch(() => {});
     }
   });
+}
+
+/** Abre una página pública (con la misma guardia) y hace `usar` con ella. `letras`: también baja las suyas. */
+export async function abrirPagina<T>(url: string, o: { viewport: { width: number; height: number }; deviceScaleFactor?: number; letras?: boolean }, usar: (page: import("playwright-core").Page) => Promise<T>): Promise<T> {
+  const destino = normalizarUrl(url);
+  await asegurarPublica(new URL(destino));
+  const nav = await abrirNavegador();
+  try {
+    const ctx = await nav.newContext({ viewport: o.viewport, deviceScaleFactor: o.deviceScaleFactor, locale: "es-MX", colorScheme: "light", serviceWorkers: "block" });
+    await pasarPorGuardia(ctx, guardia(), o.letras);
+    const page = await ctx.newPage();
+    await page.goto(destino, { waitUntil: "load", timeout: 45_000 });
+    await page.waitForTimeout(1500);
+    return await usar(page);
+  } finally {
+    await nav.close().catch(() => {});
+  }
 }
 
 async function bajarLogo(page: import("playwright-core").Page, src: string): Promise<LogoWeb | null> {
