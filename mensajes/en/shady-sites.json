@@ -1,4 +1,6 @@
 {
+  "partida": "Starting point",
+  "desdeCero": "Create without a saved site",
   "cobertura": "Original capture · {leidas} of {encontradas} pages · {omitidas} skipped",
   "usarBase": "Use as a starting point",
   "nuevaDesde": "Name of the new site based on {nombre}",

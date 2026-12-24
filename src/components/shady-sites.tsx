@@ -1,6 +1,6 @@
 "use client";
 /** ShadyAI → Sites: crear o cambiar una página web conversando. Usa las mismas webs y el mismo editor de «Webs». */
-import { BaseWeb } from "./base-web";
+import { BaseWeb, PuntoDePartida } from "./base-web";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -97,48 +97,50 @@ export function VistaSites({ id, ir }: { id?: string; ir: (v: Vista) => void }) 
       </header>
 
       <section className="tarjeta space-y-3 p-3 sm:p-4" aria-busy={ocupado}>
-        <label htmlFor="sites-describe" className="block text-sm font-medium">{t("entrada")}</label>
-        <textarea ref={campo} id="sites-describe" form="sites-accion" className="campo" rows={enlace ? 2 : 3}
-          maxLength={2000} value={texto} disabled={ocupado} placeholder={t("ejemploUnico")}
-          onChange={e => { setTexto(e.target.value); setFallo(null); }}
-          onKeyDown={e => {
-            if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
-              e.preventDefault();
-              e.currentTarget.form?.requestSubmit();
-            }
-          }} />
-        {!texto.trim() && (
-          <div className="flex flex-wrap items-center gap-2 text-xs text-tenue">
-            {t("webPublica")}
-            {Object.entries({ Dimerso: "https://www.dimerso.com/es", Farol: "https://farol.cr/" }).map(([marca, url]) =>
-              <button key={marca} type="button" className="pastilla-sutil" disabled={ocupado}
-                onClick={() => { setTexto(url); setFallo(null); }}>{marca}</button>
-            )}
-          </div>
-        )}
-        {enlace ? (
-          <PartirDeOtraWeb key={enlace.origin} enlace={enlace.href} alOcupar={setOcupado} />
-        ) : (
-          <form id="sites-accion" onSubmit={crear} className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <details className="min-w-0 flex-1 text-xs text-tenue">
-                <summary className="cursor-pointer">{t("ideas")}</summary>
-                <ul className="mt-2 flex flex-wrap gap-1.5">
-                  {IDEAS.map(i => <li key={i}>
-                    <button type="button" className="pastilla-sutil" disabled={ocupado} onClick={() => {
-                      setTexto(t(`idea.${i}`)); setFallo(null); campo.current?.focus();
-                    }}>{t(`ideaNombre.${i}`)}</button>
-                  </li>)}
-                </ul>
-              </details>
-              <button type="submit" className="boton boton-primario" disabled={ocupado || !texto.trim() || texto.trim().length > MAX_DESCRIPCION}>
-                {ocupado ? t("creando") : t("crear")}
-              </button>
+        <PuntoDePartida webs={datos?.webs} ocupado={ocupado}>
+          <label htmlFor="sites-describe" className="block text-sm font-medium">{t("entrada")}</label>
+          <textarea ref={campo} id="sites-describe" form="sites-accion" className="campo" rows={enlace ? 2 : 3}
+            maxLength={2000} value={texto} disabled={ocupado} placeholder={t("ejemploUnico")}
+            onChange={e => { setTexto(e.target.value); setFallo(null); }}
+            onKeyDown={e => {
+              if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+                e.preventDefault();
+                e.currentTarget.form?.requestSubmit();
+              }
+            }} />
+          {!texto.trim() && (
+            <div className="flex flex-wrap items-center gap-2 text-xs text-tenue">
+              {t("webPublica")}
+              {Object.entries({ Dimerso: "https://www.dimerso.com/es", Farol: "https://farol.cr/" }).map(([marca, url]) =>
+                <button key={marca} type="button" className="pastilla-sutil" disabled={ocupado}
+                  onClick={() => { setTexto(url); setFallo(null); }}>{marca}</button>
+              )}
             </div>
-            {texto.trim().length > MAX_DESCRIPCION && <Aviso tipo="error">{t("limite", { max: MAX_DESCRIPCION })}</Aviso>}
-            {fallo && <Aviso tipo="error">{fallo}</Aviso>}
-          </form>
-        )}
+          )}
+          {enlace ? (
+            <PartirDeOtraWeb key={enlace.origin} enlace={enlace.href} alOcupar={setOcupado} />
+          ) : (
+            <form id="sites-accion" onSubmit={crear} className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <details className="min-w-0 flex-1 text-xs text-tenue">
+                  <summary className="cursor-pointer">{t("ideas")}</summary>
+                  <ul className="mt-2 flex flex-wrap gap-1.5">
+                    {IDEAS.map(i => <li key={i}>
+                      <button type="button" className="pastilla-sutil" disabled={ocupado} onClick={() => {
+                        setTexto(t(`idea.${i}`)); setFallo(null); campo.current?.focus();
+                      }}>{t(`ideaNombre.${i}`)}</button>
+                    </li>)}
+                  </ul>
+                </details>
+                <button type="submit" className="boton boton-primario" disabled={ocupado || !texto.trim() || texto.trim().length > MAX_DESCRIPCION}>
+                  {ocupado ? t("creando") : t("crear")}
+                </button>
+              </div>
+              {texto.trim().length > MAX_DESCRIPCION && <Aviso tipo="error">{t("limite", { max: MAX_DESCRIPCION })}</Aviso>}
+              {fallo && <Aviso tipo="error">{fallo}</Aviso>}
+            </form>
+          )}
+        </PuntoDePartida>
       </section>
 
       <section aria-labelledby="sites-tus" className="space-y-3">

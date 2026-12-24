@@ -224,7 +224,7 @@ function armar(pc: Lectura, amplia: Lectura, tableta: Lectura, movil: Lectura, a
     for (const [destino,lista] of grupos) secuencias.push(destino+"{animation:"+lista.join(",")+"}");
   }
   const visitados = new Set<number>();
-  function pintar(i: number): string {
+  function pintar(i: number, enPicture = false): string {
     const n = mapa.get(i);
     if (!n || visitados.has(i)) return "";
     visitados.add(i);
@@ -286,10 +286,23 @@ function armar(pc: Lectura, amplia: Lectura, tableta: Lectura, movil: Lectura, a
       return `${pelicula} ${attr} ${clip.tipo === "lienzo" ? 'data-gw-fondo="" aria-hidden="true"' : 'controls'}></video>`;
     }
     if (/^(img|video|svg|canvas|model-viewer)$/.test(n.tag)) {
-      if (!foto) return `<span ${attr}>${esc(n.alt)}</span>`;
-      const otra = par && par.src !== n.src ? archivos.archivo(par.src) : undefined;
-      const img = `<img ${attr} src="${foto}" alt="${esc(n.alt)}">`;
-      return otra ? `<picture style="display:contents"><source media="(max-width:760px)" srcset="${otra}">${img}</picture>` : img;
+      // La fuente elegida por <picture> o srcset puede cambiar en cada ancho.
+      // Si falta la de escritorio, aprovechar otra variante que sí se descargó.
+      const fuentes = [
+        ["(max-width:760px)", par],
+        ["(min-width:761px) and (max-width:1100px)", mediano],
+        ["(min-width:1920px)", grande],
+      ] as const;
+      const variantesFoto = fuentes.map(([media, nodo]) => ({
+        media, src: nodo && nodo.src !== n.src ? archivos.archivo(nodo.src) : undefined,
+      }));
+      const principal = foto ?? variantesFoto.find(v => v.src)?.src;
+      if (!principal) return `<span ${attr}>${esc(n.alt)}</span>`;
+      const img = `<img ${attr} src="${principal}" alt="${esc(n.alt)}">`;
+      const fuentesHtml = variantesFoto.map(({ media, src }) =>
+        src && src !== principal ? `<source media="${media}" srcset="${src}">` : "").join("");
+      if (!fuentesHtml) return img;
+      return enPicture ? fuentesHtml + img : `<picture style="display:contents">${fuentesHtml}${img}</picture>`;
     }
     const tag = etiquetas.has(n.tag) ? n.tag : "div";
     if (tag === "br" || tag === "hr") return "<" + tag + ">";
@@ -298,7 +311,7 @@ function armar(pc: Lectura, amplia: Lectura, tableta: Lectura, movil: Lectura, a
       const enlace = n.href.startsWith(url.split("#")[0] + "#") ? "#gw-" + n.href.split("#")[1] : n.href;
       href = ' rel="noopener noreferrer" href="' + esc(enlace) + '"';
     }
-    return `<${tag} ${attr}${href}>${n.hijos.map(h => typeof h === "string" ? esc(h) : pintar(h)).join("")}</${tag}>`;
+    return `<${tag} ${attr}${href}>${n.hijos.map(h => typeof h === "string" ? esc(h) : pintar(h, tag === "picture")).join("")}</${tag}>`;
   }
   let html = pintar(0);
   // Las mallas de una escena WebGL ya aparecen en el lienzo. Conserva los

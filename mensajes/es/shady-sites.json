@@ -1,4 +1,6 @@
 {
+  "partida": "Punto de partida",
+  "desdeCero": "Crear sin una base guardada",
   "cobertura": "Captura original · {leidas} de {encontradas} páginas · {omitidas} omitidas",
   "usarBase": "Usar como base",
   "nuevaDesde": "Nombre de la nueva web basada en {nombre}",
