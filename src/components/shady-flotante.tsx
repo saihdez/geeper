@@ -1,25 +1,30 @@
 "use client";
 /**
- * La pestaña «ShadyAI» del asistente flotante. Con un modelo que hace cambios (Claude Code o Codex), lo que
- * pides se vuelve una tarea de ShadyAI sobre Geeper: trabaja en una copia aparte y sólo entra cuando pulsas
- * «Integrar». Con un modelo que sólo conversa (Nemotron, la IA de esta computadora…), responde aquí mismo.
- * En los dos casos le dice en qué página estás, para que «esto» o «esta página» se entienda.
+ * La pestaña «ShadyAI» del asistente flotante. «En Geeper» hace lo que se le pide con las manos del asistente
+ * (src/lib/manos.ts): reconoce el pedido al instante o se lo pregunta al modelo elegido, muestra los pasos y empieza
+ * con el «sí» de la persona. «Cambiar Geeper» lo vuelve una tarea de código (Claude Code, Codex…) en una copia aparte
+ * que sólo entra cuando se pulsa «Integrar». En los dos casos dice en qué página está, para que «esto» se entienda.
  */
 import { useContextoShady } from "./shady-contexto";
 import { EtiquetaRed } from "./shady-red";
-import { EVENTO_SHADY_PEDIR, tomarPedidoShady, verPedidoShady } from "@/components/plan-asistente";
+import { EVENTO_SHADY_PEDIR, proponerPlan, TarjetaPlan, tomarPedidoShady, verPedidoShady } from "@/components/plan-asistente";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useNombreMotor, useTextosCharla, type IdMotor } from "@/i18n/shady";
+import type { Paso } from "@/lib/manos";
 import { sinRedundancias } from "@/servicios/shady/duenos";
+import { pedidoMejora } from "@/servicios/shady/mejorar";
 import { MODELOS_CLAUDE, MOTORES_CHARLA, NOMBRE_MOTOR, type MotorCharla } from "@/servicios/shady/texto";
 import { Aviso, Cargando, pedir, postJson } from "./comun";
-import { AvisoDictado, BotonDictar, useDictado } from "./dictado";
-import { ColaMensajes, useColaCharla, AdjuntarArchivo, AvisoOlvido, MedidorContexto, DetalleTarea, EsperandoRespuesta, MensajePersona, RespuestaIa, useShady, type Estado, type Mensaje, type Tarea } from "./shady";
-import { esMotorLocal, mensajeConAdjunto, recortarCharla, type AdjuntoCharla } from "@/servicios/shady/charla";
+import { elementosHistorial, FILA, grupoFecha, PUNTO, type Marca, type ResumenCharla, type TareaLista } from "./shady-historial";
+import { MenuModelo, MenuPermisos, nombreCorto } from "./shady-menus";
+import { gruposCambio, useEsperaModelo } from "./shady-motor";
+import { useColaCharla, AdjuntarArchivo, AvisoOlvido, Compositor, MedidorContexto, DetalleTarea, EsperandoRespuesta, MensajePersona, pedidoConArchivo, RespuestaIa, useGruposConversar, usePermisos, useShady, type Estado, type Mensaje } from "./shady";
+import { esMotorLocal, mensajeConAdjunto, recortarCharla, TOPE_CHARLA, type AdjuntoCharla } from "@/servicios/shady/charla";
 import { desdeUltimoResumen, mensajeResumen, MINIMO_PARA_RESUMIR, pedidoResumen, tocaResumir, usoContexto } from "@/servicios/shady/compactar";
 
-const CLAVE_MODELO = "geeper:shady:modelo";
+const CLAVE_MODELO = "geeper:shady:panel-modelo";
+const CLAVE_TAREA = "geeper:shady:panel-tarea";
 const REPO = "geeper";
 
 interface Opcion { valor: string; nombre: string }
@@ -59,93 +64,157 @@ export function contextoPagina(pagina: string, ruta: string): string {
   return `(Contexto: lo pido desde Geeper, en la página «${pagina}», ruta ${ruta}${proyecto ? `, con el proyecto ${proyecto} abierto` : ""}.)`;
 }
 
-type Item = { tipo: "tarea"; id: string } | { tipo: "mensaje"; mensaje: Mensaje };
+/** El pedido sin el contexto de la página que se le agrega al enviarlo. */
+const pedidoVisible = (t: Pick<TareaLista, "pedido">) => t.pedido.replace(/\n\n\(Contexto:[^)]*\)\s*$/, "");
 
 export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina: string; visible: boolean }) {
   const t = useTranslations("shady.flotante");
-  const tTarea = useTranslations("shady.estadoTarea");
+  const tHist = useTranslations("shady.historial");
   const tShady = useTranslations("shady.shady");
   const tCharla = useTranslations("shady.charla");
   const nombreDe = useNombreMotor();
   const { mensajeLargo, errorLegible } = useTextosCharla();
   const { estado, apagado, error, encendiendo, encender } = useShady();
   const [eleccion, setEleccion] = useState<string | null>(null);
+  /** Un pedido de cambiar Geeper por dentro que dejó el asistente: pasa a ese modo y lo dice. */
+  const [esCambio, setEsCambio] = useState(() => !!verPedidoShady());
+  /** El último modelo elegido para hacer cosas: con él se ejecuta el plan de una tarea. */
+  const [cerebro, setCerebro] = useState<string | null>(null);
   const [conPagina, setConPagina] = useState(true);
   // Lo que el asistente de Geeper le pasó (plan-asistente.tsx): queda escrito para que la persona lo revise y lo envíe.
   const [texto, setTexto] = useState(() => verPedidoShady() ?? "");
+  // Se ve una sola conversación: la tarea abierta o la charla. Las demás, en «Historial».
+  const [mensajes, setMensajes] = useState<Mensaje[]>([]);
+  const [idCharla, setIdCharla] = useState<string | undefined>();
+  const idGuardada = useRef<string | undefined>(undefined);
+  const fijarCharla = (id: string | undefined) => { idGuardada.current = id; setIdCharla(id); };
+  const [tareas, setTareas] = useState<Record<string, TareaLista>>({});
+  const [charlas, setCharlas] = useState<ResumenCharla[]>([]);
+  const [marcas, setMarcas] = useState<Record<string, Marca>>({});
+  const [abierta, setAbierta] = useState<string | null>(null);
+  const [verHistorial, setVerHistorial] = useState(false);
   useEffect(() => {
     tomarPedidoShady();
-    const alPedir = () => { const p = tomarPedidoShady(); if (p) setTexto(p); };
+    const alPedir = () => { const p = tomarPedidoShady(); if (p) { setTexto(p); setEsCambio(true); setAbierta(null); setVerHistorial(false); } };
     window.addEventListener(EVENTO_SHADY_PEDIR, alPedir);
     return () => window.removeEventListener(EVENTO_SHADY_PEDIR, alPedir);
   }, []);
-  const [items, setItems] = useState<Item[]>([]);
-  const mensajes = items.flatMap((x) => (x.tipo === "mensaje" ? [x.mensaje] : []));
-  const [tareas, setTareas] = useState<Record<string, Tarea>>({});
-  const [abierta, setAbierta] = useState<string | null>(null);
   const [pensando, setPensando] = useState(false);
   const [respondiendo, setRespondiendo] = useState(false);
   const cola = useColaCharla();
   const ocupado = (pensando && !respondiendo) || cola.enCola.length >= 10;
+  /** Mientras responde no se cambia de charla: la respuesta caería en otra. */
+  const ocupadaCharla = pensando || respondiendo;
   const [olvidados, setOlvidados] = useState(0);
   const [adjunto, setAdjunto] = useState<AdjuntoCharla | null>(null);
   const [fallo, setFallo] = useState<string | null>(null);
   const idTexto = useId();
-  const entrada = useRef<HTMLTextAreaElement>(null);
+  /** El video abierto: con él trabajan los pasos que lo necesitan. */
+  const proyecto = /^\/proyectos\/([^/]+)/.exec(ruta)?.[1] ?? null;
+  /** Donde la tarea abierta dibuja su barra, siempre abajo del panel. */
+  const [lugarBarra, setLugarBarra] = useState<HTMLElement | null>(null);
+  const [permisos, setPermisos] = usePermisos();
+  const tCambios = useTranslations("shady.cambios");
+  const idioma = useLocale() === "en" ? "en" : "es";
+  const gruposConversar = useGruposConversar();
   const final = useRef<HTMLDivElement>(null);
 
-  const cargarTareas = useCallback(
-    () =>
-      pedir<{ tareas: Tarea[] }>("/api/shady/tareas").then(
-        (r) => {
-          const deGeeper = r.tareas.filter((t) => t.repo === REPO);
-          setTareas(Object.fromEntries(deGeeper.map((t) => [t.id, t])));
-          // Las de antes que siguen pendientes (trabajando o por revisar) quedan arriba; las nuevas se suman abajo.
-          const pendientes = deGeeper.filter((t) => t.estado !== "integrada" && t.estado !== "descartada").slice(0, 5).reverse();
-          // Las borradas desaparecen también de aquí.
-          setItems((xs) => (xs.length ? xs.filter((x) => x.tipo !== "tarea" || deGeeper.some((t) => t.id === x.id)) : pendientes.map((t) => ({ tipo: "tarea", id: t.id }))));
-        },
-        () => undefined,
-      ),
-    [],
-  );
+  const cargarHistorial = useCallback(async () => {
+    await Promise.all([
+      pedir<{ tareas: TareaLista[] }>("/api/shady/tareas").then((r) => setTareas(Object.fromEntries(r.tareas.map((t) => [t.id, t]))), () => undefined),
+      pedir<{ charlas: ResumenCharla[]; marcas: Record<string, Marca> }>("/api/shady/charlas").then((r) => { setCharlas(r.charlas); setMarcas(r.marcas); }, () => undefined),
+    ]);
+  }, []);
   useEffect(() => {
-    if (estado) void cargarTareas();
-  }, [estado, cargarTareas]);
+    const cargar = () => void cargarHistorial();
+    if (estado) cargar();
+  }, [estado, cargarHistorial]);
   // Estable: DetalleTarea vuelve a mirar cada vez que cambia.
-  const alCambiarTarea = useCallback(() => void cargarTareas(), [cargarTareas]);
+  const alCambiarTarea = useCallback(() => void cargarHistorial(), [cargarHistorial]);
+  /** La tarea a la vista (si la borraron, vuelve la charla). */
+  const tareaAbierta = abierta ? tareas[abierta] : undefined;
 
   const ops = estado ? opcionesShady(estado, nombreDe) : null;
-  const todas = ops ? [...ops.hacer, ...ops.hablar] : [];
-  // La elegida antes (si sigue disponible) o la primera que hace cambios.
-  const valor = eleccion && todas.some((o) => o.valor === eleccion) ? eleccion : (ops?.hacer[0] ?? ops?.hablar[0])?.valor ?? "";
+  const gruposDe = (cambia: boolean) => !estado ? [] : cambia ? gruposCambio(estado, tCambios, nombreDe, idioma) : gruposConversar(estado);
+  /** Sigue disponible: está en el menú de su modo, o la persona la agregó a mano para conversar. */
+  const disponible = (v: string) => {
+    const cambia = v.startsWith("hacer:"), id = v.slice(v.indexOf(":") + 1);
+    if (!ops?.[cambia ? "hacer" : "hablar"].length) return false;
+    return gruposDe(cambia).some(([, os]) => os.some((o) => o.id === id)) || (!cambia && /^(claude|chatgpt):/.test(id));
+  };
+  // La elegida antes (si sigue disponible) o la primera que sirve para el modo.
+  const elegida = eleccion && disponible(eleccion) ? eleccion : (ops?.hablar[0] ?? ops?.hacer[0])?.valor ?? "";
+  const valor = esCambio && !elegida.startsWith("hacer:") ? ops?.hacer[0]?.valor ?? elegida : elegida;
   const hace = valor.startsWith("hacer:");
-  const voz = useDictado({ valor: texto, cambiar: setTexto, campo: entrada, max: hace ? 6000 : undefined });
-  const contextoIA = useContextoShady(valor.slice(valor.indexOf(":") + 1), hace, setFallo, hace ? undefined : setAdjunto);
+  const modelo = valor.slice(valor.indexOf(":") + 1);
+  const grupos = gruposDe(hace);
+  const contextoIA = useContextoShady(modelo, hace, setFallo, setAdjunto);
+  const { esperarModelo, espera } = useEsperaModelo(estado, hace ? modelo : "auto");
 
   useEffect(() => {
     // Se lee después de montar para que el HTML del servidor y el primer dibujo coincidan.
     const leer = () => {
-      try { setEleccion(localStorage.getItem(CLAVE_MODELO)); } catch { /* sin almacenamiento */ }
+      try {
+        setEleccion(localStorage.getItem(CLAVE_MODELO));
+        setAbierta(localStorage.getItem(CLAVE_TAREA));
+        setCerebro(localStorage.getItem(`${CLAVE_MODELO}:hablar`));
+      } catch { /* sin almacenamiento */ }
     };
     leer();
   }, []);
   useEffect(() => {
-    if (visible) entrada.current?.focus();
-  }, [visible]);
+    if (visible) document.getElementById(idTexto)?.focus();
+  }, [visible, idTexto]);
   useEffect(() => {
     final.current?.scrollIntoView({ block: "end" });
-  }, [items.length, pensando]);
+  }, [mensajes.length, pensando]);
 
   function elegir(v: string) {
+    setEsCambio(false);
+    if (v.startsWith("hablar:")) setCerebro(v);
     setEleccion(v);
-    try { localStorage.setItem(CLAVE_MODELO, v); } catch { /* sin almacenamiento */ }
+    try {
+      localStorage.setItem(CLAVE_MODELO, v);
+      localStorage.setItem(`${CLAVE_MODELO}:${v.split(":")[0]}`, v);
+    } catch { /* sin almacenamiento */ }
   }
 
-  async function enviar(e: React.FormEvent) {
-    e.preventDefault();
+  function abrirTarea(id: string | null) {
+    setAbierta(id);
+    setVerHistorial(false);
+    try {
+      if (id) localStorage.setItem(CLAVE_TAREA, id);
+      else localStorage.removeItem(CLAVE_TAREA);
+    } catch { /* sin almacenamiento */ }
+  }
+
+  async function abrirCharla(id: string) {
+    setFallo(null);
+    try {
+      const c = await pedir<{ motor: string; mensajes: Mensaje[] }>(`/api/shady/charlas/${id}`);
+      fijarCharla(id);
+      contextoIA.limpiar();
+      setMensajes(c.mensajes);
+      setOlvidados(0);
+      elegir(`hablar:${c.motor}`);
+      abrirTarea(null);
+    } catch (err) {
+      setFallo(errorLegible(err instanceof Error ? err.message : String(err)));
+    }
+  }
+
+  /** Conversar o hacer cambios, cada uno con el último modelo que se usó ahí. */
+  function cambiarModo(modo: "charlar" | "cambiar") {
+    const clave = modo === "cambiar" ? "hacer" : "hablar";
+    let antes: string | null = null;
+    try { antes = localStorage.getItem(`${CLAVE_MODELO}:${clave}`); } catch { /* sin almacenamiento */ }
+    const nueva = antes && disponible(antes) ? antes : ops?.[clave][0]?.valor;
+    if (nueva) elegir(nueva);
+  }
+
+  async function enviar() {
     const pedido = texto.trim();
-    const conArchivo = !hace && !!adjunto;
+    const conArchivo = !!adjunto;
     if (ocupado || contextoIA.bloqueado || (pedido.length < 3 && !conArchivo) || !valor) return;
     const contexto = conPagina ? `\n\n${contextoPagina(pagina, ruta)}` : "";
     const completo = conArchivo ? mensajeConAdjunto(pedido, adjunto) : pedido;
@@ -154,15 +223,18 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
       if (largo) return setFallo(largo);
     }
     setFallo(null);
+    setEsCambio(false);
+    if (hace && !(await esperarModelo())) return;
     setTexto("");
     if (hace) {
       setPensando(true);
       try {
-        const t = await postJson<Tarea>("/api/shady/tareas", { modo: "cambiar", ...contextoIA.datos, repo: REPO, modelo: valor.slice("hacer:".length), pedido: `${pedido}${contexto}` });
+        const conAdjunto = pedidoConArchivo(pedido, adjunto);
+        const t = await postJson<TareaLista>("/api/shady/tareas", { modo: "cambiar", ...contextoIA.datos, repo: REPO, modelo, permisos, ...conAdjunto, pedido: `${conAdjunto.pedido}${contexto}` });
         contextoIA.limpiar();
-        setTareas((ts) => ({ ...ts, [t.id]: { ...t, pedido } }));
-        setItems((xs) => [...xs, { tipo: "tarea", id: t.id }]);
-        setAbierta(t.id);
+        setAdjunto(null);
+        setTareas((ts) => ({ ...ts, [t.id]: { ...t, pedido: pedido || t.pedido } }));
+        abrirTarea(t.id);
       } catch (err) {
         setTexto(pedido);
         setFallo(err instanceof Error ? err.message : String(err));
@@ -175,14 +247,36 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
     const nuevo: Mensaje = { rol: "persona", texto: completo, visible: pedido, ...(conArchivo && adjunto ? { adjunto: adjunto.nombre } : {}) };
     setAdjunto(null);
     contextoIA.limpiar();
-    const ejecutar = (historial: Mensaje[]) => responder(historial, nuevo, motor, contexto);
+    // Si se veía una tarea que no admite más pedidos (un PR, una integrada), se pasa a la charla.
+    if (abierta) abrirTarea(null);
+    const conManos = !conArchivo && !contextoIA.datos.imagenes?.length;
+    const ejecutar = (historial: Mensaje[]) => responder(historial, nuevo, motor, contexto, conManos);
     if (respondiendo) {
       cola.agregar(pedido || adjunto?.nombre || completo, ejecutar);
       return;
     }
+    await turno(() => ejecutar(mensajes));
+  }
+
+  // Claude o ChatGPT si hay sesión (entienden mejor un plan largo), salvo que la persona haya elegido otro.
+  const paraEjecutar = [cerebro, "hablar:claude:sonnet", "hablar:chatgpt:auto", ops?.hablar.find((o) => o.valor.startsWith("hablar:chatgpt:"))?.valor, "hablar:auto"]
+    .find((v): v is string => !!v && gruposDe(false).some(([, os]) => os.some((o) => `hablar:${o.id}` === v)));
+  const nombreCerebro = nombreCorto(gruposDe(false).flatMap(([, os]) => os).find((o) => `hablar:${o.id}` === paraEjecutar)?.nombre ?? "");
+
+  /** El plan que dejó una tarea, en una charla nueva: el modelo lo vuelve pasos de Geeper y la persona los aprueba. */
+  function ejecutarPlan(plan: string) {
+    if (ocupadaCharla || !paraEjecutar) return;
+    charlaNueva();
+    elegir(paraEjecutar);
+    const pedido = t("ejecutaPlan");
+    const nuevo: Mensaje = { rol: "persona", texto: `${pedido}\n\n${plan.slice(0, 10_000)}`, visible: pedido };
+    void turno(() => responder([], nuevo, paraEjecutar.slice("hablar:".length), "", false));
+  }
+
+  async function turno(ejecutar: () => Promise<string | null>) {
     setRespondiendo(true);
     try {
-      await ejecutar(mensajes);
+      await ejecutar();
     } catch (err) {
       const pendientes = cola.cancelar();
       if (pendientes.length) setTexto(actual => [...pendientes, actual].filter(Boolean).join("\n"));
@@ -193,27 +287,62 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
     }
   }
 
-  async function responder(mensajes: Mensaje[], nuevo: Mensaje, motor: string, contexto: string): Promise<string | null> {
+  /** «No era eso»: el último pedido, ahora con el modelo. */
+  function preguntarAlModelo() {
+    const nuevo = mensajes.at(-2);
+    if (ocupadaCharla || !nuevo || hace) return;
+    void turno(() => responder(mensajes.slice(0, -2), nuevo, modelo, conPagina ? `\n\n${contextoPagina(pagina, ruta)}` : "", false));
+  }
+
+  /** Guarda la respuesta y sigue con lo que quedó en cola. */
+  async function cerrarTurno(todos: Mensaje[], motor: string): Promise<string | null> {
+    setMensajes(todos);
+    await guardar(todos, motor);
+    const siguiente = cola.siguiente();
+    return siguiente ? siguiente.ejecutar(todos) : todos.at(-1)!.texto;
+  }
+
+  async function responder(mensajes: Mensaje[], nuevo: Mensaje, motor: string, contexto: string, sinIa: boolean): Promise<string | null> {
     const inicio = ahora();
     setPensando(true);
+    if (sinIa) {
+      setMensajes([...mensajes, nuevo]);
+      const { pasos } = await postJson<{ pasos: Paso[] }>("/api/asistente/manos", { accion: "entender", texto: nuevo.texto.slice(0, 4000), proyecto }).catch(() => ({ pasos: [] as Paso[] }));
+      if (pasos.length === 1 && pasos[0]!.mano === "shady.pedir" && ops?.hacer.length) {
+        setMensajes(mensajes);
+        setTexto(nuevo.texto);
+        cambiarModo("cambiar");
+        setEsCambio(true);
+        return null;
+      }
+      if (pasos.length) return cerrarTurno([...mensajes, nuevo, { rol: "ia", texto: t("planIntro"), plan: proponerPlan(pasos, proyecto), sinIa: true }], motor);
+    }
     // Como en la charla de ShadyAI: si ya casi no cabe, primero resume lo anterior (en vez de olvidarlo).
     let previos = mensajes;
     if (tocaResumir([...previos, nuevo])) {
       try {
         const resumen = await resumir(motor, previos);
         previos = [...previos, resumen];
-        setItems((xs) => [...xs, { tipo: "mensaje", mensaje: resumen }]);
+        setMensajes(previos);
       } catch { /* si no pudo resumir, sigue y recorta como antes */ }
     }
     const charla = desdeUltimoResumen([...previos, nuevo]);
-    setItems((xs) => [...xs, { tipo: "mensaje", mensaje: nuevo }]);
-    const paraEnviar = recortarCharla(charla.map(({ rol, texto }, i, xs) => ({ rol, texto: i === xs.length - 1 ? `${texto}${contexto}` : texto })));
+    setMensajes([...previos, nuevo]);
+    const { guia } = await postJson<{ guia: string }>("/api/asistente/manos", { accion: "guia", texto: nuevo.texto, proyecto }).catch(() => ({ guia: "" }));
+    const paraEnviar = recortarCharla(charla.map(({ rol, texto }, i, xs) => ({ rol, texto: i === xs.length - 1 ? `${texto}${contexto}\n\n${guia}`.trim() : texto })), TOPE_CHARLA + guia.length);
     setOlvidados(paraEnviar.olvidados);
-    const r = await postJson<{ texto: string; motor: string }>("/api/shady/charla", { modo: "charlar", motor, mensajes: paraEnviar.mensajes, ...contextoIA.datos });
-    const respuesta: Mensaje = { rol: "ia", texto: r.texto, motor: r.motor, segundos: Math.round((ahora() - inicio) / 1000) };
-    setItems((xs) => [...xs, { tipo: "mensaje", mensaje: respuesta }]);
-    const siguiente = cola.siguiente();
-    return siguiente ? siguiente.ejecutar([...previos, nuevo, respuesta]) : r.texto;
+    const r = await postJson<{ texto: string; motor: string }>("/api/shady/charla", { modo: "charlar", motor, mensajes: paraEnviar.mensajes, ...(!hace && motor === modelo ? contextoIA.datos : {}) });
+    const leida = await postJson<{ texto: string; pasos: Paso[] }>("/api/asistente/manos", { accion: "leer", texto: r.texto }).catch(() => ({ texto: r.texto, pasos: [] as Paso[] }));
+    return cerrarTurno([...previos, nuevo, {
+      rol: "ia", texto: leida.texto || t("planIntro"), motor: r.motor, segundos: Math.round((ahora() - inicio) / 1000),
+      ...(leida.pasos.length ? { plan: proponerPlan(leida.pasos, proyecto) } : {}),
+    }], motor);
+  }
+
+  /** La deja en el historial, el mismo de la página de ShadyAI (la primera vez la crea). */
+  async function guardar(mensajes: Mensaje[], motor: string) {
+    const c = await postJson<{ id: string }>("/api/shady/charlas", { ...(idGuardada.current ? { id: idGuardada.current } : {}), motor, mensajes }).catch(() => null);
+    if (c) fijarCharla(c.id);
   }
 
   /** Pide el resumen de lo conversado; devuelve la marca que lo guarda en la charla. */
@@ -229,8 +358,10 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
     setFallo(null);
     try {
       const resumen = await resumir(valor.slice("hablar:".length), mensajes);
-      setItems((xs) => [...xs, { tipo: "mensaje", mensaje: resumen }]);
+      const todos = [...mensajes, resumen];
+      setMensajes(todos);
       setOlvidados(0);
+      await guardar(todos, modelo);
     } catch (err) {
       setFallo(errorLegible(err instanceof Error ? err.message : String(err)));
     } finally {
@@ -238,58 +369,60 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
     }
   }
 
-  /** Quita la conversación; las tareas siguen ahí. */
+  /** Empieza otra; la de antes queda en el historial. */
   function charlaNueva() {
+    abrirTarea(null);
+    if (ocupadaCharla) return;
     contextoIA.limpiar();
-    setItems((xs) => xs.filter((x) => x.tipo === "tarea"));
+    fijarCharla(undefined);
+    setMensajes([]);
     setOlvidados(0);
     setFallo(null);
   }
-  const hayCharla = items.some((x) => x.tipo === "mensaje");
 
   const nombreMotor = (m?: string) => (m ? (m in NOMBRE_MOTOR ? nombreDe(m as MotorCharla) : estado?.modelos?.find((x) => x.id === m)?.nombre ?? m) : "");
   const sinRepo = estado && !estado.repos.includes(REPO);
 
-  function mensajesYTareas() {
-    return (
-      items.map((x, i) => {
-        if (x.tipo === "mensaje") {
-          const m = x.mensaje;
-          if (m.resumen) return <p key={`m${i}`} className="text-center text-xs text-tenue" title={m.texto}>{tCharla("resumidaAqui")}</p>;
-          return (
-            <div key={`m${i}`} className={m.rol === "persona" ? "flex justify-end" : ""}>
-              <div className={`max-w-[92%] rounded-lg px-3 py-2 text-sm ${m.rol === "persona" ? "bg-sky-800 text-white" : "bg-white/5"}`}>
-                {m.rol === "ia" && <p className="mb-1 text-xs text-tenue">{nombreMotor(m.motor)}</p>}
-                {m.rol === "ia" ? <div className="wrap-break-word"><RespuestaIa texto={m.texto} segundos={m.segundos} /></div> : <p className="wrap-break-word"><MensajePersona m={m} /></p>}
-              </div>
-            </div>
-          );
-        }
-        const tarea = tareas[x.id];
-        if (!tarea) return null;
-        const abiertaEsta = abierta === tarea.id;
-        return (
-          <div key={tarea.id} className="rounded-lg bg-white/5 px-3 py-2 text-sm">
-            <button type="button" className="w-full text-left" aria-expanded={abiertaEsta} onClick={() => setAbierta(abiertaEsta ? null : tarea.id)}>
-              <span className="line-clamp-2 wrap-break-word">{tarea.pedido.replace(/\n\n\(Contexto:[^)]*\)\s*$/, "")}</span>
-              <span className={`mt-1 block text-xs ${tarea.estado === "lista" ? "text-emerald-300" : tarea.estado === "error" ? "text-red-300" : "text-tenue"}`}>
-                {tTarea(tarea.estado)}{abiertaEsta ? "" : t("verDetalle")}
-              </span>
-            </button>
-            {abiertaEsta && <DetalleTarea estadoMotor={estado} id={tarea.id} alCambiar={alCambiarTarea} alContinuar={nueva => {
-                setTareas(previas => ({ ...previas, [nueva.id]: nueva }));
-                setItems(xs => [...xs, { tipo: "tarea", id: nueva.id }]);
-                setAbierta(nueva.id);
-              }} />}
+  function charla() {
+    return mensajes.map((m, i) => m.resumen
+      ? <p key={i} className="text-center text-xs text-tenue" title={m.texto}>{tCharla("resumidaAqui")}</p>
+      : (
+        <div key={i} className={m.rol === "persona" ? "flex justify-end" : ""}>
+          <div className={`max-w-[92%] rounded-lg px-3 py-2 text-sm ${m.rol === "persona" ? "bg-sky-800 text-white" : "bg-white/5"}`}>
+            {m.rol === "ia" && <p className="mb-1 text-xs text-tenue">{nombreMotor(m.motor)}</p>}
+            {m.rol === "ia" ? <div className="wrap-break-word"><RespuestaIa texto={m.texto} segundos={m.segundos} /></div> : <p className="wrap-break-word"><MensajePersona m={m} /></p>}
+            {m.plan && <TarjetaPlan id={m.plan} proyectoAbierto={proyecto} />}
+            {m.sinIa && i === mensajes.length - 1 && !ocupadaCharla && !hace && (
+              <button type="button" className="mt-2 block text-xs text-enlace" onClick={preguntarAlModelo}>{t("noEraEso")}</button>
+            )}
           </div>
-        );
-      })
+        </div>
+      ));
+  }
+
+  function encabezado() {
+    return (
+      <header className="flex items-center gap-2 border-b border-borde px-3 py-1.5">
+        <button type="button" className="pastilla-sutil shrink-0" aria-expanded={verHistorial}
+          onClick={() => { if (!verHistorial) void cargarHistorial(); setVerHistorial(!verHistorial); }}>
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            {verHistorial ? <path d="M10 3 5 8l5 5" /> : <path d="M2.5 8A5.5 5.5 0 1 0 4 4.2L2.5 5.7M2.5 2.5v3.2h3.2M8 5v3l2 1.5" />}
+          </svg>
+          {t(verHistorial ? "volver" : "historial")}
+        </button>
+        <h2 className="min-w-0 flex-1 truncate text-xs text-tenue">
+          {verHistorial ? "" : tareaAbierta ? marcas[tareaAbierta.id]?.titulo ?? pedidoVisible(tareaAbierta) : ""}
+        </h2>
+        <button type="button" className="boton-redondo" aria-label={tHist("nueva")} title={tHist("nueva")} onClick={charlaNueva}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
+        </button>
+      </header>
     );
   }
 
-  function historial() {
+  function conversacion() {
     return (
-      <div className="flex-1 space-y-3 overflow-y-auto px-4 py-3" aria-live="polite">
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-3" aria-live="polite">
         {error && <Aviso tipo="error">{error}</Aviso>}
         {apagado && (
           <Aviso tipo="alerta">
@@ -300,75 +433,126 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
           </Aviso>
         )}
         {!estado && !apagado && !error && <Cargando>{tShady("buscando")}</Cargando>}
-        {estado && !items.length && (
-          <div className="rounded-lg bg-white/5 px-3 py-2 text-sm">
-            <p>{t("intro")}</p>
-            <p className="mt-1 text-xs text-tenue">{t("introNota")}</p>
-          </div>
+        {tareaAbierta ? (
+          <DetalleTarea key={tareaAbierta.id} estadoMotor={estado} id={tareaAbierta.id} lugarBarra={lugarBarra}
+            ejecutar={paraEjecutar ? { con: nombreCerebro, disabled: ocupadaCharla, hacer: ejecutarPlan } : undefined} alCambiar={alCambiarTarea}
+            alContinuar={(nueva) => { setTareas((previas) => ({ ...previas, [nueva.id]: nueva })); abrirTarea(nueva.id); }} />
+        ) : (
+          <>
+            {estado && !mensajes.length && (
+              <div className="rounded-lg bg-white/5 px-3 py-2 text-sm">
+                <p>{t(hace ? "introCambiar" : "intro")}</p>
+                <p className="mt-1 text-xs text-tenue">{t(hace ? "introCambiarNota" : "introNota")}</p>
+              </div>
+            )}
+            {charla()}
+            {pensando && <EsperandoRespuesta local={esMotorLocal(modelo, !!estado?.nube)} />}
+            <AvisoOlvido olvidados={olvidados} nueva={charlaNueva} />
+            {fallo && <Aviso tipo="error">{fallo}</Aviso>}
+            <div ref={final} />
+          </>
         )}
-        {mensajesYTareas()}
-        {pensando && <EsperandoRespuesta local={esMotorLocal(valor.slice("hablar:".length), !!estado?.nube)} />}
-        <AvisoOlvido olvidados={olvidados} nueva={charlaNueva} />
-        {fallo && <Aviso tipo="error">{fallo}</Aviso>}
-        <div ref={final} />
       </div>
     );
   }
 
-  function selectorModelo() {
+  /** La barra de siempre de ShadyAI. Con una tarea abierta, DetalleTarea pone la suya en `lugarBarra` y ésta se esconde. */
+  function barra(estado: Estado) {
+    const motorMejora = hace ? "auto" : modelo;
     return (
-      <div className="flex flex-wrap items-center gap-2">
-        <label className="sr-only" htmlFor={`${idTexto}-modelo`}>{t("modelo")}</label>
-        <select disabled={pensando} id={`${idTexto}-modelo`} className="campo min-w-0 flex-1 basis-40 py-1 text-xs" value={valor} onChange={(e) => elegir(e.target.value)}>
-          {ops?.hacer.length ? <optgroup label={t("grupoHacen")}>{ops.hacer.map((o) => <option key={o.valor} value={o.valor}>{o.nombre}</option>)}</optgroup> : null}
-          {ops?.hablar.length ? <optgroup label={t("grupoResponden")}>{ops.hablar.map((o) => <option key={o.valor} value={o.valor}>{o.nombre}</option>)}</optgroup> : null}
-        </select>
-        {estado && <EtiquetaRed motor={valor.slice(valor.indexOf(":") + 1)} conectados={estado} />}
-        {contextoIA.selector}
-        <label className="flex items-center gap-1.5 text-xs text-tenue" title={t("paginaAyuda")}>
-          <input type="checkbox" checked={conPagina} onChange={(e) => setConPagina(e.target.checked)} />
-          <span className="max-w-[10rem] truncate">{t("sobre", { pagina })}</span>
-        </label>
-        {!hace && <AdjuntarArchivo adjunto={adjunto} cambiar={setAdjunto} fallo={setFallo} />}
-        {hayCharla && <button type="button" className="text-xs text-tenue underline" disabled={pensando} onClick={charlaNueva}>{t("charlaNueva")}</button>}
-      </div>
-    );
-  }
-
-  function formulario() {
-    return (
-      estado && (
-        <form className="space-y-2 border-t border-borde p-3" onSubmit={(e) => void enviar(e)}>
-          <ColaMensajes enCola={cola.enCola} local />
-          {sinRepo && <Aviso tipo="alerta">{t("sinRepo")}</Aviso>}
-          {ops && !ops.hacer.length && (
-            <p className="text-xs text-tenue">{t("sinMotor")}</p>
-          )}
-          {selectorModelo()}
-          {contextoIA.vista}
-          <div className="flex gap-2">
-            <label htmlFor={idTexto} className="sr-only">{t("etiqueta")}</label>
-            <textarea onPaste={contextoIA.pegar} id={idTexto} ref={entrada} rows={2} className="campo min-w-0 flex-1 resize-none text-base sm:text-sm" value={texto} maxLength={hace ? 6000 : undefined}
-              placeholder={hace ? t("placeholderHacer") : t("placeholderHablar")}
-              onChange={(e) => setTexto(e.target.value)}
-              onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); } }} />
-            {!hace && <span className="self-end"><MedidorContexto uso={usoContexto(mensajes)} disabled={pensando || desdeUltimoResumen(mensajes).length < MINIMO_PARA_RESUMIR} resumir={() => void resumirAhora()} /></span>}
-            <BotonDictar {...voz.boton} disabled={pensando} />
-            <button type="submit" className="boton boton-primario self-end" disabled={contextoIA.bloqueado || (texto.trim().length < 3 && !(adjunto && !hace)) || ocupado || !valor || !!sinRepo}>
-              {hace ? t("hacer") : t("enviar")}
-            </button>
-          </div>
-          <AvisoDictado aviso={voz.aviso} />
-        </form>
-      )
+      <>
+        <div className="space-y-2 px-3 empty:hidden">
+          {hace && sinRepo && <Aviso tipo="alerta">{t("sinRepo")}</Aviso>}
+          {!ops?.hacer.length && <p className="text-xs text-tenue">{t("sinMotor")}</p>}
+          {espera}
+        </div>
+        <Compositor
+          enPanel
+          contextoIA={contextoIA}
+          id={idTexto}
+          etiqueta={t("etiqueta")}
+          texto={texto}
+          cambiar={setTexto}
+          enviar={() => void enviar()}
+          puedeEnviar={(texto.trim().length >= 3 || !!adjunto) && !!valor && !(hace && sinRepo)}
+          ocupado={ocupado}
+          enCola={cola.enCola}
+          local
+          placeholder={hace ? t("placeholderHacer") : t("placeholderHablar")}
+          nota={hace && esCambio ? t("notaCambio") : undefined}
+          fallo={setFallo}
+          mejorar={async (b) => (await postJson<{ texto: string }>("/api/shady/charla", { modo: "charlar", motor: motorMejora, mensajes: [{ rol: "persona", texto: pedidoMejora(b, hace ? "cambiar" : "charlar", hace ? REPO : undefined) }] })).texto}
+          izquierda={
+            <>
+              <AdjuntarArchivo redondo adjunto={adjunto} cambiar={setAdjunto} fallo={setFallo} />
+              {!!ops?.hacer.length && !!ops.hablar.length && (
+                <select className="pastilla" aria-label={t("modo")} title={t(hace ? "modoCambiar" : "modoHacer")} disabled={ocupadaCharla}
+                  value={hace ? "cambiar" : "charlar"} onChange={(e) => cambiarModo(e.target.value as "charlar" | "cambiar")}>
+                  <option value="charlar">{t("enGeeper")}</option>
+                  <option value="cambiar">{t("cambiarGeeper")}</option>
+                </select>
+              )}
+              {hace ? <MenuPermisos valor={permisos} cambiar={setPermisos} />
+                : <MedidorContexto uso={usoContexto(mensajes)} disabled={pensando || desdeUltimoResumen(mensajes).length < MINIMO_PARA_RESUMIR} resumir={() => void resumirAhora()} />}
+              <label className="pastilla-sutil cursor-pointer" title={t("paginaAyuda")}>
+                <input type="checkbox" checked={conPagina} onChange={(e) => setConPagina(e.target.checked)} />
+                <span className="max-w-[10rem] truncate">{t("sobre", { pagina })}</span>
+              </label>
+            </>
+          }
+          derecha={
+            <span className="flex flex-col items-center gap-1">
+              <MenuModelo etiqueta={t("modelo")} valor={modelo} cambiar={(id) => elegir(`${hace ? "hacer" : "hablar"}:${id}`)} ajustes={contextoIA.ajustes} repo={hace} grupos={grupos} />
+              <EtiquetaRed motor={modelo} conectados={estado} />
+            </span>
+          }
+        />
+      </>
     );
   }
 
   return (
     <>
-      {historial()}
-      {formulario()}
+      {encabezado()}
+      {verHistorial && (
+        // Las charlas de un proyecto usan sus instrucciones y archivos: ésas se siguen en la página de ShadyAI.
+        <ListaHistorial ocupada={ocupadaCharla} actual={tareaAbierta?.id ?? idCharla} abrirTarea={abrirTarea} abrirCharla={(id) => void abrirCharla(id)}
+          lista={elementosHistorial(charlas.filter((c) => !c.proyecto), Object.values(tareas).map((x) => ({ ...x, pedido: pedidoVisible(x) })), marcas, tHist("sinNombre"))} />
+      )}
+      {verHistorial && fallo && <div className="px-3 pb-2"><Aviso tipo="error">{fallo}</Aviso></div>}
+      {/* Escondida y no quitada: lo escrito y lo que está en cola siguen ahí al volver. */}
+      <div hidden={verHistorial} className="flex min-h-0 flex-1 flex-col [[hidden]]:hidden">{conversacion()}</div>
+      <div hidden={verHistorial} className="shrink-0 border-t border-borde [[hidden]]:hidden">
+        <div ref={setLugarBarra} className="peer" />
+        {estado && <div className="hidden pt-2 peer-empty:block">{barra(estado)}</div>}
+      </div>
     </>
+  );
+}
+
+/** Las tareas y charlas de antes, por fecha. */
+function ListaHistorial({ lista, actual, ocupada, abrirTarea, abrirCharla }: {
+  lista: ReturnType<typeof elementosHistorial>; actual?: string; ocupada: boolean; abrirTarea: (id: string) => void; abrirCharla: (id: string) => void;
+}) {
+  const tHist = useTranslations("shady.historial");
+  if (!lista.length) return <p className="p-4 text-sm text-tenue">{tHist("vacio")}</p>;
+  return (
+    <ul className="min-h-0 flex-1 overflow-y-auto p-2">
+      {lista.map((e, i) => {
+        const grupo = grupoFecha(e.cuando);
+        return (
+          <li key={`${e.tipo}:${e.id}`}>
+            {(i === 0 || grupoFecha(lista[i - 1]!.cuando) !== grupo) && <p className="px-2.5 pb-1 pt-3 text-xs font-medium text-tenue">{tHist(grupo)}</p>}
+            <button type="button" className={FILA} disabled={e.tipo === "charla" && ocupada} aria-current={e.id === actual}
+              onClick={() => (e.tipo === "tarea" ? abrirTarea(e.id) : abrirCharla(e.id))}>
+              {e.estado && <span className={`size-1.5 shrink-0 rounded-full ${PUNTO[e.estado]}`} aria-hidden="true" />}
+              <span className="min-w-0 flex-1 truncate">{e.titulo}</span>
+              {e.estado && <span className="shrink-0 text-xs text-tenue">{e.estado === "integrada" ? e.repo : tHist(`estado.${e.estado}`)}</span>}
+            </button>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 

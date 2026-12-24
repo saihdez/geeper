@@ -48,8 +48,8 @@ const estado = { repos: [], nube: false, local: false, claude: false, codex: fal
 it("en el panel flotante explica cuándo no puede cambiar Geeper", () => {
   sondeo.pasos = [estado];
   const html = renderToStaticMarkup(createElement(ShadyFlotante, { ruta: "/", pagina: "Inicio", visible: true }));
-  expect(html).toContain("ShadyAI no tiene Geeper entre sus repos");
-  expect(html).toContain("sólo puede conversar");
+  expect(html).toContain("Para cambiar Geeper por dentro hace falta");
+  expect(html).toContain("Historial");
 });
 
 it("abre Shady en una conversación nueva al conectar", () => {
@@ -105,4 +105,13 @@ it.each([
     id: "ejemplo", alCambiar: vi.fn(), alContinuar: vi.fn(),
   }));
   expect(html.includes("Continuar con Nemotron Lightning")).toBe(mostrar);
+});
+
+it.each([["lista", true], ["integrada", true], ["trabajando", false], ["error", false]])("en el panel, el plan de una tarea %s se puede ejecutar: %s", (estadoTarea, mostrar) => {
+  sondeo.pasos = [[{ tipo: "texto", texto: "**Paso 1** crear un video" }, { tipo: "fin", texto: "Terminado." }], { estado: estadoTarea, repo: "geeper" }];
+  const html = renderToStaticMarkup(createElement(DetalleTarea, {
+    estadoMotor: null, id: "ejemplo", alCambiar: vi.fn(), alContinuar: vi.fn(), lugarBarra: null, ejecutar: { con: "Claude Sonnet", disabled: false, hacer: vi.fn() },
+  }));
+  expect(html.includes("Ejecutar en Geeper")).toBe(mostrar);
+  expect(html).toContain("<strong>Paso 1</strong>");
 });

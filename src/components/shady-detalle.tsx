@@ -11,6 +11,7 @@ import { sinLecturasDeCache } from "@/servicios/shady/tokens";
 import { MODELOS_CLAUDE, type Permisos } from "@/servicios/shady/texto";
 import type { PrTarea } from "@/servicios/shady/prs";
 import { Aviso } from "./comun";
+import { TextoIa } from "./media-ficha";
 
 export interface Evento { tipo: "texto" | "herramienta" | "fin" | "error" | "aviso"; texto: string }
 export interface Tarea {
@@ -109,7 +110,7 @@ export function ListaEventos({ eventos, enPagina }: { eventos: Evento[]; enPagin
     <ol className={`space-y-1 ${enPagina ? "flex-1 text-sm" : "max-h-96 overflow-y-auto text-xs"}`}>
       {eventos.map((ev, i) => (sinRepetir(eventos, i) &&
         <li key={i} className={`whitespace-pre-wrap [overflow-wrap:anywhere] ${COLOR_EVENTO[ev.tipo] ?? ""}`}>
-          {ev.tipo === "herramienta" ? `→ ${ev.texto}` : ev.tipo === "texto" ? ev.texto : fr(ev.texto)}
+          {ev.tipo === "herramienta" ? `→ ${ev.texto}` : ev.tipo === "texto" ? <TextoIa texto={ev.texto} /> : fr(ev.texto)}
         </li>
       ))}
     </ol>
@@ -135,14 +136,18 @@ export function BotonBorrar({ borrando, cambiar, borrar, sinIntegrar }: {
 }
 
 /** Ver los cambios, probarlos, integrarlos o descartarlos (una tarea lista o con error). */
-export function AccionesTarea({ tarea, diff, verCambios, preparando, probar, accion, botonBorrar }: {
-  tarea: Tarea; diff: string | null; verCambios: () => void; preparando: boolean;
+export function AccionesTarea({ tarea, sinCambios, conEjecutar, diff, verCambios, preparando, probar, accion, botonBorrar }: {
+  tarea: Tarea; diff: string | null;
+  /** Sólo conversó o planeó: no hay nada que ver, probar ni integrar. */
+  sinCambios?: boolean;
+  /** «Ejecutar» es el botón principal. */
+  conEjecutar?: boolean; verCambios: () => void; preparando: boolean;
   probar: (parar?: boolean) => void; accion: (que: "integrar" | "descartar") => void; botonBorrar: React.ReactNode;
 }) {
   const t = useTranslations("shady.detalle");
   const fr = useFraseServidor();
-  const enRepo = !tarea.pc;
-  const puedeProbar = !tarea.pr && !tarea.bloqueo && tarea.repo === "geeper" && !tarea.prueba;
+  const enRepo = !tarea.pc && !sinCambios;
+  const puedeProbar = !sinCambios && !tarea.pr && !tarea.bloqueo && tarea.repo === "geeper" && !tarea.prueba;
   const puedeIntegrar = tarea.estado === "lista" && enRepo && !tarea.pr && !tarea.bloqueo;
   return (
     <>
@@ -154,7 +159,7 @@ export function AccionesTarea({ tarea, diff, verCambios, preparando, probar, acc
         {puedeProbar && (
           <button type="button" className="boton" disabled={preparando} onClick={() => probar()}>{preparando ? t("preparando") : t("probar")}</button>
         )}
-        {puedeIntegrar && <button type="button" className="boton boton-primario" onClick={() => accion("integrar")}>{t("integrar")}</button>}
+        {puedeIntegrar && <button type="button" className={conEjecutar ? "boton" : "boton boton-primario"} onClick={() => accion("integrar")}>{t("integrar")}</button>}
         {enRepo && <button type="button" className="boton" onClick={() => accion("descartar")}>{t("descartar")}</button>}
         {botonBorrar}
       </div>

@@ -1,5 +1,6 @@
 import { json, manejar } from "@/lib/http";
-import { armarPaso, entenderPedido, manoPorId, PedidoManos } from "@/lib/manos";
+import { contextoPlataforma } from "@/lib/conocimiento";
+import { armarPaso, entenderPedido, guiaManos, leerPlanIa, manoPorId, pasosDeIa, PedidoManos, textoManos } from "@/lib/manos";
 import { catalogoManos, hacerMano, revisarEnvio } from "../manos-servidor";
 
 export const dynamic = "force-dynamic";
@@ -16,6 +17,8 @@ async function leerPedido(req: Request): Promise<{ pedido: unknown; archivos: Re
 /**
  * Las manos del asistente (src/lib/manos.ts):
  * - `entender`: reconoce sin IA uno o varios pasos en lo que escribió la persona («crea un video sobre X y publícalo»).
+ * - `guia` y `leer`: para ShadyAI en el panel, lo que se le suma al mensaje para que el modelo proponga pasos, y
+ *   los pasos válidos que salen de su respuesta.
  * - `armar`: rehace un paso con los datos que completó la persona (para mostrar el resumen y lo que falta).
  * - `hacer`: hace un paso, sólo después del «sí» de la persona en el chat (con los archivos que eligió).
  */
@@ -26,6 +29,16 @@ export async function POST(req: Request) {
     if (d.accion === "revisarEnvio") return json(await revisarEnvio(d.datos, d.proyecto));
     if (d.accion === "hacer") return json(await hacerMano(d.mano, d.datos, d.proyecto ?? null, archivos));
     const c = await catalogoManos();
+    if (d.accion === "guia") {
+      // Texto, manos y contexto entran juntos en un mensaje (MAX_MENSAJE): el contexto se queda con lo que sobra.
+      const manos = textoManos(c);
+      const max = Math.min(4000, 18_000 - d.texto.length - manos.length);
+      return json({ guia: guiaManos(manos, { hayVideo: !!d.proyecto, contexto: max > 800 ? contextoPlataforma({ pedido: d.texto, max }) : undefined }) });
+    }
+    if (d.accion === "leer") {
+      const { texto, plan } = leerPlanIa(d.texto);
+      return json({ texto, pasos: pasosDeIa(plan, c) });
+    }
     if (d.accion === "armar") {
       const m = manoPorId(d.mano);
       if (!m) throw new Error("No sé hacer eso todavía.");

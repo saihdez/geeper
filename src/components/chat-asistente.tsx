@@ -7,6 +7,7 @@
  * persona pulsa «Preguntarle a la IA» (src/lib/chat-asistente.ts).
  */
 import { SelectorModelo } from "@/components/selector-modelo";
+import { Compositor } from "@/components/shady";
 import { ShadyFlotante } from "@/components/shady-flotante";
 import { mostrarLugar } from "@/components/ventanas";
 import { usePathname, useRouter } from "next/navigation";
@@ -19,7 +20,6 @@ import { useTextoDestino } from "@/i18n/destinos";
 import type { Paso } from "@/lib/manos";
 import type { Recomendacion } from "@/lib/recomendaciones";
 import { pedir, postJson } from "./comun";
-import { AvisoDictado, BotonDictar, useDictado } from "./dictado";
 import { useAccionesRegistradas, type AccionPaleta } from "./paleta";
 import { proponerPlan, TarjetaPlan, useAvancePlan, usePlan } from "./plan-asistente";
 import { usePasoNegocio } from "./use-paso-negocio";
@@ -116,7 +116,7 @@ export function ChatAsistente() {
 
   useEffect(() => {
     if (!abierto) return;
-    const tecla = (e: KeyboardEvent) => { if (e.key === "Escape" && !(e.target as HTMLElement | null)?.closest?.("[role=dialog]:not(.asistente-lateral)")) setAbierto(false); };
+    const tecla = (e: KeyboardEvent) => { if (e.key === "Escape" && !e.defaultPrevented && !(e.target as HTMLElement | null)?.closest?.("[role=dialog]:not(.asistente-lateral)")) setAbierto(false); };
     window.addEventListener("keydown", tecla);
     return () => window.removeEventListener("keydown", tecla);
   }, [abierto]);
@@ -195,10 +195,8 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes }
   const [texto, setTexto] = useState("");
   const [pensando, setPensando] = useState(false);
   const [informe, setInforme] = useState<InformeAsistente | null>(null);
-  const entrada = useRef<HTMLInputElement>(null);
   const final = useRef<HTMLDivElement>(null);
   const idTexto = useId();
-  const voz = useDictado({ valor: texto, cambiar: setTexto, campo: entrada, max: 500 });
 
   const proyectoId = /^\/proyectos\/([^/]+)/.exec(ruta)?.[1] ?? null;
   const actual = destinoActual(ruta);
@@ -274,8 +272,8 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes }
   }, [proyectoId]);
 
   useEffect(() => {
-    if (abierto) entrada.current?.focus();
-  }, [abierto]);
+    if (abierto) document.getElementById(idTexto)?.focus();
+  }, [abierto, idTexto]);
 
   useEffect(() => {
     final.current?.scrollIntoView({ block: "end" });
@@ -511,15 +509,11 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes }
         {pensando && <p className="text-sm text-tenue" role="status">{t("pensando")}</p>}
         <div ref={final} />
       </div>
-      <SelectorModelo tarea="asistente" className="border-t border-borde px-3 pt-2" />
-      <form className="flex gap-2 border-t border-borde p-3" onSubmit={(e) => { e.preventDefault(); void enviar(texto); }}>
-        <label htmlFor={idTexto} className="sr-only">{t("escribe")}</label>
-        <input id={idTexto} ref={entrada} className="campo min-w-0 flex-1" value={texto} maxLength={500} autoComplete="off"
-          placeholder={t("placeholder")} onChange={(e) => setTexto(e.target.value)} />
-        <BotonDictar {...voz.boton} disabled={pensando} />
-        <button type="submit" className="boton boton-primario" disabled={!texto.trim() || pensando}>{t("enviar")}</button>
-      </form>
-      <AvisoDictado aviso={voz.aviso} className="-mt-1 px-3 pb-2" />
+      <div className="shrink-0 border-t border-borde">
+        <Compositor enPanel id={idTexto} max={500} etiqueta={t("escribe")} placeholder={t("placeholder")} texto={texto} cambiar={setTexto}
+          enviar={() => void enviar(texto)} puedeEnviar={!!texto.trim()} ocupado={pensando}
+          izquierda={<SelectorModelo tarea="asistente" pastilla />} />
+      </div>
     </>
   );
 }

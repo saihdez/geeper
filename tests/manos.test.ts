@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { promptChat } from "@/lib/chat-asistente";
-import { armarPaso, entenderPedido, limpiarDatos, manoPorId, MANOS, pasosDeIa, textoManos, type Catalogo } from "@/lib/manos";
+import { guiaManos, leerPlanIa, armarPaso, entenderPedido, limpiarDatos, manoPorId, MANOS, pasosDeIa, textoManos, type Catalogo } from "@/lib/manos";
 import { MAPA } from "@/lib/plataforma-mapa";
 
 const c: Catalogo = {
@@ -181,5 +181,22 @@ describe("manos y el mapa de la plataforma", () => {
   it("las secciones donde se crea algo tienen al menos una mano", () => {
     const con = new Set(MANOS.map((m) => m.destino));
     for (const s of ["nuevo", "clips", "webs", "anuncios", "juegos", "apps", "shady", "programas", "cuentas", "avatares", "escenas3d", "invitaciones", "audio", "crearImagen", "quitarFondo", "angulos", "tablero", "negocio"] as const) expect(con.has(s), s).toBe(true);
+  });
+});
+
+describe("ShadyAI en el panel: el plan sale de una respuesta libre", () => {
+  it("separa el texto del bloque y descarta lo que no existe", () => {
+    const { texto, plan } = leerPlanIa('Te lo preparo.\n```plan\n[{"mano":"video.crear","datos":{"tema":"café"}},{"mano":"inventada"}]\n```');
+    expect(texto).toBe("Te lo preparo.");
+    expect(pasosDeIa(plan, { apps: [], cuentas: [] }).map((p) => [p.mano, p.datos.tema])).toEqual([["video.crear", "café"]]);
+  });
+  it("sin bloque queda igual; mal escrito o cortado no propone nada ni se muestra", () => {
+    expect(leerPlanIa("Hola")).toEqual({ texto: "Hola", plan: [] });
+    expect(leerPlanIa('Va.\n```plan\n[{"mano":')).toEqual({ texto: "Va.", plan: [] });
+  });
+  it("la guía enseña el formato que se lee", () => {
+    const guia = guiaManos("- x(): y", { hayVideo: true });
+    expect(leerPlanIa(guia).plan).toEqual([{ mano: "id", datos: { clave: "valor" } }]);
+    expect(guia).toContain("Hay un video abierto");
   });
 });

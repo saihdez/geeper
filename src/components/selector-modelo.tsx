@@ -19,7 +19,7 @@ export function gruposDe(opciones: readonly OpcionModelo[]): [string, OpcionMode
 }
 
 /** Con qué modelo de IA se va a generar, y cambiarlo. La elección queda guardada para esa sección. */
-export function SelectorModelo({ tarea, className = "", etiqueta: propia }: { tarea: TareaIa; className?: string; etiqueta?: string }) {
+export function SelectorModelo({ tarea, className = "", etiqueta: propia, pastilla }: { tarea: TareaIa; className?: string; etiqueta?: string; /** Para la barra de escribir: sólo la pastilla, sin el rótulo a la vista. */ pastilla?: boolean }) {
   const t = useTranslations("modeloIa");
   const etiqueta = propia ?? t("etiqueta");
   const [estado, setEstado] = useState<Estado | null>(null);
@@ -56,8 +56,8 @@ export function SelectorModelo({ tarea, className = "", etiqueta: propia }: { ta
 
   return (
     <label className={`flex flex-wrap items-center gap-2 text-xs ${className}`}>
-      <span className="opacity-70">{etiqueta}</span>
-      <select className="campo w-auto max-w-full" value={estado.elegido} onChange={(e) => void cambiar(e.target.value)}>
+      <span className={pastilla ? "sr-only" : "opacity-70"}>{etiqueta}</span>
+      <select className={pastilla ? "pastilla" : "campo w-auto max-w-full"} value={estado.elegido} onChange={(e) => void cambiar(e.target.value)}>
         {gruposDe(estado.opciones).map(([grupo, opciones]) => {
           const lista = opciones.map((o) => (
             <option key={o.id} value={o.id}>

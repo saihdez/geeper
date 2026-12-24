@@ -87,7 +87,7 @@ function Desplegable({ etiqueta, boton, children, accion, abajo = false }: {
   useEffect(() => {
     if (!abierto) return;
     const fuera = (e: PointerEvent) => { if (!caja.current?.contains(e.target as Node)) setAbierto(false); };
-    const tecla = (e: KeyboardEvent) => { if (e.key === "Escape") setAbierto(false); };
+    const tecla = (e: KeyboardEvent) => { if (e.key === "Escape") { e.preventDefault(); setAbierto(false); } };
     document.addEventListener("pointerdown", fuera);
     document.addEventListener("keydown", tecla);
     return () => { document.removeEventListener("pointerdown", fuera); document.removeEventListener("keydown", tecla); };

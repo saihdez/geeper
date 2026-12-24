@@ -48,6 +48,11 @@ export function NotasMarkdown({ texto }: { texto: string }) {
   return <div className="space-y-2 text-sm leading-relaxed text-texto-2">{bloques}</div>;
 }
 
+/** Lo que escribe una IA: con formato, o tal cual si trae bloques de código (ahí los espacios importan). */
+export function TextoIa({ texto }: { texto: string }) {
+  return texto.includes("```") ? <span className="whitespace-pre-wrap [overflow-wrap:anywhere]">{texto}</span> : <NotasMarkdown texto={texto} />;
+}
+
 function Galeria({ app, capturas }: { app: string; capturas: Ficha["capturas"] }) {
   const t = useTranslations("media.ficha");
   const [i, setI] = useState(0);

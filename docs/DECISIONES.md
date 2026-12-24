@@ -1963,3 +1963,16 @@ terminar. Los efectos de sonido hacen lo mismo. El editor de ComfyUI abierto a m
 - **MoneyPrinterTurbo pronuncia como en España** y no deja elegirlo. Al importar, el guion se dice otra vez con el Kokoro de aquí
   (`sintetizarAsset`, procesador). Si falla, queda la voz de MPT y el video no lleva el campo.
 - **Ritmo:** el del estilo, sin el 5 % más lento de «Música y voz». Sólo cambia en las voces rápidas en español.
+
+## 109. ShadyAI en el panel hace cosas en Geeper, con una sola barra abajo (2026-12-24)
+
+- **Una barra, la de la página de ShadyAI** (`Compositor`), fija abajo en «Asistente» y en «ShadyAI». La tarea abierta
+  dibuja la suya en ese mismo lugar (`lugarBarra` de `DetalleTarea`). Se ve una sola conversación; las demás están en
+  «Historial», que es el mismo de la página: las charlas del panel ahora también se guardan ahí.
+- **«Hacer en Geeper» es el modo de entrada** y usa las manos del asistente (`src/lib/manos.ts`). Primero reconoce el
+  pedido sin IA; si no puede, manda la lista de manos con el mensaje (`guiaManos`) y lee el bloque «plan» de la
+  respuesta (`leerPlanIa`), así sirve con cualquier modelo. Nada empieza sin el «sí» de la persona.
+- **«Cambiar Geeper»** es la tarea de código de antes, en una copia aparte.
+- Para que ShadyAI sepa hacer algo más, se suma una mano: el panel, el asistente y la IA la toman solos.
+- **Una tarea que dejó un plan se ejecuta**, no se integra: en el panel, «Ejecutar en Geeper» se lo pasa al modelo
+  elegido para hacer cosas (o Claude o ChatGPT si hay sesión), que lo vuelve pasos. «Integrar» queda sólo si cambió código.

@@ -18,7 +18,7 @@ import type { ResumenProyecto } from "./shady-proyectos";
 
 const patch = (url: string, cuerpo: unknown) => pedir(url, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify(cuerpo) });
 
-export interface ResumenCharla { id: string; titulo: string; creada: string; actualizada: string; fijada: boolean; motor: string; mensajes: number }
+export interface ResumenCharla { id: string; titulo: string; creada: string; actualizada: string; fijada: boolean; motor: string; mensajes: number; proyecto?: string }
 export interface Marca { fijada?: boolean; titulo?: string }
 export interface TareaLista { urlPr?: string; tokens?: Tokens; id: string; repo: string; estado: "trabajando" | "lista" | "error" | "integrada" | "descartada"; pedido: string; creada?: string; ayudantes?: number }
 /** Las secciones de «Más» (como las de ChatGPT): cada una tiene su vista en src/components/shady-<sección>.tsx. */
@@ -28,7 +28,7 @@ export type Vista = { tipo: "nueva" } | { tipo: "charla"; id: string } | { tipo:
 
 interface Elemento { tokens?: Tokens; tipo: "charla" | "tarea"; id: string; titulo: string; cuando: string; fijada: boolean; repo?: string; estado?: TareaLista["estado"] }
 
-const PUNTO: Record<TareaLista["estado"], string> = {
+export const PUNTO: Record<TareaLista["estado"], string> = {
   trabajando: "bg-sky-400 animate-pulse motion-reduce:animate-none",
   lista: "bg-emerald-400",
   error: "bg-red-400",
@@ -103,7 +103,7 @@ const D = {
   mapas: "M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2ZM9 4v14M15 6v14",
 };
 
-const FILA = "group flex w-full min-w-0 items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-sm transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-white/[.06] aria-[current=true]:bg-white/[.09]";
+export const FILA = "group flex w-full min-w-0 items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-sm transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-white/[.06] aria-[current=true]:bg-white/[.09]";
 
 function EnlacePr({ url }: { url: string }) {
   const t = useTranslations("shady.historial");

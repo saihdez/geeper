@@ -8,6 +8,7 @@ import { conRendimiento, Votar } from "./shady-voto";
 import { AccionesTarea, BotonBorrar, CierreTarea, fasesTarea, ListaEventos, puedeSeguirLightning, ResumenTarea, RetomarLightning, type Borrando, type Evento, type Tarea } from "./shady-detalle";
 import { EtiquetaRed } from "./shady-red";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { useLocale, useTranslations } from "next-intl";
 import { useFraseDatos } from "@/i18n/datos";
 import { EsperandoRespuesta, RelojTarea } from "./shady-tiempos";
@@ -28,6 +29,7 @@ import { VistaEntregas } from "./shady-entregas";
 import { VistaProgramadas } from "./shady-programadas";
 import { contextoProyecto, elegirProyectoNuevo, tomarProyectoNuevo, useProyectos, VistaProyectos, type ResumenProyecto } from "./shady-proyectos";
 import { ConversarPorVoz } from "./shady-voz";
+import { TextoIa } from "./media-ficha";
 import { AdministrarRepos } from "./shady-repos";
 import { VisorArchify } from "./shady-visor";
 import { prepararCambio, useCambioPreparado, VistaMapas } from "./shady-mapas";
@@ -78,7 +80,9 @@ export function useColaCharla() {
   return { enCola, agregar, siguiente, cancelar, vacia: () => !cola.current.length };
 }
 
-export interface Mensaje { rol: "persona" | "ia"; texto: string; motor?: string; razon?: string; rid?: string; voto?: 1 | -1; visible?: string; adjunto?: string; segundos?: number; imagen?: string; resumen?: boolean }
+export interface Mensaje { rol: "persona" | "ia"; texto: string; motor?: string; razon?: string; rid?: string; voto?: 1 | -1; visible?: string; adjunto?: string; segundos?: number; imagen?: string; resumen?: boolean;
+  /** Sólo en el panel: los pasos que propone (plan-asistente.tsx), y si los reconoció Geeper sin IA. No se guardan. */
+  plan?: string; sinIa?: boolean }
 export type { Tarea };
 export { conRendimiento };
 
@@ -101,7 +105,7 @@ export function RespuestaIa({ texto, segundos }: { texto: string; segundos?: num
           <p className="mt-1 whitespace-pre-wrap [overflow-wrap:anywhere]">{pensamiento}</p>
         </details>
       )}
-      {respuesta ? <span className="whitespace-pre-wrap [overflow-wrap:anywhere]">{respuesta}</span> : null}
+      {respuesta ? <TextoIa texto={respuesta} /> : null}
       {!respuesta && incompleta && <span className="text-tenue">{t("incompleta")}</span>}
     </>
   );
@@ -252,10 +256,12 @@ export function MedidorContexto({ uso, resumir, disabled }: { uso: number; resum
 /**
  * La barra para escribir, como la de un editor de código: flota abajo de la página, crece con el texto
  * (hasta un tope) y envía con Enter (Mayúsculas+Enter hace otra línea). Abajo van las pastillas de modo y
- * modelo a la izquierda y la flecha de enviar a la derecha.
+ * modelo a la izquierda y la flecha de enviar a la derecha. `enPanel`: fija abajo del panel del asistente.
  */
-function Compositor({ contextoIA, id, texto, cambiar, enviar, puedeEnviar: habilitado, ocupado, placeholder, etiqueta, izquierda, derecha, nota, voz: conversarPorVoz, mejorar, fallo, acciones, medidor, detener, enCola, local }: {
-  contextoIA: ReturnType<typeof useContextoShady>;
+export function Compositor({ contextoIA, enPanel, max, id, texto, cambiar, enviar, puedeEnviar: habilitado, ocupado, placeholder, etiqueta, izquierda, derecha, nota, voz: conversarPorVoz, mejorar, fallo, acciones, medidor, detener, enCola, local }: {
+  /** Imágenes pegadas y archivos. Sin esto (pestaña «Asistente») tampoco hay menú de «/». */
+  contextoIA?: ReturnType<typeof useContextoShady>;
+  enPanel?: boolean; max?: number;
   id: string; texto: string; cambiar: (t: string) => void; enviar: () => void; puedeEnviar: boolean; ocupado?: boolean;
   placeholder: string; etiqueta: string; izquierda: React.ReactNode; derecha?: React.ReactNode; nota?: React.ReactNode;
   /** Conversar por voz, junto al dictado. */
@@ -272,9 +278,9 @@ function Compositor({ contextoIA, id, texto, cambiar, enviar, puedeEnviar: habil
 }) {
   const t = useTranslations("shady.compositor");
   const { errorLegible } = useTextosCharla();
-  const puedeEnviar = habilitado && !contextoIA.bloqueado;
+  const puedeEnviar = habilitado && !contextoIA?.bloqueado;
   const area = useRef<HTMLTextAreaElement>(null);
-  const voz = useDictado({ valor: texto, cambiar, campo: area });
+  const voz = useDictado({ valor: texto, cambiar, campo: area, max });
   const [mejorando, setMejorando] = useState(false);
   const [previo, setPrevio] = useState<string | null>(null);
   async function alMejorar() {
@@ -298,7 +304,8 @@ function Compositor({ contextoIA, id, texto, cambiar, enviar, puedeEnviar: habil
     const t = area.current;
     if (!t) return;
     t.style.height = "auto";
-    t.style.height = `${t.scrollHeight}px`;
+    // Oculta (panel cerrado u otra pestaña) mide 0: se queda con sus dos líneas.
+    if (t.scrollHeight) t.style.height = `${t.scrollHeight}px`;
   }, [texto]);
   const forma = useRef<HTMLFormElement>(null);
   const tMenu = useTranslations("shady.compositor.acciones");
@@ -306,13 +313,17 @@ function Compositor({ contextoIA, id, texto, cambiar, enviar, puedeEnviar: habil
   // Abre un control que ya está en la barra (el menú de modelo, las cuentas…): así hace lo mismo que tocarlo.
   const pulsar = (accion: string) => forma.current?.querySelector<HTMLElement>(`[data-accion="${accion}"]`)?.click();
   const todas: AccionBarra[] = [
+    { comando: "adjuntar", grupo: "contexto", titulo: tMenu("adjuntar"), detalle: tMenu("adjuntarDetalle"), hacer: () => pulsar("adjuntar") },
     ...(acciones ?? []),
     { comando: "modelo", grupo: "modelo", titulo: tMenu("modelo"), detalle: tMenu("modeloDetalle"), hacer: () => pulsar("modelo") },
+    // Estas abren vistas de la página de ShadyAI: en el panel no existen.
+    ...(enPanel ? [] : [
     { comando: "packs", grupo: "personalizar", titulo: tPacks("titulo"), hacer: () => window.dispatchEvent(new CustomEvent("shady:ir", { detail: { tipo: "packs" } })) },
     { comando: "plugins", grupo: "personalizar", titulo: tMenu("plugins"), detalle: tMenu("pluginsDetalle"), hacer: () => window.dispatchEvent(new CustomEvent("shady:ir", { detail: { tipo: "plugins" } })) },
     { comando: "cuentas", grupo: "configuracion", titulo: tMenu("cuentas"), detalle: tMenu("cuentasDetalle"), hacer: () => pulsar("cuentas") },
+    ] satisfies AccionBarra[]),
   ];
-  const skills = useMenuBarra(texto, cambiar, todas);
+  const skills = useMenuBarra(contextoIA ? texto : "", cambiar, todas);
   function alTeclear(e: React.KeyboardEvent<HTMLTextAreaElement>) {
     if (skills.alTeclear(e)) return;
     if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
@@ -321,7 +332,7 @@ function Compositor({ contextoIA, id, texto, cambiar, enviar, puedeEnviar: habil
   }
 
   return (
-    <div className="sticky bottom-0 z-20 -mx-1 bg-gradient-to-t from-fondo via-fondo/90 to-transparent px-1 pb-3 pt-6">
+    <div className={enPanel ? "px-3 pb-3 pt-2" : "sticky bottom-0 z-20 -mx-1 bg-gradient-to-t from-fondo via-fondo/90 to-transparent px-1 pb-3 pt-6"}>
       <ColaMensajes enCola={enCola} local={local} />
       <form
         ref={forma}
@@ -349,10 +360,11 @@ function Compositor({ contextoIA, id, texto, cambiar, enviar, puedeEnviar: habil
           )}
           <textarea
             {...skills.atributos}
-            onPaste={contextoIA.pegar}
+            onPaste={contextoIA?.pegar}
             ref={area}
             id={id}
             rows={2}
+            maxLength={max}
             className="min-w-0 flex-1 px-2! text-base sm:text-sm"
             value={texto}
             onChange={(e) => cambiar(e.target.value)}
@@ -366,7 +378,7 @@ function Compositor({ contextoIA, id, texto, cambiar, enviar, puedeEnviar: habil
               <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" /></svg>
           </button>
         </div>
-        {contextoIA.vista}
+        {contextoIA?.vista}
         {/* Al enviar (la barra queda vacía) ya no hay a qué volver. */}
         {previo !== null && texto !== "" && !mejorando && (
           <p className="px-3.5 pb-1 text-xs text-tenue">
@@ -434,6 +446,19 @@ export function gruposCharla(estado: Estado, texto: { otros: string; modelos: st
   return [[texto.modelos, [...fijos, ...modelos.filter((m) => !fijos.some((f) => f.id === m.id))]]];
 }
 
+/** Los grupos del menú de modelos al conversar: los automáticos y los de `gruposCharla`, con cómo ha rendido cada uno. */
+export function useGruposConversar() {
+  const tGrupos = useTranslations("shady.grupos");
+  const tR = useTranslations("shady.rendimiento");
+  const nombreMotor = useNombreMotor();
+  const idioma = useLocale() === "en" ? "en" : "es";
+  return (estado: Estado): ReturnType<typeof gruposCharla> => [
+    [tGrupos("automatico"), [{ id: "auto", nombre: tGrupos("autoNombre"), detalle: tGrupos("autoDetalle") },
+      ...((estado.modelos ?? []).some((m) => esSinCensura(m.id)) ? [{ id: AUTO_SIN_CENSURA, nombre: tGrupos("autoSinCensuraNombre"), detalle: tGrupos("autoSinCensuraDetalle") }] : [])]],
+    ...gruposCharla(estado, { otros: tGrupos("otros"), modelos: tGrupos("modelos"), nombre: nombreMotor }).map(([g, o]): [string, typeof o] => [g, o.map((m) => conRendimiento(presentar(m, idioma, g, estado.modelos ?? []), estado.rendimiento?.[m.id], tR))]),
+  ];
+}
+
 const CLAVE_VISTA = "geeper:shady:vista";
 const CLAVE_PANEL = "geeper:shady:panel";
 const CLAVE_PERMISOS = "geeper:shady:permisos";
@@ -471,7 +496,7 @@ function usePreferencia(clave: string, defecto: string): [string, (v: string) =>
 }
 
 /** El último modo elegido para cambiar repos, recordado en este navegador. */
-function usePermisos(): [Permisos, (p: Permisos) => void] {
+export function usePermisos(): [Permisos, (p: Permisos) => void] {
   const [v, cambiar] = usePreferencia(CLAVE_PERMISOS, "edits");
   return [(PERMISOS as readonly string[]).includes(v) ? (v as Permisos) : "edits", cambiar];
 }
@@ -620,8 +645,7 @@ function Vacio({ titulo, texto }: { titulo: string; texto: string }) {
 function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuardar }: { id?: string; proyectos: ResumenProyecto[]; estado: Estado; agentes: number; cuentas: React.ReactNode; cambiarModo: (m: Modo) => void; alGuardar: (id: string) => void }) {
   const t = useTranslations("shady.charla");
   const enEstaPc = useEnEstaPc();
-  const tR = useTranslations("shady.rendimiento");
-  const tGrupos = useTranslations("shady.grupos");
+  const gruposConversar = useGruposConversar();
   const nombreMotor = useNombreMotor();
   const idioma = useLocale() === "en" ? "en" : "es";
   const { mensajeLargo, errorLegible } = useTextosCharla();
@@ -935,9 +959,7 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
         <span className="flex flex-col items-center gap-1">
           <MenuModelo etiqueta={t("modelo")} valor={motor} cambiar={setMotor} ajustes={contextoIA.ajustes}
             ultracode={motor.startsWith("claude:") ? "soloRepo" : undefined}
-            grupos={[[tGrupos("automatico"), [{ id: "auto", nombre: tGrupos("autoNombre"), detalle: tGrupos("autoDetalle") },
-              ...((estado.modelos ?? []).some((m) => esSinCensura(m.id)) ? [{ id: AUTO_SIN_CENSURA, nombre: tGrupos("autoSinCensuraNombre"), detalle: tGrupos("autoSinCensuraDetalle") }] : [])]],
-              ...gruposCharla(estado, { otros: tGrupos("otros"), modelos: tGrupos("modelos"), nombre: nombreMotor }).map(([g, o]): [string, typeof o] => [g, o.map((m) => conRendimiento(presentar(m, idioma, g, estado.modelos ?? []), estado.rendimiento?.[m.id], tR))])]} />
+            grupos={gruposConversar(estado)} />
           <EtiquetaRed motor={motor} conectados={estado} />
         </span>
       </>
@@ -969,7 +991,6 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
         enCola={cola.enCola}
         local
         acciones={[
-          { comando: "adjuntar", grupo: "contexto", titulo: tAcc("adjuntar"), detalle: tAcc("adjuntarDetalle"), hacer: () => document.querySelector<HTMLInputElement>('.compositor [data-accion="adjuntar"]')?.click() },
           { comando: "nueva", grupo: "contexto", titulo: tAcc("nueva"), detalle: tAcc("nuevaDetalle"), hacer: nueva },
           { comando: "compact", grupo: "contexto", titulo: tAcc("compact"), detalle: tAcc("compactDetalle"), valor: `${Math.round(uso * 100)} %`, hacer: () => void resumirAhora() },
           { comando: "exportar", grupo: "contexto", titulo: tAcc("exportar"), detalle: tAcc("exportarDetalle"), hacer: guardarArchivo },
@@ -1173,17 +1194,24 @@ function ArreglarTodo({ estado, repo, armarPedido, cerrar, alEmpezar }: {
 }
 
 /** Lo que va en el pedido de un cambio: con un archivo, su contenido va a la IA y en pantalla queda lo escrito. */
-const pedidoConArchivo = (texto: string, a: AdjuntoCharla | null) => (a ? { pedido: mensajeConAdjunto(texto, a), visible: texto.trim() } : { pedido: texto.trim() });
+export const pedidoConArchivo = (texto: string, a: AdjuntoCharla | null) => (a ? { pedido: mensajeConAdjunto(texto, a), visible: texto.trim() } : { pedido: texto.trim() });
 
 /** ¿La página está casi al final? (para seguir bajando sola con lo nuevo sin mover a quien está leyendo arriba) */
-const cercaDelFinal = () => window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 240;
+const cercaDelFinal = (caja?: Element | null) => {
+  const c = caja ?? document.documentElement;
+  return c.clientHeight + c.scrollTop >= c.scrollHeight - 240;
+};
 
 /**
  * Un cambio pedido: su estado, todo lo que hizo, integrar, probar o descartar, y la misma barra del chat para pedirle
  * más. `cuentas`: en la página de ShadyAI ocupa todo el alto, como una conversación; sin él, va dentro del panel flotante.
+ * `lugarBarra`: en el panel, dónde se dibuja la barra para que quede fija abajo. `ejecutar`: hace en Geeper el plan que dejó.
  */
-export function DetalleTarea({ id, alCambiar, cuentas, alContinuar, estadoMotor, irTablero }: { irTablero?: () => void; estadoMotor: Estado | null; alContinuar: (nueva: Tarea) => void; id: string; alCambiar: () => void; cuentas?: React.ReactNode }) {
+export function DetalleTarea({ lugarBarra, ejecutar, id, alCambiar, cuentas, alContinuar, estadoMotor, irTablero }: { lugarBarra?: HTMLElement | null; ejecutar?: { con: string; disabled: boolean; hacer: (plan: string) => void }; irTablero?: () => void; estadoMotor: Estado | null; alContinuar: (nueva: Tarea) => void; id: string; alCambiar: () => void; cuentas?: React.ReactNode }) {
   const enPagina = cuentas !== undefined;
+  const enPanel = lugarBarra !== undefined;
+  /** En el panel se desplaza la caja que la contiene; en la página, la ventana. */
+  const raiz = useRef<HTMLDivElement>(null);
   const t = useTranslations("shady.detalle");
   const [eventos, setEventos] = useState<Evento[]>([]);
   const [tarea, setTarea] = useState<Tarea | null>(null);
@@ -1227,7 +1255,7 @@ export function DetalleTarea({ id, alCambiar, cuentas, alContinuar, estadoMotor,
       try {
         const r = await pedir<Tarea & { nuevos: Evento[] }>(`/api/shady/tareas/${id}?desde=${cuantos.current}`);
         if (!vivo) return;
-        seguirAbajo.current = cuantos.current === 0 || cercaDelFinal();
+        seguirAbajo.current = cuantos.current === 0 || cercaDelFinal(enPanel ? raiz.current?.parentElement : null);
         cuantos.current += r.nuevos.length;
         if (r.nuevos.length) setEventos((e) => [...e, ...r.nuevos]);
         if (pendientes.current.length && r.estado !== "trabajando") {
@@ -1267,11 +1295,26 @@ export function DetalleTarea({ id, alCambiar, cuentas, alContinuar, estadoMotor,
       vivo = false;
       clearTimeout(espera);
     };
-  }, [id, alCambiar, vuelta]);
+  }, [id, alCambiar, vuelta, enPanel]);
 
   const esPr = !!tarea?.pr;
+  // En el panel se sabe de entrada si la tarea cambió algo: un plan se ejecuta, no se integra.
+  const [sinCambios, setSinCambios] = useState(false);
+  const mirarCambios = enPanel && !esPr && !tarea?.pc && tarea?.estado === "lista";
+  useEffect(() => {
+    if (!mirarCambios) return;
+    let vivo = true;
+    void pedir<{ diff: string }>(`/api/shady/tareas/${id}/diff`).then((r) => { if (vivo) setSinCambios(!r.diff.trim()); }, () => undefined);
+    return () => { vivo = false; };
+  }, [mirarCambios, id, vuelta]);
+  const plan = ejecutar && !esPr && (tarea?.estado === "lista" || tarea?.estado === "integrada")
+    ? eventos.findLast((e) => e.tipo === "texto" || (e.tipo === "fin" && e.texto !== "Terminado."))?.texto : undefined;
   // Como en el chat: al abrirla y con lo nuevo, se ve el final.
-  useEffect(() => { if (enPagina && !esPr && eventos.length && seguirAbajo.current) window.scrollTo({ top: document.documentElement.scrollHeight }); }, [enPagina, esPr, eventos.length]);
+  useEffect(() => {
+    if (esPr || !eventos.length || !seguirAbajo.current) return;
+    const caja = enPagina ? document.documentElement : enPanel ? raiz.current?.parentElement : null;
+    caja?.scrollTo({ top: caja.scrollHeight });
+  }, [enPagina, enPanel, esPr, eventos.length]);
 
   async function accion(que: "integrar" | "descartar" | "detener") {
     setAviso(null);
@@ -1377,11 +1420,10 @@ export function DetalleTarea({ id, alCambiar, cuentas, alContinuar, estadoMotor,
   const botonBorrar = <BotonBorrar borrando={borrando} cambiar={setBorrando} borrar={() => void borrar()} sinIntegrar={sinIntegrar} />;
   const verCambios = () => void pedir<{ diff: string }>(`/api/shady/tareas/${id}/diff`).then((r) => setDiff(r.diff));
 
-  /** Las acciones del «/» de la barra: adjuntar y, si se puede, resumir la conversación. */
+  /** La acción propia del «/» de la barra: si se puede, resumir la conversación. */
   function accionesCompositor(uso: number, puedeResumir: boolean) {
-    const adjuntar = { comando: "adjuntar", grupo: "contexto" as const, titulo: tAcc("adjuntar"), detalle: tAcc("adjuntarDetalle"), hacer: () => document.querySelector<HTMLInputElement>('.compositor [data-accion="adjuntar"]')?.click() };
-    if (!puedeResumir) return [adjuntar];
-    return [adjuntar, { comando: "compact", grupo: "contexto" as const, titulo: tAcc("compact"), detalle: tAcc("compactDetalle"), valor: `${Math.round(uso * 100)} %`, hacer: () => void seguir({ pedido: "/compact" }) }];
+    if (!puedeResumir) return [];
+    return [{ comando: "compact", grupo: "contexto" as const, titulo: tAcc("compact"), detalle: tAcc("compactDetalle"), valor: `${Math.round(uso * 100)} %`, hacer: () => void seguir({ pedido: "/compact" }) }];
   }
 
   function izquierdaCompositor(tarea: Tarea, uso: number, puedeResumir: boolean) {
@@ -1420,6 +1462,7 @@ export function DetalleTarea({ id, alCambiar, cuentas, alContinuar, estadoMotor,
     const puedeResumir = !!tarea.contexto && !integrada && !trabaja && !enviando && ladoDe(modelo) === "claude" && !modeloOtra;
     return (
       <Compositor
+        enPanel={enPanel}
         contextoIA={contextoOtra}
         id={`otra-${id}`}
         etiqueta={t("otraVuelta")}
@@ -1444,9 +1487,9 @@ export function DetalleTarea({ id, alCambiar, cuentas, alContinuar, estadoMotor,
   }
 
   return (
-    <div className={enPagina ? "flex flex-1 flex-col gap-2" : "mt-2 space-y-2"}>
+    <div ref={raiz} className={enPagina || enPanel ? "flex flex-1 flex-col gap-2" : "mt-2 space-y-2"}>
       {tarea && <ResumenTarea tarea={tarea} trabaja={trabaja} modelos={estadoMotor?.modelos} />}
-      <ListaEventos eventos={eventos} enPagina={enPagina} />
+      <ListaEventos eventos={eventos} enPagina={enPagina || enPanel} />
       {esperaModelo}
       {trabajando && (
         <div className="flex flex-wrap items-center gap-2">
@@ -1457,12 +1500,18 @@ export function DetalleTarea({ id, alCambiar, cuentas, alContinuar, estadoMotor,
       {tarea && puedeSeguirLightning(tarea, eventos, estadoMotor?.codigo) && (
         <RetomarLightning disabled={enviando || !!adjunto || !!otra.trim()} retomar={() => void seguir({ pedido: t("retomarPedido") }, "nemotron-lightning")} />
       )}
-      {abierta && <AccionesTarea tarea={abierta} diff={diff} verCambios={verCambios} preparando={preparando}
+      {plan && ejecutar && (
+        <div className="space-y-1">
+          <button type="button" className="boton boton-primario w-full" disabled={ejecutar.disabled} onClick={() => ejecutar.hacer(plan)}>{t("ejecutar")}</button>
+          <p className="text-xs text-tenue">{t("ejecutarAyuda", { modelo: ejecutar.con })}</p>
+        </div>
+      )}
+      {abierta && <AccionesTarea tarea={abierta} sinCambios={mirarCambios && sinCambios} conEjecutar={!!plan} diff={diff} verCambios={verCambios} preparando={preparando}
         probar={(parar) => void probar(parar)} accion={(que) => void accion(que)} botonBorrar={botonBorrar} />}
       {cerrada && <CierreTarea integrada={integrada} afinando={afinando} enviando={enviando} mostrarContinuar={borrando === null}
         alternar={() => setAfinando(!afinando)} botonBorrar={botonBorrar} />}
       {aviso && <Aviso tipo={aviso.tipo}>{aviso.texto}</Aviso>}
-      {conCompositor && compositorTarea(conCompositor)}
+      {conCompositor && (!enPanel ? compositorTarea(conCompositor) : lugarBarra && createPortal(compositorTarea(conCompositor), lugarBarra))}
     </div>
   );
 }
