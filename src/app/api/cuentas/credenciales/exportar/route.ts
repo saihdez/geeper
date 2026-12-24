@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { jsonError, manejar } from "@/lib/http";
-import { CONTRASENA_MIN, exportarApps } from "@/lib/redes/credenciales";
+import { CONTRASENA_MIN, exportarApps } from "@/servicios/redes/credenciales";
 
 export const dynamic = "force-dynamic";
 

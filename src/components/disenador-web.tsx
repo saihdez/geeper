@@ -15,7 +15,7 @@ import { useCatalogoWebs } from "@/i18n/invitaciones";
 import { cuentaRegresiva } from "@/lib/webs/disenador-cuenta";
 import { DISPOSITIVOS, mensajesEditor, sectores, type IdDispositivo, type TextosEditor } from "@/lib/webs/disenador-config";
 import type { Bloque } from "@/lib/webs/diseno";
-import { TEMAS, type IdTema, type Web } from "@/lib/webs/esquema";
+import { estiloEnUso, TEMAS, type IdEstiloWeb, type Web } from "@/lib/webs/esquema";
 import { Aviso, pedir } from "./comun";
 import { AsistenteIa } from "./disenador-ia";
 
@@ -274,8 +274,8 @@ export function DisenadorWeb({ id }: { id: string }) {
               <h2 className="font-medium">{t("estiloWeb")}</h2>
               <p className="text-xs text-tenue">{t("estiloAyuda")}</p>
               <div className="grid gap-1.5">
-                {TEMAS.map((tema: IdTema) => (
-                  <button key={tema} type="button" className="opcion text-left" aria-pressed={web.estilo.tema === tema} onClick={() => void cambiarWeb({ accion: "estilo", tema })}>
+                {([...(web.estilo.marca ? ["marca" as const] : []), ...TEMAS] satisfies IdEstiloWeb[]).map((tema) => (
+                  <button key={tema} type="button" className="opcion text-left" aria-pressed={estiloEnUso(web) === tema} onClick={() => void cambiarWeb({ accion: "estilo", tema })}>
                     <b>{cw.estilo(tema)}</b> · <span className="text-tenue">{cw.estiloDesc(tema)}</span>
                   </button>
                 ))}

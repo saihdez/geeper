@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import { diagnosticar } from "@/lib/doctor";
+import { diagnosticar } from "@/servicios/doctor";
 
 // Aislar incluso los sondeos de solo lectura (procesos, modelos, credenciales y VPN).
 const { plataforma, correr, apiViva, trabajo } = vi.hoisted(() => ({
@@ -28,19 +28,19 @@ vi.mock("@/lib/vectorcraft", () => ({ versionVectorcraft: async () => null }));
 vi.mock("@/lib/blender", () => ({ versionBlender: async () => null, BLENDER_VERSION: "4", binBlender: () => "blender" }));
 vi.mock("@/lib/wan2gp", () => ({ instalacionWan2gp: () => ({}), faltaEnInstalacion: () => "falta" }));
 vi.mock("@/lib/instalar-wan2gp", () => ({}));
-vi.mock("@/lib/llama-local", () => ({ llamaDisponible: () => false, LLAMA_SERVER: "llama" }));
+vi.mock("@/servicios/llama-local", () => ({ llamaDisponible: () => false, LLAMA_SERVER: "llama" }));
 vi.mock("@/lib/voz", () => ({ MODELO_WHISPER: "medium" }));
 vi.mock("@/lib/whisper", () => ({ rutaVad: () => "vad" }));
 vi.mock("@/lib/fuentes", () => ({ PYTHON_CLIPS: "clips" }));
 vi.mock("@/lib/caras", () => ({ PYTHON_CARAS: "caras" }));
-vi.mock("@/lib/redes/cifrado", () => ({ existeClave: () => false, rutaClave: () => "clave" }));
-vi.mock("@/lib/redes/archivo-privado", () => ({}));
-vi.mock("@/lib/redes/config", () => ({ rutaRedes: () => "redes", leerConfig: () => ({}) }));
-vi.mock("@/lib/redes/privados", () => ({ revisarPrivados: () => [] }));
-vi.mock("@/lib/redes/puente", () => ({ cargarAppsPuente: async () => ({}) }));
-vi.mock("@/lib/redes/index", () => ({}));
-vi.mock("@/lib/redes/tipos", () => ({ REDES_IDS: [] }));
-vi.mock("@/lib/redes/salida", () => ({ leerAjustes: async () => ({}), verificarSalida: async () => ({ estado: "activo", detalle: "ok" }) }));
+vi.mock("@/servicios/redes/cifrado", () => ({ existeClave: () => false, rutaClave: () => "clave" }));
+vi.mock("@/servicios/redes/archivo-privado", () => ({}));
+vi.mock("@/servicios/redes/config", () => ({ rutaRedes: () => "redes", leerConfig: () => ({}) }));
+vi.mock("@/servicios/redes/privados", () => ({ revisarPrivados: () => [] }));
+vi.mock("@/servicios/redes/puente", () => ({ cargarAppsPuente: async () => ({}) }));
+vi.mock("@/servicios/redes/index", () => ({}));
+vi.mock("@/servicios/redes/tipos", () => ({ REDES_IDS: [] }));
+vi.mock("@/servicios/redes/salida", () => ({ leerAjustes: async () => ({}), verificarSalida: async () => ({ estado: "activo", detalle: "ok" }) }));
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -86,4 +86,13 @@ it("distingue contenedores activos y ausentes, y avisa si queda poca memoria", a
   expect(controles.filter(c => c.reparo === "contenedores-mpt")).toHaveLength(4);
   expect(controles.find(c => c.nombre === "Contenedores de Farol")?.detalle).toMatch(/^1 corriendo/);
   expect(controles.find(c => c.nombre === "GPU")).toMatchObject({ ok: true, aviso: true, detalle: "Tarjeta: 5000 MiB libres de 8000 (60 °C)" });
+});
+
+it("un motor bajo demanda detenido no pide reparación, pero una caída se distingue", async () => {
+  correr.mockResolvedValueOnce({ codigo: 0, stdout: "mpt-ollama\texited\tExited (0)\nmpt-image-server\texited\tExited (1)\nsupabase_db\texited\tExited (0)", stderr: "" });
+  const controles = await diagnosticar();
+  expect(correr.mock.calls[0]).toEqual(expect.arrayContaining(["docker", expect.arrayContaining(["ps", "-a"])]));
+  expect(controles.find((c) => c.nombre === "Contenedor mpt-ollama")).toMatchObject({ ok: true, aviso: true, reparo: undefined });
+  expect(controles.find((c) => c.nombre === "Contenedor mpt-image-server")).toMatchObject({ ok: false, reparo: "contenedores-mpt" });
+  expect(controles.find((c) => c.nombre === "Contenedores de Farol")?.detalle).toMatch(/^0 corriendo/);
 });

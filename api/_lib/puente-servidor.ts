@@ -111,6 +111,14 @@ export interface EntornoPuente {
   GEEPER_FACEBOOK_SECRETO?: string;
   /** «1» cuando la app de TikTok de Dimerso ya pasó la auditoría de Content Posting (publica en público). */
   GEEPER_TIKTOK_DIRECTA?: string;
+  /**
+   * El «Identificador de configuración» del inicio de sesión con Facebook para empresas de la app de Meta. Las apps
+   * de Meta nuevas sólo dan el «inicio de sesión unificado»: la pantalla se pide con `config_id` (no con `scope`),
+   * y sin `GEEPER_INSTAGRAM_ID` Instagram entra con la app de Facebook por esa misma pantalla.
+   */
+  GEEPER_META_CONFIG?: string;
+  /** Redes que ya aprobaron la app para cualquier cuenta, separadas por coma: «youtube,facebook». */
+  GEEPER_REDES_APROBADAS?: string;
 }
 
 const CLAVES: Record<RedPuente, { id: keyof EntornoPuente; secreto: keyof EntornoPuente }> = {
@@ -120,7 +128,13 @@ const CLAVES: Record<RedPuente, { id: keyof EntornoPuente; secreto: keyof Entorn
   facebook: { id: "GEEPER_FACEBOOK_ID", secreto: "GEEPER_FACEBOOK_SECRETO" },
 };
 
+/** Instagram por el inicio de sesión unificado: con la app de Facebook y su configuración, sin app de Instagram aparte. */
+export function instagramUnificado(env: EntornoPuente): boolean {
+  return !env.GEEPER_INSTAGRAM_ID?.trim() && !!env.GEEPER_META_CONFIG?.trim() && !!env.GEEPER_FACEBOOK_ID?.trim() && !!env.GEEPER_FACEBOOK_SECRETO?.trim();
+}
+
 function appDe(red: RedPuente, env: EntornoPuente): { id: string; secreto: string } | null {
+  if (red === "instagram" && instagramUnificado(env)) return appDe("facebook", env);
   const id = env[CLAVES[red].id]?.trim();
   const secreto = env[CLAVES[red].secreto]?.trim();
   return id && secreto ? { id, secreto } : null;
@@ -147,6 +161,11 @@ async function reenviar(r: Response): Promise<Response> {
 
 const form = (d: Record<string, string>) => new URLSearchParams(d);
 const pedirRed = (url: string, init: RequestInit = {}) => fetch(url, { ...init, redirect: "error", signal: AbortSignal.timeout(TIMEOUT_MS) });
+/**
+ * TikTok sólo acepta el tipo exacto: con el «;charset=UTF-8» que fetch le agrega a un URLSearchParams responde
+ * «The request parameters are malformed» (comprobado el 2026-12-22).
+ */
+const pedirTiktok = (url: string, d: Record<string, string>) => pedirRed(url, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: form(d).toString() });
 
 async function leerCuerpo(req: Request): Promise<Record<string, unknown> | null> {
   const largo = Number(req.headers.get("content-length") ?? "0");
@@ -165,7 +184,7 @@ const texto = (x: unknown, max = 4096) => (typeof x === "string" && x.length > 0
 
 // ── Canjes por red ───────────────────────────────────────────────────────────────────────────────
 
-async function canjear(red: RedPuente, code: string, verifier: string | null, app: { id: string; secreto: string }, vuelta: string): Promise<Response> {
+async function canjear(red: RedPuente, code: string, verifier: string | null, app: { id: string; secreto: string }, vuelta: string, unificado = false): Promise<Response> {
   if (red === "youtube") {
     const cuerpo: Record<string, string> = { code, client_id: app.id, client_secret: app.secreto, redirect_uri: vuelta, grant_type: "authorization_code" };
     if (verifier) cuerpo.code_verifier = verifier;
@@ -174,9 +193,9 @@ async function canjear(red: RedPuente, code: string, verifier: string | null, ap
   if (red === "tiktok") {
     const cuerpo: Record<string, string> = { client_key: app.id, client_secret: app.secreto, code, grant_type: "authorization_code", redirect_uri: vuelta };
     if (verifier) cuerpo.code_verifier = verifier;
-    return reenviar(await pedirRed("https://open.tiktokapis.com/v2/oauth/token/", { method: "POST", body: form(cuerpo) }));
+    return reenviar(await pedirTiktok("https://open.tiktokapis.com/v2/oauth/token/", cuerpo));
   }
-  if (red === "instagram") {
+  if (red === "instagram" && !unificado) {
     const corto = await pedirRed("https://api.instagram.com/oauth/access_token", {
       method: "POST",
       body: form({ client_id: app.id, client_secret: app.secreto, grant_type: "authorization_code", redirect_uri: vuelta, code: code.replace(/#_$/, "") }),
@@ -194,7 +213,7 @@ async function canjear(red: RedPuente, code: string, verifier: string | null, ap
     const l = (await largo.json()) as { access_token?: string; expires_in?: number };
     return jsonR({ corto: { user_id: d.user_id ?? null, permissions: d.permissions ?? null }, largo: { access_token: l.access_token, expires_in: l.expires_in ?? null } });
   }
-  // Facebook: el token corto y enseguida el largo (los dos piden la clave secreta).
+  // Facebook (e Instagram unificado): el token corto y enseguida el largo (los dos piden la clave secreta).
   const graph = `https://graph.facebook.com/${GRAPH_VERSION}/oauth/access_token`;
   const u = new URL(graph);
   u.searchParams.set("client_id", app.id);
@@ -217,7 +236,11 @@ async function canjear(red: RedPuente, code: string, verifier: string | null, ap
 
 function aplicacionesDelPuente(env: EntornoPuente, base: string) {
   const apps = Object.fromEntries(REDES_PUENTE.map((r) => [r, appDe(r, env)?.id ?? null]));
-  const opciones = { tiktok: { publicacionDirecta: env.GEEPER_TIKTOK_DIRECTA === "1" } };
+  const opciones = {
+    tiktok: { publicacionDirecta: env.GEEPER_TIKTOK_DIRECTA === "1" },
+    meta: { config: env.GEEPER_META_CONFIG?.trim() || null, instagramUnificado: instagramUnificado(env) },
+    aprobadas: (env.GEEPER_REDES_APROBADAS ?? "").split(",").map((r) => r.trim()).filter(esRedPuente),
+  };
   return jsonR({ version: 1, apps, opciones, vuelta: Object.fromEntries(REDES_PUENTE.map((r) => [r, vueltaDe(base, r)])) }, 200, { "cache-control": "public, max-age=300" });
 }
 
@@ -247,7 +270,7 @@ export async function manejarPuente(req: Request, accion: string, redCruda: stri
     if (!sobre || !llave || sobre.r !== red) return jsonR({ error: "El permiso no es válido: vuelve a conectar" }, 400);
     if (sobre.e < Date.now()) return jsonR({ error: "La conexión tardó más de 10 minutos: vuelve a conectar" }, 400);
     if (!mismo(desafioDe(llave), sobre.d)) return jsonR({ error: "El permiso no es de esta conexión: vuelve a conectar" }, 403);
-    return canjear(red, sobre.c, texto(cuerpo.verifier, 200), app, vueltaDe(base, red));
+    return canjear(red, sobre.c, texto(cuerpo.verifier, 200), app, vueltaDe(base, red), red === "instagram" && instagramUnificado(env));
   };
   if (accion === "canje") return canjearPermiso();
 
@@ -258,7 +281,7 @@ export async function manejarPuente(req: Request, accion: string, redCruda: stri
       return reenviar(await pedirRed("https://oauth2.googleapis.com/token", { method: "POST", body: form({ client_id: app.id, client_secret: app.secreto, grant_type: "refresh_token", refresh_token: refresco }) }));
     }
     if (red === "tiktok") {
-      return reenviar(await pedirRed("https://open.tiktokapis.com/v2/oauth/token/", { method: "POST", body: form({ client_key: app.id, client_secret: app.secreto, grant_type: "refresh_token", refresh_token: refresco }) }));
+      return reenviar(await pedirTiktok("https://open.tiktokapis.com/v2/oauth/token/", { client_key: app.id, client_secret: app.secreto, grant_type: "refresh_token", refresh_token: refresco }));
     }
     return jsonR({ error: "Esta red no se refresca por el puente" }, 400);
   }
@@ -266,7 +289,7 @@ export async function manejarPuente(req: Request, accion: string, redCruda: stri
   if (accion === "revocar" && red === "tiktok") {
     const token = texto(cuerpo.token);
     if (!token) return jsonR({ error: "Falta el token" }, 400);
-    return reenviar(await pedirRed("https://open.tiktokapis.com/v2/oauth/revoke/", { method: "POST", body: form({ client_key: app.id, client_secret: app.secreto, token }) }));
+    return reenviar(await pedirTiktok("https://open.tiktokapis.com/v2/oauth/revoke/", { client_key: app.id, client_secret: app.secreto, token }));
   }
 
   return jsonR({ error: "Acción desconocida" }, 404);

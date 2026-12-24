@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { contextoEnLinea, leerEventoClaude, PedidoCambio } from "@/lib/shady/texto";
+import { contextoEnLinea, leerEventoClaude, PedidoCambio } from "@/servicios/shady/texto";
 
 const estado = vi.hoisted(() => ({ lista: {} as Record<string, unknown>, sesion: new Set<string>(), usado: {} as Record<string, number> }));
-vi.mock("@/lib/cuentas-lista", async (real) => ({ ...(await real<object>()), leerLista: () => estado.lista }));
-vi.mock("@/lib/claude-texto", () => ({ sesionClaude: async (id: string) => estado.sesion.has(id) }));
-vi.mock("@/lib/chatgpt-texto", () => ({ sesionChatgpt: async (id: string) => estado.sesion.has(id) }));
+vi.mock("@/servicios/cuentas-lista", async (real) => ({ ...(await real<object>()), leerLista: () => estado.lista }));
+vi.mock("@/servicios/claude-texto", () => ({ sesionClaude: async (id: string) => estado.sesion.has(id) }));
+vi.mock("@/servicios/chatgpt-texto", () => ({ sesionChatgpt: async (id: string) => estado.sesion.has(id) }));
 const uso = async (id: string) => ({ plan: null, limites: [{ nombre: "Semana", usado: estado.usado[id] ?? 0, reinicia: null }] });
-vi.mock("@/lib/uso-cuentas", () => ({ usoClaude: uso, usoChatgpt: uso }));
-const { cuentaParaSeguir } = await import("@/lib/cuentas-elegir");
+vi.mock("@/servicios/uso-cuentas", () => ({ usoClaude: uso, usoChatgpt: uso }));
+const { cuentaParaSeguir } = await import("@/servicios/cuentas-elegir");
 
 describe("con qué cuenta sigue una tarea", () => {
   beforeEach(() => {

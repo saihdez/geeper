@@ -11,6 +11,7 @@ import { useCatalogo3d } from "@/i18n/escenas";
 import { useTituloEscena3d } from "@/i18n/catalogos";
 import { useEtapaSimple, useFraseServidor } from "@/i18n/textos";
 import { Aviso, AvisoTarjeta, Barra, LineaFalta, archivo, faltanConGuardar, pedir, postJson, useGuardeAntes, useSondeo } from "./comun";
+import { useDeNegocio } from "./de-negocio";
 import { EditarEnBlender } from "./editar-en-blender";
 import { ElegirFoto } from "./elegir-foto";
 import { ElegirLugar } from "./elegir-lugar";
@@ -40,6 +41,7 @@ export interface CorridaV {
   /** PNG (salida «imagen») o null. */
   imagen: string | null;
   portada: string | null;
+  negocioId?: string | null;
 }
 export interface TrabajoV { id: string; estado: string; etapa: string; progreso: number; corrida: string | null; proyecto: string | null; escena: string | null }
 export interface Datos3d {
@@ -1034,15 +1036,19 @@ function TusEscenas({ corridas, ocupadas, recargar }: { corridas: CorridaV[]; oc
   const tituloDe = useTituloEscena3d();
   const fr = useFraseServidor();
   const formato = useFormatter();
-  const visibles = corridas.filter((c) => !ocupadas.has(c.id));
+  const listas = corridas.filter((c) => !ocupadas.has(c.id));
+  const { visibles = [], barra, vacio } = useDeNegocio(listas);
   useIrAlAncla(visibles.length > 0);
-  if (!visibles.length) return <p className="text-sm text-tenue">{tr("ninguna")}</p>;
+  if (!listas.length) return <p className="text-sm text-tenue">{tr("ninguna")}</p>;
   async function borrar(id: string) {
     if (!confirm(tr("confirmarBorrar"))) return;
     await pedir(`/api/escenas-3d/${id}`, { method: "DELETE" }).catch((e: Error) => alert(e.message));
     recargar();
   }
   return (
+    <div className="space-y-3">
+    {barra}
+    {vacio}
     <ul className="rejilla-tarjetas gap-3">
       {visibles.map((c) => (
         <li key={c.id} id={`escena-${c.id}`} className="tarjeta space-y-2 p-3 text-sm">
@@ -1073,6 +1079,7 @@ function TusEscenas({ corridas, ocupadas, recargar }: { corridas: CorridaV[]; oc
         </li>
       ))}
     </ul>
+    </div>
   );
 }
 

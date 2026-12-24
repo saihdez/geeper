@@ -2,7 +2,7 @@ import { db } from "@/lib/db";
 import { encolar } from "@/lib/cola";
 import { json, manejar } from "@/lib/http";
 import { PedidoEspia } from "@/lib/anuncios/espia";
-import { espiaNueva, guardarEspia, leerEspia } from "@/lib/anuncios/espia-trabajo";
+import { espiaNueva, guardarEspia, leerEspia } from "@/servicios/anuncios/espia-trabajo";
 
 export const dynamic = "force-dynamic";
 

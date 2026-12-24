@@ -11,7 +11,7 @@ import { chromium } from "playwright-core";
 import { rutaChrome } from "../../src/lib/navegador";
 
 const BASE = process.env.GEEPER_URL ?? "http://127.0.0.1:3310";
-const RUTAS = ["/", "/trabajos", "/cuentas", "/resultados", "/clips", "/plantillas", "/anuncios", "/negocios", "/sistema", "/media", "/juegos", "/webs", "/invitaciones", "/avatares", "/escenas-3d", "/workflows", "/programas", "/nuevo"];
+const RUTAS = ["/", "/trabajos", "/cuentas", "/resultados", "/clips", "/anuncios", "/negocios", "/sistema", "/media", "/juegos", "/webs", "/invitaciones", "/avatares", "/escenas-3d", "/workflows", "/programas", "/nuevo"];
 
 // Corre dentro de la página. Va como texto para que el compilador no le meta ayudas que allí no existen.
 const REVISAR = `(() => {

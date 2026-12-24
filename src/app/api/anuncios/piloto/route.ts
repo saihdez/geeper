@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { json, manejar } from "@/lib/http";
-import { aprobarFechas, semanaDelPiloto } from "@/lib/marketing/piloto";
+import { aprobarFechas, semanaDelPiloto } from "@/servicios/marketing/piloto";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +21,8 @@ export async function GET(req: Request) {
 const Aprobacion = z.object({
   campanaId: z.string().min(1),
   entradaId: z.string().min(1),
+  renderId: z.string().nullable().optional(),
+  sello: z.string().length(64).optional(),
   cuentaId: z.string().min(1).nullable(),
   titulo: z.string().max(100).optional(),
   descripcion: z.string().max(5000).optional(),

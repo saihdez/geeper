@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { useTranslations } from "next-intl";
 import { nombresEnlace, normalizarUrlPublica, type Invitacion } from "@/lib/invitaciones/esquema";
+import { useDeNegocio } from "./de-negocio";
 import { Aviso, pedir, useSondeo } from "./comun";
 import { FormInvitacion } from "./form-invitacion";
 import { PanelFormularios } from "./invitacion-formularios";
@@ -22,6 +23,7 @@ interface Resumen {
   colores: { fondo: string; sello: string };
   tema?: string;
   publicada: boolean;
+  negocioId?: string | null;
 }
 
 const archivo = (slug: string, nombre: string, v?: string) => `/api/invitaciones/${slug}/archivo/${nombre}${v ? `?v=${encodeURIComponent(v)}` : ""}`;
@@ -29,6 +31,7 @@ const archivo = (slug: string, nombre: string, v?: string) => `/api/invitaciones
 export function PaginaInvitaciones() {
   const t = useTranslations("invitaciones.lista");
   const { datos, error, recargar } = useSondeo<{ invitaciones: Resumen[] }>("/api/invitaciones", 30_000, undefined, { recordar: true });
+  const { visibles, barra, vacio } = useDeNegocio(datos?.invitaciones);
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -43,8 +46,10 @@ export function PaginaInvitaciones() {
       {datos && !datos.invitaciones.length && (
         <Vacio texto={t("vacio")} accion={{ texto: t("crearPrimera"), href: "/invitaciones/nueva" }} ejemplo={t("vacioEjemplo")} />
       )}
+      {barra}
+      {vacio}
       <ul className="grid gap-3 sm:grid-cols-2">
-        {datos?.invitaciones.map((i) => {
+        {visibles?.map((i) => {
           const c = i.colores;
           return (
             <li key={i.slug}>

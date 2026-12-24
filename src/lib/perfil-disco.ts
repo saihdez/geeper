@@ -5,7 +5,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
-import { aplicar, guardarEnActivo, ListaNegocios, listaDesdePerfil, negocioActivo, type AccionNegocios } from "./negocios";
+import { z } from "zod";
+import { aplicar, conLazosValidos, guardarEnActivo, ListaNegocios, listaDesdePerfil, negocioActivo, type AccionNegocios } from "./negocios";
 import { PerfilNegocio } from "./perfil";
 import { dirDatos } from "./rutas";
 
@@ -24,8 +25,18 @@ function escribir(nombre: string, datos: unknown) {
   fs.renameSync(`${destino}.tmp`, destino);
 }
 
+/**
+ * De qué empresa es cada producto, de quién es cada cliente y con qué identidad trabaja cada marca, aparte de `negocios.json`: las
+ * versiones de antes comparten la carpeta y al guardar descartan los campos que no conocen.
+ */
+const Lazos = z.record(z.string(), z.string());
+
 export function leerNegocios(): ListaNegocios {
-  return leer("negocios.json", ListaNegocios) ?? listaDesdePerfil(leer("perfil.json", PerfilNegocio));
+  const l = leer("negocios.json", ListaNegocios) ?? listaDesdePerfil(leer("perfil.json", PerfilNegocio));
+  const lazos = leer("empresas.json", Lazos);
+  const clientes = leer("clientes.json", Lazos);
+  const identidades = leer("identidades.json", Lazos);
+  return conLazosValidos({ ...l, negocios: l.negocios.map((n) => ({ ...n, ...(lazos ? { empresa: lazos[n.id] } : {}), ...(clientes ? { clienteDe: clientes[n.id] } : {}), ...(identidades ? { identidad: identidades[n.id] } : {}) })) });
 }
 
 function guardarLista(l: ListaNegocios): ListaNegocios {
@@ -34,6 +45,10 @@ function guardarLista(l: ListaNegocios): ListaNegocios {
   // Un archivo que no se pudo leer no se pisa: queda al lado para recuperarlo a mano.
   if (fs.existsSync(archivo) && !leer("negocios.json", ListaNegocios)) fs.renameSync(archivo, `${archivo}.roto-${Date.now()}`);
   escribir("negocios.json", l);
+  for (const [nombre, campo] of [["empresas.json", "empresa"], ["clientes.json", "clienteDe"], ["identidades.json", "identidad"]] as const) {
+    const lazos = Object.fromEntries(l.negocios.flatMap((n) => (n[campo] ? [[n.id, n[campo]]] : [])));
+    if (Object.keys(lazos).length || fs.existsSync(path.join(dirDatos(), nombre))) escribir(nombre, lazos);
+  }
   const activo = negocioActivo(l);
   if (activo) escribir("perfil.json", PerfilNegocio.parse(activo));
   else fs.rmSync(path.join(dirDatos(), "perfil.json"), { force: true });

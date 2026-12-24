@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useEtapaSimple, useExplicarError, useNombreTipo, useTextoIntentos } from "@/i18n/textos";
 import type { IntentoPrevio } from "@/lib/intentos";
+import { AvanceCola } from "./avance-cola";
 import { Aviso, Barra, BotonReintentar, Estado, haceCuanto, MotorApagado, postJson, segundos, useSondeo } from "./comun";
 import { ofreceGrabacion } from "@/lib/demo-web";
 import { CambiarLink, ofreceCambiarLink } from "./cambiar-link";
@@ -219,6 +220,7 @@ export function ListaTrabajos({ proyectoId }: { proyectoId?: string }) {
 
   return (
     <div className="space-y-3">
+      {datos && <AvanceCola trabajos={datos.trabajos} />}
       {datos && !workerVivo && <MotorApagado escritorio={datos.escritorio} />}
       {error && <Aviso tipo="error">{error}</Aviso>}
       {fallo && <Aviso tipo="error">{fallo}</Aviso>}

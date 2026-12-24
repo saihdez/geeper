@@ -12,6 +12,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { AVISO_DESPERTANDO, Aviso, Barra, CIRCULO_PASO, CLASE_PASO, MotorApagado, archivo, numero, pedir, postJson, segundos, useSondeo, LineaFalta } from "./comun";
+import { useDeNegocio } from "./de-negocio";
 import { SugerenciasBusqueda } from "./sugerencias-busqueda";
 import { sugerirGlosario, sumarAlGlosario } from "@/lib/glosario";
 import { useMemoria } from "./use-memoria";
@@ -30,6 +31,7 @@ interface Fuente {
   opciones?: { top: number; min: number; max: number } | null;
   /** Segundos que se revisaron (menos que la duración si el video pasa del tope). */
   revisado?: number;
+  negocioId?: string | null;
 }
 interface TrabajoM {
   id: string; estado: string; etapa: string; progreso: number; error: string | null;
@@ -208,14 +210,17 @@ export function Paso1({ datos, recargar, elegir, trabajoInicial = null }: { dato
   const enCurso = datos.trabajos.filter((t) => t.estado === "pendiente" || t.estado === "corriendo");
   const fallo = trabajo && ["fallido", "interrumpido", "cancelado"].includes(trabajo.estado) ? trabajo : null;
   const conMomentos = datos.fuentes.filter((f) => f.candidatos?.length);
+  const { visibles: anteriores = [], barra, vacio } = useDeNegocio(conMomentos);
 
   function clipsAnteriores() {
     return (
       conMomentos.length > 0 && (
         <details className="space-y-3">
-          <summary className="cursor-pointer font-medium">{tr("verAnteriores", { n: conMomentos.length })}</summary>
+          <summary className="cursor-pointer font-medium">{tr("verAnteriores", { n: anteriores.length })}</summary>
+          {barra}
+          {vacio}
           <ul className="grid gap-3 sm:grid-cols-2">
-            {conMomentos.map((f) => {
+            {anteriores.map((f) => {
               const poster = f.candidatos!.find((c) => c.vista)?.vista?.poster;
               return (
                 <li key={f.id} id={`fuente-${f.id}`}>

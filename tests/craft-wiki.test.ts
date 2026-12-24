@@ -6,7 +6,7 @@ import { guiaDe, programasPara, WIKI } from "@/lib/craft-wiki";
 import { entornoCompilar, rutaCargo } from "@/lib/compilar-craft";
 import { APPS_CRAFT, paginaRelease } from "@/lib/craft-web";
 import { SISTEMA, exe } from "@/lib/plataforma";
-import { appConChat } from "@/lib/programa-chat";
+import { appConChat } from "@/servicios/programa-chat";
 import { instrucciones } from "@/lib/programa-chat-texto";
 import { promptChat } from "@/lib/chat-asistente";
 import { ESTUDIO } from "@/lib/rutas";
@@ -71,9 +71,11 @@ describe("craft.wiki → Markdown", () => {
 });
 
 describe("qué programa conviene (sin IA)", () => {
+  // craft.wiki todavía no tiene página de NoteCraft.
+  const SIN_PAGINA = new Set(["notecraft"]);
   it("el índice trae todas las apps de Media que están en la wiki", () => {
     const enWiki = new Set(WIKI.apps.map((a) => a.slug));
-    for (const a of APPS_CRAFT) expect(enWiki.has(a.app), a.app).toBe(true);
+    for (const a of APPS_CRAFT) if (!SIN_PAGINA.has(a.app)) expect(enWiki.has(a.app), a.app).toBe(true);
   });
 
   it.each([

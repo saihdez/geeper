@@ -4,7 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
-import type { Red, Sesion } from "@/lib/redes/tipos";
+import type { Red, Sesion } from "@/servicios/redes/tipos";
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "geeper-publicar-"));
 process.env.GEEPER_DATA = dir;
@@ -14,11 +14,11 @@ process.env.GEEPER_CONFIG = path.join(dir, "config");
 type Cola = typeof import("@/lib/cola");
 let cola: Cola;
 let db: typeof import("@/lib/db")["db"];
-let publicar: typeof import("@/lib/redes/publicar");
-let redes: typeof import("@/lib/redes/index");
-let cuentas: typeof import("@/lib/redes/cuentas");
-let salida: typeof import("@/lib/redes/salida");
-let ErrorRed: typeof import("@/lib/redes/tipos")["ErrorRed"];
+let publicar: typeof import("@/servicios/redes/publicar");
+let redes: typeof import("@/servicios/redes/index");
+let cuentas: typeof import("@/servicios/redes/cuentas");
+let salida: typeof import("@/servicios/redes/salida");
+let ErrorRed: typeof import("@/servicios/redes/tipos")["ErrorRed"];
 
 const TAM = 20;
 const llamadas: string[] = [];
@@ -74,15 +74,15 @@ beforeAll(async () => {
   execFileSync(path.join(process.cwd(), "node_modules", ".bin", "prisma"), ["db", "push"], { env: process.env, stdio: "ignore" });
   cola = await import("@/lib/cola");
   db = (await import("@/lib/db")).db;
-  publicar = await import("@/lib/redes/publicar");
-  redes = await import("@/lib/redes/index");
-  cuentas = await import("@/lib/redes/cuentas");
-  salida = await import("@/lib/redes/salida");
-  ErrorRed = (await import("@/lib/redes/tipos")).ErrorRed;
+  publicar = await import("@/servicios/redes/publicar");
+  redes = await import("@/servicios/redes/index");
+  cuentas = await import("@/servicios/redes/cuentas");
+  salida = await import("@/servicios/redes/salida");
+  ErrorRed = (await import("@/servicios/redes/tipos")).ErrorRed;
   redes.usarRed("youtube", falsa);
   salida.usarMedidor(async () => ({ ip: "203.0.113.7", pais: "AR", fuente: "prueba", medido: new Date().toISOString() }));
 
-  await db.proyecto.create({ data: { id: "p1", slug: "p1", nombre: "Proyecto", tema: "t", formato: "9:16", plantilla: "x" } });
+  await db.proyecto.create({ data: { id: "p1", slug: "p1", versionActual: 1, nombre: "Proyecto", tema: "t", formato: "9:16", plantilla: "x" } });
   fs.mkdirSync(path.join(dir, "p1", "renders"), { recursive: true });
   fs.writeFileSync(path.join(dir, "p1", "renders", "v1.mp4"), Buffer.alloc(TAM, 7));
   await db.render.create({ data: { id: "r1", proyectoId: "p1", versionNumero: 1, perfil: "shorts-9x16", ruta: "renders/v1.mp4", estado: "aprobado" } });

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { json, manejar } from "@/lib/http";
 import { MAX_CARACTERES_DEMO } from "@/lib/demo-web";
-import { crearDemo } from "@/lib/servicios";
+import { crearDemo } from "@/servicios/servicios";
 
 export const dynamic = "force-dynamic";
 

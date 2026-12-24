@@ -2,17 +2,20 @@ import type { Metadata, Viewport } from "next";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 import { IdiomaFormato } from "@/i18n/formato-cliente";
+import { AvisoVersion } from "@/components/aviso-version";
 import { Barra } from "@/components/barra";
 import { ChatAsistente } from "@/components/chat-asistente";
 import { DialogoOpinion, FranjaLoPediste } from "@/components/dialogo-opinion";
 import { MotorWeb } from "@/components/motor-web";
 import { TrabajosFlotantes } from "@/components/trabajos-flotantes";
+import { PestanasSeccion } from "@/components/pestanas-seccion";
 import { SCRIPT_MOTOR, SCRIPT_PANEL } from "@/lib/panel";
 import { SCRIPT_TEMA } from "@/lib/tema";
 import { CabeceraGlobal } from "@/components/cabecera";
 import { BASE_WEB, ES_WEB } from "@/lib/web";
 import { dondeCorre, nombreDondeCorre } from "@/lib/donde-corre";
 import "./globals.css";
+import "./tema-claro.css";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations();
@@ -72,7 +75,11 @@ function interfaz(children: React.ReactNode, donde: string | null) {
     <>
       <Barra donde={donde} />
       <CabeceraGlobal />
-      <main id="contenido" tabIndex={-1} className="mx-auto w-full min-w-0 max-w-[140rem] px-4 py-6 outline-none sm:px-6 2xl:px-10">{children}</main>
+      <main id="contenido" tabIndex={-1} className="mx-auto w-full min-w-0 max-w-[140rem] px-4 py-6 outline-none sm:px-6 2xl:px-10">
+        <PestanasSeccion />
+        {children}
+      </main>
+      <AvisoVersion />
       <TrabajosFlotantes />
       <ChatAsistente />
       <DialogoOpinion />

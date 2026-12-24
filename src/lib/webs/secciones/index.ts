@@ -4,7 +4,7 @@
  */
 import { esc } from "../../invitaciones/compilar";
 import { contactoDe, contactos } from "../contacto";
-import type { IdTipo, Seccion, Web } from "../esquema";
+import type { IdTipo, Item, Seccion, Web } from "../esquema";
 
 export interface Ctx {
   web: Web;
@@ -12,6 +12,8 @@ export interface Ctx {
   medio: (nombre: string) => string | null;
   /** Enlaces del menú: las secciones que sí salieron. */
   enlaces: { id: string; texto: string }[];
+  /** La sección que sigue a la portada, para el botón «Conoce más». */
+  siguiente?: string;
 }
 
 type Pintor = (s: Seccion, c: Ctx) => string;
@@ -27,10 +29,27 @@ function boton(texto: string | undefined, c: Ctx, clase = "boton"): string {
 function marca(c: Ctx): string {
   const { logo, nombre } = c.web.negocio;
   const src = logo ? c.medio(logo) : null;
+  // Un logo a lo ancho ya trae el nombre escrito.
+  if (src && /^logo-ancho\./.test(logo ?? "")) return `<a class="marca marca-ancha" href="#arriba"><img src="${src}" alt="${esc(nombre)}"></a>`;
   return `<a class="marca" href="#arriba">${src ? `<img src="${src}" alt="" width="40" height="40">` : ""}<span>${esc(nombre)}</span></a>`;
 }
 
-const caja = (s: Seccion, clase: string, dentro: string) => `<section id="${ancla(s.id)}" class="${clase}"><div class="ancho aparece">${dentro}</div></section>`;
+const claseFondo = (s: Seccion) => (s.fondo && s.fondo !== "base" ? ` f-${s.fondo}` : "");
+const envolver = (s: Seccion, clase: string, dentro: string, detras = "") => `<section id="${ancla(s.id)}" class="sec ${clase}${claseFondo(s)}">${detras}<div class="ancho">${dentro}</div></section>`;
+const caja = (s: Seccion, clase: string, dentro: string, detras = "") => envolver(s, clase, `<div class="aparece">${dentro}</div>`, detras);
+
+/** El encabezado de una sección: texto pequeño, título grande y bajada. */
+const cabeza = ({ datos: d }: Seccion, titulo = "") =>
+  `<div class="cab">${parrafo(d.sobretitulo, "ojo")}${d.titulo || titulo ? `<h2>${esc(d.titulo || titulo)}</h2>` : ""}${parrafo(d.texto, "bajada")}</div>`;
+
+/** Puntos cortos como etiquetas; frases enteras, como lista. */
+const claseCorta = (lista: string[] | undefined) => ((lista ?? []).join("").length > 30 * (lista?.length ?? 0) ? "incluye" : "etiquetas");
+const puntos = (lista: string[] | undefined, clase: string) => (lista?.length ? `<ul class="${clase}">${lista.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : "");
+
+function foto(nombre: string | undefined, c: Ctx, alt: string, primera = false): string {
+  const src = nombre ? c.medio(nombre) : null;
+  return src ? `<div class="foto"><img src="${src}" alt="${esc(alt)}"${primera ? "" : ' loading="lazy"'}></div>` : "";
+}
 
 const menu: Pintor = (s, c) => {
   const lista = c.enlaces.map((e) => `<a href="#${ancla(e.id)}">${esc(e.texto)}</a>`).join("");
@@ -42,10 +61,15 @@ const menu: Pintor = (s, c) => {
 
 const portada: Pintor = (s, c) => {
   const d = s.datos;
+  const titulo = d.titulo || c.web.negocio.nombre;
+  const imagen = foto(d.imagenes?.[0], c, titulo, true);
+  const seguir = c.siguiente ? `<a class="boton hueco" href="#${ancla(c.siguiente)}">Conoce más</a>` : "";
+  const telon = d.telon ? c.medio(d.telon) : null;
   return caja(
     s,
-    `portada portada-${s.variante === "lateral" ? "lateral" : "centrada"}`,
-    `${parrafo(d.sobretitulo, "sobretitulo")}<h1>${esc(d.titulo || c.web.negocio.nombre)}</h1>${parrafo(d.texto, "bajada")}${boton(d.boton, c)}`,
+    `portada${telon ? " con-telon" : ""} portada-${s.variante === "lateral" ? "lateral" : "centrada"}${imagen ? " con-foto" : ""}`,
+    `<div class="dicho">${parrafo(d.sobretitulo, "sobretitulo ojo")}<h1${titulo.length > 48 ? ' class="largo"' : ""}>${esc(titulo)}</h1>${parrafo(d.texto, "bajada")}<div class="botones">${boton(d.boton, c)}${seguir}</div></div>${imagen}`,
+    telon ? `<img class="telon" src="${telon}" alt="">` : "",
   );
 };
 
@@ -61,10 +85,58 @@ const beneficios: Pintor = (s) => {
   const items = s.datos.items ?? [];
   if (!items.length) return "";
   const forma = s.variante === "lista" ? "lista" : "tarjetas";
+  return caja(s, "beneficios", `${cabeza(s, "Beneficios")}<ul class="${forma}">${items.map((i) => `<li><h3>${esc(i.titulo)}</h3>${parrafo(i.texto)}</li>`).join("")}</ul>`);
+};
+
+const pasos: Pintor = (s) => {
+  const items = s.datos.items ?? [];
+  if (!items.length) return "";
+  const forma = s.variante === "vertical" ? "vertical" : "fila";
+  return caja(s, `pasos pasos-${forma}`, `${cabeza(s, "Cómo funciona")}<ol>${items.map((i) => `<li><h3>${esc(i.titulo)}</h3>${parrafo(i.texto)}</li>`).join("")}</ol>`);
+};
+
+/** Un renglón por producto o trabajo: texto a un lado e imagen al otro. Con uno solo sin nombre, el título de la sección va en él. */
+const muestra: Pintor = (s, c) => {
+  const items = s.datos.items ?? [];
+  if (!items.length) return "";
+  const sola = items.length === 1 && !items[0]!.titulo;
+  const tieneFoto = (i: Item) => !!(i.imagen && c.medio(i.imagen));
+  // Varios sin imagen junto a otros que sí la tienen: van en tarjetas, no en renglones vacíos de un lado.
+  const sueltos = items.some(tieneFoto) && items.filter((i) => !tieneFoto(i)).length > 1 ? items.filter((i) => !tieneFoto(i)) : [];
+  const filas = items.filter((i) => !sueltos.includes(i)).map((i) => {
+    const imagen = foto(i.imagen, c, i.titulo || s.datos.titulo || c.web.negocio.nombre);
+    const dicho = `${sola ? cabeza(s) : `${parrafo(i.etiqueta, "ojo")}<h3>${esc(i.titulo)}</h3>`}${parrafo(i.texto, sola ? "" : "bajada")}${puntos(i.puntos, claseCorta(i.puntos))}`;
+    return `<article class="fila-muestra aparece${imagen ? "" : " sin-foto"}"><div class="dicho">${dicho}</div>${imagen}</article>`;
+  });
+  return envolver(s, "muestra", `${sola ? "" : cabeza(s)}${filas.join("")}${sueltos.length ? `<ul class="tarjetas sueltos aparece">${sueltos.map((i) => `<li>${parrafo(i.etiqueta, "ojo")}<h3>${esc(i.titulo)}</h3>${parrafo(i.texto)}${puntos(i.puntos, claseCorta(i.puntos))}</li>`).join("")}</ul>` : ""}`);
+};
+
+const detalle: Pintor = (s) => {
+  const items = s.datos.items ?? [];
+  if (!items.length) return "";
+  const etiquetas = s.variante === "etiquetas";
   return caja(
     s,
-    "beneficios",
-    `<h2>${esc(s.datos.titulo || "Beneficios")}</h2><ul class="${forma}">${items.map((i) => `<li><h3>${esc(i.titulo)}</h3>${parrafo(i.texto)}</li>`).join("")}</ul>`,
+    `detalle detalle-${etiquetas ? "etiquetas" : "columnas"}`,
+    `${cabeza(s, "Todo lo que incluye")}<div class="grupos">${items.map((i) => `<div><h3>${esc(i.titulo)}</h3>${parrafo(i.texto)}${puntos(i.puntos, etiquetas ? "etiquetas" : "renglones")}</div>`).join("")}</div>`,
+  );
+};
+
+/** «₡3.500 al mes»: la cifra en grande y cada cuánto, chico. */
+function precio(t: string | undefined): string {
+  const m = /^(\D{0,4}\d[\d.,]*)\s+(.+)$/.exec(t ?? "");
+  return m ? `<p class="precio">${esc(m[1]!)} <small>${esc(m[2]!)}</small></p>` : parrafo(t, "precio");
+}
+
+const precios: Pintor = (s, c) => {
+  const items = s.datos.items ?? [];
+  if (!items.length) return "";
+  return caja(
+    s,
+    "precios",
+    `${cabeza(s, "Precios")}<ul class="planes">${items
+      .map((i) => `<li${i.destacado ? ' class="destacado"' : ""}><h3>${esc(i.titulo)}</h3>${precio(i.etiqueta)}${parrafo(i.texto)}${boton(s.datos.boton, c, i.destacado ? "boton" : "boton hueco")}${puntos(i.puntos, "incluye")}</li>`)
+      .join("")}</ul>`,
   );
 };
 
@@ -78,7 +150,7 @@ const preguntas: Pintor = (s) => {
         : `<details class="pregunta"><summary>${esc(i.titulo)}</summary>${parrafo(i.texto)}</details>`,
     )
     .join("");
-  return caja(s, "preguntas", `<h2>${esc(s.datos.titulo || "Preguntas")}</h2>${lista}`);
+  return caja(s, "preguntas", `${cabeza(s, "Preguntas")}<div>${lista}</div>`);
 };
 
 const llamado: Pintor = (s, c) =>
@@ -93,9 +165,10 @@ const pie: Pintor = (s, c) => {
   const datos = contactos(n).map((x) => `<li><a href="${esc(x.href)}" rel="noopener">${esc(x.texto)}</a></li>`).join("");
   const lugar = [n.direccion, n.ciudad].filter(Boolean).join(", ");
   const columnas = s.variante === "columnas";
+  const secciones = c.enlaces.map((e) => `<li><a href="#${ancla(e.id)}">${esc(e.texto)}</a></li>`).join("");
   return `<footer id="${ancla(s.id)}" class="pie pie-${columnas ? "columnas" : "minimo"}"><div class="ancho"><div>${marca(c)}${parrafo(s.datos.texto)}</div>${
     lugar ? `<div>${parrafo(lugar)}</div>` : ""
-  }${datos ? `<ul>${datos}</ul>` : ""}</div></footer>`;
+  }${secciones ? `<ul>${secciones}</ul>` : ""}${datos ? `<ul>${datos}</ul>` : ""}</div></footer>`;
 };
 
-export const PINTORES: Record<IdTipo, Pintor> = { menu, portada, objeto, beneficios, preguntas, llamado, pie };
+export const PINTORES: Record<IdTipo, Pintor> = { menu, portada, objeto, beneficios, pasos, muestra, detalle, precios, preguntas, llamado, pie };

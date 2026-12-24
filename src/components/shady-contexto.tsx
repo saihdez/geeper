@@ -1,9 +1,9 @@
 "use client";
-import { esModeloLibre } from "@/lib/shady/texto";
+import { esModeloLibre } from "@/servicios/shady/texto";
 import { useRef, useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
-import { MAX_BYTES, MAX_IMAGENES, type Contexto } from "@/lib/shady/contexto";
-import { ACEPTA_ADJUNTO, prepararAdjunto, type AdjuntoCharla } from "@/lib/shady/charla";
+import { MAX_BYTES, MAX_IMAGENES, type Contexto } from "@/servicios/shady/contexto";
+import { ACEPTA_ADJUNTO, prepararAdjunto, type AdjuntoCharla } from "@/servicios/shady/charla";
 
 type Imagen = NonNullable<Contexto["imagenes"]>[number];
 
@@ -61,22 +61,16 @@ export function admiteRapido(modelo: string, cambia: boolean): boolean {
   return modelo.startsWith("chatgpt:") || /^(claude:)?(opus|fable)$/.test(modelo) || (cambia && modelo === "auto");
 }
 
-const claveRapido = (modelo: string) => `geeper:shady:rapido:${modelo.replace(/^claude:/, "")}`;
-function rapidoActivo(modelo: string): boolean {
-  const clave = claveRapido(modelo);
-  const temporal = temporales.get(clave);
-  if (temporal !== undefined) return temporal === "1";
-  try { return localStorage.getItem(clave) === "1"; } catch { return false; }
-}
+/**
+ * El modo rápido gasta más del plan, así que no se recuerda: vale hasta recargar la página y siempre empieza
+ * apagado, como una sesión normal de Claude Code en VS Code.
+ */
+const rapidos = new Set<string>();
+const claveRapido = (modelo: string) => modelo.replace(/^claude:/, "");
+export const rapidoActivo = (modelo: string): boolean => rapidos.has(claveRapido(modelo));
 export function guardarRapido(modelo: string, activo: boolean) {
-  const clave = claveRapido(modelo);
-  try {
-    if (activo) localStorage.setItem(clave, "1");
-    else localStorage.removeItem(clave);
-    temporales.delete(clave);
-  } catch {
-    temporales.set(clave, activo ? "1" : "");
-  }
+  if (activo) rapidos.add(claveRapido(modelo));
+  else rapidos.delete(claveRapido(modelo));
   window.dispatchEvent(new Event(eventoNivel));
 }
 
@@ -125,7 +119,7 @@ export function tipoPegado(archivo: Pick<File, "type" | "name">): "imagen" | "te
 
 /**
  * `adjuntar`: si se pasa, un archivo de texto o código pegado se adjunta a la charla (como con el «+»).
- * En «Automático» se pueden pegar imágenes: el servicio las manda a un modelo que las ve (src/lib/shady/enrutador.ts).
+ * En «Automático» se pueden pegar imágenes: el servicio las manda a un modelo que las ve (src/servicios/shady/enrutador.ts).
  */
 export function useContextoShady(modelo: string, cambia: boolean, fallo: (mensaje: string | null) => void, adjuntar?: (a: AdjuntoCharla) => void) {
   const t = useTranslations("shady.contexto");

@@ -1,4 +1,5 @@
 "use client";
+import { useDeNegocio } from "./de-negocio";
 import { EnlaceWorkflows } from "@/components/enlace-workflows";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
@@ -9,15 +10,17 @@ import { Vacio } from "./vacio";
 import { valoresPara } from "@/lib/presets";
 import { usePerfil } from "./use-perfil";
 import { SoloAvanzado } from "./solo-avanzado";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Ventana } from "./ventana";
 import { cancelarAlSalir, escribirEstadoAsistente, leerEstadoAsistente, pedidoAvatar, puedeCrearAvatar, volverSeguro, type EstadoAsistente, type TextosAvatar } from "@/lib/asistente-avatar";
 import { Aviso, AvisoTarjeta, Barra, CIRCULO_PASO, CLASE_PASO, LineaFalta, faltanConGuardar, pedir, postJson, useGuardeAntes, useSondeo } from "./comun";
+import { MenuOpciones } from "./menu-opciones";
 import { ElegirVozAvatar, type VozElegida } from "./elegir-voz-avatar";
 import { ruta } from "@/lib/web";
 import { useIrAlAncla } from "./ir-al-ancla";
 
 export interface AvatarV {
+  negocioId?: string | null;
   id: string;
   nombre: string;
   descripcion: string;
@@ -47,7 +50,8 @@ interface Datos {
 interface Avance { estado: string; etapa: string; progreso: number; error: string | null; conFoto: boolean; tomas: { numero: number; url: string }[] }
 
 const EJEMPLOS = ["mujer", "profesor", "robot", "chica"] as const;
-const RETOQUES = ["lentes", "sonria", "traje", "fondo", "pelo", "nitido"] as const;/** Cuánto se amplía el retrato al mejorarlo (los mismos pasos que acepta Wan2GP). */
+const RETOQUES = ["lentes", "sonria", "traje", "fondo", "pelo", "nitido"] as const;
+/** Cuánto se amplía el retrato al mejorarlo (los mismos pasos que acepta Wan2GP). */
 const AMPLIAR_POR = [1.5, 2] as const;
 
 const enCurso = (e?: string) => e === "pendiente" || e === "corriendo";
@@ -68,6 +72,7 @@ export function PaginaAvatares() {
   const tComun = useTranslations("comun");
   const { datos, error, recargar } = useSondeo<Datos>("/api/avatares", 5000, ["trabajos"]);
   useIrAlAncla(!!datos?.avatares.length);
+  const { visibles, barra, vacio } = useDeNegocio(datos?.avatares);
   const [creando, setCreando] = useState(false);
   const [inicial, setInicial] = useState<EstadoAsistente | null>(null);
   // Al llegar los datos: retomar lo que dice la URL o, si no, las opciones que se están dibujando (UX-13).
@@ -120,8 +125,10 @@ export function PaginaAvatares() {
             <h2 className="text-lg font-semibold">{t("tusAvatares")} <span className="text-sm font-normal text-tenue">{datos.avatares.length}</span></h2>
             <Link href="/biblioteca?c=avatares" className="text-sm text-tenue underline">{t("verEnBiblioteca")}</Link>
           </div>
+          {barra}
+          {vacio}
           <div className="grid grid-cols-2 gap-3 sm:[grid-template-columns:repeat(auto-fill,minmax(12.5rem,1fr))]">
-            {datos.avatares.map((a) => (
+            {visibles?.map((a) => (
               <Tarjeta key={a.id} avatar={a} listo={datos.wan2gp.listo} trabajo={datos.trabajos.find((x) => (x.tipo === "avatar.retocar" || x.tipo === "avatar.mejorar") && x.avatar === a.id) ?? null} cambio={() => void recargar()} />
             ))}
           </div>
@@ -504,39 +511,6 @@ function Crear({ datos, inicial, cerrar, alGuardar }: { datos: Datos; inicial: E
   );
 }
 
-/** «⋯»: lo que se usa poco (renombrar, deshacer, borrar) no ocupa la tarjeta. */
-function MenuTarjeta({ nombre, opciones }: { nombre: string; opciones: { texto: string; alPulsar: () => void; peligro?: boolean; desactivada?: boolean }[] }) {
-  const t = useTranslations("voces.avatares.tarjeta");
-  const [abierto, setAbierto] = useState(false);
-  const caja = useRef<HTMLDivElement>(null);
-  const id = useId();
-  useEffect(() => {
-    if (!abierto) return;
-    const fuera = (ev: PointerEvent) => { if (!caja.current?.contains(ev.target as Node)) setAbierto(false); };
-    const tecla = (ev: KeyboardEvent) => { if (ev.key === "Escape") setAbierto(false); };
-    window.addEventListener("pointerdown", fuera);
-    window.addEventListener("keydown", tecla);
-    return () => { window.removeEventListener("pointerdown", fuera); window.removeEventListener("keydown", tecla); };
-  }, [abierto]);
-  return (
-    <div ref={caja} className="relative shrink-0">
-      <button type="button" className="grid size-8 place-items-center rounded-[var(--radius-control)] text-tenue hover:bg-white/10 hover:text-texto" aria-label={t("masOpciones", { nombre })}
-        aria-haspopup="menu" aria-expanded={abierto} aria-controls={id} onClick={() => setAbierto((x) => !x)}>
-        <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" /></svg>
-      </button>
-      {abierto && (
-        <div id={id} role="menu" className="aviso-entra absolute right-0 bottom-full z-40 mb-1 w-48 origin-bottom-right overflow-hidden rounded-xl border border-white/10 bg-panel p-1 text-sm shadow-2xl">
-          {opciones.map((o) => (
-            <button key={o.texto} type="button" role="menuitem" disabled={o.desactivada}
-              className={`block w-full rounded-lg px-3 py-2 text-left hover:bg-white/10 disabled:opacity-45 ${o.peligro ? "text-red-300" : ""}`}
-              onClick={() => { setAbierto(false); o.alPulsar(); }}>{o.texto}</button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
 function Tarjeta({ avatar: a, listo, trabajo, cambio }: { avatar: AvatarV; listo: boolean; trabajo: TrabajoV | null; cambio: () => void }) {
   const t = useTranslations("voces.avatares.tarjeta");
   const tr = useTranslations("voces.avatares.retoque");
@@ -590,7 +564,7 @@ function Tarjeta({ avatar: a, listo, trabajo, cambio }: { avatar: AvatarV; listo
           )}
           <p className="truncate text-xs text-tenue">{[fr(a.estiloNombre), a.origen === "foto" && t("desdeFoto"), a.versiones.length > 0 && t("retoquesHechos", { n: a.versiones.length })].filter(Boolean).join(" · ")}</p>
         </div>
-        <MenuTarjeta nombre={a.nombre} opciones={[
+        <MenuOpciones etiqueta={t("masOpciones", { nombre: a.nombre })} opciones={[
           { texto: t("renombrar"), alPulsar: () => { setNuevoNombre(a.nombre); setRenombrando(true); }, desactivada: ocupado },
           ...(a.puedeDeshacer ? [{ texto: t("deshacer"), alPulsar: () => void hacer(() => patch({ deshacer: true })), desactivada: ocupado || !!retocando }] : []),
           { texto: t("borrar"), peligro: true, desactivada: ocupado || !!retocando, alPulsar: () => {

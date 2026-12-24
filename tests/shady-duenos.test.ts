@@ -1,10 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { duenoDe, porCapacidad, porDueno, presentar, sinRedundancias } from "@/lib/shady/duenos";
+import { duenoDe, porCapacidad, porDueno, presentar, sinRedundancias } from "@/servicios/shady/duenos";
 
 const m = (id: string, nombre = id) => ({ id, nombre });
 const ids = (l: { id: string }[]) => l.map((x) => x.id);
 
 describe("modelos por dueño, del más capaz al menos", () => {
+  it("en Coding agrupa el automático de Claude y separa las familias locales", () => {
+    const deep = "gguf:DeepSeek-V4.1-Flash-1214-abliterated.gguf";
+    const grupos = porDueno([
+      ["Claude Code", [m("auto"), m("opus")]],
+      ["PC", [m("lms:qwen4-abliterated"), m(deep), m("magnitude:deepseek-v4.1"), m("lms:openai/gpt-oss-20b")]],
+    ], d => d, true);
+    expect(grupos.map(([g, opciones]) => [g, ids(opciones)])).toEqual([
+      ["claude", ["auto", "opus"]], ["chatgpt", ["lms:openai/gpt-oss-20b"]],
+      ["deepseek", ["magnitude:deepseek-v4.1", deep]], ["qwen", ["lms:qwen4-abliterated"]],
+    ]);
+  });
+
   it("reconoce al dueño por el id o el nombre", () => {
     expect(duenoDe(m("claude:opus"))).toBe("claude");
     expect(duenoDe(m("fable"))).toBe("claude");
@@ -51,7 +63,10 @@ describe("modelos por dueño, del más capaz al menos", () => {
 
   it("muestra la versión y para qué sirve cada uno", () => {
     expect(presentar(m("claude:fable", "Claude Fable (internet, tu suscripción)"), "es")).toMatchObject({ nombre: "Fable 5.2", detalle: "Para los retos más difíciles · Tu suscripción" });
-    expect(presentar(m("auto", "Claude Code (automático)"), "es")).toMatchObject({ nombre: "Claude Code (recomendado)", detalle: "Opus 5.5 · para trabajo complejo y el día a día" });
+    expect(presentar(m("auto", "Claude Code (automático)"), "es")).toMatchObject({ nombre: "Claude Code (recomendado)", detalle: "Opus 5.6 · para trabajo complejo y el día a día" });
+    // La versión que manda el servicio gana: al salir otra no hay que tocar el código.
+    expect(presentar(m("claude:opus", "Claude Opus 6.1 (internet, tu suscripción)"), "es").nombre).toBe("Opus 6.1");
+    expect(presentar(m("auto", "Claude Opus 6.1 (internet, tu suscripción)"), "es")).toMatchObject({ detalle: expect.stringMatching(/^Opus 6\.1 · /) as string });
     const gpt = [m("chatgpt:gpt-6.3-astra", "GPT 6.3 Astra (internet, tu suscripción de ChatGPT)"), m("chatgpt:gpt-6.2-astra", "GPT 6.2 Astra (internet, tu suscripción de ChatGPT)")];
     expect(presentar(gpt[0]!, "es", undefined, gpt)).toMatchObject({ nombre: "GPT 6.3 Astra", detalle: "El más capaz, para trabajo complejo · Tu suscripción" });
     expect((presentar(gpt[1]!, "es", undefined, gpt) as { detalle?: string }).detalle).toContain("versión anterior");

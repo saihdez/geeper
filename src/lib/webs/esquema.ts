@@ -4,6 +4,7 @@
  */
 import { z } from "zod";
 import { IdPreset } from "../perfil";
+import { Aspecto } from "./aspecto";
 
 export const VERSION = 1;
 export const SLUG = /^[a-z0-9][a-z0-9-]{0,80}$/;
@@ -12,36 +13,58 @@ export const TEMAS = ["limpio", "nocturno", "calido"] as const;
 export const IdTema = z.enum(TEMAS);
 export type IdTema = z.infer<typeof IdTema>;
 
+/** Uno de los tres de fábrica, o el de la marca. */
+export const IdEstiloWeb = z.enum([...TEMAS, "marca"]);
+export type IdEstiloWeb = z.infer<typeof IdEstiloWeb>;
+
 export const OBJETIVOS = ["escriban", "vender", "mostrar", "lanzamiento", "evento"] as const;
 export const IdObjetivo = z.enum(OBJETIVOS);
 export type IdObjetivo = z.infer<typeof IdObjetivo>;
 
-export const TIPOS_SECCION = ["menu", "portada", "objeto", "beneficios", "preguntas", "llamado", "pie"] as const;
+export const TIPOS_SECCION = ["menu", "portada", "objeto", "beneficios", "pasos", "muestra", "detalle", "precios", "preguntas", "llamado", "pie"] as const;
 export const IdTipo = z.enum(TIPOS_SECCION);
 export type IdTipo = z.infer<typeof IdTipo>;
 
 const corto = (max: number) => z.string().trim().max(max);
 
-export const Item = z.object({ titulo: corto(120), texto: corto(500).default("") });
+const Imagen = z.string().regex(/^[\w-]+\.(webp|png|jpg|jpeg|svg)$/);
+
+export const Item = z.object({
+  titulo: corto(160),
+  texto: corto(600).default(""),
+  /** El precio de un plan, o el texto pequeño de arriba en una muestra. */
+  etiqueta: corto(60).optional(),
+  /** Lo que incluye: una línea por punto. */
+  puntos: z.array(corto(160)).max(40).optional(),
+  /** Archivo de `medios/`. */
+  imagen: Imagen.optional(),
+  destacado: z.boolean().optional(),
+});
 export type Item = z.infer<typeof Item>;
 
 /** Los textos de una sección. Cada tipo usa algunos (ver catalogo.ts). */
 export const Datos = z.object({
-  sobretitulo: corto(60).optional(),
-  titulo: corto(90).optional(),
-  texto: corto(400).optional(),
+  sobretitulo: corto(80).optional(),
+  titulo: corto(160).optional(),
+  texto: corto(600).optional(),
   boton: corto(30).optional(),
   items: z.array(Item).max(12).optional(),
-  /** Imágenes dentro de `medios/` (objeto que gira al bajar). */
-  imagenes: z.array(z.string().regex(/^[\w-]+\.(webp|png|jpg|jpeg|svg)$/)).max(48).optional(),
+  /** Imágenes dentro de `medios/`: las vueltas del objeto que gira, o la de la portada. */
+  imagenes: z.array(Imagen).max(48).optional(),
+  /** Imagen de fondo de la portada. */
+  telon: Imagen.optional(),
 });
 export type Datos = z.infer<typeof Datos>;
+
+export const FONDOS = ["base", "alterna", "oscura"] as const;
 
 export const Seccion = z.object({
   id: z.string().regex(SLUG),
   tipo: IdTipo,
   variante: z.string().max(30),
   datos: Datos.default({}),
+  /** Su fondo; sin esto se alternan solos. */
+  fondo: z.enum(FONDOS).optional(),
   /** Textos de partida que escribió Geeper y la persona todavía no tocó. */
   borrador: z.boolean().optional(),
 });
@@ -70,7 +93,13 @@ export const Web = z.object({
   id: z.string().regex(SLUG),
   negocio: NegocioWeb,
   objetivo: IdObjetivo,
-  estilo: z.object({ tema: IdTema, movimiento: z.enum(["suave", "ninguno"]).default("suave") }),
+  estilo: z.object({
+    tema: IdTema,
+    movimiento: z.enum(["suave", "ninguno"]).default("suave"),
+    /** Cómo se ve la marca, copiado al crear la web; se usa mientras `conMarca`. */
+    marca: Aspecto.optional(),
+    conMarca: z.boolean().optional(),
+  }),
   secciones: z.array(Seccion).max(20),
   /** La persona ya eligió su estilo (paso 2). */
   elegido: z.boolean().optional(),
@@ -84,3 +113,11 @@ export const Web = z.object({
   actualizada: z.string(),
 });
 export type Web = z.infer<typeof Web>;
+
+export const estiloEnUso = (w: Pick<Web, "estilo">): IdEstiloWeb => (w.estilo.conMarca && w.estilo.marca ? "marca" : w.estilo.tema);
+
+export function conEstilo(web: Web, estilo: IdEstiloWeb): Web {
+  if (estilo !== "marca") return { ...web, estilo: { ...web.estilo, tema: estilo, conMarca: undefined } };
+  if (!web.estilo.marca) throw new Error("Esta web no tiene guardada la identidad de una marca.");
+  return { ...web, estilo: { ...web.estilo, conMarca: true } };
+}

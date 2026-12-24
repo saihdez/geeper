@@ -55,6 +55,25 @@ it("ofrece conectar el servicio instalado sin sesión", () => {
   expect(html).toContain(">Conectar<");
 });
 
+it("con varias cuentas empieza en «Todas»; con una sola muestra esa cuenta", () => {
+  const cuenta = (id: string, mas = {}) => ({ id, nombre: `Cuenta ${id}`, terminal: false, sesion: true, correo: null, ...mas });
+  const pintar = (cuentas: object[]) => {
+    const servicio = { instalado: true, sesion: true, cuentas, usar: "a", saltar: true, sinTerminal: false };
+    datos.cuentas = { claude: servicio, chatgpt: servicio };
+    return renderToStaticMarkup(createElement(PanelCuentas, { conUso: false }));
+  };
+  const varias = pintar([cuenta("a"), cuenta("b", { sesion: false })]);
+  expect(varias).toMatch(/aria-selected="true"[^>]*><span class="truncate">Todas/);
+  expect(varias).toMatch(/bg-verde"><\/span><span class="truncate">Cuenta a/);
+  expect(varias).toMatch(/bg-naranja"><\/span><span class="truncate">Cuenta b/);
+  expect(varias).toContain('type="checkbox"');
+  expect(varias).not.toContain(">Desconectar<");
+  const una = pintar([cuenta("a")]);
+  expect(una).toContain("Cuenta a");
+  expect(una).toContain(">Desconectar<");
+  expect(una).not.toContain('type="checkbox"');
+});
+
 it("propone el nombre del video aunque falten las imágenes", () => {
   const html = renderToStaticMarkup(createElement(PanelPortada, { proyectoId: "p", nombre: "Mi video", version: 1, vertical: true }));
   expect(html).toContain("Las imágenes aparecen cuando el video termine de prepararse");

@@ -12,7 +12,7 @@ import { useHechoWeb } from "@/i18n/datos";
 import type { Cambio, Pantalla } from "@/lib/webs/disenador-ia";
 import { aplicarCambios, mapaPagina, mostrar } from "@/lib/webs/disenador-ia-editor";
 import { esDeshacer } from "@/lib/webs/disenador-ia-nombres";
-import type { Web } from "@/lib/webs/esquema";
+import { estiloEnUso, type Web } from "@/lib/webs/esquema";
 import { pedir } from "./comun";
 import { BotonDictar, useDictado } from "./dictado";
 
@@ -115,7 +115,7 @@ export function AsistenteIa({ id, editor, web, pantalla, paginas, cambiarWeb }: 
     // La pieza elegida deja de existir al volver: se suelta para que el panel «Estilo» no muestre la vieja.
     editor.select([]);
     editor.loadProjectData(f.proyecto);
-    if (web && f.estilo.tema !== web.estilo.tema) await cambiarWeb({ accion: "estilo", tema: f.estilo.tema });
+    if (web && estiloEnUso(f) !== estiloEnUso(web)) await cambiarWeb({ accion: "estilo", tema: estiloEnUso(f) });
     if (web && f.estilo.movimiento !== web.estilo.movimiento) await cambiarWeb({ accion: "movimiento", movimiento: f.estilo.movimiento });
     void editor.store();
     foto.current = null;

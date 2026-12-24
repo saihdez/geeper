@@ -94,7 +94,7 @@
   "desde": "Empezó {hora}",
   "arreglarTodo": "Arreglar todo",
   "arreglarTitulo": "Arreglar todo lo pendiente",
-  "arreglarExplica": "ShadyAI revisa hasta 250 hallazgos por lote en una sola copia. Vuelve a medir y continúa automáticamente hasta resolverlos o completar una pasada sin mejora. Puede consumir varios turnos del modelo. Puedes detenerlo y revisar antes de integrar.",
+  "arreglarExplica": "ShadyAI revisa hasta 250 hallazgos por vez en una sola copia. Vuelve a medir y continúa automáticamente hasta resolverlos o completar una pasada sin mejora. Puede consumir varios turnos del modelo. Puedes detenerlo y revisar antes de integrar.",
   "arreglarResumen": "Arregla todos los errores y avisos de Archify en {repo} por lotes, con pruebas y sin cambiar el comportamiento.",
   "arreglarPlan": "El modo Plan solo propone cambios. Elige un permiso de edición para arreglar por lotes.",
   "arreglarAnterior": "El servicio anterior sigue activo. El agente recibirá instrucciones para trabajar por lotes en un turno. Para que ShadyAI continúe automáticamente, espera a que terminen las tareas en curso.",
@@ -103,5 +103,12 @@
   "arreglarEmpezando": "Preparando la tarea…",
   "cancelar": "Cancelar",
   "arreglarPedido": "Trabaja en lotes de hasta 250 hasta agotar los errores y avisos. El resumen de terminal es parcial. Lee diagnostics de check/findings.json en el directorio de salida de archify-mapa. Mide de nuevo y sigue mientras haya mejoras. No ocultes hallazgos ni cambies umbrales o exclusiones. Arregla lo que encontró el mapa de código (Archify) en el repo «{repo}»: {total} cosas, {errores} para arreglar y {avisos} para revisar.\n\nCómo:\n- No cambies lo que hace la app ni sus exportaciones públicas.\n- En orden: primero los archivos y carpetas que se llaman en círculo, después las carpetas de las que depende casi todo, los archivos muy largos y por último las funciones difíciles de seguir (de la más compleja a la menos).\n- Antes de tocar algo que no tiene pruebas, suma las que fijen lo que hace hoy.\n- Prueba cada arreglo. Agrupa typecheck y lint al final salvo que el repo pida otra cosa. Si puedes hacer commits, uno por arreglo.\n- Si un arreglo es arriesgado, enorme o necesita que el dueño decida algo, sáltalo y anótalo.\n- Trabaja sin ayudantes. Filtra las salidas largas y evita releer archivos completos.\n- La lista completa y al día: `archify-mapa . --check --nombre {repo}` (desde la carpeta del repo). Córrelo también al terminar para comprobar cuánto bajó.\n\nAl final, resume qué arreglaste, qué dejaste y por qué, y cuánto bajó el mapa.\n\nLa lista, lo más importante primero:",
-  "arreglarResto": "…y {n} más: míralos con `archify-mapa . --check --nombre {repo}`."
+  "arreglarResto": "…y {n} más: míralos con `archify-mapa . --check --nombre {repo}`.",
+  "tamanoTitulo": "Tamaño del código",
+  "tamano": "{n} tokens, sin contar las pruebas",
+  "tamanoCambio": "{cambio} desde el {fecha}",
+  "tamanoPronto": "Los tokens son lo que lee una IA: con menos código, cada cambio gasta menos. Se mide solo con cada mapa.",
+  "mayores": "Archivos más grandes",
+  "simplificar": "Simplificar el código",
+  "simplificarPedido": "Simplifica el código de este repo sin cambiar lo que hace. Empieza por estos archivos, los más grandes, y elige uno solo: el que más se pueda reducir sin riesgo.\n{archivos}\n\nReglas:\n- Antes de tocar nada, corre las pruebas que lo cubren. Si no hay, escribe primero las que fijen lo que hace hoy.\n- Quita código sin uso, repeticiones y capas de un solo uso. Usa lo que ya existe en el repo.\n- Conserva la interfaz pública, los tipos, las validaciones, los mensajes de error, los textos y la velocidad. No comprimas nombres ni juntes líneas para que parezca más corto.\n- No cambies ni borres pruebas para que pasen.\n- Al final corre las mismas pruebas, los tipos y el lint. Dime cuánto se redujo y qué no pudiste comprobar. Si no se puede reducir sin riesgo, dilo y no cambies nada."
 }

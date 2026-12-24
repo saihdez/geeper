@@ -15,6 +15,8 @@ export interface OpcionVoz {
   motor: MotorVoz;
   /** Si espera su turno de la tarjeta de video. */
   tarjeta: boolean;
+  /** Su muestra ya hecha (ruta dentro de los datos). Las de Kokoro la preparan al escucharla. */
+  muestra?: string | null;
 }
 
 const NOMBRE_IDIOMA: Record<string, string> = { es: "Español", en: "Inglés", pt: "Portugués", fr: "Francés", it: "Italiano" };

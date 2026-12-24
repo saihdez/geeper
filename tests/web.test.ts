@@ -19,7 +19,9 @@ describe("rutas de la web", () => {
   });
   it("en la PC nada cambia: sin prefijo ni páginas por adelantado", async () => {
     expect(ruta("/api/x")).toBe("/api/x");
-    expect(await paramsWeb("id")()).toEqual([]);
+    // Una función, aunque devuelva [], vuelve estática la página y en producción responde 500.
+    expect(paramsWeb("id")).toBeUndefined();
+    expect(await paramsWeb("id", true)!()).toEqual([{ id: MARCADOR }]);
   });
 });
 

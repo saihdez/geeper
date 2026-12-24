@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { ruta } from "@/lib/web";
 import { crearSite } from "./shady-sites-cliente";
-import { IDEAS, MAX_DESCRIPCION, rutaEditor, rutaPagina } from "@/lib/shady/sites";
+import { IDEAS, MAX_DESCRIPCION, rutaEditor, rutaPagina } from "@/servicios/shady/sites";
 import { Aviso, useSondeo } from "./comun";
 import { PartirDeOtraWeb } from "./partir-de-web";
 import type { Vista } from "./shady-historial";

@@ -7,6 +7,7 @@ import { Biblioteca } from "@/components/biblioteca";
 import { VistaPacks } from "@/components/shady-packs";
 
 const estado = vi.hoisted(() => ({ abrir: false, categoria: "" }));
+vi.mock("@/components/use-negocios", () => ({ useNegocios: () => ({ lista: { activo: "uno", negocios: [{ id: "uno", nombre: "Uno" }] }, error: null }) }));
 vi.mock("react", async (original) => {
   const react = await original<typeof import("react")>();
   return { ...react, useState(inicial: unknown) {

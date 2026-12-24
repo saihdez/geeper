@@ -7,12 +7,12 @@ import { describe, expect, it } from "vitest";
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "geeper-efectos-"));
 process.env.GEEPER_DATA = dir;
 process.env.GEEPER_MOSS_PYTHON = process.execPath; // «instalado»: el proceso real no se llama
-const ef = await import("@/lib/efectos-sonido");
+const ef = await import("@/servicios/efectos-sonido");
 
 /** MOSS falso: escribe un WAV por pedido (salvo los que se pidan fallar) y las medidas al final. */
 function mossFalso(fallar: string[] = []) {
   const llamadas: { prompt: string; salida: string }[][] = [];
-  const correr: import("@/lib/efectos-sonido").CorrerMoss = async (pedido) => {
+  const correr: import("@/servicios/efectos-sonido").CorrerMoss = async (pedido) => {
     const lista = JSON.parse(pedido) as { prompt: string; salida: string }[];
     llamadas.push(lista);
     const lineas = [JSON.stringify({ cargado_s: 80.5 })];
@@ -64,11 +64,11 @@ describe("generarEfectos (GPU-05)", () => {
     const pedido = { nombre: "D", prompt: "d thing", segundos: 2 };
     const tmp = `${ef.rutaEfecto(ef.idEfecto(pedido.prompt, pedido.segundos))}.tmp.wav`;
     fs.writeFileSync(tmp, "RIFF a medias"); // quedó de un intento cancelado
-    const caido: import("@/lib/efectos-sonido").CorrerMoss = async () => ({ codigo: 1, stdout: "", stderr: "Error al cargar el modelo" });
+    const caido: import("@/servicios/efectos-sonido").CorrerMoss = async () => ({ codigo: 1, stdout: "", stderr: "Error al cargar el modelo" });
     await expect(ef.generarEfectos(ctx, [pedido], { correr: caido })).rejects.toThrow(/No se pudo crear el sonido/);
     expect(fs.existsSync(tmp)).toBe(false);
     // Escrito pero sin confirmar (el proceso murió entre sf.write y el print): tampoco cuenta.
-    const sinConfirmar: import("@/lib/efectos-sonido").CorrerMoss = async (pedidoJson) => {
+    const sinConfirmar: import("@/servicios/efectos-sonido").CorrerMoss = async (pedidoJson) => {
       for (const p of JSON.parse(pedidoJson) as { salida: string }[]) fs.writeFileSync(p.salida, "RIFF");
       return { codigo: 1, stdout: JSON.stringify({ cargado_s: 80 }), stderr: "Killed" };
     };

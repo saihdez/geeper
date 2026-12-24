@@ -6,6 +6,15 @@ El estudio de video local de Dimerso: de un tema a un short terminado, **editabl
 calidad. Corre en una sola PC con GPU, US$0 al mes, sin nube. Ver `docs/PRODUCTO.md` (qué es y hacia dónde va),
 `docs/DECISIONES.md` (lo que cambió y por qué) y `MODELOS.md` (licencias).
 
+## Trabajo, campañas y recuperación
+
+- **Inicio** muestra todas las herramientas de Crear, Editar y Publicar. Puedes buscarlas por nombre o entrar directamente a Biblioteca, Apps y ShadyAI. Si tienes varias marcas, pulsa el nombre junto a **Mi negocio** para elegir otra sin salir de Inicio. Pulsa **Mi negocio** para editar tus marcas o agregar una.
+- En **Trabajos**, el avance es el promedio de la cola activa. Cambia cuando entran o salen tareas.
+- En **Anuncios → Aprueba la semana**, revisa la entrega, la cuenta y su privacidad. La barra semanal cuenta las publicaciones confirmadas. Cada combinación de entrega y cuenta admite un único envío.
+- Retira una aprobación anterior para confirmar de nuevo si cambiaste la cuenta, el video o la privacidad. En el asistente, la confirmación aparece cuando el video ya está preparado.
+- En **Mis videos → Papelera** se restauran los proyectos archivados con su historial. Los archivos antiguos que ya habían perdido las filas de SQLite requieren una copia previa.
+- El [manual de escritorio](docs/ESCRITORIO.md#compatibilidad-y-datos) describe las columnas opcionales y la comprobación de actualización. Para verificar las dos salidas en la misma copia, ejecuta primero `pnpm web:armar`, después `pnpm build` y finalmente `node scripts/comprobar-salida.mjs`. Ambas compilaciones usan `.next` durante el proceso.
+
 ## Qué hace
 
 1. **Fábrica:** un tema (o un lote, uno por línea) → MoneyPrinterTurbo genera guion, voz e imágenes
@@ -82,7 +91,7 @@ pnpm run dev:up       # web en http://localhost:3300 + worker, en una terminal. 
   filmarla con otro movimiento de cámara, elegido viéndolo sobre tu propia escena.
   **Tu avatar en el video**: el protagonista. Elígelo en «Nuevo» (o en el editor) y sale en todas las escenas,
   dentro del fondo que se generó para cada una y como única persona del video, hablando a cámara con su voz
-  y gesticulando (medio cuerpo o completo; `src/lib/protagonista.ts`).
+  y gesticulando (medio cuerpo o completo; `src/servicios/protagonista.ts`).
   En cada escena: que hable, que haga algo (caminar, jugar, celebrar…) o que muestre tu producto.
 - **Workflows** (`/workflows`): las recetas oficiales de ComfyUI (imágenes, video, música, voces, 3D) para usar
   sin saber de nodos: buscar, subir tu archivo o escribir lo que quieres, y «Crear». ComfyUI se instala con un
@@ -92,10 +101,10 @@ pnpm run dev:up       # web en http://localhost:3300 + worker, en una terminal. 
 - **Escenas 3D** (`/escenas-3d`): títulos, logos, productos en un pedestal, fondos en movimiento y una caja
   sorpresa en 3D, hechos con Blender (se instala con un clic). Eliges la plantilla viéndola moverse, cambias
   texto, foto o logo y colores, o la describes con tus palabras y el modelo local elige los ajustes. También en
-  cada escena del editor («Escena 3D aquí»): al terminar se pone sola en esa escena (`src/lib/escenas3d.ts`).
+  cada escena del editor («Escena 3D aquí»): al terminar se pone sola en esa escena (`src/servicios/escenas3d.ts`).
 - **Cámara 3D**: cada foto de escena gana profundidad (Depth Anything V2 Small) y una cámara de verdad se mueve en
   Blender, con paralaje y desenfoque; reemplaza el zoom plano en «Rápido», es el plan B si Wan falla y está en
-  cada escena con foto del editor (`src/lib/camara3d.ts`).
+  cada escena con foto del editor (`src/servicios/camara3d.ts`).
 - **Asistente** (arriba en cada proyecto): lo que mejoraría el video, de lo que bloquea la descarga a las
   ideas, con «Hacerlo» cuando es una edición (queda como versión nueva) o «Ir ahí» cuando hay que decidir.
   En Claude Code, el agente `geeper-experto` hace la revisión completa (`.claude/agents/geeper-experto.md`).
@@ -196,7 +205,7 @@ proyecto Hyperframes compilado; se abre con `npx hyperframes@0.9.27 preview buil
 - La vista «En vivo» es la composición sin renderizar (player oficial de Hyperframes): el QC y la descarga son del render.
 - Corregir un subtítulo se pierde si después se regenera la voz con otras palabras.
 - El worker no recarga código en caliente: tras cambiar código, reinicia `dev:up`.
-- M5 (plano Wan) no está hecho; era opcional.
+- La animación de planos con Wan2GP es opcional. Requiere instalar el motor, disponer de sus modelos y contar con recursos compatibles. Sistema muestra su estado.
 
 ## Lo que Geeper envía («Cuéntanos»)
 

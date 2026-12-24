@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import es from "../mensajes/es/shady-imagenes.json";
 import en from "../mensajes/en/shady-imagenes.json";
-import { ideasValidas, segundosDesde, segundosEstimados, TEMAS_IDEAS, textoSegundos } from "@/lib/shady/imagenes-ideas";
-import { comoTrabajoImagen, HERRAMIENTA_SHADY, PedidoShady } from "@/lib/shady/imagenes";
+import { ideasValidas, segundosDesde, segundosEstimados, TEMAS_IDEAS, textoSegundos } from "@/servicios/shady/imagenes-ideas";
+import { comoTrabajoImagen, HERRAMIENTA_SHADY, PedidoShady } from "@/servicios/shady/imagenes";
 
 const CLAVE = "3f1c2b8a-4d5e-4f60-8a7b-9c0d1e2f3a4b";
 
@@ -70,7 +70,7 @@ describe("pedir sin tarjeta", () => {
   it("sin Wan2GP, pedir explica qué falta (y nunca llega a la cola)", async () => {
     const { revisarWan2gp } = await import("@/lib/instalar-wan2gp");
     if (!revisarWan2gp().falta) return; // con Wan2GP instalado sí encolaría en la base real: no se prueba aquí
-    const { pedirImagenShady } = await import("@/lib/shady/imagenes");
+    const { pedirImagenShady } = await import("@/servicios/shady/imagenes");
     await expect(pedirImagenShady(PedidoShady.parse({ pedido: "un gato naranja", clave: CLAVE }))).rejects.toThrow(/Wan2GP/);
   });
 });

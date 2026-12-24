@@ -7,7 +7,7 @@ import { useTranslations } from "next-intl";
 import { useFraseServidor } from "@/i18n/textos";
 import { useCallback, useEffect, useState } from "react";
 import { idiomaFormato } from "@/lib/formato";
-import { usoTotal } from "@/lib/uso-total";
+import { limitesAgotados, usoTotal } from "@/lib/uso-total";
 import { pedir, postJson } from "./comun";
 import { PasosClaveNvidia, useClaveNemotron } from "./clave-nemotron";
 
@@ -213,6 +213,128 @@ interface UsoCuenta { plan: string | null; limites: Limite[]; error?: string; re
 /** El uso de cada cuenta, por id. */
 type Uso = Record<"claude" | "chatgpt", Record<string, UsoCuenta>>;
 
+type UsoDeCuentas = Record<string, UsoCuenta> | undefined;
+type NombresCuentas = Map<string, string>;
+/** Qué cuenta se está renombrando y lo escrito. */
+interface Edicion { editando: string | null; setEditando: (id: string | null) => void; nombre: string; setNombre: (n: string) => void }
+
+/** El punto de color de cada ficha: sin sesión, sin cupo o disponible. */
+function colorCuenta(c: UnaCuenta, uso: UsoDeCuentas) {
+  if (!c.sesion) return "bg-naranja";
+  return limitesAgotados(uso?.[c.id]?.limites ?? []).length ? "bg-red-500" : "bg-verde";
+}
+
+function FichasCuentas({ cuentas, nombres, uso, activa: idActiva, elegir }: { cuentas: UnaCuenta[]; nombres: NombresCuentas; uso: UsoDeCuentas; activa: string; elegir: (id: string) => void }) {
+  const t = useTranslations("ajustes.cuentasIa");
+  return (
+    <div role="tablist" aria-label={t("usoPorCuenta")} className="flex flex-wrap gap-1">
+      {["todas", ...cuentas.map((c) => c.id)].map((id) => {
+        const c = cuentas.find((x) => x.id === id);
+        const activa = idActiva === id;
+        return (
+          <button key={id} type="button" role="tab" aria-selected={activa} onClick={() => elegir(id)} title={c?.correo ?? undefined}
+            className={`flex min-w-0 max-w-full items-center gap-1.5 rounded-full px-2.5 py-1 text-xs ${activa ? "bg-[rgb(var(--tinta)/.14)] font-medium" : "bg-[rgb(var(--tinta)/.05)] text-tenue"}`}>
+            {c && <span aria-hidden className={`size-1.5 shrink-0 rounded-full ${colorCuenta(c, uso)}`} />}
+            <span className="truncate">{c ? nombres.get(c.id) : t("pestanaTodas")}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** La cuenta elegida: su nombre, su uso y qué se puede hacer con ella. */
+function DetalleCuenta({ c, nombre: titulo, uso, ocupado, entrar, enviar, edicion, turno }: {
+  c: UnaCuenta; nombre: string | undefined; uso: UsoDeCuentas; ocupado: boolean; entrar: (id?: string) => void;
+  enviar: (cuerpo: Record<string, unknown>) => Promise<void>; edicion: Edicion;
+  /** Con varias cuentas: si es la que se usa primero o se puede elegir. */
+  turno: "enUso" | "elegible" | null;
+}) {
+  const t = useTranslations("ajustes.cuentasIa");
+  const { editando, setEditando, nombre, setNombre } = edicion;
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+        {editando === c.id ? (
+          <div className="flex min-w-0 flex-1 gap-1">
+            <label className="sr-only" htmlFor={`nombre-${c.id}`}>{t("nombreDe")}</label>
+            <input id={`nombre-${c.id}`} autoFocus className="campo min-w-0 flex-1 py-0.5 text-base sm:text-xs" value={nombre} maxLength={60} onChange={(ev) => setNombre(ev.target.value)}
+              onKeyDown={(ev) => { if (ev.key === "Enter") { ev.preventDefault(); setEditando(null); void enviar({ accion: "nombre", id: c.id, nombre }); } }} />
+            <button type="button" className="boton px-2 text-xs" onClick={() => { setEditando(null); void enviar({ accion: "nombre", id: c.id, nombre }); }}>{t("guardarNombre")}</button>
+          </div>
+        ) : (
+          <span className="min-w-0 break-all text-xs font-medium">
+            {titulo}
+            {c.terminal && <span className="font-normal text-tenue"> · {t("deTerminal")}</span>}
+          </span>
+        )}
+        {c.sesion ? <span className="text-xs text-verde">{t("conectada")}</span> : (
+          <button type="button" className="text-xs text-enlace" disabled={ocupado} onClick={() => entrar(c.id)}>{t("entrarDeNuevo")}</button>
+        )}
+      </div>
+      {!c.sesion && <p className="text-[11px] text-tenue">{uso?.[c.id]?.requiereEntrada ? t("sesionVencida") : t("sinSesion")}</p>}
+      {c.sesion && uso && <BarrasUso uso={uso[c.id]} />}
+      <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
+        {turno && (turno === "enUso"
+          ? <span className="text-tenue">{t("enUso")}</span>
+          : <button type="button" className="text-enlace" onClick={() => void enviar({ accion: "elegir", usar: c.id })}>{t("usarEsta")}</button>)}
+        {!c.terminal && editando !== c.id && (
+          <button type="button" className="text-enlace" onClick={() => { setEditando(c.id); setNombre(c.nombre ?? ""); }}>{t("renombrar")}</button>
+        )}
+        <button type="button" className="text-enlace" onClick={() => {
+          if (window.confirm(c.terminal ? t("confirmarTerminal") : t("confirmarDesconectar"))) void enviar({ accion: "desconectar", id: c.id });
+        }}>{c.terminal ? t("quitarDeGeeper") : t("desconectar")}</button>
+      </div>
+    </div>
+  );
+}
+
+/** Todas juntas: cuántas están conectadas y el uso total, o cuándo vuelve el cupo si ya no queda. */
+function TodasLasCuentas({ cuentas, nombres, uso }: { cuentas: UnaCuenta[]; nombres: NombresCuentas; uso: UsoDeCuentas }) {
+  const t = useTranslations("ajustes.cuentasIa");
+  const fr = useFraseServidor();
+  const conectadas = cuentas.filter((c) => c.sesion);
+  const total = usoTotal(conectadas.flatMap((c) => uso?.[c.id] ?? []));
+  const conSesion = conectadas.length;
+  const sinCupo = conSesion > 0 && total.bloqueadas === conSesion;
+  return (
+    <div className="space-y-2">
+      <p className="text-xs text-tenue">{t("cuentasConectadas", { n: conSesion, total: cuentas.length })}</p>
+      {uso && conSesion > 0 && (
+        <div role="status" className="space-y-1 text-xs">
+          {sinCupo ? (
+            <>
+              <p className="font-medium text-red-500">{t("sinCupo")}</p>
+              {conectadas.map((c) => (
+                <div key={c.id}>
+                  <p className="truncate font-medium">{nombres.get(c.id)}</p>
+                  {limitesAgotados(uso[c.id]!.limites).map((l) => (
+                    <p key={l.nombre} className="text-tenue">
+                      {fr(l.nombre)} · {t("usado", { pct: 100 })}
+                      {l.reinicia && <span className="block">{t("reinicia", { cuando: cuandoReinicia(l.reinicia) })}</span>}
+                    </p>
+                  ))}
+                </div>
+              ))}
+            </>
+          ) : (
+            <>
+              {total.cuentas > 0 && <p>{t("conCupo", { n: total.cuentas - total.bloqueadas, total: total.cuentas })}</p>}
+              {total.cuentas < conSesion && <p className="text-tenue">{t("sinDatosUso", { n: conSesion - total.cuentas })}</p>}
+            </>
+          )}
+        </div>
+      )}
+      {uso && !sinCupo && total.cuentas > 0 && (
+        <>
+          {total.cuentas > 1 && <p className="text-[11px] text-tenue">{t("usoTotal", { n: total.cuentas })}</p>}
+          <BarrasUso uso={{ plan: null, limites: total.limites }} />
+        </>
+      )}
+    </div>
+  );
+}
+
 /**
  * Las cuentas de un servicio: cada una con su uso; elegir cuál se usa primero, agregar otra, quitar y si
  * se salta a otra cuando una se queda sin uso.
@@ -224,6 +346,7 @@ function ListaCuentas({ tipo, e, uso, ocupado, entrar, cambio, fallo }: {
   const t = useTranslations("ajustes.cuentasIa");
   const [editando, setEditando] = useState<string | null>(null);
   const [nombre, setNombre] = useState("");
+  const edicion: Edicion = { editando, setEditando, nombre, setNombre };
   const enviar = async (cuerpo: Record<string, unknown>) => {
     fallo(null);
     try {
@@ -236,77 +359,21 @@ function ListaCuentas({ tipo, e, uso, ocupado, entrar, cambio, fallo }: {
   const varias = e.cuentas.length > 1;
   // Fichas: «Todas» (el total, al empezar) y una por cuenta; debajo, lo de la elegida.
   const [ficha, setFicha] = useState("todas");
-  const conUso = e.cuentas.filter((c) => c.sesion && uso?.[c.id]).map((c) => uso![c.id]!);
-  const total = usoTotal(conUso);
   const usada = e.cuentas.some((c) => c.id === e.usar) ? e.usar : e.cuentas[0]?.id;
   let n = 1;
   const nombres = new Map(e.cuentas.map((c) => [c.id, c.nombre || c.correo || (c.terminal ? t("deTerminal") : t("cuentaN", { n: ++n }))]));
   const elegida = varias ? e.cuentas.find((c) => c.id === ficha) : e.cuentas[0];
-  const conSesion = e.cuentas.filter((c) => c.sesion).length;
-
-  const detalle = (c: UnaCuenta) => (
-    <div className="space-y-2">
-      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-        {editando === c.id ? (
-          <div className="flex min-w-0 flex-1 gap-1">
-            <label className="sr-only" htmlFor={`nombre-${c.id}`}>{t("nombreDe")}</label>
-            <input id={`nombre-${c.id}`} autoFocus className="campo min-w-0 flex-1 py-0.5 text-base sm:text-xs" value={nombre} maxLength={60} onChange={(ev) => setNombre(ev.target.value)}
-              onKeyDown={(ev) => { if (ev.key === "Enter") { ev.preventDefault(); setEditando(null); void enviar({ accion: "nombre", id: c.id, nombre }); } }} />
-            <button type="button" className="boton px-2 text-xs" onClick={() => { setEditando(null); void enviar({ accion: "nombre", id: c.id, nombre }); }}>{t("guardarNombre")}</button>
-          </div>
-        ) : (
-          <span className="min-w-0 break-all text-xs font-medium">
-            {nombres.get(c.id)}
-            {c.terminal && <span className="font-normal text-tenue"> · {t("deTerminal")}</span>}
-          </span>
-        )}
-        {c.sesion ? <span className="text-xs text-verde">{t("conectada")}</span> : (
-          <button type="button" className="text-xs text-enlace" disabled={ocupado} onClick={() => entrar(c.id)}>{t("entrarDeNuevo")}</button>
-        )}
-      </div>
-      {!c.sesion && <p className="text-[11px] text-tenue">{uso?.[c.id]?.requiereEntrada ? t("sesionVencida") : t("sinSesion")}</p>}
-      {c.sesion && uso && <BarrasUso uso={uso[c.id]} />}
-      <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
-        {varias && (c.id === usada
-          ? <span className="text-tenue">{t("enUso")}</span>
-          : <button type="button" className="text-enlace" onClick={() => void enviar({ accion: "elegir", usar: c.id })}>{t("usarEsta")}</button>)}
-        {!c.terminal && editando !== c.id && (
-          <button type="button" className="text-enlace" onClick={() => { setEditando(c.id); setNombre(c.nombre ?? ""); }}>{t("renombrar")}</button>
-        )}
-        <button type="button" className="text-enlace" onClick={() => {
-          if (window.confirm(c.terminal ? t("confirmarTerminal") : t("confirmarDesconectar"))) void enviar({ accion: "desconectar", id: c.id });
-        }}>{c.terminal ? t("quitarDeGeeper") : t("desconectar")}</button>
-      </div>
-    </div>
-  );
 
   return (
     <div className="space-y-3">
       {varias && (
-        <div role="tablist" aria-label={t("usoPorCuenta")} className="flex flex-wrap gap-1">
-          {["todas", ...e.cuentas.map((c) => c.id)].map((id) => {
-            const c = e.cuentas.find((x) => x.id === id);
-            const activa = (elegida?.id ?? "todas") === id;
-            return (
-              <button key={id} type="button" role="tab" aria-selected={activa} onClick={() => setFicha(id)} title={c?.correo ?? undefined}
-                className={`flex min-w-0 max-w-full items-center gap-1.5 rounded-full px-2.5 py-1 text-xs ${activa ? "bg-[rgb(var(--tinta)/.14)] font-medium" : "bg-[rgb(var(--tinta)/.05)] text-tenue"}`}>
-                {c && <span aria-hidden className={`size-1.5 shrink-0 rounded-full ${c.sesion ? "bg-verde" : "bg-naranja"}`} />}
-                <span className="truncate">{c ? nombres.get(c.id) : t("pestanaTodas")}</span>
-              </button>
-            );
-          })}
-        </div>
+        <FichasCuentas cuentas={e.cuentas} nombres={nombres} uso={uso} activa={elegida?.id ?? "todas"} elegir={setFicha} />
       )}
-      {elegida ? detalle(elegida) : (
-        <div className="space-y-2">
-          <p className="text-xs text-tenue">{t("cuentasConectadas", { n: conSesion, total: e.cuentas.length })}</p>
-          {uso && total.cuentas > 0 && (
-            <>
-              {total.cuentas > 1 && <p className="text-[11px] text-tenue">{t("usoTotal", { n: total.cuentas })}</p>}
-              <BarrasUso uso={{ plan: null, limites: total.limites }} />
-            </>
-          )}
-        </div>
+      {elegida ? (
+        <DetalleCuenta c={elegida} nombre={nombres.get(elegida.id)} uso={uso} ocupado={ocupado} entrar={entrar} enviar={enviar} edicion={edicion}
+          turno={varias ? (elegida.id === usada ? "enUso" : "elegible") : null} />
+      ) : (
+        <TodasLasCuentas cuentas={e.cuentas} nombres={nombres} uso={uso} />
       )}
       {varias && (
         <label className="flex items-center gap-2 text-xs">

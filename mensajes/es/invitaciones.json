@@ -569,7 +569,11 @@
     "estilo": "Estilo {nombre}",
     "faltaEstilo": "Falta elegir el estilo",
     "abrirDisenador": "Abrir el diseñador",
-    "disenarAMano": "Diseñar a mano"
+    "disenarAMano": "Diseñar a mano",
+    "borrar": "Borrar",
+    "borrarNombre": "Borrar la web {nombre}",
+    "confirmarBorrar": "¿Borrar la web «{nombre}» de Geeper? Pasa a la papelera de Geeper. Si ya la subiste a internet, bórrala también allí.",
+    "cambiada": "Cambiada: {fecha}"
   },
   "webPasos": {
     "paraQue": "¿Para qué es?",
@@ -603,11 +607,12 @@
     "lograr": "¿Qué quieres lograr?",
     "momento": "Un momento…",
     "verEstilos": "Ver estilos",
-    "faltaNombre": "Falta: el nombre del negocio"
+    "faltaNombre": "Falta: el nombre del negocio",
+    "leyendoMarca": "Leyendo la página de tu marca… puede tardar un minuto"
   },
   "webVista": {
     "cargando": "Cargando…",
-    "confirmarBorrar": "¿Borrar esta web de Geeper? Si ya la subiste a internet, bórrala también allí.",
+    "confirmarBorrar": "¿Borrar esta web de Geeper? Pasa a la papelera de Geeper. Si ya la subiste a internet, bórrala también allí.",
     "volver": "← Webs",
     "asiQuedaria": "Así quedaría tu web en un teléfono. Elige el que más te guste; después puedes cambiarlo.",
     "vistaEstilo": "Vista del estilo {nombre}",
@@ -640,7 +645,10 @@
     "quitarPunto": "Quitar este punto",
     "agregarPunto": "+ Agregar punto",
     "guardarTextos": "Guardar textos",
-    "agregarSeccion": "Agregar sección:"
+    "agregarSeccion": "Agregar sección:",
+    "precio": "Precio",
+    "textoArriba": "Texto pequeño de arriba",
+    "incluye": "Qué incluye (uno por línea)"
   },
   "webPublicar": {
     "antes": "Antes de publicar",
@@ -668,6 +676,10 @@
       "portada": "Portada",
       "objeto": "Objeto que gira",
       "beneficios": "Beneficios",
+      "pasos": "Paso a paso",
+      "muestra": "Lo que haces, con imagen",
+      "detalle": "Todo lo que incluye",
+      "precios": "Precios",
       "preguntas": "Preguntas",
       "llamado": "Llamado a escribir",
       "pie": "Pie de página"
@@ -684,6 +696,10 @@
       "calido": {
         "nombre": "Cálido",
         "descripcion": "Crema con letra de revista"
+      },
+      "marca": {
+        "nombre": "Tu marca",
+        "descripcion": "Con la identidad de tu marca, parecida a su página"
       }
     },
     "campos": {

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { encolar } from "@/lib/cola";
 import { json, jsonError, manejar } from "@/lib/http";
-import { programa, proponerOrden, rutaDe } from "@/lib/programas";
+import { programa, proponerOrden, rutaDe } from "@/servicios/programas";
 import { ArgsOrden, instalablePorGeeper, NombrePrograma, usaTarjeta } from "@/lib/programas-texto";
 
 export const dynamic = "force-dynamic";

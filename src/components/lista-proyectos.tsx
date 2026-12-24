@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
+import { useDeNegocio } from "./de-negocio";
 import { AvisoEstudio, useEstudio } from "./aviso-estudio";
 import { Aviso, Barra, Cargando, Estado, pedir, useSondeo } from "./comun";
 import { TuSemana, useSemana } from "./tu-semana";
@@ -27,6 +28,7 @@ const leerAhoraNo = () => {
 interface Fila {
   /** Sólo con dos negocios o más. */
   negocio?: string;
+  negocioId?: string | null;
   id: string;
   slug: string;
   nombre: string;
@@ -50,7 +52,7 @@ const VIDEO = ["renderizado", "aprobado", "rechazado"] as const;
 
 export function ListaProyectos() {
   const tr = useTranslations("editor.listaProyectos");
-  const { datos, error } = useSondeo<{ proyectos: Fila[] }>("/api/proyectos", 3000, ["proyecto", "trabajos"], { recordar: true });
+  const { datos, error, recargar } = useSondeo<{ proyectos: Fila[]; papelera?: Pick<Fila, "id" | "nombre">[] }>("/api/proyectos", 3000, ["proyecto", "trabajos"], { recordar: true });
   // Los eliminados se quitan al instante (el sondeo los saca en la próxima vuelta).
   const [eliminados, setEliminados] = useState<string[]>([]);
   const [borrando, setBorrando] = useState<string | null>(null);
@@ -88,9 +90,10 @@ export function ListaProyectos() {
   const semana = useSemana();
   const estudio = useEstudio();
   const encimaListo = semana.listo && estudio.listo && (!cargando || sinPerfilRecordado !== null);
-  const lista = encimaListo ? proyectos : undefined;
+  const { visibles, barra, vacio } = useDeNegocio(proyectos);
+  const lista = encimaListo ? visibles : undefined;
   // Instalación nueva (sin videos ni perfil): sólo se pide «Tu negocio», en la misma portada.
-  if (sinPerfil && proyectos && proyectos.length === 0) {
+  if (sinPerfil && proyectos && proyectos.length === 0 && !datos?.papelera?.length && !eliminados.length) {
     return (
       <section>
         <PrimerArranque alGuardar={guardar} alSaltar={() => guardar(perfilGenerico())} />
@@ -100,7 +103,7 @@ export function ListaProyectos() {
 
   function completarPerfil() {
     return (
-      sinPerfil && !ahoraNo && lista && lista.length > 0 && (
+      sinPerfil && !ahoraNo && lista && !!proyectos?.length && (
         <div className="tarjeta mb-4 space-y-2 p-4">
           {abrirPerfil ? (
             <PrimerArranque subtitulo alGuardar={guardar} />
@@ -179,6 +182,24 @@ export function ListaProyectos() {
         <h1 className="titulo-pagina">{tr("titulo")}</h1>
         <Link href="/nuevo" className="boton boton-primario">{tr("nuevo")}</Link>
       </div>
+      {!!datos?.papelera?.length && (
+        <details className="tarjeta mb-4 p-3">
+          <summary className="cursor-pointer text-sm font-medium">{tr("papelera", { n: datos.papelera.length })}</summary>
+          {datos.papelera.map(p => <div key={p.id} className="mt-2 flex items-center justify-between gap-2">
+            <span className="truncate">{p.nombre}</span>
+            <button className="boton" disabled={!!borrando} onClick={async () => {
+              setBorrando(p.id);
+              try {
+                await pedir(`/api/proyectos/${p.id}`, { method: "PATCH", body: JSON.stringify({ accion: "restaurar" }) });
+                setEliminados(ids => ids.filter(x => x !== p.id));
+                setAviso(tr("restaurado", { nombre: p.nombre }));
+                recargar();
+              } catch (e) { setAviso((e as Error).message); }
+              finally { setBorrando(null); }
+            }}>{tr("restaurar")}</button>
+          </div>)}
+        </details>
+      )}
       {completarPerfil()}
       {lista && encimaListo && <TuSemana datos={semana.datos} recargar={semana.recargar} />}
       {error && (
@@ -189,7 +210,9 @@ export function ListaProyectos() {
       )}
       {aviso && <p className="mb-3 text-sm text-amber-200" role="status">{aviso}</p>}
       {((!datos && !error) || !encimaListo) && <Cargando>{tr("cargando")}</Cargando>}
-      {lista && lista.length === 0 && perfil && <PrimerVideo perfil={perfil} />}
+      {lista && barra}
+      {lista && vacio}
+      {lista && !proyectos?.length && perfil && <PrimerVideo perfil={perfil} />}
       {sinVideos()}
       {videos()}
     </section>

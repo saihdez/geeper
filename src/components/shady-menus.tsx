@@ -6,7 +6,9 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { pedir, postJson } from "./comun";
-import { PERMISOS, type Permisos } from "@/lib/shady/texto";
+import { esSinCensura } from "@/servicios/shady/enrutador";
+import { duenoDe, porDueno, sinRedundancias } from "@/servicios/shady/duenos";
+import { PERMISOS, type Permisos } from "@/servicios/shady/texto";
 import type { useContextoShady } from "./shady-contexto";
 
 type Ajustes = ReturnType<typeof useContextoShady>["ajustes"];
@@ -156,7 +158,7 @@ export function filtrarModelos(grupos: [string, OpcionModelo[]][], consulta: str
 
 const TEXTO_BUSCAR = {
   es: {
-    buscar: "Buscar un modelo", nada: "Ningún modelo se llama así.", elegir: "Elegir modelos", volver: "Elegir modelos",
+    agregarModelo: "Agregar modelo", guardando: "Agregando…", buscar: "Buscar un modelo", nada: "Ningún modelo se llama así.", elegir: "Elegir modelos", volver: "Elegir modelos",
     elegirAyuda: "Apaga los que no uses para que no salgan en la lista. Puedes agregar otro de una cuenta conectada escribiendo su nombre.",
     agregados: "Agregados por ti", agregar: "Agregar", quitar: "Quitar", nombre: "Nombre del modelo", cuenta: "Cuenta",
     ejemploClaude: "Por ejemplo: claude-sonnet-5-5", ejemploChatgpt: "Por ejemplo: gpt-5.5",
@@ -173,7 +175,7 @@ const TEXTO_BUSCAR = {
     desde: (f: string) => `desde el ${new Date(f).toLocaleDateString("es", { day: "numeric", month: "short" })}`,
   },
   en: {
-    buscar: "Search a model", nada: "No model matches that name.", elegir: "Choose models", volver: "Choose models",
+    agregarModelo: "Add model", guardando: "Adding…", buscar: "Search a model", nada: "No model matches that name.", elegir: "Choose models", volver: "Choose models",
     elegirAyuda: "Turn off the ones you don't use so they don't show up. You can add another one from a connected account by typing its name.",
     agregados: "Added by you", agregar: "Add", quitar: "Remove", nombre: "Model name", cuenta: "Account",
     ejemploClaude: "For example: claude-sonnet-5-5", ejemploChatgpt: "For example: gpt-5.5",
@@ -194,7 +196,7 @@ type TextoMenu = (typeof TEXTO_BUSCAR)[keyof typeof TEXTO_BUSCAR];
 const useTexto = (): TextoMenu => TEXTO_BUSCAR[useLocale().startsWith("en") ? "en" : "es"];
 
 /** Lo que la persona apagó y lo que agregó a mano (sólo en esta computadora). */
-export interface ModelosPropios { ocultos: string[]; extra: { id: string; nombre: string }[] }
+export interface ModelosPropios { incluidos?: string[]; ocultos: string[]; extra: { id: string; nombre: string }[] }
 const CLAVE_PROPIOS = "geeper:shady:modelos";
 const VACIO: ModelosPropios = { ocultos: [], extra: [] };
 let cache: { crudo: string | null; valor: ModelosPropios } = { crudo: null, valor: VACIO };
@@ -205,6 +207,7 @@ function leerPropios(): ModelosPropios {
   try {
     const v = JSON.parse(crudo ?? "null") as Partial<ModelosPropios> | null;
     valor = {
+      incluidos: Array.isArray(v?.incluidos) ? v.incluidos.filter((x): x is string => typeof x === "string") : [],
       ocultos: Array.isArray(v?.ocultos) ? v.ocultos.filter((x): x is string => typeof x === "string") : [],
       extra: Array.isArray(v?.extra) ? v.extra.filter((x) => typeof x?.id === "string" && typeof x?.nombre === "string") : [],
     };
@@ -345,6 +348,11 @@ function ModelosNuevos({ volver }: { volver: () => void }) {
     setOcupado(m.id);
     try {
       setCat(await postJson<Catalogo>(`/api/shady/catalogo/${accion}`, { fuente, id: m.id }));
+      if (accion === "agregar") {
+        const id = `${fuente}:${m.id}`;
+        const preferencias = incluirModelo(leerPropios(), id);
+        guardarPropios(fuente === "claude" ? incluirModelo(preferencias, m.id) : preferencias);
+      }
       if (accion === "agregar" || accion === "quitar") recargarModelos();
     } catch {
       setError(true);
@@ -427,14 +435,14 @@ function ElegirModelos({ grupos, volver, agregar: puedeAgregar }: { grupos: [str
   const [cuenta, setCuenta] = useState<"claude" | "chatgpt">(cuentas[0] ?? "claude");
   const [nombre, setNombre] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const ocultos = new Set(propios.ocultos);
-  const cambiar = (id: string, ver: boolean) => guardarPropios({ ...propios, ocultos: ver ? propios.ocultos.filter((x) => x !== id) : [...propios.ocultos, id] });
+  const ocultos = ocultosDelMenu(grupos.flatMap(([, o]) => o), propios, !puedeAgregar);
+  const cambiar = (id: string, ver: boolean) => guardarPropios(ver ? incluirModelo(propios, id) : { ...propios, ocultos: [...propios.ocultos, id] });
   // Sin <form>: el menú vive dentro del formulario de la barra para escribir, y uno dentro de otro la enviaría.
   function agregar() {
     const id = idPropio(cuenta, nombre);
     if (!id) return setError(cuenta === "claude" ? tx.malClaude : tx.malChatgpt);
     if (ids.includes(id) || propios.extra.some((m) => m.id === id)) return setError(tx.yaEsta);
-    guardarPropios({ ocultos: propios.ocultos.filter((x) => x !== id), extra: [...propios.extra, { id, nombre: nombre.trim() }] });
+    guardarPropios({ ...propios, ocultos: propios.ocultos.filter((x) => x !== id), extra: [...propios.extra, { id, nombre: nombre.trim() }] });
     setNombre("");
     setError(null);
   }
@@ -496,16 +504,124 @@ function ElegirModelos({ grupos, volver, agregar: puedeAgregar }: { grupos: [str
   );
 }
 
+/** Los que se omiten al principio también pueden recuperarse desde el selector. */
+export function ocultosDelMenu(modelos: OpcionModelo[], propios: ModelosPropios, repo: boolean) {
+  const normales = new Set(sinRedundancias(modelos).map(m => m.id));
+  const incluidos = new Set(propios.incluidos);
+  const ocultos = new Set(propios.ocultos);
+  for (const { id } of modelos) {
+    if (!normales.has(id) && !incluidos.has(id) && !(repo && esSinCensura(id))) ocultos.add(id);
+  }
+  return ocultos;
+}
+
+export function incluirModelo(propios: ModelosPropios, id: string): ModelosPropios {
+  return {
+    ...propios, ocultos: propios.ocultos.filter(x => x !== id),
+    incluidos: [...new Set([...(propios.incluidos ?? []), id])],
+  };
+}
+
+type Candidato = OpcionModelo & { fuente?: FuenteModelos; original?: string };
+
+export function candidatosModelo(modelos: OpcionModelo[], visibles: Set<string>, cat: Catalogo | null, repo: boolean) {
+  const opciones = new Map<string, Candidato>();
+  for (const m of modelos) {
+    if (!m.apagado && !visibles.has(m.id) && m.id !== "auto") opciones.set(m.id, m);
+  }
+  for (const fuente of cat?.fuentes ?? []) {
+    if (!fuente.disponible || !["claude", "nvidia"].includes(fuente.id)) continue;
+    const prefijo = fuente.id === "claude" ? (repo ? "auto" : "claude:") : "nemotron-";
+    if (!modelos.some(m => m.id.startsWith(prefijo) && !m.apagado)) continue;
+    for (const m of fuente.modelos) {
+      const id = repo && fuente.id === "claude" ? m.id : `${fuente.id}:${m.id}`;
+      if (m.accion === "agregar" && !visibles.has(id) && !opciones.has(id)) {
+        opciones.set(id, { id, nombre: m.nombre, fuente: fuente.id, original: m.id });
+      }
+    }
+  }
+  return [...opciones.values()];
+}
+
+function AgregarModelo({ modelos, visibles, repo, alAgregar }: {
+  modelos: OpcionModelo[]; visibles: Set<string>; repo: boolean; alAgregar: (m: OpcionModelo) => void;
+}) {
+  const tx = useTexto();
+  const t = useTranslations("shady.grupos");
+  const [cat, setCat] = useState<Catalogo | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    const control = new AbortController();
+    pedir<Catalogo>("/api/shady/catalogo", { signal: control.signal }).then(setCat, () => {
+      if (!control.signal.aborted) setError(tx.nvidiaError);
+    });
+    return () => control.abort();
+  }, [tx.nvidiaError]);
+  const opciones = candidatosModelo(modelos, visibles, cat, repo);
+  async function agregar(id: string) {
+    const m = opciones.find(o => o.id === id);
+    if (!m || ocupado) return;
+    setOcupado(true);
+    setError("");
+    try {
+      if (m.fuente) {
+        setCat(await postJson<Catalogo>("/api/shady/catalogo/agregar", { fuente: m.fuente, id: m.original }));
+        recargarModelos();
+      }
+      guardarPropios(incluirModelo(leerPropios(), id));
+      alAgregar(m);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : tx.nvidiaError);
+    } finally {
+      setOcupado(false);
+    }
+  }
+  const porFuente = new Map<string, Candidato[]>();
+  for (const m of opciones) {
+    const grupo = m.id.startsWith("nvidia:") ? tx.fuentes.nvidia : t(`duenos.${duenoDe(m)}`);
+    if (!porFuente.has(grupo)) porFuente.set(grupo, []);
+    porFuente.get(grupo)!.push(m);
+  }
+  if (!opciones.length && cat && !error) return null;
+  return (
+    <div className="mt-1 border-t border-borde pt-1">
+      <select className="w-full cursor-pointer rounded-lg bg-transparent px-2 py-1.5 text-sm hover:bg-[rgb(var(--tinta)/.08)] disabled:text-tenue"
+        aria-label={tx.agregarModelo} value="" disabled={ocupado || !opciones.length} onChange={e => void agregar(e.target.value)}>
+        <option disabled value="">{ocupado ? tx.guardando : `＋ ${tx.agregarModelo}`}</option>
+        {[...porFuente].map(([grupo, lista]) => (
+          <optgroup key={grupo} label={grupo} className="bg-fondo text-texto">
+            {lista.map(m => <option key={m.id} value={m.id}>{nombreCorto(m.nombre)}</option>)}
+          </optgroup>
+        ))}
+      </select>
+      {error && <p role="alert" className="px-2 text-xs text-red-400">{error}</p>}
+    </div>
+  );
+}
+
 /** La lista de modelos con su buscador arriba (empieza vacío cada vez que se abre el menú). */
 function ListaModelos({ grupos: todos, valor, elegir, propios }: { grupos: [string, OpcionModelo[]][]; valor: string; elegir: (id: string) => void; propios: boolean }) {
   const tx = useTexto();
+  useEffect(() => { recargarModelos(); }, []);
   const guardados = useModelosPropios();
-  const grupos = gruposVisibles(todos, propios ? guardados : { ...guardados, extra: [] }, valor, tx.agregados);
+  const t = useTranslations("shady.grupos");
+  const modelos = todos.flatMap(([, o]) => o);
+  const ocultos = ocultosDelMenu(modelos, guardados, !propios);
+  const visibles = gruposVisibles(todos, { ...guardados, ocultos: [...ocultos], extra: propios ? guardados.extra : [] }, valor, tx.agregados);
+  const grupos = porDueno(visibles, (d) => t(`duenos.${d}`), !propios);
+  const [categoria, setCategoria] = useState(() => grupos.find(([, modelos]) => modelos.some((m) => m.id === valor))?.[0] ?? tx.todos);
+  const panel = useId();
   const [consulta, setConsulta] = useState("");
   const campo = useRef<HTMLInputElement>(null);
   // Con ratón se escribe directo; en el teléfono no se abre el teclado hasta tocar el campo.
   useEffect(() => { if (matchMedia("(pointer: fine)").matches) campo.current?.focus(); }, []);
-  const vistos = filtrarModelos(grupos, consulta);
+  const buscando = !!consulta.trim();
+  const activa = !buscando && grupos.some(([g]) => g === categoria) ? categoria : tx.todos;
+  const vistos = buscando ? filtrarModelos(grupos, consulta) : grupos.filter(([g]) => activa === tx.todos || g === activa);
+  const total = grupos.reduce((n, [, modelos]) => n + modelos.length, 0);
+  const filtros = [[tx.todos, total] as const, ...grupos.map(([g, modelos]) => [g, modelos.length] as const)];
+  const avisoNvidia = !propios ? todos.find(([, opciones]) => opciones.some((m) => m.id.startsWith("nemotron-")))?.[0] : undefined;
   const primero = vistos.flatMap(([, o]) => o).find((o) => !o.apagado);
   return (
     <>
@@ -515,11 +631,23 @@ function ListaModelos({ grupos: todos, valor, elegir, propios }: { grupos: [stri
           onKeyDown={(e) => { if (e.key === "Enter" && primero) { e.preventDefault(); elegir(primero.id); } }}
           className="h-8 w-full min-w-0 bg-transparent text-base outline-none placeholder:text-tenue sm:text-sm" />
       </div>
-      <div className={LISTA}>
+      {grupos.length > 1 && (
+        <div role="group" aria-label={t("porDueno")} className="mb-1 flex flex-wrap gap-1 rounded-xl bg-[rgb(var(--tinta)/.05)] p-1">
+          {filtros.map(([g, n]) => (
+            <button key={g} type="button" aria-pressed={activa === g} aria-controls={panel} title={g}
+              onClick={() => { setConsulta(""); setCategoria(g); }}
+              className={`flex min-w-0 flex-[1_0_30%] items-center justify-center gap-1 rounded-lg px-1 py-1.5 text-xs hover:bg-[rgb(var(--tinta)/.08)] ${activa === g ? "bg-[rgb(var(--tinta)/.14)] font-medium" : "text-tenue"}`}>
+              <span className="truncate">{g.split(" · ")[0]}</span>
+              <span className="tabular-nums text-verde">{n}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      <div id={panel} key={activa} className={`${LISTA} max-h-80`}>
         {vistos.length === 0 && <p className="px-2.5 py-3 text-xs text-tenue">{tx.nada}</p>}
         {vistos.map(([grupo, opciones]) => (
           <div key={grupo}>
-            <Titulo>{grupo}</Titulo>
+            <Titulo>{avisoNvidia && opciones.some((m) => m.id.startsWith("nemotron-")) ? avisoNvidia : grupo}</Titulo>
             {opciones.map((o) => (
               <Fila key={o.id} elegido={o.id === valor} disabled={o.apagado} onClick={() => elegir(o.id)}>
                 <span className="block truncate">{nombreCorto(o.nombre)}</span>
@@ -530,6 +658,8 @@ function ListaModelos({ grupos: todos, valor, elegir, propios }: { grupos: [stri
           </div>
         ))}
       </div>
+      <AgregarModelo modelos={propios ? [...modelos, ...guardados.extra] : modelos} visibles={new Set(grupos.flatMap(([, o]) => o.map(m => m.id)))} repo={!propios}
+        alAgregar={m => { setConsulta(""); setCategoria(t(`duenos.${duenoDe(m)}`)); }} />
     </>
   );
 }
@@ -550,11 +680,12 @@ export function MenuModelo({ valor, grupos, cambiar, ajustes, ultracode: uc, eti
   const [vista, setVista] = useState<"modelos" | "esfuerzo" | "elegir" | "nuevos">("modelos");
   // Los agregados a mano sólo sirven para conversar (ahí van «claude:…» y «chatgpt:…»); al cambiar un repo, no.
   const conPropios = !repo;
+  const tGrupos = useTranslations("shady.grupos");
   const propios = useModelosPropios();
   const todos = [...grupos.flatMap(([, o]) => o), ...(conPropios ? propios.extra : [])];
   const actual = todos.find((o) => o.id === valor);
   const nombreNivel = (n: Nivel) => (n ? tNivel(`niveles.${n}`) : tNivel("nivelAuto"));
-  const nuevos = useNuevosModelos() * (conPropios ? 1 : 0);
+  const nuevos = useNuevosModelos();
   return (
     <Desplegable etiqueta={etiqueta} accion="modelo" abajo={abajo} boton={
       <>
@@ -567,7 +698,7 @@ export function MenuModelo({ valor, grupos, cambiar, ajustes, ultracode: uc, eti
       {(cerrar) => vista === "nuevos" ? (
         <ModelosNuevos volver={() => setVista("modelos")} />
       ) : vista === "elegir" ? (
-        <ElegirModelos grupos={grupos} agregar={conPropios} volver={() => setVista("modelos")} />
+        <ElegirModelos grupos={porDueno(grupos, (d) => tGrupos(`duenos.${d}`), repo)} agregar={conPropios} volver={() => setVista("modelos")} />
       ) : vista === "esfuerzo" ? (
         <div>
           <button type="button" className="flex w-full items-center gap-1 rounded-lg px-2 py-1 text-xs text-tenue hover:bg-[rgb(var(--tinta)/.08)]" onClick={() => setVista("modelos")}>
@@ -587,20 +718,18 @@ export function MenuModelo({ valor, grupos, cambiar, ajustes, ultracode: uc, eti
       ) : (
         <div className={VISTA}>
           <ListaModelos grupos={grupos} valor={valor} propios={conPropios} elegir={(id) => { cambiar(id); cerrar(); }} />
-          <div className="mt-1 border-t border-borde pt-1">
+          <div className="mt-0.5">
             <Fila onClick={() => setVista("elegir")} derecha={
               <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="text-tenue" aria-hidden="true"><path d="m6 3 5 5-5 5" /></svg>}>
               {tx.elegir}
             </Fila>
-            {conPropios && (
-              <Fila onClick={() => setVista("nuevos")} derecha={
+            <Fila onClick={() => setVista("nuevos")} derecha={
                 <span className="flex items-center gap-1.5">
                   {nuevos > 0 && <span className={PASTILLA_NUEVO}>{tx.nuevos(nuevos)}</span>}
                   <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="text-tenue" aria-hidden="true"><path d="m6 3 5 5-5 5" /></svg>
                 </span>}>
                 {tx.descubrir}
-              </Fila>
-            )}
+            </Fila>
           </div>
           {(ajustes.niveles.length > 0 || ultracode) && (
             <div className="mt-1 border-t border-borde pt-1">

@@ -13,8 +13,8 @@ import {
   type PedidoCronograma,
 } from "@/lib/invitaciones/cronograma";
 import { Entrada, Invitacion, TIPOS, type Momento } from "@/lib/invitaciones/esquema";
-import { entradaDeRespuesta, mezclarConInvitacion, PREGUNTAS } from "@/lib/invitaciones/formularios";
-import { esquemaParaOllama } from "@/lib/llm-local";
+import { entradaDeRespuesta, mezclarConInvitacion, PREGUNTAS } from "@/servicios/invitaciones/formularios";
+import { esquemaParaOllama } from "@/servicios/llm-local";
 
 const base = {
   tipo: "xv" as const, nombres: "Mariangel", fecha: "2030-02-20", hora: "19:00", zona: "America/Mexico_City",

@@ -2,7 +2,7 @@ import { z } from "zod";
 import { existsSync } from "node:fs";
 import { PYTHON_CLIPS } from "@/lib/fuentes";
 import { json, manejar } from "@/lib/http";
-import { ideasDeTema } from "@/lib/ideas-tema";
+import { ideasDeTema } from "@/servicios/ideas-tema";
 import { negocioDeEstilo } from "@/lib/estilo-negocio";
 import { contextoNegocio } from "@/lib/memoria-disco";
 

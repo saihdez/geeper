@@ -2,9 +2,9 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cambiarPacks, dePack, estadoPacks } from "@/lib/shady/packs-disco";
-import { menuPacks } from "@/lib/shady/packs";
-import { skillDelMensaje } from "@/lib/shady/texto";
+import { cambiarPacks, dePack, estadoPacks } from "@/servicios/shady/packs-disco";
+import { menuPacks } from "@/servicios/shady/packs";
+import { skillDelMensaje } from "@/servicios/shady/texto";
 import { POST } from "@/app/api/shady/[...ruta]/route";
 describe("packs de ShadyAI", () => {
   let dir: string;

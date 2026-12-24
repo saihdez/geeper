@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { NuevaWeb } from "@/lib/webs/disco";
-import { nombreDe, objetivoDe, pedidoDe, presetDe, rutaEditor } from "@/lib/shady/sites";
+import { NuevaWeb } from "@/servicios/webs/disco";
+import { nombreDe, objetivoDe, pedidoDe, presetDe, rutaEditor } from "@/servicios/shady/sites";
 import es from "../mensajes/es/shady-sites.json";
 import en from "../mensajes/en/shady-sites.json";
-import { IDEAS } from "@/lib/shady/sites";
+import { IDEAS } from "@/servicios/shady/sites";
 
 describe("sites: de la descripción a una web", () => {
   it("saca un nombre corto", () => {

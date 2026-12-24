@@ -1,5 +1,5 @@
 import { json, manejar } from "@/lib/http";
-import { desconectarGoogle, estadoGoogle, guardarAppGoogle, quitarAppGoogle } from "@/lib/invitaciones/google";
+import { desconectarGoogle, estadoGoogle, guardarAppGoogle, quitarAppGoogle } from "@/servicios/invitaciones/google";
 
 export const dynamic = "force-dynamic";
 

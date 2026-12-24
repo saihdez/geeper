@@ -11,10 +11,8 @@ export async function GET(req: Request) {
 async function listar(req: Request) {
   const u = new URL(req.url);
   const proyectoId = u.searchParams.get("proyecto") ?? undefined;
-  const trabajos = await db.trabajo.findMany({
-    where: proyectoId ? { proyectoId } : {},
+  const comunes = {
     orderBy: { creado: "desc" },
-    take: 200,
     // Lo que pinta lista-trabajos: sin payload (la sesión de subida no sale), resultado ni log. `anteriores`:
     // los intentos que terminaron mal antes de «Volver a intentar» (UX-41).
     select: {
@@ -22,7 +20,13 @@ async function listar(req: Request) {
       creado: true, iniciado: true, terminado: true, proyectoId: true,
       proyecto: { select: { nombre: true, slug: true } },
     },
-  });
+  } as const;
+  const activos = ["corriendo", "pendiente", "pausado"];
+  const [cola, historial] = await db.$transaction([
+    db.trabajo.findMany({ ...comunes, where: { proyectoId, estado: { in: activos } } }),
+    db.trabajo.findMany({ ...comunes, where: { proyectoId, estado: { notIn: activos } }, take: 200 }),
+  ]);
+  const trabajos = [...cola, ...historial];
   const latido = await db.sistema.findUnique({ where: { clave: "worker.latido" } });
   const ahora = Date.now();
   // `ahora` sólo sirve para la duración de lo que empezó y no terminó: si no hay nada así va fijo, para

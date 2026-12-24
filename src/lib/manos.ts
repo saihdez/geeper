@@ -30,7 +30,8 @@ export interface Campo {
 /** Lo que el servidor sabe y el reconocedor necesita: apps de Media y cuentas conectadas para publicar. */
 export interface Catalogo {
   apps: { id: string; nombre: string }[];
-  cuentas: { red: string; nombre: string }[];
+  /** `privacidad`: con la que publica esa cuenta si no se pide otra. */
+  cuentas: { id?: string; red: string; nombre: string; privacidad?: string; huella?: string; pie?: string }[];
   /** Listas que sólo conoce el servidor, por nombre (`Campo.opcionesDe`). */
   opciones?: Record<string, { valor: string; etiqueta: string }[]>;
 }
@@ -116,11 +117,15 @@ function appNombrada(t: string, c: Catalogo): string | undefined {
 }
 
 const nombreApp = (id: string | undefined, c: Catalogo) => c.apps.find((a) => a.id === id)?.nombre ?? id ?? "la app";
-const nombreRed = (red: string | undefined, c: Catalogo) => c.cuentas.find((x) => x.red === red)?.nombre ?? red ?? "la red";
+const nombreRed = (red: string | undefined, c: Catalogo) => c.cuentas.find((x) => (x.id ?? x.red) === red)?.nombre ?? red ?? "la red";
 
 const opcionesApps = (c: Catalogo) => c.apps.map((a) => ({ valor: a.id, etiqueta: a.nombre }));
 
-const PRIVACIDAD: Datos = { publico: "a la vista de todos", no_listado: "sólo con el enlace", privado: "privado (sólo tú)" };
+const PRIVACIDAD: Datos = { publico: "a la vista de todos", no_listado: "sólo con el enlace", privado: "privado (sólo tú)", borrador: "como borrador (lo terminas en la app de la red)" };
+const quienLoVe = (d: Datos, c: Catalogo) => {
+  const p = d.privacidad ?? c.cuentas.find((x) => (x.id ?? x.red) === d.red)?.privacidad ?? "privado";
+  return PRIVACIDAD[p] ?? p;
+};
 
 // ---- Las manos ---------------------------------------------------------------------------------------
 
@@ -219,15 +224,17 @@ const BASICAS: Mano[] = [
     tarjeta: false,
     tarda: "uno o dos minutos",
     campos: (c) => [
-      { clave: "red", etiqueta: "¿Dónde?", tipo: "opcion", requerido: true, opciones: c.cuentas.map((x) => ({ valor: x.red, etiqueta: x.nombre })) },
+      { clave: "red", etiqueta: "¿Dónde?", tipo: "opcion", requerido: true, opciones: c.cuentas.map((x) => ({ valor: x.id ?? x.red, etiqueta: x.nombre })) },
       { clave: "privacidad", etiqueta: "¿Quién lo ve?", tipo: "opcion", opciones: Object.entries(PRIVACIDAD).map(([valor, etiqueta]) => ({ valor, etiqueta })) },
     ],
-    resumen: (d, c) => `Publicarlo en ${d.red ? nombreRed(d.red, c) : "una red"}, ${PRIVACIDAD[d.privacidad ?? "publico"] ?? d.privacidad}`,
-    aparte: (d, c) => `Se va a publicar en ${nombreRed(d.red, c)}, ${PRIVACIDAD[d.privacidad ?? "publico"]}. Lo publicado lo puede ver otra gente. ¿Lo publico?`,
+    resumen: (d, c) => `Publicarlo en ${d.red ? nombreRed(d.red, c) : "una red"}, ${quienLoVe(d, c)}`,
+    aparte: (d, c) => `Se va a publicar en ${nombreRed(d.red, c)}, ${quienLoVe(d, c)}. Lo publicado lo puede ver otra gente. ¿Lo publico?`,
     reconocer: (t, _o, c) => {
       if (!/\b(publica|publicalo|publicala|publicar|sube(lo|la)?|subir|comparte(lo)?|postea(lo)?)\b/.test(t)) return null;
       if (/\b(archivo|foto|imagen|musica|cancion|logo)\b/.test(t) && !/\bvideo\b/.test(t)) return null;
-      const red = primero(REDES, t) ?? (c.cuentas.length === 1 ? c.cuentas[0]!.red : undefined);
+      const redPedida = primero(REDES, t);
+      const canales = c.cuentas.filter((x) => !redPedida || x.red === redPedida);
+      const red = canales.length === 1 ? (canales[0]!.id ?? canales[0]!.red) : undefined;
       const privacidad = /\bprivad/.test(t) ? "privado" : /\b(no listado|solo con (el )?enlace|oculto)\b/.test(t) ? "no_listado" : undefined;
       return { ...(red ? { red } : {}), ...(privacidad ? { privacidad } : {}) };
     },
@@ -532,6 +539,17 @@ const ANTES: Mano[] = [
     reconocer: (t) => (/\b(quita|quitale|quitar|borra|borrale|elimina|saca|sacale)\b.*\bfondo\b|\bsin fondo\b/.test(t) ? SIN_DATOS : null),
   },
   {
+    id: "imagen.a3d",
+    titulo: "Pasar una foto a 3D",
+    que: "Convierte la foto de una cosa, una persona o un animal en un modelo 3D con sus colores, que se gira y se puede abrir en Blender.",
+    destino: "fotoA3d",
+    tarjeta: true,
+    tarda: "unos minutos (la primera vez baja unos 10 GB)",
+    campos: () => [{ clave: "imagen", etiqueta: "La foto", tipo: "archivo", acepta: "imagen", requerido: true }],
+    resumen: () => "Pasar la foto a un modelo 3D",
+    reconocer: (t) => (/\b(foto|imagen|esto)\b.*\b(a|en) (un )?(modelo |objeto )?(3d|tres dimensiones)\b|\b(modelo|objeto) 3d\b.*\b(foto|imagen)\b/.test(t) ? SIN_DATOS : null),
+  },
+  {
     id: "imagen.angulo",
     titulo: "Ver una foto desde otro ángulo",
     que: "Crea otra versión de una imagen como si la cámara estuviera en otro lugar (de lado, de perfil, desde arriba…).",
@@ -612,7 +630,7 @@ const DESPUES: Mano[] = [
     id: "imagen.crear",
     titulo: "Crear una imagen",
     que: "Crea imágenes nuevas a partir de una descripción (hasta 4 a la vez), que quedan en la biblioteca.",
-    destino: "imagenes",
+    destino: "crearImagen",
     tarjeta: true,
     tarda: "un minuto",
     campos: () => [
@@ -646,18 +664,18 @@ const DESPUES: Mano[] = [
   },
   {
     id: "estilo.crear",
-    titulo: "Crear un estilo para tus videos",
-    que: "Crea un estilo nuevo de canal (colores, letras, voz y forma de los videos) para usarlo al crear videos.",
-    destino: "estilo",
+    titulo: "Crear una identidad",
+    que: "Crea una identidad nueva (colores, letras, voz y forma de los videos) para un canal o para varias marcas.",
+    destino: "negocio",
     tarjeta: false,
     campos: () => [
-      { clave: "nombre", etiqueta: "Nombre del estilo", tipo: "texto", requerido: true },
+      { clave: "nombre", etiqueta: "Nombre de la identidad", tipo: "texto", requerido: true },
       { clave: "color", etiqueta: "Color principal (opcional, p. ej. #E4572E)", tipo: "texto" },
     ],
-    resumen: (d) => `Crear el estilo${d.nombre ? ` «${d.nombre}»` : ""}`,
+    resumen: (d) => `Crear la identidad${d.nombre ? ` «${d.nombre}»` : ""}`,
     reconocer: (t, original) => {
-      if (!/\b(estilo|plantilla)\b/.test(t) || !CREAR.test(t) || /\b(invitacion|web|pagina|avatar|imagen|cancion|voz)\b/.test(t)) return null;
-      const nombre = despuesDe(original, /\b(estilo|plantilla)\b.*?\b(llamado|que se llame|para|de)\s+/i)?.slice(0, 80);
+      if (!/\b(estilo|plantilla|identidad)\b/.test(t) || !CREAR.test(t) || /\b(invitacion|web|pagina|avatar|imagen|cancion|voz)\b/.test(t)) return null;
+      const nombre = despuesDe(original, /\b(estilo|plantilla|identidad)\b.*?\b(llamad[oa]|que se llame|para|de)\s+/i)?.slice(0, 80);
       const color = /#[0-9a-fA-F]{6}\b/.exec(original)?.[0];
       return { ...(nombre ? { nombre } : {}), ...(color ? { color } : {}) };
     },
@@ -710,7 +728,7 @@ export function limpiarDatos(m: Mano, datos: Datos, c: Catalogo): Datos {
     const v = datos[campo.clave];
     if (typeof v !== "string" || !v.trim()) continue;
     if (campo.tipo === "opcion" && (campo.opciones ?? []).length && !campo.opciones!.some((o) => o.valor === v)) continue;
-    if (campo.tipo === "opcion" && campo.opcionesDe && !campo.opciones?.length) continue;
+    if (campo.tipo === "opcion" && (campo.opcionesDe || m.id === "video.publicar") && !campo.opciones?.length) continue;
     if (campo.tipo === "fecha" && !/^\d{4}-\d{2}-\d{2}$/.test(v.trim())) continue;
     if (campo.tipo === "hora" && !/^([01]\d|2[0-3]):[0-5]\d$/.test(v.trim())) continue;
     limpio[campo.clave] = v.trim().slice(0, campo.tipo === "largo" ? 4000 : 400);
@@ -800,6 +818,7 @@ export function pasosDeIa(plan: z.infer<typeof PlanIa>, c: Catalogo): Paso[] {
 
 export const PedidoManos = z.discriminatedUnion("accion", [
   z.object({ accion: z.literal("entender"), texto: z.string().trim().min(1).max(4000), proyecto: z.string().max(80).nullable().optional() }),
+  z.object({ accion: z.literal("revisarEnvio"), datos: z.record(z.string(), z.string().max(4000)), proyecto: z.string().min(1).max(80) }),
   z.object({ accion: z.literal("hacer"), mano: z.string().max(40), datos: z.record(z.string(), z.string().max(4000)).default({}), proyecto: z.string().max(80).nullable().optional() }),
   z.object({ accion: z.literal("armar"), mano: z.string().max(40), datos: z.record(z.string(), z.string().max(4000)).default({}) }),
 ]);

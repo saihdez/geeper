@@ -148,7 +148,7 @@
       "noDisco": "No se pudo leer el disco.",
       "instaladasPorTi": "Instaladas por ti",
       "favoritas": "Favoritas",
-      "letrasSirven": "Las letras instaladas sirven en tus videos, en las webs y en «Tu estilo», también sin internet.",
+      "letrasSirven": "Las letras instaladas sirven en tus videos, en las webs y en «Mi negocio», también sin internet.",
       "diagnostico": "Diagnóstico",
       "appsCatalogo": "Apps en el catálogo",
       "instaladas": "Instaladas",
@@ -214,6 +214,7 @@
     "seguirDesdeEsta": "Seguir desde esta"
   },
   "biblioteca": {
+    "todosNegocios": "Todos los negocios",
     "titulo": "Biblioteca",
     "texto": "Todo lo que hiciste con Geeper, por tipo. Elige una categoría para ver lo que hay y crear más.",
     "todasCategorias": "Todas las categorías",
@@ -249,7 +250,7 @@
       },
       "3d": {
         "titulo": "3D",
-        "crear": "Crear una escena 3D"
+        "crear": "Pasar una foto a 3D"
       },
       "clips": {
         "titulo": "Clips",
@@ -271,6 +272,18 @@
         "titulo": "Juegos",
         "crear": "Crear un juego"
       }
+    },
+    "carpetas": {
+      "titulo": "Carpetas",
+      "nueva": "Nueva carpeta",
+      "sinCarpeta": "Sin carpeta",
+      "volver": "Biblioteca",
+      "nombre": "Nombre de la carpeta",
+      "renombrar": "Cambiar el nombre",
+      "borrar": "Borrar la carpeta",
+      "confirmar": "¿Borrar la carpeta «{nombre}»? Lo que tiene adentro no se borra: queda sin carpeta.",
+      "mover": "Mover a una carpeta",
+      "vacia": "Aquí no hay nada todavía. Desde la Biblioteca, elige la carpeta al pie de cada imagen, audio o modelo 3D."
     }
   },
   "clips": {
@@ -505,7 +518,7 @@
       "nuevas": "Las más nuevas",
       "nombre": "Nombre (A–Z)"
     },
-    "instalaste": "Instalaste la letra {familia}: ya la puedes usar en tus videos y en «Tu estilo».",
+    "instalaste": "Instalaste la letra {familia}: ya la puedes usar en tus videos y en «Mi negocio».",
     "noSePudoInstalar": "No se pudo instalar {familia}: {error}",
     "subs": {
       "todas": "Todas las fuentes",
@@ -623,7 +636,13 @@
       "descarga": "Descarga",
       "pesoPorDefecto": "entre 15 y 100 MB",
       "fijarla": "Fijarla arriba en Apps",
-      "notaVolver": "«Volver» usa una versión que ya está en esta computadora: sirve si la nueva te da problemas."
+      "notaVolver": "«Volver» usa una versión que ya está en esta computadora: sirve si la nueva te da problemas.",
+      "elegirVersion": "Elegir versión",
+      "buscandoVersiones": "Buscando versiones…",
+      "sinOtras": "No hay otras versiones",
+      "elige": "Elige una",
+      "yaBajada": "{version} (ya la tienes)",
+      "usarla": "Usar esta"
     },
     "actualizarA": "Actualizar a la {version}",
     "volverA": "Volver a la {version}",
@@ -749,6 +768,12 @@
         "que": "Correo, calendario, contactos y tareas en un solo programa (Microsoft 365, Outlook.com o IMAP).",
         "comoA": "Outlook"
       },
+      "notecraft": {
+        "accion": "Tomar notas",
+        "que": "Cuadernos, secciones y páginas para escribir y dibujar, sin cuenta ni nube. Importa cuadernos de OneNote (.one). Todavía en pruebas: guarda una copia de lo importante.",
+        "comoA": "OneNote",
+        "paraGeeper": "Juntar ideas y guiones antes de hacer el video."
+      },
       "cadcraft": {
         "accion": "Dibujar un plano",
         "que": "Dibujo técnico y CAD.",
@@ -798,12 +823,42 @@
         "comoA": "Adobe Firefly",
         "paraGeeper": "todo se crea en esta computadora, gratis, y espera su turno en Trabajos. Ábrela siempre desde aquí. Verás los nombres de modelos de ArtCraft, pero los que trabajan son los de esta PC."
       }
+    },
+    "notasVersion": "Notas de la versión",
+    "elegirVersion": "Elegir versión",
+    "dejarDeFijarCorto": "Dejar de fijar",
+    "opcionesInicio": "Opciones de inicio…",
+    "mostrarCarpeta": "Mostrar en el Explorador",
+    "accesoDirecto": "Añadir acceso directo al escritorio",
+    "reinstalar": "Reinstalar",
+    "desinstalar": "Desinstalar…",
+    "confirmarDesinstalar": "¿Desinstalar {nombre}? Se borra el programa, con sus versiones anteriores. Los archivos que creaste con él se quedan.",
+    "desinstalada": "{nombre} se desinstaló.",
+    "accesoListo": "Listo: {nombre} ya tiene su acceso directo en el escritorio.",
+    "sitioWeb": "Sitio web",
+    "todasVersiones": "Todas las versiones",
+    "ocultarApp": "Ocultar aplicación",
+    "volverAMostrar": "Volver a mostrar",
+    "verOcultas": "{n, plural, one {Ver # app oculta} other {Ver # apps ocultas}}",
+    "noVerOcultas": "No mostrar las ocultas",
+    "abriendo": "Abriendo {nombre}…",
+    "seAbrio": "{nombre} se abrió en su propia ventana.",
+    "soloEnLaPc": "Esto con {nombre} sólo se hace desde la computadora donde corre Geeper.",
+    "inicio": {
+      "titulo": "Opciones de inicio",
+      "donde": "Dónde se abre",
+      "soloVentana": "Siempre en su propia ventana",
+      "comoTodas": "Como las demás apps",
+      "dentro": "Dentro de Geeper",
+      "ventana": "En su propia ventana",
+      "compatible": "Modo compatible",
+      "compatibleAyuda": "Actívalo si en su propia ventana se abre en blanco o se cierra: no usa la tarjeta de video y va más lento."
     }
   },
   "quitarFondo": {
     "listoPedido": "Listo el pedido: sale abajo en unos segundos.",
-    "titulo": "Quitar el fondo",
-    "texto": "Deja sólo a la persona o el objeto de una foto, con el fondo transparente. Sirve para portadas, anuncios o para ponerla encima de un video.",
+    "titulo": "Quitar o cambiar el fondo",
+    "texto": "Deja sólo a la persona o el objeto de una foto, con el fondo transparente, o ponle otro: un color, otra foto o el que describas.",
     "pidiendo": "Pidiendo…",
     "quitar": "Quitar el fondo",
     "elegirOtra": "Elegir otra",
@@ -812,7 +867,21 @@
     "eligeFoto": "Elige la foto",
     "preparar": "Antes hay que preparar el estudio de esta PC: abre <enlace>Sistema</enlace> y sigue los pasos.",
     "noSePudoLeer": "No se pudo leer cómo van: {error}",
-    "vacio": "Todavía no le quitaste el fondo a ninguna foto."
+    "vacio": "Todavía no le cambiaste el fondo a ninguna foto.",
+    "queFondo": "¿Qué fondo quieres?",
+    "fondos": {
+      "quitar": "Ninguno (transparente)",
+      "color": "Un color",
+      "imagen": "Otra foto",
+      "describir": "El que describas (con IA)"
+    },
+    "color": "Color",
+    "otroFondo": "Elegir otro fondo",
+    "eligeFondo": "Elige la foto que va de fondo",
+    "describe": "¿Cómo es el fondo?",
+    "describeEjemplo": "Una playa al atardecer, con el mar atrás",
+    "cambiar": "Cambiar el fondo",
+    "conTarjeta": "La IA dibuja el fondo y ajusta la luz: usa la tarjeta de video y tarda alrededor de un minuto. Puede cambiar algún detalle de la foto."
   },
   "tablero": {
     "imagenDelTablero": "Imagen del tablero",
@@ -866,5 +935,176 @@
   },
   "verEnBiblioteca": {
     "texto": "Ver todo en la Biblioteca"
+  },
+  "foto3d": {
+    "objeto": {
+      "titulo": "De foto a 3D",
+      "texto": "Convierte la foto de cualquier cosa (un producto, una persona, un animal, un dibujo) en un modelo 3D que puedes girar, descargar o abrir en Blender.",
+      "consejo": "Sale mejor con una foto donde la cosa se ve entera, con buena luz y sin nada delante. El fondo se quita solo. Lo que la foto no muestra (la parte de atrás) lo imagina la IA.",
+      "vacio": "Todavía no pasaste ninguna foto a 3D."
+    },
+    "lugar": {
+      "titulo": "Un lugar en 3D",
+      "texto": "Convierte la foto de un paisaje, una calle o un cuarto en un espacio con profundidad, para mover la cámara por él.",
+      "consejo": "Sólo existe lo que se ve en la foto: detrás de las cosas quedan huecos. Con una panorámica 360° puedes mirar alrededor.",
+      "vacio": "Todavía no pasaste ningún lugar a 3D."
+    },
+    "como": "¿Cómo lo quieres?",
+    "modos": {
+      "objeto": {
+        "titulo": "Con sus colores",
+        "texto": "El modelo completo, pintado como en la foto."
+      },
+      "forma": {
+        "titulo": "Sólo la forma",
+        "texto": "La figura sin pintar, para retocarla o pintarla tú."
+      },
+      "lugar": {
+        "titulo": "Foto normal",
+        "texto": "Lo que se ve en la foto, con profundidad."
+      },
+      "lugar360": {
+        "titulo": "Foto 360°",
+        "texto": "Una panorámica completa: miras alrededor desde el centro."
+      }
+    },
+    "detalle": "Detalle",
+    "detalles": {
+      "normal": "Normal (recomendado)",
+      "alto": "Alto: tarda más y pide más memoria"
+    },
+    "noEs360": "Esta foto no parece una panorámica 360° (miden el doble de ancho que de alto): el lugar puede salir deformado.",
+    "faltaComfy": "Falta un programa gratuito para esto: abre <enlace>Workflows</enlace> y pulsa «Instalar ComfyUI».",
+    "tarda": {
+      "objeto": "Usa la tarjeta de video y tarda unos minutos. Puedes seguir usando Geeper.",
+      "lugar": "Usa la tarjeta de video y tarda alrededor de un minuto."
+    },
+    "primeraVez": "La primera vez baja antes lo que necesita: unos {gb} GB, una sola vez.",
+    "crear": "Pasar a 3D",
+    "pidiendo": "Pidiendo…",
+    "elegirOtra": "Elegir otra foto",
+    "eligeFoto": "Elige la foto",
+    "listoPedido": "Listo el pedido: su avance sale abajo.",
+    "noSePudoLeer": "No se pudo leer cómo van: {error}",
+    "girarlo": "Verlo en 3D",
+    "verTodos": "Ver todos tus modelos 3D",
+    "liviano": "Hacer también una versión liviana",
+    "livianoExplica": "El mismo modelo con 8.000 caras, para juegos, webs y teléfonos. Suma un minuto o dos."
+  },
+  "modelos3d": {
+    "titulo": "Modelos 3D",
+    "texto": "Todos tus modelos 3D: gíralos, descárgalos o ábrelos en Blender para cambiarlos.",
+    "desdeFoto": "Crear desde una foto",
+    "subir": "Subir un modelo (GLB)",
+    "subiendo": "Subiendo…",
+    "noSePudoLeer": "No se pudieron leer tus modelos: {error}",
+    "yaNoEsta": "Ese modelo ya no está. Aquí tienes los demás.",
+    "ficha": "{mb} MB · {fecha}",
+    "editarExplica": "Al abrirlo en Blender se guarda una copia para trabajar: el modelo de aquí no cambia, y la próxima vez sigues donde lo dejaste.",
+    "vacio": "Todavía no tienes modelos 3D. Crea uno desde una foto o sube el tuyo.",
+    "cargando": "Cargando el modelo…",
+    "noSeVe": "No se pudo mostrar el modelo aquí. Puedes descargarlo.",
+    "descargar": "Descargar",
+    "abrirBlender": "Abrir en Blender",
+    "abriendo": "Abriendo…",
+    "abierto": "Se abrió Blender en la computadora donde corre Geeper.",
+    "malla": "{caras} caras · {vertices} vértices",
+    "verMalla": "Ver la malla",
+    "verColores": "Ver los colores",
+    "verUno": "Ver uno solo",
+    "compararOriginal": "Comparar con el original",
+    "compararLiviano": "Comparar con el liviano",
+    "formato": "Tipo de archivo",
+    "preparando": "Preparando…",
+    "noSeDescargo": "No se pudo preparar la descarga.",
+    "formatos": {
+      "glb": "GLB (webs, juegos, ArtCraft)",
+      "fbx": "FBX (Unity, Unreal, Maya)",
+      "obj": "OBJ (otros programas)",
+      "stl": "STL (imprimir en 3D, sin colores)"
+    },
+    "liviano": {
+      "titulo": "Versión liviana",
+      "explica": "El mismo modelo con muchas menos caras: el relieve y los colores quedan guardados en imágenes, así que casi no se nota. Ideal para juegos, webs y teléfonos. No usa la tarjeta de video.",
+      "yaEsLiviano": "Este modelo ya es liviano: no hace falta aligerarlo.",
+      "cuanto": "Cuántas caras",
+      "niveles": {
+        "minimo": "Mínimo · {caras, number} caras",
+        "medio": "Recomendado · {caras, number} caras",
+        "detallado": "Con más detalle · {caras, number} caras"
+      },
+      "crear": "Crear versión liviana",
+      "enFila": "En la fila, esperando su turno",
+      "cancelar": "Cancelar",
+      "fallo": "No se pudo hacer: {error}",
+      "seCorto": "Se cortó a la mitad. Vuelve a pedirla cuando quieras."
+    }
+  },
+  "ayuda": {
+    "titulo": "Ayuda",
+    "texto": "Por dónde empezar y qué hacer si algo sale mal.",
+    "secciones": {
+      "tutoriales": "Tutoriales",
+      "preguntas": "Preguntas frecuentes"
+    },
+    "pasos": {
+      "video": {
+        "titulo": "Hacer un video",
+        "texto": "Escribe el tema, elige la voz escuchándola y pulsa crear. Después lo corriges en el editor."
+      },
+      "clips": {
+        "titulo": "Sacar clips de un video largo",
+        "texto": "Sube la grabación: Geeper busca los mejores momentos y tú eliges cuáles quedan."
+      },
+      "imagen": {
+        "titulo": "Crear una imagen",
+        "texto": "Escribe lo que quieres ver, elige la forma y pulsa crear."
+      },
+      "foto3d": {
+        "titulo": "Pasar una foto a 3D",
+        "texto": "Elige una foto donde la cosa se vea entera y pulsa «Pasar a 3D»."
+      },
+      "fondo": {
+        "titulo": "Cambiar un fondo",
+        "texto": "Elige la foto y di qué fondo quieres: ninguno, un color, otra foto o uno descrito."
+      },
+      "publicar": {
+        "titulo": "Publicar en tus redes",
+        "texto": "Conecta la cuenta una sola vez y publica desde cada video."
+      }
+    },
+    "videosArtcraft": "Videos de ArtCraft",
+    "videosExplica": "Son los oficiales, en inglés, y se abren en YouTube. Para dudas de ArtCraft está <enlace>su Discord</enlace>.",
+    "preguntas": {
+      "cuesta": {
+        "pregunta": "¿Cuánto cuesta?",
+        "respuesta": "Nada. Todo se crea en tu computadora, sin suscripciones ni créditos."
+      },
+      "internet": {
+        "pregunta": "¿Necesito internet?",
+        "respuesta": "Para bajar cada modelo la primera vez, usar imágenes de archivo y publicar. Con los modelos ya bajados, crear funciona sin internet."
+      },
+      "lento": {
+        "pregunta": "¿Por qué la primera vez tarda tanto?",
+        "respuesta": "Porque baja el modelo que hace el trabajo, que pesa varios GB. Se baja una sola vez."
+      },
+      "tarjeta": {
+        "pregunta": "¿Por qué mi pedido está en la fila?",
+        "respuesta": "La tarjeta de video hace un trabajo a la vez. Mira cuánto falta en <marcha>En marcha</marcha>."
+      },
+      "corto": {
+        "pregunta": "Se apagó la computadora a la mitad, ¿qué hago?",
+        "respuesta": "Lo que se estaba creando queda como interrumpido y no se repite solo. Vuelve a pedirlo cuando quieras."
+      },
+      "donde": {
+        "pregunta": "¿Dónde quedó lo que hice?",
+        "respuesta": "Todo está en la <biblioteca>Biblioteca</biblioteca>, por tipo y en tus carpetas."
+      },
+      "falta": {
+        "pregunta": "Dice que falta un programa",
+        "respuesta": "Abre <sistema>Sistema</sistema>: ahí ves qué falta y lo instalas con un clic."
+      }
+    },
+    "contar": "Contar un problema o una idea"
   }
 }

@@ -3,6 +3,7 @@
  * precios, premios ni promesas: invitan a escribir y dicen lo que la persona contó.
  */
 import { CATALOGO } from "./catalogo";
+import type { Aspecto } from "./aspecto";
 import type { IdObjetivo, IdTipo, NegocioWeb, Seccion } from "./esquema";
 
 const BOTON: Record<IdObjetivo, string> = { escriban: "Escríbenos", vender: "Hacer un pedido", mostrar: "Cotiza el tuyo", lanzamiento: "Quiero saber más", evento: "Quiero ir" };
@@ -35,6 +36,14 @@ function datosDe(tipo: IdTipo, n: NegocioWeb, objetivo: IdObjetivo): Seccion["da
           { titulo: "Coordinamos", texto: n.ciudad ? `Nos ponemos de acuerdo para la entrega o la visita en ${n.ciudad}.` : "Nos ponemos de acuerdo en el día y la forma." },
         ],
       };
+    case "pasos":
+      return datosDe("beneficios", n, objetivo);
+    case "muestra":
+      return { titulo: "Lo que hacemos", items: [{ titulo: n.nombre, texto: n.descripcion ?? "" }] };
+    case "detalle":
+      return { titulo: "Todo lo que incluye", items: [{ titulo: "Escribe el primer grupo", texto: "", puntos: ["Escribe aquí algo que incluye"] }] };
+    case "precios":
+      return { titulo: "Precios", boton, items: [{ titulo: "Escribe el nombre del plan", texto: "", etiqueta: "Tu precio", puntos: ["Escribe aquí qué incluye"] }] };
     case "preguntas":
       return {
         titulo: "Preguntas frecuentes",
@@ -59,3 +68,28 @@ export function seccionNueva(tipo: IdTipo, n: NegocioWeb, objetivo: IdObjetivo):
 
 export const seccionesIniciales = (n: NegocioWeb, objetivo: IdObjetivo): Seccion[] =>
   (["menu", "portada", "beneficios", "preguntas", "llamado", "pie"] as const).map((t) => seccionNueva(t, n, objetivo));
+
+export interface PartidaMarca {
+  aspecto: Aspecto;
+  /** Lo que dice su propia página; vacío si la identidad es de otra marca. */
+  propia: boolean;
+  /** De dónde leer sus secciones: su página o, con `#`, su parte dentro de la de su empresa. */
+  url?: string;
+  nombre: string;
+  /** Qué hace, si lo contó en «Lo que te hace diferente». */
+  descripcion: string;
+  /** Lo que ofrece, de su catálogo. */
+  ofrece: { titulo: string; texto: string }[];
+}
+
+/** Las secciones de partida, acomodadas como la página de la marca y con lo que ofrece. */
+export const conMarca = (secciones: Seccion[], p: PartidaMarca): Seccion[] =>
+  secciones.map((s) => {
+    const boton = p.propia && p.aspecto.llamado && s.datos.boton !== undefined ? { boton: p.aspecto.llamado } : {};
+    const datos = { ...s.datos, ...boton };
+    if (s.tipo === "portada") {
+      return { ...s, variante: p.aspecto.centrada ? "centrada" : "lateral", datos: { ...datos, ...(p.propia && p.aspecto.titulo ? { sobretitulo: p.nombre, titulo: p.aspecto.titulo } : {}), ...(p.propia && p.aspecto.bajada ? { texto: p.aspecto.bajada } : {}) } };
+    }
+    if (s.tipo === "beneficios" && p.ofrece.length) return { ...s, datos: { titulo: `Lo que hace ${p.nombre}`, items: p.ofrece.slice(0, 12) } };
+    return { ...s, datos };
+  });

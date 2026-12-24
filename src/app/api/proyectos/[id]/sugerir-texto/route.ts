@@ -2,7 +2,7 @@ import { z } from "zod";
 import { leerFichaEnCache } from "@/lib/consola-dimerso/contenido-cliente";
 import { vinculosDesdeLaBase } from "@/lib/consola-dimerso/producto";
 import { db } from "@/lib/db";
-import { preguntarModeloLocal } from "@/lib/ganchos";
+import { preguntarModeloLocal } from "@/servicios/ganchos";
 import { json, manejar } from "@/lib/http";
 import { duracionEscenas, escenasEnLinea } from "@/lib/linea";
 import { textoADecir } from "@/lib/regenerar";
@@ -11,7 +11,7 @@ import { capitulos, textoCapitulos } from "@/lib/capitulos";
 import { contextoDeVideo } from "@/lib/contexto-pedido";
 import { sinLoQueNoDice } from "@/lib/memoria";
 import { enlaceUsable } from "@/lib/texto-redes";
-import { armarSugerencia, promptPublicacion } from "@/lib/texto-publicacion";
+import { armarSugerencia, promptPublicacion } from "@/servicios/texto-publicacion";
 
 export const dynamic = "force-dynamic";
 

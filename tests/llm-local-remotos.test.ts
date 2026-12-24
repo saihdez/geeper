@@ -13,12 +13,12 @@ const m = vi.hoisted(() => ({
   chatgpt: vi.fn(),
 }));
 
-vi.mock("@/lib/modelos-ia", async (orig) => ({ ...(await orig<typeof import("@/lib/modelos-ia")>()), modeloElegido: async () => m.eleccion }));
-vi.mock("@/lib/nemotron", async (orig) => ({ ...(await orig<typeof import("@/lib/nemotron")>()), claveNvidia: () => ({ clave: "k", origen: "env" }), preguntarNemotron: m.nemotron }));
-vi.mock("@/lib/claude-texto", async (orig) => ({ ...(await orig<typeof import("@/lib/claude-texto")>()), preguntarClaude: m.claude }));
-vi.mock("@/lib/chatgpt-texto", async (orig) => ({ ...(await orig<typeof import("@/lib/chatgpt-texto")>()), preguntarChatgpt: m.chatgpt }));
+vi.mock("@/servicios/modelos-ia", async (orig) => ({ ...(await orig<typeof import("@/servicios/modelos-ia")>()), modeloElegido: async () => m.eleccion }));
+vi.mock("@/servicios/nemotron", async (orig) => ({ ...(await orig<typeof import("@/servicios/nemotron")>()), claveNvidia: () => ({ clave: "k", origen: "env" }), preguntarNemotron: m.nemotron }));
+vi.mock("@/servicios/claude-texto", async (orig) => ({ ...(await orig<typeof import("@/servicios/claude-texto")>()), preguntarClaude: m.claude }));
+vi.mock("@/servicios/chatgpt-texto", async (orig) => ({ ...(await orig<typeof import("@/servicios/chatgpt-texto")>()), preguntarChatgpt: m.chatgpt }));
 
-import { pedirJson } from "@/lib/llm-local";
+import { pedirJson } from "@/servicios/llm-local";
 
 const Esquema = z.object({ ok: z.boolean() });
 const ocupada = vi.fn(async () => null);

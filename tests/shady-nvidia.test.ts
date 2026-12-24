@@ -1,8 +1,8 @@
 import { createServer, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { expect, it } from "vitest";
-import { abrirPuente, type MotorCodigo } from "@/lib/shady/puente-codigo";
-import { falloNvidia, solicitarNvidia } from "@/lib/shady/transporte-nvidia";
+import { abrirPuente, type MotorCodigo } from "@/servicios/shady/puente-codigo";
+import { falloNvidia, solicitarNvidia } from "@/servicios/shady/transporte-nvidia";
 
 const final = JSON.stringify({ choices: [{ message: { content: "listo" }, finish_reason: "stop" }] });
 async function probar(responder: (res: ServerResponse, n: number) => void) {
@@ -93,4 +93,28 @@ it("no vuelve a gastar tokens si NVIDIA confirmó que se alcanzó el límite de 
   expect(vistos).toHaveLength(1);
   expect(texto).toContain("límite de salida");
   expect(texto).not.toContain("listo");
+});
+
+it("si NVIDIA acepta dos conexiones sin responder, evita otros tres pedidos largos", async () => {
+  const avisos: string[] = [];
+  let intentos = 0;
+  const puente = await abrirPuente({
+    contexto: 10000, cuerpo: { stream: true }, esperas: [1, 1, 1, 1],
+    avisoNvidia: s => avisos.push(s), cerrar: async () => {},
+    pedir: async () => {
+      intentos++;
+      throw Object.assign(new Error(), { code: "ESPERA_NIM" });
+    },
+  });
+  try {
+    const r = await fetch(puente.url + "/responses", {
+      method: "POST", headers: { authorization: "Bearer " + puente.clave },
+      body: JSON.stringify({ input: "hola" }),
+    });
+    expect(await r.text()).toContain("no respondió");
+    expect(intentos).toBe(2);
+    expect(avisos).toHaveLength(1);
+  } finally {
+    await puente.cerrar();
+  }
 });

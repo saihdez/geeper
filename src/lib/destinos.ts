@@ -6,62 +6,73 @@
 import type es from "../../mensajes/es.json";
 
 export type IdDestino = keyof typeof es.destinos;
-/** «pie» va al final del menú, sin título, junto a «Cuéntanos» (no está en GRUPOS). */
-export type GrupoDestino = "inicio" | "crear" | "editar" | "extras" | "publicar" | "negocio" | "avanzado" | "pie";
+/**
+ * «negocio» va arriba, junto a «Trabajando con»; «pie», al final y sin título; «aparte» no tiene entrada en el
+ * menú (se llega desde las pestañas de su sección, el encabezado o el buscador).
+ */
+export type GrupoDestino = "inicio" | "crear" | "editar" | "publicar" | "negocio" | "pie" | "aparte";
 
 /** Los grupos del menú, en orden (su nombre: «grupos.<id>» en los mensajes). */
-export const GRUPOS: Exclude<GrupoDestino, "pie">[] = ["inicio", "crear", "editar", "extras", "publicar", "negocio", "avanzado"];
+export const GRUPOS = ["inicio", "crear", "editar", "publicar"] as const satisfies GrupoDestino[];
 
 export interface Destino {
   /** Clave de su nombre y sus palabras de búsqueda en los mensajes («destinos.<id>»). */
   id: IdDestino;
   ruta: string;
-  /** En qué grupo del menú vive. «avanzado» sólo se ve con el «Modo avanzado» (el buscador lo encuentra siempre). */
+  /** En qué grupo del menú vive. */
   grupo: GrupoDestino;
   /**
    * Si `ruta` va directo a crear («/webs/nueva»), la sección entera: así el menú la marca también en las
    * demás páginas de esa sección («/webs/abc»).
    */
   seccion?: string;
-  /** No sale en el menú (sólo en el buscador): «Mis videos», que se ve desde la Biblioteca. */
-  oculto?: boolean;
+  /** La sección en la que sale como pestaña (pestanas-seccion.tsx). Si no tiene entrada propia, el menú marca esa. */
+  dentroDe?: IdDestino;
+  /** Su nombre en el menú («barra.<clave>») cuando la entrada reúne varias páginas. */
+  enMenu?: "tresD";
 }
 
 export const DESTINOS: Destino[] = [
   { id: "inicio", ruta: "/", grupo: "inicio" },
   { id: "biblioteca", ruta: "/biblioteca", grupo: "inicio" },
-  { id: "videos", ruta: "/videos", grupo: "inicio", oculto: true },
   { id: "apps", ruta: "/media", grupo: "inicio" },
   { id: "shady", ruta: "/shady", grupo: "inicio" },
   { id: "nuevo", ruta: "/nuevo", grupo: "crear" },
-  { id: "imagenes", ruta: "/workflows", grupo: "crear" },
+  { id: "crearImagen", ruta: "/imagen", grupo: "crear" },
   { id: "audio", ruta: "/audio", grupo: "crear" },
   { id: "clips", ruta: "/clips", grupo: "crear" },
   { id: "avatares", ruta: "/avatares", grupo: "crear" },
-  { id: "escenas3d", ruta: "/escenas-3d", grupo: "crear" },
+  { id: "escenas3d", ruta: "/escenas-3d", grupo: "crear", enMenu: "tresD" },
+  { id: "invitaciones", ruta: "/invitaciones/nueva", seccion: "/invitaciones", grupo: "crear" },
+  { id: "webs", ruta: "/webs/nueva", seccion: "/webs", grupo: "crear" },
+  { id: "juegos", ruta: "/juegos", grupo: "crear" },
+  { id: "tablero", ruta: "/tablero", grupo: "crear" },
+  { id: "imagenes", ruta: "/workflows", grupo: "crear" },
   { id: "editarFoto", ruta: "/media/photocraft", grupo: "editar" },
   { id: "editarVideo", ruta: "/media/filmcraft", grupo: "editar" },
   { id: "quitarFondo", ruta: "/fondo", grupo: "editar" },
+  { id: "modelos3d", ruta: "/modelos-3d", grupo: "editar", dentroDe: "escenas3d" },
   { id: "angulos", ruta: "/angulos", grupo: "editar" },
   { id: "fotosDeVideo", ruta: "/fotos-de-video", grupo: "editar" },
+  { id: "portada", ruta: "/media/avnac", grupo: "editar" },
   { id: "animarTextos", ruta: "/media/effectcraft", grupo: "editar" },
-  { id: "tablero", ruta: "/tablero", grupo: "extras" },
-  { id: "invitaciones", ruta: "/invitaciones/nueva", seccion: "/invitaciones", grupo: "extras" },
-  { id: "webs", ruta: "/webs/nueva", seccion: "/webs", grupo: "extras" },
-  { id: "juegos", ruta: "/juegos", grupo: "extras" },
   { id: "anuncios", ruta: "/anuncios", grupo: "publicar" },
   { id: "cuentas", ruta: "/cuentas", grupo: "publicar" },
   { id: "resultados", ruta: "/resultados", grupo: "publicar" },
   { id: "negocio", ruta: "/negocios", grupo: "negocio" },
-  { id: "estilo", ruta: "/plantillas", grupo: "negocio" },
-  { id: "trabajos", ruta: "/trabajos", grupo: "avanzado" },
-  { id: "programas", ruta: "/programas", grupo: "avanzado" },
-  { id: "configuracion", ruta: "/configuracion", grupo: "pie" },
-  { id: "sistema", ruta: "/sistema", grupo: "avanzado" },
+  { id: "ayuda", ruta: "/ayuda", grupo: "pie" },
+  // Sin entrada propia: como pestaña de su sección, o en el encabezado (el engranaje y la campana).
+  { id: "videos", ruta: "/videos", grupo: "aparte", dentroDe: "biblioteca" },
+  { id: "programas", ruta: "/programas", grupo: "aparte", dentroDe: "apps" },
+  { id: "fotoA3d", ruta: "/foto-a-3d", grupo: "aparte", dentroDe: "escenas3d" },
+  { id: "lugar3d", ruta: "/lugar-3d", grupo: "aparte", dentroDe: "escenas3d" },
+  { id: "configuracion", ruta: "/configuracion", grupo: "aparte" },
+  { id: "sistema", ruta: "/sistema", grupo: "aparte", dentroDe: "configuracion" },
+  { id: "trabajos", ruta: "/trabajos", grupo: "aparte" },
 ];
 
 /** Los destinos de un grupo, en el orden del menú. */
-export const destinosDe = (g: GrupoDestino): Destino[] => DESTINOS.filter((d) => d.grupo === g && !d.oculto);
+export const destinosDe = (g: GrupoDestino): Destino[] => DESTINOS.filter((d) => d.grupo === g);
 
 /**
  * El destino del menú en el que está la página `ruta` (el más largo que coincida; «/» sólo en la portada).
@@ -71,10 +82,20 @@ export function destinoActual(ruta: string): Destino | null {
   let mejor: Destino | null = null;
   const deVideos = ruta === "/videos" || ruta.startsWith("/videos/") || ruta.startsWith("/proyectos/");
   for (const d of DESTINOS) {
-    if (d.oculto) continue;
     const base = d.seccion ?? d.ruta;
     const coincide = d.ruta === "/" ? ruta === "/" : d.ruta === "/biblioteca" && deVideos ? true : ruta === base || ruta.startsWith(`${base}/`);
     if (coincide && (!mejor || d.ruta.length > mejor.ruta.length)) mejor = d;
   }
   return mejor;
+}
+
+/** La entrada del menú que se marca estando en `d` (la de su sección, si va «aparte»). */
+export const entradaDe = (d: Destino | null): Destino | null => (d?.grupo === "aparte" && d.dentroDe ? DESTINOS.find((x) => x.id === d.dentroDe)! : d);
+
+/** Las pestañas de la página `ruta`: su sección y las que van dentro. Vacío si no se juntó con otras o es una página más adentro. */
+export function pestanasDe(ruta: string): Destino[] {
+  const pagina = DESTINOS.find((d) => d.ruta === ruta);
+  const seccion = pagina?.dentroDe ? DESTINOS.find((d) => d.id === pagina.dentroDe) : pagina;
+  const dentro = seccion ? DESTINOS.filter((d) => d.dentroDe === seccion.id).sort((a, b) => Number(a.grupo !== "aparte") - Number(b.grupo !== "aparte")) : [];
+  return dentro.length ? [seccion!, ...dentro] : [];
 }

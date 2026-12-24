@@ -1,6 +1,6 @@
 import { readFile, writeFile, unlink, stat } from "node:fs/promises";
 import { join } from "node:path";
-import { esquemaTablero, type Tablero } from "../../src/lib/shady/entregas";
+import { esquemaTablero, type Tablero } from "../../src/servicios/shady/entregas";
 import { dueno, general, revisar, type Comentario, type Trabajo } from "./aprobacion";
 import type { Gh } from "./triaje";
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { explicarFallo, guionInstalar, paquetesDeComando } from "@/lib/paquetes-sistema";
-import { COMANDO_DECODIFICADOR } from "@/lib/artcraft";
+import { COMANDO_DECODIFICADOR } from "@/servicios/artcraft";
 import { comandoLibrerias } from "@/lib/avnac";
 
 describe("paquetes del sistema", () => {

@@ -1,5 +1,5 @@
 import { json, manejar } from "@/lib/http";
-import { borrarPedido, leerPedido, pasarAInvitacion, revisarPedido } from "@/lib/invitaciones/formularios";
+import { borrarPedido, leerPedido, pasarAInvitacion, revisarPedido } from "@/servicios/invitaciones/formularios";
 
 export const dynamic = "force-dynamic";
 type Ctx = { params: Promise<{ id: string }> };

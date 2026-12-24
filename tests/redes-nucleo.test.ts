@@ -3,13 +3,13 @@ import os from "node:os";
 import path from "node:path";
 import { randomBytes } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { ErrorArchivoPrivado, leerPrivado, protegerPrivado, revisarPrivado } from "@/lib/redes/archivo-privado";
-import { privadosBloquean, protegerPrivados, revisarPrivados } from "@/lib/redes/privados";
-import { cifrar, descifrar, ErrorClave } from "@/lib/redes/cifrado";
-import { leerConfig } from "@/lib/redes/config";
-import { abrir, challenge, nuevoEstado, sellar } from "@/lib/redes/oauth";
-import { juzgar } from "@/lib/redes/salida";
-import { registrarSecreto, tapar } from "@/lib/redes/secretos";
+import { ErrorArchivoPrivado, leerPrivado, protegerPrivado, revisarPrivado } from "@/servicios/redes/archivo-privado";
+import { privadosBloquean, protegerPrivados, revisarPrivados } from "@/servicios/redes/privados";
+import { cifrar, descifrar, ErrorClave } from "@/servicios/redes/cifrado";
+import { leerConfig } from "@/servicios/redes/config";
+import { abrir, challenge, nuevoEstado, sellar } from "@/servicios/redes/oauth";
+import { juzgar } from "@/servicios/redes/salida";
+import { registrarSecreto, tapar } from "@/servicios/redes/secretos";
 
 process.env.GEEPER_CONFIG = fs.mkdtempSync(path.join(os.tmpdir(), "geeper-config-"));
 

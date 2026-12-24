@@ -48,79 +48,91 @@ function contexto(dir: string) {
   };
 }
 
+type Banderas = Record<string, string>;
+
+async function listar() {
+  const as = await listarAvatares();
+  if (!as.length) console.log("No hay avatares todavía.");
+  for (const a of as) console.log(`${a.id.padEnd(28)} ${a.nombre.padEnd(20)} ${a.estilo.padEnd(11)} ${a.versiones.length} retoques · ${a.modelo ?? MODELO_RETRATO} · ${a.licencia}`);
+}
+
+async function crear(resto: string[], op: Banderas) {
+  const pedido = Pedido.parse({ descripcion: resto.join(" "), estilo: op.estilo, fondo: op.fondo, luz: op.luz, look: op.look, modelo: op.modelo, semilla: op.semilla ? Number(op.semilla) : undefined });
+  const id = await crearPropuesta({ pedido });
+  console.log(`Propuesta ${id}`);
+  if (op.probar) {
+    const r = await probarPropuesta(id);
+    console.log(r.mensaje);
+    process.exitCode = r.ok ? 0 : 1;
+    return;
+  }
+  const r = await generarPropuesta(contexto(dirProyecto("sistema")), id);
+  console.log(`Tomas (en ~/geeper-data):\n  ${r.tomas.join("\n  ")}\nGuarda una con: pnpm tsx scripts/avatar.ts guardar ${id} <toma> "<nombre>"`);
+}
+
+async function guardar([propuesta, toma, ...nombre]: string[]) {
+  const a = await guardarAvatar(propuesta ?? "", Number(toma), nombre.join(" "));
+  console.log(`Guardado: ${a.id}`);
+}
+
+async function retocar([id, ...instr]: string[]) {
+  const a = await retocarAvatar(contexto(dirProyecto("sistema")), id ?? "", instr.join(" "));
+  console.log(`Retocado: ${a.id} (${a.versiones.length} retoques; se deshace desde la página Avatares)`);
+}
+
+async function mejorar([id]: string[], op: Banderas) {
+  const a = await mejorarAvatar(contexto(dirProyecto("sistema")), id ?? "", { factor: op.factor ? Number(op.factor) : undefined });
+  console.log(`Mejorado: ${a.id} (se elige desde la página Avatares)`);
+}
+
+/** «1,3» o ids de escena → ids de escena. */
+function escenasPedidas(lista: string | undefined, todas: ReturnType<typeof escenasEnLinea>) {
+  return lista?.split(",").map((x) => {
+    const e = /^\d+$/.test(x.trim()) ? todas[Number(x) - 1] : todas.find((y) => y.escena.id === x.trim());
+    if (!e) throw new Error(`No hay escena ${x}`);
+    return e.escena.id;
+  });
+}
+
+async function presentador([slug, avatar]: string[], op: Banderas) {
+  if (!slug || !avatar) throw new Error("Uso: presentador <slug> <avatar> [--burbuja] [--escenas 1,3] [--probar]");
+  const fila = await db.proyecto.findUniqueOrThrow({ where: { slug } });
+  const { p, numero } = await versionDeProyecto(fila.id);
+  const opciones: OpcionesPresentador = {
+    avatar,
+    modo: op.burbuja ? "burbuja" : "pantalla",
+    escenas: escenasPedidas(op.escenas, escenasEnLinea(p)),
+    calidad: op.calidad as OpcionesPresentador["calidad"],
+    marco: op.esquina ? { esquina: op.esquina as never } : undefined,
+  };
+  const dir = dirProyecto(slug);
+  if (op.probar) {
+    const r = await probarPresentador(dir, p, opciones);
+    console.log(`Proyecto ${slug} v${numero} · ${r.plan.modo} · ${r.plan.segundos.toFixed(1)} s · ${r.ajustes.video_length} cuadros · ${r.ajustes.resolution}`);
+    for (const n of [...r.plan.notas, ...r.plan.avisos]) console.log(`- ${n}`);
+    console.log(r.mensaje);
+    process.exitCode = r.ok ? 0 : 1;
+    return;
+  }
+  const r = await generarPresentador(contexto(dir), fila.id, p, opciones);
+  console.log(`Listo en ${r.segundos} s → versión ${r.version}`);
+}
+
+const ACCIONES = new Map<string | undefined, (resto: string[], op: Banderas) => Promise<void>>([
+  ["lista", listar],
+  ["crear", crear],
+  ["guardar", guardar],
+  ["retocar", retocar],
+  ["mejorar", mejorar],
+  ["presentador", presentador],
+]);
+
 async function main() {
   const { pos, op } = leerBanderas(process.argv.slice(2));
   const [accion, ...resto] = pos;
-  if (op.lista || accion === "lista") {
-    const as = await listarAvatares();
-    if (!as.length) console.log("No hay avatares todavía.");
-    for (const a of as) console.log(`${a.id.padEnd(28)} ${a.nombre.padEnd(20)} ${a.estilo.padEnd(11)} ${a.versiones.length} retoques · ${a.modelo ?? MODELO_RETRATO} · ${a.licencia}`);
-    return;
-  }
-  if (accion === "crear") {
-    const pedido = Pedido.parse({ descripcion: resto.join(" "), estilo: op.estilo, fondo: op.fondo, luz: op.luz, look: op.look, modelo: op.modelo, semilla: op.semilla ? Number(op.semilla) : undefined });
-    const id = await crearPropuesta({ pedido });
-    console.log(`Propuesta ${id}`);
-    if (op.probar) {
-      const r = await probarPropuesta(id);
-      console.log(r.mensaje);
-      process.exitCode = r.ok ? 0 : 1;
-      return;
-    }
-    const r = await generarPropuesta(contexto(dirProyecto("sistema")), id);
-    console.log(`Tomas (en ~/geeper-data):\n  ${r.tomas.join("\n  ")}\nGuarda una con: pnpm tsx scripts/avatar.ts guardar ${id} <toma> "<nombre>"`);
-    return;
-  }
-  if (accion === "guardar") {
-    const [propuesta, toma, ...nombre] = resto;
-    const a = await guardarAvatar(propuesta ?? "", Number(toma), nombre.join(" "));
-    console.log(`Guardado: ${a.id}`);
-    return;
-  }
-  if (accion === "retocar") {
-    const [id, ...instr] = resto;
-    const a = await retocarAvatar(contexto(dirProyecto("sistema")), id ?? "", instr.join(" "));
-    console.log(`Retocado: ${a.id} (${a.versiones.length} retoques; se deshace desde la página Avatares)`);
-    return;
-  }
-  if (accion === "mejorar") {
-    const [id] = resto;
-    const a = await mejorarAvatar(contexto(dirProyecto("sistema")), id ?? "", { factor: op.factor ? Number(op.factor) : undefined });
-    console.log(`Mejorado: ${a.id} (se elige desde la página Avatares)`);
-    return;
-  }
-  if (accion === "presentador") {
-    const [slug, avatar] = resto;
-    if (!slug || !avatar) throw new Error("Uso: presentador <slug> <avatar> [--burbuja] [--escenas 1,3] [--probar]");
-    const fila = await db.proyecto.findUniqueOrThrow({ where: { slug } });
-    const { p, numero } = await versionDeProyecto(fila.id);
-    const todas = escenasEnLinea(p);
-    const escenas = op.escenas?.split(",").map((x) => {
-      const e = /^\d+$/.test(x.trim()) ? todas[Number(x) - 1] : todas.find((y) => y.escena.id === x.trim());
-      if (!e) throw new Error(`No hay escena ${x}`);
-      return e.escena.id;
-    });
-    const opciones: OpcionesPresentador = {
-      avatar,
-      modo: op.burbuja ? "burbuja" : "pantalla",
-      escenas,
-      calidad: op.calidad as OpcionesPresentador["calidad"],
-      marco: op.esquina ? { esquina: op.esquina as never } : undefined,
-    };
-    const dir = dirProyecto(slug);
-    if (op.probar) {
-      const r = await probarPresentador(dir, p, opciones);
-      console.log(`Proyecto ${slug} v${numero} · ${r.plan.modo} · ${r.plan.segundos.toFixed(1)} s · ${r.ajustes.video_length} cuadros · ${r.ajustes.resolution}`);
-      for (const n of [...r.plan.notas, ...r.plan.avisos]) console.log(`- ${n}`);
-      console.log(r.mensaje);
-      process.exitCode = r.ok ? 0 : 1;
-      return;
-    }
-    const r = await generarPresentador(contexto(dir), fila.id, p, opciones);
-    console.log(`Listo en ${r.segundos} s → versión ${r.version}`);
-    return;
-  }
-  throw new Error("Acciones: --lista · crear · guardar · retocar · mejorar · presentador (ver el comentario de scripts/avatar.ts)");
+  const hacer = op.lista ? listar : ACCIONES.get(accion);
+  if (!hacer) throw new Error("Acciones: --lista · crear · guardar · retocar · mejorar · presentador (ver el comentario de scripts/avatar.ts)");
+  await hacer(resto, op);
 }
 
 main()

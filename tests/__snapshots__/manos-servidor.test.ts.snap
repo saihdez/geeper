@@ -144,7 +144,7 @@ exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 
           {
             "cuentaId": "cu1",
             "descripcion": "",
-            "privacidad": "publico",
+            "privacidad": "privado",
             "titulo": "Mi video",
           },
         ],
@@ -883,7 +883,7 @@ exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 
     },
   ],
   "resultado": {
-    "href": "/plantillas",
+    "href": "/negocios#estilos",
     "texto": "Creé el estilo «Mío». Ya lo puedes elegir al crear un video.",
   },
 }
@@ -903,7 +903,7 @@ exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 
     },
   ],
   "resultado": {
-    "href": "/plantillas",
+    "href": "/negocios#estilos",
     "texto": "Creé el estilo «Mío». Ya lo puedes elegir al crear un video.",
   },
 }
@@ -922,7 +922,7 @@ exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 
     },
   ],
   "resultado": {
-    "href": "/plantillas",
+    "href": "/negocios#estilos",
     "texto": "Creé el estilo «Mío». Ya lo puedes elegir al crear un video.",
   },
 }
@@ -1011,6 +1011,37 @@ exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 
       "pedido": "revisa el repo",
     },
     "texto": "Le dejé tu pedido escrito a ShadyAI: revísalo y envíalo.",
+  },
+}
+`;
+
+exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 47: imagen.a3d {"imagen":"i.png"} 1`] = `
+{
+  "llamadas": [
+    {
+      "cuerpo": {
+        "archivo": "File:i.png",
+        "nombre": "i.png",
+      },
+      "params": {},
+      "ruta": "biblioteca",
+      "url": "/api/biblioteca",
+    },
+    {
+      "cuerpo": {
+        "clave": "uuid-1",
+        "herramienta": "foto3d",
+        "imagen": "tok",
+        "modo": "objeto",
+      },
+      "params": {},
+      "ruta": "estudio",
+      "url": "/api/estudio",
+    },
+  ],
+  "resultado": {
+    "href": "/foto-a-3d",
+    "texto": "Estoy pasando la foto a 3D. Cuando termine lo ves girando en «De foto a 3D».",
   },
 }
 `;

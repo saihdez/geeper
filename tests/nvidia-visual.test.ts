@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { base64DeRespuesta, cuerpoVer, leerVisto, MODELO_OMNI, verImagenNube, CUADROS_COSMOS, cuadrosCosmos, cuerpoCosmos, cuerpoFlux3, errorNube, TAMANO_FLUX3 } from "@/lib/nvidia-visual";
-import { modelosParaBajar } from "@/lib/bajar-modelos";
+import { base64DeRespuesta, cuerpoVer, leerVisto, MODELO_OMNI, verImagenNube, CUADROS_COSMOS, cuadrosCosmos, cuerpoCosmos, cuerpoFlux3, errorNube, TAMANO_FLUX3 } from "@/servicios/nvidia-visual";
+import { modelosParaBajar } from "@/servicios/bajar-modelos";
 import { MODELOS_IMAGEN } from "@/lib/modelos-imagen";
 import { MODELOS_PLANO } from "@/lib/wan2gp";
 

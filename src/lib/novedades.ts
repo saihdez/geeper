@@ -70,13 +70,21 @@ export interface Novedad {
   commits: CommitNuevo[];
   /** Hay commits más allá de los que se listan. */
   masCommits: boolean;
+  /** Por qué no se pudo revisar esta vez; lo demás es lo último que se supo. */
   error?: string;
+  /** Falló sólo porque se acabó el cupo de GitHub: se vuelve a revisar solo. */
+  enEspera?: boolean;
+  /** Última vez que GitHub contestó por esta fuente (ISO). */
+  consultada?: string;
 }
 export interface Informe {
   fecha: string;
+  /** Hasta cuándo no se le pregunta más a GitHub (ISO), si se acabó el cupo. */
+  limiteHasta?: string;
   novedades: Novedad[];
 }
 
+const MAX_COMMITS = 30;
 const MAX_NOTAS = 4000;
 const recortar = (s: string) => (s.length > MAX_NOTAS ? `${s.slice(0, MAX_NOTAS)}\n…` : s);
 
@@ -89,30 +97,74 @@ export interface Guardada {
 }
 
 /**
+ * De una respuesta, sólo lo que `consultar` lee. GitHub manda también el código de cada cambio: guardarlo
+ * entero hacía crecer el archivo de respuestas a decenas de MB.
+ */
+export function resumir(cuerpo: unknown): unknown {
+  type Crudo = Record<string, unknown> & { commit?: { message?: string; committer?: { date?: string } }; commits?: unknown[] };
+  const uno = (x: Crudo) =>
+    "tag_name" in x
+      ? { tag_name: x.tag_name, published_at: x.published_at, html_url: x.html_url, draft: x.draft, prerelease: x.prerelease, body: typeof x.body === "string" ? x.body.slice(0, MAX_NOTAS + 1) : undefined }
+      : "sha" in x
+        ? { sha: x.sha, html_url: x.html_url, commit: { message: (x.commit?.message ?? "").split("\n")[0], committer: { date: x.commit?.committer?.date } } }
+        : x;
+  if (Array.isArray(cuerpo)) return (cuerpo as Crudo[]).map(uno);
+  const c = cuerpo as Crudo | null;
+  if (Array.isArray(c?.commits)) return { total_commits: c.total_commits ?? c.commits.length, commits: (c.commits as Crudo[]).slice(-(MAX_COMMITS + 1)).map(uno) };
+  if (c && typeof c.time === "object") return { time: c.time };
+  return cuerpo;
+}
+
+/** Se acabó el cupo de GitHub: 60 consultas por hora por conexión sin token. */
+class LimiteGithub extends Error {
+  constructor() {
+    super("GitHub limitó las consultas por ahora; se vuelve a intentar más tarde");
+  }
+}
+/** Consultas que se dejan sin usar: el mismo cupo lo necesitan Apps y las fichas para ver versiones nuevas. */
+const RESERVA = 15;
+/** Hasta cuándo no preguntarle a GitHub (ms); 0, sin límite. */
+export interface Limite { hasta: number }
+
+/** Cuándo se puede volver a preguntar según las cabeceras, o 0 si todavía queda cupo. */
+function esperaDe(r: Response): number {
+  const quedan = Number(r.headers.get("x-ratelimit-remaining") ?? Number.NaN);
+  const vuelve = Number(r.headers.get("x-ratelimit-reset")) * 1000;
+  if (quedan <= RESERVA && vuelve > 0) return vuelve;
+  if (r.status !== 403 && r.status !== 429) return 0;
+  return Date.now() + (Number(r.headers.get("retry-after")) || 600) * 1000;
+}
+
+/**
  * Pide JSON con reintentos. Con `memoria` manda `If-None-Match` con el ETag de la última respuesta de
- * esa URL: un 304 no gasta cuota de GitHub (60 consultas por hora sin token) y devuelve lo guardado.
+ * esa URL: un 304 devuelve lo guardado sin bajarlo otra vez. Cuando queda poco cupo anota en `limite`
+ * hasta cuándo esperar y no le pregunta más a GitHub.
  * `hacerFetch` se inyecta en las pruebas.
  */
-export function crearPedidor(memoria: Map<string, Guardada> = new Map(), hacerFetch: typeof fetch = fetch): Pedir {
+export function crearPedidor(memoria: Map<string, Guardada> = new Map(), hacerFetch: typeof fetch = fetch, limite: Limite = { hasta: 0 }): Pedir {
   return async (url) => {
+    const deGithub = url.startsWith("https://api.github.com/");
+    if (deGithub && Date.now() < limite.hasta) throw new LimiteGithub();
     const headers: Record<string, string> = { "user-agent": "geeper-novedades", accept: "application/vnd.github+json" };
-    // Opcional: con un token sube el límite de GitHub (60 consultas por hora sin él; Geeper usa ~25 al día).
-    if (process.env.GITHUB_TOKEN && url.startsWith("https://api.github.com/")) headers.authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
+    // Opcional: con un token sube el límite de GitHub (60 consultas por hora sin él).
+    if (process.env.GITHUB_TOKEN && deGithub) headers.authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
     const previa = memoria.get(url);
     if (previa) headers["if-none-match"] = previa.etag;
     // La conexión con GitHub a veces tarda o se corta: tres intentos con pausa creciente.
     for (let i = 1; ; i++) {
       try {
         const r = await hacerFetch(url, { headers, signal: AbortSignal.timeout(60_000) });
+        if (deGithub) limite.hasta = Math.max(limite.hasta, esperaDe(r));
         if (r.status === 304 && previa) return previa.cuerpo;
-        if (r.status === 403 || r.status === 429) throw new Error("GitHub limitó las consultas por ahora; se vuelve a intentar más tarde");
+        if (deGithub && (r.status === 403 || r.status === 429)) throw new LimiteGithub();
         if (!r.ok) throw new Error(`${new URL(url).host} respondió ${r.status}`);
-        const cuerpo: unknown = await r.json();
+        const cuerpo = resumir(await r.json());
         const etag = r.headers.get("etag");
         if (etag) memoria.set(url, { etag, cuerpo });
         return cuerpo;
       } catch (e) {
-        const http = e instanceof Error && /respondió|limitó/.test(e.message);
+        if (e instanceof LimiteGithub) throw e;
+        const http = e instanceof Error && /respondió/.test(e.message);
         if (http || i >= 3) throw new Error(http ? (e as Error).message : `No se pudo conectar con ${new URL(url).host} (${e instanceof Error ? e.message : String(e)})`);
         await new Promise((r) => setTimeout(r, 2000 * i));
       }
@@ -127,8 +179,6 @@ interface CommitGh {
   html_url: string;
   commit: { message: string; committer?: { date?: string } };
 }
-
-const MAX_COMMITS = 30;
 
 /** Lo nuevo de una fuente respecto de su base. `pedir` se inyecta en las pruebas. */
 export async function consultar(f: Fuente, pedir: Pedir = pedirJson): Promise<Novedad> {
@@ -166,7 +216,7 @@ export async function consultar(f: Fuente, pedir: Pedir = pedirJson): Promise<No
           n.masCommits = (cmp.total_commits ?? cs.length) > n.commits.length;
           hecho = true;
         } catch (e) {
-          if (!(e instanceof Error && /respondió 404/.test(e.message))) throw e;
+          if (!(e instanceof Error && /respondió 404|sin respuesta guardada/.test(e.message))) throw e;
         }
       }
       if (!hecho) {
@@ -179,6 +229,7 @@ export async function consultar(f: Fuente, pedir: Pedir = pedirJson): Promise<No
     }
   } catch (e) {
     n.error = e instanceof Error ? e.message : String(e);
+    if (e instanceof LimiteGithub) n.enEspera = true;
   }
   return n;
 }
@@ -199,18 +250,20 @@ export async function leerCache(): Promise<Informe | null> {
 }
 
 /**
- * Un informe vale un día; uno con errores (red caída, GitHub limitó) sólo una hora (TER-08): si no,
- * el informe incompleto quedaba 24 h y no se veían las novedades de esas fuentes.
+ * Un informe vale un día; uno con errores, sólo una hora (TER-08), o hasta que GitHub vuelva a dar cupo:
+ * así lo que faltó se completa en la vuelta siguiente.
  */
 export function informeFresco(inf: Informe | null, ahora = Date.now()): inf is Informe {
   if (!inf) return false;
   const edad = ahora - Date.parse(inf.fecha);
-  return edad < (inf.novedades.some((n) => n.error) ? UNA_HORA : UN_DIA);
+  if (!inf.novedades.some((n) => n.error)) return edad < UN_DIA;
+  return inf.limiteHasta ? ahora < Date.parse(inf.limiteHasta) : edad < UNA_HORA;
 }
 
 async function leerEtags(): Promise<Map<string, Guardada>> {
   try {
-    return new Map(Object.entries(JSON.parse(await fs.readFile(rutaEtags(), "utf8")) as Record<string, Guardada>));
+    const guardadas = JSON.parse(await fs.readFile(rutaEtags(), "utf8")) as Record<string, Guardada>;
+    return new Map(Object.entries(guardadas).map(([url, x]) => [url, { etag: x.etag, cuerpo: resumir(x.cuerpo) }]));
   } catch {
     return new Map();
   }
@@ -218,22 +271,62 @@ async function leerEtags(): Promise<Map<string, Guardada>> {
 
 const g = globalThis as unknown as { __buscandoNovedades?: Promise<Informe> };
 
-/** Novedades de todas las fuentes: del caché si sigue fresco (ver `informeFresco`), salvo con `forzar`. */
-export async function buscarNovedades({ forzar = false, pedir }: { forzar?: boolean; pedir?: Pedir } = {}): Promise<Informe> {
+/** Lo último que se supo de una fuente, sólo con las respuestas guardadas. */
+const deMemoria = (memoria: Map<string, Guardada>, usadas?: Set<string>): Pedir => async (url) => {
+  usadas?.add(url);
+  const previa = memoria.get(url);
+  if (!previa) throw new Error("sin respuesta guardada");
+  return previa.cuerpo;
+};
+
+/** ¿Hay que volver a preguntar por esta fuente? No, si contestó hace poco y su base no cambió. */
+const alDia = (f: Fuente, n: Novedad | undefined, ahora: number) =>
+  !!n?.consultada && !n.error && ahora - Date.parse(n.consultada) < UN_DIA / 2 && n.base.version === f.version && n.base.commit === f.commit && n.base.revisado === f.revisado;
+
+/**
+ * Novedades de todas las fuentes: del caché si sigue fresco (ver `informeFresco`), salvo con `forzar`.
+ * El cupo de GitHub no alcanza para todas de una vez: se empieza por la que lleva más tiempo sin
+ * contestar y lo que falta queda para la vuelta siguiente, con lo último que se supo de cada una.
+ */
+export async function buscarNovedades({ forzar = false, hacerFetch }: { forzar?: boolean; hacerFetch?: typeof fetch } = {}): Promise<Informe> {
   const cache = await leerCache();
   if (!forzar && informeFresco(cache)) return cache;
   g.__buscandoNovedades ??= (async () => {
     const fuentes = (await leerFuentes()).filter((f) => !f.archivada);
-    // Sin `pedir` inyectado: las respuestas anteriores con su ETag, para que lo que no cambió no gaste cuota.
-    const etags = pedir ? null : await leerEtags();
-    const pedirAhora = pedir ?? crearPedidor(etags!);
-    const novedades: Novedad[] = [];
+    const memoria = await leerEtags();
+    const limite: Limite = { hasta: cache?.limiteHasta ? Date.parse(cache.limiteHasta) : 0 };
+    const pedir = crearPedidor(memoria, hacerFetch, limite);
+    const antes = new Map(cache?.novedades.map((n) => [n.id, n]));
+    const ahora = Date.now();
+    const listas = new Map<string, Novedad>();
+    const revisar = async (f: Fuente) => {
+      const n = await consultar(f, pedir);
+      if (!n.error) return void listas.set(f.id, { ...n, consultada: new Date().toISOString() });
+      const sabido = await consultar(f, deMemoria(memoria));
+      listas.set(f.id, { ...(sabido.error ? n : sabido), error: n.error, enEspera: n.enEspera, consultada: antes.get(f.id)?.consultada });
+    };
+    const pendientes: Fuente[] = [];
+    for (const f of fuentes) {
+      const n = antes.get(f.id);
+      if (!forzar && alDia(f, n, ahora)) listas.set(f.id, { ...n!, como: f.como, que: f.que });
+      else pendientes.push(f);
+    }
+    const ultima = (f: Fuente) => antes.get(f.id)?.consultada ?? "";
+    pendientes.sort((a, b) => ultima(a).localeCompare(ultima(b)));
     // De a 4 para no saturar la red ni el límite de GitHub.
-    for (let i = 0; i < fuentes.length; i += 4) novedades.push(...(await Promise.all(fuentes.slice(i, i + 4).map((f) => consultar(f, pedirAhora)))));
-    const informe: Informe = { fecha: new Date().toISOString(), novedades };
+    for (let i = 0; i < pendientes.length; i += 4) await Promise.all(pendientes.slice(i, i + 4).map(revisar));
+    // Las respuestas de direcciones que ya no se piden (cambió la base o se quitó la fuente) no se guardan más.
+    const usadas = new Set<string>();
+    for (const f of fuentes) await consultar(f, deMemoria(memoria, usadas));
+    for (const url of memoria.keys()) if (!usadas.has(url)) memoria.delete(url);
+    const informe: Informe = {
+      fecha: new Date().toISOString(),
+      ...(limite.hasta > Date.now() ? { limiteHasta: new Date(limite.hasta).toISOString() } : {}),
+      novedades: fuentes.map((f) => listas.get(f.id)!),
+    };
     await fs.mkdir(dirDatos(), { recursive: true });
     await escribirAtomico(rutaCache(), JSON.stringify(informe, null, 2));
-    if (etags) await escribirAtomico(rutaEtags(), JSON.stringify(Object.fromEntries(etags)));
+    await escribirAtomico(rutaEtags(), JSON.stringify(Object.fromEntries(memoria)));
     return informe;
   })().finally(() => {
     g.__buscandoNovedades = undefined;

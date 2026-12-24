@@ -7,8 +7,8 @@
  */
 import fs from "node:fs";
 import readline from "node:readline";
-import { configurada, dirConfig, leerConfig, rutaRedes, urlCallback } from "../src/lib/redes/config";
-import type { IdRed } from "../src/lib/redes/tipos";
+import { configurada, dirConfig, leerConfig, rutaRedes, urlCallback } from "../src/servicios/redes/config";
+import type { IdRed } from "../src/servicios/redes/tipos";
 
 interface Campo { clave: string; etiqueta: string; secreto?: boolean }
 const REDES: { id: IdRed; nombre: string; donde: string; campos: Campo[]; extra?: Record<string, unknown> }[] = [

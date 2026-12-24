@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { sincronizarEstiloNegocio, slugEnUso } from "@/lib/estilo-negocio";
+import { repartirIdentidades, sincronizarEstiloNegocio, slugEnUso } from "@/lib/estilo-negocio";
 import { fuentesInstaladas } from "@/lib/catalogo-fuentes";
 import { FAMILIAS_LOCALES } from "@/lib/fuentes-letra";
 import { json, manejar } from "@/lib/http";
@@ -37,6 +37,7 @@ export async function POST(req: Request) {
     // La letra vive aquí: al cambiarla, el estilo de ese negocio se actualiza.
     const negocio = imagenAntes && leerNegocios().negocios.find((n) => n.id === d.negocio);
     if (negocio) await sincronizarEstiloNegocio(negocio, { imagenAntes }).catch((e: unknown) => console.error(e));
+    if (negocio) await repartirIdentidades().catch((e: unknown) => console.error(e));
     return json({ memoria });
   });
 }

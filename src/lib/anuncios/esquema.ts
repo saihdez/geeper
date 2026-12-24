@@ -76,6 +76,8 @@ export const Brief = z.object({
 export type Brief = z.infer<typeof Brief>;
 
 export const Concepto = z.object({
+  productoNegocio: z.string().max(40).optional(),
+  destinoProducto: z.string().max(500).optional(),
   id: Id,
   nombre: z.string().min(1).max(80),
   marco: z.enum(claves(MARCOS)).default("ninguno"),
@@ -146,6 +148,7 @@ export type Prueba = z.infer<typeof Prueba>;
  * plan: no sube nada. La subida se programa al publicar el video (docs/PUBLICAR.md).
  */
 export const EntradaCalendario = z.object({
+  interna: z.boolean().optional(),
   id: Id,
   conceptoId: Id,
   ubicacion: IdUbicacion,
@@ -157,11 +160,11 @@ export const EntradaCalendario = z.object({
   nota: Texto(600),
   hecho: z.boolean().default(false),
   /**
-   * «Aprueba la semana» (piloto, src/lib/marketing/piloto.ts): en qué cuenta y con qué render se publica. El
+   * «Aprueba la semana» (piloto, src/servicios/marketing/piloto.ts): en qué cuenta y con qué render se publica. El
    * worker lo publica cuando llega la hora; null = sin aprobar.
    */
   aprobada: z
-    .object({ cuentaId: z.string().min(1).max(60), renderId: z.string().min(1).max(60), titulo: z.string().max(100), descripcion: z.string().max(5000), en: z.string() })
+    .object({ cuentaId: z.string().min(1).max(60), renderId: z.string().min(1).max(60), titulo: z.string().max(100), descripcion: z.string().max(5000), en: z.string(), sello: z.string().optional(), instante: z.string().optional(), privacidad: z.string().optional() })
     .nullable()
     .default(null),
   /** La publicación que salió de esta fecha; null = todavía no. */
@@ -170,6 +173,11 @@ export const EntradaCalendario = z.object({
   error: Texto(300),
 });
 export type EntradaCalendario = z.infer<typeof EntradaCalendario>;
+
+/** La nota identifica las tareas de revisión guardadas por versiones anteriores. */
+export function esTareaInterna(e: { interna?: boolean; nota?: string }): boolean {
+  return !!e.interna || /^Revisión:\s/i.test(e.nota ?? "");
+}
 
 /**
  * Lo real del producto de Dimerso de la campaña, de su ficha (content/v1, «Traer lo real»). Los hechos

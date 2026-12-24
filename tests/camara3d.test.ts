@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { planearCamara3d } from "@/lib/camara3d";
+import { planearCamara3d } from "@/servicios/camara3d";
 import { INTENSIDADES_CAMARA3D, MOVIMIENTOS_CAMARA3D, movimientoAuto } from "@/lib/camara3d-catalogo";
 import { DEPTH_ANYTHING } from "@/lib/profundidad";
-import { escenasParaAnimar } from "@/lib/animar-escenas";
+import { escenasParaAnimar } from "@/servicios/animar-escenas";
 import { tiempoEstimado } from "@/lib/estilos-generacion";
 import { proyectoDePrueba } from "./fixtures";
 

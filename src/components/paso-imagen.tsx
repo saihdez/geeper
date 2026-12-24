@@ -1,6 +1,5 @@
 "use client";
 /** Paso «Tu imagen»: logo, dos colores, letra y cómo queda. */
-import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { hacerLegible } from "@/lib/colores-marca";
@@ -47,7 +46,7 @@ export function PasoImagen({ negocio }: { negocio: Negocio }) {
     const r = await pedir<LogoSubido>("/api/negocios/logo", { method: "POST", body: form });
     await guardarPerfilCliente({ logo: r.ruta });
     // Los colores del logo se proponen; no se guardan hasta que los acepte.
-    if (r.roles?.acento1) {
+    if (r.roles?.acento1 && !negocio.identidad) {
       setPrincipal(r.roles.acento1);
       setSecundario(r.roles.acento2 ?? "");
       setPropuestos(true);
@@ -113,6 +112,8 @@ export function PasoImagen({ negocio }: { negocio: Negocio }) {
     <div className="space-y-4">
       {selectorLogo()}
 
+      {/* Con la identidad de otra marca, colores y letra se cambian allí. */}
+      {!negocio.identidad && (<>
       {coloresMarca()}
 
       <div className="grid gap-3 sm:grid-cols-2">
@@ -135,6 +136,7 @@ export function PasoImagen({ negocio }: { negocio: Negocio }) {
           })} />
         </div>
       </details>
+      </>)}
 
       <div className="space-y-2">
         <p className="etiqueta">{t("asiSeVe")}</p>
@@ -149,7 +151,6 @@ export function PasoImagen({ negocio }: { negocio: Negocio }) {
           <span className="inline-block rounded-full px-4 py-1.5 text-sm font-semibold" style={{ border: `2px solid ${colores.acento1}`, fontFamily: `"${imagen.texto ?? "Inter"}", sans-serif` }}>{t("escribenos")}</span>
         </div>
       </div>
-      {negocio.nombre !== "Mi negocio" && datos?.estilo && <Link href={`/plantillas?estilo=${encodeURIComponent(datos.estilo)}`} className="text-sm text-cyan-300 underline">{t("ajustarMas")}</Link>}
       {error && <Aviso tipo="error">{error}</Aviso>}
     </div>
   );

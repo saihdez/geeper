@@ -77,4 +77,39 @@ describe("cada negocio con su estilo", () => {
     const r = await rutaPerfil.GET();
     expect(((await r.json()) as { estilo: string }).estilo).toBe(`mi-negocio-${nuevo}`);
   });
+
+  const logo = () => {
+    fs.mkdirSync(path.join(dir, "marcas-web"), { recursive: true });
+    fs.writeFileSync(path.join(dir, "marcas-web", "logo-a.svg"), "<svg/>");
+    return "marcas-web/logo-a.svg";
+  };
+  const guardarEstilo = async (slug: string, d: unknown) =>
+    (await import("@/app/api/plantillas/[slug]/route")).PUT(new Request("http://x", { method: "PUT", body: JSON.stringify({ datos: d }) }), { params: Promise.resolve({ slug }) });
+  const leido = async (id: string) => (await import("@/lib/perfil-disco")).leerNegocios().negocios.find((n) => n.id === id)!;
+
+  it("lo que se cambia en el estilo vuelve al negocio, también con el logo del negocio puesto", async () => {
+    const id = (await accion({ accion: "guardar", datos: { ...datos("Farol", "#f5b301"), logo: logo() } })).activo;
+    const d = (await obtenerPlantilla("mi-negocio")).datos;
+    const r = await guardarEstilo("mi-negocio", { ...d, colores: { ...d.colores, acento1: "#0e7490" }, tipografia: { ...d.tipografia, titulos: "Archivo Black" } });
+    expect(r.status).toBe(200);
+    expect(await leido(id)).toMatchObject({ nombre: "Farol", logo: "marcas-web/logo-a.svg", colores: { principal: "#0e7490" } });
+    expect((await import("@/lib/memoria-disco")).memoriaDe(id).imagen).toEqual({ titulos: "Archivo Black" });
+    // Un logo subido desde el editor queda donde lo buscan las webs.
+    fs.mkdirSync(path.join(dir, "plantillas", "x"), { recursive: true });
+    const subido = path.join(dir, "plantillas", "x", "logo-b.png");
+    fs.writeFileSync(subido, "b");
+    const d2 = (await obtenerPlantilla("mi-negocio")).datos;
+    await guardarEstilo("mi-negocio", { ...d2, marca: { ...d2.marca, logo: subido } });
+    expect((await leido(id)).logo).toBe("marcas-web/logo-b.png");
+    expect(fs.existsSync(path.join(dir, "marcas-web", "logo-b.png"))).toBe(true);
+  });
+
+  it("cambiar el color del negocio no borra la frase final ni la música ajustadas en su estilo", async () => {
+    const id = (await accion({ accion: "guardar", datos: datos("Farol", "#f5b301") })).activo;
+    const d = (await obtenerPlantilla("mi-negocio")).datos;
+    await guardarEstilo("mi-negocio", { ...d, cta: "Pruébalo hoy", musica: { ...d.musica, volumen: 0.3 } });
+    await accion({ accion: "guardar", id, datos: datos("Farol", "#c2410c") });
+    const e = (await obtenerPlantilla("mi-negocio")).datos;
+    expect(e).toMatchObject({ cta: "Pruébalo hoy", musica: { volumen: 0.3 }, colores: { acento1: "#c2410c" } });
+  });
 });

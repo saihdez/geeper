@@ -3,9 +3,10 @@
  * (corrige) → QC (mide). Cada tramo es un paso con manifiesto: si se corta, al relanzar se saltan
  * los terminados.
  */
+import { randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
-import { sha256Archivo } from "./archivos";
+import { jsonEstable, sha256Archivo, sha256Texto } from "./archivos";
 import { db } from "./db";
 import { exigirEspacio, type OpcionesEspacio } from "./espacio";
 import { compilar, escribirProyectoHf, VERSION_COMPILADOR } from "./compilador";
@@ -59,7 +60,7 @@ export interface ResultadoRender {
 }
 
 export async function versionDeProyecto(proyectoId: string, numero?: number): Promise<{ numero: number; p: Proyecto }> {
-  const fila = await db.proyecto.findUniqueOrThrow({ where: { id: proyectoId } });
+  const fila = await db.proyecto.findUniqueOrThrow({ where: { id: proyectoId, estado: { not: "papelera" } } });
   const n = numero ?? fila.versionActual;
   const v = await db.version.findUniqueOrThrow({ where: { proyectoId_numero: { proyectoId, numero: n } } });
   return { numero: n, p: validarProyecto(JSON.parse(v.json)) };
@@ -72,7 +73,7 @@ export async function renderEntregar(
   numeroVersion?: number,
 ): Promise<ResultadoRender> {
   const t0 = Date.now();
-  const fila = await db.proyecto.findUniqueOrThrow({ where: { id: proyectoId } });
+  const fila = await db.proyecto.findUniqueOrThrow({ where: { id: proyectoId, estado: { not: "papelera" } } });
   const dir = dirProyecto(fila.slug);
   const { numero, p } = await versionDeProyecto(proyectoId, numeroVersion);
   const plantilla = await obtenerPlantilla(p.plantilla);
@@ -124,11 +125,13 @@ export async function renderEntregar(
 
   // 3 a 5. check + render + entrega, envueltos en «entrega.final» (REN-08): volver a una versión que
   // ya se entregó reutiliza su MP4 aunque el crudo se haya sobrescrito con otro render.
-  const base = `v${numero}-${m.perfil}`;
+  // Una versión puede producir entregas distintas al cambiar la plantilla o el compilador.
+  // El prefijo tampoco puede coincidir con la limpieza por prefijo de las rutas antiguas.
+  const base = `v${numero}-${randomUUID()}-${m.perfil}`;
   const final = path.join(dir, "renders", `${base}.mp4`);
   const crudo = path.join(dir, "build", `crudo-${m.perfil}.mp4`);
   const archivosComp = [indexHtml, ...Object.values(comp.archivos)];
-  const { resultado: entregado } = await pasoQueEnvuelve(
+  const { resultado: entregado, inputHash } = await pasoQueEnvuelve(
     ctx,
     "entrega.final",
     {
@@ -224,6 +227,7 @@ export async function renderEntregar(
   const rel = (x: string) => path.relative(dir, x);
   const informeRel = {
     ...informe,
+    entrega: { inputHash, plantilla: p.plantilla, huellaPlantilla: sha256Texto(jsonEstable(plantilla.datos)), compilador: VERSION_COMPILADOR },
     archivo: rel(informe.archivo),
     hojaContacto: informe.hojaContacto && rel(informe.hojaContacto),
     fotogramas: informe.fotogramas.map((f) => ({ ...f, ruta: rel(f.ruta) })),
@@ -248,7 +252,7 @@ export async function renderEntregar(
       trabajoId,
     },
   });
-  await db.proyecto.update({ where: { id: proyectoId }, data: { estado: informe.aprobado ? "entregado" : "qc" } });
+  await db.proyecto.updateMany({ where: { id: proyectoId, versionActual: numero, estado: { not: "papelera" } }, data: { estado: informe.aprobado ? "entregado" : "qc" } });
   ctx.log(`Render ${informe.aprobado ? "APROBADO" : "RECHAZADO por QC"}: ${final} (${segundos.toFixed(1)} s)`);
   return { renderId: render.id, ruta: final, aprobado: informe.aprobado, gpu, segundos };
 }

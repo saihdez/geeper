@@ -2,7 +2,7 @@
 /**
  * Un juego: jugarlo aquí (aislado, sin acceso a Geeper), grabar partidas para videos, pedir cambios con
  * palabras, arreglar lo que vio la revisión y descargarlo. Los cambios y arreglos van a la cola con toda la
- * tarjeta, como crearlo (lib/juegos.ts).
+ * tarjeta, como crearlo (servicios/juegos.ts).
  */
 import Link from "next/link";
 import { useRouter } from "next/navigation";

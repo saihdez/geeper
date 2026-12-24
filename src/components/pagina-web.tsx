@@ -11,7 +11,7 @@ import { Aviso } from "./comun";
 import { JuegoConsola } from "./consola";
 import { Cuentas } from "./cuentas";
 import { DesdeFormulario } from "./invitacion-desde-formulario";
-import { Plantillas } from "./plantillas";
+import { Negocios } from "./negocios";
 import { EditorProyecto } from "./editor-proyecto";
 import { InvitacionAMano } from "./invitacion-a-mano";
 import { EditarInvitacion, VistaInvitacion } from "./invitaciones";
@@ -69,10 +69,10 @@ function AppCraftWeb({ app }: { app: string }) {
   return <AppCraftAbierta app={app} nombre={a.nombre} version={a.instalada} />;
 }
 
-/** Plantillas con «?nueva»: abre el formulario de una nueva. */
-export function PlantillasWeb() {
+/** «Mi negocio» con «?nueva»: abre el formulario de un estilo nuevo. */
+export function NegociosWeb() {
   const q = useParametros();
-  return q ? <Plantillas abrirNueva={q.has("nueva")} /> : null;
+  return q ? <Negocios nuevoEstilo={q.has("nueva")} /> : null;
 }
 
 /** Nueva invitación desde un Google Form («?formulario=<id>») o desde cero. */

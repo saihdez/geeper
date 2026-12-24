@@ -3,11 +3,11 @@ import { NextResponse, type NextRequest } from "next/server";
 import { db } from "@/lib/db";
 import { sumarCuentas } from "@/lib/marketing/disco";
 import { leerNegocios } from "@/lib/perfil-disco";
-import { guardarCuentas } from "@/lib/redes/cuentas";
-import { esIdRed, obtenerRed } from "@/lib/redes/index";
-import { abrir, COOKIE_OAUTH } from "@/lib/redes/oauth";
-import { verificarSalida } from "@/lib/redes/salida";
-import { tapar } from "@/lib/redes/secretos";
+import { guardarCuentas } from "@/servicios/redes/cuentas";
+import { esIdRed, obtenerRed } from "@/servicios/redes/index";
+import { abrir, COOKIE_OAUTH } from "@/servicios/redes/oauth";
+import { verificarSalida } from "@/servicios/redes/salida";
+import { tapar } from "@/servicios/redes/secretos";
 
 export const dynamic = "force-dynamic";
 

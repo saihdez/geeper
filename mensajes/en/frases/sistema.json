@@ -133,7 +133,7 @@
   "sistemaArrDatosMkdir": "mkdir -p {dir} && pnpm run setup",
   "sistemaArrAlineacion": "Check that python3 works (py/geeper_py.py, standard library only).",
   "sistemaArrCredFaltan": "Accounts → \"Network apps\": add it there (or import the file from the team).",
-  "sistemaArrCorrige": "Fix {ruta} (format in src/lib/redes/config.ts)",
+  "sistemaArrCorrige": "Fix {ruta} (format in src/servicios/redes/config.ts)",
   "sistemaArrProteger": "Press \"Protect them now\" in System or in Accounts (or: chmod 600 {ruta})",
   "sistemaArrRevisaMano": "Check it by hand: it must be a normal file that you own, with permissions 600 ({ruta})",
   "sistemaArrClaveEscritorio": "It is created by itself when you connect your first account.",

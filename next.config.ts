@@ -12,6 +12,9 @@ const config: NextConfig = {
   // Raíz fija: sin esto Turbopack vigila ~/dev/dimerso/products y cualquier cambio en Farol u otro
   // producto hermano lo hace recompilar y recargar la página en bucle.
   turbopack: { root: path.resolve(__dirname) },
+  // En vivo, reutilizar una compilación vieja al reiniciar puede dejar al navegador y al
+  // servidor con versiones HMR distintas. Conserva la caché en memoria durante la sesión.
+  experimental: { turbopackFileSystemCacheForDev: false },
   agentRules: false,
   // App de escritorio (scripts/escritorio/empaquetar.ts): servidor autocontenido para que lo arranque Electron.
   // Carpeta propia para no pisar el .next del servidor que esté corriendo.

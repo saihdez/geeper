@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { AVISO_DESPERTANDO } from "@/components/comun";
-import { AVISO_DESPERTANDO as DEL_SERVIDOR } from "@/lib/llm-local";
+import { AVISO_DESPERTANDO as DEL_SERVIDOR } from "@/servicios/llm-local";
 
 const leer = (f: string) => fs.readFileSync(path.join(process.cwd(), "src", "components", f), "utf8");
 

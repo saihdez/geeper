@@ -25,6 +25,7 @@ export function conceptosDeProyectos(filas: FilaVinculo[]): Map<string, { nombre
 
 export interface VideoDeLaBase extends VideoMedido {
   proyectoId: string;
+  negocioId: string | null;
   cuenta: string;
   idCuenta: string;
 }
@@ -38,7 +39,7 @@ export async function videosPublicados(ahora = new Date()): Promise<VideoDeLaBas
       where: { estado: "publicada" },
       orderBy: { creado: "desc" },
       take: TOPE,
-      select: { ...COLUMNAS_RESUMEN, cuentaId: true, cuenta: { select: { red: true, usuario: true, alias: true } } },
+      select: { ...COLUMNAS_RESUMEN, negocioId: true, proyecto: { select: { negocioId: true } }, cuentaId: true, cuenta: { select: { red: true, usuario: true, alias: true } } },
     }),
   ]);
   const vinculos = vinculosDeProyectos(campanas);
@@ -49,7 +50,7 @@ export async function videosPublicados(ahora = new Date()): Promise<VideoDeLaBas
     if (!r) continue;
     out.push({
       id: r.id, titulo: r.titulo, red: r.red, publicada: r.publicada, estadisticas: r.estadisticas, producto: r.producto, url: r.url,
-      concepto: conceptos.get(p.proyectoId) ?? null, proyectoId: p.proyectoId, cuenta: r.cuenta, idCuenta: p.cuentaId,
+      concepto: conceptos.get(p.proyectoId) ?? null, proyectoId: p.proyectoId, negocioId: p.negocioId ?? p.proyecto?.negocioId ?? null, cuenta: r.cuenta, idCuenta: p.cuentaId,
     });
   }
   return out;

@@ -1,5 +1,5 @@
 """
-Baja los pesos de modelos de Wan2GP sin cargarlos ni usar la tarjeta de video (src/lib/bajar-modelos.ts).
+Baja los pesos de modelos de Wan2GP sin cargarlos ni usar la tarjeta de video (src/servicios/bajar-modelos.ts).
 
 Uso (con el Python de Wan2GP y la carpeta de Wan2GP como directorio actual):
     python wan2gp_bajar.py <model_type> [<model_type> ...] [--lora <model_type>=<url> ...]

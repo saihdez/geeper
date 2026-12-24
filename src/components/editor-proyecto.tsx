@@ -548,7 +548,7 @@ function EditorVentanas({ id }: { id: string }) {
   /** Guarda una edición y dice si salió bien. */
   // UX-18: si nada cambió, se dice eso (sin «Guardado» ni «Crear el video»).
   const guardar = async (eds: object[]) => {
-    const r = await postJson(`/api/proyectos/${id}/editar`, eds.length === 1 ? { edicion: eds[0] } : { ediciones: eds });
+    const r = await postJson(`/api/proyectos/${id}/editar`, { version: v?.fila.versionActual, ediciones: eds });
     const nada = mensajeSinCambios(te, eds as { tipo?: unknown }[], r);
     return nada ?? r; // un texto reemplaza al «Guardado» (y a su «Crear el video»)
   };
@@ -610,7 +610,7 @@ function EditorVentanas({ id }: { id: string }) {
 
   useAccionesProyecto(v?.p ? {
     id, slug: v.fila.slug, formato: v.p.formato, plantilla: v.p.plantilla, plantillas: pl?.plantillas ?? [],
-    renderAprobado: v.fila.renders[0]?.estado === "aprobado" ? v.fila.renders[0].ruta : null,
+    renderAprobado: v.fila.renders.find((r) => r.versionNumero === v.fila.versionActual && r.estado === "aprobado")?.ruta ?? null,
     hayMusica: !!v.extras?.musica, dudosas: v.extras?.confianza.dudosas ?? 0,
     versionAnterior: versionParaDeshacer(v.fila.versiones, v.fila.versionActual)?.numero ?? null,
     ocupado, editar, renderizar, alinearMusica, regenerarVoz,
@@ -626,10 +626,10 @@ function EditorVentanas({ id }: { id: string }) {
   const { fila, p, escenas } = v;
 
   function estadoDelEditor(vista: Vista) {
-    const render = fila.renders[0];
+    const render = fila.renders.find((r) => r.versionNumero === fila.versionActual) ?? fila.renders[0];
     // UX-21: «al día» por contenido (hash), no por número de versión.
     const alDia = (numero: number) => mismoContenido(fila.versiones, numero, fila.versionActual);
-    const renderAlDia = !!render && alDia(render.versionNumero);
+    const renderAlDia = !!render && render.versionNumero === fila.versionActual;
     // Por defecto: el render si está al día; si hay cambios sin renderizar, la vista en vivo.
     const modo = pestana ?? (renderAlDia ? "render" : "vivo");
     const activos = fila.trabajos.filter(estaActivo);
@@ -931,12 +931,12 @@ function PasoVistaPrevia({ c }: { c: CtxEditor }) {
             </div>
             {render?.informeQc && (
               <section id="listo" className="tarjeta scroll-mt-28 p-4">
-                <h3 className="mb-3 font-medium">{te("listoPublicar")}</h3>
+                <h3 className="mb-3 font-medium">{te(renderAlDia ? "listoPublicar" : "hayCambiosSinCrear")}</h3>
                 {/* UX-16: si cambió algo después de este video, la revisión es de antes (al día por contenido, UX-21). */}
                 <AvisoRevisionVieja versionRevisada={render.versionNumero} versionActual={renderAlDia ? render.versionNumero : fila.versionActual}
                   ocupado={ocupado || !!enCurso} alCrear={() => void renderizar()} />
                 <AvisoVocesMezcladas escenas={escenas} voces={v.voces ?? null} />
-                <InformeQc r={render} slug={fila.slug} escenas={escenas} vectorizar={{ hacer: vectorizarImagen, sigue: (a) => !!v && (v.escenas.some((e) => e.visual.asset === a) || !!v.extras?.libres.some((pi) => pi.clips.some((c) => c.asset === a))), ocupado }} />
+                {renderAlDia && <InformeQc r={render} slug={fila.slug} escenas={escenas} vectorizar={{ hacer: vectorizarImagen, sigue: (a) => !!v && (v.escenas.some((e) => e.visual.asset === a) || !!v.extras?.libres.some((pi) => pi.clips.some((c) => c.asset === a))), ocupado }} />}
               </section>
             )}
           </div>
@@ -1109,7 +1109,7 @@ function PasoFinal({ c }: { c: CtxEditor }) {
           {render?.estado === "aprobado" && renderAlDia && <a className="boton" href={archivo(`${fila.slug}/${render.ruta}`, true)}>{te("descargar")}</a>}
           <p className="min-w-0 flex-1 text-sm text-tenue">{te("crearAyuda")}</p>
         </div>
-        {render?.estado === "aprobado" ? (
+        {render?.estado === "aprobado" && renderAlDia ? (
           <>
             <PanelCreditos proyectoId={id} />
             <PanelPublicar proyectoId={id} render={render} nombre={fila.nombre} tema={v.extras?.clip?.descripcion || fila.tema} publicaciones={fila.publicaciones} alCambiar={() => void recargar()} />

@@ -1,122 +1,89 @@
-import { spawn } from "node:child_process";
-import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import http from "node:http";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
+import { abrirPuente, entornoPantalla, lectorTramas, trama } from "@/lib/pantalla-virtual";
 
-const enLinux = process.platform === "linux";
+/** Un mensaje como los del navegador: enmascarado. */
+function delNavegador(datos: Buffer, codigo = 2): Buffer {
+  const t = trama(datos, codigo);
+  const i = datos.length < 126 ? 2 : datos.length < 65536 ? 4 : 10;
+  const cab = Buffer.from(t.subarray(0, i));
+  cab[1]! |= 0x80;
+  const m = Buffer.from([1, 2, 3, 4]);
+  return Buffer.concat([cab, m, Buffer.from(datos.map((b, k) => b ^ m[k & 3]!))]);
+}
 
-describe("ventana integrada: el entorno de Broadway", () => {
-  it("dibuja en Broadway y no abre otra ventana en el escritorio", async () => {
-    const { entornoBroadway } = await import("@/lib/ventana-integrada");
-    const env = entornoBroadway({ DISPLAY: ":0", WAYLAND_DISPLAY: "wayland-0", HOME: "/home/x" } as unknown as NodeJS.ProcessEnv, 42);
-    expect(env).toMatchObject({ GDK_BACKEND: "broadway", BROADWAY_DISPLAY: ":42", HOME: "/home/x", WEBKIT_DISABLE_DMABUF_RENDERER: "1" });
-    expect(env.DISPLAY).toBeUndefined();
+describe("la pantalla de un programa: su entorno", () => {
+  it("dibuja en su pantalla por software y nunca en el escritorio", () => {
+    const env = entornoPantalla({ DISPLAY: ":0", WAYLAND_DISPLAY: "wayland-0", WAYLAND_SOCKET: "3", HOME: "/home/x", LD_LIBRARY_PATH: "/a" } as unknown as NodeJS.ProcessEnv, 42, "/t");
+    expect(env).toMatchObject({ DISPLAY: ":42", HOME: "/home/x", LIBGL_ALWAYS_SOFTWARE: "1", LD_LIBRARY_PATH: "/t:/a" });
     expect(env.WAYLAND_DISPLAY).toBeUndefined();
+    expect(env.WAYLAND_SOCKET).toBeUndefined();
   });
 });
 
-describe.runIf(enLinux)("ventana integrada: abrir y cerrar con un broadwayd de mentira", () => {
-  let dir = "";
-  let pathAntes: string | undefined;
-
-  beforeAll(() => {
-    dir = mkdtempSync(path.join(os.tmpdir(), "geeper-broadway-"));
-    // Escucha en el puerto que le pasan, como broadwayd: `:n --address 127.0.0.1 --port P`.
-    const falso = path.join(dir, "broadwayd");
-    writeFileSync(falso, `#!/usr/bin/env node
-const a = process.argv.slice(2);
-const puerto = Number(a[a.indexOf("--port") + 1]);
-require("node:net").createServer(() => {}).listen(puerto, a[a.indexOf("--address") + 1]);
-`);
-    chmodSync(falso, 0o755);
-    pathAntes = process.env.PATH;
-    process.env.PATH = `${dir}${path.delimiter}${process.env.PATH ?? ""}`;
-    vi.resetModules();
+describe("los mensajes del navegador", () => {
+  it("se leen de cualquier tamaño y aunque lleguen en trozos", () => {
+    for (const n of [0, 5, 125, 126, 65535, 65536]) {
+      const datos = Buffer.alloc(n, 7);
+      const leer = lectorTramas();
+      const todo = delNavegador(datos);
+      expect(leer(todo.subarray(0, 1))).toEqual([]);
+      const r = leer(todo.subarray(1))!;
+      expect(r).toHaveLength(1);
+      expect(r[0]!.datos.equals(datos)).toBe(true);
+    }
   });
-
-  afterAll(() => {
-    process.env.PATH = pathAntes;
-    rmSync(dir, { recursive: true, force: true });
-    vi.resetModules();
-  });
-
-  const escucha = (puerto: number) =>
-    new Promise<boolean>((ok) => {
-      const c = net.connect({ host: "127.0.0.1", port: puerto });
-      c.once("connect", () => (c.destroy(), ok(true)));
-      c.once("error", () => ok(false));
-    });
-  const esperar = async (cond: () => Promise<boolean>) => {
-    for (let i = 0; i < 40 && !(await cond()); i++) await new Promise((r) => setTimeout(r, 50));
-    return cond();
-  };
-
-  it("lanza el programa cuando la página se conecta, reusa la vista y al cerrar no queda nada escuchando", async () => {
-    const m = await import("@/lib/ventana-integrada");
-    expect(m.motivoSinIntegrar()).toBeNull();
-    let envDado: NodeJS.ProcessEnv | null = null;
-    const l = await m.lanzarIntegrado("prueba", (env) => {
-      envDado = env;
-      return spawn("sleep", ["30"], { stdio: "ignore" });
-    }, { DISPLAY: ":0" } as unknown as NodeJS.ProcessEnv);
-    expect(l).not.toBeNull();
-    const puerto = l!.puerto;
-    expect(m.integradaAbierta("prueba")).toBe(puerto);
-    // Sin la página todavía no se lanza.
-    await new Promise((r) => setTimeout(r, 400));
-    expect(envDado).toBeNull();
-    const pagina = net.connect({ host: "127.0.0.1", port: puerto });
-    const proceso = await l!.proceso;
-    expect(proceso).not.toBeNull();
-    expect(envDado!.GDK_BACKEND).toBe("broadway");
-    expect(envDado!.DISPLAY).toBeUndefined();
-    // Abrir otra vez el mismo programa da la misma vista (no otra copia).
-    await expect(m.abrirPrograma({ id: "prueba", ruta: "sleep", args: ["30"], cwd: dir }, "dentro")).resolves.toEqual({ donde: "dentro", puerto });
-    pagina.destroy();
-    m.cerrarIntegrada("prueba");
-    expect(m.integradaAbierta("prueba")).toBeNull();
-    expect(await esperar(async () => !(await escucha(puerto)))).toBe(true);
-  });
-
-  it("si el programa se cierra solo, su Broadway también se apaga", async () => {
-    const m = await import("@/lib/ventana-integrada");
-    const l = await m.lanzarIntegrado("se-cierra", () => spawn("true", [], { stdio: "ignore" }));
-    const pagina = net.connect({ host: "127.0.0.1", port: l!.puerto });
-    await l!.proceso;
-    pagina.destroy();
-    expect(await esperar(async () => m.integradaAbierta("se-cierra") === null)).toBe(true);
-    expect(await esperar(async () => !(await escucha(l!.puerto)))).toBe(true);
-  });
-
-  it("cerrar antes de que se conecte la página no lanza el programa", async () => {
-    const m = await import("@/lib/ventana-integrada");
-    let lanzado = false;
-    const l = await m.lanzarIntegrado("sin-pagina", () => ((lanzado = true), spawn("true")));
-    m.cerrarIntegrada("sin-pagina");
-    await expect(l!.proceso).resolves.toBeNull();
-    expect(lanzado).toBe(false);
+  it("rechaza los que vienen sin máscara o son enormes", () => {
+    expect(lectorTramas()(trama(Buffer.from("hola")))).toBeNull();
+    const enorme = Buffer.alloc(10);
+    enorme[0] = 0x82;
+    enorme[1] = 0xff;
+    enorme.writeBigUInt64BE(BigInt(2 ** 40), 2);
+    expect(lectorTramas()(enorme)).toBeNull();
   });
 });
 
-describe("ventana integrada: ver si la página se conectó", () => {
-  const tabla = [
-    "  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode",
-    "   0: 0100007F:46A6 00000000:0000 0A 00000000:00000000 00:00000000 00000000  1000        0 1",
-    "   1: 0100007F:46A6 0100007F:C350 01 00000000:00000000 00:00000000 00000000  1000        0 2",
-  ].join("\n");
-  it("cuenta sólo una conexión establecida al puerto de la vista", async () => {
-    const { hayConexion } = await import("@/lib/ventana-integrada");
-    expect(hayConexion(tabla, 0x46a6)).toBe(true);
-    expect(hayConexion(tabla, 0xc350)).toBe(false); // ése es el puerto del otro lado
-    expect(hayConexion(tabla.split("\n").slice(0, 2).join("\n"), 0x46a6)).toBe(false); // sólo escuchando
-  });
-});
-
-describe("pantallas de Broadway ocupadas por otro Geeper", () => {
-  it("el archivo de la pantalla :47 es broadway48.socket", async () => {
-    const { socketBroadway } = await import("@/lib/ventana-integrada");
-    expect(socketBroadway(47, "/run/user/1000")).toBe("/run/user/1000/broadway48.socket");
+describe.runIf(process.platform !== "win32")("el puente de la vista", () => {
+  it("pasa los datos en los dos sentidos y sólo a su propia página", async () => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), "geeper-puente-"));
+    mkdirSync(path.join(dir, "core"));
+    writeFileSync(path.join(dir, "core", "rfb.js"), "x");
+    writeFileSync(path.join(dir, "secreto.js"), "no");
+    const vnc = net.createServer((s) => void (s.write("RFB"), s.on("data", (d) => s.write(d)), s.on("error", () => {})));
+    await new Promise<void>((ok) => void vnc.listen(path.join(dir, "v.sock"), ok));
+    const p = await abrirPuente(path.join(dir, "v.sock"), dir);
+    const base = `http://127.0.0.1:${p.puerto}`;
+    const subir = (origin: string) =>
+      new Promise<{ estado: number; s?: net.Socket }>((ok) => {
+        const r = http.request(`${base}/ws`, { headers: { connection: "Upgrade", upgrade: "websocket", "sec-websocket-key": "abc", "sec-websocket-version": "13", origin } });
+        r.on("upgrade", (res, s, cabeza) => (s.unshift(cabeza), ok({ estado: res.statusCode!, s: s as net.Socket })));
+        r.on("response", (res) => (res.resume(), ok({ estado: res.statusCode! })));
+        r.on("error", () => ok({ estado: 0 }));
+        r.end();
+      });
+    try {
+      expect(await (await fetch(base)).text()).toContain("core/rfb.js");
+      expect((await fetch(`${base}/core/rfb.js`)).status).toBe(200);
+      expect((await fetch(`${base}/secreto.js`)).status).toBe(404);
+      expect((await fetch(`${base}/core/%2e%2e/secreto.js`)).status).toBe(404);
+      expect((await subir("https://malo.example")).estado).toBe(403);
+      const { estado, s } = await subir(base);
+      expect(estado).toBe(101);
+      let recibido = Buffer.alloc(0);
+      s!.on("data", (d: Buffer) => (recibido = Buffer.concat([recibido, d])));
+      s!.on("error", () => {});
+      s!.write(delNavegador(Buffer.from("eco")));
+      await expect.poll(() => recibido.toString("latin1")).toContain("eco");
+      expect(recibido.toString("latin1")).toContain("RFB");
+      s!.destroy();
+    } finally {
+      p.cerrar();
+      vnc.close();
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

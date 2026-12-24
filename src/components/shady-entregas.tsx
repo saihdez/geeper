@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { fases, type Tablero, type Fase } from "@/lib/shady/entregas";
+import { VistaGithub } from "./shady-github";
+import { fases, type Tablero, type Fase } from "@/servicios/shady/entregas";
 
 const color = {
   pendiente: "bg-indigo-400",
@@ -14,7 +15,26 @@ const color = {
   cerrada: "bg-emerald-400",
 };
 
+const pestanas = ["repos", "planes"] as const;
+
 export function VistaEntregas() {
+  const t = useTranslations("shady.entregas");
+  const [pestana, abrir] = useState<typeof pestanas[number]>("repos");
+  return (
+    <div className="flex min-w-0 flex-col gap-4">
+      <header>
+        <h2 className="text-xl font-semibold">{t("titulo")}</h2>
+        <p className="mt-1 text-sm text-tenue">{t(pestana === "repos" ? "github.ayuda" : "ayuda")}</p>
+      </header>
+      <div className="flex flex-wrap gap-2" role="group" aria-label={t("titulo")}>
+        {pestanas.map(p => <button key={p} type="button" className="opcion" aria-pressed={pestana === p} onClick={() => abrir(p)}>{t(`pestanas.${p}`)}</button>)}
+      </div>
+      {pestana === "repos" ? <VistaGithub /> : <VistaPlanes />}
+    </div>
+  );
+}
+
+function VistaPlanes() {
   const t = useTranslations("shady.entregas");
   const idioma = useLocale();
   const [datos, cambiar] = useState<Tablero | null>();
@@ -58,14 +78,8 @@ export function VistaEntregas() {
     .sort((a,b) => b.actualizado - a.actualizado);
   const visibles = fases.filter(f => filtro === "todas" || filtro === f);
   return (
-    <div className="flex min-w-0 flex-col gap-4">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-xl font-semibold">{t("titulo")}</h2>
-          <p className="mt-1 text-sm text-tenue">{t("ayuda")}</p>
-        </div>
-        <button className="boton px-3 py-2 text-sm" type="button" onClick={() => void leer()}>{t("actualizar")}</button>
-      </header>
+    <>
+      <button className="boton self-end px-3 py-2 text-sm" type="button" onClick={() => void leer()}>{t("actualizar")}</button>
       <div role="status" className="text-sm">
         {confirmado && <p className="text-emerald-400">{t("enviado", { numero: confirmado })}</p>}
         {error ? <p className="text-rose-400">{t("error")}</p> : datos === undefined ? t("cargando") : datos === null ? t("sinAgente") : null}
@@ -108,7 +122,7 @@ export function VistaEntregas() {
             })}
           </div>}
       </>}
-    </div>
+    </>
   );
 }
 

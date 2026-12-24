@@ -37,14 +37,54 @@ async function gitOk(cwd: string, args: string[], entrada?: Buffer | string): Pr
 
 const texto = (b: Buffer) => b.toString("utf8").trim();
 
-/** Mezcla a tres bandas tres contenidos; null si chocan línea a línea. */
-async function mezclar3(raiz: string, mio: Buffer, base: Buffer, suyo: Buffer): Promise<Buffer | null> {
+interface Trozo { desde: number; hasta: number; lineas: string[] }
+
+/** Qué líneas de `base` cambia `otro` (de «@@ -5,2 +5,3 @@»), con lo que pone en su lugar. */
+async function trozos(raiz: string, base: string, otro: string): Promise<Trozo[]> {
+  const nuevas = lineasDe(readFileSync(otro, "utf8"));
+  const r = await git(raiz, ["diff", "--no-index", "--no-ext-diff", "--no-color", "-U0", "--", base, otro]);
+  return [...r.stdout.toString("utf8").matchAll(/^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/gm)].map((m) => {
+    const [sv, cv, sn, cn] = [Number(m[1]), Number(m[2] ?? 1), Number(m[3]), Number(m[4] ?? 1)];
+    // Con cero líneas, git da la línea anterior: ahí mismo empieza el hueco.
+    const desde = cv ? sv - 1 : sv;
+    return { desde, hasta: desde + cv, lineas: cn ? nuevas.slice(sn - 1, sn - 1 + cn) : [] };
+  });
+}
+
+const lineasDe = (t: string) => t.match(/[^\n]*\n|[^\n]+$/g) ?? [];
+
+/**
+ * Junta cambios vecinos que no se pisan (uno reescribe un párrafo y el otro agrega una sección justo debajo): git
+ * los da por choque aunque el orden es claro. null si tocan las mismas líneas o agregan los dos en el mismo punto.
+ */
+export function juntarVecinos(base: string, a: Trozo[], b: Trozo[]): string | null {
+  if (base && !base.endsWith("\n")) return null;
+  const pisan = (x: Trozo, y: Trozo) => (x.desde === y.desde && x.hasta === y.hasta) || (x.desde < y.hasta && y.desde < x.hasta);
+  if (a.some((x) => b.some((y) => pisan(x, y)))) return null;
+  const todos = [...a, ...b].sort((x, y) => x.desde - y.desde || x.hasta - y.hasta);
+  if (todos.some((t) => t.lineas.some((l) => !l.endsWith("\n")))) return null;
+  const lineas = lineasDe(base);
+  let puesto = 0;
+  let salida = "";
+  for (const t of todos) {
+    salida += lineas.slice(puesto, t.desde).join("") + t.lineas.join("");
+    puesto = t.hasta;
+  }
+  return salida + lineas.slice(puesto).join("");
+}
+
+/** Mezcla a tres bandas tres contenidos; null si chocan línea a línea. En documentos (.md) acepta cambios vecinos. */
+async function mezclar3(raiz: string, ruta: string, mio: Buffer, base: Buffer, suyo: Buffer): Promise<Buffer | null> {
   const dir = mkdtempSync(path.join(os.tmpdir(), "shady-mezcla-"));
   try {
     const [a, b, c] = ["mio", "base", "suyo"].map((n) => path.join(dir, n)) as [string, string, string];
     writeFileSync(a, mio); writeFileSync(b, base); writeFileSync(c, suyo);
     const r = await git(raiz, ["merge-file", "-p", a, b, c]);
-    return r.codigo === 0 ? r.stdout : null;
+    if (r.codigo === 0) return r.stdout;
+    // En código, dos cambios pegados sí pueden contradecirse: ahí decide la persona.
+    if (!ruta.endsWith(".md")) return null;
+    const junto = juntarVecinos(base.toString("utf8"), await trozos(raiz, b, a), await trozos(raiz, b, c));
+    return junto === null ? null : Buffer.from(junto);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -104,7 +144,7 @@ export async function integrarEncima(raiz: string, rama: string, mensaje: string
       escribirIndice.push(borrar ? `0 ${"0".repeat(40)}\t${c.ruta}` : `${c.modo} ${c.nuevo}\t${c.ruta}`);
     } else if (shaIx !== c.nuevo) {
       if (borrar || !ix || CERO.test(c.viejo)) return false;
-      const junto = await mezclar3(raiz, await blob(shaIx), await blob(c.viejo), await blob(c.nuevo));
+      const junto = await mezclar3(raiz, c.ruta, await blob(shaIx), await blob(c.viejo), await blob(c.nuevo));
       if (!junto) return false;
       const sha = texto(await gitOk(raiz, ["hash-object", "-w", "--stdin"], junto));
       escribirIndice.push(`${ix.modo} ${sha}\t${c.ruta}`);
@@ -132,7 +172,7 @@ export async function integrarEncima(raiz: string, rama: string, mensaje: string
     if (enCarpeta === c.nuevo) continue;
     if (enCarpeta === c.viejo) { escribirCarpeta.push({ ruta: c.ruta, contenido: borrar ? null : await blob(c.nuevo), modo: c.modo }); continue; }
     if (borrar || CERO.test(enCarpeta) || CERO.test(c.viejo)) { choques.push(c.ruta); continue; }
-    const junto = await mezclar3(raiz, readFileSync(abs), await blob(c.viejo), await blob(c.nuevo));
+    const junto = await mezclar3(raiz, c.ruta, readFileSync(abs), await blob(c.viejo), await blob(c.nuevo));
     if (!junto) { choques.push(c.ruta); continue; }
     escribirCarpeta.push({ ruta: c.ruta, contenido: junto, modo: c.modo });
     mezclados.add(c.ruta);

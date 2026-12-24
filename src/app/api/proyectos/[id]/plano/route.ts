@@ -3,7 +3,7 @@ import { encolar } from "@/lib/cola";
 import { db } from "@/lib/db";
 import { enIdioma, json, manejar } from "@/lib/http";
 import { revisarWan2gp } from "@/lib/instalar-wan2gp";
-import { planearPlano, type OpcionesPlano } from "@/lib/plano";
+import { planearPlano, type OpcionesPlano } from "@/servicios/plano";
 import { APERTURAS, CAMARAS, LENTES, LOOKS, LUCES, MOVIMIENTOS, PLANOS } from "@/lib/prompt-camara";
 import { versionDeProyecto } from "@/lib/render";
 import { CATEGORIAS_VIDEO, cabeEnRam, estadoModelos, instalacionWan2gp, MODELO_POR_DEFECTO, MODELOS_PLANO } from "@/lib/wan2gp";

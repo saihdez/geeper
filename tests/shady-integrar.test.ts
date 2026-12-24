@@ -70,6 +70,46 @@ describe("integrarEncima", () => {
     expect(existsSync(path.join(raiz, "nuevo.txt"))).toBe(false);
   });
 
+  describe("documentos con cambios pegados", () => {
+    const base = "# Doc\n\nuno\ndos\ntres\n";
+    const preparar = (archivo: string, deTarea: string, sinGuardar: string) => {
+      escribir(archivo, base);
+      git("add", "-A");
+      git("commit", "-q", "-m", "doc");
+      git("checkout", "-q", "-b", "vecina");
+      escribir(archivo, deTarea);
+      git("commit", "-q", "-am", "vecina");
+      git("checkout", "-q", "principal");
+      escribir(archivo, sinGuardar);
+    };
+    const reescribe = base.replace("dos\ntres", "DOS\nTRES");
+    const agrega = `${base}\n## Nueva\n`;
+
+    it("junta un párrafo reescrito con una sección agregada justo debajo", async () => {
+      preparar("d.md", reescribe, agrega);
+      expect(await integrarEncima(raiz, "vecina", "Merge")).toMatchObject({ ok: true, mezclados: ["d.md"] });
+      expect(leer("d.md")).toBe("# Doc\n\nuno\nDOS\nTRES\n\n## Nueva\n");
+      expect(git("show", "HEAD:d.md")).toBe(reescribe.trim());
+      expect(git("status", "--porcelain")).toBe("M d.md");
+    });
+
+    it("también al revés: la tarea agrega y lo pendiente reescribe", async () => {
+      preparar("d.md", agrega, reescribe);
+      expect(await integrarEncima(raiz, "vecina", "Merge")).toMatchObject({ ok: true });
+      expect(leer("d.md")).toBe("# Doc\n\nuno\nDOS\nTRES\n\n## Nueva\n");
+    });
+
+    it.each([
+      ["los dos agregan en el mismo punto", "d.md", `${base}una\n`, agrega],
+      ["los dos cambian la misma línea", "d.md", base.replace("tres", "3"), reescribe],
+      ["es código", "d.ts", reescribe, agrega],
+    ])("sigue avisando si %s", async (_n, archivo, deTarea, sinGuardar) => {
+      preparar(archivo, deTarea, sinGuardar);
+      expect(await integrarEncima(raiz, "vecina", "Merge")).toMatchObject({ ok: false, motivo: "choque", archivos: [archivo] });
+      expect(leer(archivo)).toBe(sinGuardar);
+    });
+  });
+
   it("avisa de conflicto si la tarea choca con lo ya guardado", async () => {
     escribir("a.txt", lineas(20, [1, "GUARDADO"]));
     git("commit", "-q", "-am", "otro");

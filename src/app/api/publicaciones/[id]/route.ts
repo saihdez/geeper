@@ -2,17 +2,22 @@ import { z } from "zod";
 import { cancelar, relanzar } from "@/lib/cola";
 import { db } from "@/lib/db";
 import { json, manejar } from "@/lib/http";
-import { avisarCambioDeCampanas } from "@/lib/consola-dimerso/enviar";
+import { descartarBorrador, publicarBorrador } from "@/servicios/publicar-render";
+import { esBorradorDeGeeper } from "@/servicios/redes/opciones";
+import { avisarCambioDeCampanas } from "@/servicios/consola-dimerso/enviar";
 
 /**
  * reintentar: relanza el mismo trabajo (conserva el payload, así retoma la sesión de subida).
+ * publicar: sube un borrador que esperaba en Geeper (Instagram no tiene borradores).
  * cancelar: corta el trabajo si sigue en curso y deja la publicación «cancelada».
  */
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
   return manejar(async () => {
     const { id } = await ctx.params;
-    const { accion } = z.object({ accion: z.enum(["reintentar", "cancelar"]) }).parse(await req.json());
+    const { accion } = z.object({ accion: z.enum(["reintentar", "cancelar", "publicar"]) }).parse(await req.json());
+    if (accion === "publicar") return json({ publicacion: await publicarBorrador(id) });
     const pub = await db.publicacion.findUniqueOrThrow({ where: { id } });
+    if (accion === "cancelar" && esBorradorDeGeeper(pub)) return json({ publicacion: await descartarBorrador(id) });
 
     if (accion === "reintentar") {
       if (pub.estado !== "fallida") throw new Error(`Sólo se reintenta una publicación fallida (está «${pub.estado}»)`);

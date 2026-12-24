@@ -4,8 +4,9 @@ import { json, manejar } from "@/lib/http";
 import { Brief, DatosCampana, datosVacios } from "@/lib/anuncios/esquema";
 import { NOMBRE_EJEMPLO, datosEjemplo } from "@/lib/anuncios/ejemplo";
 import { siguientePaso } from "@/lib/anuncios/siguiente";
-import { avisarCambioDeCampanas } from "@/lib/consola-dimerso/enviar";
-import { revisionDe } from "@/lib/anuncios/servicio";
+import { negocioDeMarca } from "@/lib/memoria-disco";
+import { avisarCambioDeCampanas } from "@/servicios/consola-dimerso/enviar";
+import { revisionDe } from "@/servicios/anuncios/servicio";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +19,7 @@ export async function GET() {
       const r = await revisionDe(datos);
       return {
         id: f.id, nombre: f.nombre, estado: f.estado, actualizado: f.actualizado,
-        marca: datos.brief.marca, negocioId: datos.brief.negocioId, objetivo: datos.brief.objetivo, ubicaciones: datos.brief.ubicaciones,
+        marca: datos.brief.marca, negocioId: datos.brief.negocioId ?? negocioDeMarca(datos.brief.marca)?.id ?? null, objetivo: datos.brief.objetivo, ubicaciones: datos.brief.ubicaciones,
         conceptos: datos.conceptos.length, conVideo: datos.conceptos.filter((c) => c.proyectoId).length,
         resumen: r.resumen, invalida: !d.success, siguiente: siguientePaso(datos, r, f.estado),
       };
@@ -49,12 +50,13 @@ export async function POST(req: Request) {
       return json({ campana: { id: c.id } }, 201);
     }
     let datos = datosVacios();
-    if (d.brief) datos = DatosCampana.parse({ ...datos, brief: { ...datos.brief, ...d.brief } });
+    if (d.brief) datos = DatosCampana.parse({ ...datos, brief: { ...datos.brief, negocioId: negocioDeMarca(d.brief.marca ?? "")?.id ?? null, ...d.brief } });
     if (d.duplicarDe) {
       const origen = await db.campana.findUniqueOrThrow({ where: { id: d.duplicarDe } });
       datos = DatosCampana.parse(origen.datos);
       // La copia no hereda videos ni revisiones manuales: son de la campaña original.
       datos.conceptos = datos.conceptos.map((c) => ({ ...c, proyectoId: null }));
+      datos.calendario = datos.calendario.map((e) => ({ ...e, aprobada: null, publicacionId: null, hecho: false, error: "" }));
       datos.manuales = {};
     }
     const c = await db.campana.create({ data: { nombre: d.nombre, datos: datos as object } });

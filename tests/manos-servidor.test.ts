@@ -11,7 +11,7 @@ const h = vi.hoisted(() => {
     proyecto: { nombre: "Mi video" } as { nombre: string } | null,
     renderOk: { id: "r1" } as { id: string } | null,
     cuenta: { id: "cu1" } as { id: string } | null,
-    cuentas: [{ red: "youtube", alias: "Canal", usuario: "@canal" }] as { red: string; alias: string | null; usuario: string }[],
+    cuentas: [{ id: "cu1", red: "youtube", alias: "Canal", usuario: "@canal" }] as { id: string; red: string; alias: string | null; usuario: string }[],
   };
   const RESPUESTAS: Record<string, unknown> = {
     proyectos: { proyectos: [{ id: "nuevo1" }] },
@@ -53,7 +53,11 @@ vi.mock("@/app/api/juegos/route", () => ({ POST: h.fake("juegos") }));
 vi.mock("@/app/api/media/[app]/route", () => ({ POST: h.fake("instalarWeb") }));
 vi.mock("@/app/api/media/[app]/escritorio/route", () => ({ POST: h.fake("escritorio") }));
 vi.mock("@/app/api/proyectos/[id]/musica-ia/route", () => ({ POST: h.fake("musicaIa") }));
-vi.mock("@/app/api/proyectos/[id]/publicar/route", () => ({ POST: h.fake("publicar") }));
+vi.mock("@/servicios/publicar-render", () => ({
+  publicarRender: async (id: string, cuerpo: unknown) => {
+    h.llamadas.push({ ruta: "publicar", url: `/api/proyectos/${id}/publicar`, params: { id }, cuerpo });
+  },
+}));
 vi.mock("@/app/api/proyectos/[id]/render/route", () => ({ POST: h.fake("render") }));
 vi.mock("@/app/api/proyectos/[id]/traducir/route", () => ({ POST: h.fake("traducir") }));
 vi.mock("@/app/api/proyectos/[id]/voz/route", () => ({ POST: h.fake("voz") }));
@@ -62,21 +66,21 @@ vi.mock("@/app/api/webs/route", () => ({ POST: h.fake("webs") }));
 vi.mock("@/app/api/webs/replicar/route", () => ({ POST: h.fake("replicar") }));
 vi.mock("@/lib/db", () => ({
   db: {
-    cuenta: { findMany: async () => h.estado.cuentas, findFirst: async () => h.estado.cuenta },
+    cuenta: { findMany: async () => h.estado.cuenta ? h.estado.cuentas : [], findFirst: async () => h.estado.cuenta },
     proyecto: { findUnique: async () => h.estado.proyecto },
     render: { findFirst: async () => h.estado.renderOk },
   },
 }));
 vi.mock("@/lib/estilo-negocio", () => ({ slugEnUso: async () => null }));
 vi.mock("@/lib/voces", () => ({ listarGuardadas: async () => [{ id: "v1", nombre: "Ana", idioma: "es", tarjeta: false }], vozInstalada: () => true }));
-vi.mock("@/lib/redes/puente", () => ({ cargarAppsPuente: async () => undefined }));
-vi.mock("@/lib/redes/config", () => ({ disponible: (r: string) => (r === "youtube" ? "propia" : null) }));
-vi.mock("@/lib/escenas3d", () => ({
+vi.mock("@/servicios/redes/puente", () => ({ cargarAppsPuente: async () => undefined }));
+vi.mock("@/servicios/redes/config", () => ({ disponible: (r: string) => (r === "youtube" ? "propia" : null) }));
+vi.mock("@/servicios/escenas3d", () => ({
   interpretarDescripcion: async (d: string) => ({ descripcion: d }),
   Pedido3d: { parse: (x: unknown) => ({ ...(x as object), validado: true }) },
 }));
 
-const { hacerMano } = await import("@/app/api/asistente/manos-servidor");
+const { hacerMano, revisarEnvio } = await import("@/app/api/asistente/manos-servidor");
 
 const archivo = (nombre: string) => new File(["x"], nombre);
 
@@ -96,6 +100,10 @@ beforeEach(() => {
 
 /** Hace la mano y devuelve lo que contestó y a qué rutas llamó, para compararlo entero. */
 async function hacer(id: string, datos: Record<string, string>, proyecto: string | null = null, archivos: Record<string, File> = {}) {
+  if (id === "video.publicar" && proyecto) {
+    datos = { ...datos, red: "cu1" };
+    datos.confirmacion = (await revisarEnvio(datos, proyecto)).confirmacion;
+  }
   const resultado = await hacerMano(id, datos, proyecto, archivos);
   return { resultado, llamadas: h.llamadas.map((l: Llamada) => ({ ...l })) };
 }
@@ -149,6 +157,7 @@ describe("hacerMano: cada mano llama a su ruta y contesta con palabras simples",
     ["app.pedir", { app: "artcraft", pedido: "dibuja un perro" }, null],
     ["programa.pedir", { pedido: "abre la calculadora" }, null],
     ["shady.pedir", { pedido: "revisa el repo" }, null],
+    ["imagen.a3d", { imagen: "i.png" }, null, { imagen: archivo("i.png") }],
   ];
 
   it.each(CASOS.map((c, i) => [`${i}: ${c[0]} ${JSON.stringify(c[1])}`, c] as const))("%s", async (_n, c) => {
@@ -180,7 +189,7 @@ describe("hacerMano: casos especiales", () => {
     await expect(hacer("video.publicar", { red: "youtube" }, "p1")).rejects.toThrow(/versión final aprobada/);
     h.estado.renderOk = { id: "r1" };
     h.estado.cuenta = null;
-    await expect(hacer("video.publicar", { red: "youtube" }, "p1")).rejects.toThrow(/No hay una cuenta conectada/);
+    await expect(hacer("video.publicar", { red: "youtube" }, "p1")).rejects.toThrow(/No tienes cuentas conectadas/);
   });
 
   it("errores de entrada: mano inexistente, sin video, faltan datos, archivo que no llegó", async () => {

@@ -7,6 +7,7 @@ import { EdicionPorTexto } from "@/components/edicion-avanzada";
 import { CrearAudio } from "@/components/crear-audio";
 
 const biblioteca = vi.hoisted(() => ({ avatares: [] as object[] }));
+vi.mock("@/components/use-negocios", () => ({ useNegocios: () => ({ lista: { activo: "uno", negocios: [{ id: "uno", nombre: "Uno" }] }, error: null }) }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({}),
   useSearchParams: () => new URLSearchParams({ tema: "Café" }),

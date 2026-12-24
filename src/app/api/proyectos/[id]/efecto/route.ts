@@ -3,7 +3,7 @@ import { guardarProyecto, registrarAssetsEnDb } from "@/lib/almacen";
 import { agregarEfectoLibre, sonidoLibre } from "@/lib/audio-libre";
 import { encolar } from "@/lib/cola";
 import { db } from "@/lib/db";
-import { PRESETS, agregarEfecto, efectosInstalados, idEfecto, listarEfectos } from "@/lib/efectos-sonido";
+import { PRESETS, agregarEfecto, efectosInstalados, idEfecto, listarEfectos } from "@/servicios/efectos-sonido";
 import { enIdioma, json, manejar } from "@/lib/http";
 import { versionDeProyecto } from "@/lib/render";
 import { dirProyecto } from "@/lib/rutas";

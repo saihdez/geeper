@@ -124,6 +124,23 @@ describe("el servicio de ShadyAI: el enrutador de pedidos", () => {
     expect(huella).toMatchSnapshot();
     expect(((await llamar("GET", "/tareas/tareaa?desde=1")).cuerpo as { nuevos: unknown[] }).nuevos).toHaveLength(1);
   });
+
+  it("rechaza los pedidos de cambio y de repos que no puede atender, con su motivo", async () => {
+    const base = { modo: "cambiar", repo: "geeper", pedido: "haz algo" };
+    const casos: [string, string, unknown, number, string][] = [
+      ["POST", "/tareas", { ...base, tarea: "nohaynada" }, 404, "No existe esa tarea."],
+      ["POST", "/tareas", { ...base, tarea: "tareaa", arreglarMapa: true }, 400, "Arreglar todo requiere una nueva tarea en un repositorio."],
+      ["POST", "/tareas", { ...base, tarea: "tareaa", continuarIntegrada: true }, 409, "Solo puedes continuar una sesión integrada del mismo repositorio."],
+      ["GET", "/repos/publicar?repo=no-existe", undefined, 409, "No conozco ese repo."],
+    ];
+    for (const [m, r, c, estado, error] of casos) {
+      const res = await llamar(m, r, c);
+      expect([res.estado, (res.cuerpo as { error?: string }).error]).toEqual([estado, error]);
+    }
+    expect((await llamar("GET", "/repos/pendientes?repo=no-existe")).estado).toBeGreaterThanOrEqual(400);
+    expect((await llamar("POST", "/repos/publicar", {})).estado).toBeGreaterThanOrEqual(400);
+    expect((await llamar("GET", "/packs")).estado).toBe(200);
+  });
 });
 
 it("detecta un producto, respeta quitar y permite volver a agregarlo sin tocar la carpeta", async () => {
@@ -237,7 +254,11 @@ grep -Eq '^(Merge |chore[(]shady[)]: [a-z].{9,})' "$1"
   expect(git("show", "HEAD:ajuste.txt")).toBe("anterior");
   expect(await detalle(original.id)).toEqual(integrada);
   expect(readFileSync(path.join(casa, "contexto"), "utf8")).toMatch(/pedido-anterior.*listo.*ajuste-siguiente/s);
-  expect((await llamar("POST", "/tareas/" + nueva.id + "/integrar")).estado).toBe(200);
+  // Dos «Integrar» a la vez hacen una sola mezcla: la segunda no guarda una copia a medio borrar.
+  const previo = git("rev-parse", "HEAD");
+  const dobles = await Promise.all([1, 2].map(() => llamar("POST", "/tareas/" + nueva.id + "/integrar")));
+  expect(dobles.map((r) => r.estado)).toEqual([200, 200]);
+  expect(git("rev-parse", "HEAD^1")).toBe(previo);
   expect(git("show", "HEAD:ajuste.txt")).toBe("anterior\nnuevo");
 
   for (const id of [original.id, nueva.id]) {

@@ -1,0 +1,61 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Mi negocio: abrir el formulario > agregar, editar y agregar un producto > editar 1`] = `
+{
+  "accion": "Guardar",
+  "empresas": [
+    "casa",
+  ],
+  "inicial": {
+    "clienteDe": undefined,
+    "creado": "2026-01-02T00:00:00.000Z",
+    "empresa": undefined,
+    "enlace": "https://solo.test/",
+    "id": "solo",
+    "identidad": undefined,
+    "idioma": "es",
+    "logo": "/logo.png",
+    "modo": "simple",
+    "nombre": "SOLO",
+    "preset": "belleza",
+    "redes": [],
+  },
+  "titulo": "Editar SOLO",
+}
+`;
+
+exports[`Mi negocio: abrir el formulario > agregar, editar y agregar un producto > nuevo 1`] = `
+{
+  "accion": "Guardar",
+  "empresas": [
+    "casa",
+    "solo",
+  ],
+  "inicial": undefined,
+  "titulo": "Agregar una marca",
+}
+`;
+
+exports[`Mi negocio: abrir el formulario > agregar, editar y agregar un producto > producto 1`] = `
+{
+  "accion": "Guardar",
+  "empresas": [
+    "casa",
+    "solo",
+  ],
+  "inicial": {
+    "empresa": "solo",
+  },
+  "titulo": "Agregar un producto de SOLO",
+}
+`;
+
+exports[`Mi negocio: lo que pinta > cargando 1`] = `"<section class="space-y-8"><header class="flex flex-wrap items-start justify-between gap-3"><div class="min-w-0 flex-1 basis-60"><h1 class="titulo-pagina">Mi negocio</h1><p>Cada marca tiene aquí sus datos y su imagen. Una empresa puede tener productos, y cada marca, sus clientes: negocios aparte a los que les haces el marketing. Geeper muestra y crea lo de la marca en uso; lo que ya hiciste no cambia.</p></div><button type="button" class="boton boton-primario">Agregar una marca</button></header><p class="text-sm text-tenue" role="status">Cargando tus marcas…</p>[estilos]</section>"`;
+
+exports[`Mi negocio: lo que pinta > con un producto en uso 1`] = `"<link rel="preload" as="image" href="/api/archivos//logo.png"/><section class="space-y-8"><header class="flex flex-wrap items-start justify-between gap-3"><div class="min-w-0 flex-1 basis-60"><h1 class="titulo-pagina">Mi negocio</h1><p>Cada marca tiene aquí sus datos y su imagen. Una empresa puede tener productos, y cada marca, sus clientes: negocios aparte a los que les haces el marketing. Geeper muestra y crea lo de la marca en uso; lo que ya hiciste no cambia.</p></div><button type="button" class="boton boton-primario">Agregar una marca</button></header><div class="space-y-3"><div class="flex flex-wrap items-end justify-between gap-3"><div class="min-w-0 flex-1 basis-60"><h2 class="break-words text-lg font-semibold">Tus marcas</h2></div></div><ul class="space-y-2" aria-label="Tus marcas"><li class="space-y-2"><div class="tarjeta p-3"><div class="flex flex-wrap items-center gap-x-3 gap-y-2"><span class="h-10 w-16 shrink-0 overflow-hidden rounded-lg grid place-items-center font-semibold text-white [text-shadow:0_1px_2px_rgb(0_0_0/.5)]" style="background:#be185d" aria-hidden="true">C</span><div class="min-w-0 flex-1 basis-40"><h3 class="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium"><span class="min-w-0 break-words">CASA</span></h3><p class="line-clamp-2 break-words text-xs text-tenue">1 producto · Salón, barbería, spa o estética · casa.test</p></div><div class="ml-auto flex items-center gap-2"><button type="button" class="boton">Usar esta</button><button type="button" class="boton">Editar</button>[Más opciones de CASA: Marketing, Agregar producto, Agregar cliente, Borrar]</div></div></div><ul class="ml-3 space-y-2 border-l border-borde pl-3 sm:ml-6 sm:pl-4" aria-label="Productos de CASA"><li class="space-y-2"><div class="tarjeta p-3"><div class="flex flex-wrap items-center gap-x-3 gap-y-2"><span class="h-10 w-16 shrink-0 overflow-hidden rounded-lg grid place-items-center font-semibold text-white [text-shadow:0_1px_2px_rgb(0_0_0/.5)]" style="background:#be185d" aria-hidden="true">H</span><div class="min-w-0 flex-1 basis-40"><h3 class="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium"><span class="min-w-0 break-words">HIJO</span><span class="inline-block shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold bg-[#0a84ff]/15 text-enlace">En uso</span></h3><p class="line-clamp-2 break-words text-xs text-tenue">Salón, barbería, spa o estética</p></div><div class="ml-auto flex items-center gap-2"><button type="button" class="boton">Editar</button>[Más opciones de HIJO: Marketing, Agregar cliente, Borrar]</div></div></div></li></ul></li><li class="space-y-2"><div class="tarjeta p-3"><div class="flex flex-wrap items-center gap-x-3 gap-y-2"><img src="/api/archivos//logo.png" alt="" class="h-10 w-16 shrink-0 overflow-hidden rounded-lg bg-[rgb(var(--tinta)/.06)] object-contain p-1"/><div class="min-w-0 flex-1 basis-40"><h3 class="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium"><span class="min-w-0 break-words">SOLO</span></h3><p class="line-clamp-2 break-words text-xs text-tenue">Salón, barbería, spa o estética · solo.test</p></div><div class="ml-auto flex items-center gap-2"><button type="button" class="boton">Usar esta</button><button type="button" class="boton">Editar</button>[Más opciones de SOLO: Marketing, Agregar producto, Agregar cliente, Borrar]</div></div></div></li></ul></div>[mi negocio hijo][estilos]</section>"`;
+
+exports[`Mi negocio: lo que pinta > marcas con productos 1`] = `"<link rel="preload" as="image" href="/api/archivos//logo.png"/><section class="space-y-8"><header class="flex flex-wrap items-start justify-between gap-3"><div class="min-w-0 flex-1 basis-60"><h1 class="titulo-pagina">Mi negocio</h1><p>Cada marca tiene aquí sus datos y su imagen. Una empresa puede tener productos, y cada marca, sus clientes: negocios aparte a los que les haces el marketing. Geeper muestra y crea lo de la marca en uso; lo que ya hiciste no cambia.</p></div><button type="button" class="boton boton-primario">Agregar una marca</button></header><div class="space-y-3"><div class="flex flex-wrap items-end justify-between gap-3"><div class="min-w-0 flex-1 basis-60"><h2 class="break-words text-lg font-semibold">Tus marcas</h2></div></div><ul class="space-y-2" aria-label="Tus marcas"><li class="space-y-2"><div class="tarjeta p-3"><div class="flex flex-wrap items-center gap-x-3 gap-y-2"><span class="h-10 w-16 shrink-0 overflow-hidden rounded-lg grid place-items-center font-semibold text-white [text-shadow:0_1px_2px_rgb(0_0_0/.5)]" style="background:#be185d" aria-hidden="true">C</span><div class="min-w-0 flex-1 basis-40"><h3 class="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium"><span class="min-w-0 break-words">CASA</span><span class="inline-block shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold bg-[#0a84ff]/15 text-enlace">En uso</span></h3><p class="line-clamp-2 break-words text-xs text-tenue">1 producto · Salón, barbería, spa o estética · casa.test</p></div><div class="ml-auto flex items-center gap-2"><button type="button" class="boton">Editar</button>[Más opciones de CASA: Marketing, Agregar producto, Agregar cliente, Borrar]</div></div></div><ul class="ml-3 space-y-2 border-l border-borde pl-3 sm:ml-6 sm:pl-4" aria-label="Productos de CASA"><li class="space-y-2"><div class="tarjeta p-3"><div class="flex flex-wrap items-center gap-x-3 gap-y-2"><span class="h-10 w-16 shrink-0 overflow-hidden rounded-lg grid place-items-center font-semibold text-white [text-shadow:0_1px_2px_rgb(0_0_0/.5)]" style="background:#be185d" aria-hidden="true">H</span><div class="min-w-0 flex-1 basis-40"><h3 class="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium"><span class="min-w-0 break-words">HIJO</span></h3><p class="line-clamp-2 break-words text-xs text-tenue">Salón, barbería, spa o estética</p></div><div class="ml-auto flex items-center gap-2"><button type="button" class="boton">Usar esta</button><button type="button" class="boton">Editar</button>[Más opciones de HIJO: Marketing, Agregar cliente, Borrar]</div></div></div></li></ul></li><li class="space-y-2"><div class="tarjeta p-3"><div class="flex flex-wrap items-center gap-x-3 gap-y-2"><img src="/api/archivos//logo.png" alt="" class="h-10 w-16 shrink-0 overflow-hidden rounded-lg bg-[rgb(var(--tinta)/.06)] object-contain p-1"/><div class="min-w-0 flex-1 basis-40"><h3 class="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium"><span class="min-w-0 break-words">SOLO</span></h3><p class="line-clamp-2 break-words text-xs text-tenue">Salón, barbería, spa o estética · solo.test</p></div><div class="ml-auto flex items-center gap-2"><button type="button" class="boton">Usar esta</button><button type="button" class="boton">Editar</button>[Más opciones de SOLO: Marketing, Agregar producto, Agregar cliente, Borrar]</div></div></div></li></ul></div>[mi negocio casa][estilos]</section>"`;
+
+exports[`Mi negocio: lo que pinta > no se pudo leer 1`] = `"<section class="space-y-8"><header class="flex flex-wrap items-start justify-between gap-3"><div class="min-w-0 flex-1 basis-60"><h1 class="titulo-pagina">Mi negocio</h1><p>Cada marca tiene aquí sus datos y su imagen. Una empresa puede tener productos, y cada marca, sus clientes: negocios aparte a los que les haces el marketing. Geeper muestra y crea lo de la marca en uso; lo que ya hiciste no cambia.</p></div><button type="button" class="boton boton-primario">Agregar una marca</button></header><div class="rounded-lg border px-3 py-2 text-sm border-red-800 bg-red-950/50" role="alert">sin red</div>[estilos]</section>"`;
+
+exports[`Mi negocio: lo que pinta > sin ninguno 1`] = `"<section class="space-y-8"><header class="flex flex-wrap items-start justify-between gap-3"><div class="min-w-0 flex-1 basis-60"><h1 class="titulo-pagina">Mi negocio</h1><p>Cada marca tiene aquí sus datos y su imagen. Una empresa puede tener productos, y cada marca, sus clientes: negocios aparte a los que les haces el marketing. Geeper muestra y crea lo de la marca en uso; lo que ya hiciste no cambia.</p></div><button type="button" class="boton boton-primario">Agregar una marca</button></header><div class="space-y-3"><div class="flex flex-wrap items-end justify-between gap-3"><div class="min-w-0 flex-1 basis-60"><h2 class="break-words text-lg font-semibold">Tus marcas</h2></div></div><p class="text-sm text-tenue">Todavía no has agregado ninguna marca.</p></div>[estilos]</section>"`;

@@ -1,7 +1,7 @@
 "use client";
 /**
  * «Juegos»: describes un juego con tus palabras y Geeper lo programa, dibuja y prueba en esta computadora
- * (OpenGame con la IA local; lib/juegos.ts). Aquí: preparar lo que falta, crear y la lista de juegos.
+ * (OpenGame con la IA local; servicios/juegos.ts). Aquí: preparar lo que falta, crear y la lista de juegos.
  */
 import { Vacio } from "./vacio";
 import { valoresPara } from "@/lib/presets";
@@ -13,6 +13,7 @@ import { MOTORES_JUEGO, type MotorJuego } from "@/lib/juegos-texto";
 import { libre } from "@/i18n/escenas";
 import { useEtapaSimple, useFraseServidor } from "@/i18n/textos";
 import { JuegosInstalados } from "./juegos-pc";
+import { useDeNegocio } from "./de-negocio";
 import { Aviso, AvisoTarjeta, Barra, Cargando, LineaFalta, faltanConGuardar, haceCuanto, postJson, useGuardeAntes, useSondeo } from "./comun";
 import { VerEnBiblioteca } from "./ver-en-biblioteca";
 
@@ -22,6 +23,7 @@ export interface TrabajoJuego {
   payload: { juego?: string; cambio?: string } | null;
 }
 interface FilaJuego {
+  negocioId?: string | null;
   id: string; titulo: string; descripcion: string; estado: string; motor: MotorJuego; actualizado: string;
   portada: boolean; jugable: boolean; grabaciones: number; tipo: string | null;
 }
@@ -38,6 +40,7 @@ export function Juegos() {
   const dic = libre(tr);
   const etapaSimple = useEtapaSimple();
   const { datos, error, recargar } = useSondeo<Datos>("/api/juegos", (d) => (d?.trabajos.some(enMarcha) ? 3000 : 20_000), ["trabajos"]);
+  const { visibles, barra, vacio } = useDeNegocio(datos?.juegos);
   const [msg, setMsg] = useState<string | null>(null);
   // Lo que se va a crear: lo escribe la persona o llega de una idea sacada de un juego instalado.
   const [descripcion, setDescripcion] = useState("");
@@ -90,8 +93,10 @@ export function Juegos() {
       datos && datos.juegos.length > 0 && (
         <section aria-labelledby="titulo-mis-juegos" className="space-y-2">
           <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 id="titulo-mis-juegos" className="font-medium">{tr("creadosPorTi")}</h2><VerEnBiblioteca categoria="juegos" /></div>
+          {barra}
+          {vacio}
           <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {datos.juegos.map((j) => (
+            {visibles?.map((j) => (
               <li key={j.id} className="tarjeta flex flex-col overflow-hidden">
                 <Link href={`/juegos/${j.id}`} className="block aspect-video bg-black/40">
                   {j.portada

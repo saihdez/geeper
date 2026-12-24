@@ -1,3 +1,4 @@
+import { esTareaInterna } from "../anuncios/esquema";
 /**
  * Resumen de las campañas de anuncios para la consola Dimerso (contrato campaigns/v1, campanas.ts).
  *
@@ -118,6 +119,8 @@ export interface FilaPublicacion {
   titulo: string;
   estado: string;
   programada: Date | null;
+  prevista?: Date | null;
+  campanaId?: string | null;
   urlExterna: string | null;
   productoDimerso: string | null;
   creado: Date;
@@ -170,13 +173,13 @@ export function resumirPublicacion(p: FilaPublicacion & ConCifras, vinculos: Map
   return {
     id: p.id,
     producto: propio.success ? propio.data : (v?.producto ?? null),
-    campana: v?.campana ?? null,
+    campana: p.campanaId ?? v?.campana ?? null,
     titulo: corto(p.titulo, 150),
     red: p.cuenta.red,
     cuenta: corto(p.cuenta.alias?.trim() || p.cuenta.usuario, 80),
     estado: p.estado,
     creada: p.creado.toISOString(),
-    programada: p.programada?.toISOString() ?? null,
+    programada: (p.programada ?? p.prevista)?.toISOString() ?? null,
     publicada: publicada?.toISOString() ?? null,
     url: urlHttps(p.urlExterna),
     // Sólo de lo que ya salió: un borrador o una pendiente no tiene cifras que mostrar.
@@ -221,9 +224,13 @@ const diaLocal = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).pad
 export function planDelCalendario(filas: FilaCampana[], reales: PublicacionResumida[], ahora = new Date()): PublicacionResumida[] {
   const desde = ahora.getTime() - DIAS_PASADOS_CALENDARIO * 86_400_000;
   const ocupadas = new Set<string>();
+  const vinculadas = new Set<string>();
+  for (const f of filas) {
+    for (const e of DatosCampana.safeParse(f.datos).data?.calendario ?? []) if (e.publicacionId) vinculadas.add(e.publicacionId);
+  }
   for (const p of reales) {
     const cuando = p.programada ?? p.publicada;
-    if (p.campana && cuando) ocupadas.add(`${p.campana}|${p.red}|${diaLocal(new Date(cuando))}`);
+    if (p.campana && cuando && !vinculadas.has(p.id)) ocupadas.add(`${p.campana}|${p.red}|${diaLocal(new Date(cuando))}`);
   }
   const salida: PublicacionResumida[] = [];
   for (const f of filas) {
@@ -233,6 +240,7 @@ export function planDelCalendario(filas: FilaCampana[], reales: PublicacionResum
     const d = leidos.data;
     const nombres = new Map(d.conceptos.map((c) => [c.id, c.nombre]));
     for (const e of d.calendario) {
+      if (esTareaInterna(e) || e.publicacionId) continue;
       const red = ubicacion(e.ubicacion)?.red;
       if (e.hecho || !red || !esRed(red)) continue;
       const cuando = new Date(`${e.fecha}T${e.hora}:00`);
@@ -290,6 +298,6 @@ export function armarResumen(campanas: CampanaResumida[], publicaciones: Publica
 
 /** Las columnas de Publicacion que lee el resumen (también «Cómo les fue»). */
 export const COLUMNAS_RESUMEN = {
-  id: true, proyectoId: true, titulo: true, estado: true, programada: true, urlExterna: true, productoDimerso: true, creado: true, actualizado: true,
+  id: true, proyectoId: true, titulo: true, estado: true, programada: true, prevista: true, campanaId: true, urlExterna: true, productoDimerso: true, creado: true, actualizado: true,
   publicadaEn: true, vistas: true, meGusta: true, comentarios: true, compartidos: true, estadisticasFuente: true, estadisticasMedidas: true,
 } as const;

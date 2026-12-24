@@ -1,7 +1,7 @@
 "use client";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
-import { Aviso, AvisoTarjeta, LineaFalta, archivo, faltanConGuardar, pedir, postJson, useGuardeAntes } from "./comun";
+import { Aviso, AvisoTarjeta, LineaFalta, archivo, faltanConGuardar, useGuardeAntes } from "./comun";
+import { useMuestrasEstudio } from "./use-muestras-estudio";
 
 export interface DatosEstudio {
   listo: boolean;
@@ -25,35 +25,12 @@ export function VocesEstudio({ datos, guardadas, idioma, actual, usar, ocupado, 
 }) {
   const t = useTranslations("voces.vocesEstudio");
   const guarde = useGuardeAntes();
-  const [trabajo, setTrabajo] = useState<string | null>(null);
-  const [etapa, setEtapa] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const { creando, etapa, error, crear } = useMuestrasEstudio(idioma, alCambiar);
   const sinMuestra = datos.voces.filter((v) => !v.muestra).length;
   const faltan = faltanConGuardar(guarde);
   const enUso = (voz: string) => actual.motor === "wan2gp" && actual.voz === voz;
 
   if (!datos.listo) return <p className="text-xs text-tenue">{t("necesitaWan2gp")}</p>;
-
-  async function crearMuestras() {
-    setError(null);
-    try {
-      const r = await postJson<{ trabajo: string }>("/api/voces/muestras", { idioma });
-      setTrabajo(r.trabajo);
-      // Se pregunta cada 4 s hasta que termine; al terminar se recargan las voces con sus muestras.
-      const vigilar = async (): Promise<void> => {
-        const e = await pedir<{ estado: string; etapa: string; error: string | null }>(`/api/voces/muestras?trabajo=${r.trabajo}`);
-        setEtapa(e.estado === "pendiente" ? t("enEspera") : e.etapa);
-        if (e.estado === "hecho") return void (setTrabajo(null), alCambiar());
-        if (e.estado === "error" || e.estado === "cancelado" || e.estado === "interrumpido") return void (setTrabajo(null), setError(e.error ?? t("noSalieron")));
-        await new Promise((ok) => setTimeout(ok, 4000));
-        return vigilar();
-      };
-      await vigilar();
-    } catch (e) {
-      setTrabajo(null);
-      setError((e as Error).message);
-    }
-  }
 
   const tarjeta = (clave: string, titulo: string, detalle: string, escuchar: React.ReactNode, voz: string) => (
     <li key={clave} className={`space-y-2 rounded-lg border p-3 ${enUso(voz) ? "border-sky-500 bg-sky-950/30" : "border-borde"}`}>
@@ -81,10 +58,10 @@ export function VocesEstudio({ datos, guardadas, idioma, actual, usar, ocupado, 
       )}
       {sinMuestra > 0 && (
         <div className="space-y-2">
-          {trabajo ? <p className="text-xs" role="status">{etapa || t("creandoMuestras")}</p> : (
+          {creando ? <p className="text-xs" role="status">{etapa || t("creandoMuestras")}</p> : (
             <>
               <AvisoTarjeta g={guarde}>{t("avisoMuestras", { n: sinMuestra })}</AvisoTarjeta>
-              <button type="button" className="boton" disabled={faltan.length > 0} aria-describedby={faltan.length ? guarde.idFalta : undefined} onClick={() => void crearMuestras()}>
+              <button type="button" className="boton" disabled={faltan.length > 0} aria-describedby={faltan.length ? guarde.idFalta : undefined} onClick={() => void crear()}>
                 {t("crearMuestras")}
               </button>
               <LineaFalta id={guarde.idFalta} faltan={faltan} />

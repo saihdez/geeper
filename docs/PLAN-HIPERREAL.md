@@ -51,7 +51,7 @@ en positivo. Los videos sí lo hacen (`NEGATIVO_REALISTA` en `src/lib/setup-vide
 - `src/lib/avatares.ts`: nuevo estilo `hiperreal` (nombre «Hiperreal», detalle «Se le ven los poros, como una foto real»)
   con `prompt` anti-plástico y su propia `luz`; exportar `NEGATIVO_RETRATO` y hacer que `ajustesRetratos` lo ponga
   en `negative_prompt`. En Z-Image el negativo sí se aplica (es la ruta de imagen, no la de Wan).
-- `src/lib/actuar.ts`: `estiloDe()` sólo reconoce «realista»; el estilo nuevo tiene que llegar igual a los prompts
+- `src/servicios/actuar.ts`: `estiloDe()` sólo reconoce «realista»; el estilo nuevo tiene que llegar igual a los prompts
   de pose y de composición.
 - Claves nuevas en **los dos** `mensajes/{es,en}/frases/datos.json` (paridad obligada, una clave por línea).
 - Pruebas en `tests/avatares.test.ts`; ayuda de estilos en `scripts/avatar.ts`.
@@ -434,7 +434,7 @@ que se midieron, uno ya está arreglado y dos son del entorno:
    driver`), así que cualquier `--dry-run` real falla.
 
 Aparte, `tests/imagen-escena.test.ts > "--dry-run valida sin generar"` falla también antes de estos cambios: la prueba fija
-`GEEPER_WAN2GP` y `GEEPER_WAN2GP_PYTHON` con `vi.hoisted`, pero `src/lib/imagen-escena.ts:19` importa `./almacen` →
+`GEEPER_WAN2GP` y `GEEPER_WAN2GP_PYTHON` con `vi.hoisted`, pero `src/servicios/imagen-escena.ts:19` importa `./almacen` →
 `./db` → el cliente de Prisma, y eso evalúa `src/lib/rutas.ts` (constantes `WAN2GP_DIR`, `WAN2GP_PYTHON`) antes del
 hoisted. Resultado: el directorio es el del fixture pero el Python sigue siendo el del Wan2GP real, y
 `faltaEnInstalacion()` responde «No está el Python de Wan2GP». Arreglo posible: `vi.mock("@/lib/rutas")` en la prueba,

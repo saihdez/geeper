@@ -15,6 +15,8 @@ const TRAZOS: Record<string, React.ReactNode> = {
   "/clips": <><circle cx="6" cy="6" r="3" /><circle cx="6" cy="18" r="3" /><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12" /></>,
   // Avatares: una persona.
   "/avatares": <><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6" /></>,
+  // Crear una imagen: una foto con un destello.
+  "/imagen": <><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h6" /><path d="m4 17 5-5 4 4 2-2 5 5M18 2.5l1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1z" /></>,
   // Workflows: pasos conectados.
   "/workflows": <><circle cx="6" cy="6" r="2.5" /><circle cx="18" cy="6" r="2.5" /><circle cx="12" cy="18" r="2.5" /><path d="M8.5 6h7M7.3 8.2l3.4 7.6M16.7 8.2l-3.4 7.6" /></>,
   // Escenas 3D: un cubo.
@@ -23,7 +25,13 @@ const TRAZOS: Record<string, React.ReactNode> = {
   "/tablero": <><rect x="3" y="3" width="7" height="9" rx="1" /><rect x="14" y="3" width="7" height="5" rx="1" /><rect x="14" y="12" width="7" height="9" rx="1" /><rect x="3" y="16" width="7" height="5" rx="1" /></>,
   "/media/photocraft": <path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z" />,
   "/media/filmcraft": <path d="M3 4h18v16H3zM3 9h18M3 15h18M8 4v5M16 4v5M8 15v5M16 15v5" />,
+  "/media/avnac": <path d="m12 19 7-7 3 3-7 7zM18 13l-1.5-7.5L2 2l3.5 14.5L13 18zM2 2l7.6 7.6M11 13a2 2 0 1 0 0-4 2 2 0 0 0 0 4" />,
   "/media/effectcraft": <path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z" />,
+  // De foto a 3D: una foto y un cubo. Un lugar: montañas. Modelos 3D: un cubo que gira. Ayuda: una pregunta.
+  "/foto-a-3d": <><path d="M3 5h10v10H3zM3 12l3-3 4 4" /><path d="m15 11 3-1.7 3 1.7v4l-3 1.7-3-1.7zM15 11l3 1.7 3-1.7M18 12.7v4M8 18v2h4" /></>,
+  "/lugar-3d": <><path d="M2 19h20M4 19l5-9 4 6 3-4 5 7" /><circle cx="17" cy="5" r="2" /></>,
+  "/modelos-3d": <><path d="m12 7 5 2.8v5l-5 2.7-5-2.7v-5zM7 9.8l5 2.7 5-2.7M12 12.5v5" /><path d="M20 7a9.5 9.5 0 0 0-16 0M4 3v4h4" /></>,
+  "/ayuda": <><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.2M12 16.5h.01" /></>,
   "/fondo": <><path d="m15 4 5 5M4 20 16 8M17 3v2M21 7h-2M7 3v2M3 7h2" /></>,
   "/fotos-de-video": <><rect x="7" y="3" width="14" height="14" rx="1.5" /><path d="M3 7v14h14M11 13l3-3 3 3" /></>,
   "/escenas-3d": <><path d="M12 3 20 7.5v9L12 21l-8-4.5v-9z" /><path d="m4 7.5 8 4.5 8-4.5M12 12v9" /></>,
@@ -39,7 +47,6 @@ const TRAZOS: Record<string, React.ReactNode> = {
   "/juegos": <><path d="M7 7h10a5 5 0 0 1 0 10c-1.6 0-2.4-1-3-2h-4c-.6 1-1.4 2-3 2A5 5 0 0 1 7 7z" /><path d="M7 10v4M5 12h4M15.5 11h.01M17.5 13h.01" /></>,
   // Estilos del canal: una paleta de pintor.
   "/negocios": <><path d="M3 21h18M5 21V9l7-5 7 5v12" /><path d="M10 21v-6h4v6" /></>,
-  "/plantillas": <><path d="M12 3a9 9 0 1 0 0 18c.9 0 1.5-.6 1.5-1.4 0-.4-.2-.7-.4-1-.3-.3-.4-.6-.4-1 0-.8.7-1.4 1.5-1.4H16a5 5 0 0 0 5-5c0-4.4-4-8.2-9-8.2z" /><path d="M7.5 11.5h.01M10 7.5h.01M14.5 7.5h.01M17 11h.01" /></>,
   // Media: una foto.
   "/media": <><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="10" r="2" /><path d="m21 16-5-5-9 9" /></>,
   // Programas: cuatro ventanas.

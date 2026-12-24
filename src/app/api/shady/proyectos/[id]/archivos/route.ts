@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { json, manejar } from "@/lib/http";
-import { quitarArchivo, subirArchivo } from "@/lib/shady/proyectos";
+import { quitarArchivo, subirArchivo } from "@/servicios/shady/proyectos";
 
 export const dynamic = "force-dynamic";
 type Ctx = { params: Promise<{ id: string }> };

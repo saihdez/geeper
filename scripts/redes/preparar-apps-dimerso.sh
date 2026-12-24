@@ -37,7 +37,7 @@ guardar() {
     return 1
   fi
 }
-pedir_id() { local v; while :; do read -rp "     Pega el $2: " v; v="${v//[[:space:]]/}"; [[ -n "$v" ]] && break; done; guardar "$1" "$v"; }
+pedir_id() { local v; while :; do read -rp "     Pega el $2: " v; v="${v//[[:space:]]/}"; [[ -n "$v" ]] && break; done; ULTIMO_ID="$v"; guardar "$1" "$v"; }
 pedir_secreto() { local v; while :; do read -rsp "     Pega el $2 (no se verá): " v; echo; v="${v//[[:space:]]/}"; [[ -n "$v" ]] && break; done; guardar "$1" "$v"; }
 
 preparar_vercel() {
@@ -102,6 +102,9 @@ youtube() {
   echo "     Pulsa «Crear». Se abre una ventana con el ID y el secreto: cópialos de ahí."
   pedir_id GEEPER_YOUTUBE_ID "ID de cliente (termina en .apps.googleusercontent.com)"
   pedir_secreto GEEPER_YOUTUBE_SECRETO "Secreto del cliente (empieza con GOCSPX-)"
+  paso 7 "Confirma que la API quedó prendida en ESTE proyecto (si dice «Habilitar», púlsalo)."
+  abrir "https://console.cloud.google.com/apis/library/youtube.googleapis.com?project=${ULTIMO_ID%%-*}"
+  listo
 }
 
 tiktok() {
@@ -158,13 +161,18 @@ meta() {
   pega "Permisos:" "pages_show_list, pages_manage_posts, pages_read_engagement, read_insights"
   pega "URI de redireccionamiento válidos:" "$PUENTE/api/oauth/vuelta/facebook"
   listo
-  paso 4 "Caso de uso de Instagram → «Configuración de la API con inicio de sesión de Instagram»."
-  echo "     En «3. Configura el inicio de sesión para empresas de Instagram» → «Configuración de inicio de sesión para empresas»:"
-  pega "URI de redireccionamiento de OAuth:" "$PUENTE/api/oauth/vuelta/instagram"
-  pega "Permisos:" "instagram_business_basic, instagram_business_content_publish, instagram_business_manage_insights"
-  echo "     En esa misma página están el «Identificador de la app de Instagram» y su «Clave secreta» (NO son los de Facebook)."
-  pedir_id GEEPER_INSTAGRAM_ID "Identificador de la app de Instagram"
-  pedir_secreto GEEPER_INSTAGRAM_SECRETO "Clave secreta de la app de Instagram"
+  paso 4 "Instagram: las apps nuevas de Meta sólo tienen el «inicio de sesión unificado» (usa la app de Facebook)."
+  echo "     Casos de uso → «Administrar mensajes y contenido en Instagram» → «Personalizar» → «API setup with Unified login»."
+  pega "Registra la URL de redireccionamiento:" "$PUENTE/api/oauth/vuelta/instagram"
+  echo "     Después: «Inicio de sesión con Facebook para empresas» → «Configuraciones» → «Crear configuración»"
+  echo "     (no uses la plantilla de Instagram: trae token de sistema, anuncios y mensajes, y no trae páginas)."
+  pega "Nombre:" "Geeper"
+  pega "Variación:" "General"
+  pega "Token de acceso:" "Token de acceso de usuario"
+  pega "Activos:" "Páginas y Cuentas de Instagram"
+  pega "Permisos:" "pages_show_list, pages_read_engagement, pages_manage_posts, read_insights, business_management, instagram_basic, instagram_content_publish, instagram_manage_insights"
+  pedir_id GEEPER_META_CONFIG "Identificador de configuración"
+  echo "     (Con la configuración, Instagram entra con la app de Facebook: no hace falta GEEPER_INSTAGRAM_ID.)"
   paso 5 "«Roles de la app» → «Roles»: agrega como evaluador el Facebook o el Instagram de CADA negocio que no seas tú."
   abrir "https://developers.facebook.com/apps/"
   echo "     Cada persona acepta la invitación (Instagram: Configuración → Apps y sitios web → Invitaciones de evaluador)."
@@ -198,6 +206,7 @@ case "${1:-todo}" in
   youtube) preparar_vercel; youtube ;;
   tiktok) preparar_vercel; tiktok ;;
   meta|instagram|facebook) preparar_vercel; meta ;;
+  meta-config) preparar_vercel; titulo "Configuración del inicio de sesión de Meta"; pedir_id GEEPER_META_CONFIG "Identificador de configuración" ;;
   todo)
     preparar_vercel
     secreto
@@ -209,5 +218,5 @@ case "${1:-todo}" in
     echo "     Dile a Claude: «publica la versión del puente de redes». Después corre:"
     echo "       bash scripts/redes/preparar-apps-dimerso.sh --verificar"
     ;;
-  *) echo "Uso: $0 [todo|secreto|youtube|tiktok|meta|--verificar]"; exit 2 ;;
+  *) echo "Uso: $0 [todo|secreto|youtube|tiktok|meta|meta-config|--verificar]"; exit 2 ;;
 esac

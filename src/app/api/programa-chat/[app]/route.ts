@@ -2,9 +2,9 @@ import { z } from "zod";
 import { contextoIdioma } from "@/lib/catalogos-idioma";
 import { instalacionEscritorio, instalarEscritorio, versionEscritorio } from "@/lib/craft-escritorio";
 import { json, jsonError, manejar } from "@/lib/http";
-import { modeloElegido } from "@/lib/modelos-ia";
-import { abrirConControl, appConChat, carpetaProgramas, estaAbierto, pedirAlPrograma, rutaClaude, vistaAbierta } from "@/lib/programa-chat";
-import { rutaCodex } from "@/lib/chatgpt-texto";
+import { modeloElegido } from "@/servicios/modelos-ia";
+import { abrirConControl, appConChat, carpetaProgramas, estaAbierto, pedirAlPrograma, rutaClaude, vistaAbierta } from "@/servicios/programa-chat";
+import { rutaCodex } from "@/servicios/chatgpt-texto";
 
 export const dynamic = "force-dynamic";
 

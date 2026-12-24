@@ -3,6 +3,7 @@
  * `negocios.json` porque su esquema descarta las claves que no conoce: una app anterior los borraría al
  * guardar. Sólo servidor.
  */
+import { leerMarketing } from "./marketing/disco";
 import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -79,7 +80,37 @@ export function memoriaDe(idNegocio: string): Memoria {
  * personas y este bloque puede viajar por internet).
  */
 export function contextoNegocio(negocio: Pick<Negocio, "id" | "nombre"> | null, para: ParaQue, hoy = hoyIso()): ContextoNegocio | null {
-  return negocio ? contextoDeMemoria(memoriaDe(negocio.id), negocio.nombre, hoy, para) : null;
+  if (!negocio) return null;
+  const c = contextoDeMemoria(memoriaDe(negocio.id), negocio.nombre, hoy, para);
+  return para === "temas" ? c : conPagina(conFamilia(c, negocio), negocio);
+}
+
+/** Si tiene página o no, para que un texto no mande a una que no existe. */
+function conPagina(c: ContextoNegocio | null, negocio: Pick<Negocio, "id" | "nombre">): ContextoNegocio | null {
+  const p = memoriaDe(negocio.id).pagina;
+  const publicada = leerMarketing(negocio.id).web.url;
+  if (!p && !publicada) return c;
+  const tiene = publicada || (p?.situacion !== "no_tiene" && p?.url);
+  return {
+    nombre: negocio.nombre,
+    datos: { ...c?.datos, pagina_web: tiene ? tiene : "Todavía no tiene página propia" },
+    regla: [c?.regla, tiene ? "Si mencionas su página, es la de «pagina_web»." : "No digas que tiene página web ni inventes una dirección."].filter(Boolean).join(" "),
+    nunca: c?.nunca ?? [],
+  };
+}
+
+/** Suma de qué empresa es, o qué productos tiene. Sólo el nombre: los datos de uno no son del otro. */
+function conFamilia(c: ContextoNegocio | null, negocio: Pick<Negocio, "id" | "nombre">): ContextoNegocio | null {
+  const { negocios } = leerNegocios();
+  const empresa = negocios.find((n) => n.id === negocios.find((x) => x.id === negocio.id)?.empresa)?.nombre;
+  const productos = negocios.filter((n) => n.empresa === negocio.id).map((n) => n.nombre);
+  if (!empresa && !productos.length) return c;
+  return {
+    nombre: negocio.nombre,
+    datos: { ...c?.datos, marca: negocio.nombre, ...(empresa ? { es_un_producto_de: empresa } : { sus_productos: productos }) },
+    regla: [c?.regla, `Habla como «marca». ${empresa ? "«es_un_producto_de» es la empresa que lo hace" : "«sus_productos» tienen cada uno su propia marca"}: nómbralo sólo si viene al caso y no inventes nada de ellos.`].filter(Boolean).join(" "),
+    nunca: c?.nunca ?? [],
+  };
 }
 
 /** El negocio que se llama como la marca de una campaña; null si ninguno (no se adivina). */

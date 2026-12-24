@@ -5,7 +5,7 @@
  *
  * `armarReporte` es puro (pruebas); `reporteDesdeLaBase` lee la base. Sólo servidor para lo segundo.
  */
-import { DatosCampana } from "../anuncios/esquema";
+import { DatosCampana, esTareaInterna } from "../anuncios/esquema";
 import { ubicacion } from "../anuncios/catalogo";
 import { avanceMeta, METRICAS_META, type MarketingNegocio, type MetricaMeta } from "./esquema";
 
@@ -18,6 +18,11 @@ export interface FilaCampanaReporte {
 }
 
 export interface FilaPublicacionReporte {
+  negocioId?: string | null;
+  campanaId?: string | null;
+  prevista?: Date | null;
+  creado?: Date;
+  actualizado?: Date;
   id: string;
   proyectoId: string;
   cuentaId: string;
@@ -103,7 +108,7 @@ function resumenDeCampanas(
     const suyas = porCampana.get(id) ?? [];
     const c = vacias();
     for (const p of suyas) sumar(c, p);
-    const planeadas = d.calendario.filter((e) => e.fecha.startsWith(mes) && ubicacion(e.ubicacion));
+    const planeadas = d.calendario.filter((e) => !esTareaInterna(e) && e.fecha.startsWith(mes) && ubicacion(e.ubicacion));
     if (fila.estado !== "archivada") pendientes += planeadas.filter((e) => !e.hecho && !e.publicacionId).length;
     const lecturas = Object.values(d.prueba.resultados).map((r) => r.conversiones).filter((x): x is number => x !== null);
     campanas.push({
@@ -130,6 +135,7 @@ function indexarCampanas(campanas: FilaCampanaReporte[], negocioId: string) {
   type Origen = { campana: string | null; negocio: string | null };
   const porPublicacion = new Map<string, Origen>();
   const porProyecto = new Map<string, Origen>();
+  const previstas = new Map<string, Date>();
   function asociar(indice: Map<string, Origen>, clave: string, campana: string, negocio: string | null) {
     const previo = indice.get(clave);
     indice.set(clave, {
@@ -142,10 +148,13 @@ function indexarCampanas(campanas: FilaCampanaReporte[], negocioId: string) {
     if (!r.success) continue;
     const propio = r.data.brief.negocioId;
     if (propio === negocioId) delNegocio.set(f.id, { fila: f, d: r.data });
-    for (const e of r.data.calendario) if (e.publicacionId) asociar(porPublicacion, e.publicacionId, f.id, propio);
+    for (const e of r.data.calendario) if (e.publicacionId && !esTareaInterna(e)) {
+      asociar(porPublicacion, e.publicacionId, f.id, propio);
+      if (!previstas.has(e.publicacionId)) previstas.set(e.publicacionId, new Date(`${e.fecha}T${e.hora}:00`));
+    }
     for (const c of r.data.conceptos) if (c.proyectoId) asociar(porProyecto, c.proyectoId, f.id, propio);
   }
-  return { delNegocio, porPublicacion, porProyecto };
+  return { delNegocio, porPublicacion, porProyecto, previstas };
 }
 
 function mejoresPublicaciones(publicadas: FilaPublicacionReporte[]) {
@@ -164,14 +173,15 @@ export function armarReporte(op: {
   mes: string;
 }): Reporte {
   const { negocioId, marketing: m, mes } = op;
-  const { delNegocio, porPublicacion, porProyecto } = indexarCampanas(op.campanas, negocioId);
+  const { delNegocio, porPublicacion, porProyecto, previstas } = indexarCampanas(op.campanas, negocioId);
   const porCampana = new Map<string, FilaPublicacionReporte[]>();
   const cuentas = new Set(m.cuentas);
   const delMes: FilaPublicacionReporte[] = [];
   for (const p of op.publicaciones) {
-    const fecha = p.publicadaEn ?? p.programada;
+    const fecha = p.publicadaEn ?? p.programada ?? p.prevista ?? previstas.get(p.id) ?? (p.estado === "fallida" ? p.actualizado : null) ?? p.creado;
     if (!fecha || mesLocal(fecha) !== mes) continue;
-    const origen = porPublicacion.get(p.id) ?? porProyecto.get(p.proyectoId);
+    const asociado = porPublicacion.get(p.id) ?? porProyecto.get(p.proyectoId);
+    const origen = { negocio: p.negocioId ?? asociado?.negocio, campana: p.campanaId ?? asociado?.campana };
     if (origen?.negocio ? origen.negocio !== negocioId : !cuentas.has(p.cuentaId)) continue;
     delMes.push(p);
     if (p.estado === "publicada" && origen?.campana) {
@@ -227,7 +237,7 @@ export async function reporteDesdeLaBase(negocioId: string, mes: string): Promis
     db.publicacion.findMany({
       where: { estado: { not: "cancelada" } },
       select: {
-        id: true, proyectoId: true, cuentaId: true, titulo: true, estado: true, publicadaEn: true, programada: true, urlExterna: true,
+        id: true, negocioId: true, campanaId: true, prevista: true, creado: true, actualizado: true, proyectoId: true, cuentaId: true, titulo: true, estado: true, publicadaEn: true, programada: true, urlExterna: true,
         vistas: true, meGusta: true, comentarios: true, compartidos: true, cuenta: { select: { red: true } },
       },
     }),

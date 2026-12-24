@@ -344,7 +344,7 @@ casilla y la UX simple primero en clips (el resto de la app, después).
 
 ## 23. Versión en otro idioma: una copia, Gemma con el guion entero y el video se estira, no la voz
 
-«Hacer una versión en otro idioma» (`src/lib/traducir.ts`, panel en el editor) crea un **proyecto
+«Hacer una versión en otro idioma» (`src/servicios/traducir.ts`, panel en el editor) crea un **proyecto
 aparte**: el original no cambia y la copia comparte los assets por enlace duro (no ocupa espacio).
 Idiomas: inglés, portugués (Brasil), francés e italiano, los que tienen voz en Kokoro y whisper entiende
 (medido: las 7 voces dicen y whisper devuelve la frase exacta). La voz es del mismo tipo que la original.
@@ -492,7 +492,7 @@ cierre 3D con la marca.
 
 Decidido por el dueño el 2026-12-01. Geeper maneja otros programas (los suyos y cualquiera que se le
 indique) con los CLIs de [CLI-Anything](https://github.com/HKUDS/CLI-Anything) (Apache-2.0) y su
-catálogo, CLI-Hub. Está en `src/lib/programas.ts`, `programas-texto.ts` y la página `/programas`.
+catálogo, CLI-Hub. Está en `src/servicios/programas.ts`, `programas-texto.ts` y la página `/programas`.
 
 - **Propone y la persona confirma.** La IA local lee la ayuda del CLI (`--help` del comando y de cada
   subcomando, y su SKILL.md) y arma la orden. Geeper la explica en palabras, dice si crea o cambia algo
@@ -755,7 +755,7 @@ Decidido el 2026-12-01 con el dueño: la web es sólo para él (se empareja con 
 ## 38. Nemotron como IA base; la IA local de respaldo y para lo privado
 
 Decisión del dueño (2026-12-08). La IA de Geeper pregunta primero a Nemotron por NVIDIA NIM
-(`src/lib/nemotron.ts`), que es gratis con una clave de build.nvidia.com (US$0) y no carga la tarjeta de
+(`src/servicios/nemotron.ts`), que es gratis con una clave de build.nvidia.com (US$0) y no carga la tarjeta de
 esta PC, que se apaga con carga sostenida de GPU.
 
 - **Dos niveles.** «pensar» = Nemotron Ultra 550B para lo que no se espera mirando la pantalla: órdenes a
@@ -918,7 +918,7 @@ Decisión del dueño (2026-12-10).
 
 - **Traducir en «Automático» es local.** Los subtítulos ya no pasan por Nemotron.
 - **Claude como opción para escribir**, sólo si la persona lo elige y sólo en tareas que admiten internet
-  (`src/lib/claude-texto.ts`). Se llama al Claude Code oficial instalado, con la sesión que la persona inició
+  (`src/servicios/claude-texto.ts`). Se llama al Claude Code oficial instalado, con la sesión que la persona inició
   en él (`claude auth login`), sin herramientas ni su configuración, y sin claves de API (no hay cobro por
   uso). Geeper no ofrece su propio inicio de sesión ni toca credenciales: Anthropic no permite a terceros
   ofrecer el login de claude.ai ni intermediar sus credenciales
@@ -1006,7 +1006,7 @@ encadenados y el video nunca se arma (visto en la primera prueba real). Todos si
 ## 56. ArtCraft genera con Geeper, no con su nube (2026-12-14)
 
 El dueño pidió ArtCraft a costo cero con Geeper de motor. ArtCraft trae un ajuste propio para hablarle a
-un servidor local, así que Geeper atiende su API en esta PC (`src/lib/artcraft-motor/`).
+un servidor local, así que Geeper atiende su API en esta PC (`src/servicios/artcraft-motor/`).
 
 - **Puerto 12345, dentro de la web de Geeper.** Es el único `http://localhost` que la política de
   contenido de ArtCraft acepta. La puerta vive en el proceso de Next (se abre al arrancar si ArtCraft
@@ -1045,7 +1045,7 @@ escena no se ofrece: ArtCraft la reabre con `cdn-2.fakeyou.com` + la ruta, fijo 
 
 Pedido del dueño: lo mismo que §49, pero con ChatGPT, en todo Geeper y en ShadyAI.
 
-- **Por el Codex CLI oficial de OpenAI** (`src/lib/chatgpt-texto.ts`), con la sesión que la persona inició
+- **Por el Codex CLI oficial de OpenAI** (`src/servicios/chatgpt-texto.ts`), con la sesión que la persona inició
   con «Sign in with ChatGPT» (`codex login`). Geeper no ofrece su propio inicio de sesión ni lee
   `~/.codex/auth.json`. Se quitan `OPENAI_API_KEY` y `CODEX_API_KEY` del entorno: nunca cobra por uso. Sólo
   aparece si `codex login status` dice ChatGPT (con clave de API no se ofrece). `GEEPER_CHATGPT=0` lo apaga.
@@ -1113,7 +1113,7 @@ Pedido del dueño: «más modelos de imágenes y voz para poder elegir, para una
 - **Todo pasa por Wan2GP**, que ya está instalado: ningún entorno nuevo ni dependencia nueva. Cada modelo baja sus
   pesos la primera vez que se usa (se avisa en la lista).
 - **Imágenes** (`src/lib/modelos-imagen.ts`): «Automático» sigue siendo Z-Image Turbo dentro de MPT. Si se elige
-  otro modelo, MPT arma el video como siempre y después `repintarEscenas` (`src/lib/repintar.ts`) vuelve a dibujar
+  otro modelo, MPT arma el video como siempre y después `repintarEscenas` (`src/servicios/repintar.ts`) vuelve a dibujar
   las escenas de MPT en un solo lote. Sólo pisa una escena si sigue con la imagen de MPT, y si el lote falla quedan
   las de MPT. Las escenas repintadas se marcan con `regenerar.repintada` y siguen contando como «de la fábrica»
   para animar y para la cámara 3D (`src/lib/fabrica.ts`). La misma elección vale para «Imagen nueva» de una escena.
@@ -1147,7 +1147,7 @@ Pedido del dueño: «más modelos de imágenes y voz para poder elegir, para una
 
 - **Un solo motor y una sola biblioteca.** Usan los mismos trabajos que ArtCraft (`artcraft.generar`,
   `artcraft.fondo`) y guardan en `<datos>/_artcraft/medios`, así que lo hecho en una aparece en la otra. El
-  pedido lleva `herramienta` para que cada página muestre sólo lo suyo (`src/lib/estudio-imagenes.ts`).
+  pedido lleva `herramienta` para que cada página muestre sólo lo suyo (`src/servicios/estudio-imagenes.ts`).
 - **Ángulos** usa Qwen Edit con una sola imagen. **El tablero** usa Qwen Edit con hasta 3 imágenes, o
   Z-Image sin ninguna; sus notas se suman al pedido como «Ideas». Con Wan2GP instalado, el modelo que falte se
   baja la primera vez.
@@ -1181,7 +1181,7 @@ modelos MoE grandes entre la tarjeta, la RAM y el SSD: los expertos que no caben
 con prefetch, kernels ajustados a la tarjeta en la primera carga y un borrador para la decodificación especulativa.
 Da una API compatible con OpenAI en `127.0.0.1:10100/inference/v1`.
 
-**Decisión:** se suma como un motor más, sin reemplazar a basalt (`src/lib/magnitude-local.ts`):
+**Decisión:** se suma como un motor más, sin reemplazar a basalt (`src/servicios/magnitude-local.ts`):
 
 - **Modelo elegido** `magnitude:<id>` o `magnitude:auto` (el más capaz que haya) en el selector de cada tarea.
 - **Automático:** en una PC sin basalt (la app de escritorio en Windows o Mac) los pedidos largos van al Magnitude de
@@ -1238,6 +1238,8 @@ reutilizan las piezas que ya estaban en Sistema (IA, modelos, espacio, opiniones
 del equipo. Los ajustes siguen en el mismo lugar (localStorage y la base): nada se migra.
 
 ## 67. Los programas instalados se abren dentro de Geeper (2026-12-15)
+
+> La parte técnica (Broadway) la reemplaza la §85: sólo servía para programas GTK.
 
 **Pedido:** ArtCraft, Avnac Studio, Craft Anything, AniCraft y cualquier programa de escritorio que se sume se
 abren dentro de Geeper. Otra ventana, sólo si la persona lo elige (Configuración → Apps → «Dónde se abren las
@@ -1518,7 +1520,7 @@ y PKCE de escritorio en TikTok por el puente (su Login Kit web no lo usa; lo cub
 - **Codex hace de agente** también para los modelos gratis: lee, edita y corre pruebas dentro de la copia, sin red. No
   hace falta sesión de ChatGPT: usa una carpeta propia sin cuentas (`codex-libre`), así nunca gasta una suscripción.
 - Codex sólo habla la API «Responses»; Nemotron, LM Studio, basalt y Magnitude hablan chat/completions. Un **puente** en
-  127.0.0.1 traduce (`src/lib/shady/puente-codigo.ts`), con una clave nueva por vuelta. Se descartó escribir un agente
+  127.0.0.1 traduce (`src/servicios/shady/puente-codigo.ts`), con una clave nueva por vuelta. Se descartó escribir un agente
   propio: habría que rehacer el aislamiento de los comandos.
 - Un modelo de esta PC **retiene el candado de la tarjeta toda la vuelta** (cargarlo en cada paso tardaría más que el
   paso). Si el servicio se apaga en medio, la tarea queda interrumpida y la relanza la persona.
@@ -1563,7 +1565,180 @@ y PKCE de escritorio en TikTok por el puente (su Login Kit web no lo usa; lo cub
 - **No pasa por `conValoresDelModelo`.** Ese archivo describe la generación (modelo, resolución, pasos) y en una
   pasada de post-proceso no se genera nada: sólo `mode`, `image_mode`, `video_source` y el método elegido.
 
-## 84. Receta «super hot» para OnlyFans escrita como prompts del código (2026-12-19)
+## 84. Instagram por el inicio de sesión unificado de Meta (2026-12-22)
+
+Al crear la app de Meta de Dimerso, Meta avisó que «la configuración de la API con inicio de sesión con Instagram no
+está disponible en las apps más recientes»: sólo da el inicio de sesión unificado (Facebook Login for Business con
+`config_id`), que además rechaza `scope`. Se eligió **una sola configuración** con token de **usuario** (no la
+plantilla de Instagram, que trae token de sistema, anuncios y mensajes y no trae páginas) y activos Páginas y Cuentas
+de Instagram: Facebook e Instagram la comparten. Instagram toma la cuenta unida a cada página y guarda el token de la
+página, como Facebook, así que no hay refresco que mantener. Se conservó el Instagram Login para quien cargue una app
+propia vieja. Si Meta deja elegir cuentas de Instagram sin página en esa pantalla, no aparecen (PUBLICAR.md §7b).
+
+## 85. Pantalla virtual para abrir cualquier programa dentro de Geeper (2026-12-22)
+
+**Problema:** Broadway (§67) sólo dibuja programas GTK. AniCraft, Craft Anything, FontCraft, LoopCraft y StencilCraft
+no lo son y se cerraban al abrir.
+
+**Decisión:** en Linux, cada programa corre en su propia pantalla virtual (`src/lib/pantalla-virtual.ts`): Xvnc
+(TigerVNC), Openbox para maximizar la ventana y noVNC para mostrarla en `/media/<app>`. Las piezas salen de los
+paquetes de Ubuntu, se bajan una vez a `<herramientas>/pantalla` y no piden `sudo` ni suman dependencias de npm.
+Revierte el descarte de VNC de la §67. El puente es propio: escucha sólo en 127.0.0.1 y exige `Host` y `Origin` propios.
+
+**Detalles que importan:**
+- La pantalla arranca en 5120×2160 y se ajusta al marco: Avnac Studio fija su tamaño máximo según la pantalla con la
+  que arranca, y con una chica no llena el espacio.
+- Dibuja por software, sin la tarjeta. Para 3D pesado puede convenir «Abrir en su propia ventana».
+- Un programa que se cierra en los primeros 3 segundos se informa como error, no como abierto.
+- Windows y macOS siguen abriendo los programas en su ventana.
+
+**NoteCraft** se instala como programa y no como web: la versión web es una demo que pierde las notas al cerrar la pestaña.
+
+## 86. De foto a 3D con ComfyUI y visor propio (2026-12-23)
+
+**Decisión:** «De foto a 3D» (`/foto-a-3d`) y «Un lugar en 3D» (`/lugar-3d`) corren en el ComfyUI que Geeper ya instala,
+con pedidos propios en formato de su API (`src/lib/foto3d-grafos.ts`), no con sus plantillas: las plantillas guardan con
+nodos que necesitan el editor abierto y bajan además TRELLIS.2 (5 GB), que no hace falta. Un entorno de Python por
+modelo se descartó: serían varios GB más por cada uno y otra instalación que mantener.
+
+**Modelos:** Pixal3D para el objeto con colores (~10 GB), Hunyuan3D 2.1 para sólo la forma (~7,4 GB) y MoGe 2 para
+lugares (0,7 GB). Se bajan la primera vez que se usa cada modo. Licencias en MODELOS.md: MoGe y Hunyuan3D no son libres
+para todo uso comercial.
+
+**Detalles que importan:**
+- El lugar es una malla con la profundidad de la foto: detrás de las cosas quedan huecos. No es un «mundo» generado.
+- El visor es `<model-viewer>` (Apache-2.0, dependencia nueva junto con `three`), cargado sólo al ver un modelo.
+- «Abrir en Blender» crea un `.blend` al lado del modelo una sola vez: así no se pisan los cambios guardados ahí.
+- Un GLB subido sólo se acepta si no apunta a archivos o direcciones de afuera.
+- Las carpetas de la Biblioteca son las de ArtCraft (`organizar.ts`). En Geeper cada cosa está en una carpeta a la vez.
+
+## 87. Dos capas en vez de un solo `src/lib` (2026-12-23)
+
+**Problema:** `src/lib` tenía el 52 % del código y además dependía de `api/`, así que casi todo colgaba de una sola
+carpeta que a su vez dependía de otras.
+
+**Decisión:** lo que habla con IAs, redes, ShadyAI, ArtCraft, juegos y programas, y lo que se apoya en eso, vive en
+`src/servicios/` con la misma ruta de antes (`src/servicios/guion.ts` → `src/servicios/guion.ts`). `src/lib` queda como base y
+no importa nada de fuera; lo vigila `tests/capas.test.ts`. Si una pieza de `src/lib` necesita algo de `src/servicios`,
+esa pieza se muda a `src/servicios`. Sólo se movieron archivos: ninguna función cambió.
+
+**Visor 3D de los mapas de código:** ya no se copia `three.min.js` ni `atlas3d.js` al repo. El servicio de ShadyAI los
+entrega desde el Archify instalado (`/archify/<pieza>`), que es el mismo que hace los mapas. Sin Archify no hay mapas,
+así que tampoco hace falta el visor.
+
+**Contrato de la consola:** `verificarPedido` es copia exacta del contrato de la consola y una prueba lo exige. Se dividió
+en pasos con nombre primero en el repo de la consola (commit c60f111) y después se copió aquí. Cualquier otro cambio
+sigue ese orden: el original, su commit y la copia, con el commit nuevo en la cabecera y en `tests/consola-dimerso.test.ts`.
+
+## 87. Versión liviana de un modelo 3D, horneada con el procesador (2026-12-23)
+
+**Decisión:** «Modelos 3D» hace una copia de 2.000, 8.000 o 30.000 caras y pasa a imágenes el relieve, las sombras, los
+colores y el brillo del original (`py/blender/liviano.py`, trabajo `modelo3d.liviano`), como el «Low-Poly» de Meshy. Hornea
+con Cycles en el **procesador**: un modelo de un millón de caras tardó 42 s, así que no vale la pena ocupar la tarjeta.
+«De foto a 3D» la pide sola al terminar, salvo que se desmarque.
+
+**Detalles que importan:**
+- Es un trabajo aparte del de la foto: si falla, el modelo original ya quedó guardado.
+- No acepta modelos con huesos o animación (se perderían) ni conserva transparencias o partes que brillan solas.
+- «Modelo ligero» de Escenas 3D (`modelo_ligero.py`) sigue: arma niveles de detalle para un juego y no hornea.
+- La vista de malla llega a la escena de `<model-viewer>` por dentro; al subir la versión fijada, revisarla.
+- STL: el lado más largo sale de 100 mm.
+
+## 88. «Tu estilo» dentro de «Mi negocio», y empresas con productos (2026-12-23)
+
+**Problema:** cada negocio ya tenía su estilo, pero se editaba en dos secciones y lo cambiado en una no llegaba a la otra.
+
+**Decisión:** una sola sección, «Mi negocio». La imagen de cada marca (logo, colores, letra, subtítulos, cierre, portada) se
+cambia en su paso «Tu imagen». Los estilos que no son de una marca quedan abajo, en «Otros estilos»; `/plantillas` lleva ahí.
+Una marca puede ser producto de otra (Farol, de Dimerso): un solo nivel y **sin heredar** logo, colores ni letra.
+
+**Detalles que importan:**
+- El estilo sigue en `Plantilla` (los videos lo usan por su slug). Colores, logo y letra van y vuelven entre el estilo y el
+  negocio; al cambiar el negocio sólo se reescribe lo que cambió, así no se pierden la frase final ni la música ajustadas.
+- De quién es cada producto se guarda también en `empresas.json`: una versión anterior de la app comparte la carpeta y borra
+  de `negocios.json` los campos que no conoce.
+- A la IA le llega sólo el nombre de la empresa o de los productos, nunca los datos de otra marca.
+- El logo de un negocio vive en `marcas-web/`; antes el video lo descartaba y el editor no dejaba guardar.
+
+## 89. Identidades: varias marcas con la misma, cada una con lo suyo
+
+- **La identidad** son los colores, la letra, el diseño de portadas, el color de la imagen y el aspecto de las webs.
+  **De la marca** son siempre el nombre, el logo, los datos, lo que ofrece, la frase final, la voz y la música.
+- Cada marca usa la suya, la de otra marca o una aparte (`negocio.identidad`; sin él, la suya). Un solo nivel: quien
+  usa la de otra no presta la suya. Se guarda también en `identidades.json`, como `empresas.json`, porque las versiones
+  de antes borran lo que no conocen.
+- **Se copia, no se consulta:** `repartirIdentidades` lleva los colores y la letra a los datos y al estilo de cada
+  marca que la comparte. Así videos, webs, anuncios e invitaciones siguen leyendo de donde siempre. Al dejar de
+  compartir, la copia queda como punto de partida.
+- **La página de la marca** (`memoria.pagina`): si tiene una propia, si vive dentro de la de la empresa o si no tiene,
+  y cómo se ve (fondos, letras, botones, portada). La web nueva sale con ese aspecto (`estilo.marca`, copiado al
+  crearla) y se puede cambiar por uno de los tres de fábrica. Se parece, no la copia pieza por pieza: para eso está
+  «Partir de otra web». Sin página que leer, se usa la de quien presta la identidad y, si no, los colores de sus videos.
+- A la IA se le dice si la marca tiene página, para que no invente una dirección.
+
+## 90. nanolize (NVIDIA): código mínimo y tamaño medido, sin reescribir solo (2026-12-23)
+
+**Decisión:** de `NVlabs/nanolize` (Apache-2.0) se usan tres cosas:
+- **Las reglas de código mínimo** (`nano-coding`), resumidas en `NANO` (`src/servicios/shady/texto.ts`): van en cada tarea
+  de ShadyAI, con Claude Code o con Codex. El agente de los juegos recibe una versión de una línea.
+- **El contador de tokens:** `archify-mapa` llama a `nano-tokens` con cada mapa. «Mapas de código» muestra el tamaño, cuánto
+  cambió desde hace una semana y los archivos más grandes. «Simplificar el código» prepara el pedido; la persona lo empieza.
+- **La comparación de videos** para comprobar que un cambio de código no altera el render: `nanolize product-compare a.mp4 b.mp4`
+  (idénticos) o `product-measure` (diferencia que no se ve). Salen con 0 si pasan y con 1 si no.
+
+**Lo que no se usa:**
+- La reescritura completa de un repo (`/nanolize`): Geeper tiene unos 2,4 millones de tokens de código, sin contar pruebas, y cada
+  corrida lanza agentes durante horas. Sólo a pedido del dueño y en un repo chico.
+- El plugin y su MCP: sumarían instrucciones a cada sesión para algo que casi nunca se usa.
+- `nano-code2video` para los videos de Geeper: el formato sigue siendo `geeper.json` con Hyperframes. Sirve para piezas sueltas.
+
+Todo eso vive en la PC (`skills-nano`, con su timer diario). Sin la herramienta, Geeper funciona igual y no muestra el tamaño.
+
+## 91. Terminar un PR desde el tablero de mejoras (2026-12-23)
+
+**Decisión:** un PR abierto de cualquier producto se termina desde el tablero con dos «sí» de la persona: aprobar el plan
+e integrar. El flujo vive en `scripts/shady/prs.ts` y usa las tareas de ShadyAI (copia aparte, cuentas, reanudación).
+
+- **Plan:** la IA revisa el PR sin poder cambiar nada (Opus). Si no falta nada, pasa directo a «Integrar».
+- **Cambios:** con el plan aprobado, la IA (Sonnet) trabaja en la copia, con lo nuevo de la rama de destino ya traído.
+  Al terminar, ShadyAI sube a la rama del PR, nunca forzando. La IA no puede subir ni usar `gh`.
+- **Integrar:** ShadyAI lo saca de borrador, espera las pruebas y hace el merge con `--match-head-commit`: si el PR cambió
+  después de la revisión, se frena. Si el servicio se apaga, al volver sigue esperando.
+- **Pruebas:** las cuatro obligatorias de Farol se exigen aquí, porque el plan de GitHub no las hace cumplir, y sólo valen con
+  éxito (en un borrador salen «saltadas»). Una migración sin aplicar en producción deja el merge esperando. En los demás
+  repos deben pasar todas; si no corrió ninguna, la persona decide.
+- **Sólo desde la PC** (`SOLO_PC`): no se puede aprobar ni integrar desde Geeper en la web.
+
+No lanza versiones. En Booka, un merge a `main` puede publicar en producción por su propio workflow: la pantalla lo avisa.
+
+## 92. La web de una marca se arma con su página real (2026-12-23)
+
+**Decisión:** al crear una web para una marca que ya tiene página, Geeper abre esa página (navegador en la PC, sin IA ni nube) y
+arma la web con sus secciones, textos, precios e imágenes, en su mismo orden y con su identidad.
+
+- **Lectura** en `src/lib/contenido-web.ts`; **qué forma tiene cada bloque** en `src/lib/webs/contenido.ts` (puro, con pruebas).
+  Tipos nuevos: paso a paso, muestra con imagen, todo lo que incluye y precios.
+- **Nada inventado:** sale lo que dice la página. Si no se puede leer, la web se crea con los textos de partida.
+- **Marca sin página propia** (Booka): portada con su parte de la página de la empresa; el resto, textos de partida.
+- **No es una copia:** no trae el movimiento ni las piezas interactivas. Para calcar una página está «Partir de otra web».
+- **Borrar** una web la pasa a `papelera/`, como los videos.
+
+## 93. Cada cosa es de una marca, y las marcas pueden tener clientes (2026-12-24)
+
+**Decisión:** Geeper muestra y crea lo de la marca elegida en «Trabajando con». Debajo de una empresa o de un producto puede
+haber **clientes**: negocios aparte a los que se les hace el marketing, no productos que se venden.
+
+- **Alcance** (`alcance` en `src/lib/negocios.ts`): una marca ve lo suyo; una empresa, también lo de sus productos. Lo de los
+  clientes no se suma nunca, y sus datos no van en los pedidos a la IA de la marca que los atiende, ni al revés.
+- **De quién es cada cosa:** al crearla se anota la marca en uso en `<datos>/pertenencias.jsonl` (manda la última línea). Los
+  videos y las campañas ya la guardaban en la base.
+- **Lo de antes no se toca:** se deduce por el nombre de la marca o el estilo; si no se puede, sale en «Sin marca» y desde la
+  Biblioteca se dice de quién es.
+- **Clientes** en `clientes.json`, aparte de `negocios.json`: las versiones viejas descartan los campos que no conocen.
+- **Lo que sigue siendo de todos:** la fila de la tarjeta, las publicaciones que fallaron, las cuentas sin marca, y los
+  selectores para elegir una imagen o un avatar.
+
+## 94. Receta «super hot» para OnlyFans escrita como prompts del código (2026-12-19)
 
 - Se añadió la sección 2.9 de `docs/PLAN-HIPERREAL.md`: paso a paso con los prompts listos (retrato base, kit de
   poses en tres niveles, imagen a video hablada y sin voz, post-proceso en CPU y cumplimiento por plataforma).

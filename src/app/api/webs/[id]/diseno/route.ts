@@ -1,6 +1,6 @@
 import { json, manejar } from "@/lib/http";
 import { enIdiomaDatos } from "@/lib/frases-datos";
-import { abrirDiseno, guardarDiseno, volverAlGuiado } from "@/lib/webs/disco";
+import { abrirDiseno, guardarDiseno, volverAlGuiado } from "@/servicios/webs/disco";
 
 export const dynamic = "force-dynamic";
 type Ctx = { params: Promise<{ id: string }> };

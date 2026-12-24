@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { ffmpeg, probar } from "@/lib/media";
 import { avisosDe, capasDe, componer, leerCapas, planDatos, textoDesborda, type Capa } from "@/lib/photocraft";
 import { escenasEnLinea } from "@/lib/linea";
-import { medidasPortada, origenDeFotograma, pasosPlantillaBase } from "@/lib/portada";
+import { medidasPortada, origenDeFotograma, pasosPlantillaBase } from "@/servicios/portada";
 import { proyectoDePrueba } from "./fixtures";
 import { cli } from "@/lib/photocraft";
 import { FFMPEG, PHOTOCRAFT_CLI } from "@/lib/rutas";

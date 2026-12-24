@@ -1,11 +1,5 @@
-/**
- * Eliminar un proyecto. No se borra nada del disco: la carpeta del proyecto pasa a la papelera
- * (`<datos>/papelera/<slug>-<fecha>`), de donde se puede recuperar a mano o borrar del todo. En la base
- * se borra la fila y, en cascada, sus versiones, assets, trabajos, renders y publicaciones.
- *
- * No se puede mientras tenga trabajos en la fila o corriendo (el worker escribiría en una carpeta que ya
- * no está): primero hay que esperarlos o cancelarlos.
- */
+/** Archivo reversible. Las relaciones de la campaña, los trabajos y sus resultados conservan sus ids. */
+import { DatosCampana } from "./anuncios/esquema";
 import { existsSync } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -19,24 +13,72 @@ export function nombreEnPapelera(slug: string, fecha = new Date()): string {
   return `${slug}-${fecha.toISOString().slice(0, 19).replace(/[:T]/g, "-")}`;
 }
 
-export async function eliminarProyecto(id: string): Promise<{ nombre: string; papelera: string | null }> {
-  const p = await db.proyecto.findUnique({ where: { id } });
-  if (!p) throw new Error("Ese proyecto ya no existe");
-  const activos = await db.trabajo.count({ where: { proyectoId: id, estado: { in: ["pendiente", "corriendo"] } } });
-  if (activos) throw new Error(`«${p.nombre}» tiene ${activos === 1 ? "un trabajo" : `${activos} trabajos`} en curso: espera a que termine${activos === 1 ? "" : "n"} o cancéla${activos === 1 ? "lo" : "los"} en Trabajos y vuelve a intentarlo.`);
-  const origen = dirProyecto(p.slug);
-  let papelera: string | null = null;
-  if (existsSync(origen)) {
-    await fs.mkdir(dirPapelera(), { recursive: true });
-    papelera = path.join(dirPapelera(), nombreEnPapelera(p.slug));
-    // Mover primero: si falla, el proyecto queda como estaba (la fila sigue).
-    await fs.rename(origen, papelera).catch((e: NodeJS.ErrnoException) => {
-      if (e.code === "EPERM" || e.code === "EBUSY" || e.code === "EACCES") {
-        throw new Error(`Hay un archivo de «${p.nombre}» abierto (en la vista previa, FilmCraft u otro programa): ciérralo y vuelve a intentarlo.`);
+const prefijo = "papelera.proyecto.";
+export const enPapelera = () => db.proyecto.findMany({
+  where: { estado: "papelera" }, select: { id: true, nombre: true }, orderBy: { actualizado: "desc" },
+});
+
+export async function eliminarProyecto(id: string) {
+  return mover(id, false);
+}
+
+export async function restaurarProyecto(id: string) {
+  return mover(id, true);
+}
+
+/** Bloquear la fila antes de verificar tareas. Si la transacción falla se deshace el traslado. */
+async function mover(id: string, restaurar: boolean) {
+  let deshacer: (() => Promise<void>) | undefined;
+  try {
+    return await db.$transaction(async (tx) => {
+      await tx.$executeRaw`UPDATE "Proyecto" SET "id" = "id" WHERE "id" = ${id}`;
+      const p = await tx.proyecto.findUnique({ where: { id } });
+      if (!p || restaurar !== (p.estado === "papelera")) throw new Error("Ese proyecto ya no existe en esta lista.");
+      const clave = prefijo + id;
+      const carpeta = dirProyecto(p.slug);
+      let papelera: string | null = null;
+      if (restaurar) {
+        const registro = await tx.sistema.findUniqueOrThrow({ where: { clave } });
+        const previo = JSON.parse(registro.valor) as { nombre: string | null; estado: string };
+        papelera = previo.nombre ? path.join(dirPapelera(), path.basename(previo.nombre)) : null;
+        await tx.proyecto.update({ where: { id }, data: { estado: previo.estado } });
+        await tx.sistema.delete({ where: { clave } });
+      } else {
+        const activos = await tx.trabajo.count({ where: { proyectoId: id, estado: { in: ["pendiente", "corriendo", "pausado"] } } });
+        if (activos) throw new Error(`«${p.nombre}» tiene ${activos === 1 ? "un trabajo" : `${activos} trabajos`} en curso o en pausa. Termina o cancela el trabajo primero.`);
+        if (await tx.publicacion.count({ where: { proyectoId: id, estado: { in: ["pendiente", "subiendo", "procesando", "borrador"] } } })) {
+          throw new Error("Termina o cancela las publicaciones pendientes de este video primero.");
+        }
+        for (const fila of await tx.campana.findMany({ select: { datos: true } })) {
+          const d = DatosCampana.safeParse(fila.datos);
+          if (!d.success) continue;
+          const ideas = new Set(d.data.conceptos.filter(c => c.proyectoId === id).map(c => c.id));
+          if (d.data.calendario.some(e => ideas.has(e.conceptoId) && e.aprobada && !e.publicacionId)) {
+            throw new Error("Retira las aprobaciones pendientes de este video antes de moverlo a la papelera.");
+          }
+        }
+        const nombre = existsSync(carpeta) ? nombreEnPapelera(p.slug) : null;
+        papelera = nombre ? path.join(dirPapelera(), nombre) : null;
+        await tx.sistema.create({ data: { clave, valor: JSON.stringify({ nombre, estado: p.estado }) } });
+        await tx.proyecto.update({ where: { id }, data: { estado: "papelera" } });
       }
-      throw e;
-    });
+      if (papelera) {
+        await fs.mkdir(dirPapelera(), { recursive: true });
+        const [desde, hasta] = restaurar ? [papelera, carpeta] as const : [carpeta, papelera] as const;
+        if (existsSync(hasta)) throw new Error("Ya existe una carpeta con ese nombre. No se sobrescribió nada.");
+        await fs.rename(desde, hasta);
+        deshacer = () => fs.rename(hasta, desde);
+      }
+      return { nombre: p.nombre, papelera };
+    }, { maxWait: 30_000, timeout: 30_000 });
+  } catch (error) {
+    await deshacer?.();
+    throw error;
   }
-  await db.proyecto.delete({ where: { id } });
-  return { nombre: p.nombre, papelera };
+}
+
+/** El limpiador general no debe purgar la carpeta de un proyecto recuperable. */
+export async function carpetasReservadas() {
+  const filas = await db.sistema.findMany({ where: { clave: { startsWith: prefijo } }, select: { valor: true } });
+  return new Set(filas.map(f => (JSON.parse(f.valor) as { nombre: string | null }).nombre));
 }

@@ -1,17 +1,41 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ubicarMenu } from "@/components/shady-menus";
-import { abrirPuente, argsPuente, type MotorCodigo } from "@/lib/shady/puente-codigo";
-import { aEventos, aHerramientas, aMensajes, leerRespuestaChat } from "@/lib/shady/puente-formato";
-import { ladoDe, PedidoCambio, sirveParaCodigo } from "@/lib/shady/texto";
+import { abrirMotorCodigo, abrirPuente, argsPuente, type MotorCodigo } from "@/servicios/shady/puente-codigo";
+import { aEventos, aHerramientas, aMensajes, leerRespuestaChat } from "@/servicios/shady/puente-formato";
+import { esModeloDeEstaPc, ladoDe, PedidoCambio, sirveParaCodigo } from "@/servicios/shady/texto";
 
 describe("qué modelos cambian código", () => {
-  it("Nemotron y los capaces de esta PC sí; los muy chicos, los sin censura y los desconocidos no", () => {
+  it("envía al puente el modelo elegido en el catálogo de NVIDIA", async () => {
+    vi.stubEnv("GEEPER_NVIDIA_KEY", "prueba");
+    vi.stubEnv("GEEPER_NUBE", "1");
+    try {
+      const modelo = "nvidia:z-ai/glm-5.3-flash";
+      expect(PedidoCambio.parse({ modo: "cambiar", repo: "geeper", pedido: "prueba", modelo }).modelo).toBe(modelo);
+      const motor = await abrirMotorCodigo(modelo, new AbortController().signal, () => {});
+      expect(motor.cuerpo.model).toBe("z-ai/glm-5.3-flash");
+      await motor.cerrar();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("admite las variantes locales sin censura para código sin aceptar rutas", () => {
+    for (const modelo of ["lms:qwen4-35b-a3b-abliterated-ud", "lms:gemma-4-26b-uncensored-heretic", "gguf:DeepSeek-V4.1-Flash-1214-abliterated.gguf"]) {
+      expect(sirveParaCodigo(modelo)).toBe(true);
+      expect(esModeloDeEstaPc(modelo)).toBe(true);
+      expect(ladoDe(modelo)).toBe("libre");
+      expect(PedidoCambio.parse({ modo: "cambiar", repo: "geeper", pedido: "prueba", modelo }).modelo).toBe(modelo);
+    }
+    expect(sirveParaCodigo("gguf:../otro-abliterated.gguf")).toBe(false);
+  });
+
+  it("Nemotron y los capaces de esta PC sí; los muy chicos y los desconocidos no", () => {
     for (const id of ["nemotron-ultra", "basalt:qwen4", "lms:qwen4-35b-a3b", "lms:openai/gpt-oss-20b", "magnitude:qwen3.8-flash-next"]) {
       expect(sirveParaCodigo(id), id).toBe(true);
       expect(ladoDe(id)).toBe("libre");
       expect(PedidoCambio.parse({ modo: "cambiar", repo: "geeper", pedido: "arregla", modelo: id }).modelo).toBe(id);
     }
-    for (const id of ["lms:gemma-4-e4b-it", "lms:qwen4-35b-a3b-abliterated-ud", "gguf:x.gguf", "claude:opus"]) expect(sirveParaCodigo(id), id).toBe(false);
+    for (const id of ["lms:gemma-4-e4b-it", "gguf:x.gguf", "claude:opus"]) expect(sirveParaCodigo(id), id).toBe(false);
     expect(ladoDe("opus")).toBe("claude");
     expect(ladoDe("chatgpt:auto")).toBe("chatgpt");
     expect(() => PedidoCambio.parse({ modo: "cambiar", repo: "geeper", pedido: "arregla", modelo: 'lms:x" -c y' })).toThrow();

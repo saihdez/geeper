@@ -16,9 +16,9 @@ vi.mock("react", async (original) => {
   } };
 });
 
-function detalle(tarea: object | null) {
+function detalle(tarea: object | null, estadoMotor: React.ComponentProps<typeof DetalleTarea>["estadoMotor"] = null) {
   sondeo.pasos = [[{ tipo: "herramienta", texto: "buscar" }, { tipo: "texto", texto: "resultado" }], tarea];
-  return renderToStaticMarkup(createElement(DetalleTarea, { id: "ejemplo", alCambiar: vi.fn(), alContinuar: vi.fn() }));
+  return renderToStaticMarkup(createElement(DetalleTarea, { estadoMotor, id: "ejemplo", alCambiar: vi.fn(), alContinuar: vi.fn() }));
 }
 
 it("muestra los eventos mientras espera los datos de la tarea", () => {
@@ -81,3 +81,28 @@ function MenuDePrueba() {
   ]);
   return createElement("div", atributos, menu);
 }
+
+it("una sesión existente usa el catálogo de Coding que recibe de la página", () => {
+  const modelo = "gguf:DeepSeek-V4.1-Flash-1214-abliterated.gguf";
+  const html = detalle({ estado: "lista", modelo, repo: "geeper" }, {
+    repos: ["geeper"], nube: false, local: true, claude: false,
+    modelos: [{ id: modelo, nombre: "DeepSeek actualizado" }], codigo: [modelo],
+  });
+  expect(html).toContain("DeepSeek actualizado");
+});
+
+it.each([
+  ["nemotron-ultra", "se cortó la conexión con el modelo", 3000, true],
+  ["nemotron-ultra", "NVIDIA aceptó la conexión pero no respondió a tiempo", 4000, true],
+  ["nemotron-ultra", "se cortó la conexión con el modelo", 200000, false],
+  ["nemotron-ultra", "la clave de NVIDIA no sirve", 0, false],
+  ["nemotron-lightning", "se cortó la conexión con el modelo", 0, false],
+] as const)("recuperación de %s tras %s con %d tokens", (modelo, motivo, usado, mostrar) => {
+  sondeo.pasos = [[{ tipo: "error", texto: "El modelo no pudo seguir: " + motivo }],
+    { estado: "error", modelo, repo: "booka", contexto: { usado, tope: 1000000 } }];
+  const html = renderToStaticMarkup(createElement(DetalleTarea, {
+    estadoMotor: { ...estado, version: 53, nube: true, codigo: ["nemotron-lightning"] },
+    id: "ejemplo", alCambiar: vi.fn(), alContinuar: vi.fn(),
+  }));
+  expect(html.includes("Continuar con Nemotron Lightning")).toBe(mostrar);
+});

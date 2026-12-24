@@ -1,4 +1,4 @@
-import { CATEGORIAS, listarBiblioteca } from "@/lib/biblioteca";
+import { CATEGORIAS, listarBiblioteca } from "@/servicios/biblioteca";
 import { contextoIdioma } from "@/lib/catalogos-idioma";
 import { json, manejar } from "@/lib/http";
 

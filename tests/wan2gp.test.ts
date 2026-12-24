@@ -23,7 +23,7 @@ const HERRAMIENTAS = vi.hoisted(() => {
 });
 
 import { comandosWan2gp, FECHA_CORTE, INDICE_TORCH } from "@/lib/instalar-wan2gp";
-import { planearPlano, velocidadParaLlenar } from "@/lib/plano";
+import { planearPlano, velocidadParaLlenar } from "@/servicios/plano";
 import { camaraDe, CAMARAS, LENTES, MOVIMIENTOS, NOMBRES, promptConCamara } from "@/lib/prompt-camara";
 import {
   ajustesPostproceso, ajustesWan2gp, conValoresDelModelo, correrPostproceso, crearLectorAvance, cuadrosPara, estadoModelos, rutaPeso, faltaEnInstalacion, generarPlano, instalacionWan2gp,

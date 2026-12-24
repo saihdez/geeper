@@ -72,8 +72,8 @@ desarrollo de Linux). El flujo corre a mano, con una etiqueta `v*` o al subir un
     AppImage a `~/.local/share/geeper`, crea el acceso en el menú de aplicaciones con su icono y se actualiza
     solo. `--quitar` lo desinstala sin tocar los proyectos. Si falta `libfuse2` (Ubuntu 22.04 o más nuevo),
     abre igual con `--appimage-extract-and-run` y avisa el `apt install` que lo arregla.
-  - `Geeper-<versión>-linux-x64.deb` (Ubuntu, Debian, Mint): `sudo apt install ./Geeper-*.deb`. No se actualiza
-    solo: instalar el nuevo encima.
+  - `Geeper-<versión>-linux-x64.deb` (Ubuntu, Debian, Mint): `sudo apt install ./Geeper-*.deb`. Se actualiza
+    con el aviso de Geeper (pide la contraseña del equipo).
   - El AppImage arranca con `--no-sandbox` sólo si el sistema bloquea el sandbox de Chromium (Ubuntu 23.10+, con
     `apparmor_restrict_unprivileged_userns=1`; el AppImage no puede traer el ayudante setuid). En WSL y en el
     resto el sandbox queda puesto: con `--no-sandbox` en WSLg la ventana salía en negro. El `.deb` conserva el sandbox. Después: Sistema → **Preparar el estudio**.
@@ -87,22 +87,25 @@ desarrollo de Linux). El flujo corre a mano, con una etiqueta `v*` o al subir un
   (Python, modelos de voz y de transcripción, PhotoCraft, VectorCraft) y deja todo en la carpeta de
   herramientas; no toca el sistema ni pide permisos de administrador. Se puede repetir: sólo instala lo
   que falte.
-- **Actualizar (Windows y AppImage de Linux): solo.** Los builds de GitHub traen su canal: la release `integracion` para las
+- **Actualizar (Windows, macOS y Linux): un clic.** Los builds de GitHub traen su canal: la release `integracion` para las
   ramas de integración y la última release publicada para las etiquetas `v*`. Geeper mira ahí al abrir y
-  cada 4 horas, y baja la versión nueva en segundo plano. Gracias a los `.blockmap`, cuando puede baja
-  sólo lo que cambió. Después pregunta: «Reiniciar y actualizar» o «Al cerrar Geeper». Si hay tareas en
-  marcha, recomienda esperar al cierre. También está en Ayuda → Buscar actualizaciones. Instala en
+  cada hora, y baja la versión nueva en segundo plano. Gracias a los `.blockmap`, cuando puede baja
+  sólo lo que cambió. Cuando está lista, sale un aviso flotante arriba a la derecha
+  (`src/components/aviso-version.tsx`) con «Actualizar»: cierra, instala y vuelve a abrir Geeper. Si hay tareas en
+  marcha, avisa que se detienen. Con «Más tarde» se instala al cerrar. También está en Ayuda → Buscar actualizaciones. Instala en
   silencio, sin tocar los datos (Documentos/Geeper) ni las herramientas. Registro:
   `logs/actualizaciones.log`.
   - Cada build de integración lleva la versión `0.1.<número de corrida>`, así que siempre es mayor
-    que la anterior. Los builds locales y los de «Run workflow» no traen canal y no se actualizan
-    solos; instalar uno encima saca a esa PC de las actualizaciones hasta que se instale un build de
-    GitHub.
+    que la anterior. Los armados a mano (en la PC o con «Run workflow» en otra rama) siguen el canal de
+    integración y también avisan, pero sólo se reemplazan al tocar «Actualizar», nunca al cerrar.
   - La primera vez hay que instalar a mano un build que ya traiga el actualizador. Desde ahí, ya no.
+  - `.deb`: Linux pide la contraseña del equipo al tocar «Actualizar». Si se cancela, Geeper vuelve a abrir en la
+    versión de siempre. No se instala al cerrar.
+  - En la web y en el teléfono también sale: actualiza el Geeper de la PC y recarga la página cuando vuelve.
   - macOS (desde 2026-12-17): `escritorio/actualizar-mac.ts` baja el `.zip` de la release (con su
     `latest-mac.yml`), comprueba la huella y, al cerrar, cambia la app por la nueva. El actualizador de
-    electron-updater no sirve ahí sin la firma de pago de Apple. No se actualiza si se abrió desde el `.dmg`
-    o desde la descarga sin pasarla a Aplicaciones (macOS la «traslada» a una carpeta de sólo lectura).
+    electron-updater no sirve ahí sin la firma de pago de Apple. Si se abrió desde el `.dmg` o desde
+    la descarga (macOS la «traslada» a una carpeta de sólo lectura), el aviso ofrece pasarla a Aplicaciones.
 
 ## Fases
 
@@ -127,19 +130,26 @@ desarrollo de Linux). El flujo corre a mano, con una etiqueta `v*` o al subir un
 
 ## Límites conocidos
 
-- **Columnas nuevas en tablas existentes:** `esquema.sql` sólo crea lo que falta (tablas e índices). Si
-  un cambio del esquema agrega una columna, hace falta adoptar migraciones de Prisma antes de publicar
-  esa versión.
+- Las columnas opcionales se agregan desde `src/lib/db.ts` al abrir la base. Los cambios de tipo, eliminaciones y transformaciones de datos necesitan una migración específica.
 - **Docker / MoneyPrinterTurbo** no se instalan en los equipos (decisión del 2026-11-20): generar videos
   nuevos con MPT y la IA local (títulos, ganchos, ideas) se hacen en el PC del estudio. Sin Docker, Geeper
   funciona para editar, renderizar, voz, clips, portadas, Media y anuncios.
 - **Transcripción en Windows** va por CPU (whisper `medium`, el binario oficial sin CUDA): más lenta que
   en el estudio, pero sin depender del driver.
-- **Actualización automática:** Windows, macOS y AppImage de Linux (ver «Instalar»). El `.deb` no se
-  actualiza solo: ahí se instala la versión nueva encima.
+- **Actualización**. Windows, macOS y AppImage admiten actualizar al cerrar si lo permite el canal. El paquete `.deb` requiere la acción explícita «Actualizar» y la autorización de Linux.
 - **ffmpeg de Linux** viene de las compilaciones de BtbN, que borra las viejas: si la descarga da 404, hay que
   fijar otra en `escritorio/recursos.json` (url, carpeta y sha256). Linux por ahora sólo x64 (no arm64) y las
   pruebas reales (arranque en una distribución limpia, NVENC) las hace el dueño.
-- **Columnas nuevas + actualización sola:** con las actualizaciones automáticas, un cambio del esquema
-  que agregue una columna llega solo a todas las PCs. Antes de integrar uno así, hay que adoptar
-  migraciones (ver el primer punto).
+## Compatibilidad y datos
+
+| Entorno | Entrega y actualización | Comprobación pendiente en el equipo de destino |
+| --- | --- | --- |
+| Windows x64 | NSIS y canal de actualizaciones de la aplicación | Instalación limpia y actualización con datos, rutas con espacios, transcripción por CPU y NVENC cuando esté disponible |
+| macOS Apple Silicon | DMG para instalar y ZIP para actualizar desde Aplicaciones | Permisos, sustitución al cerrar, exportación y reapertura |
+| Linux x64 | AppImage con canal propio o paquete DEB con confirmación | FUSE, actualización aceptada y cancelada, reapertura tras reiniciar |
+| Linux o WSL en desarrollo | Código fuente, Next y proceso de trabajos | Validación local por CPU. Una prueba con Node no acredita un instalador |
+| Navegador y teléfono | Sitio estático conectado al motor de la PC | Reconectar con la PC y verificar que la cola no se duplique |
+
+En una base existente, `completarColumnas` agrega dos campos de proyecto (`negocioId` y `productoNegocio`) y cinco de publicación (los dos anteriores, `campanaId`, `entradaId` y `prevista`). Son opcionales. Los registros anteriores se conservan con las columnas nuevas vacías. La lectura mantiene las asociaciones antiguas que pueda identificar. Las autorizaciones anteriores sin constancia de cuenta y opciones necesitan una revisión nueva.
+
+La prueba `pnpm exec vitest run tests/migracion-campanas.test.ts` construye una base anterior ficticia, aplica la actualización dos veces y comprueba que permanecen versión y publicación. Se incluye en la matriz de escritorio antes del armado. Para validar el instalador, usa un perfil de prueba con una copia de la base y sus carpetas, actualiza, abre dos veces, comprueba historial y restaura una copia en un perfil distinto. Documenta el sistema, la versión y el resultado antes de declarar el soporte verificado.

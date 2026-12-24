@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { reparosDe } from "@/lib/reparar-sistema";
+import { reparosDe } from "@/servicios/reparar-sistema";
 
 describe("Arreglar todo", () => {
   it("arregla primero Docker y lo que vive en él, sin repetir ni tocar lo que ya está bien", () => {

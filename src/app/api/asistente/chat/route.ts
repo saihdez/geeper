@@ -1,8 +1,8 @@
 import { limpiarRespuestaChat, PedidoChat, promptChat, RespuestaChatIa } from "@/lib/chat-asistente";
 import { contextoPlataforma } from "@/lib/conocimiento";
-import { MODELO_GANCHOS } from "@/lib/ganchos";
+import { MODELO_GANCHOS } from "@/servicios/ganchos";
 import { json, manejar } from "@/lib/http";
-import { pedirJson } from "@/lib/llm-local";
+import { pedirJson } from "@/servicios/llm-local";
 import { pasosDeIa, textoManos } from "@/lib/manos";
 import { catalogoManos } from "../manos-servidor";
 

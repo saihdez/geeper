@@ -11,6 +11,9 @@ describe("rutas de la plantilla (SEG-02)", () => {
   it("el logo sólo vale dentro de <datos>/plantillas y como imagen", () => {
     expect(logoPermitido(path.join(datos, "plantillas", "canal", "logo-abc.png"), datos)).toBe(true);
     expect(logoPermitido(path.join(datos, "plantillas", "canal", "logo-abc.SVG"), datos)).toBe(true);
+    // El logo de un negocio (sin esto, sus videos salían sin logo y su estilo no se podía guardar).
+    expect(logoPermitido(path.join(datos, "marcas-web", "logo-abc.svg"), datos)).toBe(true);
+    expect(logoPermitido(path.join(datos, "marcas-web", "..", "claves", "x.png"), datos)).toBe(false);
     expect(logoPermitido("/home/alguien/.ssh/id_rsa", datos)).toBe(false);
     expect(logoPermitido(path.join(datos, "claves", "redes.key"), datos)).toBe(false);
     expect(logoPermitido(path.join(datos, "plantillas", "..", "geeper.db"), datos)).toBe(false);

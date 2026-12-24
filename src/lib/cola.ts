@@ -11,6 +11,7 @@
 import os from "node:os";
 import { db } from "./db";
 import { detectarReinicio, type Reinicio } from "./reinicio";
+import { anotarNegocio } from "./pertenencia";
 
 export const LEASE_MS = 90_000;
 export const LATIDO_MS = 15_000;
@@ -67,6 +68,10 @@ export const TIPOS = {
   "artcraft.generar": { motor: "mpt", usaGpu: true, nombre: "Crear con ArtCraft" },
   // Quitar el fondo desde ArtCraft (quitar-fondo.ts): BiRefNet en CPU, unos segundos, no espera a la tarjeta.
   "artcraft.fondo": { motor: "voz", usaGpu: false, nombre: "Quitar el fondo (ArtCraft)" },
+  // De foto a 3D (foto3d.ts): ComfyUI con toda la tarjeta, en la misma fila que los workflows.
+  "foto3d.crear": { motor: "mpt", usaGpu: true, nombre: "De foto a 3D" },
+  // La versión liviana de un modelo 3D (liviano3d.ts): Blender con el procesador.
+  "modelo3d.liviano": { motor: "voz", usaGpu: false, nombre: "Versión liviana de un modelo 3D" },
   // Una voz de Kokoro pedida desde ArtCraft o desde «Música y voz»: CPU, unos segundos.
   "artcraft.voz": { motor: "voz", usaGpu: false, nombre: "Crear una voz" },
   // ComfyUI (sección Workflows): toda la GPU, en la misma fila.
@@ -120,9 +125,12 @@ export const CORTADO_DOS_VECES = "Se cortó dos veces. Revísalo antes de relanz
 
 export async function encolar(proyectoId: string | null, tipo: TipoTrabajo, payload: Payload, prioridad = 0) {
   const t = TIPOS[tipo];
-  return db.trabajo.create({
+  const trabajo = await db.trabajo.create({
     data: { proyectoId, tipo, motor: t.motor, usaGpu: t.usaGpu, payload: payload as object, prioridad, maxIntentos: MAX_INTENTOS },
   });
+  // Lo de un video es del negocio del video; lo suelto, del que está en uso al pedirlo.
+  if (!proyectoId) anotarNegocio(`trabajo:${trabajo.id}`);
+  return trabajo;
 }
 
 export async function reclamar(motor: Motor, workerId: string) {

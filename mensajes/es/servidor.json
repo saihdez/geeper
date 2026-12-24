@@ -302,6 +302,7 @@
   "redDesconocida": "Red desconocida: {id}",
   "elArchivoEstaVacio": "El archivo está vacío",
   "esaCuentaDeGoogleNoTiene": "Esa cuenta de Google no tiene un canal de YouTube. Crea el canal o elige otra cuenta al conectar.",
+  "laAppDeGeeperEnGoogle": "La app de Geeper en Google todavía no tiene prendida la YouTube Data API v3. Préndela en Google Cloud, espera unos minutos y vuelve a conectar.",
   "tramoVacio": "Tramo vacío: {desde}-{hasta}",
   "faltaPublicacionidEnElPayload": "Falta publicacionId en el payload",
   "laPublicacionFueCancelada": "La publicación fue cancelada",

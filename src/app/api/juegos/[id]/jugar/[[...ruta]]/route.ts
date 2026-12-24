@@ -1,6 +1,6 @@
 import fs from "node:fs/promises";
 import { manejar } from "@/lib/http";
-import { archivoDeJuego, tipoMime } from "@/lib/juegos";
+import { archivoDeJuego, tipoMime } from "@/servicios/juegos";
 import { IdJuego } from "@/lib/juegos-texto";
 
 export const dynamic = "force-dynamic";

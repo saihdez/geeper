@@ -4,18 +4,18 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { DatosCampana } from "@/lib/anuncios/esquema";
-import { construirPrompt } from "@/lib/anuncios/ideas";
-import { datosIdea } from "@/lib/anuncios/prelanzamiento/junta";
-import { promptGanchos } from "@/lib/ganchos";
-import { promptGuion } from "@/lib/guion";
-import { promptIdeas } from "@/lib/ideas-tema";
+import { construirPrompt } from "@/servicios/anuncios/ideas";
+import { datosIdea } from "@/servicios/anuncios/prelanzamiento/junta";
+import { promptGanchos } from "@/servicios/ganchos";
+import { promptGuion } from "@/servicios/guion";
+import { promptIdeas } from "@/servicios/ideas-tema";
 import { aplicarMemoria, memoriaVacia, resumenNegocio, sinLoQueNoDice, temasPropios, type AccionMemoria, type ContextoNegocio, type ParaQue } from "@/lib/memoria";
 import { accionMemoria, contextoNegocio, leerMemoria, negocioDeMarca } from "@/lib/memoria-disco";
-import { armarMensajes, promptMensajes } from "@/lib/mensajes-clientes-ia";
+import { armarMensajes, promptMensajes } from "@/servicios/mensajes-clientes-ia";
 import { cambiarNegocios, leerNegocios } from "@/lib/perfil-disco";
-import { promptPublicacion } from "@/lib/texto-publicacion";
-import { promptTitulos } from "@/lib/titulos";
-import { promptTraduccion } from "@/lib/traducir";
+import { promptPublicacion } from "@/servicios/texto-publicacion";
+import { promptTitulos } from "@/servicios/titulos";
+import { promptTraduccion } from "@/servicios/traducir";
 
 let dir = "";
 const previo = process.env.GEEPER_DATA;
@@ -83,6 +83,17 @@ describe("además", () => {
   it("el panel de compradores recibe lo del dueño marcado como suyo", () => {
     expect(datosIdea(campana, null)).not.toHaveProperty("lo_que_dice_el_dueno");
     expect(datosIdea(campana, null, { a_quien_ayuda: "x" })).toHaveProperty("lo_que_dice_el_dueno");
+  });
+  it("la IA sabe de qué empresa es un producto, sin recibir los datos de la empresa ni de sus hermanos", async () => {
+    const dimerso = await negocio("Dimerso", [{ accion: "dato", texto: "Secreto de Dimerso", tipo: "precio" }]);
+    const alta = (nombre: string) => cambiarNegocios({ accion: "guardar", datos: { nombre, preset: "belleza", enlace: "x", empresa: dimerso.id } }).activo!;
+    const farol = alta("Farol");
+    await accionMemoria(alta("Booka"), { accion: "dato", texto: "Secreto de Booka", tipo: "precio" });
+    const c = contextoNegocio({ id: farol, nombre: "Farol" }, "guion");
+    expect(c?.datos).toEqual({ marca: "Farol", es_un_producto_de: "Dimerso" });
+    expect(contextoNegocio(dimerso, "guion")?.datos).toMatchObject({ sus_productos: ["Farol", "Booka"] });
+    expect(JSON.stringify(contextoNegocio(dimerso, "guion"))).not.toContain("Secreto de Booka");
+    expect(contextoNegocio({ id: farol, nombre: "Farol" }, "temas")).toBeNull();
   });
   it("una campaña toma sólo el negocio que se llama como su marca", async () => {
     await negocio("Café Luna", []);

@@ -12,7 +12,7 @@ const CADA_MS = 5 * 60_000;
 type Fase = { paso: "quieto" } | { paso: "actualizando" } | { paso: "volviendo" } | { paso: "cerrar" } | { paso: "error"; texto: string };
 
 /** Espera a que Geeper vuelva tras reiniciarse y recarga la página. */
-export async function esperarYRecargar(): Promise<void> {
+async function esperarYRecargar(): Promise<void> {
   await new Promise((r) => setTimeout(r, 5000));
   for (let i = 0; i < 120; i++) {
     const ok = await fetch(URL_ESTADO, { cache: "no-store" }).then((r) => r.ok, () => false);
@@ -20,6 +20,14 @@ export async function esperarYRecargar(): Promise<void> {
     await new Promise((r) => setTimeout(r, 2000));
   }
   location.reload();
+}
+
+/** Geeper en vivo: trae los cambios y recarga la página cuando Geeper vuelve. «cerrar»: hay que reabrirlo a mano. */
+export async function aplicarEnVivo(): Promise<ResultadoActualizar["fin"]> {
+  const { fin } = await pedir<ResultadoActualizar>(URL_ESTADO, { method: "POST" });
+  if (fin === "reiniciando") await esperarYRecargar();
+  else if (fin === "listo") setTimeout(() => location.reload(), 2500);
+  return fin;
 }
 
 /**

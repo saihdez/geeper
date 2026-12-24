@@ -23,7 +23,7 @@ describe("instalar Claude Code y Codex desde Geeper", () => {
 
 describe("cuentas repetidas", () => {
   it("entrar con la misma cuenta que la terminal no la duplica", async () => {
-    const { cuentasRepetidas } = await import("@/lib/cuentas-ia");
+    const { cuentasRepetidas } = await import("@/servicios/cuentas-ia");
     const c = (id: string, correo: string | null, terminal = false, sesion = true) => ({ id, terminal, sesion, correo });
     expect(cuentasRepetidas([c("terminal", "admin@x.com", true), c("ab12", "Admin@x.com"), c("cd34", "otra@x.com")])).toEqual(["ab12"]);
     // La terminal se queda aunque aparezca después.
@@ -35,7 +35,7 @@ describe("cuentas repetidas", () => {
 
 describe("tarea sin uso a mitad de camino", () => {
   it("sigue con la siguiente cuenta, salvo que la persona lo haya apagado", async () => {
-    const { esSinUso, otrasCuentas } = await import("@/lib/cuentas-lista");
+    const { esSinUso, otrasCuentas } = await import("@/servicios/cuentas-lista");
     expect(esSinUso("You’ve hit your usage limit. Upgrade to Pro (https://chatgpt.com/explore/pro) or try again at 5:41 AM.")).toBe(true);
     const d = { usar: "terminal", saltar: true, sinTerminal: false, cuentas: [{ id: "ab12", nombre: "" }] };
     expect(otrasCuentas(d, ["terminal"])).toEqual(["ab12"]);

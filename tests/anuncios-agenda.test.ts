@@ -45,10 +45,10 @@ describe("armarAgenda", () => {
   it("las archivadas no aportan su plan; las pendientes sin hora siempre van; las de otras redes no", () => {
     const a = armarAgenda(
       [campana("vieja", { estado: "archivada" })],
-      [pub("sin-hora"), pub("cancelada-sin-fecha", { estado: "cancelada" }), pub("rara", { cuenta: { red: "myspace", usuario: "u", alias: null } })],
+      [pub("sin-hora"), pub("fallida-sin-fecha", { estado: "fallida" }), pub("cancelada-sin-fecha", { estado: "cancelada" }), pub("rara", { cuenta: { red: "myspace", usuario: "u", alias: null } })],
       "2026-12-01", "2026-12-31",
     );
-    expect(a.items.map((i) => i.id)).toEqual(["pub:sin-hora"]);
+    expect(a.items.map((i) => i.id)).toEqual(["pub:sin-hora", "pub:fallida-sin-fecha", "pub:cancelada-sin-fecha"]);
     expect(a.campanas).toEqual([]);
   });
 

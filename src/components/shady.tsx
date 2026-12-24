@@ -4,21 +4,21 @@
  * Geeper, Farol u otro repo en una rama aparte que sólo se integra cuando pulsas «Integrar».
  */
 import { useContextoShady } from "./shady-contexto";
+import { conRendimiento, Votar } from "./shady-voto";
+import { AccionesTarea, BotonBorrar, CierreTarea, fasesTarea, ListaEventos, puedeSeguirLightning, ResumenTarea, RetomarLightning, type Borrando, type Evento, type Tarea } from "./shady-detalle";
 import { EtiquetaRed } from "./shady-red";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useFraseDatos } from "@/i18n/datos";
-import { useFraseServidor } from "@/i18n/textos";
 import { EsperandoRespuesta, RelojTarea } from "./shady-tiempos";
 import { useNombreMotor, useTextosCharla } from "@/i18n/shady";
-import { mediana, sumarTiempo } from "@/lib/shady/tiempos";
+import { mediana, sumarTiempo } from "@/servicios/shady/tiempos";
 import { Aviso, Cargando, pedir, postJson } from "./comun";
 import { AvisoDictado, BotonDictar, useDictado } from "./dictado";
 import { CuentasIa } from "./cuentas-ia";
 import { avisarNuevosModelos, MenuModelo, MenuPermisos, modelosApagados } from "./shady-menus";
-import { AUTO_SIN_CENSURA, esSinCensura } from "@/lib/shady/enrutador";
-import type { ResumenModelo } from "@/lib/shady/rendimiento";
-import { CATALOGO_CLAUDE, porCapacidad, porDueno, presentar, sinRedundancias } from "@/lib/shady/duenos";
+import { AUTO_SIN_CENSURA, esSinCensura } from "@/servicios/shady/enrutador";
+import { presentar } from "@/servicios/shady/duenos";
 import { ImagenDeTrabajo, pedirImagen, VistaImagenes } from "./shady-imagenes";
 import { crearSite, VistaSites } from "./shady-sites";
 import { useRouter } from "next/navigation";
@@ -31,20 +31,15 @@ import { AdministrarRepos } from "./shady-repos";
 import { VisorArchify } from "./shady-visor";
 import { prepararCambio, useCambioPreparado, VistaMapas } from "./shady-mapas";
 import { useMenuBarra, type AccionBarra } from "./shady-skills";
-import { conversacionMarkdown, desdeUltimoResumen, mensajeResumen, MINIMO_PARA_RESUMIR, pedidoResumen, tocaResumir, UMBRAL_RESUMEN, usoContexto } from "@/lib/shady/compactar";
+import { gratisCambio, gruposCambio, useEsperaModelo, type Estado } from "./shady-motor";
+import { conversacionMarkdown, desdeUltimoResumen, mensajeResumen, MINIMO_PARA_RESUMIR, pedidoResumen, tocaResumir, UMBRAL_RESUMEN, usoContexto } from "@/servicios/shady/compactar";
 import { BarraShady, elementosHistorial, useHistorial, VistaPlugins, type Vista } from "./shady-historial";
-import { limpiarMejora, pedidoMejora } from "@/lib/shady/mejorar";
-import { esModeloDeEstaPc, ladoDe, MODELOS_CLAUDE, MOTORES_CHARLA, NOMBRE_MOTOR, PERMISOS, type ModeloCambio, type MotorCharla, type Permisos } from "@/lib/shady/texto";
-import { pedidoDesdeCharla, REPO_PC } from "@/lib/shady/pc";
-import { ACEPTA_ADJUNTO, esMotorLocal, espacioProyecto, presupuestoCharla, viajaPorRed, mensajeConAdjunto, prepararAdjunto, recortarCharla, separarPensamiento, type AdjuntoCharla } from "@/lib/shady/charla";
+import { limpiarMejora, pedidoMejora } from "@/servicios/shady/mejorar";
+import { VERSION_SHADY, ladoDe, MOTORES_CHARLA, NOMBRE_MOTOR, PERMISOS, type ModeloCambio, type MotorCharla, type Permisos } from "@/servicios/shady/texto";
+import { pedidoDesdeCharla, REPO_PC } from "@/servicios/shady/pc";
+import { ACEPTA_ADJUNTO, esMotorLocal, espacioProyecto, presupuestoCharla, viajaPorRed, mensajeConAdjunto, prepararAdjunto, recortarCharla, separarPensamiento, type AdjuntoCharla } from "@/servicios/shady/charla";
 
-export interface Estado { version?: number; trabajando?: boolean; repos: string[]; nube: boolean; local: boolean; claude: boolean; codex?: boolean; modelos?: { id: string; nombre: string; grupo?: string; contexto?: number }[];
-  /** Nemotron y los modelos de esta PC que sirven para cambiar código (hace falta Codex instalado, sin sesión). */
-  codigo?: string[];
-  /** Modelos nuevos (Claude, ChatGPT, NVIDIA, Hugging Face) que la persona todavía no vio. */
-  nuevosModelos?: number;
-  /** Cómo ha rendido cada modelo (src/lib/shady/rendimiento.ts). */
-  rendimiento?: Record<string, ResumenModelo> }
+export type { Estado };
 /** `texto` es lo que recibe el modelo; `visible`, lo que escribió la persona (sin el archivo). */
 // Detectar nuevos proyectos no debe cambiar el destino habitual por orden alfabético.
 const repoInicial = (repos: string[]) => repos.includes("geeper") ? "geeper" : repos[0] ?? "";
@@ -83,21 +78,8 @@ export function useColaCharla() {
 }
 
 export interface Mensaje { rol: "persona" | "ia"; texto: string; motor?: string; razon?: string; rid?: string; voto?: 1 | -1; visible?: string; adjunto?: string; segundos?: number; imagen?: string; resumen?: boolean }
-interface Evento { tipo: "texto" | "herramienta" | "fin" | "error" | "aviso"; texto: string }
-export interface Tarea {
-  enCola?: string[];
-  bloqueo?: string;
-  tokens?: import("@/lib/shady/tokens").Tokens;
-  id: string; repo: string; rama: string; estado: "trabajando" | "lista" | "error" | "integrada" | "descartada"; pedido: string; eventos: number; prueba?: string;
-  modelo?: string; nivel?: string; permisos?: Permisos; ayudantes?: number; ayudantesTotal?: number;
-  /** La vuelta en curso: cuándo empezó y cuánto suele tardar (segundos). */
-  inicio?: string; estimado?: number;
-  rapido?: boolean; ultracode?: boolean;
-  /** Trabajó directo en la PC (modo «Esta PC»): no hay cambios que ver ni integrar. */
-  pc?: boolean;
-  /** Cuánto ocupa su conversación y cuánto cabe en el modelo (tokens). */
-  contexto?: { usado: number; tope: number };
-}
+export type { Tarea };
+export { conRendimiento };
 
 export { EsperandoRespuesta };
 
@@ -211,6 +193,12 @@ export function useShady() {
     [frd],
   );
   useEffect(() => void cargar(), [cargar]);
+  // Si había tareas en curso, el servicio aplazó la actualización. Vuelve a consultar hasta que quede libre.
+  useEffect(() => {
+    if (!estado?.version || estado.version >= VERSION_SHADY) return;
+    const reloj = setInterval(() => void cargar(), 30_000);
+    return () => clearInterval(reloj);
+  }, [estado?.version, cargar]);
   // Al agregar o quitar un modelo de NVIDIA desde el menú, la lista «Modelo» se vuelve a leer.
   useEffect(() => {
     const alCambiar = () => void cargar();
@@ -331,20 +319,6 @@ function Compositor({ contextoIA, id, texto, cambiar, enviar, puedeEnviar: habil
     if (puedeEnviar && !ocupado) enviar();
   }
 
-  const botonEnviar = () => (
-    <>
-      {detener && (
-        <button type="button" className="boton-redondo" aria-label={t("detener")} title={t("detener")} onClick={detener} disabled={ocupado}>
-          <span className="h-2.5 w-2.5 rounded-sm bg-current" aria-hidden="true" />
-        </button>
-      )}
-      <button type="submit" className="boton-redondo boton-enviar" disabled={ocupado || !puedeEnviar || mejorando}
-        aria-label={ocupado ? t("esperando") : t("enviar")} title={t("enviarTitulo")}>
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" /></svg>
-      </button>
-    </>
-  );
-
   return (
     <div className="sticky bottom-0 z-20 -mx-1 bg-gradient-to-t from-fondo via-fondo/90 to-transparent px-1 pb-3 pt-6">
       <ColaMensajes enCola={enCola} local={local} />
@@ -355,34 +329,7 @@ function Compositor({ contextoIA, id, texto, cambiar, enviar, puedeEnviar: habil
       >
         <label className="sr-only" htmlFor={id}>{etiqueta}</label>
         {skills.menu}
-        <textarea
-          {...skills.atributos}
-          onPaste={contextoIA.pegar}
-          ref={area}
-          id={id}
-          rows={2}
-          className="text-base sm:text-sm"
-          value={texto}
-          onChange={(e) => cambiar(e.target.value)}
-          onKeyDown={alTeclear}
-          placeholder={placeholder}
-          readOnly={mejorando}
-          aria-busy={mejorando}
-        />
-        {contextoIA.vista}
-        {/* Al enviar (la barra queda vacía) ya no hay a qué volver. */}
-        {previo !== null && texto !== "" && !mejorando && (
-          <p className="px-3.5 pb-1 text-xs text-tenue">
-            {t("mejorado")}{" "}
-            <button type="button" className="text-enlace" onClick={() => { cambiar(previo); setPrevio(null); }}>{t("volver")}</button>
-          </p>
-        )}
-        <AvisoDictado aviso={voz.aviso} className="px-3.5 pb-1" />
-        <div className="flex flex-wrap items-center gap-1.5 px-2 pb-2">
-          {izquierda}
-          <span className="flex-1" />
-          {derecha}
-          {medidor}
+        <div className="flex items-start px-2 [&>.boton-redondo]:mt-1.5 [&>.boton-redondo]:shrink-0">
           {mejorar && (
             <button
               type="button"
@@ -399,9 +346,46 @@ function Compositor({ contextoIA, id, texto, cambiar, enviar, puedeEnviar: habil
               )}
             </button>
           )}
+          <textarea
+            {...skills.atributos}
+            onPaste={contextoIA.pegar}
+            ref={area}
+            id={id}
+            rows={2}
+            className="min-w-0 flex-1 px-2! text-base sm:text-sm"
+            value={texto}
+            onChange={(e) => cambiar(e.target.value)}
+            onKeyDown={alTeclear}
+            placeholder={placeholder}
+            readOnly={mejorando}
+            aria-busy={mejorando}
+          />
+          <button type="submit" className="boton-redondo boton-enviar" disabled={ocupado || !puedeEnviar || mejorando}
+            aria-label={ocupado ? t("esperando") : t("enviar")} title={t("enviarTitulo")}>
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" /></svg>
+          </button>
+        </div>
+        {contextoIA.vista}
+        {/* Al enviar (la barra queda vacía) ya no hay a qué volver. */}
+        {previo !== null && texto !== "" && !mejorando && (
+          <p className="px-3.5 pb-1 text-xs text-tenue">
+            {t("mejorado")}{" "}
+            <button type="button" className="text-enlace" onClick={() => { cambiar(previo); setPrevio(null); }}>{t("volver")}</button>
+          </p>
+        )}
+        <AvisoDictado aviso={voz.aviso} className="px-3.5 pb-1" />
+        <div className="flex flex-wrap items-center gap-1.5 px-2 pb-2">
+          {izquierda}
+          <span className="flex-1" />
+          {derecha}
+          {medidor}
           <BotonDictar {...voz.boton} forma="redondo" disabled={mejorando || ocupado} />
           {conversarPorVoz}
-          {botonEnviar()}
+          {detener && (
+            <button type="button" className="boton-redondo" aria-label={t("detener")} title={t("detener")} onClick={detener} disabled={ocupado}>
+              <span className="h-2.5 w-2.5 rounded-sm bg-current" aria-hidden="true" />
+            </button>
+          )}
         </div>
       </form>
       {nota && <p className="mt-1.5 px-2 text-center text-[11px] text-tenue">{nota}</p>}
@@ -434,11 +418,6 @@ function SelectorModo({ modo, cambiar }: { modo: Modo; cambiar: (m: Modo) => voi
  * Los modelos de la charla en sus grupos (rápidos, más capaces, sin censura), cada uno del más eficiente al
  * menos, como los manda ShadyAI. Si el servicio es de antes y no trae grupos, la lista de siempre.
  */
-/** El resultado final repite el último texto del agente: se muestra una sola vez. */
-function sinRepetir(eventos: Evento[], i: number): boolean {
-  const ev = eventos[i]!, siguiente = eventos[i + 1];
-  return !(ev.tipo === "texto" && (siguiente?.tipo === "fin" || siguiente?.tipo === "error") && siguiente.texto.trim() === ev.texto.trim());
-}
 
 export function gruposCharla(estado: Estado, texto: { otros: string; modelos: string; nombre: (m: MotorCharla) => string } = { otros: "Otros", modelos: "Modelos", nombre: (m) => NOMBRE_MOTOR[m] }): [string, { id: string; nombre: string; detalle?: string; apagado?: boolean }[]][] {
   const modelos = estado.modelos ?? [];
@@ -564,7 +543,7 @@ export function Shady() {
     switch (vista.tipo) {
       case "packs": return <VistaPacks />;
       case "plugins": return <VistaPlugins />;
-      case "imagenes": return <VistaImagenes key={vista.id ?? ""} id={vista.id} ir={ir} />;
+      case "imagenes": return <VistaImagenes key={vista.id ?? ""} id={vista.id} />;
       case "sites": return <VistaSites key={vista.id ?? ""} id={vista.id} ir={ir} />;
       case "entregas": return <VistaEntregas />;
       case "programadas": return <VistaProgramadas key={vista.id ?? ""} id={vista.id} ir={ir} />;
@@ -576,7 +555,7 @@ export function Shady() {
       case "charla":
         return estado && <Charla key={vista.id} id={vista.id} proyectos={proyectos.proyectos} estado={estado} agentes={agentes} cuentas={<CuentasIa sutil alConectar={alConectar} />} cambiarModo={elegirModo} alGuardar={alGuardar} />;
       case "tarea":
-        return estado && <DetalleTarea key={vista.id} id={vista.id} alCambiar={alCambiarTarea} alContinuar={nueva => ir({ tipo: "tarea", id: nueva.id })} cuentas={<CuentasIa sutil alConectar={alConectar} />} />;
+        return estado && <DetalleTarea estadoMotor={estado} key={vista.id} id={vista.id} alCambiar={alCambiarTarea} alContinuar={nueva => ir({ tipo: "tarea", id: nueva.id })} cuentas={<CuentasIa sutil alConectar={alConectar} />} />;
       case "nueva":
         return estado && (modo === "charlar"
           ? <Charla key="nueva" proyectos={proyectos.proyectos} estado={estado} agentes={agentes} cuentas={<CuentasIa sutil alConectar={alConectar} />} cambiarModo={setModo} alGuardar={alGuardar} />
@@ -910,8 +889,6 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
     setMensajes(nuevos);
     await guardar(nuevos);
   }
-  // Las variantes que sobran del mismo modelo no se muestran (se deja la más eficiente).
-  const utiles = new Set(sinRedundancias(estado.modelos ?? [], motor).map((m) => m.id));
 
   function historialCharla() {
     return (
@@ -956,10 +933,9 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
         <span className="flex flex-col items-center gap-1">
           <MenuModelo etiqueta={t("modelo")} valor={motor} cambiar={setMotor} ajustes={contextoIA.ajustes}
             ultracode={motor.startsWith("claude:") ? "soloRepo" : undefined}
-            grupos={porDueno([[tGrupos("automatico"), [{ id: "auto", nombre: tGrupos("autoNombre"), detalle: tGrupos("autoDetalle") },
+            grupos={[[tGrupos("automatico"), [{ id: "auto", nombre: tGrupos("autoNombre"), detalle: tGrupos("autoDetalle") },
               ...((estado.modelos ?? []).some((m) => esSinCensura(m.id)) ? [{ id: AUTO_SIN_CENSURA, nombre: tGrupos("autoSinCensuraNombre"), detalle: tGrupos("autoSinCensuraDetalle") }] : [])]],
-              ...gruposCharla(estado, { otros: tGrupos("otros"), modelos: tGrupos("modelos"), nombre: nombreMotor }).map(([g, o]): [string, typeof o] => [g, o.filter((m) => utiles.has(m.id) || !estado.modelos?.some((x) => x.id === m.id)).map((m) => conRendimiento(presentar(m, idioma, g, estado.modelos ?? []), estado.rendimiento?.[m.id], tR))])],
-            (d) => tGrupos(`duenos.${d}`))} />
+              ...gruposCharla(estado, { otros: tGrupos("otros"), modelos: tGrupos("modelos"), nombre: nombreMotor }).map(([g, o]): [string, typeof o] => [g, o.map((m) => conRendimiento(presentar(m, idioma, g, estado.modelos ?? []), estado.rendimiento?.[m.id], tR))])]} />
           <EtiquetaRed motor={motor} conectados={estado} />
         </span>
       </>
@@ -1031,22 +1007,6 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
   );
 }
 
-/** Nemotron y los modelos de esta PC que cambian código. */
-const gratisCambio = (estado: Estado, dejar?: string) => sinRedundancias((estado.modelos ?? []).filter((m) => estado.codigo?.includes(m.id)), dejar);
-
-/** Los modelos para cambiar un repo: Claude Code, Codex con los modelos de ChatGPT, Nemotron y los de esta PC. */
-function gruposCambio(estado: Estado, modelo: string, t: (k: "grupoClaude" | "grupoCodex" | "grupoNemotron" | "grupoPc") => string, nombreMotor: ReturnType<typeof useNombreMotor>, idioma: "es" | "en"): [string, { id: string; nombre: string }[]][] {
-  const deChatgpt = estado.codex ? (estado.modelos ?? []).filter((m) => m.id.startsWith("chatgpt:")) : [];
-  const gratis = porCapacidad(gratisCambio(estado, modelo)).map((m) => presentar(m, idioma));
-  const grupo = (titulo: string, lista: typeof gratis): [string, { id: string; nombre: string }[]][] => (lista.length ? [[titulo, lista]] : []);
-  return [
-    ...(estado.claude ? [[t("grupoClaude"), sinRedundancias(["auto", ...CATALOGO_CLAUDE.map((c) => c.alias)].map((id) => ({ id })), modelo).map(({ id }) => id).map((m) => presentar({ id: m, nombre: nombreMotor(`claude-${m as (typeof MODELOS_CLAUDE)[number]}`) }, idioma))] as [string, { id: string; nombre: string }[]]] : []),
-    ...(deChatgpt.length ? [[t("grupoCodex"), porCapacidad(sinRedundancias(deChatgpt, modelo)).map((m) => presentar(m, idioma, undefined, deChatgpt))] as [string, { id: string; nombre: string }[]]] : []),
-    ...grupo(t("grupoNemotron"), gratis.filter((m) => !esModeloDeEstaPc(m.id))),
-    ...grupo(t("grupoPc"), gratis.filter((m) => esModeloDeEstaPc(m.id))),
-  ];
-}
-
 /**
  * Modelo, permisos y Ultracode para cambiar un repo (este navegador recuerda permisos y Ultracode), con sus menús.
  * Lo usan «Cambiar un repo» y «Arreglar todo» de Mapas de código.
@@ -1070,12 +1030,13 @@ function useMotorCambio(estado: Estado, fallo: (m: string | null) => void, abajo
       <MenuPermisos valor={permisos} cambiar={setPermisos} abajo={abajo} />
       <MenuModelo etiqueta={t("modelo")} valor={modelo} cambiar={(m) => setModelo(m as ModeloCambio)} ajustes={contextoIA.ajustes}
         repo abajo={abajo} ultracode={esCodex ? undefined : { activo: ultracode, cambiar: setUltracode }}
-        grupos={gruposCambio(estado, modelo, t, nombreMotor, idioma)} />
+        grupos={gruposCambio(estado, t, nombreMotor, idioma)} />
     </>
   );
   /** Lo que va en el pedido de la tarea además del repo y el pedido. */
   const datos = () => ({ ...contextoIA.datos, ...(ultracode && !esCodex ? { ultracode: true } : {}), modelo, permisos });
-  return { contextoIA, sinMotor, menus, datos };
+  const espera = useEsperaModelo(estado, modelo);
+  return { contextoIA, sinMotor, menus, datos, ...espera };
 }
 
 function Cambios({ estado, agentes, cuentas, recargarEstado, alEmpezar }: {
@@ -1096,13 +1057,14 @@ function Cambios({ estado, agentes, cuentas, recargarEstado, alEmpezar }: {
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [adjunto, setAdjunto] = useState<AdjuntoCharla | null>(null);
-  const { contextoIA, sinMotor, menus, datos } = useMotorCambio(estado, setError, false, setAdjunto);
+  const { contextoIA, sinMotor, menus, datos, esperarModelo, espera } = useMotorCambio(estado, setError, false, setAdjunto);
 
   async function empezar() {
     if (!repoValido) return;
     setError(null);
     setEnviando(true);
     try {
+      if (!enPc && !(await esperarModelo())) return;
       const t = await postJson<Tarea>(enPc ? "/api/shady/pc/tareas" : "/api/shady/tareas", { modo: "cambiar", ...datos(), repo: repoValido, ...pedidoConArchivo(pedido, adjunto) });
       contextoIA.limpiar();
       setAdjunto(null);
@@ -1119,6 +1081,7 @@ function Cambios({ estado, agentes, cuentas, recargarEstado, alEmpezar }: {
     <>
       {sinMotor && <Aviso tipo="alerta">{t.rich("sinMotor", { code: (c) => <code>{c}</code> })}</Aviso>}
       <Vacio titulo={t("vacioTitulo")} texto={t("vacioTexto")} />
+      {espera}
       {administrando && <AdministrarRepos cerrar={() => setAdministrando(false)} alCambiar={recargarEstado} />}
       {error && <Aviso tipo="error">{error}</Aviso>}
       <Compositor
@@ -1165,7 +1128,7 @@ function ArreglarTodo({ estado, repo, armarPedido, cerrar, alEmpezar }: {
   const tCambios = useTranslations("shady.cambios");
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
-  const { contextoIA, sinMotor, menus, datos } = useMotorCambio(estado, setError, true);
+  const { contextoIA, sinMotor, menus, datos, esperarModelo, espera } = useMotorCambio(estado, setError, true);
   const conocido = estado.repos.includes(repo);
   const lotes = (estado.version ?? 0) >= 51 && datos().permisos !== "plan";
 
@@ -1173,8 +1136,9 @@ function ArreglarTodo({ estado, repo, armarPedido, cerrar, alEmpezar }: {
     setError(null);
     setEnviando(true);
     try {
+      if (!(await esperarModelo())) { setEnviando(false); return; }
       const pedido = lotes ? t("arreglarResumen", { repo }) : await armarPedido();
-      const tarea = await postJson<Tarea>("/api/shady/tareas", { modo: "cambiar", ...datos(), repo, pedido, arreglarMapa: lotes });
+      const tarea = await postJson<Tarea>("/api/shady/tareas", { modo: "cambiar", ...datos(), repo, pedido, arreglarMapa: lotes, ...(lotes ? { rapido: false } : {}) });
       contextoIA.limpiar();
       alEmpezar(tarea.id);
     } catch (err) {
@@ -1190,6 +1154,7 @@ function ArreglarTodo({ estado, repo, armarPedido, cerrar, alEmpezar }: {
         <p className="text-xs text-tenue">{t(datos().permisos === "plan" ? "arreglarPlan" : lotes ? "arreglarExplica" : "arreglarAnterior")}</p>
       </div>
       {sinMotor && <Aviso tipo="alerta">{tCambios.rich("sinMotor", { code: (c) => <code>{c}</code> })}</Aviso>}
+      {espera}
       {!conocido && <Aviso tipo="alerta">{t("arreglarSinRepo")}</Aviso>}
       <div className="flex flex-wrap items-center gap-2">
         {!sinMotor && menus}
@@ -1215,27 +1180,23 @@ const cercaDelFinal = () => window.innerHeight + window.scrollY >= document.docu
  * Un cambio pedido: su estado, todo lo que hizo, integrar, probar o descartar, y la misma barra del chat para pedirle
  * más. `cuentas`: en la página de ShadyAI ocupa todo el alto, como una conversación; sin él, va dentro del panel flotante.
  */
-export function DetalleTarea({ id, alCambiar, cuentas, alContinuar }: { alContinuar: (nueva: Tarea) => void; id: string; alCambiar: () => void; cuentas?: React.ReactNode }) {
+export function DetalleTarea({ id, alCambiar, cuentas, alContinuar, estadoMotor }: { estadoMotor: Estado | null; alContinuar: (nueva: Tarea) => void; id: string; alCambiar: () => void; cuentas?: React.ReactNode }) {
   const enPagina = cuentas !== undefined;
   const t = useTranslations("shady.detalle");
-  const fr = useFraseServidor();
   const [eventos, setEventos] = useState<Evento[]>([]);
   const [tarea, setTarea] = useState<Tarea | null>(null);
   const [diff, setDiff] = useState<string | null>(null);
   const [otra, setOtra] = useState("");
   const [afinando, setAfinando] = useState(false);
-  const integrada = tarea?.estado === "integrada" && !tarea.pc;
+  const { integrada, abierta, trabajando, sinIntegrar, cerrada, conCompositor } = fasesTarea(tarea, afinando);
+  const trabaja = !!trabajando;
   useEffect(() => {
     if (afinando) document.getElementById(`otra-${id}`)?.focus();
   }, [afinando, id]);
-  const tEstado = useTranslations("shady.estado");
-  const tNivel = useTranslations("shady.contexto");
   const nombreMotor = useNombreMotor();
   const [permisosOtra, setPermisosOtra] = useState<Permisos | null>(null);
   // Para terminar la tarea con otro modelo (Claude o ChatGPT): la vuelta siguiente retoma lo hecho.
   const [modeloOtra, setModeloOtra] = useState<string | null>(null);
-  const [estadoMotor, setEstadoMotor] = useState<Estado | null>(null);
-  useEffect(() => void pedir<Estado>("/api/shady/estado").then(setEstadoMotor, () => {}), []);
   const tCambios = useTranslations("shady.cambios");
   const idiomaTarea = useLocale() === "en" ? "en" : "es";
   const [ultracodeOtra, setUltracodeOtra] = useState<boolean | null>(null);
@@ -1243,6 +1204,7 @@ export function DetalleTarea({ id, alCambiar, cuentas, alContinuar }: { alContin
   const [aviso, setAviso] = useState<{ tipo: "ok" | "error"; texto: string } | null>(null);
   const fallo = (m: string | null) => setAviso(m ? { tipo: "error", texto: m } : null);
   const modelo = modeloOtra ?? tarea?.modelo ?? "auto";
+  const { esperarModelo, espera: esperaModelo } = useEsperaModelo(estadoMotor, modelo);
   const contextoOtra = useContextoShady(modelo, true, fallo, setAdjunto);
   const tAcc = useTranslations("shady.compositor.acciones");
   const [enviando, setEnviando] = useState(false);
@@ -1327,7 +1289,7 @@ export function DetalleTarea({ id, alCambiar, cuentas, alContinuar }: { alContin
     }
   }
 
-  const [borrando, setBorrando] = useState<"preguntar" | "borrando" | null>(null);
+  const [borrando, setBorrando] = useState<Borrando>(null);
   const [borrada, setBorrada] = useState(false);
   async function borrar() {
     setBorrando("borrando");
@@ -1355,16 +1317,18 @@ export function DetalleTarea({ id, alCambiar, cuentas, alContinuar }: { alContin
     }
   }
 
-  async function seguir(que: { pedido: string; visible?: string }): Promise<boolean> {
+  async function seguir(que: { pedido: string; visible?: string }, alternativo?: "nemotron-lightning"): Promise<boolean> {
+    const destino = alternativo ?? modeloOtra;
     setAviso(null);
     setEnviando(true);
     try {
+      if (!alternativo && !(await esperarModelo())) return false;
       const enviar = () => postJson<Tarea>(tarea?.pc ? "/api/shady/pc/tareas" : "/api/shady/tareas", {
         modo: "cambiar", ...contextoOtra.datos, repo: tarea?.repo ?? "geeper", ...que, tarea: id,
         ...(integrada ? { continuarIntegrada: true } : {}),
         ...(permisosOtra && !tarea?.pc ? { permisos: permisosOtra } : {}),
         ...(ultracodeOtra !== null ? { ultracode: ultracodeOtra } : {}),
-        ...(modeloOtra && modeloOtra !== tarea?.modelo ? { modelo: modeloOtra, cambiarModelo: true } : {}),
+        ...(destino && destino !== tarea?.modelo ? { modelo: destino, cambiarModelo: true } : {}),
       });
       try {
         const actual = await enviar();
@@ -1404,88 +1368,51 @@ export function DetalleTarea({ id, alCambiar, cuentas, alContinuar }: { alContin
     return (await seguir({ pedido: dicho.trim() })) ? respuesta : null;
   }
 
-  const abierta = tarea && (tarea.estado === "lista" || tarea.estado === "error");
-  const trabaja = tarea?.estado === "trabajando";
-  const sinIntegrar = abierta || trabaja;
   if (borrada) return <p className="mt-2 text-xs text-tenue">{t("borrada")}</p>;
-  const botonBorrar = borrando === null ? (
-    <button type="button" className="boton" onClick={() => setBorrando("preguntar")}>{t("borrar")}</button>
-  ) : (
-    <span className="flex flex-wrap items-center gap-2 text-xs">
-      <span>{sinIntegrar ? t("borrarSinIntegrar") : t("borrarDeLista")}</span>
-      <button type="button" className="boton boton-peligro" disabled={borrando === "borrando"} onClick={() => void borrar()}>{borrando === "borrando" ? t("borrando") : t("siBorrar")}</button>
-      <button type="button" className="boton" disabled={borrando === "borrando"} onClick={() => setBorrando(null)}>{t("no")}</button>
-    </span>
-  );
+  const botonBorrar = <BotonBorrar borrando={borrando} cambiar={setBorrando} borrar={() => void borrar()} sinIntegrar={sinIntegrar} />;
+  const verCambios = () => void pedir<{ diff: string }>(`/api/shady/tareas/${id}/diff`).then((r) => setDiff(r.diff));
 
-  function resumenTarea(tarea: Tarea) {
-    const nombreModelo = !tarea.modelo ? null : tarea.modelo.startsWith("chatgpt:") ? tarea.modelo.slice(8)
-      : (MODELOS_CLAUDE as readonly string[]).includes(tarea.modelo) ? nombreMotor(`claude-${tarea.modelo as (typeof MODELOS_CLAUDE)[number]}`)
-      : presentar(estadoMotor?.modelos?.find((m) => m.id === tarea.modelo) ?? { id: tarea.modelo, nombre: tarea.modelo }, idiomaTarea).nombre;
-    return (
-      <div className="flex flex-wrap items-center gap-1 text-xs">
-        {nombreModelo && <span className="pastilla-sutil">{nombreModelo}</span>}
-        <span className="pastilla-sutil" title={tEstado(`permisosAyuda.${tarea.permisos ?? "edits"}`)}>{tEstado(`permisos.${tarea.permisos ?? "edits"}`)}</span>
-        <span className="pastilla-sutil">{tEstado("esfuerzo", { nivel: tarea.nivel && ["low", "medium", "high", "xhigh", "max"].includes(tarea.nivel) ? tNivel(`niveles.${tarea.nivel as "low"}`) : tNivel("nivelAuto") })}</span>
-        {tarea.tokens ? (
-          <details className="min-w-0 text-xs">
-            <summary className="pastilla-sutil cursor-pointer tabular-nums">
-              {tEstado(tarea.tokens.parcial ? "tokensParciales" : "tokensTotal", { n: tarea.tokens.entrada + tarea.tokens.salida })}
-            </summary>
-            <p className="mt-1 text-tenue">{tEstado("tokensDetalle", { entrada: tarea.tokens.entrada, cache: tarea.tokens.cache, salida: tarea.tokens.salida })}</p>
-            <p className="text-tenue">{tEstado("tokensNota")}</p>
-          </details>
-        ) : <span className="text-tenue">{tEstado(trabaja ? "tokensPendientes" : "tokensSinDatos")}</span>}
-        {tarea.rapido && <span className="pastilla-sutil">{tEstado("rapido")}</span>}
-        {tarea.ultracode && <span className="pastilla-sutil">Ultracode</span>}
-        {!!tarea.ayudantesTotal && <span className="pastilla-sutil">{tEstado("ayudantesTotal", { n: tarea.ayudantesTotal })}</span>}
-      </div>
-    );
+  /** Las acciones del «/» de la barra: adjuntar y, si se puede, resumir la conversación. */
+  function accionesCompositor(uso: number, puedeResumir: boolean) {
+    const adjuntar = { comando: "adjuntar", grupo: "contexto" as const, titulo: tAcc("adjuntar"), detalle: tAcc("adjuntarDetalle"), hacer: () => document.querySelector<HTMLInputElement>('.compositor [data-accion="adjuntar"]')?.click() };
+    if (!puedeResumir) return [adjuntar];
+    return [adjuntar, { comando: "compact", grupo: "contexto" as const, titulo: tAcc("compact"), detalle: tAcc("compactDetalle"), valor: `${Math.round(uso * 100)} %`, hacer: () => void seguir({ pedido: "/compact" }) }];
   }
 
-  function listaEventos() {
-    return (
-      <ol className={`space-y-1 ${enPagina ? "flex-1 text-sm" : "max-h-96 overflow-y-auto text-xs"}`}>
-        {eventos.map((ev, i) => (sinRepetir(eventos, i) &&
-          <li key={i} className={`whitespace-pre-wrap [overflow-wrap:anywhere] ${ev.tipo === "herramienta" ? "text-tenue" : ev.tipo === "error" ? "text-red-300" : ev.tipo === "aviso" ? "font-medium" : ""}`}>
-            {ev.tipo === "herramienta" ? `→ ${ev.texto}` : ev.tipo === "texto" ? ev.texto : fr(ev.texto)}
-          </li>
-        ))}
-      </ol>
-    );
-  }
-
-  function accionesTarea(tarea: Tarea) {
+  function izquierdaCompositor(tarea: Tarea, uso: number, puedeResumir: boolean) {
     return (
       <>
-        {tarea.bloqueo && <Aviso tipo="alerta">{fr(tarea.bloqueo)} {t("sinIntegrar", { repo: tarea.repo })}</Aviso>}
-        {tarea.pc && <p className="text-xs text-tenue">{t("enPc")}</p>}
-        <div className="flex flex-wrap gap-2">
-          {!tarea.pc && <button type="button" className="boton" onClick={() => void pedir<{ diff: string }>(`/api/shady/tareas/${id}/diff`).then((r) => setDiff(r.diff))}>{t("verCambios")}</button>}
-          {!tarea.bloqueo && tarea.repo === "geeper" && !tarea.prueba && (
-            <button type="button" className="boton" disabled={preparando} onClick={() => void probar()}>{preparando ? t("preparando") : t("probar")}</button>
-          )}
-          {tarea.estado === "lista" && !tarea.pc && !tarea.bloqueo && <button type="button" className="boton boton-primario" onClick={() => void accion("integrar")}>{t("integrar")}</button>}
-          {!tarea.pc && <button type="button" className="boton" onClick={() => void accion("descartar")}>{t("descartar")}</button>}
-          {botonBorrar}
-        </div>
-        {preparando && <p className="text-xs text-tenue">{t("armando")}</p>}
-        {tarea.prueba && (
-          <div className="flex flex-wrap items-center gap-2 rounded-xl bg-[rgb(var(--tinta)/.06)] p-2 text-xs">
-            <span className="min-w-0 flex-1">{t("pruebaLista")}</span>
-            <a className="boton boton-primario" href={tarea.prueba} target="_blank" rel="noreferrer">{t("abrirPrueba")}</a>
-            <button type="button" className="boton" onClick={() => void probar(true)}>{t("cerrarPrueba")}</button>
-          </div>
-        )}
-        {diff !== null && <pre className="max-h-96 overflow-auto rounded bg-black/40 p-2 text-xs">{diff || t("sinCambios")}</pre>}
+        <AdjuntarArchivo redondo adjunto={adjunto} cambiar={setAdjunto} fallo={fallo} />
+        {!tarea.pc && <MenuPermisos valor={permisosOtra ?? tarea.permisos ?? "edits"} cambiar={setPermisosOtra} />}
+        {!integrada && <MedidorContexto uso={uso} disabled={!puedeResumir} resumir={() => void seguir({ pedido: "/compact" })} />}
+        <PastillaAgentes n={trabaja ? 1 + (tarea.ayudantes ?? 0) : 0} />
       </>
     );
   }
 
+  function derechaCompositor(tarea: Tarea) {
+    const ultracode = ladoDe(modelo) === "claude" ? { activo: ultracodeOtra ?? !!tarea.ultracode, cambiar: setUltracodeOtra } : undefined;
+    return (
+      <>
+        {cuentas}
+        {estadoMotor && (
+          <MenuModelo etiqueta={tCambios("modelo")} valor={modelo} cambiar={setModeloOtra} ajustes={contextoOtra.ajustes} repo ultracode={ultracode}
+            grupos={gruposCambio(tarea.pc ? { ...estadoMotor, codex: false, codigo: [] } : estadoMotor, tCambios, nombreMotor, idiomaTarea)} />
+        )}
+      </>
+    );
+  }
+
+  /** El texto de ayuda de la barra según si la tarea ya se integró o sigue trabajando. */
+  function placeholderCompositor() {
+    if (integrada) return t("ajuste");
+    return trabaja ? t("durante") : t("otraPlaceholder");
+  }
+
   function compositorTarea(tarea: Tarea) {
-    const uso = tarea?.contexto ? Math.min(1, tarea.contexto.usado / tarea.contexto.tope) : 0;
+    const uso = tarea.contexto ? Math.min(1, tarea.contexto.usado / tarea.contexto.tope) : 0;
     // Claude Code resume al pedírselo; Codex (ChatGPT y los gratis) lo hace solo cuando se llena.
-    const puedeResumir = !!tarea?.contexto && !integrada && !trabaja && !enviando && ladoDe(modelo) === "claude" && !modeloOtra;
+    const puedeResumir = !!tarea.contexto && !integrada && !trabaja && !enviando && ladoDe(modelo) === "claude" && !modeloOtra;
     return (
       <Compositor
         contextoIA={contextoOtra}
@@ -1499,94 +1426,41 @@ export function DetalleTarea({ id, alCambiar, cuentas, alContinuar }: { alContin
         ocupado={enviando}
         enCola={locales.length ? locales : tarea.enCola}
         local={!!locales.length}
-        placeholder={integrada ? t("ajuste") : trabaja ? t("durante") : t("otraPlaceholder")}
+        placeholder={placeholderCompositor()}
         nota={integrada ? t("notaContinuar") : undefined}
         fallo={fallo}
         mejorar={async (b) => (await postJson<{ texto: string }>("/api/shady/charla", { modo: "charlar", motor: "auto", mensajes: [{ rol: "persona", texto: pedidoMejora(b, "cambiar", tarea.repo) }] })).texto}
         voz={enPagina && !integrada && <ConversarPorVoz disabled={trabaja || enviando} decir={decir} />}
-        acciones={[
-          { comando: "adjuntar", grupo: "contexto", titulo: tAcc("adjuntar"), detalle: tAcc("adjuntarDetalle"), hacer: () => document.querySelector<HTMLInputElement>('.compositor [data-accion="adjuntar"]')?.click() },
-          ...(puedeResumir ? [{ comando: "compact", grupo: "contexto" as const, titulo: tAcc("compact"), detalle: tAcc("compactDetalle"), valor: `${Math.round(uso * 100)} %`, hacer: () => void seguir({ pedido: "/compact" }) }] : []),
-        ]}
-        izquierda={
-          <>
-            <AdjuntarArchivo redondo adjunto={adjunto} cambiar={setAdjunto} fallo={fallo} />
-            {!tarea.pc && <MenuPermisos valor={permisosOtra ?? tarea.permisos ?? "edits"} cambiar={setPermisosOtra} />}
-            {!integrada && <MedidorContexto uso={uso} disabled={!puedeResumir} resumir={() => void seguir({ pedido: "/compact" })} />}
-            <PastillaAgentes n={trabaja ? 1 + (tarea.ayudantes ?? 0) : 0} />
-          </>
-        }
-        derecha={
-          <>
-            {cuentas}
-            {estadoMotor && (
-              <MenuModelo etiqueta={tCambios("modelo")} valor={modelo} cambiar={setModeloOtra} ajustes={contextoOtra.ajustes} repo
-                ultracode={ladoDe(modelo) === "claude" ? { activo: ultracodeOtra ?? !!tarea.ultracode, cambiar: setUltracodeOtra } : undefined}
-                grupos={gruposCambio(tarea.pc ? { ...estadoMotor, codex: false, codigo: [] } : estadoMotor, modelo, tCambios, nombreMotor, idiomaTarea)} />
-            )}
-          </>
-        }
+        acciones={accionesCompositor(uso, puedeResumir)}
+        izquierda={izquierdaCompositor(tarea, uso, puedeResumir)}
+        derecha={derechaCompositor(tarea)}
       />
     );
   }
 
   return (
     <div className={enPagina ? "flex flex-1 flex-col gap-2" : "mt-2 space-y-2"}>
-      {tarea && resumenTarea(tarea)}
-      {listaEventos()}
-      {trabaja && (
+      {tarea && <ResumenTarea tarea={tarea} trabaja={trabaja} modelos={estadoMotor?.modelos} />}
+      <ListaEventos eventos={eventos} enPagina={enPagina} />
+      {esperaModelo}
+      {trabajando && (
         <div className="flex flex-wrap items-center gap-2">
           <Cargando>{t("trabajando")}</Cargando>
-          <RelojTarea key={tarea.inicio} inicio={tarea.inicio} estimado={tarea.estimado} />
+          <RelojTarea key={trabajando.inicio} inicio={trabajando.inicio} estimado={trabajando.estimado} />
         </div>
       )}
-      {abierta && accionesTarea(tarea)}
-      {tarea && !abierta && !trabaja && (
-        <div className="flex flex-wrap items-center gap-2">
-          {integrada && borrando === null && (
-            <button type="button" className={afinando ? "boton" : "boton boton-primario"} disabled={enviando}
-              aria-expanded={afinando} onClick={() => setAfinando(!afinando)}>
-              {afinando ? t("cancelarAjuste") : t("continuarIntegrada")}
-            </button>
-          )}
-          {!afinando && botonBorrar}
-        </div>
+      {tarea && puedeSeguirLightning(tarea, eventos, estadoMotor?.codigo) && (
+        <RetomarLightning disabled={enviando || !!adjunto || !!otra.trim()} retomar={() => void seguir({ pedido: t("retomarPedido") }, "nemotron-lightning")} />
       )}
+      {abierta && <AccionesTarea tarea={abierta} diff={diff} verCambios={verCambios} preparando={preparando}
+        probar={(parar) => void probar(parar)} accion={(que) => void accion(que)} botonBorrar={botonBorrar} />}
+      {cerrada && <CierreTarea integrada={integrada} afinando={afinando} enviando={enviando} mostrarContinuar={borrando === null}
+        alternar={() => setAfinando(!afinando)} botonBorrar={botonBorrar} />}
       {aviso && <Aviso tipo={aviso.tipo}>{aviso.texto}</Aviso>}
-      {tarea && !tarea.bloqueo && (sinIntegrar || (integrada && afinando)) && compositorTarea(tarea)}
+      {conCompositor && compositorTarea(conCompositor)}
     </div>
   );
 }
 
 /** La hora en milisegundos, para medir cuánto tardó una respuesta (fuera del render). */
 const ahora = () => Date.now();
-
-/** «… · responde en ~4 s · 👍 90 %»: lo que se ha medido de un modelo (desde 3 respuestas). */
-export function conRendimiento<T extends { detalle?: string }>(o: T, r: ResumenModelo | undefined, t: (k: "segundos" | "aprobacion" | "falla", v: Record<string, number>) => string): T {
-  if (!r || r.n < 3) return o;
-  const partes = [
-    r.segundos !== null ? t("segundos", { s: r.segundos < 10 ? Math.round(r.segundos * 10) / 10 : Math.round(r.segundos) }) : null,
-    r.aprobacion !== null ? t("aprobacion", { p: Math.round(r.aprobacion * 100) }) : null,
-    r.fiable < 0.9 ? t("falla", { p: Math.round((1 - r.fiable) * 100) }) : null,
-  ].filter(Boolean);
-  return partes.length ? { ...o, detalle: [o.detalle, ...partes].filter(Boolean).join(" · ") } : o;
-}
-
-/** 👍/👎 debajo de una respuesta: el Automático aprende de esto. Tocar el mismo otra vez lo quita. */
-function Votar({ voto, cambiar }: { voto?: 1 | -1; cambiar: (v: 1 | -1 | undefined) => Promise<void> }) {
-  const t = useTranslations("shady.voto");
-  const [ocupado, setOcupado] = useState(false);
-  const boton = (v: 1 | -1, etiqueta: string, d: string) => (
-    <button type="button" aria-label={etiqueta} title={etiqueta} aria-pressed={voto === v} disabled={ocupado}
-      className={`grid size-7 place-items-center rounded-md transition-colors hover:bg-[rgb(var(--tinta)/.08)] ${voto === v ? "text-[var(--color-acento)]" : "text-tenue"}`}
-      onClick={async () => { setOcupado(true); try { await cambiar(voto === v ? undefined : v); } catch { /* sin conexión: queda como estaba */ } finally { setOcupado(false); } }}>
-      <svg width="14" height="14" viewBox="0 0 24 24" fill={voto === v ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
-    </button>
-  );
-  return (
-    <div className="mt-1 flex items-center gap-0.5">
-      {boton(1, t("bien"), "M7 10v11H3V10h4Zm0 0 4-8a3 3 0 0 1 3 3v4h6a2 2 0 0 1 2 2.3l-1.4 7A2 2 0 0 1 18.6 21H7")}
-      {boton(-1, t("mal"), "M17 14V3h4v11h-4Zm0 0-4 8a3 3 0 0 1-3-3v-4H4a2 2 0 0 1-2-2.3l1.4-7A2 2 0 0 1 5.4 3H17")}
-    </div>
-  );
-}

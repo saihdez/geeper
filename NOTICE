@@ -23,7 +23,7 @@ Copied or ported, MIT License
   src/lib/tendencias.ts (ported from scripts/cut.py, scripts/moments.py, scripts/trends.py).
 - vincentsch/explainroo: platform UI margins for 9:16 (src/lib/formatos.ts and
   packages/shortform-qc/src/safe-zones.ts), true-peak retry and `-aac_pns 0` (src/lib/qc.ts).
-- every-app/open-seo: text audit rules (src/lib/redes/revision-texto.ts).
+- every-app/open-seo: text audit rules (src/servicios/redes/revision-texto.ts).
 - AgriciDaniel/claude-ads: reference material adapted in docs/ANUNCIOS.md and src/lib/anuncios.
 - patch-gg/pixelfx (Copyright (c) 2026 Patch, Copyright (c) 2026 Hugo Duprez; adapts rehan-remade/hollow-crown):
   sprite sheets rendered from its code, in efectos-animados/ (see efectos-animados/LICENSE).
@@ -112,7 +112,11 @@ SOFTWARE.
 ShadyAI skill packs include SKILL.md instructions from affaan-m/ECC, emilkowalski/skills,
 EL4CTEO/blender-skills, latent-spaces/brag, mattpocock/skills, Jakeschincariol/founder-skill
 and blader/humanizer. Their MIT license texts and copyright notices are included under
-"licencias" in src/lib/shady/packs-guias.json, keyed by the source of each skill.
+"licencias" in src/servicios/shady/packs-guias.json, keyed by the source of each skill.
 
-The Atlas 3D viewer in public/archify is from tt-a1i/archify 3.3 (Apache-2.0).
-It includes Three.js (MIT). See the notices and licenses in that directory.
+The Atlas 3D viewer is not bundled: it is served from the installed tt-a1i/archify (Apache-2.0).
+It includes Three.js (MIT). Their notices and licenses come with that installation.
+
+The "minimal code" rules that ShadyAI gives its agents (src/servicios/shady/texto.ts) and the game agent
+(src/lib/juegos-texto.ts) are adapted from the nano-skill files of NVlabs/nanolize (Apache-2.0).
+The nanolize tool is not bundled: code size is read from the copy installed on the computer.

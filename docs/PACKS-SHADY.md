@@ -18,7 +18,7 @@ u origen. Puedes elegir un pack o mezclar skills de varios en **Selección**.
 
 El catálogo de referencia se tomó del inventario de Plugins del 18 de diciembre de 2026.
 De 176 skills, 118 incluyen instrucciones de SKILL.md con licencia MIT y 58 requieren
-instalación externa. Las fuentes y licencias se conservan en `src/lib/shady/packs-guias.json`.
+instalación externa. Las fuentes y licencias se conservan en `src/servicios/shady/packs-guias.json`.
 Las nuevas skills locales aparecen en ese equipo. Para incorporar otra guía al catálogo
 distribuido, verifica primero el origen, la licencia y que el contenido sea público.
 

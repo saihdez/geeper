@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { PassThrough } from "node:stream";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { armarPedidoArreglo, limpiarResumen, MAX_HALLAZGOS, PedidoDiagrama, pedidoDiagrama, resumirHallazgos } from "@/lib/shady/mapas";
+import { armarPedidoArreglo, limpiarResumen, MAX_HALLAZGOS, PedidoDiagrama, pedidoDiagrama, resumirHallazgos, TamanoCodigo } from "@/servicios/shady/mapas";
 import es from "../mensajes/es/shady-mapas.json";
 import en from "../mensajes/en/shady-mapas.json";
 
@@ -110,6 +110,16 @@ describe("textos", () => {
   });
 });
 
+describe("tamaño del código", () => {
+  const medida = { fecha: "2026-12-23T10:00:00-06:00", tokens: 1200, pruebas: 300, mayores: [["src/a.ts", 900]], antes: null };
+  it("acepta lo que escribe nano-tokens y rechaza una medida incompleta", () => {
+    expect(TamanoCodigo.parse({ ...medida, carpetas: [["src", 1200]] })).toEqual(medida);
+    // Un repo que empezó vacío no tiene con qué comparar: no se divide entre cero.
+    expect(TamanoCodigo.parse({ ...medida, antes: { fecha: "2026-12-01", tokens: 0 } }).antes).toBeNull();
+    expect(TamanoCodigo.safeParse({ tokens: 1 }).success).toBe(false);
+  });
+});
+
 describe("servicio de Linux", () => {
   let dir: string;
   let mapas: typeof import("../scripts/shady/mapas");
@@ -120,6 +130,7 @@ describe("servicio de Linux", () => {
     process.env.ARCHIFY_MAPAS_DIR = dir;
     process.env.ARCHIFY_MAPA = path.join(dir, "no-existe");
     process.env.ARCHIFY_MAPAS_LISTA = path.join(dir, "repos-shady.txt");
+    process.env.NANO_TOKENS_DIR = path.join(dir, "tokens");
     mapas = await import("../scripts/shady/mapas");
     const analisis = path.join(dir, "geeper", "ultimo", "analysis");
     mkdirSync(analisis, { recursive: true });
@@ -134,16 +145,28 @@ describe("servicio de Linux", () => {
     delete process.env.ARCHIFY_MAPAS_DIR;
     delete process.env.ARCHIFY_MAPA;
     delete process.env.ARCHIFY_MAPAS_LISTA;
+    delete process.env.NANO_TOKENS_DIR;
   });
 
   it("lista los repos con su resumen; un diagrama cortado queda en error", async () => {
     const r = await mapas.atenderMapas("GET", ["mapas"], repos, async () => ({}));
-    const estado = r![1] as import("@/lib/shady/mapas").EstadoMapas;
+    const estado = r![1] as import("@/servicios/shady/mapas").EstadoMapas;
     expect(estado.instalado).toBe(false);
     expect(estado.repos[0]).toMatchObject({ repo: "geeper", pagina: true, trabajando: false });
     expect(estado.repos[0]!.mapa!.conteos.error).toBe(1);
     expect(estado.repos[0]!.diagramas[0]).toMatchObject({ estado: "error" });
     expect(readFileSync(path.join(dir, "repos-shady.txt"), "utf8")).toBe("geeper\t/no/importa\n");
+  });
+
+  it("suma el tamaño del código si está medido; sin medida o con una rota, no lo muestra", () => {
+    const tamano = () => mapas.estadoMapas(repos).repos[0]!.tamano;
+    expect(tamano()).toBeUndefined();
+    const archivo = path.join(dir, "tokens", "geeper", "ultimo.json");
+    mkdirSync(path.dirname(archivo), { recursive: true });
+    writeFileSync(archivo, "{");
+    expect(tamano()).toBeUndefined();
+    writeFileSync(archivo, JSON.stringify({ fecha: "2026-12-23", tokens: 1100, pruebas: 5, mayores: [], antes: { fecha: "2026-12-16", tokens: 1000 } }));
+    expect(tamano()).toMatchObject({ tokens: 1100, antes: { tokens: 1000 } });
   });
 
   it("da todo lo pendiente (sin los informativos) para «Arreglar todo»", async () => {

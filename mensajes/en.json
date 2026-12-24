@@ -29,10 +29,7 @@
     "inicio": "Home",
     "crear": "Create",
     "editar": "Edit",
-    "extras": "Extras",
-    "publicar": "Publish",
-    "negocio": "My business",
-    "avanzado": "Advanced"
+    "publicar": "Publish"
   },
   "destinos": {
     "inicio": {
@@ -58,6 +55,10 @@
     "nuevo": {
       "titulo": "New video",
       "palabras": "create make generate topic batch project web page video"
+    },
+    "crearImagen": {
+      "titulo": "Create an image",
+      "palabras": "create image generate picture photo drawing illustration poster ai text to image"
     },
     "imagenes": {
       "titulo": "Workflows",
@@ -88,8 +89,8 @@
       "palabras": "edit video cut join timeline premiere filmcraft montage"
     },
     "quitarFondo": {
-      "titulo": "Remove background",
-      "palabras": "remove background cut out transparent png no background"
+      "titulo": "Remove or change background",
+      "palabras": "remove background change background replace cut out transparent png no background"
     },
     "angulos": {
       "titulo": "Angles",
@@ -133,11 +134,7 @@
     },
     "negocio": {
       "titulo": "My business",
-      "palabras": "business company brand client profile switch add your business"
-    },
-    "estilo": {
-      "titulo": "Your style",
-      "palabras": "channel styles templates design brand colors logo style"
+      "palabras": "business company brand client profile switch add your business style channel styles templates design colors logo product"
     },
     "trabajos": {
       "titulo": "In progress",
@@ -147,6 +144,22 @@
       "titulo": "Connect other programs",
       "palabras": "programs cli anything blender comfyui kdenlive gimp inkscape audacity obs libreoffice drawio n8n control apps connections"
     },
+    "fotoA3d": {
+      "titulo": "Photo to 3D",
+      "palabras": "photo to 3d image to 3d model object figure glb pixal3d hunyuan trellis"
+    },
+    "lugar3d": {
+      "titulo": "A place in 3D",
+      "palabras": "place 3d world scene landscape depth panorama 360"
+    },
+    "modelos3d": {
+      "titulo": "3D models",
+      "palabras": "3d models edit 3d glb view rotate blender download"
+    },
+    "ayuda": {
+      "titulo": "Help",
+      "palabras": "help tutorials news faq questions support discord how to feedback idea bug suggestion tell us"
+    },
     "configuracion": {
       "titulo": "Settings",
       "palabras": "settings preferences options gear updates appearance storage disk space fonts advanced mode reset language"
@@ -154,6 +167,10 @@
     "sistema": {
       "titulo": "System",
       "palabras": "diagnostics doctor problems status check system"
+    },
+    "portada": {
+      "titulo": "Design a cover",
+      "palabras": "cover thumbnail poster design social canva avnac template"
     }
   },
   "barra": {
@@ -162,7 +179,9 @@
     "cerrarMenu": "Close the menu",
     "mostrarPanel": "Show the panel",
     "ocultarPanel": "Hide the panel",
-    "secciones": "Sections"
+    "secciones": "Sections",
+    "tresD": "3D",
+    "enEstaSeccion": "In this section"
   },
   "cabecera": {
     "acciones": "Assistant, notifications and settings",
@@ -193,6 +212,10 @@
   "inicio": {
     "titulo": "What will you create today?",
     "subtitulo": "Start with an idea. Pick a tool and Geeper does the rest.",
+    "buscarHerramienta": "Find a tool",
+    "negocioNoDisponible": "Unavailable",
+    "sinHerramientas": "No tools match.",
+    "revisarTrabajos": "View jobs",
     "misVideos": "My videos",
     "nuevo": "New",
     "beta": "Beta",
@@ -204,90 +227,28 @@
     "noSePudoAbrir": "Couldn't open it: {error}"
   },
   "herramientas": {
-    "video": {
-      "titulo": "Create a video",
-      "texto": "From an idea to a video with voice, music and subtitles."
-    },
-    "imagen": {
-      "titulo": "Create an image",
-      "texto": "Write what you want to see and get the image."
-    },
-    "audio": {
-      "titulo": "Music and voice",
-      "texto": "A song, or a voice that reads your text."
-    },
-    "clips": {
-      "titulo": "Clips from a long video",
-      "texto": "Pull the best moments from a live stream or a recording."
-    },
-    "avatar": {
-      "titulo": "A presenter",
-      "texto": "A face that talks with your voice or a Geeper voice."
-    },
-    "escena3d": {
-      "titulo": "3D scene",
-      "texto": "3D titles, logos, graphics and products for your videos."
-    },
-    "objeto3d": {
-      "titulo": "A 3D object",
-      "texto": "A mug, a trophy or a sign with your colors and your text."
-    },
-    "editar-foto": {
-      "titulo": "Edit a photo",
-      "texto": "Crop, retouch and fix your photos."
-    },
-    "editar-video": {
-      "titulo": "Edit a video by hand",
-      "texto": "Cut and join your videos on a timeline."
-    },
-    "quitar-fondo": {
-      "titulo": "Remove the background",
-      "texto": "Keep only the person or the object in a photo."
-    },
-    "angulos": {
-      "titulo": "Angles",
-      "texto": "The same photo seen from another side."
-    },
-    "cuadros": {
-      "titulo": "Photos from a video",
-      "texto": "Pull images from the best moments of a video."
-    },
-    "portada": {
-      "titulo": "Design a cover",
-      "texto": "Covers, posters and social media pieces, by hand."
-    },
-    "animar": {
-      "titulo": "Animate text",
-      "texto": "Moving text and graphics to put on top."
-    },
-    "moodboard": {
-      "titulo": "Idea board",
-      "texto": "Gather reference images and create from them."
-    },
-    "invitacion": {
-      "titulo": "An invitation",
-      "texto": "For a wedding, a birthday or your event, ready to send."
-    },
-    "web": {
-      "titulo": "A web page",
-      "texto": "Your business page, ready to share."
-    },
-    "juego": {
-      "titulo": "A game",
-      "texto": "A simple game you can play and record."
-    },
-    "anuncios": {
-      "titulo": "Ads",
-      "texto": "Campaigns and their calendar, with ideas to get started."
-    },
-    "cuentas": {
-      "titulo": "Connect your accounts",
-      "texto": "YouTube, TikTok, Instagram and Facebook."
-    },
-    "resultados": {
-      "titulo": "How it went",
-      "texto": "Views, likes and your best videos."
-    }
+    "nuevo": "From an idea to a video with voice, music and subtitles.",
+    "crearImagen": "Write what you want to see and get the image.",
+    "audio": "A song, or a voice that reads your text.",
+    "clips": "Pull the best moments from a live stream or a recording.",
+    "avatares": "A face that talks with your voice or a Geeper voice.",
+    "escenas3d": "Create titles, objects and characters or turn photos into 3D scenes.",
+    "modelos3d": "Rotate, download or open your models in Blender.",
+    "editarFoto": "Crop, retouch and fix your photos.",
+    "editarVideo": "Cut and join your videos on a timeline.",
+    "quitarFondo": "Keep only the person or object, or give it another background.",
+    "angulos": "The same photo seen from another side.",
+    "fotosDeVideo": "Pull images from the best moments of a video.",
+    "portada": "Covers, posters and social media pieces, by hand.",
+    "animarTextos": "Moving text and graphics to put on top.",
+    "tablero": "Gather reference images and create from them.",
+    "invitaciones": "For a wedding, a birthday or your event, ready to send.",
+    "webs": "Your business page, ready to share.",
+    "juegos": "A simple game you can play and record.",
+    "anuncios": "Campaigns and their calendar, with ideas to get started.",
+    "cuentas": "YouTube, TikTok, Instagram and Facebook.",
+    "resultados": "Views, likes and your best videos.",
+    "imagenes": "Ready-made AI recipes for images, video, sound and 3D."
   },
   "errores": {
     "pagina": {
@@ -608,7 +569,9 @@
     "creando": "Creating…",
     "importar": "Import",
     "crearN": "Create {n} videos",
-    "crear": "Create the video"
+    "crear": "Create the video",
+    "tusMarcas": "Your brands",
+    "otrosEstilos": "Identities"
   },
   "tablaVideos": {
     "excel": "That's an Excel file. In Excel: File → Save as → “CSV”. Or easier: select the rows, copy them and paste them in the box below.",
@@ -872,6 +835,7 @@
     "tusVideos": "Your videos from folders"
   },
   "trabajos": {
+    "promedio": "Average · {n} running · {espera} waiting",
     "tipos": {
       "mpt": {
         "generar": "Making the new video"
@@ -978,6 +942,12 @@
       },
       "brag": {
         "crear": "Video from a folder"
+      },
+      "foto3d": {
+        "crear": "Turning a photo into 3D"
+      },
+      "modelo3d": {
+        "liviano": "Lightening a 3D model"
       }
     },
     "tipoOtro": "Geeper job",
@@ -1094,7 +1064,7 @@
     "terminado": "Done",
     "cancelado": "Canceled",
     "trabajando": "Working…",
-    "titulo": "{n, plural, one {1 task in progress} other {# tasks in progress}}",
+    "titulo": "{n, plural, one {1 active task} other {# active tasks}}",
     "terminadas": "Finished tasks",
     "aria": "Tasks in progress",
     "achicar": "▾ shrink",

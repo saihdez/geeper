@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { tieneMargen } from "@/lib/cuentas-elegir";
-import { consultaUsoCodex, limitesDeClaude, limitesDeCodex } from "@/lib/uso-cuentas";
+import { tieneMargen } from "@/servicios/cuentas-elegir";
+import { consultaUsoCodex, limitesDeClaude, limitesDeCodex } from "@/servicios/uso-cuentas";
 
 describe("uso de las cuentas", () => {
   it("lee el /usage de Claude Code", () => {

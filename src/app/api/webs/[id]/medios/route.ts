@@ -1,6 +1,6 @@
 import { json, manejar } from "@/lib/http";
 import { prefijoMedios } from "@/lib/webs/diseno";
-import { listarMedios, subirMedio } from "@/lib/webs/disco";
+import { listarMedios, subirMedio } from "@/servicios/webs/disco";
 
 export const dynamic = "force-dynamic";
 type Ctx = { params: Promise<{ id: string }> };

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clasificar, esSinCensura, razonDe, rutaAutomatica, rutaSinCensura, type Disponibles } from "@/lib/shady/enrutador";
+import { clasificar, esSinCensura, razonDe, rutaAutomatica, rutaSinCensura, type Disponibles } from "@/servicios/shady/enrutador";
 
 const p = (texto: string) => [{ rol: "persona" as const, texto }];
 const todo: Disponibles = {

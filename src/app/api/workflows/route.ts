@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { json, manejar } from "@/lib/http";
 import { recetaEnIdioma } from "@/lib/hub-comfy";
 import { revisarComfyui } from "@/lib/instalar-comfyui";
+import { conNegocio } from "@/lib/pertenencia";
 import { aviso, bloqueo, listarCorridas, REINTENTABLES, trabajoPorCorrida } from "@/lib/workflows";
 import { tipoMiniatura } from "@/lib/workflows-texto";
 
@@ -59,7 +60,7 @@ export async function GET() {
         // Las que se pueden ver en la tarjeta, en orden: si una no carga, la página prueba la siguiente (UX-25).
         miniaturas: w.miniaturas.filter((m) => tipoMiniatura(m) !== "audio").slice(0, 3).map((m) => `/api/workflows/archivo/${encodeURIComponent(m)}`),
       })),
-      corridas: (await listarCorridas()).slice(0, 30).map((c) => ({ ...c, titulo: tituloDe.get(c.workflow) ?? c.titulo, trabajo: terminados[c.id] ?? null, cancelada: c.estado !== "hecha" && estadoDe.get(terminados[c.id] ?? "") === "cancelado" })),
+      corridas: conNegocio((await listarCorridas()).slice(0, 100), (c) => `workflows:${c.id}`).map((c) => ({ ...c, titulo: tituloDe.get(c.workflow) ?? c.titulo, trabajo: terminados[c.id] ?? null, cancelada: c.estado !== "hecha" && estadoDe.get(terminados[c.id] ?? "") === "cancelado" })),
       trabajos: trabajos.map((t) => ({ id: t.id, estado: t.estado, etapa: t.etapa, progreso: t.progreso, corrida: (t.payload as { corrida?: string }).corrida ?? null, workflow: (t.payload as { pedido?: { workflow?: string } }).pedido?.workflow ?? null })),
     });
   });

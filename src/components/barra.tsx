@@ -9,19 +9,17 @@
  * Los estilos están en globals.css («Panel de la izquierda»).
  */
 import { BotonActualizar } from "@/components/actualizar-geeper";
-import { useSondeo } from "@/components/comun";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useState, useSyncExternalStore } from "react";
 import { Icono, IconoMenu, IconoPanel } from "@/components/iconos-secciones";
-import { BotonCuentanos } from "@/components/dialogo-opinion";
 import { AccionesGlobales, useEsAncha } from "@/components/cabecera";
 import { AvisoMotor } from "@/components/motor";
 import { Paleta } from "@/components/paleta";
 import { SelectorNegocio } from "@/components/selector-negocio";
-import { destinoActual, destinosDe, GRUPOS, type GrupoDestino } from "@/lib/destinos";
+import { destinoActual, destinosDe, entradaDe, GRUPOS, type GrupoDestino } from "@/lib/destinos";
 import { CLAVE_PANEL } from "@/lib/panel";
-import { useTextoDestino } from "@/i18n/destinos";
+import { useNombreEnMenu } from "@/i18n/destinos";
 import { useTranslations } from "next-intl";
 
 const AL_PLEGAR = "geeper-panel";
@@ -46,18 +44,15 @@ export function Barra({ donde = null }: { donde?: string | null }) {
   const ruta = usePathname() ?? "/";
   const t = useTranslations("barra");
   const tGrupo = useTranslations("grupos");
-  const texto = useTextoDestino();
+  const nombre = useNombreEnMenu();
   const idSecciones = useId();
   const cerrado = useSyncExternalStore(suscribir, estaCerrado, () => false);
   const ancha = useEsAncha();
   // En el teléfono, el menú está abierto en la página donde se abrió: al ir a otra se cierra solo.
   const [abiertoEn, setAbiertoEn] = useState<string | null>(null);
   const menuAbierto = abiertoEn === ruta;
-  // Cuántas tareas corren o esperan: la insignia de «En marcha».
-  const { datos: activos } = useSondeo<{ trabajos: { estado: string }[] }>("/api/trabajos/activos", (d) => (d?.trabajos.length ? 5000 : 30_000), ["trabajos"], { recordar: true });
-  const enMarcha = activos?.trabajos.filter((t) => t.estado === "corriendo" || t.estado === "pendiente").length ?? 0;
-  // Los grupos que la persona abrió a mano, por página: al ir a otra vuelve a abrirse sólo el de esa página.
-  const [abiertos, setAbiertos] = useState<{ ruta: string; grupos: GrupoDestino[] }>({ ruta: "", grupos: [] });
+  // Todas las herramientas están a la vista hasta que la persona pliega un grupo.
+  const [plegados, setPlegados] = useState<GrupoDestino[]>([]);
 
   useEffect(() => {
     if (!menuAbierto) return;
@@ -68,30 +63,27 @@ export function Barra({ donde = null }: { donde?: string | null }) {
 
   // Una app Craft abierta ocupa toda la ventana y trae su propia barra para volver.
   if (ruta.startsWith("/media/")) return null;
-  const actual = destinoActual(ruta);
+  const actual = entradaDe(destinoActual(ruta));
 
   function menuSecciones() {
     return (
       <nav id={idSecciones} aria-label={t("secciones")} className="panel-secciones">
-        <SelectorNegocio />
+        <SelectorNegocio aqui={actual?.id === "negocio"} alAbrir={() => setAbiertoEn(null)} />
         <BotonActualizar alAbrir={() => setAbiertoEn(null)} />
         {GRUPOS.map((id) => {
           const g = { id, titulo: tGrupo(id) };
           const items = destinosDe(g.id);
           const hayActual = actual?.grupo === g.id;
-          // «Inicio» es un solo enlace; el resto se pliega, salvo el grupo donde estás y con el panel cerrado (sólo iconos).
-          const plegable = g.id !== "inicio";
-          const manual = abiertos.ruta === ruta && abiertos.grupos.includes(g.id);
-          const abierto = !plegable || cerrado || hayActual || manual;
+          const plegable = g.id !== "inicio" && items.length > 1;
+          // El destino actual siempre se ve. Con sólo iconos no hay botones de grupo.
+          const fijo = hayActual || (ancha && cerrado);
+          const abierto = fijo || !plegados.includes(g.id);
           const idLista = `${idSecciones}-${g.id}`;
           return (
             <div key={g.id} className="panel-grupo" data-grupo={g.id}>
               {plegable && (
-                <button type="button" className="panel-grupo-titulo" aria-expanded={abierto} aria-controls={idLista} disabled={hayActual || cerrado}
-                  onClick={() => setAbiertos((a) => {
-                    const base = a.ruta === ruta ? a.grupos : [];
-                    return { ruta, grupos: base.includes(g.id) ? base.filter((x) => x !== g.id) : [...base, g.id] };
-                  })}>
+                <button type="button" className="panel-grupo-titulo" aria-expanded={abierto} aria-controls={idLista} disabled={fijo}
+                  onClick={() => setPlegados((lista) => lista.includes(g.id) ? lista.filter((x) => x !== g.id) : [...lista, g.id])}>
                   <span>{g.titulo}</span>
                   <span aria-hidden="true">{abierto ? "▾" : "▸"}</span>
                 </button>
@@ -101,11 +93,10 @@ export function Barra({ donde = null }: { donde?: string | null }) {
                   const aqui = actual?.ruta === d.ruta;
                   return (
                     <li key={d.ruta}>
-                      <Link href={d.ruta} aria-current={aqui ? "page" : undefined} title={cerrado ? texto(d).titulo : undefined}
+                      <Link href={d.ruta} aria-current={aqui ? "page" : undefined} title={cerrado ? nombre(d) : undefined}
                         className="panel-enlace" onClick={() => setAbiertoEn(null)}>
                         <Icono ruta={d.seccion ?? d.ruta} />
-                        <span className="panel-nombre">{texto(d).titulo}</span>
-                        {d.ruta === "/trabajos" && enMarcha > 0 && <span className="panel-insignia">{enMarcha}</span>}
+                        <span className="panel-nombre">{nombre(d)}</span>
                       </Link>
                     </li>
                   );
@@ -115,13 +106,12 @@ export function Barra({ donde = null }: { donde?: string | null }) {
           );
         })}
         {destinosDe("pie").map((d) => (
-          <Link key={d.ruta} href={d.ruta} aria-current={actual?.ruta === d.ruta ? "page" : undefined} title={cerrado ? texto(d).titulo : undefined}
+          <Link key={d.ruta} href={d.ruta} aria-current={actual?.ruta === d.ruta ? "page" : undefined} title={cerrado ? nombre(d) : undefined}
             className="panel-enlace" onClick={() => setAbiertoEn(null)}>
             <Icono ruta={d.seccion ?? d.ruta} />
-            <span className="panel-nombre">{texto(d).titulo}</span>
+            <span className="panel-nombre">{nombre(d)}</span>
           </Link>
         ))}
-        <BotonCuentanos alAbrir={() => setAbiertoEn(null)} />
       </nav>
     );
   }
@@ -140,7 +130,7 @@ export function Barra({ donde = null }: { donde?: string | null }) {
           <Link href="/" className="panel-marca">
             Geeper
             {/* Cuál Geeper es (Windows, Linux, Mac o En vivo): con varios en la misma PC se distinguen. */}
-            {donde && <span className="ml-1.5 rounded bg-[rgb(var(--tinta)/.08)] px-1.5 py-0.5 align-middle text-[11px] font-medium text-tenue">{donde}</span>}
+            {donde && <span className="ml-1.5 rounded bg-[rgb(var(--tinta)/.08)] max-[430px]:sr-only px-1.5 py-0.5 align-middle text-[11px] font-medium text-tenue">{donde}</span>}
           </Link>
           {/* En pantallas anchas el buscador va en el encabezado (cabecera.tsx), salvo en una app a pantalla completa. */}
           {(!ancha || ruta.startsWith("/media/")) && <Paleta claseBoton="panel-lupa" />}

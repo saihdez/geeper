@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { leerResultadoBajada, modelosParaBajar } from "@/lib/bajar-modelos";
+import { leerResultadoBajada, modelosParaBajar } from "@/servicios/bajar-modelos";
 import { ajustesHablar } from "@/lib/presentador";
 import { ajustesVozEstudio, clonadoresPara } from "@/lib/voces-estudio";
 

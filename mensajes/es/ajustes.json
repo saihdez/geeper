@@ -210,7 +210,11 @@
     "pideleClaude": "Pídele a Claude Code en este proyecto:",
     "copiado": "Copiado",
     "copiar": "Copiar",
-    "noRevisar": "No se pudo revisar: {lista}"
+    "noRevisar": "No se pudo revisar: {lista}",
+    "mostrar": "Mostrar",
+    "ocultar": "Ocultar",
+    "cuantas": "{n} con cambios",
+    "enEspera": "Faltan {n} por revisar: GitHub permite pocas consultas por hora. Se revisan solos después del {hora}; mientras, ves lo último que se supo de cada uno."
   },
   "actualizar": {
     "titulo": "Hay una versión nueva de Geeper",
@@ -329,7 +333,10 @@
     "listo": "Listo",
     "tardan": "Los modelos nuevos pueden tardar hasta un minuto en aparecer en la lista.",
     "viendo": "Viendo cuánto queda…",
-    "usoTotal": "Entre las {n} cuentas (aprox.)",
+    "sinCupo": "Sin uso disponible en las cuentas conectadas",
+    "conCupo": "Cuentas con uso disponible: {n} de {total}",
+    "sinDatosUso": "Cuentas sin datos de uso: {n}",
+    "usoTotal": "Uso promedio por límite entre las {n} cuentas",
     "usado": "{pct} % usado",
     "reinicia": "Se reinicia el {cuando}",
     "nemotron": {
@@ -395,54 +402,59 @@
       "ajustes": "Ajustes"
     },
     "tarjeta": {
-      "ahoraSeLlama": "Ahora se llama «{alias}».",
-      "aliasQuitado": "Alias quitado.",
       "confirmar": "¿Desconectar {nombre} de {red}? Se revoca el permiso (si la red lo permite) y se borran los tokens. El historial de publicaciones se conserva.",
       "desconectada": "{nombre} quedó desconectada.",
       "foto": "Foto de {usuario}",
-      "aliasDe": "Alias de {usuario}",
-      "guardar": "Guardar",
-      "cancelar": "Cancelar",
       "sinPermiso": "Sin permiso: reconéctala para volver a publicar.",
-      "vence": "El permiso actual vence {fecha} (se renueva solo si la red lo permite).",
-      "noVence": "El permiso no vence.",
-      "renombrar": "Renombrar",
       "reconectar": "Reconectar",
-      "desconectar": "Desconectar"
+      "desconectar": "Desconectar",
+      "opciones": "Opciones de {nombre}",
+      "publicaciones": "{n, plural, one {Última publicación} other {Últimas # publicaciones}}",
+      "guardando": "Guardando…",
+      "guardado": "Guardado",
+      "alias": "Nombre en Geeper"
     },
     "red": {
       "conectar": "Conectar {red}",
       "protegerPrimero": "No disponible hasta que protejas tus datos de acceso (aviso de arriba).",
-      "primeraVez": "Esta red todavía no se puede conectar con un clic. Si tienes tu propia app de desarrollador, cárgala aquí.",
       "youtube": "Geeper usa los Servicios de API de YouTube. Al conectar un canal aceptas los <terminos>Términos del Servicio de YouTube</terminos> y la <privacidad>Política de Privacidad de Google</privacidad>. Puedes revocar el acceso cuando quieras con «Desconectar» o desde la <seguridad>configuración de seguridad de Google</seguridad>.",
       "noSePuede": "No se puede conectar ahora: {detalle}",
-      "sinCuentas": "Sin cuentas conectadas."
+      "sinCuentas": "Todavía sin cuentas.",
+      "conectarOtraDe": "Conectar otra cuenta de {red}",
+      "agregar": "Agregar",
+      "conectarCorto": "Conectar",
+      "continuar": "Continuar con {red}",
+      "oficial": "Inicias sesión en su página oficial. Geeper nunca ve tu contraseña."
     },
-    "titulo": "Cuentas conectadas",
-    "intro": "Pulsa «Conectar» en la red que quieras. Se abre el inicio de sesión oficial de cada red; Geeper nunca ve tu contraseña.",
+    "titulo": "Cuentas",
     "seConecto": "{n, plural, one {Se conectó 1 cuenta.} other {Se conectaron # cuentas.}}",
     "noSePudo": "No se pudo conectar: {error}",
     "cargando": "Cargando…",
-    "ajustesConexion": "Ajustes de conexión (datos de cada red y VPN)",
+    "ajustesConexion": "Avanzado",
     "seConectoPara": "{n, plural, one {Se conectó 1 cuenta para {negocio}.} other {Se conectaron # cuentas para {negocio}.}}",
     "negocio": {
       "etiqueta": "Negocio",
       "todos": "Todos los negocios",
-      "ayudaTodos": "Elige un negocio para ver sólo sus cuentas. Lo que conectes después quedará en ese negocio.",
-      "ayudaUno": "Ves las cuentas de {negocio}. Lo que conectes ahora queda en {negocio}.",
-      "sinCuentas": "{negocio} todavía no tiene cuentas en esta red.",
-      "deCuenta": "Es de",
+      "sinCuentas": "{negocio} no tiene cuentas aquí.",
       "ninguno": "Ningún negocio",
       "varios": "Varios: {lista}",
-      "cambiado": "{nombre} ahora es de {negocio}.",
-      "quitado": "{nombre} ya no es de ningún negocio."
+      "filtro": "Ver las cuentas de",
+      "elegir": "Elige su negocio"
     },
     "otraCuenta": {
       "youtube": "Para otro canal, al conectar elige la cuenta de Google o el canal que quieras.",
       "tiktok": "Para otra cuenta de TikTok, antes cierra la sesión en tiktok.com (o abre Geeper en una ventana privada): TikTok entra con la cuenta que ya tiene abierta.",
-      "instagram": "Para otra cuenta de Instagram, al conectar entra con esa cuenta: Instagram vuelve a pedir el inicio de sesión.",
+      "instagram": "Instagram entra con Facebook: usa el Facebook que administra la página unida a esa cuenta. Para otra persona, primero cierra la sesión en facebook.com.",
       "facebook": "Al conectar, Facebook te deja elegir varias páginas a la vez. Para páginas de otra persona, que ella cierre tu sesión de Facebook e inicie la suya."
-    }
+    },
+    "crearCuenta": {
+      "titulo": "¿No tienes cuenta de {red}? Créala",
+      "youtube": "Crea tu <cuenta>cuenta de Google</cuenta> y después tu <pagina>canal de YouTube</pagina>. Luego vuelve aquí y pulsa «Conectar YouTube».",
+      "tiktok": "Crea tu <cuenta>cuenta de TikTok</cuenta>. Luego vuelve aquí y pulsa «Conectar TikTok».",
+      "instagram": "Crea tu <cuenta>cuenta de Instagram</cuenta> y pásala a profesional en su configuración. Después crea una <pagina>página de Facebook</pagina> y une las dos desde la configuración de la página. Luego vuelve aquí y pulsa «Conectar Instagram».",
+      "facebook": "Crea tu <cuenta>cuenta de Facebook</cuenta> y después la <pagina>página de tu negocio</pagina>: Geeper publica en páginas, no en perfiles. Luego vuelve aquí y pulsa «Conectar Facebook»."
+    },
+    "enPrueba": "{red} todavía revisa la app de Geeper: por ahora sólo entran las cuentas que ya autorizamos."
   },
   "appsRedes": {
     "copiado": "Copiado",
@@ -472,8 +484,8 @@
     },
     "confirmarQuitar": "¿Quitar las credenciales de la app de {nombre} de este equipo? Las cuentas conectadas no se desconectan, pero no se podrán conectar nuevas hasta cargarlas otra vez.",
     "quitadas": "Se quitaron las credenciales de {nombre}.",
-    "titulo": "Apps de las redes",
-    "intro": "No hace falta para conectar: Geeper trae su propia conexión con cada red y tú sólo pulsas «Conectar» e inicias sesión. Aquí puedes cargar una app de desarrollador propia si prefieres usarla (por ejemplo, para publicar en abierto en TikTok con tu app aprobada). Si cargas una, esa red usa la tuya.",
+    "titulo": "Usar tu propia app de desarrollador",
+    "intro": "No hace falta: Geeper ya trae su conexión con cada red. Si cargas la tuya, esa red usa la tuya.",
     "faltan": " Faltan {n}.",
     "cargada": "cargada (ID {id})",
     "faltaApp": "falta la app",
@@ -483,7 +495,9 @@
     "configurar": "Configurar",
     "seGuardo": "Se guardó la app de {nombre}. Ya puedes conectar cuentas abajo.",
     "seImportaron": "Se importaron: {lista}.",
-    "sinCredenciales": "El archivo no traía credenciales."
+    "sinCredenciales": "El archivo no traía credenciales.",
+    "usaGeeper": "usa la de Geeper",
+    "usarPropia": "Usar la mía"
   },
   "publicar": {
     "cifras": {
@@ -542,8 +556,6 @@
       "usarPortada": "Usar la portada del video en YouTube",
       "portadaVerificado": "YouTube la acepta si el canal está verificado por teléfono.",
       "sinPortada": "Sin portada: YouTube elegirá una imagen del video. Puedes crearla arriba, en «Portada del video».",
-      "instagram": "Instagram no tiene privado: el Reel se publica apenas termina la subida.",
-      "tiktokBorrador": "En borrador, el video llega a la bandeja de la app de TikTok y se publica desde el teléfono.",
       "youtubeProgramar": "YouTube sólo programa videos privados: elige «Privado»."
     },
     "confirmarLicencia": "La revisión marcó un aviso de licencia en este video. ¿Publicar igual en público?",
@@ -568,7 +580,11 @@
     "arregla": "Arregla lo marcado con ✕ para poder publicar.",
     "deEsteProyecto": "Publicaciones de este proyecto",
     "delNegocio": "Cuentas de {negocio}",
-    "otrosNegocios": "Cuentas de otros negocios ({n})"
+    "otrosNegocios": "Cuentas de otros negocios ({n})",
+    "confirmarPublicar": "¿Publicar ahora en {cuenta}? Sale público al terminar la subida.",
+    "publicarBorrador": "Publicar",
+    "subiendoBorrador": "Se está subiendo. Saldrá público al terminar.",
+    "guardadasBorrador": "{n, plural, one {1 quedó como borrador en Geeper: publícalo cuando quieras, aquí abajo.} other {# quedaron como borrador en Geeper: publícalos cuando quieras, aquí abajo.}}"
   },
   "mensajesClientes": {
     "tipos": {
@@ -778,7 +794,12 @@
       "temas": "Temas para empezar",
       "crear": "Crear un video",
       "antes": "Antes, si quieres, completa <enlace>«{paso}»</enlace> para que salga más tuyo."
-    }
+    },
+    "esProducto": "¿Es parte de otra de tus marcas?",
+    "porSuCuenta": "No, va por su cuenta",
+    "productoDe": "Es un producto de {nombre}",
+    "esProductoAyuda": "Un producto queda junto a su empresa, y la IA sabe de quién es. Un cliente es un negocio aparte: sus datos no se mezclan con los de nadie.",
+    "clienteDe": "Es un cliente de {nombre}"
   },
   "miNegocio": {
     "crearVideo": "Crear un video",
@@ -788,11 +809,12 @@
     "copiado": "Copiado",
     "noCopio": "No se pudo copiar",
     "cambiar": "Cambiar nombre, tipo, enlace o voz",
-    "enUso": "En uso · {n} de {total} pasos listos. Todo es opcional.",
-    "copiar": "Copiar mi negocio como texto",
+    "avance": "{n} de {total} pasos listos. Todo es opcional.",
+    "copiar": "Copiar como texto",
     "listo": "Listo",
     "falta": "Falta",
-    "sigue": "Sigue por aquí"
+    "sigue": "Sigue por aquí",
+    "marketing": "Marketing"
   },
   "pasoImagen": {
     "logo": "Tu logo (PNG, JPG o SVG)",
@@ -811,8 +833,7 @@
     "asiSeVe": "Así se ve",
     "tuLogo": "Tu logo",
     "asiTermina": "Así termina un video tuyo.",
-    "escribenos": "Escríbenos",
-    "ajustarMas": "Ajustar más detalles"
+    "escribenos": "Escríbenos"
   },
   "pasoVoz": {
     "listas": {
@@ -883,21 +904,32 @@
   },
   "negocios": {
     "editar": "Editar {nombre}",
-    "agregarUno": "Agregar un negocio",
+    "agregarUno": "Agregar una marca",
     "guardar": "Guardar",
     "titulo": "Mi negocio",
-    "agregarOtro": "Agregar otro negocio",
-    "intro": "Lo que crees (videos, anuncios, invitaciones, clips) sale con el estilo del negocio que esté en uso. Lo que ya hiciste no cambia.",
-    "cargando": "Cargando tus negocios…",
-    "ninguno": "Todavía no has agregado ninguno.",
-    "otros": "Tus otros negocios",
-    "usarEste": "Usar este",
+    "agregarOtro": "Agregar una marca",
+    "intro": "Cada marca tiene aquí sus datos y su imagen. Una empresa puede tener productos, y cada marca, sus clientes: negocios aparte a los que les haces el marketing. Geeper muestra y crea lo de la marca en uso; lo que ya hiciste no cambia.",
+    "cargando": "Cargando tus marcas…",
+    "ninguno": "Todavía no has agregado ninguna marca.",
+    "usarEste": "Usar esta",
     "editarBoton": "Editar",
     "borrar": "Borrar",
-    "confirmarBorrar": "¿Borrar «{nombre}»?\n\nSólo se borran sus datos de negocio. Tus videos se quedan.",
-    "borrarNombre": "Borrar «{nombre}»",
+    "confirmarBorrar": "¿Borrar «{nombre}»?\n\nSólo se borran los datos de la marca. Tus videos se quedan y, si tiene productos o clientes, también.",
     "marketing": "Marketing",
-    "marketingIntro": "Campañas, catálogo, metas, cuentas y web de {nombre}: lo que Geeper usa para venderlo por ti."
+    "agregarProducto": "Agregar producto",
+    "agregarProductoDe": "Agregar un producto de {nombre}",
+    "enUso": "En uso",
+    "conProductos": "{n, plural, one {1 producto} other {# productos}}",
+    "tusMarcas": "Tus marcas",
+    "productosDe": "Productos de {nombre}",
+    "masOpciones": "Más opciones de {nombre}",
+    "sinPagina": "Sin página de internet",
+    "identidadDe": "identidad de {nombre}",
+    "agregarCliente": "Agregar cliente",
+    "agregarClienteDe": "Agregar un cliente de {nombre}",
+    "clientesDe": "Clientes de {nombre}",
+    "esClienteDe": "cliente de {nombre}",
+    "conClientes": "{n, plural, one {1 cliente} other {# clientes}}"
   },
   "datosNegocio": {
     "palabras": "Palabras que se escriben así (separadas con comas)",
@@ -961,7 +993,10 @@
     "yoTambien": "Yo también lo quiero"
   },
   "selectorNegocio": {
-    "trabajandoCon": "Trabajando con"
+    "trabajandoCon": "Trabajando con",
+    "cambiar": "Cambiar de negocio",
+    "error": "No se pudo cambiar de negocio. Inténtalo de nuevo.",
+    "cliente": "{nombre} (cliente)"
   },
   "dialogoOpinion": {
     "titulo": "Cuéntanos",
@@ -1242,5 +1277,118 @@
     "campanaLinea": "{conVideo} de {ideas} ideas con video · {publicadas} publicadas de {planeadas} planeadas este mes",
     "conversiones": "{n} conversiones",
     "gasto": "Gastado: {monto}"
+  },
+  "opcionesPublicar": {
+    "sePublica": "Se publica",
+    "mas": "Más ajustes de publicación",
+    "masVideo": "Más opciones para este video",
+    "todaviaNo": "{opcion} (todavía no disponible)",
+    "quien": {
+      "publico": "Público: lo ve todo el mundo",
+      "no_listado": "Sólo con el enlace",
+      "privado": "Privado: sólo tú",
+      "borrador": "Borrador: lo terminas en su app",
+      "enGeeper": "Borrador: espera en Geeper"
+    },
+    "nota": {
+      "youtube": "Mientras YouTube no apruebe la app de Geeper, deja privado todo lo que se sube, aunque elijas otra cosa.",
+      "tiktok": "El video llega a la bandeja de la app de TikTok y ahí eliges quién lo ve.",
+      "instagram": "Sale público apenas termina la subida.",
+      "facebook": "Queda como borrador en tu página: lo publicas desde Facebook.",
+      "instagramBorrador": "Instagram no tiene borradores: el video espera en Geeper y sale público cuando pulses «Publicar»."
+    },
+    "pie": "Texto que va siempre al final",
+    "pieAyuda": "Se suma a la descripción de cada video de esta cuenta.",
+    "pieEjemplo": "Tu enlace y tus hashtags",
+    "enSuApp": "En borrador, los comentarios, duetos y avisos de IA o publicidad se eligen en la app de TikTok.",
+    "si": {
+      "ia": "Avisar que tiene contenido hecho con IA",
+      "ninos": "Es contenido para niños",
+      "avisar": "Avisar a los suscriptores",
+      "incrustar": "Permitir ponerlo en otras páginas",
+      "estadisticas": "Mostrar las estadísticas a todos",
+      "creativeCommons": "Dejar que otros lo reutilicen",
+      "comentarios": "Permitir comentarios",
+      "duetos": "Permitir duetos",
+      "pegar": "Permitir que usen partes del video",
+      "marcaPropia": "Promociona tu propio negocio",
+      "marcaPagada": "Es una colaboración pagada",
+      "enFeed": "Mostrarlo también junto a tus fotos"
+    },
+    "ayuda": {
+      "ia": "Las redes lo piden cuando algo parece real y no lo es.",
+      "ninos": "YouTube apaga los comentarios y los avisos en estos videos.",
+      "creativeCommons": "Con licencia Creative Commons, dándote crédito.",
+      "pegar": "TikTok lo llama «Pegar».",
+      "marcaPagada": "Otra marca te paga por el video. No puede ser privado.",
+      "enFeed": "Si lo apagas, sale sólo en la pestaña de Reels."
+    },
+    "categoria": "Categoría",
+    "etiquetas": "Etiquetas",
+    "etiquetasEjemplo": "ventas, tienda, consejos",
+    "colaboradores": "Colaboradores",
+    "colaboradoresAyuda": "Hasta 3 usuarios. Cada uno recibe una invitación.",
+    "portada": "Segundo del video para la portada",
+    "portadaAyuda": "0 usa el primer cuadro.",
+    "categorias": {
+      "c1": "Cine y animación",
+      "c2": "Autos",
+      "c10": "Música",
+      "c15": "Mascotas y animales",
+      "c17": "Deportes",
+      "c19": "Viajes y eventos",
+      "c20": "Videojuegos",
+      "c22": "Gente y blogs",
+      "c23": "Comedia",
+      "c24": "Entretenimiento",
+      "c25": "Noticias y política",
+      "c26": "Consejos y estilo",
+      "c27": "Educación",
+      "c28": "Ciencia y tecnología",
+      "c29": "Causas sociales"
+    }
+  },
+  "estiloMarca": {
+    "video": "Todos los detalles del video",
+    "portada": "Color y portada",
+    "ayuda": "Subtítulos, frase final, voz, música, color de la imagen y diseño de las portadas. Lo que cambies aquí se aplica a lo próximo que crees.",
+    "cargando": "Cargando el estilo…",
+    "sinEstilo": "Todavía no se pudo armar el estilo de esta marca. Recarga la página.",
+    "volver": "Volver",
+    "ayudaCompartida": "Subtítulos, frase final, voz y música son de esta marca. Los colores, la letra y el diseño vienen de la identidad que elegiste."
+  },
+  "identidad": {
+    "pregunta": "¿Con qué identidad trabaja?",
+    "suya": "La suya propia",
+    "deMarcas": "La de otra marca",
+    "aparte": "Una identidad aparte",
+    "ayuda": "La identidad son los colores, la letra y el diseño. Varias marcas pueden usar la misma.",
+    "comparte": "Colores, letra y diseño vienen de ahí y cambian solos si cambian allí. El nombre, el logo y lo que ofrece son suyos.",
+    "laUsan": "{n, plural, one {{marcas} también usa esta identidad} other {{marcas} también usan esta identidad}}: lo que cambies aquí cambia en {n, plural, one {esa marca} other {esas marcas}}."
+  },
+  "paginaMarca": {
+    "pregunta": "¿Tiene página de internet?",
+    "situaciones": {
+      "propia": "Sí, la suya",
+      "en_empresa": "Dentro de la página de la empresa",
+      "no_tiene": "No tiene"
+    },
+    "direccion": "Dirección de la página",
+    "mirar": "Mirar cómo es",
+    "mirarOtraVez": "Mirarla otra vez",
+    "mirando": "Mirando la página…",
+    "asiEs": "Así es su página. Las webs que hagas de esta marca salen parecidas.",
+    "tituloEjemplo": "Un título",
+    "botonEjemplo": "Un botón",
+    "sinPagina": "Geeper puede hacerle una con su identidad.",
+    "crearla": "Hacer su web",
+    "crearOtra": "Hacer otra web parecida"
+  },
+  "deNegocio": {
+    "etiqueta": "De qué marca",
+    "sin": "Sin marca",
+    "todo": "Todo",
+    "vacio": "Todavía no hay nada de {nombre} aquí. Lo que crees ahora será suyo.",
+    "asignar": "De qué marca es"
   }
 }

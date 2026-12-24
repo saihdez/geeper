@@ -1,6 +1,6 @@
 import { json, manejar } from "@/lib/http";
-import { leerLista, visibles } from "@/lib/cuentas-lista";
-import { usoChatgpt, usoClaude } from "@/lib/uso-cuentas";
+import { leerLista, visibles } from "@/servicios/cuentas-lista";
+import { usoChatgpt, usoClaude } from "@/servicios/uso-cuentas";
 
 export const dynamic = "force-dynamic";
 

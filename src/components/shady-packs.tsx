@@ -1,14 +1,67 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { CATEGORIAS, type Categoria } from "@/lib/shady/categorias";
-import { instalada, type EstadoPacks } from "@/lib/shady/packs";
+import { CATEGORIAS, type Categoria } from "@/servicios/shady/categorias";
+import { instalada, type EstadoPacks } from "@/servicios/shady/packs";
 import { pedir, postJson } from "./comun";
 
 const api = "/api/shady/packs";
 const normal = (s: string) => s.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 const filtros = ["todos", "conectores", "instalados", "seleccion"] as const;
 type Filtro = (typeof filtros)[number];
+
+type Skill = EstadoPacks["skills"][number];
+type Conector = EstadoPacks["conectores"][number];
+
+function pasaFiltro(s: Skill, filtro: Filtro, elegidos: string[], consulta: string): boolean {
+  if (filtro === "conectores") return false;
+  if (filtro === "instalados" && !instalada(s)) return false;
+  if (filtro === "seleccion" && !elegidos.includes(s.nombre)) return false;
+  return !consulta || normal([`/${s.nombre}`, s.resumen, s.descripcion, s.origen, ...s.de].join(" ")).includes(consulta);
+}
+
+/** Lo que se ve según el filtro, la búsqueda, el pack abierto y lo marcado (sin estado de React). */
+export function vistaPacks(estado: EstadoPacks | undefined, { filtro, buscar, grupo, elegidos }: { filtro: Filtro; buscar: string; grupo: Categoria; elegidos: string[] }) {
+  const skills = estado?.skills ?? [];
+  const consulta = normal(buscar.trim());
+  const explorando = filtro === "todos" && !consulta;
+  const grupos = CATEGORIAS.map((g) => {
+    const lista = skills.filter((s) => s.categoria === g);
+    return { g, lista, n: lista.filter(instalada).length };
+  }).filter(({ lista }) => lista.length);
+  const delGrupo = grupos.find(({ g }) => grupo === g)?.lista ?? [];
+  const disponibles = delGrupo.filter((s) => !s.elegida && (s.origen || s.de.length)).map((s) => s.nombre);
+  const conexiones: Conector[] = estado?.conectores ?? [];
+  return {
+    explorando, grupos, disponibles, conexiones,
+    instalados: skills.filter(instalada),
+    completo: disponibles.every((id) => elegidos.includes(id)),
+    parcial: delGrupo.some((s) => !s.origen && !s.de.length),
+    instalar: skills.some((s) => elegidos.includes(s.nombre) && !s.de.length),
+    conectores: conexiones.filter((c) => normal([c.nombre, ...c.de].join(" ")).includes(consulta)),
+    visibles: (explorando ? delGrupo : skills).filter((s) => pasaFiltro(s, filtro, elegidos, consulta)),
+  };
+}
+
+/** «(3)» junto a cada filtro: lo marcado, los conectores en uso o lo instalado (cuando ya cargó). */
+function cuentaFiltro(f: Filtro, estado: EstadoPacks | undefined, v: ReturnType<typeof vistaPacks>, elegidos: string[]): string {
+  if (f === "seleccion") return ` (${elegidos.length})`;
+  if (!estado) return "";
+  if (f === "conectores") return ` (${v.conexiones.filter((c) => c.de.length).length})`;
+  return f === "instalados" ? ` (${v.instalados.length})` : "";
+}
+
+/** Cómo se ve un skill en la lista: si se puede marcar, qué texto lleva y de dónde viene. */
+function presentarSkill(s: Skill, idioma: string, t: (k: "desfijar" | "quitar" | "externa") => string) {
+  const local = !!s.de.length;
+  const externa = !local && !s.origen;
+  return {
+    local, externa,
+    descripcion: (idioma === "es" && s.resumen) || s.descripcion || s.resumen,
+    quitar: local ? t("desfijar") : t("quitar"),
+    origen: local ? "✓ " + s.de.join(" · ") : s.elegida ? "✓ ShadyAI" : s.origen ?? t("externa"),
+  };
+}
 
 export function VistaPacks() {
   const t = useTranslations("shady.packs");
@@ -35,27 +88,8 @@ export function VistaPacks() {
     return () => ac.abort();
   }, [intento, t]);
 
-  const skills = estado?.skills ?? [];
-  const instalados = skills.filter(instalada);
-  const consulta = normal(buscar.trim());
-  const explorando = filtro === "todos" && !consulta;
-  const grupos = CATEGORIAS.map((g) => {
-    const lista = skills.filter((s) => s.categoria === g);
-    return { g, lista, n: lista.filter(instalada).length };
-  }).filter(({ lista }) => lista.length);
-  const delGrupo = grupos.find(({ g }) => grupo === g)?.lista ?? [];
-  const disponibles = delGrupo.filter((s) => !s.elegida && (s.origen || s.de.length)).map((s) => s.nombre);
-  const completo = disponibles.every((id) => elegidos.includes(id));
-  const parcial = delGrupo.some((s) => !s.origen && !s.de.length);
-  const instalar = skills.some((s) => elegidos.includes(s.nombre) && !s.de.length);
-  const conexiones = estado?.conectores ?? [];
-  const conectores = conexiones.filter((c) => normal([c.nombre, ...c.de].join(" ")).includes(consulta));
-  const visibles = (explorando ? delGrupo : skills).filter((s) => {
-    if (filtro === "conectores") return false;
-    if (filtro === "instalados" && !instalada(s)) return false;
-    if (filtro === "seleccion" && !elegidos.includes(s.nombre)) return false;
-    return !consulta || normal([`/${s.nombre}`, s.resumen, s.descripcion, s.origen, ...s.de].join(" ")).includes(consulta);
-  });
+  const v = vistaPacks(estado, { filtro, buscar, grupo, elegidos });
+  const { explorando, grupos, disponibles, completo, parcial, instalar, conectores, visibles } = v;
   function marcar(ids: string[], activo: boolean) {
     avisar("");
     elegir((prev) => activo ? [...new Set([...prev, ...ids])] : prev.filter((id) => !ids.includes(id)));
@@ -121,10 +155,7 @@ export function VistaPacks() {
         {visibles.map((s) => {
           const id = s.nombre;
           const marcado = elegidos.includes(id);
-          const local = !!s.de.length;
-          const externa = !local && !s.origen;
-          const descripcion = (idioma === "es" && s.resumen) || s.descripcion || s.resumen;
-          const quitar = local ? t("desfijar") : t("quitar");
+          const { externa, descripcion, quitar, origen } = presentarSkill(s, idioma, t);
           return <li key={id} className={`flex min-w-0 items-center gap-2 rounded-xl border px-3 ${marcado ? "border-cyan-400/60 bg-cyan-400/5" : "border-borde"}`}>
             <label className={`flex min-w-0 flex-1 items-center gap-3 py-3 ${s.elegida || externa ? "" : "cursor-pointer"}`}>
               {s.elegida ? <span className="text-cyan-300">★</span> :
@@ -133,7 +164,7 @@ export function VistaPacks() {
                 <span className="block break-all font-medium">/{id}</span>
                 {descripcion && <span className="line-clamp-2 break-words text-xs text-tenue" title={descripcion}>{descripcion}</span>}
                 <span className={`block break-words text-xs ${instalada(s) ? "text-verde" : "text-tenue"}`}>
-                  {local ? "✓ " + s.de.join(" · ") : s.elegida ? "✓ ShadyAI" : s.origen ?? t("externa")}
+                  {origen}
                 </span>
               </span>
             </label>
@@ -170,7 +201,7 @@ export function VistaPacks() {
         <input type="search" className="campo min-w-0 flex-1 basis-60 text-base sm:text-sm" value={buscar} placeholder={t("buscar")} aria-label={t("buscar")} onChange={(e) => setBuscar(e.target.value)} />
         <div className="grid grid-cols-2 gap-1 max-sm:w-full sm:flex">
           {filtros.map((f) => <button type="button" key={f} aria-pressed={filtro === f} className={`rounded-lg px-3 py-2 text-sm ${filtro === f ? "bg-white/10 text-white" : "text-tenue hover:bg-white/5"}`}
-            onClick={() => { setFiltro(f); setBuscar(""); }}>{t(f)}{f === "seleccion" ? ` (${elegidos.length})` : f === "conectores" && estado ? ` (${conexiones.filter((c) => c.de.length).length})` : f === "instalados" && estado ? ` (${instalados.length})` : ""}</button>)}
+            onClick={() => { setFiltro(f); setBuscar(""); }}>{t(f)}{cuentaFiltro(f, estado, v, elegidos)}</button>)}
         </div>
       </div>
       {selectorMovil()}

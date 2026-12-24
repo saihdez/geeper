@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { pruebasReales } from "./ayudas/reales";
 import { describe, expect, it } from "vitest";
 import { puntuarPalabras, topePorProbabilidad, UMBRAL_DUDOSA } from "@/lib/confianza";
 import { runtimeJsYtdlp } from "@/lib/fuentes";
@@ -99,7 +100,7 @@ describe("yt-dlp", () => {
 // Integración: whisper real sobre una voz de ~/geeper-data con 6 s de ruido rosa al final. Se salta si
 // whisper, el modelo o la voz no están en esta máquina.
 const vozReal = path.join(os.homedir(), "geeper-data", "faros-en-costas-escarpadas-92736d", "assets", "voz-mpt.mp3");
-const hay = fs.existsSync(rutaWhisperCli()) && fs.existsSync(rutaModeloWhisper("medium")) && fs.existsSync(vozReal);
+const hay = pruebasReales && fs.existsSync(rutaWhisperCli()) && fs.existsSync(rutaModeloWhisper("medium")) && fs.existsSync(vozReal);
 
 describe.skipIf(!hay)("whisper directo (real)", () => {
   it("trae p por palabra y no inventa palabras en la cola sin voz", { timeout: 180_000 }, async () => {

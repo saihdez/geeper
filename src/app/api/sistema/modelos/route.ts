@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { estadoBajadas, NOMBRE_GRUPO, type GrupoModelos } from "@/lib/bajar-modelos";
+import { estadoBajadas, NOMBRE_GRUPO, type GrupoModelos } from "@/servicios/bajar-modelos";
 import { encolar } from "@/lib/cola";
 import { db } from "@/lib/db";
 import { json, manejar } from "@/lib/http";

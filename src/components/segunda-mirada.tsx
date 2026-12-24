@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import type { Mirada } from "@/lib/segunda-mirada";
+import type { Mirada } from "@/servicios/segunda-mirada";
 import { postJson } from "./comun";
 import { SelectorModelo } from "./selector-modelo";
 

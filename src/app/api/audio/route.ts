@@ -1,15 +1,19 @@
 import { existsSync } from "node:fs";
+import path from "node:path";
 import { ANIMOS } from "@/lib/animos-musica";
-import { disponibles } from "@/lib/artcraft-motor/catalogo";
-import { listarMedios } from "@/lib/artcraft-motor/medios";
-import { cancelarTrabajo, encolarPlan, listarTrabajos } from "@/lib/artcraft-motor/trabajos";
-import { opcionesDeVoz, PedidoAudio, planDeAudio } from "@/lib/audio-estudio";
+import { disponibles } from "@/servicios/artcraft-motor/catalogo";
+import { listarMedios } from "@/servicios/artcraft-motor/medios";
+import { cancelarTrabajo, encolarPlan, listarTrabajos } from "@/servicios/artcraft-motor/trabajos";
+import { negocioDeMedios } from "@/servicios/biblioteca";
+import { opcionesDeVoz, PedidoAudio, planDeAudio } from "@/servicios/audio-estudio";
 import { enIdioma, json, manejar } from "@/lib/http";
 import { enIdiomaDatos } from "@/lib/frases-datos";
 import { revisarWan2gp } from "@/lib/instalar-wan2gp";
-import { ESTILOS_MUSICA } from "@/lib/musica-ia";
+import { ESTILOS_MUSICA } from "@/servicios/musica-ia";
 import { PYTHON_VOZ } from "@/lib/rutas";
-import { listarGuardadas, vozInstalada } from "@/lib/voces";
+import { dirVoces, listarGuardadas, relativaADatos, vozInstalada } from "@/lib/voces";
+import { rutaMuestraEstudio } from "@/lib/voces-estudio";
+import type { OpcionVoz } from "@/lib/audio-opciones";
 
 export const dynamic = "force-dynamic";
 
@@ -17,9 +21,17 @@ export const dynamic = "force-dynamic";
 const RECIENTE_MS = 24 * 3_600_000;
 const MAX_AUDIOS = 100;
 
+/** La muestra de una voz, si ya está hecha. Las de Kokoro se piden a /api/voces/muestra, que la crea al momento. */
+function muestraDe(o: OpcionVoz): string | null {
+  if (o.motor === "kokoro") return null;
+  const voz = o.id.slice(o.motor.length + 1);
+  const ruta = o.motor === "voxcpm" ? path.join(dirVoces(), voz, "referencia.wav") : rutaMuestraEstudio(voz, o.idioma);
+  return existsSync(ruta) ? relativaADatos(ruta) : null;
+}
+
 async function voces() {
   const opciones = opcionesDeVoz(await listarGuardadas(), { voxcpm: vozInstalada() });
-  return Promise.all(opciones.map(async (o) => ({ ...o, detalle: await enIdiomaDatos(o.detalle) })));
+  return Promise.all(opciones.map(async (o) => ({ ...o, detalle: await enIdiomaDatos(o.detalle), muestra: muestraDe(o) })));
 }
 
 /** Qué se puede crear, las voces, lo que se está haciendo y los audios hechos (también los de ArtCraft). */
@@ -27,6 +39,7 @@ export async function GET() {
   return manejar(async () => {
     const [lista, medios, trabajos] = await Promise.all([voces(), listarMedios(), listarTrabajos()]);
     const ahora = Date.now();
+    const suyos = await negocioDeMedios(medios);
     return json({
       musica: { lista: !revisarWan2gp().falta, modeloBajado: disponibles().musica === true },
       vozRapida: existsSync(PYTHON_VOZ),
@@ -42,7 +55,7 @@ export async function GET() {
         .filter((m) => m.clase === "audio" && !m.interno && !m.quitado)
         .sort((a, b) => b.creado.localeCompare(a.creado))
         .slice(0, MAX_AUDIOS)
-        .map((m) => ({ token: m.token, nombre: m.nombre ?? m.prompt ?? "Audio", prompt: m.prompt ?? "", motor: m.motor ?? "", creado: m.creado, milisegundos: m.milisegundos ?? null, origen: m.origen })),
+        .map((m) => ({ token: m.token, negocioId: suyos.get(m.token) ?? null, nombre: m.nombre ?? m.prompt ?? "Audio", prompt: m.prompt ?? "", motor: m.motor ?? "", creado: m.creado, milisegundos: m.milisegundos ?? null, origen: m.origen })),
     });
   });
 }

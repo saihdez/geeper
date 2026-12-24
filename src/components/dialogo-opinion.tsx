@@ -6,7 +6,6 @@
  * sólo se manda lo que la persona escribe y en qué pantalla estaba.
  *
  * Piezas:
- * - `BotonCuentanos`: en la barra, siempre a la vista.
  * - `AvisarFallo`: «Avisar a Geeper de este fallo», con el fallo ya puesto. Un toque.
  * - `PreguntaAlTerminar`: «¿Quedó como querías?» 👍 / 👎 con un video terminado (como mucho una vez cada 5).
  * - `FranjaLoPediste`: «Lo que pediste ya está», una vez.
@@ -366,19 +365,6 @@ export function DialogoOpinion() {
         </div>
       )}
     </dialog>
-  );
-}
-
-/** «Cuéntanos» en la barra de la izquierda. */
-export function BotonCuentanos({ alAbrir }: { alAbrir?: () => void }) {
-  const t = useTranslations("opiniones");
-  return (
-    <button type="button" className="panel-enlace w-full" onClick={() => { alAbrir?.(); abrirCuentanos(); }}>
-      <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5 shrink-0 fill-none stroke-current" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
-        <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12Z" />
-      </svg>
-      <span className="panel-nombre">{t("boton")}</span>
-    </button>
   );
 }
 

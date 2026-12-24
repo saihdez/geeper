@@ -1,7 +1,7 @@
 /** UX-35: los movimientos de cámara se llaman igual en «Animar» y en «Mover la cámara». */
 import { describe, expect, it } from "vitest";
 import { NOMBRES } from "@/lib/prompt-camara";
-import { MOVIMIENTOS } from "@/lib/rehacer";
+import { MOVIMIENTOS } from "@/servicios/rehacer";
 
 describe("nombres de movimiento (UX-35)", () => {
   it("los paneos dicen «Hacia la derecha/izquierda» en los dos paneles", () => {

@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { recuperarTokensClaude, recuperarTokensCodex } from "../scripts/shady/tokens";
-import { sumarTokens, tokensDeResultado, tokensDeUso } from "@/lib/shady/tokens";
+import { sumarTokens, tokensDeResultado, tokensDeUso } from "@/servicios/shady/tokens";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { BarraShady, elementosHistorial } from "@/components/shady-historial";
@@ -51,7 +51,7 @@ it("conserva el consumo de una tarea con error al agrupar el historial", () => {
   expect(tarea?.tokens).toEqual(esperado);
 });
 
-it("muestra la suma en la barra de tareas y distingue el historial parcial", () => {
+it("separa caché y total en la barra de tareas y distingue el historial parcial", () => {
   const html = renderToStaticMarkup(createElement(BarraShady, {
     vista: { tipo: "nueva" }, repos: ["repo"], ir: () => {},
     historial: { charlas: [], publicaciones: [], marcas: {}, recargar: async () => {}, tareas: [
@@ -59,6 +59,8 @@ it("muestra la suma en la barra de tareas y distingue el historial parcial", () 
       { id: "b", pedido: "Otro", repo: "repo", estado: "lista", tokens: { entrada: 20, salida: 19, cache: 10 } },
     ] },
   }));
-  expect(html).toContain("135 tokens registrados (parcial)");
-  expect(html).toContain("39 tokens");
+  expect(html).toContain("35 tokens sin caché (parcial)");
+  expect(html).toContain("29 tokens sin caché");
+  expect(html).toContain("Entrada nueva 20 · Caché leída 100 · Salida 15 · Total 135");
+  expect(html).toContain("Total 39");
 });

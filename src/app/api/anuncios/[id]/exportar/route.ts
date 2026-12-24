@@ -1,8 +1,8 @@
 import { manejar } from "@/lib/http";
 import { aCsv, aMarkdown } from "@/lib/anuncios/exportar";
-import { leerCampana, revisionDe } from "@/lib/anuncios/servicio";
-import { htmlParaCliente } from "@/lib/marketing/para-cliente";
-import { slugDe } from "@/lib/servicios";
+import { leerCampana, revisionDe } from "@/servicios/anuncios/servicio";
+import { htmlParaCliente } from "@/servicios/marketing/para-cliente";
+import { slugDe } from "@/servicios/servicios";
 
 export const dynamic = "force-dynamic";
 

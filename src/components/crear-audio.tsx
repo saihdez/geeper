@@ -1,6 +1,6 @@
 "use client";
 /**
- * «Música y voz»: crear una canción o una voz desde Geeper (src/lib/audio-estudio.ts). Todo pasa por la cola:
+ * «Música y voz»: crear una canción o una voz desde Geeper (src/servicios/audio-estudio.ts). Todo pasa por la cola:
  * la voz rápida tarda segundos con el procesador; la música y las voces de estudio esperan la tarjeta. Lo que
  * sale queda abajo, en «Tus audios», y también en la biblioteca de ArtCraft.
  */
@@ -9,8 +9,10 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useId, useState } from "react";
 import { Aviso, Barra, pedir, useSondeo } from "./comun";
+import { useDeNegocio } from "./de-negocio";
 import { haceCuanto } from "@/lib/formato";
 import { MAX_LETRA, MAX_TEXTO_VOZ, SEGUNDOS_MUSICA, type OpcionVoz } from "@/lib/audio-opciones";
+import { SelectorVoz } from "./selector-voz";
 import { TusVoces } from "./tus-voces";
 import { VerEnBiblioteca } from "./ver-en-biblioteca";
 
@@ -20,7 +22,7 @@ interface DatosAudio {
   voces: OpcionVoz[];
   animos: { id: string; nombre: string }[];
   trabajos: { id: string; estado: string; etapa: string; progreso: number; error: string | null; modo: "musica" | "voz"; nombre: string; creado: string }[];
-  audios: { token: string; nombre: string; prompt: string; motor: string; creado: string; milisegundos: number | null; origen: string }[];
+  audios: { token: string; nombre: string; prompt: string; motor: string; creado: string; milisegundos: number | null; origen: string; negocioId?: string | null }[];
 }
 
 type Modo = "musica" | "voz";
@@ -54,6 +56,7 @@ export function gruposDeVoces(voces: OpcionVoz[]): { clave: "rapidas" | "estudio
 export function CrearAudio() {
   const t = useTranslations("voces.crearAudio");
   const { datos, error, recargar } = useSondeo<DatosAudio>("/api/audio", (d) => (d?.trabajos.some((x) => x.estado === "pendiente" || x.estado === "corriendo") ? 2000 : 15_000), ["trabajos"], { recordar: true });
+  const { visibles, barra, vacio: nadaSuyo } = useDeNegocio(datos?.audios);
   const [modo, setModo] = useState<Modo>("musica");
   const [texto, setTexto] = useState("");
   const [animo, setAnimo] = useState("upbeat");
@@ -163,16 +166,8 @@ export function CrearAudio() {
     return (
       <div className="flex flex-wrap items-center gap-2 border-t border-borde pt-3">
         {modo === "voz" ? (
-          <label className="w-full sm:w-auto sm:flex-none">
-            <span className="sr-only">{t("queVoz")}</span>
-            <select className="h-10 w-full rounded-[10px] border border-borde bg-panel px-2 text-base sm:w-72 sm:text-sm" value={vozElegida?.id ?? voz} onChange={(e) => setVoz(e.target.value)}>
-              {gruposDeVoces(datos?.voces ?? []).map((g) => (
-                <optgroup key={`${g.clave}:${g.idioma ?? ""}`} label={tituloGrupo(g)}>
-                  {g.voces.map((v) => <option key={v.id} value={v.id}>{v.nombre} · {v.detalle}</option>)}
-                </optgroup>
-              ))}
-            </select>
-          </label>
+          <SelectorVoz etiqueta={t("queVoz")} elegida={vozElegida} elegir={setVoz} alCrearMuestras={() => void recargar()}
+            grupos={gruposDeVoces(datos?.voces ?? []).map((g) => ({ ...g, titulo: tituloGrupo(g) }))} />
         ) : (
           <span className="inline-flex h-10 items-center rounded-[10px] border border-borde px-3 text-sm text-tenue">{t("motorMusica")}</span>
         )}
@@ -232,9 +227,11 @@ export function CrearAudio() {
         {datos && datos.audios.length === 0 && (
           <p className="text-sm text-tenue">{t("ninguno")}</p>
         )}
-        {datos && datos.audios.length > 0 && (
+        {barra}
+        {nadaSuyo}
+        {!!visibles?.length && (
           <ul className="divide-y divide-borde rounded-[10px] border border-borde">
-            {datos.audios.map((a) => (
+            {visibles.map((a) => (
               <li key={a.token} className="space-y-2 p-3">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                   <p className="min-w-0 font-medium">{a.nombre}</p>

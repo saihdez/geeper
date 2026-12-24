@@ -3,7 +3,7 @@ import { contextoIdioma } from "@/lib/catalogos-idioma";
 import { encolar } from "@/lib/cola";
 import { db } from "@/lib/db";
 import { json, manejar } from "@/lib/http";
-import { hubListo, listaProgramas, PIP_PROGRAMAS } from "@/lib/programas";
+import { hubListo, listaProgramas, PIP_PROGRAMAS } from "@/servicios/programas";
 
 export const dynamic = "force-dynamic";
 

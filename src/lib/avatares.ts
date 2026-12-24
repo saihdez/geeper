@@ -27,6 +27,7 @@ import { LOOKS, LUCES } from "./prompt-camara";
 import { ajustesImagen, modeloImagen, modelosRetrato } from "./modelos-imagen";
 import { dirDatos, FFMPEG } from "./rutas";
 import { ajustesPostproceso, correrPostproceso, FUERZA_ROSTRO, METODOS_POSTPROCESO, generarImagenes, generarImagenesLote, instalacionWan2gp, probarWan2gp, type AjustesWan2gp, type Avance } from "./wan2gp";
+import { anotarNegocio } from "./pertenencia";
 
 export const MAX_DESCRIPCION = 600;
 export const TOMAS = 4;
@@ -464,6 +465,7 @@ export async function guardarAvatar(propuesta: string, toma: number, nombre: str
   await fs.copyFile(archivo, rutaRetrato(a.id));
   if (pr.foto) await fs.copyFile(pr.foto, path.join(dirAvatar(a.id), `foto-original${path.extname(pr.foto)}`));
   await escribirAvatar(a);
+  anotarNegocio(`avatares:${a.id}`);
   return a;
 }
 

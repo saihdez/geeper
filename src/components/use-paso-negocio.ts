@@ -1,11 +1,13 @@
 "use client";
 /** El paso de «Mi negocio» que falta, para enlazarlo desde otras pantallas. En la web, ninguno. */
 import { avanceNegocio, pasoPendiente } from "@/lib/avance-negocio";
+import { negocioActivo } from "@/lib/negocios";
 import { useMemoria } from "./use-memoria";
-import { usePerfil } from "./use-perfil";
+import { useNegocios } from "./use-negocios";
 
 export function usePasoNegocio() {
-  const { perfil } = usePerfil();
+  const { lista } = useNegocios();
+  const perfil = lista && negocioActivo(lista);
   const { datos } = useMemoria();
-  return perfil && datos?.negocio ? pasoPendiente(perfil.nombre, avanceNegocio(perfil, datos.memoria)) : null;
+  return perfil && datos?.negocio?.id === perfil.id ? pasoPendiente(perfil.nombre, avanceNegocio(perfil, datos.memoria)) : null;
 }

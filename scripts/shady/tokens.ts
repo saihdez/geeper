@@ -2,7 +2,7 @@ import { createReadStream } from "node:fs";
 import { readdir } from "node:fs/promises";
 import { createInterface } from "node:readline";
 import path from "node:path";
-import { sumarTokens, tokensDeUso, type Tokens } from "../../src/lib/shady/tokens";
+import { sumarTokens, tokensDeUso, type Tokens } from "../../src/servicios/shady/tokens";
 
 /** El UUIDv7 de Codex da el día del hilo. Busca sólo su archivo, incluso si cambió la zona horaria. */
 export async function recuperarTokensCodex(casa: string, hilo: string, carpeta: string): Promise<Tokens | undefined> {

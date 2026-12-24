@@ -1,5 +1,5 @@
 import { json, manejar } from "@/lib/http";
-import { contextoDeProyecto } from "@/lib/shady/proyectos";
+import { contextoDeProyecto } from "@/servicios/shady/proyectos";
 
 export const dynamic = "force-dynamic";
 

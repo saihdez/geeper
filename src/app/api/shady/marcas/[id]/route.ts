@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { json, manejar } from "@/lib/http";
-import { marcarTarea, olvidarTarea } from "@/lib/shady/historial";
+import { marcarTarea, olvidarTarea } from "@/servicios/shady/historial";
 
 export const dynamic = "force-dynamic";
 type Ctx = { params: Promise<{ id: string }> };

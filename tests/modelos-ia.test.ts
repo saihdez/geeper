@@ -1,13 +1,25 @@
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { promptGuion } from "@/lib/guion";
-import { LLAMA_MODELO } from "@/lib/llama-local";
-import { opcionesDe, rutaDe } from "@/lib/modelos-ia";
+import { promptGuion } from "@/servicios/guion";
+import { argsServidor, DEEPSEEK_LIBRE, LLAMA_MODELO } from "@/servicios/llama-local";
+import { opcionesDe, rutaDe } from "@/servicios/modelos-ia";
 import { argsChat } from "@/lib/programa-chat-texto";
 
 const POR_DEFECTO = { nube: "rapido" as const, ollama: "gemma4:26b" };
 
 describe("modelos de IA elegibles", () => {
+  it("aplica el LoRA de Flash 1214 sólo al elegir la variante abliterada", () => {
+    const ruta = rutaDe(DEEPSEEK_LIBRE, POR_DEFECTO);
+    expect(ruta.gguf).toBe(DEEPSEEK_LIBRE);
+    const args = argsServidor(8192, ruta.gguf!);
+    expect(args.slice(0, 4)).toEqual([
+      "-m", expect.stringContaining("DeepSeek-V4.1-Flash-1214-UD-IQ2_XXS-00001-of-00006.gguf"),
+      "--lora", expect.stringContaining("DeepSeek-V4.1-Flash-1214-abliterated.gguf"),
+    ]);
+    expect(argsServidor(8192)).not.toContain("--lora");
+    expect(rutaDe("magnitude:deepseek-v4.1-flash-1214", POR_DEFECTO).gguf).toBe("magnitude:deepseek-v4.1-flash-1214");
+  });
+
   it("«auto» deja la tarea como estaba", () => {
     expect(rutaDe("auto", POR_DEFECTO)).toEqual(POR_DEFECTO);
   });

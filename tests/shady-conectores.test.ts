@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
-import { agruparConectores } from "@/lib/shady/conectores";
-import { conectoresDeClaude, complementos } from "@/lib/shady/complementos";
+import { agruparConectores } from "@/servicios/shady/conectores";
+import { conectoresDeClaude, complementos } from "@/servicios/shady/complementos";
 import { correr } from "@/lib/proceso";
 import { POST } from "@/app/api/shady/complementos/conectar/route";
 
 vi.mock("@/lib/proceso", async importar => ({ ...await importar<typeof import("@/lib/proceso")>(), correr: vi.fn() }));
-vi.mock("@/lib/shady/complementos", async importar => ({ ...await importar<typeof import("@/lib/shady/complementos")>(), complementos: vi.fn() }));
+vi.mock("@/servicios/shady/complementos", async importar => ({ ...await importar<typeof import("@/servicios/shady/complementos")>(), complementos: vi.fn() }));
 
 const conectores = conectoresDeClaude([
   "claude.ai Google Docs: https://privado - ✓ Connected",

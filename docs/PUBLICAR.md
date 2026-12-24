@@ -70,9 +70,9 @@ nombres de scope de estas APIs cambian seguido. El `doctor` muestra lo que repor
    descripción y los hashtags (precargados desde la plantilla), la privacidad y, opcionalmente, una
    hora programada. Debajo, cada cuenta muestra «✓ Título y descripción listos» o lo que la red
    recortaría o ignoraría (aviso) y lo que rechazaría (error: no deja publicar), con un botón para
-   arreglarlo cuando Geeper puede (`src/lib/redes/revision-texto.ts`). También avisa si el título ya
+   arreglarlo cuando Geeper puede (`src/servicios/redes/revision-texto.ts`). También avisa si el título ya
    se usó en esa cuenta, en cualquier proyecto. «Sugerir título, descripción y hashtags» los escribe
-   con el modelo local de MPT a partir de lo que dice el video (`src/lib/texto-publicacion.ts`: largo según
+   con el modelo local de MPT a partir de lo que dice el video (`src/servicios/texto-publicacion.ts`: largo según
    la duración, sin hashtags de relleno, con el crédito del creador si es un clip); reemplaza lo escrito
    y la persona lo revisa antes de publicar. Usa la GPU un momento: si está ocupada, lo dice.
 4. Aprieta «Publicar». Se encola un trabajo `publicar.subir` por cuenta.
@@ -149,7 +149,7 @@ cuenta, la persona tiene que borrar o marcar `cancelada` la publicación anterio
 
 - **Credenciales de cada app de OAuth**: por defecto, las apps son las de Dimerso y sus secretos viven
   sólo en Vercel, en el puente (§7b); la PC no los tiene. Quien quiera su propia app la carga en
-  `~/.config/geeper/redes.json` (fuera del repo, permisos `600`, `src/lib/redes/config.ts`), y esa manda.
+  `~/.config/geeper/redes.json` (fuera del repo, permisos `600`, `src/servicios/redes/config.ts`), y esa manda.
   `doctor` dice con cuál se conecta cada red, sin mostrar nada secreto.
 - **Clave de cifrado de tokens**: está en `~/.config/geeper/clave` (32 bytes aleatorios, se crea en el
   primer `pnpm run setup`; ojo: `pnpm setup` a secas corre el comando propio de pnpm, no el script). Los tokens se cifran con AES-256-GCM y un nonce por campo. Sin la clave, la
@@ -157,7 +157,7 @@ cuenta, la persona tiene que borrar o marcar `cancelada` la publicación anterio
 - **El estado de OAuth** (`state` y el `code_verifier` de PKCE) se guarda en una cookie firmada y
   `httpOnly` que dura 10 minutos, y se valida al volver.
 - **Ningún token sale por la API de Geeper ni aparece en los logs.** Se agrega en M5.0 (hoy no existe)
-  un filtro (`src/lib/redes/secretos.ts`) por el que pasan el log de cada trabajo, los errores que se
+  un filtro (`src/servicios/redes/secretos.ts`) por el que pasan el log de cada trabajo, los errores que se
   guardan en la base y los mensajes de la API, y que tapa `access_token`,
   `refresh_token`, `code`, `Authorization` y las URLs de sesión de subida.
 - **Desconectar** revoca el token en la red (cuando la red ofrece ese endpoint), borra los tokens
@@ -178,7 +178,7 @@ Estos redirects son los de una **app propia**. Con las apps de Dimerso, el redir
 
 Para que la persona sólo pulse «Conectar» y entre con el login oficial de cada red, sin registrar apps
 de desarrollador, Geeper usa las apps de Dimerso a través de un puente sin estado en geeper.vercel.app
-(`api/oauth.ts` → `api/_lib/puente-servidor.ts`, ESM por `api/package.json`; lado de la PC en `src/lib/redes/puente.ts`).
+(`api/oauth.ts` → `api/_lib/puente-servidor.ts`, ESM por `api/package.json`; lado de la PC en `src/servicios/redes/puente.ts`).
 
 1. `conectar/<red>` crea una `llave` aleatoria (queda en la cookie firmada) y manda a la red con el
    redirect `https://geeper.vercel.app/api/oauth/vuelta/<red>` y un `state` con el puerto de la PC y
@@ -207,6 +207,18 @@ dominio (`/privacidad`, `/terminos`, `/borrar-datos`, copiadas de `sitio/` al ar
 alta las apps: `bash scripts/redes/preparar-apps-dimerso.sh` (TRAMITES.md §0b). Cuando TikTok apruebe la
 auditoría de Content Posting, `GEEPER_TIKTOK_DIRECTA=1` en Vercel hace que todas las PCs pidan publicar en
 público sin tocar nada en ellas.
+
+**Meta: inicio de sesión unificado.** Desde fines de 2026 las apps nuevas de Meta ya no tienen «Instagram API with
+Instagram Login»: sólo el inicio de sesión con Facebook para empresas con una **configuración** (`config_id`). Con
+`GEEPER_META_CONFIG` en Vercel (el «Identificador de configuración», token de usuario, activos Páginas y Cuentas de
+Instagram), el puente pide Facebook con `config_id` en vez de `scope` y, si no hay `GEEPER_INSTAGRAM_ID`, Instagram
+entra con la app de Facebook por esa misma pantalla: la cuenta de Instagram tiene que estar unida a una página, se
+guarda con el token de esa página (no vence) y todo va por graph.facebook.com. Una app propia con Instagram Login
+(«Apps de las redes») sigue igual que antes.
+
+**Cualquier cuenta.** Hasta que cada red aprueba la app, sólo entran las cuentas de prueba (Google: «Test users»;
+TikTok: «Target users» del Sandbox; Meta: Roles de la app) y Cuentas lo avisa. Al aprobarse una, se suma a
+`GEEPER_REDES_APROBADAS` en Vercel (`youtube,tiktok,instagram,facebook`), se vuelve a desplegar y el aviso se quita.
 
 ### 7c. Cuentas por negocio
 
@@ -239,7 +251,7 @@ navegador (`disable_auto_auth=1` muestra siempre el permiso, pero para otra cuen
 
 1. **Ajuste `red.vpn`** en la barra de VPN de la página Cuentas: `apagado` | `requerido`, más el país
    o la IP esperada (se guardan en `Sistema`: `red.vpn`, `red.ipEsperada`, `red.paisEsperado`).
-2. **Chequeo de salida** (`src/lib/redes/salida.ts`): consulta la IP pública y el país, guarda el
+2. **Chequeo de salida** (`src/servicios/redes/salida.ts`): consulta la IP pública y el país, guarda el
    resultado en `Sistema` (clave `red.salida`) por **60 s** y lo muestra en la barra de Cuentas como «VPN:
    activo · AR · 203.0.113.7» o «VPN: caído». Si el servicio de IP no responde, el resultado es «sin
    dato», no «caído», y se prueba un segundo servicio antes de frenar nada.
@@ -303,7 +315,7 @@ Reglas:
 ### Adaptadores
 
 ```
-src/lib/redes/
+src/servicios/redes/
   config.ts       credenciales de las apps (desde ~/.config/geeper/redes.json)
   cifrado.ts      AES-256-GCM de tokens
   salida.ts       chequeo de IP y VPN
@@ -330,7 +342,7 @@ src/components/panel-publicar.tsx
 ```
 
 ```ts
-// src/lib/redes/tipos.ts
+// src/servicios/redes/tipos.ts
 export interface Red {
   id: "youtube" | "tiktok" | "instagram" | "facebook";
   formatos: Array<"shorts-9x16" | "youtube-16x9" | "cuadrado-1x1">;
@@ -434,3 +446,25 @@ con las cuentas ya conectadas (US$0); donde la red no deja, la persona las anota
 - **Cómo se ordena:** `rendimiento()` del contrato de la consola (vistas por día, interacción, «pocos
   datos» con menos de 100 vistas), la misma cuenta en Geeper y en la consola. DECISIONES §33.
 
+## 15. Cómo publica cada cuenta (2026-12-22)
+
+En **Cuentas**, al tocar una cuenta se elige su privacidad y lo que su red deja configurar; se guarda solo. En
+«Publicar en redes», esos valores son el punto de partida y se pueden cambiar para un video.
+
+| Red | Privacidad | Opciones |
+|---|---|---|
+| YouTube | privado, con enlace, público (sin la auditoría de Google, YouTube deja todo en privado) | contenido con IA, para niños, avisar a suscriptores, incrustar, estadísticas, Creative Commons, categoría, etiquetas |
+| TikTok | borrador; con la app aprobada, privado o público | con publicación directa: comentarios, duetos, «Pegar», IA, negocio propio, colaboración pagada (no admite privado) |
+| Instagram | borrador (guardado en Geeper), público | mostrar en el feed, hasta 3 colaboradores, segundo de la portada |
+| Facebook | borrador, público | — |
+
+Todas tienen un texto fijo que se suma al final de la descripción.
+
+- Definición y valores de siempre: `src/servicios/redes/opciones.ts` (sirve en el navegador). Lo guardado: `opciones-cuenta.ts`,
+  una fila de `Sistema` por cuenta (`cuenta.publicar.<id>`), sin cambio de esquema.
+- Al encolar, las opciones quedan **congeladas en el trabajo**: un reintento publica igual aunque la cuenta cambie.
+- Una privacidad guardada que la red no admite hoy no falla: se usa la primera admitida.
+- El asistente y el piloto de Marketing usan la privacidad de la cuenta; si no se eligió, la primera
+  de la red: privado o borrador. Nada sale público sin que la persona lo elija.
+- Instagram no tiene borradores por API: `borradorEnGeeper` crea la `Publicacion` en «borrador» **sin trabajo**, con sus
+  opciones en `Sistema` (`publicacion.opciones.<id>`). «Publicar» (`publicarBorrador`) la pasa a pública y recién ahí la encola.

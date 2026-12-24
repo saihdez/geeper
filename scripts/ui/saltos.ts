@@ -17,7 +17,7 @@ import { rutaChrome } from "../../src/lib/navegador";
 
 const BASE = process.env.GEEPER_URL ?? "http://127.0.0.1:3310";
 const RUTAS = ["/", "/nuevo", "/clips", "/anuncios", "/anuncios/nueva", "/anuncios/plantillas", "/avatares", "/cuentas", "/escenas-3d",
-  "/invitaciones", "/invitaciones/nueva", "/juegos", "/juegos/consola", "/media", "/negocios", "/plantillas", "/programas",
+  "/invitaciones", "/invitaciones/nueva", "/juegos", "/juegos/consola", "/media", "/negocios", "/programas",
   "/resultados", "/shady", "/sistema", "/sistema/web", "/trabajos", "/webs", "/webs/nueva", "/workflows"];
 
 type Rect = { x: number; y: number; width: number; height: number };
