@@ -350,7 +350,8 @@ export function escenasDelPedido(payload: Payload): string[] | null {
 
 const palabrasDe = (s: string) => s.split(/\s+/).filter(Boolean).join(" ");
 
-async function vozRegenerar(t: Trabajo, h: Herramientas): Promise<Salida> {
+async function vozRegenerar(t: Trabajo, herramientas: Herramientas): Promise<Salida> {
+  const h = conEspera(herramientas);
   const escena = typeof t.payload.escena === "string" ? t.payload.escena : null;
   const { p } = await versionDeProyecto(t.proyectoId!);
   // Una voz diseñada (VoxCPM2) espera la tarjeta: en la fila «voz» frenaría importar, clips y demos (GPU-06).
@@ -494,6 +495,7 @@ async function vozMuestras(t: Trabajo, h: Herramientas): Promise<Salida> {
     // El modelo de voz pesa unos 2 GB; sólo se baja la primera vez.
     alAvanzar: (a: Avance) => {
       if (a.fase === "descargando") decir(etapaDePlano(a), 0.02 + 0.13 * Math.min(1, (a.bytes ?? 0) / 2.2e9));
+      else if (a.fase === "esperando") decir(etapaDePlano(a), 0.02);
       else if (a.fase === "cargando") decir(etapaDePlano(a), 0.15);
     },
     alContar: (hechas: number, total: number) => decir(`Listas ${hechas} de ${total} muestras`, 0.15 + (0.84 * hechas) / total),
@@ -545,6 +547,8 @@ async function proyectoTraducir(t: Trabajo, h: Herramientas): Promise<Salida> {
 /** Lo que ve la persona en Trabajos mientras se anima una escena. */
 export function etapaDePlano(a: Avance): string {
   switch (a.fase) {
+    case "esperando":
+      return `Esperando la tarjeta de video (la usa ${a.quien})`;
     case "descargando":
       return `Bajando el modelo (sólo la primera vez): ${(a.bytes! / 1024 ** 3).toFixed(1)} GB`;
     case "cargando":
@@ -576,6 +580,22 @@ async function planoGenerar(t: Trabajo, h: Herramientas): Promise<Salida> {
   );
   h.log(`Escena animada en ${r.segundos} s → versión ${r.version}`);
   return { resultado: r, siguiente: siguienteDe(t.payload, { version: r.version }) };
+}
+
+/** Para la voz, que dice sus propias etapas: sólo avisa la espera de la tarjeta y, al tocarle, vuelve a la etapa que había. */
+export function conEspera(h: Herramientas) {
+  let etapa = "";
+  let progreso = 0;
+  let esperando = false;
+  return {
+    ...h,
+    etapa: (e: string, p: number) => h.etapa((etapa = e), (progreso = p)),
+    alAvanzar: (a: Avance) => {
+      if (a.fase !== "esperando" && !esperando) return;
+      esperando = a.fase === "esperando";
+      void h.etapa(esperando ? etapaDePlano(a) : etapa, progreso);
+    },
+  };
 }
 
 /** El avance de Wan2GP en palabras, para los trabajos de avatar. */

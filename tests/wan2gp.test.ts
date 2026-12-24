@@ -3,7 +3,7 @@ import { aceleradorDe, LIGHTNING_I2V } from "@/lib/lightning";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Antes de importar rutas.ts: candado de GPU propio en una carpeta temporal (no el gpu-lock del estudio).
 // Y un gpu-solo falso: corre el comando y, al salir (también por SIGTERM), deja «restaurado».
@@ -13,7 +13,7 @@ const HERRAMIENTAS = vi.hoisted(() => {
   // aparecía vacío en la siguiente. Un sufijo aleatorio deja cada pasada con su nombre.
   const tmp = `${process.env.TMPDIR || process.env.TEMP || "/tmp"}/geeper-wan2gp-prueba-${process.pid}-${Date.now().toString(36)}${Math.floor(Math.random() * 46656).toString(36)}`;
   fs.mkdirSync(`${tmp}/bin`, { recursive: true });
-  fs.writeFileSync(`${tmp}/bin/gpu-solo`, `#!/usr/bin/env bash\ntrap 'echo ok > "${tmp}/restaurado"' EXIT\ntrap 'exit 130' INT TERM\n"$@"\n`, { mode: 0o755 });
+  fs.writeFileSync(`${tmp}/bin/gpu-solo`, `#!/usr/bin/env bash\ntrap 'echo ok > "${tmp}/restaurado"' EXIT\ntrap 'exit 130' INT TERM\nif [ -n "\${ESPERA_FALSA:-}" ]; then echo "gpu-lock: GPU ocupada por: pid 9 desde 2026-12-24 10:00:00: bash -c echo LISTO; read -r _ geeper:mpt un-video. Esperando..." >&2; sleep "$ESPERA_FALSA"; echo "gpu-solo: pausados: ninguno" >&2; fi\n"$@"\n`, { mode: 0o755 });
   process.env.GEEPER_HERRAMIENTAS = tmp;
   // Las notas de procesos largos (procesos-largos.ts) van a una carpeta de datos temporal.
   process.env.GEEPER_DATA = `${tmp}/datos`;
@@ -26,10 +26,12 @@ import { comandosWan2gp, FECHA_CORTE, INDICE_TORCH } from "@/lib/instalar-wan2gp
 import { planearPlano, velocidadParaLlenar } from "@/servicios/plano";
 import { camaraDe, CAMARAS, LENTES, MOVIMIENTOS, NOMBRES, promptConCamara } from "@/lib/prompt-camara";
 import {
-  ajustesPostproceso, ajustesWan2gp, conValoresDelModelo, correrPostproceso, crearLectorAvance, cuadrosPara, estadoModelos, rutaPeso, faltaEnInstalacion, generarPlano, instalacionWan2gp,
+  ajustesPostproceso, ajustesWan2gp, conValoresDelModelo, correrPostproceso, crearLectorAvance, cuadrosPara, estadoModelos, rutaPeso, faltaEnInstalacion, generarPlano, instalacionWan2gp, Wan2gpColgado,
   type InstalacionWan2gp, MODELO_POR_DEFECTO, MODELOS_PLANO, modeloPlano, probarWan2gp, resumirCorrida, rutaGuardada, FUERZA_ROSTRO, type Avance,
 } from "@/lib/wan2gp";
-import { etapaDePlano } from "../worker/ejecutores";
+import { conEspera, etapaDePlano } from "../worker/ejecutores";
+import { nombreDueno, tomarGpu } from "@/lib/gpu";
+import { etapaSimple, explicarError } from "@/lib/textos";
 import { proyectoDePrueba } from "./fixtures";
 
 const FALSO = path.join(__dirname, "fixtures-wan2gp");
@@ -272,6 +274,77 @@ describe("correr wgp.py (falso)", () => {
     await new Promise((r) => setTimeout(r, 100));
     expect(existsSync(process.env.GPU_LOCK!)).toBe(false);
     await fs.rm(dir, { recursive: true, force: true });
+  });
+});
+
+describe.skipIf(process.platform === "win32")("vigilante de Wan2GP colgado", () => {
+  const pedido = (prompt: string) => ajustesWan2gp(modeloPlano("ti2v"), { prompt, formato: "9:16", segundos: 2, semilla: 7 });
+  // 1,5 s sin señales; las esperas de estas pruebas duran más que eso.
+  beforeEach(() => void vi.stubEnv("GEEPER_WAN2GP_SIN_SENALES_MIN", "0.025"));
+  afterEach(() => void vi.unstubAllEnvs());
+
+  it("sin señales: cierra el proceso y sus hijos, suelta la tarjeta y falla con un mensaje claro", async () => {
+    const dir = await tmp("wan2gp-colgado-");
+    const error = await generarPlano({ instalacion: falso(), ajustes: pedido("hang"), dirCorrida: dir, gpuSolo: false }).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(Wan2gpColgado);
+    expect(explicarError((error as Error).message).simple).toMatch(/^La IA dejó de responder.*Pulsa «Volver a intentar» cuando quieras\.$/);
+    const pid = Number(await fs.readFile(path.join(dir, "out", "hijo.pid"), "utf8"));
+    await vi.waitFor(() => expect(vivo(pid)).toBe(false), 3000);
+    await vi.waitFor(() => expect(existsSync(process.env.GPU_LOCK!)).toBe(false), 3000);
+    await fs.rm(dir, { recursive: true, force: true });
+  }, 20_000);
+
+  it("una descarga callada que sigue creciendo no se corta", async () => {
+    const dir = await tmp("wan2gp-baja-");
+    const wan = path.join(dir, "wan");
+    await fs.mkdir(path.join(wan, "ckpts"), { recursive: true });
+    await fs.copyFile(path.join(FALSO, "wgp.py"), path.join(wan, "wgp.py"));
+    await expect(generarPlano({ instalacion: instalacionWan2gp(wan, process.execPath), ajustes: pedido("baja"), dirCorrida: dir, gpuSolo: false })).resolves.toMatch(/seed7_baja\.mp4$/);
+    await fs.rm(dir, { recursive: true, force: true });
+  }, 20_000);
+
+  it("esperar el turno dentro de gpu-solo no cuenta, y se avisa quién usa la tarjeta", async () => {
+    vi.stubEnv("ESPERA_FALSA", "4");
+    const dir = await tmp("wan2gp-espera-");
+    const ev: Avance[] = [];
+    await expect(generarPlano({ instalacion: falso(), ajustes: pedido("ok"), dirCorrida: dir, gpuSolo: true, alAvanzar: (a) => ev.push(a) })).resolves.toMatch(/seed7_ok\.mp4$/);
+    expect(ev.slice(0, 2).map((e) => e.fase)).toEqual(["esperando", "cargando"]);
+    expect(etapaSimple(etapaDePlano(ev[0]!))).toBe("Esperando la tarjeta de video (la usa un video nuevo)");
+    await fs.rm(dir, { recursive: true, force: true });
+  }, 20_000);
+
+  it("colgado después del turno: gpu-solo alcanza a restaurar", async () => {
+    vi.stubEnv("ESPERA_FALSA", "0.2");
+    await fs.rm(path.join(HERRAMIENTAS, "restaurado"), { force: true });
+    const dir = await tmp("wan2gp-solo-colgado-");
+    await expect(generarPlano({ instalacion: falso(), ajustes: pedido("terco"), dirCorrida: dir, gpuSolo: true })).rejects.toBeInstanceOf(Wan2gpColgado);
+    expect(await fs.readFile(path.join(HERRAMIENTAS, "restaurado"), "utf8")).toBe("ok\n");
+    await fs.rm(dir, { recursive: true, force: true });
+  }, 20_000);
+
+  it("el candado propio también avisa la espera, y la espera no cuenta", async () => {
+    const dir = await tmp("wan2gp-candado-");
+    const otro = await tomarGpu("cámara 3D escena 2", { esperar: true });
+    setTimeout(() => otro!.liberar(), 3000);
+    const ev: Avance[] = [];
+    await generarPlano({ instalacion: falso(), ajustes: pedido("ok"), dirCorrida: dir, gpuSolo: false, alAvanzar: (a) => ev.push(a) });
+    expect(ev[0]).toMatchObject({ fase: "esperando", quien: "cámara 3D escena 2" });
+    await fs.rm(dir, { recursive: true, force: true });
+  }, 20_000);
+
+  it("dice quién usa la tarjeta sin rutas ni comandos", () => {
+    expect(nombreDueno("pid 7 desde 2026-12-24 10:00:00: /x/bin/gpu-solo /x/python /x/Wan2GP/wgp.py --process /x/a.json")).toBe("otra creación con IA");
+    expect(nombreDueno("pid 7 desde 2026-12-24 10:00:00: /x/bin/basalt servir")).toBe("otro programa de esta PC");
+  });
+
+  it("en la voz, tras la espera vuelve la etapa que había", async () => {
+    const etapas: [string, number][] = [];
+    const h = conEspera({ dir: "/x", log: () => {}, signal: new AbortController().signal, etapa: async (e, p) => void etapas.push([e, p]) });
+    await h.etapa("Voz nueva", 0.4);
+    h.alAvanzar({ fase: "generando", avance: 0.5 });
+    h.alAvanzar({ fase: "esperando", avance: 0.01, quien: "un video nuevo" });
+    h.alAvanzar({ fase: "cargando", avance: 0.02 });
+    expect(etapas).toEqual([["Voz nueva", 0.4], ["Esperando la tarjeta de video (la usa un video nuevo)", 0.4], ["Voz nueva", 0.4]]);
   });
 });
 

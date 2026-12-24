@@ -17,6 +17,7 @@ import { huellaPesos } from "./modelos";
 import { LICENCIA_VOXCPM, sintetizarVoxcpm } from "./voces";
 import { leerVozEstudio, licenciaVozEstudio, MOTORES_ESTUDIO, sintetizarEstudio } from "./voces-estudio";
 import { sintetizarLatina } from "./voz-latina";
+import type { Avance } from "./wan2gp";
 import { alinearVozNueva, MODELO_WHISPER, noSeAcomoda, sintetizar, type ProblemaVoz } from "./voz";
 
 const tokens = (s: string) => s.split(/\s+/).filter(Boolean);
@@ -26,7 +27,7 @@ export const conAcentoLatino = (v: Proyecto["voz"]) => v.acento === "latino" && 
 
 /** Voz de Kokoro para `texto` con la voz del proyecto (`p.voz`), como asset con sus palabras alineadas. */
 export async function sintetizarAsset(
-  ctx: Contexto & { signal?: AbortSignal },
+  ctx: Contexto & { signal?: AbortSignal; alAvanzar?: (a: Avance) => void },
   p: Pick<Proyecto, "voz">,
   texto: string,
   o: { revisar?: (palabras: Palabra[], dur: number) => ProblemaVoz | null; escena?: number } = {},
@@ -205,7 +206,7 @@ export function ponerVozGuion(base: Proyecto, dichos: Dicho[], asset: Asset, pal
  * (30–50 s) se conserva. Si cambió justo lo que dice la voz, no se guarda y se avisa.
  */
 export async function regenerarVoz(
-  ctx: Contexto & { signal?: AbortSignal },
+  ctx: Contexto & { signal?: AbortSignal; alAvanzar?: (a: Avance) => void },
   proyectoId: string,
   original: Proyecto,
   escenaId: string | null,

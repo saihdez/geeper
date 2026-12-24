@@ -21,6 +21,7 @@ import { regenerarVoz } from "@/lib/regenerar";
 import { leerGuardado } from "@/lib/almacen";
 import { versionDeProyecto } from "@/lib/render";
 import { segundosTomasJuntas } from "@/lib/tiempo-hablar";
+import { Wan2gpColgado } from "@/lib/wan2gp";
 
 export interface EscenaProtagonista {
   escena: string;
@@ -84,7 +85,7 @@ export async function protagonizarVideo(
       ({ p } = await versionDeProyecto(proyectoId));
       guardada = await leerGuardado(proyectoId);
     } catch (e) {
-      if (ctx.signal?.aborted) throw e;
+      if (ctx.signal?.aborted || e instanceof Wan2gpColgado) throw e;
       ctx.log(`No se pudo poner la voz de ${avatar.nombre} (${motivo(e)}); sigue con la del video.`);
     }
   }
@@ -103,7 +104,7 @@ export async function protagonizarVideo(
       // Cada toma con su semilla (así se reconoce su video en el lote), su imagen y la voz de su escena.
       tomas.push({ e, op: { avatar: o.avatar, modo: "pantalla", escenas: [e.escena], imagen, prompt: promptHabla(o.cuerpo), semilla: semilla + i } });
     } catch (err) {
-      if (ctx.signal?.aborted) throw err;
+      if (ctx.signal?.aborted || err instanceof Wan2gpColgado) throw err;
       ctx.log(`Escena ${e.numero}: no se pudo poner a ${avatar.nombre} en su fondo (${motivo(err)}); queda como estaba.`);
     }
   }
@@ -115,7 +116,7 @@ export async function protagonizarVideo(
     const r = await generarPresentadores(ctx, proyectoId, p, tomas.map((t) => t.op), `${avatar.nombre} protagoniza el video (${tomas.length} escenas)`, guardada);
     return { escenas: r.hechas.map((i) => tomas[i]!.e.numero), tomas: tomas.length };
   } catch (err) {
-    if (ctx.signal?.aborted) throw err;
+    if (ctx.signal?.aborted || err instanceof Wan2gpColgado) throw err;
     ctx.log(`${avatar.nombre} no pudo hablar en las escenas (${motivo(err)}); el video queda con las imágenes.`);
     return { escenas: [], tomas: tomas.length };
   }

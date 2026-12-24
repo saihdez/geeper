@@ -20,7 +20,7 @@ import type { Contexto } from "./pasos";
 import { correr } from "./proceso";
 import { dirDatos, FFMPEG } from "./rutas";
 import { dirVoces, idDeVoz, leerVoz, type VozGuardada } from "./voces";
-import { audiosDe, generarAudio, generarAudiosLote, instalacionWan2gp, type AjustesWan2gp, type Avance } from "./wan2gp";
+import { audiosDe, generarAudio, generarAudiosLote, instalacionWan2gp, Wan2gpColgado, type AjustesWan2gp, type Avance } from "./wan2gp";
 
 export const MOTORES_ESTUDIO = {
   zonos3: { nombre: "ZONOS3", modelType: "zonos3_mini", licencia: "Apache-2.0 (Zyphra/ZONOS3-Mini); generado con WanGP", clona: false },
@@ -188,7 +188,7 @@ async function terminar(crudo: string, velocidad: number, salida: string) {
  * Dice las frases de varias escenas en una sola carga del modelo y las deja guardadas para
  * `sintetizarEstudio` (como `adelantarVoxcpm`). Las que fallan se dicen después, una por una.
  */
-export async function adelantarEstudio(ctx: Contexto & { signal?: AbortSignal }, textos: readonly string[], v: string, idioma: string): Promise<{ dichas: number; fallidas: number }> {
+export async function adelantarEstudio(ctx: Contexto & { signal?: AbortSignal; alAvanzar?: (a: Avance) => void }, textos: readonly string[], v: string, idioma: string): Promise<{ dichas: number; fallidas: number }> {
   const frases = [...new Set(textos.map((t) => t.trim()).filter(Boolean))].filter((t) => !existsSync(rutaAdelantada(v, t, idioma)));
   if (frases.length < 2) return { dichas: 0, fallidas: 0 };
   const referencia = await referenciaDe(v);
@@ -201,8 +201,8 @@ export async function adelantarEstudio(ctx: Contexto & { signal?: AbortSignal },
   });
   const corrida = path.join(dirCorridas(), "corridas", new Date().toISOString().replace(/[:.]/g, "-"));
   ctx.log(`Voz de ${frases.length} escenas con ${MOTORES_ESTUDIO[leerVozEstudio(v).motor].nombre} (una sola carga del modelo).`);
-  const rutas = await generarAudiosLote({ instalacion: instalacionWan2gp(), ajustes, dirCorrida: corrida, signal: ctx.signal, log: ctx.log }).catch((e: unknown) => {
-    if (ctx.signal?.aborted) throw e;
+  const rutas = await generarAudiosLote({ instalacion: instalacionWan2gp(), ajustes, dirCorrida: corrida, signal: ctx.signal, log: ctx.log, alAvanzar: ctx.alAvanzar }).catch((e: unknown) => {
+    if (ctx.signal?.aborted || e instanceof Wan2gpColgado) throw e;
     ctx.log(`No salió la voz de todas juntas (${e instanceof Error ? e.message.split("\n")[0] : e}): se dicen escena por escena.`);
     return frases.map(() => null);
   });
@@ -220,7 +220,7 @@ export async function adelantarEstudio(ctx: Contexto & { signal?: AbortSignal },
 }
 
 /** Dice `texto` con una voz de estudio y deja un WAV mono de 48 kHz en `salida` (usa la GPU). */
-export async function sintetizarEstudio(ctx: Contexto & { signal?: AbortSignal }, texto: string, v: string, velocidad: number, idioma: string, salida: string): Promise<void> {
+export async function sintetizarEstudio(ctx: Contexto & { signal?: AbortSignal; alAvanzar?: (a: Avance) => void }, texto: string, v: string, velocidad: number, idioma: string, salida: string): Promise<void> {
   const adelantada = rutaAdelantada(v, texto.trim(), idioma);
   if (existsSync(adelantada)) {
     ctx.log("Voz: ya estaba dicha junto con las otras escenas (una sola carga del modelo).");
@@ -232,7 +232,7 @@ export async function sintetizarEstudio(ctx: Contexto & { signal?: AbortSignal }
   const ajustes = ajustesVozEstudio(v, texto, idioma, semillaDe(texto), await referenciaDe(v));
   ctx.log(`Voz con ${MOTORES_ESTUDIO[leerVozEstudio(v).motor].nombre} (tarjeta de video).`);
   try {
-    const crudo = await generarAudio({ instalacion: instalacionWan2gp(), ajustes, dirCorrida: corrida, signal: ctx.signal, log: ctx.log });
+    const crudo = await generarAudio({ instalacion: instalacionWan2gp(), ajustes, dirCorrida: corrida, signal: ctx.signal, log: ctx.log, alAvanzar: ctx.alAvanzar });
     await terminar(crudo, velocidad, salida);
   } finally {
     await fs.rm(corrida, { recursive: true, force: true }).catch(() => {});

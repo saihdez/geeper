@@ -35,6 +35,7 @@ import { esToma3d, FUERZAS_REALISTA, rehacerEscena } from "./rehacer";
 import { versionDeProyecto } from "@/lib/render";
 import { dirProyecto } from "@/lib/rutas";
 import { animarDe, conSegundaPasada, estiloVideoDe, promptSetup, SetupVideo, type SegundaPasada } from "@/lib/setup-video";
+import { Wan2gpColgado } from "@/lib/wan2gp";
 
 /** Lo que se eligió en «Nuevo»: el preset y, si se personalizó, su setup. */
 const Generacion = z.object({
@@ -124,7 +125,7 @@ export async function segundaPasadaDelVideo(
       hechas.push(x.numero);
       ({ p } = await versionDeProyecto(proyectoId));
     } catch (e) {
-      if (ctx.signal?.aborted) throw e;
+      if (ctx.signal?.aborted || e instanceof Wan2gpColgado) throw e;
       ctx.log(`Escena ${x.numero}: no salió la segunda pasada (${e instanceof Error ? e.message.split("\n")[0] : e}); se queda con su toma 3D.`);
     }
   }
@@ -206,7 +207,7 @@ export async function animarEscenasDelVideo(ctx: ContextoPlano, proyectoId: stri
       hechas.push(x.numero);
       ({ p } = await versionDeProyecto(proyectoId));
     } catch (e) {
-      if (ctx.signal?.aborted) throw e;
+      if (ctx.signal?.aborted || e instanceof Wan2gpColgado) throw e;
       ctx.log(`Escena ${x.numero}: no se pudo animar (${e instanceof Error ? e.message.split("\n")[0] : e}); pruebo con la cámara 3D.`);
       if (await camara3d(x, "plan B: Wan no pudo")) hechas.push(x.numero);
     }

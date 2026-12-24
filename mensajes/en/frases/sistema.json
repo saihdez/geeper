@@ -400,6 +400,7 @@
   "sistemaNovRespondio": "{host} responded {status}",
   "sistemaNovNoConectar": "Could not connect to {host} ({motivo})",
   "sistemaNovSinFuente": "There is no source \"{id}\" in docs/fuentes.json",
+  "sistemaWanColgado": "The AI stopped responding ({n} min with no sign of progress). Geeper closed it to free the graphics card. Press “Try again” whenever you want.",
   "sistemaWanMemoria": "The GPU ran out of memory (VRAM). Try fewer seconds, another model, or close Windows programs that use the GPU.",
   "sistemaWanNoArchivo": "The file for \"{a}\" was not found: {b}",
   "sistemaWanDetuvo": "Wan2GP stopped ({senal}).",
