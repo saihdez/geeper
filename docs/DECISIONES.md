@@ -1827,7 +1827,7 @@ son los pasos de §91 (`src/servicios/shady/flujo-prs.ts`) y todo entra en una s
 - **El post-proceso lleva el refiner al 60–70 %.** Más fuerte cambia la cara; si la identidad deriva, se baja a 40 % o
   se quita. La pasada corre en CPU sin candado (decisión 83).
 
-## 100. «Arreglar todo» en la revisión del video (2026-12-24)
+## 101. «Arreglar todo» en la revisión del video (2026-12-24)
 
 - **Un botón corrige lo que se puede corregir solo** (`src/lib/arreglar-todo.ts`, ruta `proyectos/<id>/arreglar`), en una sola versión que se
   deshace de una vez, y vuelve a crear el video. Lo que pide criterio (derechos, imagen borrosa, texto tapado) se queda en la lista.
