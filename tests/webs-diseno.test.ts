@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { strFromU8, unzipSync } from "fflate";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { abrirDiseno, cambiarWeb, crearWeb, deshacerWeb, dirWeb, guardarDiseno, hojaEditor, leerWeb, listarMedios, subirMedio, vistaPrevia, volverAlGuiado } from "@/servicios/webs/disco";
+import { abrirDiseno, cambiarWeb, crearDesdeBase, crearWeb, deshacerWeb, dirWeb, guardarDiseno, hojaEditor, leerWeb, listarMedios, subirMedio, vistaPrevia, volverAlGuiado } from "@/servicios/webs/disco";
 import { bloquesCatalogo, conMedios, familiasUsadas, limpiarDiseno, prefijoMedios } from "@/lib/webs/diseno";
 import { pendientes } from "@/lib/webs/revisar";
 
@@ -203,4 +203,38 @@ it("recupera la cuadrícula antigua en memoria y respeta los diseños editados",
   expect(await fs.readFile(archivo, "utf8")).toBe(JSON.stringify(viejo));
   await fs.writeFile(archivo, JSON.stringify({ ...viejo, proyecto: { pages: [] } }));
   expect(await vistaPrevia(web.id)).toContain("Anterior");
+});
+
+describe("web independiente a partir de una base", () => {
+  it("recompila el sitio completo, conserva los medios y permite editar sin tocar el original", async () => {
+    const base = await crearWeb({ negocio: NEGOCIO, objetivo: "mostrar" });
+    const dir = dirWeb(base.id);
+    await fs.mkdir(path.join(dir, "medios"), { recursive: true });
+    await fs.writeFile(path.join(dir, "medios", "foto.png"), PNG);
+    await fs.mkdir(path.join(dir, "paginas"));
+    await fs.writeFile(path.join(dir, "paginas", "pagina-1.html.json"), JSON.stringify({
+      proyecto: {}, html: '<a href="index.html">Inicio</a><h1>Servicios</h1>', css: "",
+    }));
+    await guardarDiseno(base.id, { proyecto: { foto: prefijoMedios(base.id) + "foto.png" }, html: '<a href="pagina-1.html">Ver</a><img src="medios/foto.png">', css: "" });
+    await fs.writeFile(path.join(dir, "sitio.zip"), "caché vieja");
+    const copia = await crearDesdeBase({ baseId: base.id, nombre: " Booka " });
+    expect(copia.negocio.nombre).toBe("Booka");
+    expect(copia.id).not.toBe(base.id);
+    expect((await abrirDiseno(copia.id)).proyecto).toEqual({ foto: prefijoMedios(copia.id) + "foto.png" });
+    const zip = await zipDe(copia.id);
+    expect(strFromU8(zip["pagina-1.html"]!)).toContain("Servicios");
+    expect(strFromU8(zip["index.html"]!)).toContain("pagina-1.html");
+    expect(Buffer.from(zip["medios/foto.png"]!)).toEqual(PNG);
+    await guardarDiseno(copia.id, { proyecto: {}, html: "<p>Nueva portada</p>", css: "" });
+    expect(await vistaPrevia(base.id)).not.toContain("Nueva portada");
+    expect(await vistaPrevia(copia.id)).toContain("Nueva portada");
+  });
+
+  it("rechaza rutas externas, nombres vacíos y enlaces simbólicos", async () => {
+    const base = await crearWeb({ negocio: NEGOCIO, objetivo: "mostrar" });
+    expect(() => crearDesdeBase({ baseId: "../otra", nombre: "Sol" })).toThrow();
+    expect(() => crearDesdeBase({ baseId: base.id, nombre: " " })).toThrow();
+    await fs.symlink(path.join(dirWeb(base.id), "web.json"), path.join(dirWeb(base.id), "diseno.json"));
+    await expect(crearDesdeBase({ baseId: base.id, nombre: "Sol" })).rejects.toThrow();
+  });
 });

@@ -1,3 +1,4 @@
+import PageGuide from "@/components/common/guide/PageGuide";
 import Submersible from "@/components/other-pages/services/Submersible";
 import Reveal from "@/components/other-pages/services/Reveal";
 import Descent from "@/components/other-pages/services/Descent";
@@ -64,8 +65,11 @@ export function secciones(idioma, montar) {
   if (portada?.querySelector("#gw-about-title") && fundador.querySelector("#gw-about-place")) {
     const a = idioma === "en" ? nosotrosEn : nosotrosEs;
     asociar(a.stay.photo.src, fundador.querySelector("#gw-about-stay").closest("section").querySelector("figure img"));
+    const anterior = portada.previousElementSibling;
+    if (globalThis.GeeperFauna && anterior?.querySelector("model-viewer,video,canvas,img")) anterior.remove();
     portada.remove();
     montar(<>
+      {globalThis.GeeperFauna && <PageGuide creature="turtle" />}
       <AboutOpener content={a.opener} />
       <AboutMotion>
         <Founder content={a.founder} />

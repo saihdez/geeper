@@ -1,4 +1,4 @@
-import { esServicios, leerSubmarino, esContacto, leerCielo, esOceanoInterior, incluirOceano, leerHallazgos, leerOceanoInterior, pieDimerso } from "./oceano";
+import { conFauna, leerFauna, esServicios, leerSubmarino, esContacto, leerCielo, esOceanoInterior, incluirOceano, leerHallazgos, leerOceanoInterior, pieDimerso } from "./oceano";
 /**
  * Disco de las webs: `<GEEPER_DATA>/webs/<id>/` con `web.json`, `historial/`, `medios/`, `sitio/`
  * (compilado) y `sitio.zip`. Sin base de datos ni tarjeta. Sólo servidor.
@@ -55,13 +55,25 @@ export async function leerWeb(id: string): Promise<Web> {
   return migrar(JSON.parse(crudo));
 }
 
+const Cobertura = z.object({
+  leidas: z.number().int().positive(),
+  encontradas: z.number().int().positive(),
+  omitidas: z.number().int().nonnegative(),
+});
+
+async function coberturaDe(id: string) {
+  const archivo = path.join(dirWeb(id), "paginas", "resumen.json");
+  return fs.readFile(archivo, "utf8").then(s => Cobertura.parse(JSON.parse(s))).catch(() => undefined);
+}
+
 export async function listarWebs() {
   const ids = await fs.readdir(dirWebs()).catch(() => [] as string[]);
   const webs = await Promise.all(ids.map((id) => leerWeb(id).catch(() => null)));
-  return webs
+  const lista = webs
     .filter((w): w is Web => !!w)
     .map((w) => ({ id: w.id, nombre: w.negocio.nombre, tema: w.estilo.tema, marca: w.estilo.conMarca && w.estilo.marca ? { fondo: w.estilo.marca.fondo, acento: w.estilo.marca.realce } : undefined, elegido: !!w.elegido, libre: !!w.libre, actualizada: w.actualizada }))
     .sort((a, b) => b.actualizada.localeCompare(a.actualizada));
+  return Promise.all(lista.map(async web => web.libre ? { ...web, cobertura: await coberturaDe(web.id) } : web));
 }
 
 // ── Compilar ─────────────────────────────────────────────────────────────────────────────────────
@@ -177,6 +189,10 @@ export async function construirSitio(web: Web): Promise<void> {
       marcarContacto(p, pagina);
       // Todas las páginas interiores comparten las fotos y el código del arrecife.
       if (!p.cuerpo.includes("data-gw-oceano") && pieDimerso(p.cuerpo)) {
+        if (conFauna(p.cuerpo)) {
+          archivos["fauna.js"] ??= Buffer.from(await leerFauna());
+          if (archivos["fauna.js"].length) p.cuerpo += '\n<script src="fauna.js"></script>';
+        }
         if (esServicios(p.cuerpo)) {
           archivos["submarino.js"] ??= Buffer.from(await leerSubmarino());
           if (archivos["submarino.js"].length) p.cuerpo += '\n<script src="submarino.js"></script>';
@@ -292,13 +308,67 @@ async function seccionesDeMarca(id: string, partida: PartidaMarca, iniciales: Se
 
 export type LeerPagina = (url: string, destino: string) => Promise<ContenidoWeb>;
 
+function idNuevo(nombre: string) {
+  const base = nombre.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 50);
+  return `${base || "web"}-${randomBytes(3).toString("hex")}`;
+}
+
+export const DesdeBase = z.object({
+  baseId: z.string().regex(SLUG),
+  nombre: z.string().trim().min(1).max(80),
+}).strict();
+
+/** Una revisión independiente. Se recompila antes de aparecer en la lista, sin heredar
+ * historial, publicación, trabajos ni archivos generados de la base. */
+export function crearDesdeBase(entrada: z.input<typeof DesdeBase>): Promise<Web> {
+  const { baseId, nombre } = DesdeBase.parse(entrada);
+  return enFila(baseId, async () => {
+    const original = await leerWeb(baseId);
+    const id = idNuevo(nombre);
+    const dir = dirWeb(id);
+    const fuente = dirWeb(baseId);
+    if (!(await fs.lstat(fuente)).isDirectory()) throw new Error("Base no válida.");
+    await fs.mkdir(dir);
+    try {
+      const entradas = await fs.readdir(fuente);
+      for (const n of ["medios", "paginas", "referencia", "diseno.json"]) {
+        if (!entradas.includes(n)) continue;
+        await fs.cp(path.join(fuente, n), path.join(dir, n), {
+          recursive: true,
+          filter: async archivo => {
+            const stat = await fs.lstat(archivo);
+            if (!stat.isFile() && !stat.isDirectory()) throw new Error("La base contiene un archivo no admitido.");
+            return true;
+          },
+        });
+      }
+      // El editor guarda las URLs de sus imágenes dentro del proyecto, aunque el
+      // HTML exportado ya tenga rutas relativas. Evitar que apunten a la base.
+      if (entradas.includes("diseno.json")) {
+        const json = await fs.readFile(archivoDiseno(id), "utf8");
+        if (json.includes(prefijoMedios(baseId))) {
+          await escribirAtomico(archivoDiseno(id), json.replaceAll(prefijoMedios(baseId), prefijoMedios(id)));
+        }
+      }
+      if (original.libre && !await leerDiseno(id)) throw new Error("Falta el diseño de la base.");
+      const copia = Web.parse({ ...original, id, negocio: { ...original.negocio, nombre }, actualizada: new Date().toISOString() });
+      await construirSitio(copia);
+      anotarNegocio(`webs:${id}`);
+      await escribirAtomico(path.join(dir, "web.json"), JSON.stringify(copia, null, 2));
+      return copia;
+    } catch (error) {
+      await fs.rm(dir, { recursive: true, force: true });
+      throw error;
+    }
+  });
+}
+
 /** `leer`: cómo se lee la página de la marca (contenido-web.ts); sin él no se abre internet. */
 export async function crearWeb(entrada: NuevaWeb, leer?: LeerPagina): Promise<Web> {
   const e = NuevaWeb.parse(entrada);
   const producto = e.producto && paginaProducto(e.producto, e.negocio.descripcion ?? "");
   if (producto) e.negocio = { ...e.negocio, nombre: producto.nombre, descripcion: producto.descripcion };
-  const base = e.negocio.nombre.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 50);
-  const id = `${base || "web"}-${randomBytes(3).toString("hex")}`;
+  const id = idNuevo(e.negocio.nombre);
   await fs.mkdir(dirWeb(id), { recursive: true });
   if (producto) await escribirAtomico(archivoDiseno(id), JSON.stringify(Diseno.parse(producto)));
   // Con la opción de escribir otro negocio no hay marca: queda en el que está en uso.

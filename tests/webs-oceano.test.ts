@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { expect, it } from "vitest";
 import { rutaChrome } from "@/lib/navegador";
-import { incluirOceano, pieDimerso } from "@/servicios/webs/oceano";
+import { conFauna, incluirOceano, pieDimerso } from "@/servicios/webs/oceano";
 
 it("reconoce el pie de Dimerso de réplicas actuales y anteriores", async () => {
   expect(pieDimerso('<footer id="gw-mxd-footer" data-gw-idioma="en">')).toBe(true);
@@ -197,3 +197,32 @@ it.skipIf(!rutaChrome() || !existsSync(".archify/dimerso-escena/submarino.js"))(
     await browser.close();
   }
 }, 45000);
+
+it("activa la guía de tortugas y la ballena por sección en ambos idiomas", () => {
+  expect(conFauna('<section id="gw-ai-how">')).toBe(true);
+  expect(conFauna('<h2 id="gw-about-founder">')).toBe(true);
+  expect(conFauna('<a href="#gw-ai-how">')).toBe(false);
+});
+
+it.skipIf(!rutaChrome() || !existsSync(".archify/dimerso-escena/fauna.js"))("Nosotros en inglés conserva la guía y la cabecera al entrar sin red", async () => {
+  const p = {
+    cuerpo: `<header id="gw-header" style="transform: translateY(-100%);opacity:0">About</header>
+      <main id="gw-mxd-page-content"><div><img alt=""></div>
+      <section><h1 id="gw-about-title"></h1></section>
+      <div><section><h2 id="gw-about-founder"></h2></section>
+      <section><h2 id="gw-about-stay"></h2></section><section id="gw-about-place"></section></div>
+      </main><footer id="gw-mxd-footer" data-gw-idioma="en"></footer>`,
+    script: "",
+  };
+  await incluirOceano(p);
+  const { chromium } = await import("playwright-core");
+  const browser = await chromium.launch({ executablePath: rutaChrome() });
+  try {
+    const page = await browser.newPage({ offline: true, reducedMotion: "reduce" });
+    await page.setContent(`<!doctype html><html lang="es"><body>${p.cuerpo}<script>${p.script}</script></body></html>`);
+    await page.locator("main [data-guide-id=stay]").waitFor({ state: "attached", timeout: 5000 });
+    expect(await page.locator("main canvas").count()).toBe(1);
+    expect(await page.locator("html").getAttribute("lang")).toBe("en");
+    expect(await page.locator("header#gw-header").evaluate(e => e.getBoundingClientRect().top)).toBeGreaterThanOrEqual(0);
+  } finally { await browser.close(); }
+}, 20000);

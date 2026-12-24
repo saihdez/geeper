@@ -104,6 +104,11 @@ export const estilosAcciones = `
 function cabecera() {
   const header = document.querySelector("header#gw-header");
   if (!header) return;
+  // La captura puede coincidir con la salida de la cabecera tras medir el pie.
+  // Su visibilidad pasa a depender del desplazamiento de esta página.
+  header.style.transform = "none";
+  header.style.translate = "none";
+  header.style.opacity = "1";
   const nav = header.querySelector("nav ul");
   const indicador = nav?.querySelector(":scope > li:first-child:empty");
   const enlaces = Array.from(nav?.querySelectorAll("a") ?? []);

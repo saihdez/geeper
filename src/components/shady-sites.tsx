@@ -1,5 +1,6 @@
 "use client";
 /** ShadyAI → Sites: crear o cambiar una página web conversando. Usa las mismas webs y el mismo editor de «Webs». */
+import { BaseWeb } from "./base-web";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -13,7 +14,7 @@ import type { Vista } from "./shady-historial";
 
 export { crearSite };
 
-interface Resumen { id: string; nombre: string; libre: boolean; actualizada: string }
+interface Resumen { id: string; nombre: string; libre: boolean; actualizada: string; cobertura?: { leidas: number; encontradas: number; omitidas: number } }
 
 /** Una miniatura de la página: se carga sólo cuando entra en pantalla y no recibe toques. */
 function Miniatura({ src, titulo }: { src: string; titulo: string }) {
@@ -106,6 +107,15 @@ export function VistaSites({ id, ir }: { id?: string; ir: (v: Vista) => void }) 
               e.currentTarget.form?.requestSubmit();
             }
           }} />
+        {!texto.trim() && (
+          <div className="flex flex-wrap items-center gap-2 text-xs text-tenue">
+            {t("webPublica")}
+            {Object.entries({ Dimerso: "https://www.dimerso.com/es", Farol: "https://farol.cr/" }).map(([marca, url]) =>
+              <button key={marca} type="button" className="pastilla-sutil" disabled={ocupado}
+                onClick={() => { setTexto(url); setFallo(null); }}>{marca}</button>
+            )}
+          </div>
+        )}
         {enlace ? (
           <PartirDeOtraWeb key={enlace.origin} enlace={enlace.href} alOcupar={setOcupado} />
         ) : (
@@ -143,6 +153,9 @@ export function VistaSites({ id, ir }: { id?: string; ir: (v: Vista) => void }) 
               <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium">{w.nombre}</p>
+                  {w.cobertura && <p className="text-xs text-tenue">
+                    {t("cobertura", w.cobertura)}
+                  </p>}
                   <p className="break-all text-xs text-tenue">
                     <time dateTime={w.actualizada}>{fecha.format(new Date(w.actualizada))}</time> · {w.id}
                   </p>
@@ -167,6 +180,7 @@ export function VistaSites({ id, ir }: { id?: string; ir: (v: Vista) => void }) 
                 <Link href={rutaEditor(w.id, !w.libre)} className="boton boton-primario">{t("abrir")}</Link>
                 <a href={ruta(`/api/webs/${w.id}/vista?v=${encodeURIComponent(w.actualizada)}`)} target="_blank" rel="noopener" className="boton">{t("verla")}</a>
                 <Link href={rutaPagina(w.id)} className="boton">{t("ajustes")}</Link>
+                <BaseWeb web={w} />
               </div>
               )}
             </li>

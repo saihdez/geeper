@@ -147,7 +147,7 @@ const etiquetas = new Set("main article section header footer aside div span p b
 const seguro = (v: string) => !/[;{}<>\\@]|url\s*\(|image-set\s*\(|expression\s*\(/i.test(v);
 const clase = (i: number) => "gw" + i;
 
-function armar(pc: Lectura, tableta: Lectura, movil: Lectura, archivos: RecursosWeb, fotos: Map<number, string>, url: string, movimiento: Map<number,Movimiento>, botones: Map<number,string>, oceano: boolean) {
+function armar(pc: Lectura, amplia: Lectura, tableta: Lectura, movil: Lectura, archivos: RecursosWeb, fotos: Map<number, string>, url: string, movimiento: Map<number,Movimiento>, botones: Map<number,string>, oceano: boolean) {
   const idiomaPie = /^https:\/\/(?:www\.)?dimerso\.com\/(es|en)(?:[/?#]|$)/.exec(url)?.[1];
   const mapa = new Map(pc.nodos.map(n => [n.i, n]));
   // Un componente que se vuelve a montar al cambiar el ancho pierde su identificador.
@@ -161,6 +161,7 @@ function armar(pc: Lectura, tableta: Lectura, movil: Lectura, archivos: Recursos
       return otro?.tag === n.tag ? otro : undefined;
     };
   }
+  const ampliaDe = correspondencia(amplia);
   const movilDe = correspondencia(movil);
   const tabletaDe = correspondencia(tableta);
   const usados = new Set<string>();
@@ -189,6 +190,7 @@ function armar(pc: Lectura, tableta: Lectura, movil: Lectura, archivos: Recursos
     return reglas;
   };
   // Agrupa reglas iguales para que una lista larga de tarjetas siga siendo editable.
+  const panoramica = new Map<string, string[]>();
   const escritorio = new Map<string, string[]>(), intermedio = new Map<string, string[]>(), celular = new Map<string, string[]>();
   function agregar(destino: Map<string, string[]>, selector: string, reglas: Record<string, string>) {
     const texto = Object.entries(reglas).map(([k,v]) => k + ":" + v).join(";");
@@ -228,7 +230,9 @@ function armar(pc: Lectura, tableta: Lectura, movil: Lectura, archivos: Recursos
     visitados.add(i);
     const par = movilDe(n);
     const mediano = tabletaDe(n);
-    if ([n, par, mediano].every(x => !x || x.estilos.display === "none")) return "";
+    const grande = ampliaDe(n);
+    const variantes = [[par, celular], [mediano, intermedio], [grande, panoramica]] as const;
+    if ([n, par, mediano, grande].every(x => !x || x.estilos.display === "none")) return "";
     const reglas = estilos(n);
     if (n.tag === "svg") reglas["background-color"] = "transparent";
     const selector = "." + clase(i);
@@ -242,7 +246,7 @@ function armar(pc: Lectura, tableta: Lectura, movil: Lectura, archivos: Recursos
       if (base && seguro(base.content ?? "")) {
         agregar(escritorio,pseudo,Object.fromEntries(Object.entries(base).filter(([k,v]) => /^[a-z-]+$/.test(k) && seguro(v))));
       }
-      for (const [otro,destino] of [[par,celular],[mediano,intermedio]] as const) {
+      for (const [otro,destino] of variantes) {
         if (!otro) continue;
         const valores = otro.adornos.find(a => a.lado === lado)?.valores;
         if (!valores || !seguro(valores.content ?? "")) {
@@ -252,7 +256,7 @@ function armar(pc: Lectura, tableta: Lectura, movil: Lectura, archivos: Recursos
         agregar(destino,pseudo,Object.fromEntries(Object.entries(valores).filter(([k,v]) => /^[a-z-]+$/.test(k) && seguro(v) && base?.[k] !== v)));
       }
     }
-    for (const [otro, destino] of [[par, celular], [mediano, intermedio]] as const) {
+    for (const [otro, destino] of variantes) {
       if (otro) agregar(destino, selector, Object.fromEntries(Object.entries(estilos(otro)).filter(([k,v]) => reglas[k] !== v && !(k === "background-color" && n.tag === "svg"))));
     }
     const id = /^[a-zA-Z][\w-]{0,100}$/.test(n.id) ? ' id="gw-' + n.id + '"' : "";
@@ -305,13 +309,13 @@ function armar(pc: Lectura, tableta: Lectura, movil: Lectura, archivos: Recursos
   }
   const hoja = (reglas: Map<string, string[]>) => Array.from(reglas, ([t, s]) => s.join(",") + "{" + t + "}").join("\n");
   const tipos = new Set<string>();
-  for (const f of [...pc.fuentes, ...tableta.fuentes, ...movil.fuentes]) {
+  for (const f of [...pc.fuentes, ...amplia.fuentes, ...tableta.fuentes, ...movil.fuentes]) {
     const local = archivos.archivo(f.url, true);
     const rango = f.rango && seguro(f.rango) ? "unicode-range:" + f.rango + ";" : "";
     if (local && [f.familia, f.peso, f.estilo].every(seguro))
       tipos.add(`@font-face{font-family:${f.familia};src:url("${local}");font-weight:${f.peso || "normal"};font-style:${f.estilo || "normal"};font-display:swap;${rango}}`);
   }
-  const css = [...tipos, ...(pc.suave ? ["@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}"] : []), ...(pc.canal === "stable" ? [pc.fino ? "html{scrollbar-gutter:stable;scrollbar-width:thin}" : "html{scrollbar-gutter:stable}"] : []), "body{margin:0}.gw0 [data-gw-abierto]{visibility:visible!important;pointer-events:auto!important;opacity:1!important}.gw0 [data-gw-abierto] *{visibility:visible!important;pointer-events:auto!important}", hoja(escritorio), "@media(min-width:761px) and (max-width:1100px){" + hoja(intermedio) + "}", "@media(max-width:760px){" + hoja(celular) + "}"].join("\n");
+  const css = [...tipos, ...(pc.suave ? ["@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}"] : []), ...(pc.canal === "stable" ? [pc.fino ? "html{scrollbar-gutter:stable;scrollbar-width:thin}" : "html{scrollbar-gutter:stable}"] : []), "body{margin:0}.gw0 [data-gw-abierto]{visibility:visible!important;pointer-events:auto!important;opacity:1!important}.gw0 [data-gw-abierto] *{visibility:visible!important;pointer-events:auto!important}", hoja(escritorio), "@media(min-width:1920px){" + hoja(panoramica) + "}", "@media(min-width:761px) and (max-width:1100px){" + hoja(intermedio) + "}", "@media(max-width:760px){" + hoja(celular) + "}"].join("\n");
   const efectos = "\n@media(prefers-reduced-motion:no-preference){" + secuencias.join("\n") + "}" +
     ".gw0 video[data-gw-fondo]{object-fit:cover;pointer-events:none}.gw0 .gw-demo{cursor:pointer;width:100%;height:auto;display:block;grid-column:1/-1}.gw0 .gw-alterna{display:none}" +
     "@media(prefers-reduced-motion:reduce){.gw0 .gw-demo{display:none}.gw0 .gw-alterna{display:contents}}";
@@ -321,8 +325,8 @@ function armar(pc: Lectura, tableta: Lectura, movil: Lectura, archivos: Recursos
   return resultado.data;
 }
 
-async function medir(page: Page, ancho: number, rapida: boolean) {
-  await page.setViewportSize({ width: ancho, height: 900 });
+async function medir(page: Page, ancho: number, rapida: boolean, alto = 900) {
+  await page.setViewportSize({ width: ancho, height: alto });
   const autoOcultar = await page.evaluate(async corta => {
     const cabecera = document.querySelector("header:has(nav)");
     const inicio = cabecera?.getBoundingClientRect();
@@ -450,6 +454,9 @@ export async function copiarPropia(url: string, carpeta: string, sesion?: Sesion
       }
       return lectura;
     }
+    // En monitores anchos cambian márgenes, tipografía y anclas del escenario 3D.
+    // Sólo se guardan diferencias respecto al escritorio de 1440 px.
+    const amplia = await medir(page, 2400, true, 975);
     const tableta = await variante(820,"tableta");
     const movil = await variante(390,"movil");
     await Promise.all(pendientes);
@@ -477,7 +484,7 @@ export async function copiarPropia(url: string, carpeta: string, sesion?: Sesion
       }
     }
     recursos.prepararModelos();
-    const diseno = armar(pc, tableta, movil, recursos, fotos, page.url(),movimiento,botones,oceano);
+    const diseno = armar(pc, amplia, tableta, movil, recursos, fotos, page.url(),movimiento,botones,oceano);
     await recursos.escribir(carpeta);
     return diseno;
   } finally {

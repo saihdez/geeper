@@ -1,4 +1,10 @@
 {
+  "cobertura": "Captura original · {leidas} de {encontradas} páginas · {omitidas} omitidas",
+  "usarBase": "Usar como base",
+  "nuevaDesde": "Nombre de la nueva web basada en {nombre}",
+  "baseAyuda": "Crea una copia independiente con sus páginas y recursos. Revisa los textos, enlaces y contactos antes de publicar.",
+  "crearCopia": "Crear copia y editar",
+  "webPublica": "Partir de una web pública",
   "titulo": "Sites",
   "pronto": "Crea o cambia una página web conversando.",
   "describe": "Describe la web que quieres",

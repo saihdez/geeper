@@ -26,7 +26,7 @@ it.skipIf(!rutaChrome())("recorre páginas, descubre menús, evita ciclos y vuel
   const servidor = http.createServer((req,res) => {
     vistos.push(req.url!);
     res.writeHead(200,{"content-type":"text/html; charset=utf-8"});
-    if (req.url === "/") res.end(`<header><nav><button type="button" aria-expanded="false" aria-controls="panel" onclick="document.getElementById('panel').innerHTML='<a href=/producto>Producto</a>'">Explorar</button><div hidden id="panel"></div></nav></header><h1>Portada</h1><a href="/login">Entrar</a>`);
+    if (req.url === "/") res.end(`<style>@media(min-width:1920px){h1{margin-left:91px}}</style><header><nav><button type="button" aria-expanded="false" aria-controls="panel" onclick="document.getElementById('panel').innerHTML='<a href=/producto>Producto</a>'">Explorar</button><div hidden id="panel"></div></nav></header><h1>Portada</h1><a href="/login">Entrar</a>`);
     else if (req.url === "/producto") res.end('<h1>Producto</h1><a href="/detalle#ficha">Ficha</a><a href="/detalle">Detalles</a>');
     else res.end('<h1 id="ficha">Ficha</h1><a href="/">Inicio</a>');
   });
@@ -51,6 +51,10 @@ it.skipIf(!rutaChrome())("recorre páginas, descubre menús, evita ciclos y vuel
       const page = await browser.newPage({offline:true});
       page.setDefaultTimeout(3500);
       await page.goto(pathToFileURL(path.join(dirWeb(web.id),"sitio","index.html")).href);
+      await page.setViewportSize({ width: 2400, height: 975 });
+      expect(await page.locator("h1").evaluate(e => getComputedStyle(e).marginLeft)).toBe("91px");
+      await page.setViewportSize({ width: 1440, height: 900 });
+      expect(await page.locator("h1").evaluate(e => getComputedStyle(e).marginLeft)).not.toBe("91px");
       for (const nombre of ["Explorar","Producto","Ficha","Inicio"]) await page.getByText(nombre,{exact:true}).click();
       expect(await page.locator("h1").innerText()).toBe("Portada");
     } finally { await browser.close(); }

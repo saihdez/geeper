@@ -1,3 +1,4 @@
+import WhaleStage from "@/components/other-pages/ai/WhaleStage";
 import Surfacing from "@/components/common/Surfacing";
 import { asociar } from "./fotos-dimerso";
 import { localizar } from "./enlaces-dimerso";
@@ -30,13 +31,18 @@ export function lectura(idioma, montar) {
     const logos = ia.querySelector("#gw-ai-models")?.closest("section").querySelectorAll("li img");
     const providers = a.models.providers.map((p, i) => ({ ...p, logo: logos?.[i]?.getAttribute("src") || null }));
     localizar("delfin", internos(ia)[0]);
-    montar(<Reading className={ai.page}>
-      <Hero content={a.hero} />
-      <Story id="gw-ai-how" content={a} localePrefix={prefix} />
-      <Models content={{...a.models, providers}} />
-      <DayPicker content={a.day} localePrefix={prefix} />
-      <Fears id="gw-ai-fears" content={a.fears} />
-    </Reading>, ia);
+    const anterior = ia.previousElementSibling;
+    if (globalThis.GeeperFauna && anterior?.querySelector("model-viewer,video,canvas,img")) anterior.remove();
+    montar(<>
+      {globalThis.GeeperFauna && <WhaleStage storyId="gw-ai-how" caption={a.hero.caption} />}
+      <Reading className={ai.page}>
+        <Hero content={a.hero} />
+        <Story id="gw-ai-how" content={a} localePrefix={prefix} />
+        <Models content={{...a.models, providers}} />
+        <DayPicker content={a.day} localePrefix={prefix} />
+        <Fears id="gw-ai-fears" content={a.fears} />
+      </Reading>
+    </>, ia);
   }
 
   const delfin = document.querySelector("#gw-delfin-chat")?.closest("section")?.parentElement;

@@ -52,6 +52,24 @@ if (/<\/script|\/models\/species\//i.test(ocean)) throw new Error("Escena incomp
 await writeFile(path.join(raiz, "oceano.js"), ocean);
 console.error("SHA-256 oceano.js", createHash("sha256").update(ocean).digest("hex"));
 
+// components/common/guide y components/other-pages/ai/{WhaleStage.tsx,scene}.
+// Comparten Three y el agua. Sólo se incluye este paquete en IA y Nosotros.
+const fauna = await build({
+  stdin: { contents: 'export {createGuideScene} from "@/components/common/guide/createGuideScene"; export {createWhaleScene} from "@/components/other-pages/ai/scene/createWhaleScene";', resolveDir: raiz },
+  alias: { "@": raiz, "@/components/homes/home-software-development-company/dive/scene/proceduralSwim": path.join(raiz, "proceduralSwim.ts") },
+  bundle: true, minify: true, platform: "browser", format: "iife", globalName: "GeeperFauna",
+  banner: { js: "/*! " + await readFile("node_modules/three/LICENSE", "utf8") + " */" },
+  target: "es2020", legalComments: "inline", write: false,
+});
+let animales = fauna.outputFiles[0].text;
+for (const id of ["dolphin", "humpback", "olive-ridley"]) {
+  const modelo = await readFile(path.join(raiz, "modelos", id + ".glb"));
+  animales = animales.replaceAll("/models/species/" + id + ".glb", "data:model/gltf-binary;base64," + modelo.toString("base64"));
+}
+if (/<\/script|\/models\/species\//i.test(animales)) throw new Error("Fauna incompatible");
+await writeFile(path.join(raiz, "fauna.js"), animales);
+console.error("SHA-256 fauna.js", createHash("sha256").update(animales).digest("hex"));
+
 // El barco, la boya y el cielo sólo se necesitan en Contacto. Las texturas y
 // el catálogo de estrellas deben funcionar también sin red y desde file://.
 const contacto = await build({
@@ -92,6 +110,17 @@ const salida = await build({
           .replace(/"(ocean-[a-z-]+-title|about-[a-z-]+)"/g, '"gw-$1"'),
         loader: "tsx",
       }));
+      b.onLoad({ filter: /(PageGuide|WhaleStage)\.tsx$/ }, async a => {
+        const src = await readFile(a.path, "utf8");
+        const carga = a.path.endsWith("WhaleStage.tsx") ? 'import("./scene/createWhaleScene")' : 'import("./createGuideScene")';
+        if (!src.includes(carga)) throw new Error("Revisar la carga de fauna");
+        const contents = src.replace(carga, "Promise.resolve(globalThis.GeeperFauna)")
+          .replace(/^import .* from "@\/components\/sound\/.*";$/gm, "")
+          .replace(/let songTimer = 0;[\s\S]*?scene = createWhaleScene/, "const listen = () => {}; scene = createWhaleScene")
+          .replace("window.clearTimeout(songTimer);", "").replace("unsubscribe();", "");
+        if (/SONG_GAP_MS|subscribeSound|songTimer/.test(contents)) throw new Error("Revisar la escena sin sonido");
+        return { contents, loader: "tsx" };
+      });
       b.onLoad({ filter: /Submersible\.tsx$/ }, async a => {
         const src = await readFile(a.path, "utf8");
         const carga = 'import("./sub/createSubScene")';

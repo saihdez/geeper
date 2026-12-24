@@ -56,6 +56,7 @@ export function iniciar(css) {
     [data-gw-mar] svg {display:block}
   `;
   document.head.append(estilo);
+  document.documentElement.lang = idioma;
   accionesDimerso(idioma);
   function montar(elemento, anterior) {
     const host = document.createElement("div");

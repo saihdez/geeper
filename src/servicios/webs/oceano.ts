@@ -8,8 +8,9 @@ const FIRMA = "4feb563a77bf85b6f45e49f90281c60d86cdf74cc4f571df1bfed0de8905fc9a"
 
 const OCEANO = "a2c9efe4b930e1682a72b9c5a8df24e9ee915e273554e68cbcc3376f194c574e";
 const CIELO = "ca5a6ce727d680d331cc433666f503feddcc188841c7dbc56f639e3b807d6c35";
+const FAUNA = "834dd772f29c359f8bb85fbf6699d71b93d69a5ef240be9024d8acbedbeaa733";
 const SUBMARINO = "f4754ed67fa476cb9ccb89e79ee8e797aec43f5b8918aeb70deb551fb6ead736";
-const HALLAZGOS = "da3fa104751691be1f0b4fe51ac8f5a52175d86e06a8e1904062b08c34484ef1";
+const HALLAZGOS = "360bf394e1e85ca3908d5a07a58e7e287d36bee91b18e3a89f1a3426a9784474";
 
 async function motor(archivo = "motor.js", firma = FIRMA) {
   const js = await readFile(path.join(process.cwd(), ".archify", "dimerso-escena", archivo), "utf8").catch(() => "");
@@ -40,6 +41,8 @@ export const esOceanoInterior = (cuerpo: string) => cuerpo.includes('id="gw-ocea
 export const leerOceanoInterior = () => motor("oceano.js", OCEANO);
 export const esContacto = (cuerpo: string) => cuerpo.includes('id="gw-dimerso-contact-form"');
 export const leerCielo = () => motor("cielo.js", CIELO);
+export const conFauna = (cuerpo: string) => cuerpo.includes('id="gw-ai-how"') || cuerpo.includes('id="gw-about-founder"');
+export const leerFauna = () => motor("fauna.js", FAUNA);
 export const esServicios = (cuerpo: string) => cuerpo.includes('id="gw-services-title"');
 export const leerSubmarino = () => motor("submarino.js", SUBMARINO);
 export const leerHallazgos = () => motor("hallazgos.js", HALLAZGOS);
@@ -47,6 +50,7 @@ export const leerHallazgos = () => motor("hallazgos.js", HALLAZGOS);
 export async function incluirOceano(p: { cuerpo: string; script: string }) {
   if (!p.cuerpo.includes("data-gw-oceano")) {
     if (pieDimerso(p.cuerpo)) {
+      if (conFauna(p.cuerpo)) p.script += "\n;" + await leerFauna();
       if (esServicios(p.cuerpo)) p.script += "\n;" + await leerSubmarino();
       if (esContacto(p.cuerpo)) p.script += "\n;" + await leerCielo();
       if (esOceanoInterior(p.cuerpo)) p.script += "\n;" + await leerOceanoInterior();

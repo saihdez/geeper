@@ -1,5 +1,6 @@
 "use client";
 /** «Webs»: un paso a la vez, de «¿para qué es?» al sitio descargado (docs/PLAN-WEBS.md). */
+import { BaseWeb } from "./base-web";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -84,6 +85,7 @@ export function PaginaWebs() {
               </span>
             </Link>
             <Link href={`/webs/${w.id}/disenar${w.libre ? "" : "?plantillas=1"}`} className="boton shrink-0">{w.libre ? t("abrirDisenador") : t("disenarAMano")}</Link>
+            <BaseWeb web={w} />
             <button type="button" className="boton shrink-0" disabled={borrando === w.id} aria-label={t("borrarNombre", { nombre: w.nombre })} onClick={() => void borrar(w)}>{t("borrar")}</button>
           </li>
         ))}

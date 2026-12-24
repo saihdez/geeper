@@ -1,4 +1,10 @@
 {
+  "cobertura": "Original capture · {leidas} of {encontradas} pages · {omitidas} skipped",
+  "usarBase": "Use as a starting point",
+  "nuevaDesde": "Name of the new site based on {nombre}",
+  "baseAyuda": "Create an independent copy with its pages and assets. Review text, links and contact details before publishing.",
+  "crearCopia": "Create copy and edit",
+  "webPublica": "Start from a public website",
   "titulo": "Sites",
   "pronto": "Create or change a web page by chatting.",
   "describe": "Describe the website you want",

@@ -62,6 +62,8 @@ export function compilar(web: Web, medio: Ctx["medio"] = (n) => `medios/${n}`): 
 /** La página completa. Con `incrustar`, estilos y script van dentro (vista previa). */
 export function documento(web: Web, p: Piezas, incrustar?: { letrasCss: string }): string {
   const n = web.negocio;
+  // Una réplica multilingüe conserva el idioma de cada página incluso sin JavaScript.
+  const idioma = /<footer\b[^>]* data-gw-idioma="(es|en)"/.exec(p.cuerpo)?.[1] || n.idioma || "es";
   const descripcion = web.secciones.find((s) => s.tipo === "portada")?.datos.texto || n.descripcion || n.nombre;
   // El marcado comparte los mismos campos públicos que la cabecera.
   const titulo = n.ciudad ? `${n.nombre} · ${n.ciudad}` : n.nombre;
@@ -70,11 +72,11 @@ export function documento(web: Web, p: Piezas, incrustar?: { letrasCss: string }
     "@type": "WebPage",
     name: titulo,
     description: descripcion.slice(0, 160),
-    inLanguage: n.idioma || "es",
+    inLanguage: idioma,
   }).replaceAll("<", "\\u003c");
   const marca = { suave: `"js","mueve"`, profundo: `"js","mueve","hondo"`, ninguno: `"js"` }[web.estilo.movimiento];
   return `<!doctype html>
-<html lang="${esc(n.idioma || "es")}">
+<html lang="${esc(idioma)}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
