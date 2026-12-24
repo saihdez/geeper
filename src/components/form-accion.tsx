@@ -1,8 +1,8 @@
 "use client";
+import { MejorarVideo, useIdeaVideo } from "./mejorar-video";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { sugerirVideo } from "@/lib/video-libre";
 import { SEGUNDOS_TOMA, TOMAS_ACCION } from "@/lib/accion";
 import { Aviso, LineaFalta, postJson } from "./comun";
 
@@ -13,8 +13,8 @@ export function FormAccion() {
   const t = useTranslations("accion");
 
   const router = useRouter();
-  const [que, setQue] = useState("");
-  const sugerido = sugerirVideo(que);
+  const idea = useIdeaVideo();
+  const { texto: que, cambiar: setQue, sugerido } = idea;
   const [formaManual, setFormato] = useState<string>();
   const [duracionManual, setTomas] = useState<number>();
   const formato = formaManual ?? sugerido.formato;
@@ -42,6 +42,7 @@ export function FormAccion() {
         <label className="etiqueta" htmlFor="accion-que">{t("que")}</label>
         <textarea id="accion-que" className="campo min-h-28" maxLength={600} value={que} onChange={(e) => setQue(e.target.value)} placeholder={t("placeholder")} />
         <p className="mt-1 text-xs text-tenue">{t("consejo")}</p>
+        <MejorarVideo idea={idea} objetivo={{ tipo: "clip", formato, tomas }} enviando={enviando} />
       </div>
       <AjustesClip formato={formato} tomas={tomas} setFormato={setFormato} setTomas={setTomas} />
       {error && <Aviso tipo="error">{error}</Aviso>}

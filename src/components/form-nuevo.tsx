@@ -1,5 +1,6 @@
 "use client";
-import { sugerirVideo, VIDEO_LIBRE } from "@/lib/video-libre";
+import { MejorarVideo, useIdeaVideo } from "./mejorar-video";
+import { VIDEO_LIBRE } from "@/lib/video-libre";
 import { PedidoAccion, SEGUNDOS_TOMA } from "@/lib/accion";
 import { AjustesClip } from "./form-accion";
 import { IdeasTema } from "@/components/ideas-tema";
@@ -61,7 +62,8 @@ export function FormNuevo() {
   const temaDelEnlace = params.get("tema") ?? "";
   const { datos } = useSondeo<{ plantillas: Plantilla[] }>("/api/plantillas", 60_000, undefined, { recordar: true });
   // Un tema que llega por el enlace (los de la portada).
-  const [temas, setTemas] = useState(temaDelEnlace);
+  const idea = useIdeaVideo(temaDelEnlace);
+  const { texto: temas, cambiar: setTemas, sugerido } = idea;
   // Varios videos desde una tabla (tabla-videos.ts): si hay tabla, manda ella.
   const [tabla, setTabla] = useState("");
   const [verTabla, setVerTabla] = useState(false);
@@ -70,7 +72,6 @@ export function FormNuevo() {
   const [porLinea, setPorLinea] = useState(false);
   const [narrar, setNarrar] = useState(false);
   const [formaManual, setFormato] = useState<string>();
-  const sugerido = sugerirVideo(temas);
   const tomas = duracionManual ?? sugerido.tomas;
   const { perfil } = usePerfil();
   const valores = negocio && perfil ? valoresPara(perfil, "nuevo-video") : null;
@@ -152,6 +153,11 @@ export function FormNuevo() {
             placeholder={negocio && perfil ? `${[...propios, ...valoresPara(perfil, "nuevo-video").temas].slice(0, 2).join("\n")}` : t("placeholderTemas")} required={!filas.length} />
         )}
         <p className="mt-1 text-xs text-tenue">{lista.length === 0 ? t("sinTemas") : t("cuantos", { n: lista.length })}</p>
+        {!filas.length && !importa && (!lote || lista.length <= 1) && (
+          <MejorarVideo idea={idea} enviando={enviando} objetivo={clip
+            ? { tipo: "clip", formato, tomas }
+            : { tipo: "narrado", formato, estilo: tEstilo(`${estilo}.nombre`) }} />
+        )}
         {!filas.length && !importa && propios.length > 0 && (
           <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label={t("temasNegocio")}>
             {propios.map((t) => (

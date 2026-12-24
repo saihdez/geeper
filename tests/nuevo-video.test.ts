@@ -195,3 +195,11 @@ describe("Pedido libre", () => {
     expect(pintar()).toContain('id="plantilla"');
   });
 });
+
+it("ofrece la mejora sin enviar el formulario desde idea y clip", () => {
+  const html = pintar();
+  expect(html.match(/Mejorar con ShadyAI/g)).toHaveLength(2);
+  params.set("negocio", "1");
+  params.set("tema", "Primera idea\nSegunda idea");
+  expect(pintar().match(/Mejorar con ShadyAI/g)).toHaveLength(1);
+});
