@@ -599,7 +599,9 @@
     "crearN": "Crear {n} videos",
     "crear": "Crear el video",
     "tusMarcas": "Tus marcas",
-    "otrosEstilos": "Identidades"
+    "otrosEstilos": "Identidades",
+    "presenta": "Presenta {nombre}",
+    "quitarAvatar": "Quitar"
   },
   "accion": {
     "que": "¿Qué tiene que pasar?",

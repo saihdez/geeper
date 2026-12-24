@@ -53,12 +53,14 @@ export function AsignarNegocio({ clave, negocioId, alCambiar }: { clave: string;
   );
 }
 
-export function useDeNegocio<T extends { negocioId?: string | null }>(todos: T[] | undefined) {
+/** `siVacio`: si la marca en uso no tiene nada, se abre con todo a la vista en vez de una lista vacía. */
+export function useDeNegocio<T extends { negocioId?: string | null }>(todos: T[] | undefined, op?: { siVacio?: "todo" }) {
   const t = useTranslations("ajustes.deNegocio");
   const { listo, negocio, ids } = useAlcance();
-  const [ver, setVer] = useState<Ver>("suyo");
+  const [pedido, setVer] = useState<Ver | null>(null);
   const pasa: Record<Ver, (x: T) => boolean> = { suyo: (x) => !!x.negocioId && !!ids?.has(x.negocioId), sin: (x) => !x.negocioId, todo: () => true };
   const separa = !!negocio && !!todos?.length;
+  const ver: Ver = pedido ?? (op?.siVacio && separa && !todos.some(pasa.suyo) ? op.siVacio : "suyo");
   const opciones: { id: Ver; texto: string }[] = separa
     ? [{ id: "suyo", texto: negocio.nombre }, ...(todos.some(pasa.sin) || ver === "sin" ? [{ id: "sin" as const, texto: t("sin") }] : []), { id: "todo", texto: t("todo") }]
     : [];

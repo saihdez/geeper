@@ -1,15 +1,15 @@
 {
   "avatares": {
     "titulo": "Avatars",
-    "descripcion": "A character, realistic or animated, who presents your videos using the video's voice. You create it once and then pick it from any project (\"Presenter\"). Everything happens on this computer, and it's free.",
+    "descripcion": "Create a presenter, realistic or animated, and have them speak in your videos. Make it once and use it whenever you like, at no cost.",
     "volverAtras": "← Back to your video",
     "guardado": "Done: it's now in \"Your avatars\", right below, and in the Library.",
     "guardadoConVolver": "Now go back to your video and pick it under \"Presenter\".",
-    "guardadoSinVolver": "You can now pick it under \"Presenter\" from any video.",
+    "guardadoSinVolver": "You can make a video with it now.",
     "volverBoton": "Back to your video",
     "instalando": "The program that draws and animates avatars is being installed. When it's done (you can follow it in System), come back here.",
-    "faltaPrograma": "To create avatars you need to install Wan2GP once. It's a free program that uses this computer's graphics card (the same one behind \"Animate this scene\").",
-    "irASistema": "Go to System to install it",
+    "faltaPrograma": "To create avatars you need to install, just once, a free program that draws with this computer's graphics card.",
+    "irASistema": "Go install it",
     "crearAvatar": "＋ Create an avatar",
     "vacioTexto": "You don't have any avatars yet. Creating the first one takes about 2 minutes.",
     "vacioEjemplo": "You type \"a chef around 35 years old with a dark apron\", pick a voice and give it a name. Then that presenter can read the text of your videos, looking at the camera.",
@@ -36,10 +36,10 @@
     "placeholderFoto": "For example: wearing a blue shirt",
     "placeholderPalabras": "Age, hair, clothes, attitude… the more detail, the better",
     "fondo": "Background",
-    "masOpciones": "More options (light and look)",
+    "masOpciones": "More options (light and finish)",
     "luz": "Light",
     "luzRecomendada": "Even studio light (recommended)",
-    "look": "Look",
+    "look": "Finish",
     "lookNatural": "Natural",
     "avisoTarjeta": "Video creation is paused in the meantime. It takes about 2 minutes; the first time, about 6, because it downloads the model (about 11 GB).",
     "enviando": "Sending…",
@@ -96,7 +96,7 @@
       "queHaceMejorar": "Makes the photo bigger and sharper without changing their face. It doesn't use the graphics card, so it takes a few seconds.",
       "cuantoAmpliar": "How much bigger",
       "ampliarX": "{n}× bigger",
-      "deshacer": "Undo touch-up",
+      "deshacer": "Go back to the previous portrait",
       "elegirVoz": "Pick a voice",
       "renombrar": "Rename",
       "borrar": "Delete",
@@ -105,7 +105,14 @@
       "cambiarVozDe": "Voice: {nombre}. Change it",
       "vozDe": "{nombre}'s voice",
       "retocarA": "Touch up {nombre}",
-      "elegirRetoque": "Pick how the touch-up turned out"
+      "elegirRetoque": "See the result",
+      "crearVideo": "Create a video",
+      "verGrande": "See {nombre} larger",
+      "mejorando": "Enhancing: this takes a few seconds",
+      "noSePudoMejorar": "It couldn't be enhanced. You can try again.",
+      "confirmarDeshacer": "Go back to the previous portrait? The current one will be lost.",
+      "vozGuardada": "✓ Saved: speaks with the voice {nombre}",
+      "listo": "Done"
     },
     "retoque": {
       "elige": "Pick the touch-up",
@@ -114,15 +121,21 @@
       "actual": "Current",
       "quedarmeActual": "Keep the current one",
       "usarOpcion": "Use option {n}",
-      "ninguna": "None: keep the current one"
+      "ninguna": "None: keep the current one",
+      "eligeMejora": "Do you like the result?",
+      "comparaMejora": "It's the same picture, larger and sharper. If you prefer the previous one, nothing changes.",
+      "mejorado": "Enhanced",
+      "usarMejorado": "Use the enhanced one"
     }
   },
   "elegirVozAvatar": {
     "cargando": "Loading voices…",
     "vozDelAvatar": "Avatar voice",
     "vozDe": "Voice of {nombre}",
-    "ayuda": "These are the same voices as in “Music and voice”. Press ▶ to listen and pick one in the language of your videos.",
-    "error": "The voices couldn't be loaded."
+    "ayuda": "Press ▶ to listen and the name to choose it. Use the language your videos speak.",
+    "error": "The voices couldn't be loaded.",
+    "idioma": "Voice language",
+    "tuyas": "Your voices"
   },
   "clonarVoz": {
     "consentimiento": "This is my voice, or I have written permission from the person speaking to make a copy of their voice and use it in videos.",

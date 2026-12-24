@@ -83,7 +83,8 @@ export function FormNuevo() {
   const guarde = useGuardeAntes();
   // Tu avatar en el video (protagonista.ts): protagoniza cada escena, dentro de su fondo, y es la única persona.
   const { datos: lib } = useSondeo<{ avatares: { id: string; nombre: string; retrato: string }[] }>("/api/avatares", 60_000, undefined, { recordar: true });
-  const [avatar, setAvatar] = useState<string | null>(null);
+  // «Crear un video» en su tarjeta (avatares.tsx) lo trae elegido.
+  const [avatar, setAvatar] = useState<string | null>(params.get("avatar"));
   const [avanzado] = useModoAvanzado();
   const [manual, setEstilo] = useState<EstiloGeneracion>();
   const [ajuste, setSetup] = useState<SetupVideo>();
@@ -173,6 +174,19 @@ export function FormNuevo() {
         )}
         {negocio && !filas.length && <SugerenciasBusqueda consulta={ultimaLinea(temas)} alElegir={(s) => setTemas(cambiarUltimaLinea(temas, s))} texto={t("tocaTema")} />}
         {negocio && !filas.length && !importa && <IdeasTema plantilla={plantilla} escrito={ultimaLinea(temas)} alElegir={(i) => setTemas(cambiarUltimaLinea(temas, i))} />}
+      </div>
+    );
+  }
+
+  /** Quién presenta, a la vista: elegirlo está dentro de «Ajustes». */
+  function presentadorElegido() {
+    const a = !importa && lib?.avatares.find((x) => x.id === avatar);
+    return a && (
+      <div className="flex w-fit max-w-full items-center gap-3 rounded-[var(--radius-control)] border border-borde p-2 pr-3 text-sm">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={a.retrato} alt="" className="size-10 shrink-0 rounded-lg object-cover object-top" />
+        <span className="min-w-0 truncate">{t("presenta", { nombre: a.nombre })}</span>
+        <button type="button" className="min-h-10 shrink-0 text-enlace underline" onClick={() => setAvatar(null)}>{t("quitarAvatar")}</button>
       </div>
     );
   }
@@ -347,6 +361,7 @@ export function FormNuevo() {
         {[false, true].map(con => <button type="button" key={String(con)} className="opcion" aria-pressed={negocio === con}
           onClick={() => setNegocio(con)}>{con ? t("conNegocio", { nombre: perfil?.nombre || t("miNegocio") }) : t("libre")}</button>)}
       </div>
+      {presentadorElegido()}
       {entradaTemas()}
       {!negocio && !importa && !filas.length && (
         <div className="flex flex-wrap items-center gap-3 text-sm text-tenue">

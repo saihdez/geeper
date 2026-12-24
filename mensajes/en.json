@@ -599,7 +599,9 @@
     "crearN": "Create {n} videos",
     "crear": "Create the video",
     "tusMarcas": "Your brands",
-    "otrosEstilos": "Identities"
+    "otrosEstilos": "Identities",
+    "presenta": "Presented by {nombre}",
+    "quitarAvatar": "Remove"
   },
   "accion": {
     "que": "What should happen?",
