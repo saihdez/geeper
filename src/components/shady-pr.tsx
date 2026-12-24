@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useFraseServidor } from "@/i18n/textos";
 import { REPOS, type Elemento, type Github, type Producto } from "@/servicios/shady/github";
-import type { ConQuien, FasePr } from "@/servicios/shady/prs";
+import type { ConQuien, FasePr, PrTarea } from "@/servicios/shady/prs";
 import { Aviso, CIRCULO_PASO, CLASE_PASO, pedir, postJson } from "./comun";
 import { NotasMarkdown } from "./media-ficha";
 import { ListaEventos, type Evento, type Tarea } from "./shady-detalle";
@@ -26,7 +26,10 @@ export function momentoPr(tarea: Pick<Tarea, "estado" | "pr">) {
   if (sinPruebas) return "sinPruebas";
   return problema ? "problema" : "listo";
 }
-const SOLO = ["planeando", "cambiando", "subiendo", "integrando"];
+type Momento = ReturnType<typeof momentoPr>;
+const SOLO: Momento[] = ["planeando", "cambiando", "subiendo", "integrando"];
+/** Ni trabaja Geeper ni está cerrado: le toca a la persona. */
+const decidePersona = (m: Momento) => !SOLO.includes(m) && m !== "integrado" && m !== "descartada";
 
 function Pasos({ fase }: { fase: FasePr | null }) {
   const t = useTranslations("shady.pr");
@@ -44,9 +47,10 @@ function Pasos({ fase }: { fase: FasePr | null }) {
   );
 }
 
-export function VistaPr({ elemento: e, tareaInicial, volver }: { elemento: Elemento; tareaInicial?: string; volver: () => void }) {
-  const t = useTranslations("shady.pr");
-  const fr = useFraseServidor();
+type Accion = (que: "aprobar" | "pedir" | "arreglar" | "integrar", mas?: object) => void;
+
+/** La tarea del PR (se relee sola mientras Geeper trabaja) y lo que la persona puede pedirle. */
+function usePr(tareaInicial?: string) {
   const [id, abrir] = useState(tareaInicial);
   const [tarea, cambiar] = useState<Tarea | null>(null);
   const [eventos, sumar] = useState<Evento[]>([]);
@@ -98,21 +102,119 @@ export function VistaPr({ elemento: e, tareaInicial, volver }: { elemento: Eleme
       enviar(false);
     }
   }
-  const accion = (que: "aprobar" | "pedir" | "arreglar" | "integrar", mas: object = {}) => void hacer(`/api/shady/prs/${id}/${que}`, { con, ...mas });
+  const accion: Accion = (que, mas = {}) => void hacer(`/api/shady/prs/${id}/${que}`, { con, ...mas });
   const deTarea = (que: "detener" | "descartar") => void hacer(`/api/shady/tareas/${id}/${que}`, {});
   async function cambios() {
     try { verDiff((await pedir<{ diff: string }>(`/api/shady/tareas/${id}/diff`)).diff); }
     catch (err) { fallo(err instanceof Error ? err.message : String(err)); }
   }
+  return { id, tarea, eventos, error, enviando, con, elegir, texto, escribir, diff, verDiff, descartando, preguntar, hacer, accion, deTarea, cambios };
+}
+type ControlPr = ReturnType<typeof usePr>;
 
+/** El producto cuya integración publica o necesita algo más: lleva una nota antes de integrar. */
+function notaDe({ producto }: Elemento, { base }: PrTarea) {
+  if (producto === "delfin") return producto;
+  if (producto === "booka" && base === "main") return producto;
+  return producto === "farol" && base === "master" ? producto : null;
+}
+
+function Principal({ enviando, alPulsar, children }: { enviando: boolean; alPulsar: () => void; children: string }) {
+  const t = useTranslations("shady.pr");
+  return <button type="button" className="boton boton-primario px-5 py-2.5" disabled={enviando} onClick={alPulsar}>{enviando ? t("enviando") : children}</button>;
+}
+
+/** El botón que hace avanzar el PR cuando le toca decidir a la persona. */
+function Decidir({ pr, momento, enviando, accion }: { pr: PrTarea; momento: Momento } & Pick<ControlPr, "enviando" | "accion">) {
+  const t = useTranslations("shady.pr");
+  const boton = (nombre: string, alPulsar: () => void) => <Principal enviando={enviando} alPulsar={alPulsar}>{nombre}</Principal>;
+  switch (momento) {
+    case "aprobar": return boton(t("aprobar"), () => accion("aprobar"));
+    case "listo": return boton(t("integrar", { base: pr.base }), () => accion("integrar"));
+    case "sinPruebas": return boton(t("integrarSinPruebas"), () => accion("integrar", { sinPruebas: true }));
+    case "cortada": return boton(t("seguir"), () => accion("arreglar"));
+    case "problema": return pr.arreglable
+      ? <>{boton(t("arreglar"), () => accion("arreglar"))}<button type="button" className="boton" disabled={enviando} onClick={() => accion("integrar")}>{t("reintentar")}</button></>
+      : boton(t("reintentar"), () => accion("integrar"));
+    default: return null;
+  }
+}
+
+/** Cómo va: el momento en una frase y lo que lo explica. */
+function Situacion({ elemento, pr, momento, eventos }: { elemento: Elemento; pr: PrTarea; momento: Momento; eventos: Evento[] }) {
+  const t = useTranslations("shady.pr");
+  const fr = useFraseServidor();
+  const solo = SOLO.includes(momento);
+  const ultimo = momento === "planeando" || momento === "cambiando" ? eventos.findLast((v) => v.tipo !== "aviso")?.texto : undefined;
+  const nota = momento === "listo" || momento === "sinPruebas" ? notaDe(elemento, pr) : null;
+  return (
+    <div className="space-y-1">
+      <p className="font-medium">{solo && <span className="mr-2 inline-block size-2 animate-pulse rounded-full bg-sky-400 motion-reduce:animate-none" />}{t(`momentos.${momento}`, { base: pr.base })}</p>
+      {ultimo && <p className="line-clamp-2 break-words text-xs text-tenue">{ultimo}</p>}
+      {momento === "integrando" && <p className="text-xs text-tenue">{pr.esperando?.length ? t("esperando", { pruebas: pr.esperando.join(" · ") }) : t("mirando")}</p>}
+      {momento === "cortada" && <p className="break-words text-sm text-rose-400">{fr(eventos.at(-1)?.texto ?? "")}</p>}
+      {pr.problema && !solo && <p className="break-words text-sm text-amber-400">{fr(pr.problema)}</p>}
+      {nota && <p className="text-sm text-amber-400">{t(`notas.${nota}`)}</p>}
+    </div>
+  );
+}
+
+function TarjetaMomento({ elemento, pr, momento, control }: { elemento: Elemento; pr: PrTarea; momento: Momento; control: ControlPr }) {
+  const t = useTranslations("shady.pr");
+  const { enviando, diff, verDiff, accion, deTarea, cambios } = control;
+  return (
+    <div className="tarjeta space-y-4 p-5" role="status">
+      <Situacion elemento={elemento} pr={pr} momento={momento} eventos={control.eventos} />
+      <div className="flex flex-wrap items-center gap-2">
+        <Decidir pr={pr} momento={momento} enviando={enviando} accion={accion} />
+        {SOLO.includes(momento) && momento !== "subiendo" && <button type="button" className="boton" disabled={enviando} onClick={() => deTarea("detener")}>{t(momento === "integrando" ? "cancelarIntegrar" : "detener")}</button>}
+        {pr.resumen && decidePersona(momento) && <button type="button" className="boton" onClick={() => diff === null ? void cambios() : verDiff(null)}>{t(diff === null ? "verCambios" : "ocultarCambios")}</button>}
+      </div>
+      {diff !== null && <pre className="max-h-96 overflow-auto rounded bg-black/40 p-2 text-xs">{diff || t("sinCambios")}</pre>}
+    </div>
+  );
+}
+
+/** Lo que contó la IA: lo hecho y el plan, que se pliega cuando ya hay cambios. */
+function NotasPr({ pr: { resumen, plan } }: { pr: PrTarea }) {
+  const t = useTranslations("shady.pr");
+  return <>
+    {resumen && <section className="space-y-2"><h4 className="font-semibold">{t("hecho")}</h4><NotasMarkdown texto={resumen} /></section>}
+    {plan && (resumen
+      ? <details><summary className="cursor-pointer text-sm text-enlace">{t("verPlan")}</summary><div className="mt-2"><NotasMarkdown texto={plan} /></div></details>
+      : <section className="space-y-2"><h4 className="font-semibold">{t("plan")}</h4><NotasMarkdown texto={plan} /></section>)}
+  </>;
+}
+
+function PedirAjuste({ control: { texto, escribir, enviando, accion } }: { control: ControlPr }) {
+  const t = useTranslations("shady.pr");
+  return (
+    <form className="space-y-2" onSubmit={(ev) => { ev.preventDefault(); accion("pedir", { texto }); }}>
+      <label className="etiqueta" htmlFor="pr-ajuste">{t("ajuste")}</label>
+      <textarea id="pr-ajuste" className="w-full rounded-lg border border-current/15 bg-transparent px-3 py-2 text-base sm:text-sm" rows={2} maxLength={8000} value={texto} placeholder={t("ajusteEjemplo")} onChange={(ev) => escribir(ev.target.value)} />
+      <button type="submit" className="boton" disabled={enviando || texto.trim().length < 3}>{t("pedirAjuste")}</button>
+    </form>
+  );
+}
+
+function Descartar({ control: { descartando, preguntar, enviando, deTarea } }: { control: ControlPr }) {
+  const t = useTranslations("shady.pr");
+  if (!descartando) return <button type="button" className="boton self-start text-sm" onClick={() => preguntar(true)}>{t("descartar")}</button>;
+  return (
+    <p className="flex flex-wrap items-center gap-2 text-sm">{t("descartarPregunta")}
+      <button type="button" className="boton boton-peligro" disabled={enviando} onClick={() => deTarea("descartar")}>{t("descartarSi")}</button>
+      <button type="button" className="boton" onClick={() => preguntar(false)}>{t("no")}</button></p>
+  );
+}
+
+export function VistaPr({ elemento: e, tareaInicial, volver }: { elemento: Elemento; tareaInicial?: string; volver: () => void }) {
+  const t = useTranslations("shady.pr");
+  const fr = useFraseServidor();
+  const control = usePr(tareaInicial);
+  const { id, tarea, eventos, error, enviando, con, elegir, hacer } = control;
   const pr = tarea?.pr;
   const momento = tarea && pr ? momentoPr(tarea) : null;
-  const solo = !!momento && SOLO.includes(momento);
-  const cerrada = momento === "integrado" || momento === "descartada";
-  const ultimo = eventos.findLast((v) => v.tipo !== "aviso")?.texto;
-  const nota = pr && (e.producto === "delfin" || (e.producto === "booka" && pr.base === "main") || (e.producto === "farol" && pr.base === "master")) ? e.producto as "delfin" | "booka" | "farol" : null;
-  const principal = (nombre: string, alPulsar: () => void) =>
-    <button type="button" className="boton boton-primario px-5 py-2.5" disabled={enviando} onClick={alPulsar}>{enviando ? t("enviando") : nombre}</button>;
+  const decide = !momento || decidePersona(momento);
 
   return (
     <article className="flex min-w-0 max-w-3xl flex-col gap-4">
@@ -127,54 +229,20 @@ export function VistaPr({ elemento: e, tareaInicial, volver }: { elemento: Eleme
 
       {!id && <div className="tarjeta space-y-4 p-5">
         <p className="text-sm">{t("inicio")}</p>
-        {principal(t("empezar"), () => void hacer("/api/shady/prs", { producto: e.producto, numero: e.numero, con }))}
+        <Principal enviando={enviando} alPulsar={() => void hacer("/api/shady/prs", { producto: e.producto, numero: e.numero, con })}>{t("empezar")}</Principal>
       </div>}
       {id && !tarea && !error && <p role="status" className="text-sm text-tenue">{t("cargando")}</p>}
 
-      {momento && pr && <div className="tarjeta space-y-4 p-5" role="status">
-        <div className="space-y-1">
-          <p className="font-medium">{solo && <span className="mr-2 inline-block size-2 animate-pulse rounded-full bg-sky-400 motion-reduce:animate-none" />}{t(`momentos.${momento}`, { base: pr.base })}</p>
-          {(momento === "planeando" || momento === "cambiando") && ultimo && <p className="line-clamp-2 break-words text-xs text-tenue">{ultimo}</p>}
-          {momento === "integrando" && <p className="text-xs text-tenue">{pr.esperando?.length ? t("esperando", { pruebas: pr.esperando.join(" · ") }) : t("mirando")}</p>}
-          {momento === "cortada" && <p className="break-words text-sm text-rose-400">{fr(eventos.at(-1)?.texto ?? "")}</p>}
-          {pr.problema && !solo && <p className="break-words text-sm text-amber-400">{fr(pr.problema)}</p>}
-          {nota && ["listo", "sinPruebas"].includes(momento) && <p className="text-sm text-amber-400">{t(`notas.${nota}`)}</p>}
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {momento === "aprobar" && principal(t("aprobar"), () => accion("aprobar"))}
-          {momento === "listo" && principal(t("integrar", { base: pr.base }), () => accion("integrar"))}
-          {momento === "sinPruebas" && principal(t("integrarSinPruebas"), () => accion("integrar", { sinPruebas: true }))}
-          {momento === "cortada" && principal(t("seguir"), () => accion("arreglar"))}
-          {momento === "problema" && (pr.arreglable
-            ? <>{principal(t("arreglar"), () => accion("arreglar"))}<button type="button" className="boton" disabled={enviando} onClick={() => accion("integrar")}>{t("reintentar")}</button></>
-            : principal(t("reintentar"), () => accion("integrar")))}
-          {solo && momento !== "subiendo" && <button type="button" className="boton" disabled={enviando} onClick={() => deTarea("detener")}>{t(momento === "integrando" ? "cancelarIntegrar" : "detener")}</button>}
-          {pr.resumen && !solo && !cerrada && <button type="button" className="boton" onClick={() => diff === null ? void cambios() : verDiff(null)}>{t(diff === null ? "verCambios" : "ocultarCambios")}</button>}
-        </div>
-        {diff !== null && <pre className="max-h-96 overflow-auto rounded bg-black/40 p-2 text-xs">{diff || t("sinCambios")}</pre>}
-      </div>}
-
-      {pr?.resumen && <section className="space-y-2"><h4 className="font-semibold">{t("hecho")}</h4><NotasMarkdown texto={pr.resumen} /></section>}
-      {pr?.plan && (pr.resumen
-        ? <details><summary className="cursor-pointer text-sm text-enlace">{t("verPlan")}</summary><div className="mt-2"><NotasMarkdown texto={pr.plan} /></div></details>
-        : <section className="space-y-2"><h4 className="font-semibold">{t("plan")}</h4><NotasMarkdown texto={pr.plan} /></section>)}
-
-      {pr && !solo && !cerrada && <form className="space-y-2" onSubmit={(ev) => { ev.preventDefault(); accion("pedir", { texto }); }}>
-        <label className="etiqueta" htmlFor="pr-ajuste">{t("ajuste")}</label>
-        <textarea id="pr-ajuste" className="w-full rounded-lg border border-current/15 bg-transparent px-3 py-2 text-base sm:text-sm" rows={2} maxLength={8000} value={texto} placeholder={t("ajusteEjemplo")} onChange={(ev) => escribir(ev.target.value)} />
-        <button type="submit" className="boton" disabled={enviando || texto.trim().length < 3}>{t("pedirAjuste")}</button>
-      </form>}
-      {!solo && !cerrada && <label className="flex flex-wrap items-center gap-2 text-sm text-tenue">{t("quien")}
+      {momento && pr && <TarjetaMomento elemento={e} pr={pr} momento={momento} control={control} />}
+      {pr && <NotasPr pr={pr} />}
+      {pr && decide && <PedirAjuste control={control} />}
+      {decide && <label className="flex flex-wrap items-center gap-2 text-sm text-tenue">{t("quien")}
         <select className="rounded-lg border border-current/15 bg-fondo px-3 py-2 text-sm" value={con} onChange={(ev) => elegir(ev.target.value as ConQuien)}>
           <option value="claude">{t("claude")}</option><option value="chatgpt">ChatGPT</option>
         </select>
       </label>}
       {!!eventos.length && <details><summary className="cursor-pointer text-sm text-tenue">{t("detalle")}</summary><div className="mt-2"><ListaEventos eventos={eventos} enPagina={false} /></div></details>}
-      {pr && !solo && !cerrada && (descartando
-        ? <p className="flex flex-wrap items-center gap-2 text-sm">{t("descartarPregunta")}
-          <button type="button" className="boton boton-peligro" disabled={enviando} onClick={() => deTarea("descartar")}>{t("descartarSi")}</button>
-          <button type="button" className="boton" onClick={() => preguntar(false)}>{t("no")}</button></p>
-        : <button type="button" className="boton self-start text-sm" onClick={() => preguntar(true)}>{t("descartar")}</button>)}
+      {pr && decide && <Descartar control={control} />}
     </article>
   );
 }
