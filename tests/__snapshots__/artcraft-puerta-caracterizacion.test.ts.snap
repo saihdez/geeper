@@ -1,8 +1,0 @@
-// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
-
-exports[`puerta de ArtCraft > lo demás va a la API, sin caché, con las cookies de sesión si faltan y sin cuerpo en HEAD 1`] = `
-{
-  "cuerpo": "{"success":false,"error_message":"Eso no está disponible en esta PC.","error_reason":"Eso no está disponible en esta PC."}",
-  "estado": 404,
-}
-`;
