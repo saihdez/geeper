@@ -185,6 +185,14 @@
     "editar": "Editar",
     "colorPortada": "Color y portada",
     "duplicar": "Duplicar",
+    "ocultarEditor": "Ocultar editor",
+    "eliminar": "Eliminar identidad",
+    "confirmarEliminar": "¿Enviar «{nombre}» a la papelera?",
+    "efectoEliminar": "Puedes restaurarla después. Los proyectos y las marcas que ya la usan conservarán su diseño.",
+    "perderCambios": "Se perderán los cambios sin guardar de esta identidad.",
+    "papelera": "Papelera de identidades ({n})",
+    "restaurar": "Restaurar",
+    "enPapelera": "{nombre} (en la papelera)",
     "sufijoCopia": " (copia)",
     "caminos": {
       "web": {

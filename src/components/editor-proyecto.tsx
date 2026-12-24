@@ -429,7 +429,7 @@ interface CtxEditor {
   frd: ReturnType<typeof useFraseDatos>;
   explicarError: ReturnType<typeof useExplicarError>;
   v: Vista;
-  pl: { plantillas: { slug: string; nombre: string }[] } | null;
+  pl: { plantillas: { slug: string; nombre: string }[]; papelera?: { slug: string; nombre: string }[] } | null;
   ocupado: boolean;
   caras: CarasAviso;
   setCaras: (c: CarasAviso) => void;
@@ -485,7 +485,7 @@ function EditorVentanas({ id }: { id: string }) {
   const frd = useFraseDatos();
   const explicarError = useExplicarError();
   const { datos: v, error, recargar } = useSondeo<Vista>(`/api/proyectos/${id}`, 3000, [`proyecto:${id}`, `trabajos:${id}`], { recordar: true });
-  const { datos: pl } = useSondeo<{ plantillas: { slug: string; nombre: string }[] }>("/api/plantillas", 60_000, undefined, { recordar: true });
+  const { datos: pl } = useSondeo<{ plantillas: { slug: string; nombre: string }[]; papelera?: { slug: string; nombre: string }[] }>("/api/plantillas", 60_000, undefined, { recordar: true });
   const asistente = useAsistente(id, v?.fila.versionActual);
   const [msg, setMsg] = useState<MensajeEditor | null>(null);
   const cerrarMsg = useCallback(() => setMsg(null), []);
@@ -981,6 +981,7 @@ function PasoEscenas({ c }: { c: CtxEditor }) {
 }
 
 function PasoAjustes({ c }: { c: CtxEditor }) {
+  const tIdentidad = useTranslations("editor.plantillas");
   const { id, te, tf, idioma, fr, v, pl, ocupado, mostrarTxt, setMostrarTxt, pasoActivo, fila, p, escenas, otroActivo, otraVoz, textoMostrar, recargar, editar, editarOk, editarVarias, usarVoz, regenerarVoz, rehacerVoces, alinearMusica, subirLibre } = c;
 
   function eleccionVoz(p: NonNullable<CtxEditor["p"]>) {
@@ -1026,6 +1027,9 @@ function PasoAjustes({ c }: { c: CtxEditor }) {
               <div>
                 <label className="etiqueta" htmlFor="plant">{te("estiloCanal")}</label>
                 <select id="plant" className="campo" value={p.plantilla} disabled={ocupado} onChange={(e) => void editar({ tipo: "cambiarPlantilla", plantilla: e.target.value })}>
+                  {pl?.papelera?.filter(x => x.slug === p.plantilla).map(x => (
+                    <option key={x.slug} value={x.slug} disabled>{tIdentidad("enPapelera", { nombre: fr(x.nombre) })}</option>
+                  ))}
                   {pl?.plantillas.map((x) => <option key={x.slug} value={x.slug}>{fr(x.nombre)}</option>)}
                 </select>
               </div>

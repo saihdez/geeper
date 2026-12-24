@@ -185,6 +185,14 @@
     "editar": "Edit",
     "colorPortada": "Color and cover",
     "duplicar": "Duplicate",
+    "ocultarEditor": "Hide editor",
+    "eliminar": "Delete identity",
+    "confirmarEliminar": "Move “{nombre}” to the trash?",
+    "efectoEliminar": "You can restore it later. Projects and brands already using it will keep their design.",
+    "perderCambios": "Any unsaved changes to this identity will be lost.",
+    "papelera": "Identity trash ({n})",
+    "restaurar": "Restore",
+    "enPapelera": "{nombre} (in trash)",
     "sufijoCopia": " (copy)",
     "caminos": {
       "web": {

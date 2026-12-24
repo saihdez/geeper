@@ -7,6 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { crearCarpetas, describirAsset, guardarProyecto, registrarAssetsEnDb } from "@/lib/almacen";
 import { db } from "@/lib/db";
+import { identidadesEliminadas } from "@/lib/eliminar-identidad";
 import { SCHEMA_VERSION, validarProyecto, type Escena, type Proyecto } from "@/lib/esquema";
 import { metricas } from "@/lib/formatos";
 import { probar } from "@/lib/media";
@@ -24,7 +25,7 @@ function ffmpeg(args: string[]): void {
 export async function guardarEnMisVideos(o: { salida: string; carpeta: string; forma: keyof typeof FORMATO_DE; pedido: string; texto: string | null }): Promise<{ id: string; slug: string }> {
   const formato = FORMATO_DE[o.forma];
   const perfil = metricas(formato).perfil;
-  const plantilla = await db.plantilla.findFirst({ orderBy: { slug: "asc" } });
+  const plantilla = await db.plantilla.findFirst({ where: { slug: { notIn: await identidadesEliminadas() } }, orderBy: { slug: "asc" } });
   if (!plantilla) throw new Error("No hay plantillas.");
   const { datos } = await obtenerPlantilla(plantilla.slug);
   const nombre = `Brag: ${o.carpeta}`.slice(0, 120);

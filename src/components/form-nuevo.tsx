@@ -57,8 +57,9 @@ export function FormNuevo() {
   const [verTabla, setVerTabla] = useState(false);
   const [formato, setFormato] = useState("9:16");
   const [plantillaElegida, setPlantilla] = useState(ESTILO_INICIAL);
-  // Si el estilo que toca no existe aquí (Geeper en la web, o se borró), va el de siempre.
-  const plantilla = datos && !datos.plantillas.some((p) => p.slug === plantillaElegida) ? ESTILO_INICIAL : plantillaElegida;
+  const plantilla = datos && !datos.plantillas.some((p) => p.slug === plantillaElegida)
+    ? datos.plantillas.find(p => p.slug === ESTILO_INICIAL)?.slug ?? datos.plantillas.find(p => !p.negocio)?.slug ?? ""
+    : plantillaElegida;
   const [mptTaskId, setMpt] = useState("");
   const [rehacerVoz, setRehacerVoz] = useState(true);
   const guarde = useGuardeAntes();
@@ -102,6 +103,7 @@ export function FormNuevo() {
 
   async function enviar(e: React.FormEvent) {
     e.preventDefault();
+    if (!plantilla) return;
     setEnviando(true);
     setError(null);
     try {
@@ -264,6 +266,7 @@ export function FormNuevo() {
             <div>
               <label className="etiqueta" htmlFor="plantilla">{t("estiloCanal")}</label>
               <select id="plantilla" className="campo" value={plantilla} onChange={(e) => setPlantilla(e.target.value)}>
+                {!plantilla && <option value="" disabled>{t("estiloCanal")}</option>}
                 {[{ id: "tusMarcas" as const, filas: datos?.plantillas.filter((p) => p.negocio) }, { id: "otrosEstilos" as const, filas: datos?.plantillas.filter((p) => !p.negocio) }].map((g) => !!g.filas?.length && (
                   <optgroup key={g.id} label={t(g.id)}>{g.filas.map((p) => <option key={p.slug} value={p.slug}>{p.nombre}</option>)}</optgroup>
                 ))}
@@ -309,7 +312,8 @@ export function FormNuevo() {
       )}
       {error && <Aviso tipo="error">{error}</Aviso>}
       <div className="space-y-1">
-        <button className="boton boton-primario" disabled={enviando || faltan.length > 0} aria-describedby={faltan.length ? guarde.idFalta : undefined}>
+        {!plantilla && <a href={ruta("/negocios#estilos")} className="text-enlace underline">{t("creaTuyo")}</a>}
+        <button className="boton boton-primario" disabled={enviando || !plantilla || faltan.length > 0} aria-describedby={faltan.length ? guarde.idFalta : undefined}>
           {enviando ? t("creando") : importa ? t("importar") : lista.length > 1 ? t("crearN", { n: lista.length }) : t("crear")}
         </button>
         <LineaFalta id={guarde.idFalta} faltan={faltan} />

@@ -3,6 +3,7 @@ import { conservarDecisiones } from "../marketing/autorizacion";
 import { leerNegocios } from "@/lib/perfil-disco";
 import { conReintentos, guardarProyecto } from "@/lib/almacen";
 import { db } from "@/lib/db";
+import { identidadesEliminadas } from "@/lib/eliminar-identidad";
 import { aplicarEdicion } from "@/lib/ediciones";
 import { Formato, type Plataforma } from "@/lib/esquema";
 import { versionDeProyecto } from "@/lib/render";
@@ -96,7 +97,7 @@ export async function generarVideo(campanaId: string, conceptoId: string) {
   }
   const guion = c.guion.trim();
   if (guion.length < 20) throw new Error("Escribe el guion (lo que se dice) antes de generar el video");
-  const plantilla = datos.brief.plantilla || (await db.plantilla.findFirst({ orderBy: { creado: "asc" } }))?.slug;
+  const plantilla = datos.brief.plantilla || (await db.plantilla.findFirst({ where: { slug: { notIn: await identidadesEliminadas() } }, orderBy: { creado: "asc" } }))?.slug;
   if (!plantilla) throw new Error("No hay plantillas: crea una en Plantillas");
   const u = ubicacion(c.principal);
   const p = await crearProyecto({

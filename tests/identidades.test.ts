@@ -161,3 +161,42 @@ describe("cómo se ve una página", () => {
     expect(resumirAspecto({ ...cruda, tinta: "rgb(240, 240, 240)" }, letras)).toBeNull();
   });
 });
+
+describe("papelera de identidades", () => {
+  const mover = async (slug: string, restaurar = false) => {
+    const { DELETE, PATCH } = await import("@/app/api/plantillas/[slug]/route");
+    const params = Promise.resolve({ slug });
+    return restaurar
+      ? PATCH(new Request("http://x", { method: "PATCH", body: JSON.stringify({ accion: "restaurar" }) }), { params })
+      : DELETE(new Request("http://x", { method: "DELETE" }), { params });
+  };
+  const catalogo = async () => (await (await import("@/app/api/plantillas/route")).GET()).json();
+
+  it("retira incluso la de partida, conserva el proyecto y permite recuperarla sin duplicados", async () => {
+    const slug = "dimerso";
+    const antes = await obtenerPlantilla(slug);
+    const video = await db.proyecto.create({ data: { nombre: "Ejemplo", tema: "Ejemplo", formato: "9:16", plantilla: slug, slug: "ejemplo" } });
+    try {
+      expect((await mover(slug)).status).toBe(200);
+      expect((await mover(slug)).status).toBe(200);
+      expect(await catalogo()).toMatchObject({ plantillas: [], papelera: [{ slug }] });
+      expect(await obtenerPlantilla(slug)).toEqual(antes);
+      expect(await db.proyecto.findUnique({ where: { id: video.id } })).toEqual(video);
+      expect((await mover(slug, true)).status).toBe(200);
+      expect(await catalogo()).toMatchObject({ plantillas: [{ slug, usos: 1 }], papelera: [] });
+    } finally {
+      await db.proyecto.delete({ where: { id: video.id } });
+    }
+  });
+
+  it("protege la identidad propia de una marca y conserva las referencias compartidas", async () => {
+    const id = await crear("Mar", "#4da3ff");
+    await accion({ accion: "identidad", id, identidad: "dimerso" });
+    expect((await mover("mi-negocio")).status).toBe(409);
+    expect((await mover("inexistente")).status).toBe(404);
+    expect((await mover("dimerso")).status).toBe(200);
+    expect(leido(id).identidad).toBe("dimerso");
+    expect((await estilo(id)).colores).toEqual((await obtenerPlantilla("dimerso")).datos.colores);
+    expect(await catalogo()).toMatchObject({ plantillas: [{ negocio: id }], papelera: [{ slug: "dimerso" }] });
+  });
+});
