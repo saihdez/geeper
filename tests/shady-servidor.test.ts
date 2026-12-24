@@ -254,7 +254,11 @@ grep -Eq '^(Merge |chore[(]shady[)]: [a-z].{9,})' "$1"
   expect(git("show", "HEAD:ajuste.txt")).toBe("anterior");
   expect(await detalle(original.id)).toEqual(integrada);
   expect(readFileSync(path.join(casa, "contexto"), "utf8")).toMatch(/pedido-anterior.*listo.*ajuste-siguiente/s);
-  expect((await llamar("POST", "/tareas/" + nueva.id + "/integrar")).estado).toBe(200);
+  // Dos «Integrar» a la vez hacen una sola mezcla: la segunda no guarda una copia a medio borrar.
+  const previo = git("rev-parse", "HEAD");
+  const dobles = await Promise.all([1, 2].map(() => llamar("POST", "/tareas/" + nueva.id + "/integrar")));
+  expect(dobles.map((r) => r.estado)).toEqual([200, 200]);
+  expect(git("rev-parse", "HEAD^1")).toBe(previo);
   expect(git("show", "HEAD:ajuste.txt")).toBe("anterior\nnuevo");
 
   for (const id of [original.id, nueva.id]) {

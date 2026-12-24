@@ -858,7 +858,7 @@ async function confirmarCopia(t: Tarea, mensaje: string) {
  * Integra la rama de la tarea en el repo. Si choca con cambios nuevos, mezcla primero esos cambios en la copia
  * aparte; si hay conflictos, la IA los resuelve y la tarea se integra sola al terminar. Devuelve qué pasó.
  */
-async function integrar(t: Tarea): Promise<string> {
+async function integrarTarea(t: Tarea): Promise<string> {
   const raiz = await destinoCambio(t.repo, t);
   await confirmarCopia(t, `chore(shady): aplica los cambios de la tarea ${t.id}`);
   const rama = (await git(raiz, ["rev-parse", "--abbrev-ref", "HEAD"])).stdout.trim();
@@ -893,6 +893,20 @@ async function integrar(t: Tarea): Promise<string> {
   t.eventos.push({ tipo: "aviso", texto: "Chocaba con cambios nuevos: estoy juntando las dos versiones y la integro sola al terminar." });
   guardar(t);
   return "Chocaba con cambios nuevos de Geeper. La IA está juntando las dos versiones y la integra sola al terminar.";
+}
+
+const integrando = new Map<string, Promise<string>>();
+
+/**
+ * Una sola integración a la vez por tarea; quien la pide de nuevo recibe la misma respuesta. Dos juntas son
+ * peligrosas: mientras una borra la copia aparte, la otra guardaría los archivos que faltan como borrados.
+ */
+function integrar(t: Tarea): Promise<string> {
+  const enCurso = integrando.get(t.id);
+  if (enCurso) return enCurso;
+  const nueva = integrarTarea(t).finally(() => integrando.delete(t.id));
+  integrando.set(t.id, nueva);
+  return nueva;
 }
 
 async function terminarIntegracion(t: Tarea, raiz: string): Promise<string> {
@@ -1209,6 +1223,7 @@ async function continuarTarea(previa: Tarea, d: PedidoCambio, enCola: boolean) {
 async function accionDeTarea(t: Tarea, accion: string | undefined): Promise<Respuesta | null> {
   if (t.pr && (accion === "integrar" || accion === "probar")) return [409, { error: "Este PR se sigue desde el Tablero de mejoras." }];
   if (t.pr?.fase === "subir" && (accion === "descartar" || accion === "borrar")) return [409, { error: "Estoy subiendo los cambios al PR. Espera a que termine." }];
+  if (accion !== "integrar" && integrando.has(t.id)) return [409, { error: "Estoy integrando esta tarea. Espera a que termine." }];
   if (accion === "integrar") {
     if (t.estado !== "lista") return [409, { error: "Sólo se integra una tarea terminada." }];
     const mensaje = await integrar(t);
