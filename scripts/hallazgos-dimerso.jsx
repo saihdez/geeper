@@ -1,0 +1,82 @@
+import { createRoot } from "react-dom/client";
+import { NextIntlClientProvider } from "next-intl";
+import DepthRail from "@/components/dive/DepthRail";
+import Discoveries from "@/components/discover/Discoveries";
+import FieldLog from "@/components/discover/FieldLog";
+import Seabed from "@/components/footers/Seabed";
+import pie from "@/components/footers/Footer2.module.css";
+import es from "@/messages/es.json";
+import en from "@/messages/en.json";
+export { discover, CARD_EVENT } from "@/components/discover/discover";
+
+export function iniciar(css) {
+  const footer = document.querySelector("footer#gw-mxd-footer");
+  const idioma = footer?.dataset.gwIdioma || (footer?.textContent.includes("Bitácora") ? "es" :
+    footer?.textContent.includes("Field log") ? "en" : document.documentElement.lang.startsWith("en") ? "en" : "es");
+  const estilo = document.createElement("style");
+  estilo.textContent = css + `
+    [data-gw-mar] {
+      display:contents; --accent:#62a9f2; --signal-on-depth:#7db9f5; --focus:#7db9f5;
+      --font-mono:"IBM Plex Mono",monospace; --font-display:"Funnel Display",sans-serif;
+      --font-sans:"Funnel Sans",sans-serif; --text-secondary:rgba(237,240,246,.74);
+      --text-muted:rgba(237,240,246,.58); --text-primary:#eef2fa;
+      --page-gutter:clamp(16px,5vw,60px); --text-on-depth:#eef2fa;
+      --text-on-depth-muted:rgba(237,240,246,.58); --text-on-depth-secondary:rgba(237,240,246,.74);
+      --border-on-depth:rgba(214,226,255,.12); --radius-xs:6px; --ease-quiet:ease;
+      --ease-out:cubic-bezier(.2,.8,.2,1); font:16px/1.5 var(--font-sans);
+    }
+    :where([data-gw-mar]) button {font:inherit}
+    [data-gw-mar] button:focus-visible {outline:2px solid var(--focus)}
+    [data-gw-mar] aside {text-align:left}
+    [data-gw-mar] svg {display:block}
+    [data-gw-mar] a {text-decoration:none}
+  `;
+  document.head.append(estilo);
+  function montar(elemento, anterior) {
+    const host = document.createElement("div");
+    host.dataset.gwMar = "";
+    if (anterior) anterior.replaceWith(host);
+    else document.body.append(host);
+    createRoot(host).render(
+      <NextIntlClientProvider locale={idioma} messages={idioma === "es" ? es : en} timeZone="America/Costa_Rica">
+        {elemento}
+      </NextIntlClientProvider>
+    );
+  }
+  montar(<Discoveries />);
+  const stage = document.querySelector('[data-gw-dive="stage"]');
+  const rail = stage?.querySelector("nav[aria-label='Profundidad'], nav[aria-label='Depth']");
+  if (rail) {
+    const secciones = Array.from(stage.querySelectorAll("section")).filter(sec => !sec.dataset.gwDive);
+    const marcas = Array.from(rail.querySelectorAll("button span span")).filter(el => /^−[0-9]+ m/.test(el.textContent));
+    if (marcas.length && marcas.length === secciones.length) {
+      marcas.forEach((marca, i) => {
+        const seccion = secciones[i];
+        seccion.dataset.rail = marca.parentElement.firstChild.textContent.trim();
+        if (i === marcas.length - 1) seccion.dataset.safety = "";
+        const pasos = Array.from(seccion.querySelectorAll("span")).filter(el => /^−[0-9]+ m$/.test(el.textContent));
+        if (pasos.length) {
+          for (const paso of pasos) paso.parentElement.dataset.m = paso.textContent.match(/[0-9]+/)[0];
+        } else seccion.dataset.m = marca.textContent.match(/[0-9]+/)[0];
+      });
+      montar(<DepthRail stage={{current:stage}} {...(idioma === "es" ? es : en).rail} />, rail);
+    }
+  }
+  if (!footer) return;
+  // Las primeras réplicas conservaron la estructura pero no las clases originales.
+  const [nieve, contenido, fondo, barra] = footer.children;
+  const log = contenido?.firstElementChild?.lastElementChild;
+  if (log?.querySelectorAll("button").length === 8) montar(<FieldLog />, log);
+  if (barra && fondo?.querySelector("button")) montar(<Seabed />, fondo);
+  if (nieve?.querySelector("i")) {
+    nieve.className = pie.snow;
+    for (const i of nieve.children) i.removeAttribute("class");
+  }
+  const hora = footer.querySelector("time");
+  if (hora) {
+    const formato = new Intl.DateTimeFormat("en-GB", { timeZone: "America/Costa_Rica", hour: "2-digit", minute: "2-digit" });
+    const actualizar = () => { hora.textContent = formato.format(new Date()); };
+    actualizar();
+    setInterval(actualizar, 30000);
+  }
+}

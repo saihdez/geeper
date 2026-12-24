@@ -1,4 +1,4 @@
-import { incluirOceano } from "./oceano";
+import { incluirOceano, leerHallazgos, pieDimerso } from "./oceano";
 /**
  * Disco de las webs: `<GEEPER_DATA>/webs/<id>/` con `web.json`, `historial/`, `medios/`, `sitio/`
  * (compilado) y `sitio.zip`. Sin base de datos ni tarjeta. Sólo servidor.
@@ -156,7 +156,11 @@ export async function construirSitio(web: Web): Promise<void> {
       if (!paginaValida.test(pagina) || pagina === "index.html") continue;
       const secundaria = await leerPagina(web.id, pagina);
       const p = piezasDiseno(web, secundaria, medio, FAMILIAS_LOCALES);
-      await incluirOceano(p);
+      // Todas las páginas interiores comparten las fotos y el código del arrecife.
+      if (!p.cuerpo.includes("data-gw-oceano") && pieDimerso(p.cuerpo)) {
+        archivos["hallazgos.js"] ??= Buffer.from(await leerHallazgos());
+        if (archivos["hallazgos.js"].length) p.cuerpo += '\n<script src="hallazgos.js"></script>';
+      } else await incluirOceano(p);
       if (p.cuerpo.includes("<model-viewer ")) {
         p.script += "\n;" + await visorWeb() + "\n";
         archivos["licencia-model-viewer.txt"] ??= await fs.readFile(path.join(process.cwd(), "node_modules/@google/model-viewer/LICENSE"));

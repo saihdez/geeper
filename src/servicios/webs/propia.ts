@@ -137,6 +137,7 @@ const seguro = (v: string) => !/[;{}<>\\@]|url\s*\(|image-set\s*\(|expression\s*
 const clase = (i: number) => "gw" + i;
 
 function armar(pc: Lectura, tableta: Lectura, movil: Lectura, archivos: RecursosWeb, fotos: Map<number, string>, url: string, movimiento: Map<number,Movimiento>, botones: Map<number,string>, oceano: boolean) {
+  const idiomaPie = /^https:\/\/(?:www\.)?dimerso\.com\/(es|en)(?:[/?#]|$)/.exec(url)?.[1];
   const mapa = new Map(pc.nodos.map(n => [n.i, n]));
   // Un componente que se vuelve a montar al cambiar el ancho pierde su identificador.
   function correspondencia(lectura: Lectura) {
@@ -246,7 +247,8 @@ function armar(pc: Lectura, tableta: Lectura, movil: Lectura, archivos: Recursos
     const id = /^[a-zA-Z][\w-]{0,100}$/.test(n.id) ? ' id="gw-' + n.id + '"' : "";
     const control = n.tag === "button" && /^[a-zA-Z][\w-]{0,100}$/.test(n.controles) ? ' aria-controls="gw-' + n.controles + '" aria-expanded="false"' : "";
     const cabecera = n.tag === "header" && pc.autoOcultar && n.estilos.position === "fixed" ? ' data-gw-cabecera=""' : "";
-    const attr = 'class="' + clase(i) + '"' + (oceano ? marcarOceano(n.marca, n.ascenso) : "") + id + cabecera + control + (botones.get(i) ?? "") + (n.titulo ? ' aria-label="' + esc(n.titulo) + '"' : "");
+    const pie = idiomaPie && n.tag === "footer" && n.id === "mxd-footer" ? ' data-gw-idioma="' + idiomaPie + '"' : "";
+    const attr = 'class="' + clase(i) + '"' + (oceano ? marcarOceano(n.marca, n.ascenso) : "") + id + pie + cabecera + control + (botones.get(i) ?? "") + (n.titulo ? ' aria-label="' + esc(n.titulo) + '"' : "");
     const foto = archivos.archivo(n.src) || fotos.get(i);
     if (oceano && n.tag === "canvas" && n.marca.includes("DiveStage_canvas__")) {
       const fondo = foto ? ' style="background:center/cover url(' + foto + ')"' : "";
