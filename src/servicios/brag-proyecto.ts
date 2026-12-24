@@ -55,7 +55,7 @@ export async function guardarEnMisVideos(o: { salida: string; carpeta: string; f
       formato,
       plantilla: plantilla.slug,
       fps: 30,
-      voz: { ...datos.voz },
+      voz: { ...datos.voz, acento: "latino" },
       guion: { texto: escena.texto },
       mostrar: datos.mostrar,
       assets: { [aVisual.id]: aVisual, [aSonido.id]: aSonido },

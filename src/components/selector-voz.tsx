@@ -6,6 +6,7 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState } from "react";
 import type { OpcionVoz } from "@/lib/audio-opciones";
+import { LineaMuestras } from "./avance-muestras";
 import { archivo, pedir } from "./comun";
 import { useMuestrasEstudio } from "./use-muestras-estudio";
 
@@ -36,8 +37,8 @@ export function useGruposDeVoces(voces: OpcionVoz[] = []): GrupoVoces[] {
   }));
 }
 
-/** Una sola voz suena a la vez: pedir otra (o la misma) calla la anterior. `latina`: las rápidas como en «Música y voz». */
-export function useMuestras(latina = false) {
+/** Una sola voz suena a la vez: pedir otra (o la misma) calla la anterior. */
+export function useMuestras() {
   const [activa, setActiva] = useState<{ id: string; suena: boolean } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const audio = useRef<HTMLAudioElement | null>(null);
@@ -60,7 +61,7 @@ export function useMuestras(latina = false) {
     setActiva({ id: v.id, suena: false });
     try {
       const ruta = v.motor === "kokoro"
-        ? (await pedir<{ ruta: string }>(`/api/voces/muestra?kokoro=${encodeURIComponent(v.id.slice("kokoro:".length))}${latina ? "&latina" : ""}`)).ruta
+        ? (await pedir<{ ruta: string }>(`/api/voces/muestra?kokoro=${encodeURIComponent(v.id.slice("kokoro:".length))}&latina`)).ruta
         : v.muestra;
       // Mientras se preparaba, se pidió otra o se cerró la lista.
       if (!ruta || pedida.current !== v.id) return;
@@ -97,12 +98,16 @@ function BotonEscuchar({ voz, muestras, borde = false }: { voz: OpcionVoz; muest
 
 function CrearMuestras({ idioma, cuantas, alCrear }: { idioma: string; cuantas: number; alCrear: () => void }) {
   const t = useTranslations("voces.vocesEstudio");
-  const { creando, etapa, error, crear } = useMuestrasEstudio(idioma, alCrear);
+  const m = useMuestrasEstudio({ idioma }, alCrear);
   return (
     <div className="space-y-1 px-2 pb-2 text-xs text-tenue">
-      <button type="button" className="boton text-xs" disabled={creando} onClick={() => void crear()}>{creando ? t("creandoMuestras") : t("crearMuestras")}</button>
-      <p role="status">{creando && etapa ? etapa : t("avisoMuestras", { n: cuantas })}</p>
-      {error && <p role="alert" className="text-naranja">{error}</p>}
+      {m.creando ? <LineaMuestras m={m} /> : (
+        <>
+          <button type="button" className="boton text-xs" onClick={() => void m.crear()}>{t("crearMuestras")}</button>
+          <p>{t("avisoMuestras", { n: cuantas })}</p>
+        </>
+      )}
+      {m.error && <p role="alert" className="text-naranja">{m.error}</p>}
     </div>
   );
 }
@@ -144,7 +149,7 @@ export function SelectorVoz({ grupos, elegida, elegir, etiqueta, alCrearMuestras
   const [abierto, setAbierto] = useState(false);
   // Hacia donde haya más lugar, y con su propia barra si no cabe.
   const [lugar, setLugar] = useState({ arriba: false, alto: 400 });
-  const muestras = useMuestras(true);
+  const muestras = useMuestras();
   const caja = useRef<HTMLDivElement>(null);
   const boton = useRef<HTMLButtonElement>(null);
   const lista = useRef<HTMLDivElement>(null);

@@ -16,6 +16,7 @@ beforeEach(() => vi.clearAllMocks());
 it("sin los modelos usa el camino de siempre, que los baja; con ellos, la pronunciación latina", async () => {
   await decir("ef_dora");
   expect(d.sintetizar).toHaveBeenCalledOnce();
+  expect(d.correr).not.toHaveBeenCalled();
   for (const [carpeta, archivo] of [["models", "kokoro-v1.0.onnx"], ["voices", "voices-v1.0.bin"]] as const) {
     mkdirSync(path.join(cache, "tts", carpeta), { recursive: true });
     writeFileSync(path.join(cache, "tts", carpeta, archivo), "");

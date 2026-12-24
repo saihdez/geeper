@@ -6,6 +6,7 @@
 import { useTranslations } from "next-intl";
 import { useId, useState } from "react";
 import { CONTROLES_VOZ, leerAjustes, ponerAjustes, TOPE_AJUSTE } from "@/lib/ajustes-voz";
+import { LineaMuestras } from "./avance-muestras";
 import { archivo, postJson } from "./comun";
 import { useMuestrasEstudio } from "./use-muestras-estudio";
 
@@ -26,7 +27,7 @@ export function AjustarVoz({ voz, original, idioma, cambiar, alGuardar }: {
   const [nombre, setNombre] = useState("");
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const muestras = useMuestrasEstudio(idioma, (ruta, pedida) => {
+  const muestras = useMuestrasEstudio({ idioma, voz: original }, (ruta, pedida) => {
     if (ruta && pedida) setPruebas((p) => [{ voz: pedida, ruta, n: (p[0]?.n ?? 0) + 1 }, ...p.filter((x) => x.voz !== pedida)].slice(0, MAX_PRUEBAS));
   });
   const id = useId();
@@ -70,8 +71,9 @@ export function AjustarVoz({ voz, original, idioma, cambiar, alGuardar }: {
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" className="boton" disabled={muestras.creando} onClick={() => void muestras.crear(voz)}>{muestras.creando ? t("preparando") : t("escuchar")}</button>
         {voz !== original && <button type="button" className="boton" onClick={() => cambiar(original)}>{t("comoVenia")}</button>}
-        <p role="status" className="text-xs text-tenue">{muestras.creando && muestras.etapa ? muestras.etapa : t("usaTarjeta")}</p>
+        {!muestras.creando && <p className="text-xs text-tenue">{t("usaTarjeta")}</p>}
       </div>
+      <LineaMuestras m={muestras} />
       {pruebas.length > 0 && (
         <ul className="space-y-2" aria-label={t("probadas")}>
           {pruebas.map((p) => (

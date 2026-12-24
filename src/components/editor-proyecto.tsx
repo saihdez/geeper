@@ -98,7 +98,7 @@ interface Vista {
     lote: { nombre: string } | null;
     publicaciones: PublicacionV[];
   };
-  p: { voz: { motor: string; voz: string; velocidad: number; idioma: string }; origen?: { traduccion?: InformeTraduccionV }; mostrar: { de: string; a: string }[]; formato: string; plantilla: string; onda?: { posicion: "arriba" | "centro" | "abajo" } } | null;
+  p: { voz: { motor: string; voz: string; velocidad: number; idioma: string; acento?: "latino" }; origen?: { traduccion?: InformeTraduccionV }; mostrar: { de: string; a: string }[]; formato: string; plantilla: string; onda?: { posicion: "arriba" | "centro" | "abajo" } } | null;
   escenas: EscenaV[];
   total: number;
   extras: ExtrasV | null;

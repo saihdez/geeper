@@ -612,6 +612,9 @@ function archivosDe(dir: string, tipos: Set<string>): string[] {
     .map((x) => x.p);
 }
 
+/** Los audios que ya salieron de una corrida en marcha. */
+export const audiosDe = (dirCorrida: string) => archivosDe(path.join(dirCorrida, "out"), AUDIOS);
+
 const videoMasNuevo = (dir: string): string | null => archivosDe(dir, MEDIOS).at(-1) ?? null;
 
 /** El que lleva la marca de esta pasada (la semilla); si no hay ninguno con esa marca, null. */

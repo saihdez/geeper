@@ -205,6 +205,7 @@
     "sinMuestra": "Sin muestra todavía",
     "creandoMuestras": "Creando las muestras…",
     "avisoMuestras": "{n, plural, one {Se crea la muestra en unos 2 minutos.} other {Se crean las # muestras juntas, en unos minutos.}} La primera vez baja el modelo de voz (unos 3 GB).",
+    "sigueSolo": "Puedes cerrar esto o irte a otra página: sigue sola.",
     "crearMuestras": "Crear las muestras para escucharlas",
     "tusVoces": "Tus voces, dichas por otro modelo (la misma voz, otra forma de actuar):",
     "enUsoDetalle": "En uso · {detalle}"

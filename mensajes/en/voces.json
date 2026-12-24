@@ -205,6 +205,7 @@
     "sinMuestra": "No sample yet",
     "creandoMuestras": "Creating the samples…",
     "avisoMuestras": "{n, plural, one {The sample is created in about 2 minutes.} other {All # samples are created together, in a few minutes.}} The first time, it downloads the voice model (about 3 GB).",
+    "sigueSolo": "You can close this or go to another page: it keeps going.",
     "crearMuestras": "Create the samples so you can listen",
     "tusVoces": "Your voices, spoken by another model (the same voice, a different way of acting):",
     "enUsoDetalle": "In use · {detalle}"

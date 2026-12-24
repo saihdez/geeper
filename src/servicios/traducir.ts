@@ -289,7 +289,7 @@ export async function traducirProyecto(
   p.id = destinoId;
   p.nombre = filaDestino.nombre;
   const vozNueva = vozDestino(idioma, original.voz.voz);
-  p.voz = { motor: "kokoro", voz: vozNueva, velocidad: original.voz.velocidad, idioma };
+  p.voz = { motor: "kokoro", voz: vozNueva, velocidad: original.voz.velocidad, idioma, acento: "latino" };
   p.mostrar = []; // reglas del español: lo que se lee ahora es la traducción
   for (const e of escenas) {
     const esc = p.escenas[e.id]!;

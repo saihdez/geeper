@@ -229,6 +229,11 @@ export const Voz = z.object({
   voz: z.string().min(1),
   velocidad: z.number().min(0.5).max(2).default(1),
   idioma: z.string().default("es"),
+  /**
+   * Las voces rápidas en español, con pronunciación de Latinoamérica (voz-latina.ts). Lo llevan los videos nuevos; sin
+   * valor, los de antes: una escena rehecha sigue sonando como las demás.
+   */
+  acento: z.literal("latino").optional(),
 });
 export type Voz = z.infer<typeof Voz>;
 

@@ -487,8 +487,18 @@ async function modelosBajar(t: Trabajo, h: Herramientas): Promise<Salida> {
 
 /** Las muestras de las voces de estudio de un idioma, para elegir escuchándolas (voces-estudio.ts). */
 async function vozMuestras(t: Trabajo, h: Herramientas): Promise<Salida> {
-  await h.etapa("Creando las muestras de las voces de estudio (tarjeta de video)", 0.05);
-  return { resultado: await crearMuestrasEstudio(h, String(t.payload.idioma ?? "es"), t.payload.voz ? String(t.payload.voz) : undefined) };
+  await h.etapa("Creando las muestras de las voces de estudio (tarjeta de video)", 0.02);
+  let ultima = "";
+  const decir = (e: string, avance: number) => { if (e !== ultima) void h.etapa((ultima = e), avance); };
+  const avisos = {
+    // El modelo de voz pesa unos 2 GB; sólo se baja la primera vez.
+    alAvanzar: (a: Avance) => {
+      if (a.fase === "descargando") decir(etapaDePlano(a), 0.02 + 0.13 * Math.min(1, (a.bytes ?? 0) / 2.2e9));
+      else if (a.fase === "cargando") decir(etapaDePlano(a), 0.15);
+    },
+    alContar: (hechas: number, total: number) => decir(`Listas ${hechas} de ${total} muestras`, 0.15 + (0.84 * hechas) / total),
+  };
+  return { resultado: await crearMuestrasEstudio({ ...h, ...avisos }, String(t.payload.idioma ?? "es"), t.payload.voz ? String(t.payload.voz) : undefined) };
 }
 
 /** Los sonidos listos que faltan en la biblioteca, en un solo proceso de MOSS (una carga del modelo, GPU-05). */

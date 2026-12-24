@@ -6,7 +6,7 @@ import path from "node:path";
 import { describirAsset, guardarEncima, leerGuardado, registrarAssetsEnDb } from "./almacen";
 import { sha256Texto } from "./archivos";
 import { pista, validarProyecto, type Asset, type Escena, type Palabra, type Proyecto } from "./esquema";
-import { limpiarAssets } from "./ediciones";
+import { claveVoz, limpiarAssets } from "./ediciones";
 import { LICENCIAS } from "./licencias";
 import { escenasEnLinea } from "./linea";
 import { paso, type Contexto } from "./pasos";
@@ -16,9 +16,13 @@ import { HYPERFRAMES_VERSION, MPT_CONTENEDOR, MPT_TAREAS } from "./rutas";
 import { huellaPesos } from "./modelos";
 import { LICENCIA_VOXCPM, sintetizarVoxcpm } from "./voces";
 import { leerVozEstudio, licenciaVozEstudio, MOTORES_ESTUDIO, sintetizarEstudio } from "./voces-estudio";
+import { sintetizarLatina } from "./voz-latina";
 import { alinearVozNueva, MODELO_WHISPER, noSeAcomoda, sintetizar, type ProblemaVoz } from "./voz";
 
 const tokens = (s: string) => s.split(/\s+/).filter(Boolean);
+
+/** Un video nuevo con una voz rápida en español (las de Kokoro empiezan con «e») (función pura). */
+export const conAcentoLatino = (v: Proyecto["voz"]) => v.acento === "latino" && (v.motor === "mpt" || v.motor === "kokoro") && claveVoz(v.voz).startsWith("e");
 
 /** Voz de Kokoro para `texto` con la voz del proyecto (`p.voz`), como asset con sus palabras alineadas. */
 export async function sintetizarAsset(
@@ -27,14 +31,19 @@ export async function sintetizarAsset(
   texto: string,
   o: { revisar?: (palabras: Palabra[], dur: number) => ProblemaVoz | null; escena?: number } = {},
 ) {
-  const { motor, voz, velocidad, idioma } = p.voz;
-  const clave = sha256Texto(JSON.stringify({ texto, motor, voz, velocidad })).slice(0, 12);
+  const { velocidad, idioma } = p.voz;
+  // El Kokoro de MPT sólo pronuncia como en España: con acento latino la dice siempre el de aquí, que es la misma voz.
+  const latina = conAcentoLatino(p.voz);
+  const motor = latina ? "kokoro" : p.voz.motor;
+  const voz = latina ? claveVoz(p.voz.voz) : p.voz.voz;
+  const acento = latina ? { acento: "latino" } : {};
+  const clave = sha256Texto(JSON.stringify({ texto, motor, voz, velocidad, ...acento })).slice(0, 12);
   const id = `voz-tts-${clave}`;
   const ruta = `assets/${id}${motor === "mpt" ? ".mp3" : ".wav"}`;
   const r = await paso(
     ctx,
     "voz.sintetizar",
-    { archivos: [], params: { texto, motor, voz, velocidad }, motor: motor === "mpt" ? "mpt-api-audio+kokoro-82m" : motor === "voxcpm" ? "voxcpm2+atempo" : motor === "wan2gp" ? `wan2gp+${voz.split(":")[0]}+atempo` : `hyperframes@${HYPERFRAMES_VERSION}+kokoro-82m` },
+    { archivos: [], params: { texto, motor, voz, velocidad, ...acento }, motor: motor === "mpt" ? "mpt-api-audio+kokoro-82m" : motor === "voxcpm" ? "voxcpm2+atempo" : motor === "wan2gp" ? `wan2gp+${voz.split(":")[0]}+atempo` : `hyperframes@${HYPERFRAMES_VERSION}+kokoro-82m` },
     [path.join(ctx.dir, ruta)],
     async ([tmp]) => {
       if (motor === "mpt") {
@@ -55,7 +64,7 @@ export async function sintetizarAsset(
         await sintetizarEstudio(ctx, texto, voz, velocidad, idioma, tmp!);
         return { id, tareaMpt: null };
       }
-      await sintetizar(texto, voz, velocidad, tmp!, ctx.log);
+      await (latina ? sintetizarLatina(texto, voz, velocidad, tmp!, ctx.log, 1) : sintetizar(texto, voz, velocidad, tmp!, ctx.log));
       return { id, tareaMpt: null };
     },
   );
@@ -65,7 +74,7 @@ export async function sintetizarAsset(
     source: "tts",
     licencia: motor === "voxcpm" ? LICENCIA_VOXCPM : motor === "wan2gp" ? licenciaVozEstudio(voz) : LICENCIAS.kokoro!,
     regenerar: {
-      motor, voz, velocidad, texto, modelo: motor === "voxcpm" ? "voxcpm2" : motor === "wan2gp" ? MOTORES_ESTUDIO[leerVozEstudio(voz).motor].modelType : "kokoro-82m", tareaMpt: r.resultado.tareaMpt,
+      motor, voz, velocidad, texto, ...acento, modelo: motor === "voxcpm" ? "voxcpm2" : motor === "wan2gp" ? MOTORES_ESTUDIO[leerVozEstudio(voz).motor].modelType : "kokoro-82m", tareaMpt: r.resultado.tareaMpt,
       // El Kokoro de MPT vive en su contenedor: sólo se conoce la huella de los pesos locales.
       pesos: motor === "kokoro" ? await huellaPesos("kokoro-82m-onnx") : null,
       alineacion: { modelo: `whisper-${MODELO_WHISPER}`, pesos: await huellaPesos(`whisper-${MODELO_WHISPER}`) },

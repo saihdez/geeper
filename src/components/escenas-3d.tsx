@@ -402,7 +402,7 @@ function EditarPersonaje({ e, poner, vozSubida, setVozSubida }: { e: Estado3d; p
                     <span className="block text-sm font-medium">{k.nombre}{e.voz === k.voz ? " ✓" : ""}</span>
                     <span className="block text-xs text-tenue">{k.detalle}</span>
                   </button>
-                  <Escuchar kokoro={k.voz} />
+                  <Escuchar kokoro={k.voz} latina />
                 </li>
               ))}
             </ul>

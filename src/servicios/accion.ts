@@ -166,7 +166,7 @@ export async function guardarAccion(ctx: Pick<ContextoPlano, "dir">, proyectoId:
   }
   const proyecto = validarProyecto({
     schemaVersion: SCHEMA_VERSION, id: proyectoId, nombre: fila.nombre, tema: fila.tema, formato: pedido.formato, plantilla: fila.plantilla, fps: 30,
-    voz: { ...datos.voz }, guion: { texto: "" }, assets, escenas,
+    voz: { ...datos.voz, acento: "latino" }, guion: { texto: "" }, assets, escenas,
     pistas: [{ id: "visual", tipo: "video", clips: visual }, { id: "voz", tipo: "audio", clips: voz }],
   });
   const version = await guardarProyecto(proyectoId, proyecto, "Escena de acción");

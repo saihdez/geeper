@@ -2,7 +2,8 @@ import { existsSync } from "node:fs";
 import { z } from "zod";
 import { encolar } from "@/lib/cola";
 import { db } from "@/lib/db";
-import { json, manejar } from "@/lib/http";
+import { enIdioma, json, manejar } from "@/lib/http";
+import { etapaSimple } from "@/lib/textos";
 import { relativaADatos } from "@/lib/voces";
 import { idiomaDeZonos, leerVozEstudio, rutaMuestraEstudio, VOCES_ZONOS } from "@/lib/voces-estudio";
 import { faltaEnInstalacion, instalacionWan2gp } from "@/lib/wan2gp";
@@ -39,12 +40,22 @@ export async function POST(req: Request) {
   });
 }
 
-/** Avance de las muestras. */
+/** Las muestras en marcha (o en la fila), con su avance; con `trabajo`, cómo va o cómo terminó ése. */
 export async function GET(req: Request) {
   return manejar(async () => {
-    const t = await db.trabajo.findUnique({ where: { id: new URL(req.url).searchParams.get("trabajo") ?? "" } });
+    const id = new URL(req.url).searchParams.get("trabajo");
+    if (!id) {
+      const activas = await db.trabajo.findMany({ where: { tipo: "voz.muestras", estado: { in: ["pendiente", "corriendo"] } }, orderBy: { creado: "asc" } });
+      return json({
+        activas: await Promise.all(activas.map(async (x) => {
+          const p = x.payload as { idioma: string; voz?: string };
+          return { id: x.id, idioma: p.idioma, voz: p.voz ?? null, estado: x.estado, etapa: await enIdioma(etapaSimple(x.etapa, x.estado)), progreso: x.progreso };
+        })),
+      });
+    }
+    const t = await db.trabajo.findUnique({ where: { id } });
     if (!t || t.tipo !== "voz.muestras") throw new Error("No existe ese trabajo de muestras");
     const p = t.payload as { idioma: string; voz?: string };
-    return json({ estado: t.estado, etapa: t.etapa, error: t.error, ruta: p.voz ? hecha(p.voz, p.idioma) : null });
+    return json({ estado: t.estado, error: t.error, voz: p.voz ?? null, ruta: p.voz ? hecha(p.voz, p.idioma) : null });
   });
 }

@@ -9,6 +9,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useId, useState } from "react";
 import { AjustarVoz } from "./ajustar-voz";
+import { AvanceMuestras } from "./avance-muestras";
 import { Aviso, Barra, pedir, useSondeo } from "./comun";
 import { useDeNegocio } from "./de-negocio";
 import { haceCuanto } from "@/lib/formato";
@@ -310,6 +311,8 @@ export function CrearAudio() {
         {ajustesAudio()}
 
         {controlesCreacion()}
+
+        {modo === "voz" && <AvanceMuestras alTerminar={() => void recargar()} />}
 
         {selectorVocesPropias()}
 

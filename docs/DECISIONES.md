@@ -1952,3 +1952,11 @@ terminar. Los efectos de sonido hacen lo mismo. El editor de ComfyUI abierto a m
   sala limpia (`room=2`). Los valores salen de la ayuda del modelo; falta afinarlos de oído.
 - **Una voz ajustada y guardada** lleva `estudio` en su `voz.json`: en «Música y voz» se dice con ZONOS3 y esos ajustes. Al elegirla desde
   «Tus voces» en un video o un avatar, se clona su muestra como las demás.
+
+## 108. Los videos nuevos llevan acento latino; los de antes no cambian (2026-12-24)
+
+- **`voz.acento: "latino"`** en `geeper.json` lo ponen los creadores de videos nuevos. Sin ese campo, todo suena como antes: rehacer una escena
+  de un video viejo no mezcla acentos.
+- **MoneyPrinterTurbo pronuncia como en España** y no deja elegirlo. Al importar, el guion se dice otra vez con el Kokoro de aquí
+  (`sintetizarAsset`, procesador). Si falla, queda la voz de MPT y el video no lleva el campo.
+- **Ritmo:** el del estilo, sin el 5 % más lento de «Música y voz». Sólo cambia en las voces rápidas en español.

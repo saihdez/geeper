@@ -20,7 +20,7 @@ import type { Contexto } from "./pasos";
 import { correr } from "./proceso";
 import { dirDatos, FFMPEG } from "./rutas";
 import { dirVoces, idDeVoz, leerVoz, type VozGuardada } from "./voces";
-import { generarAudio, generarAudiosLote, instalacionWan2gp, type AjustesWan2gp } from "./wan2gp";
+import { audiosDe, generarAudio, generarAudiosLote, instalacionWan2gp, type AjustesWan2gp, type Avance } from "./wan2gp";
 
 export const MOTORES_ESTUDIO = {
   zonos3: { nombre: "ZONOS3", modelType: "zonos3_mini", licencia: "Apache-2.0 (Zyphra/ZONOS3-Mini); generado con WanGP", clona: false },
@@ -254,17 +254,22 @@ export const rutaMuestraEstudio = (v: string, idioma: string) =>
 
 /**
  * Crea las muestras que faltan de las voces listas de un idioma, todas en una sola carga del modelo (usa la
- * GPU; trabajo `voz.muestras`). Con `voz`, sólo la de ésa. Devuelve cuántas quedaron.
+ * GPU; trabajo `voz.muestras`). Con `voz`, sólo la de ésa. `alContar` avisa cada vez que sale una. Devuelve cuántas quedaron.
  */
-export async function crearMuestrasEstudio(ctx: Contexto & { signal?: AbortSignal }, idioma: string, voz?: string): Promise<{ hechas: number; faltan: number }> {
+export async function crearMuestrasEstudio(ctx: Contexto & { signal?: AbortSignal; alAvanzar?: (a: Avance) => void; alContar?: (hechas: number, total: number) => void }, idioma: string, voz?: string): Promise<{ hechas: number; faltan: number }> {
   const voces = (voz ? [voz] : vocesDeEstudio(idioma).map((x) => `zonos3:${x.voz}`)).filter((v) => !existsSync(rutaMuestraEstudio(v, idioma)));
   if (!voces.length) return { hechas: 0, faltan: 0 };
   const texto = MUESTRA[idioma] ?? MUESTRA.es!;
   const ajustes = voces.map((v, i) => ajustesVozEstudio(v, texto, idioma, 1000 + i));
   const corrida = path.join(dirCorridas(), "corridas", new Date().toISOString().replace(/[:.]/g, "-"));
   ctx.log(`Muestras de ${voces.length} voces de estudio (una sola carga de ZONOS3).`);
+  let vistas = 0;
+  const contador = setInterval(() => {
+    const n = audiosDe(corrida).length;
+    if (n > vistas) ctx.alContar?.((vistas = n), voces.length);
+  }, 1000);
   try {
-    const rutas = await generarAudiosLote({ instalacion: instalacionWan2gp(), ajustes, dirCorrida: corrida, signal: ctx.signal, log: ctx.log });
+    const rutas = await generarAudiosLote({ instalacion: instalacionWan2gp(), ajustes, dirCorrida: corrida, signal: ctx.signal, log: ctx.log, alAvanzar: ctx.alAvanzar });
     let hechas = 0;
     for (const [i, v] of voces.entries()) {
       const r = rutas[i];
@@ -277,6 +282,7 @@ export async function crearMuestrasEstudio(ctx: Contexto & { signal?: AbortSigna
     }
     return { hechas, faltan: voces.length - hechas };
   } finally {
+    clearInterval(contador);
     await fs.rm(corrida, { recursive: true, force: true }).catch(() => {});
   }
 }
