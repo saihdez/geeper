@@ -715,6 +715,7 @@ exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 
   "resultado": {
     "href": "/biblioteca",
     "texto": "Estoy creando las imágenes. Quedan en la biblioteca.",
+    "trabajo": "imagen-1",
   },
 }
 `;
@@ -739,6 +740,7 @@ exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 
   "resultado": {
     "href": "/biblioteca",
     "texto": "Estoy creando las imágenes. Quedan en la biblioteca.",
+    "trabajo": "imagen-1",
   },
 }
 `;

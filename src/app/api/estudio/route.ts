@@ -1,3 +1,4 @@
+import { leerMedio } from "@/servicios/artcraft-motor/medios";
 import { z } from "zod";
 import { conNegocio } from "@/lib/pertenencia";
 import { cancelarTrabajo } from "@/servicios/artcraft-motor/trabajos";
@@ -10,6 +11,16 @@ export const dynamic = "force-dynamic";
 export async function GET(req: Request) {
   return manejar(async () => {
     const herramienta = z.enum(HERRAMIENTAS_IMAGEN).parse(new URL(req.url).searchParams.get("herramienta"));
+    const params = new URL(req.url).searchParams;
+    if (herramienta === "tablero" && params.has("estadoImagenes")) {
+      const id = params.get("estadoImagenes");
+      const trabajos = await trabajosDe("tablero", id ? 400 : 1);
+      const trabajo = id ? trabajos.find(t => t.id === id) : trabajos[0];
+      if (!trabajo) return json({ estado: "sinRegistro", cantidad: 0, progreso: 0 });
+      const medios = await Promise.all(trabajo.medios.map(token => leerMedio(token)));
+      const cantidad = medios.filter(m => m?.clase === "image" && !m.quitado).length;
+      return json({ estado: trabajo.estado, cantidad, progreso: trabajo.progreso });
+    }
     const [listo, trabajos] = await Promise.all([listoParaImagenes(), trabajosDe(herramienta)]);
     return json({ listo, trabajos: conNegocio(trabajos, (t) => `trabajo:${t.id}`) });
   });

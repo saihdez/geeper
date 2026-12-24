@@ -14,6 +14,7 @@ const h = vi.hoisted(() => {
     cuentas: [{ id: "cu1", red: "youtube", alias: "Canal", usuario: "@canal" }] as { id: string; red: string; alias: string | null; usuario: string }[],
   };
   const RESPUESTAS: Record<string, unknown> = {
+    estudio: { trabajo: "imagen-1" },
     proyectos: { proyectos: [{ id: "nuevo1" }] },
     traducir: { proyecto: { id: "tr1", nombre: "Hecho" } },
     ideas: { ideas: ["uno", "dos"] },
