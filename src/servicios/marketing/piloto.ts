@@ -13,11 +13,13 @@
  */
 import { ubicacion } from "@/lib/anuncios/catalogo";
 import { DatosCampana, esTareaInterna, type EntradaCalendario } from "@/lib/anuncios/esquema";
+import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { leerOpciones, type OpcionesPublicar } from "../redes/opciones";
 import { conReintentos } from "@/lib/almacen";
 import type { InfoProyecto } from "@/lib/anuncios/revision";
 import { impedimentoAnuncio, momento, negocioHabilitado, revisarAnuncio, vistaFecha } from "./autorizacion";
+import { infoProyectos } from "../anuncios/info-proyectos";
 import { opcionesDeCuentas } from "../redes/opciones-cuenta";
 import { leerNegocios } from "@/lib/perfil-disco";
 import { leerMarketing } from "@/lib/marketing/disco";
@@ -109,6 +111,74 @@ function estadoDeFecha(
   return op.ocupados.has(proyectoId) ? "haciendose" : "revisar";
 }
 
+/** Las cuentas conectadas de esa red en las que puede salir, primero las del negocio. */
+function cuentasDeFecha(op: Parameters<typeof armarSemana>[0], campanaId: string, d: DatosCampana, e: EntradaCalendario, red: string, renderId: string | null): FechaPiloto["cuentas"] {
+  const delNegocio = new Set(d.brief.negocioId ? (op.cuentasDeNegocio.get(d.brief.negocioId) ?? []) : []);
+  return op.cuentas
+    .filter((x) => x.red === red && x.estado === "conectada" && (!d.brief.negocioId || delNegocio.has(x.id)))
+    .map((x) => ({
+      id: x.id, nombre: x.alias?.trim() ? `${x.alias} (${x.usuario})` : x.usuario, delNegocio: delNegocio.has(x.id),
+      ...vistaFecha(campanaId, d, e, renderId ?? "", x, op.opciones?.get(x.id) ?? leerOpciones({})),
+    }))
+    .sort((a, b) => Number(b.delNegocio) - Number(a.delNegocio));
+}
+
+/** Lo que impide aprobar una fecha lista o publicar una aprobada, y las cuentas que le quedan. */
+function revisarFecha(
+  op: Parameters<typeof armarSemana>[0], d: DatosCampana, e: EntradaCalendario,
+  estado: EstadoFecha, proyectoId: string | null, renderId: string | null, cuentas: FechaPiloto["cuentas"],
+): Pick<FechaPiloto, "estado" | "error" | "cuentas"> {
+  if (estado === "aprobada" && op.opciones && !cuentas.some((x) => x.id === e.aprobada?.cuentaId && x.sello === e.aprobada?.sello)) {
+    return { estado: "fallo", error: "Cambió la entrega, la cuenta o el permiso. Retira la aprobación y vuelve a revisar.", cuentas };
+  }
+  if (estado !== "listo") return { estado, error: e.error, cuentas };
+  if (proyectoId && op.revision) {
+    const negocio = d.brief.negocioId;
+    const bloqueo = negocio && !op.habilitados?.has(negocio)
+      ? "Revisa el negocio y activa el piloto antes de aprobar."
+      : impedimentoAnuncio(d, proyectoId, op.revision, e);
+    if (bloqueo) return { estado: "revisar", error: bloqueo, cuentas };
+  }
+  const libres = cuentas.filter((x) => !op.usados?.has(`${renderId}:${x.id}`));
+  if (!libres.length && cuentas.length) {
+    return { estado: "revisar", error: "Esta entrega ya tiene fecha en esa cuenta. Crea otra entrega para esta fecha.", cuentas: libres };
+  }
+  return { estado, error: e.error, cuentas: libres };
+}
+
+function fechaDelPiloto(op: Parameters<typeof armarSemana>[0], f: { id: string; nombre: string }, d: DatosCampana, e: EntradaCalendario, red: string): FechaPiloto {
+  const c = d.conceptos.find((x) => x.id === e.conceptoId);
+  const proyectoId = c?.proyectoId && op.proyectos.has(c.proyectoId) ? c.proyectoId : null;
+  const renderId = proyectoId ? (op.renders.get(proyectoId) ?? null) : null;
+  const entrega = renderId ? op.archivos?.get(renderId) : null;
+  const { estado, error, cuentas } = revisarFecha(op, d, e, estadoDeFecha(op, e, c, proyectoId, renderId), proyectoId, renderId, cuentasDeFecha(op, f.id, d, e, red, renderId));
+  const { titulo, descripcion } = e.aprobada ?? textoDePublicacion(d, e, f.id, red);
+  return {
+    campanaId: f.id,
+    campana: f.nombre,
+    negocioId: d.brief.negocioId,
+    entradaId: e.id,
+    conceptoId: e.conceptoId,
+    idea: c?.nombre ?? "",
+    seccion: c?.seccion ?? "nuevo-video",
+    red,
+    ubicacion: e.ubicacion,
+    dia: e.fecha,
+    hora: e.hora,
+    estado,
+    proyectoId,
+    renderId,
+    archivo: entrega?.ruta ?? null,
+    version: entrega?.version ?? null,
+    revocable: !!e.aprobada && !e.publicacionId,
+    cuentas,
+    cuentaId: e.aprobada?.cuentaId ?? cuentas[0]?.id ?? null,
+    titulo,
+    descripcion,
+    error,
+  };
+}
+
 /** Lo que el piloto ve entre dos días (AAAA-MM-DD). Puro sobre lo que ya se leyó de la base. */
 export function armarSemana(op: {
   campanas: { id: string; nombre: string; estado: string; datos: unknown }[];
@@ -133,74 +203,12 @@ export function armarSemana(op: {
   const out: FechaPiloto[] = [];
   for (const f of op.campanas) {
     if (f.estado === "archivada") continue;
-    const r = DatosCampana.safeParse(f.datos);
-    if (!r.success) continue;
-    const d = r.data;
-    const delNegocio = new Set(d.brief.negocioId ? (op.cuentasDeNegocio.get(d.brief.negocioId) ?? []) : []);
+    const d = DatosCampana.safeParse(f.datos).data;
+    if (!d) continue;
     for (const e of d.calendario) {
       if (esTareaInterna(e) || e.fecha < op.desde || e.fecha > op.hasta) continue;
       const red = ubicacion(e.ubicacion)?.red;
-      if (!red) continue;
-      const c = d.conceptos.find((x) => x.id === e.conceptoId);
-      const proyectoId = c?.proyectoId && op.proyectos.has(c.proyectoId) ? c.proyectoId : null;
-      const renderId = proyectoId ? (op.renders.get(proyectoId) ?? null) : null;
-      const entrega = renderId ? op.archivos?.get(renderId) : null;
-      const cuentas = op.cuentas
-        .filter((x) => x.red === red && x.estado === "conectada" && (!d.brief.negocioId || delNegocio.has(x.id)))
-        .map((x) => ({
-          id: x.id, nombre: x.alias?.trim() ? `${x.alias} (${x.usuario})` : x.usuario, delNegocio: delNegocio.has(x.id),
-          ...vistaFecha(f.id, d, e, renderId ?? "", x, op.opciones?.get(x.id) ?? leerOpciones({})),
-        }))
-        .sort((a, b) => Number(b.delNegocio) - Number(a.delNegocio));
-      let estado = estadoDeFecha(op, e, c, proyectoId, renderId);
-      let error = e.error;
-      if (estado === "listo" && proyectoId && op.revision) {
-        const negocio = d.brief.negocioId;
-        const bloqueo = negocio && !op.habilitados?.has(negocio)
-          ? "Revisa el negocio y activa el piloto antes de aprobar."
-          : impedimentoAnuncio(d, proyectoId, op.revision, e);
-        if (bloqueo) {
-          estado = "revisar";
-          error = bloqueo;
-        }
-      }
-      if (estado === "listo" && renderId && op.usados) {
-        const libres = cuentas.filter((x) => !op.usados!.has(`${renderId}:${x.id}`));
-        if (!libres.length && cuentas.length) {
-          estado = "revisar";
-          error = "Esta entrega ya tiene fecha en esa cuenta. Crea otra entrega para esta fecha.";
-        }
-        cuentas.splice(0, cuentas.length, ...libres);
-      }
-      if (estado === "aprobada" && op.opciones && !cuentas.some((x) => x.id === e.aprobada?.cuentaId && x.sello === e.aprobada?.sello)) {
-        estado = "fallo";
-        error = "Cambió la entrega, la cuenta o el permiso. Retira la aprobación y vuelve a revisar.";
-      }
-      const texto = e.aprobada ? { titulo: e.aprobada.titulo, descripcion: e.aprobada.descripcion } : textoDePublicacion(d, e, f.id, red);
-      out.push({
-        campanaId: f.id,
-        campana: f.nombre,
-        negocioId: d.brief.negocioId,
-        entradaId: e.id,
-        conceptoId: e.conceptoId,
-        idea: c?.nombre ?? "",
-        seccion: c?.seccion ?? "nuevo-video",
-        red,
-        ubicacion: e.ubicacion,
-        dia: e.fecha,
-        hora: e.hora,
-        estado,
-        proyectoId,
-        renderId,
-        archivo: entrega?.ruta ?? null,
-        version: entrega?.version ?? null,
-        revocable: !!e.aprobada && !e.publicacionId,
-        cuentas,
-        cuentaId: e.aprobada?.cuentaId ?? cuentas[0]?.id ?? null,
-        titulo: texto.titulo,
-        descripcion: texto.descripcion,
-        error,
-      });
+      if (red) out.push(fechaDelPiloto(op, f, d, e, red));
     }
   }
   return out.sort((a, b) => `${a.dia} ${a.hora}`.localeCompare(`${b.dia} ${b.hora}`));
@@ -247,7 +255,6 @@ async function leerTodo() {
     if (m.piloto.activo) habilitados.add(n.id);
     return [n.id, m.cuentas] as const;
   }));
-  const { infoProyectos } = await import("../anuncios/servicio");
   const revision = await infoProyectos([...renders.keys()], db, [...renders.values()]);
   return {
     campanas, archivos, usados, revision, habilitados, opciones: await opcionesDeCuentas(cuentas.map((c) => c.id)),
@@ -308,6 +315,23 @@ export interface Aprobacion {
   descripcion?: string;
 }
 
+/** El video y la cuenta de una fecha que se quiere aprobar, si siguen siendo los que la persona revisó. */
+async function entregaPorAprobar(tx: Prisma.TransactionClient, d: DatosCampana, e: EntradaCalendario, a: Aprobacion & { cuentaId: string }, ahora: Date) {
+  if (esTareaInterna(e) || e.hecho || e.aprobada) throw new Error("Esa fecha es interna, está hecha o ya fue aprobada.");
+  if (!(momento(e).getTime() > ahora.getTime())) throw new Error("Cambia la hora en el calendario y vuelve a revisar.");
+  const c = d.conceptos.find((x) => x.id === e.conceptoId);
+  if (!c?.proyectoId) throw new Error("La idea ya no tiene video.");
+  const p = await tx.proyecto.findUniqueOrThrow({ where: { id: c.proyectoId } });
+  const render = await tx.render.findFirst({ where: { proyectoId: p.id, versionNumero: p.versionActual, estado: "aprobado" }, orderBy: [{ creado: "desc" }, { id: "desc" }] });
+  if (!render || p.estado === "papelera" || render.id !== a.renderId) throw new Error("Cambió el video. Revisa la entrega actual.");
+  const cuenta = await tx.cuenta.findUniqueOrThrow({ where: { id: a.cuentaId } });
+  if (cuenta.estado !== "conectada" || cuenta.red !== ubicacion(e.ubicacion)?.red ||
+    (p.negocioId && p.negocioId !== d.brief.negocioId) || !negocioHabilitado(d.brief.negocioId, cuenta.id)) {
+    throw new Error("Revisa que el negocio tenga el piloto activo y la cuenta conectada.");
+  }
+  return { idea: c.nombre, proyectoId: p.id, render, cuenta };
+}
+
 /** Reserva cada entrega una sola vez por cuenta. Si alguna cambió, no se aprueba el lote a medias. */
 export async function aprobarFechas(lista: Aprobacion[], ahora = new Date()) {
   if (!lista.length) return { aprobadas: 0 };
@@ -330,25 +354,14 @@ export async function aprobarFechas(lista: Aprobacion[], ahora = new Date()) {
         e.error = "";
         continue;
       }
-      if (esTareaInterna(e) || e.hecho || e.aprobada) throw new Error("Esa fecha es interna, está hecha o ya fue aprobada.");
-      if (!(momento(e).getTime() > ahora.getTime())) throw new Error("Cambia la hora en el calendario y vuelve a revisar.");
-      const c = d.conceptos.find((x) => x.id === e.conceptoId);
-      if (!c?.proyectoId) throw new Error("La idea ya no tiene video.");
-      const p = await tx.proyecto.findUniqueOrThrow({ where: { id: c.proyectoId } });
-      const render = await tx.render.findFirst({ where: { proyectoId: p.id, versionNumero: p.versionActual, estado: "aprobado" }, orderBy: [{ creado: "desc" }, { id: "desc" }] });
-      if (!render || p.estado === "papelera" || render.id !== a.renderId) throw new Error("Cambió el video. Revisa la entrega actual.");
-      const cuenta = await tx.cuenta.findUniqueOrThrow({ where: { id: a.cuentaId } });
-      if (cuenta.estado !== "conectada" || cuenta.red !== ubicacion(e.ubicacion)?.red ||
-        (p.negocioId && p.negocioId !== d.brief.negocioId) || !negocioHabilitado(d.brief.negocioId, cuenta.id)) {
-        throw new Error("Revisa que el negocio tenga el piloto activo y la cuenta conectada.");
-      }
+      const { idea, proyectoId, render, cuenta } = await entregaPorAprobar(tx, d, e, { ...a, cuentaId: a.cuentaId }, ahora);
       const clave = `${render.id}:${cuenta.id}`;
       if (reservadas.has(clave) || await tx.publicacion.findUnique({ where: { renderId_cuentaId: { renderId: render.id, cuentaId: cuenta.id } } })) {
-        throw new Error(`${c.nombre} ya tiene envío o se repite en esa cuenta. Elige una fecha por entrega o produce otra versión.`);
+        throw new Error(`${idea} ya tiene envío o se repite en esa cuenta. Elige una fecha por entrega o produce otra versión.`);
       }
       const { sello, instante, privacidad } = vistaFecha(a.campanaId, d, e, render.id, cuenta, opciones.get(cuenta.id)!);
       if (sello !== a.sello) throw new Error("La fecha o la cuenta cambió. Recarga y revisa la privacidad.");
-      await revisarAnuncio(tx, d, p.id, render.id, e);
+      await revisarAnuncio(tx, d, proyectoId, render.id, e);
       reservadas.add(clave);
       const texto = textoDePublicacion(d, e, a.campanaId, cuenta.red);
       e.aprobada = {

@@ -64,6 +64,27 @@ it("rechaza la entrega reemplazada aunque sea de la misma versión", async () =>
   await expect(piloto.aprobarFechas([a], antes)).rejects.toThrow(/cambi|revis/i);
 });
 
+it("explica por qué una fecha no se puede aprobar y no guarda el lote a medias", async () => {
+  const a = await preparar("motivos");
+  const cambiar = async (f: (d: ReturnType<typeof DatosCampana.parse>) => void) => {
+    const datos = DatosCampana.parse((await db.campana.findUniqueOrThrow({ where: { id: "motivos" } })).datos);
+    f(datos);
+    await db.campana.update({ where: { id: "motivos" }, data: { datos } });
+  };
+  expect(await piloto.aprobarFechas([], antes)).toEqual({ aprobadas: 0 });
+  await expect(piloto.aprobarFechas([{ ...a, entradaId: "nada" }], antes)).rejects.toThrow("La fecha cambió o ya tiene publicación.");
+  await expect(piloto.aprobarFechas([a], ahora)).rejects.toThrow("Cambia la hora en el calendario y vuelve a revisar.");
+  await expect(piloto.aprobarFechas([{ ...a, cuentaId: "otro" }], antes)).rejects.toThrow("Revisa que el negocio tenga el piloto activo y la cuenta conectada.");
+  await expect(piloto.aprobarFechas([{ ...a, sello: "viejo" }], antes)).rejects.toThrow("La fecha o la cuenta cambió. Recarga y revisa la privacidad.");
+  // La primera es válida; la segunda repite entrega y cuenta.
+  await expect(piloto.aprobarFechas([a, { ...a, entradaId: "b" }], antes)).rejects.toThrow("Pan ya tiene envío o se repite en esa cuenta.");
+  expect((await piloto.semanaDelPiloto(dia, dia, antes)).filter((f) => f.campanaId === "motivos").map((f) => f.estado)).toEqual(["listo", "listo"]);
+  await cambiar((d) => { d.calendario[0]!.hecho = true; });
+  await expect(piloto.aprobarFechas([a], antes)).rejects.toThrow("Esa fecha es interna, está hecha o ya fue aprobada.");
+  await cambiar((d) => { d.calendario[0]!.hecho = false; d.conceptos[0]!.proyectoId = null; });
+  await expect(piloto.aprobarFechas([a], antes)).rejects.toThrow("La idea ya no tiene video.");
+});
+
 it("una copia antigua no repone el permiso retirado", async () => {
   const a = await preparar("revocada");
   await piloto.aprobarFechas([a], antes);
@@ -87,6 +108,18 @@ it("cambiar la privacidad o editar el plan exige una nueva decisión", async () 
   datos.calendario[0]!.nota = "Otro enlace";
   await guardar(original.id, { datos });
   expect(await piloto.publicarLoQueToca(ahora)).toBe(0);
+});
+
+it("sólo despacha exactamente lo aprobado", async () => {
+  const a = await preparar("exacta");
+  await piloto.aprobarFechas([a], antes);
+  const { publicarRender } = await import("@/servicios/publicar-render");
+  const aprobada = DatosCampana.parse((await db.campana.findUniqueOrThrow({ where: { id: "exacta" } })).datos).calendario[0]!.aprobada!;
+  const { cuentaId, renderId, titulo, descripcion, privacidad } = aprobada;
+  const enviar = (mas: object, permiso = aprobada) => publicarRender("exacta", { renderId, destinos: [{ cuentaId, titulo, descripcion, privacidad, ...mas }] }, { campanaId: "exacta", entradaId: "a", aprobada: permiso });
+  await expect(enviar({ titulo: "Otro" })).rejects.toThrow("Cambió el contenido o la privacidad. Vuelve a aprobar la fecha.");
+  await expect(enviar({}, { ...aprobada, titulo: "Otro" })).rejects.toThrow("La autorización ya no está vigente. Vuelve a revisar la fecha.");
+  expect(await enviar({})).toHaveLength(1);
 });
 
 it("impide compartir envío, dos workers producen un solo trabajo y distingue el estado real", async () => {

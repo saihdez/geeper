@@ -2,9 +2,34 @@
  * Comprueba que Inicio conserva el filtro al cambiar de negocio con el recargador de Next conectado.
  * Uso con Geeper en vivo abierto: pnpm tsx scripts/ui/recargas.ts
  */
-import { chromium } from "playwright-core";
+import { chromium, type Request, type Route } from "playwright-core";
 import { rutaChrome } from "../../src/lib/navegador";
 import { HERRAMIENTAS } from "../../src/lib/herramientas-inicio";
+
+const LISTA = { activo: "empresa", negocios: [
+  { id: "empresa", nombre: "Tienda Central", enlace: "-" },
+  { id: "producto", empresa: "empresa", nombre: "Café Brisa", enlace: "-" },
+] };
+
+/** Lo que contesta la prueba en lugar de Geeper: null deja pasar el pedido y «cortar» lo descarta. */
+function respuestaDePrueba(pedido: Request, origen: string): Parameters<Route["fulfill"]>[0] | "cortar" | null {
+  const url = new URL(pedido.url());
+  if (url.origin !== origen) return "cortar";
+  // Los cambios se quedan en esta prueba. Ninguna escritura llega a Geeper.
+  if (url.pathname === "/api/negocios" && pedido.method() === "POST") {
+    const { accion, id } = pedido.postDataJSON();
+    if (accion !== "activar" || !LISTA.negocios.some((n) => n.id === id)) return "cortar";
+    LISTA.activo = id;
+    return { json: { lista: LISTA } };
+  }
+  if (pedido.method() !== "GET") return "cortar";
+  if (url.pathname === "/api/negocios") return { json: { lista: LISTA } };
+  if (url.pathname === "/api/fuentes/css") return { contentType: "text/css", body: "" };
+  if (url.pathname === "/api/eventos") return { status: 204 };
+  if (url.pathname === "/api/sistema/motor") return { json: { vivo: true } };
+  if (url.pathname.startsWith("/api/")) return { contentType: "application/json", body: "null" };
+  return null;
+}
 
 async function comprobar() {
   const base = new URL(process.env.GEEPER_URL ?? "http://127.0.0.1:3300");
@@ -15,29 +40,13 @@ async function comprobar() {
     let cargas = 0;
     let desfase = false;
     let errores = 0;
-    const lista = { activo: "empresa", negocios: [
-      { id: "empresa", nombre: "Tienda Central", enlace: "-" },
-      { id: "producto", empresa: "empresa", nombre: "Café Brisa", enlace: "-" },
-    ] };
     pagina.on("pageerror", () => errores++);
     // Sólo la interfaz y su conexión de desarrollo. No consulta proyectos ni activa servicios.
     await pagina.route("**/*", (r) => {
       const pedido = r.request();
-      const url = new URL(pedido.url());
-      if (url.origin !== base.origin) return r.abort();
-      // Los cambios se quedan en esta prueba. Ninguna escritura llega a Geeper.
-      if (url.pathname === "/api/negocios" && pedido.method() === "POST") {
-        const { accion, id } = pedido.postDataJSON();
-        if (accion !== "activar" || !lista.negocios.some((n) => n.id === id)) return r.abort();
-        lista.activo = id;
-        return r.fulfill({ json: { lista } });
-      }
-      if (pedido.method() !== "GET") return r.abort();
-      if (url.pathname === "/api/negocios") return r.fulfill({ json: { lista } });
-      if (url.pathname === "/api/fuentes/css") return r.fulfill({ contentType: "text/css", body: "" });
-      if (url.pathname === "/api/eventos") return r.fulfill({ status: 204 });
-      if (url.pathname === "/api/sistema/motor") return r.fulfill({ json: { vivo: true } });
-      if (url.pathname.startsWith("/api/")) return r.fulfill({ contentType: "application/json", body: "null" });
+      const respuesta = respuestaDePrueba(pedido, base.origin);
+      if (respuesta === "cortar") return r.abort();
+      if (respuesta) return r.fulfill(respuesta);
       if (pedido.isNavigationRequest() && pedido.frame() === pagina.mainFrame()) cargas++;
       return r.continue();
     });
@@ -64,7 +73,7 @@ async function comprobar() {
             const campo = document.querySelector<HTMLSelectElement>(s);
             return campo && !campo.disabled && campo.value === valor;
           }), id);
-        if (lista.activo !== id || pagina.url() !== base.href) throw new Error("No se cambió el negocio en Inicio.");
+        if (LISTA.activo !== id || pagina.url() !== base.href) throw new Error("No se cambió el negocio en Inicio.");
       }
       await pagina.waitForTimeout(5_000);
       if (await filtro.inputValue() !== "workflows" || await tarjetas.count() !== 1) throw new Error("Se perdió la búsqueda.");
