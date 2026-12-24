@@ -59,8 +59,8 @@ async function instalar(): Promise<void> {
     if (LUGAR === "mac") await copiarDeDmg(ruta, "/Applications", path.join(tmp, "montaje"));
     else await correr(ruta, ["--silent"], { timeout: 300_000, signal: null });
   } catch (e) {
-    // El antivirus borra o bloquea el instalador, que aún no lleva firma: no se intenta esquivarlo.
-    if (!existsSync(path.join(tmp, archivo)) || /EACCES|EPERM|virus/i.test(String(e))) throw new Error("El antivirus o el sistema no dejó instalar rustyfiles. Se sigue usando el explorador de siempre.");
+    // El antivirus borra o bloquea el instalador, que aún no lleva firma (desde WSL se ve como EINVAL): no se esquiva.
+    if (!existsSync(path.join(tmp, archivo)) || /EACCES|EPERM|EINVAL|virus/i.test(String(e))) throw new Error("El antivirus o el sistema no dejó instalar rustyfiles. Se sigue usando el explorador de siempre.");
     throw e;
   } finally {
     await fs.rm(tmp, { recursive: true, force: true }).catch(() => {});
