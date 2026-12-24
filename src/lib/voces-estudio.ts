@@ -15,10 +15,11 @@ import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
+import { controlesZonos, leerAjustes, type AjustesVoz } from "./ajustes-voz";
 import type { Contexto } from "./pasos";
 import { correr } from "./proceso";
 import { dirDatos, FFMPEG } from "./rutas";
-import { leerVoz } from "./voces";
+import { dirVoces, idDeVoz, leerVoz, type VozGuardada } from "./voces";
 import { generarAudio, generarAudiosLote, instalacionWan2gp, type AjustesWan2gp } from "./wan2gp";
 
 export const MOTORES_ESTUDIO = {
@@ -82,6 +83,28 @@ export const VOCES_ZONOS: Record<string, VozEstudio[]> = {
   ],
 };
 
+/** Estilos listos sobre esas voces: la misma persona con otra forma de hablar (los ajustes, en ajustes-voz.ts). */
+const ESTILOS_ZONOS: Record<string, VozEstudio[]> = {
+  es: [
+    { voz: "Ximena_es_F_1~a1r-1c-1", nombre: "Ximena cálida", detalle: "Cercana, para contar y explicar" },
+    { voz: "Ximena_es_F_1~e1l-1c1", nombre: "Ximena locutora", detalle: "Clara y segura, para anuncios" },
+    { voz: "Ximena_es_F_1~a2e1l1", nombre: "Ximena alegre", detalle: "Con chispa, para redes" },
+    { voz: "Ximena_es_F_1~a-2r-1c-1", nombre: "Ximena serena", detalle: "Tranquila, para relajar" },
+    { voz: "Ximena_es_F_1~a1l1d-2", nombre: "Ximena joven", detalle: "Fresca y conversada" },
+    { voz: "Rodrigo_es_M_1~a-1r-1l-1t-1", nombre: "Rodrigo documental", detalle: "Pausado, para narrar historias" },
+    { voz: "Rodrigo_es_M_1~e1c2", nombre: "Rodrigo locutor", detalle: "Firme, para anuncios" },
+    { voz: "Rodrigo_es_M_1~a1l2", nombre: "Rodrigo amigable", detalle: "Como en una charla" },
+    { voz: "Rodrigo_es_M_1~r-1e-1t-2", nombre: "Rodrigo de radio", detalle: "Grave y cercano, de noche" },
+    { voz: "Rodrigo_es_M_1~t-1d2", nombre: "Rodrigo maduro", detalle: "Mayor, con experiencia" },
+  ],
+};
+
+/** Todas las voces de estudio listas de un idioma: las de ZONOS3 y sus estilos. */
+export const vocesDeEstudio = (idioma: string): VozEstudio[] => [...(VOCES_ZONOS[idioma] ?? []), ...(ESTILOS_ZONOS[idioma] ?? [])];
+
+/** El idioma de Geeper de una voz lista de ZONOS3 (sin sus ajustes). */
+export const idiomaDeZonos = (voz: string) => Object.keys(VOCES_ZONOS).find((i) => VOCES_ZONOS[i]!.some((x) => x.voz === voz));
+
 /** El idioma de ZONOS3 (lectura de números y fechas) para el de Geeper. */
 const IDIOMA_ZONOS: Record<string, string> = { es: "es", en: "en_us", pt: "pt_br", fr: "fr_fr", it: "it", de: "de" };
 /** Chatterbox usa el código de dos letras; Qwen3-TTS, el nombre del idioma en inglés. */
@@ -90,15 +113,19 @@ const IDIOMA_QWEN3: Record<string, string> = { es: "spanish", en: "english", pt:
 const IDIOMA_INDEX: Record<string, string> = { es: "ES", en: "EN" };
 const IDIOMA_MOSS: Record<string, string> = { es: "Spanish", en: "English", pt: "Portuguese", fr: "French", it: "Italian", de: "German" };
 
-export interface VozElegida { motor: MotorEstudio; voz: string }
+export interface VozElegida { motor: MotorEstudio; voz: string; ajustes?: AjustesVoz }
 
-/** «zonos3:Ximena_es_F_1» → { motor, voz } (función pura). */
+/** «zonos3:Ximena_es_F_1~a1» → { motor, voz, ajustes } (función pura). */
 export function leerVozEstudio(v: string): VozElegida {
   const [motor, ...resto] = v.split(":");
   const voz = resto.join(":");
   if (!(motor! in MOTORES_ESTUDIO) || !voz) throw new Error(`Voz de estudio inválida: «${v}»`);
-  if (motor === "zonos3" && !Object.values(VOCES_ZONOS).flat().some((x) => x.voz === voz)) throw new Error(`ZONOS3 no tiene la voz «${voz}»`);
-  if (motor !== "zonos3" && !/^[a-z0-9-]+$/.test(voz)) throw new Error("Voz de la biblioteca inválida");
+  if (motor === "zonos3") {
+    const leida = leerAjustes(voz);
+    if (!idiomaDeZonos(leida.voz)) throw new Error(`ZONOS3 no tiene la voz «${leida.voz}»`);
+    return { motor, ...leida };
+  }
+  if (!/^[a-z0-9-]+$/.test(voz)) throw new Error("Voz de la biblioteca inválida");
   return { motor: motor as MotorEstudio, voz };
 }
 
@@ -106,13 +133,13 @@ export const licenciaVozEstudio = (v: string) => MOTORES_ESTUDIO[leerVozEstudio(
 
 /** Los ajustes de Wan2GP para decir `texto` (función pura). `referencia`: la muestra si la voz se clona. */
 export function ajustesVozEstudio(v: string, texto: string, idioma: string, semilla: number, referencia?: { audio: string; texto: string }): AjustesWan2gp {
-  const { motor, voz } = leerVozEstudio(v);
+  const { motor, voz, ajustes } = leerVozEstudio(v);
   const m = MOTORES_ESTUDIO[motor];
   const base = { model_type: m.modelType, prompt: texto.trim(), seed: semilla };
   if (motor === "zonos3") {
     // De fábrica corta a los 60 s: un texto largo pide más (el tope del modelo es 600).
     const segundos = Math.min(600, Math.max(60, Math.ceil(base.prompt.length / 8)));
-    return { ...base, duration_seconds: segundos, audio_prompt_type: "", custom_settings: { voice: voz, language: IDIOMA_ZONOS[idioma] ?? "en_us", speaking_rate: "auto" } };
+    return { ...base, duration_seconds: segundos, audio_prompt_type: "", alt_prompt: controlesZonos(ajustes ?? {}), custom_settings: { voice: voz, language: IDIOMA_ZONOS[idioma] ?? "en_us", speaking_rate: "auto" } };
   }
   if (!referencia) throw new Error(`${m.nombre} necesita la muestra de la voz`);
   const clon = { audio_prompt_type: "A", audio_guide: referencia.audio };
@@ -227,10 +254,10 @@ export const rutaMuestraEstudio = (v: string, idioma: string) =>
 
 /**
  * Crea las muestras que faltan de las voces listas de un idioma, todas en una sola carga del modelo (usa la
- * GPU; trabajo `voz.muestras`). Devuelve cuántas quedaron.
+ * GPU; trabajo `voz.muestras`). Con `voz`, sólo la de ésa. Devuelve cuántas quedaron.
  */
-export async function crearMuestrasEstudio(ctx: Contexto & { signal?: AbortSignal }, idioma: string): Promise<{ hechas: number; faltan: number }> {
-  const voces = (VOCES_ZONOS[idioma] ?? []).map((x) => `zonos3:${x.voz}`).filter((v) => !existsSync(rutaMuestraEstudio(v, idioma)));
+export async function crearMuestrasEstudio(ctx: Contexto & { signal?: AbortSignal }, idioma: string, voz?: string): Promise<{ hechas: number; faltan: number }> {
+  const voces = (voz ? [voz] : vocesDeEstudio(idioma).map((x) => `zonos3:${x.voz}`)).filter((v) => !existsSync(rutaMuestraEstudio(v, idioma)));
   if (!voces.length) return { hechas: 0, faltan: 0 };
   const texto = MUESTRA[idioma] ?? MUESTRA.es!;
   const ajustes = voces.map((v, i) => ajustesVozEstudio(v, texto, idioma, 1000 + i));
@@ -252,4 +279,23 @@ export async function crearMuestrasEstudio(ctx: Contexto & { signal?: AbortSigna
   } finally {
     await fs.rm(corrida, { recursive: true, force: true }).catch(() => {});
   }
+}
+
+/** Guarda en «Tus voces» una voz de estudio con sus ajustes. Su muestra, ya escuchada, queda de referencia para los videos. */
+export async function guardarVozEstudio(v: string, nombre: string): Promise<VozGuardada> {
+  const { motor, voz } = leerVozEstudio(v);
+  const idioma = motor === "zonos3" ? idiomaDeZonos(voz) : undefined;
+  if (!idioma) throw new Error("Esa voz no se puede ajustar.");
+  const muestra = rutaMuestraEstudio(v, idioma);
+  if (!existsSync(muestra)) throw new Error("Escucha la voz antes de guardarla.");
+  const base = VOCES_ZONOS[idioma]!.find((x) => x.voz === voz)!.nombre;
+  const nueva: VozGuardada = {
+    id: idDeVoz(nombre), nombre: nombre.trim(), descripcion: `${base}, ajustada a tu gusto`, texto: MUESTRA[idioma]!,
+    creada: new Date().toISOString(), licencia: licenciaVozEstudio(v), estudio: v,
+  };
+  const dir = path.join(dirVoces(), nueva.id);
+  await fs.mkdir(dir, { recursive: true });
+  await fs.copyFile(muestra, path.join(dir, "referencia.wav"));
+  await fs.writeFile(path.join(dir, "voz.json"), JSON.stringify(nueva, null, 2));
+  return nueva;
 }

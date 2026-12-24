@@ -15,6 +15,8 @@ export interface OpcionVoz {
   motor: MotorVoz;
   /** Si espera su turno de la tarjeta de video. */
   tarjeta: boolean;
+  /** Una voz tuya hecha ajustando una de estudio: cuál y con qué ajustes (ajustes-voz.ts). */
+  estudio?: string;
   /** Su muestra ya hecha (ruta dentro de los datos). Las de Kokoro la preparan al escucharla. */
   muestra?: string | null;
 }

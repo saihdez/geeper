@@ -204,12 +204,72 @@
     "descripcion": "Más naturales y con más emoción. Usan la tarjeta de video al decir el guion, así que tardan un poco más.",
     "sinMuestra": "Sin muestra todavía",
     "creandoMuestras": "Creando las muestras…",
-    "avisoMuestras": "{n, plural, one {Se crea la muestra en unos 2 minutos.} other {Se crean las # muestras juntas, en unos 2 minutos.}} La primera vez baja el modelo de voz (unos 3 GB).",
+    "avisoMuestras": "{n, plural, one {Se crea la muestra en unos 2 minutos.} other {Se crean las # muestras juntas, en unos minutos.}} La primera vez baja el modelo de voz (unos 3 GB).",
     "crearMuestras": "Crear las muestras para escucharlas",
     "tusVoces": "Tus voces, dichas por otro modelo (la misma voz, otra forma de actuar):",
     "enUsoDetalle": "En uso · {detalle}"
   },
+  "ajustarVoz": {
+    "titulo": "Ajusta la voz a tu gusto",
+    "normal": "Normal",
+    "unPoco": "Un poco: {lado}",
+    "mucho": "Mucho: {lado}",
+    "escuchar": "Escuchar cómo queda",
+    "preparando": "Preparando la muestra…",
+    "comoVenia": "Volver a como venía",
+    "usaTarjeta": "Usa la tarjeta de video: espera su turno.",
+    "probadas": "Lo que ya probaste",
+    "prueba": "Prueba {n}",
+    "esLaDeAhora": "La de ahora",
+    "volverAEsta": "Volver a ésta",
+    "guardarla": "Guardarla en tus voces",
+    "ejemploNombre": "Ponle nombre: «Mi narradora»",
+    "guardar": "Guardar",
+    "guardando": "Guardando…",
+    "primeroEscucha": "Escúchala primero para poder guardarla.",
+    "controles": {
+      "animo": {
+        "nombre": "Ánimo",
+        "menos": "Serena",
+        "mas": "Alegre"
+      },
+      "ritmo": {
+        "nombre": "Ritmo",
+        "menos": "Pausado",
+        "mas": "Ágil"
+      },
+      "energia": {
+        "nombre": "Energía",
+        "menos": "Contenida",
+        "mas": "Con fuerza"
+      },
+      "forma": {
+        "nombre": "Forma de hablar",
+        "menos": "Leída",
+        "mas": "Conversada"
+      },
+      "tono": {
+        "nombre": "Tono",
+        "menos": "Grave",
+        "mas": "Agudo"
+      },
+      "caracter": {
+        "nombre": "Carácter",
+        "menos": "Suave",
+        "mas": "Firme"
+      },
+      "edad": {
+        "nombre": "Edad",
+        "menos": "Joven",
+        "mas": "Mayor"
+      }
+    }
+  },
   "crearAudio": {
+    "ajustarVoz": "Ajustar la voz",
+    "comoLaDice": "Cómo la dice",
+    "comoSiempre": "Como siempre",
+    "vozGuardada": "«{nombre}» quedó en tus voces y elegida.",
     "duracionSegundos": "{n} segundos",
     "duracionMinutos": "{n, plural, one {# minuto} other {# minutos}}",
     "duracionMixta": "{m} min {s} s",

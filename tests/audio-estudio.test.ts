@@ -51,6 +51,15 @@ describe("del pedido al plan", () => {
     expect(() => PedidoAudio.parse({ modo: "voz", texto: "  ", voz: "kokoro:ef_dora", clave: CLAVE })).toThrow("Escribe lo que va a decir la voz");
   });
 
+  it("una voz ajustada, guardada o dicha por otro modelo va con el motor de estudio", () => {
+    const plan = (voz: string, voces = VOCES) => planDeAudio(PedidoAudio.parse({ modo: "voz", texto: "Hola", voz, clave: CLAVE }), voces);
+    expect(plan("wan2gp:zonos3:Ximena_es_F_1~a1t2")).toMatchObject({ voz: "zonos3:Ximena_es_F_1~a1t2", motorVoz: "wan2gp", idioma: "es", nombre: "Voz de Ximena: Hola" });
+    expect(plan("wan2gp:indextts:mi-voz")).toMatchObject({ voz: "indextts:mi-voz", motorVoz: "wan2gp" });
+    expect(() => plan("wan2gp:indextts:otra")).toThrow("Esa voz ya no está");
+    const guardada = opcionesDeVoz([{ id: "narradora", nombre: "Narradora", estudio: "zonos3:Ximena_es_F_1~a1" }], { voxcpm: false });
+    expect(plan("voxcpm:narradora", guardada)).toMatchObject({ voz: "zonos3:Ximena_es_F_1~a1", motorVoz: "wan2gp", nombre: "Voz de Narradora: Hola" });
+  });
+
   it("la música va instrumental salvo que lleve letra, y es plan válido del motor", () => {
     const sola = planDeAudio(PedidoAudio.parse({ modo: "musica", animo: "lofi", clave: CLAVE }), VOCES);
     expect(sola).toMatchObject({ modelo: ID_MUSICA, modo: "musica", letra: "[Instrumental]", segundos: 60, nombre: "Música lo-fi relajada" });

@@ -1943,3 +1943,12 @@ terminar. Los efectos de sonido hacen lo mismo. El editor de ComfyUI abierto a m
 - **La sección queda en la dirección** (`#invitacion-foto`): al recargar se vuelve a ella. Un enlace a un id de adentro (`/sistema#wan2gp`) abre su sección.
 - **Un punto naranja** marca la sección donde falta algo o hay algo en marcha.
 - **Medida:** 1440×900. En el teléfono algunas secciones todavía piden bajar.
+
+## 107. Los ajustes de una voz de estudio van dentro de su nombre (2026-12-24)
+
+- **Formato:** `zonos3:Ximena_es_F_1~a1r-1` (`src/lib/ajustes-voz.ts`): una letra por control y de -2 a 2 pasos. Así la muestra, la caché,
+  el plan de audio y el video llevan los ajustes sin campos nuevos. No cambies las letras: hay voces guardadas y videos que las usan.
+- **Rangos cortos a propósito:** cada paso suma poco respecto del tope de ZONOS3. Tono, carácter y edad cambian el timbre y además piden la
+  sala limpia (`room=2`). Los valores salen de la ayuda del modelo; falta afinarlos de oído.
+- **Una voz ajustada y guardada** lleva `estudio` en su `voz.json`: en «Música y voz» se dice con ZONOS3 y esos ajustes. Al elegirla desde
+  «Tus voces» en un video o un avatar, se clona su muestra como las demás.

@@ -21,6 +21,7 @@ import { LORA_RETOQUE, MODELO_RETOQUE, MODELO_RETRATO } from "@/lib/avatares";
 import { listoFoto3d } from "@/servicios/foto3d";
 import { MODELO_MUSICA } from "../musica-ia";
 import { PYTHON_VOZ } from "@/lib/rutas";
+import { leerVozEstudio, MOTORES_ESTUDIO } from "@/lib/voces-estudio";
 import type { Formato } from "@/lib/esquema";
 import type { PedidoFoto3d } from "@/lib/foto3d-catalogo";
 import { ajustesWan2gp, estadoModelos, faltaEnInstalacion, instalacionWan2gp, modeloPlano, MODELOS_PLANO, type AjustesWan2gp, type ModeloPlano } from "@/lib/wan2gp";
@@ -564,7 +565,7 @@ export function motorDelPlan(plan: Plan): string {
   if (plan.clase === "audio") {
     if (plan.modo === "musica") return "ACE-Step";
     if (plan.motorVoz === "voxcpm") return "VoxCPM2";
-    if (plan.motorVoz === "wan2gp") return plan.voz?.startsWith("zonos3:") ? "ZONOS3" : plan.voz?.startsWith("chatterbox:") ? "Chatterbox" : "Qwen3-TTS";
+    if (plan.motorVoz === "wan2gp") return MOTORES_ESTUDIO[leerVozEstudio(plan.voz ?? "").motor].nombre;
     return "Kokoro";
   }
   if (plan.clase === "image") return plan.referencias.length ? "Qwen Edit" : "Z-Image";

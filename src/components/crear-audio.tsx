@@ -8,6 +8,7 @@ import { EnlaceWorkflows } from "@/components/enlace-workflows";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useId, useState } from "react";
+import { AjustarVoz } from "./ajustar-voz";
 import { Aviso, Barra, pedir, useSondeo } from "./comun";
 import { useDeNegocio } from "./de-negocio";
 import { haceCuanto } from "@/lib/formato";
@@ -20,6 +21,8 @@ interface DatosAudio {
   musica: { lista: boolean; modeloBajado: boolean };
   vozRapida: boolean;
   voces: OpcionVoz[];
+  /** Los modelos que saben decir una voz tuya, con lo que gana cada uno. */
+  clonadores: { motor: string; detalle: string }[];
   animos: { id: string; nombre: string }[];
   trabajos: { id: string; estado: string; etapa: string; progreso: number; error: string | null; modo: "musica" | "voz"; nombre: string; creado: string }[];
   audios: { token: string; nombre: string; prompt: string; motor: string; creado: string; milisegundos: number | null; origen: string; negocioId?: string | null }[];
@@ -50,7 +53,10 @@ export function CrearAudio() {
   const [conLetra, setConLetra] = useState(false);
   const [letra, setLetra] = useState("");
   const [segundos, setSegundos] = useState<number>(SEGUNDOS_MUSICA.porDefecto);
-  const [voz, setVoz] = useState("");
+  const [voz, ponerVoz] = useState("");
+  /** La voz elegida con otros ajustes, o dicha por otro modelo («zonos3:…~a1», «indextts:<id>»). */
+  const [cambiada, setCambiada] = useState<string | null>(null);
+  const setVoz = (id: string) => { ponerVoz(id); setCambiada(null); };
   const [velocidad, setVelocidad] = useState(1);
   const [ajustes, setAjustes] = useState(false);
   const [tusVoces, setTusVoces] = useState(false);
@@ -65,6 +71,7 @@ export function CrearAudio() {
   // Sin elegir todavía, o si la elegida se quitó: la de partida.
   const vozPartida = datos?.musica.lista ? VOZ_ESTUDIO : VOZ_RAPIDA;
   const vozElegida = datos?.voces.find((v) => v.id === voz) ?? datos?.voces.find((v) => v.id === vozPartida);
+  const deEstudio = vozElegida?.estudio ?? (vozElegida?.motor === "wan2gp" ? vozElegida.id.slice("wan2gp:".length) : null);
   const puedeMusica = datos?.musica.lista ?? true;
   const vacio = modo === "voz" ? !texto.trim() : !texto.trim() && !(conLetra && letra.trim()) && !animo;
   const bloqueado = modo === "musica" ? !puedeMusica : !!vozElegida && vozElegida.motor === "kokoro" && datos?.vozRapida === false;
@@ -76,7 +83,7 @@ export function CrearAudio() {
     setAviso(null);
     const clave = crypto.randomUUID();
     const cuerpo = modo === "voz"
-      ? { modo, texto, voz: vozElegida?.id ?? VOZ_RAPIDA, velocidad, clave }
+      ? { modo, texto, voz: cambiada && cambiada !== deEstudio ? `wan2gp:${cambiada}` : vozElegida?.id ?? VOZ_RAPIDA, velocidad, clave }
       : { modo, descripcion: texto, animo, letra: conLetra ? letra : "", segundos, clave };
     try {
       await pedir("/api/audio", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(cuerpo) });
@@ -143,6 +150,23 @@ export function CrearAudio() {
               </select>
             </label>
           )}
+          {modo === "voz" && vozElegida?.motor === "voxcpm" && !deEstudio && datos?.musica.lista && (
+            <label className="block">
+              <span className="etiqueta">{t("comoLaDice")}</span>
+              <select className="campo" value={cambiada ?? ""} onChange={(e) => setCambiada(e.target.value || null)}>
+                <option value="">{t("comoSiempre")}</option>
+                {datos.clonadores.map((c) => <option key={c.motor} value={`${c.motor}:${vozElegida.id.slice("voxcpm:".length)}`}>{c.detalle.replace(/^./, (x) => x.toUpperCase())}</option>)}
+              </select>
+            </label>
+          )}
+          {modo === "voz" && vozElegida && deEstudio && datos?.musica.lista && (
+            <AjustarVoz key={vozElegida.id} voz={cambiada ?? deEstudio} original={deEstudio} idioma={vozElegida.idioma} cambiar={setCambiada}
+              alGuardar={async (v) => {
+                await recargar();
+                setVoz(`voxcpm:${v.id}`);
+                setAviso({ tipo: "ok", texto: t("vozGuardada", { nombre: v.nombre }) });
+              }} />
+          )}
         </div>
       )
     );
@@ -165,7 +189,7 @@ export function CrearAudio() {
         )}
         <button type="button" className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-borde px-3 text-sm hover:border-white/30" aria-expanded={ajustes} aria-controls={idAjustes} onClick={() => setAjustes((x) => !x)}>
           <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M8 10v4M16 16v4" /></svg>
-          {t("ajustes")}
+          {modo === "voz" && (deEstudio || vozElegida?.motor === "voxcpm") ? t("ajustarVoz") : t("ajustes")}
         </button>
         <button type="submit" disabled={enviando || vacio || bloqueado} aria-label={modo === "voz" ? t("crearLaVoz") : t("crearLaMusica")}
           className="ml-auto grid size-10 place-items-center rounded-full bg-sky-600 text-white transition-[background-color,transform] duration-150 hover:bg-sky-500 active:scale-95 disabled:cursor-not-allowed disabled:bg-slate-700 disabled:text-tenue motion-reduce:active:scale-100">

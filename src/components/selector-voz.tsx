@@ -118,6 +118,7 @@ export function ListaVoces({ grupos, elegida, elegir, muestras, alCrearMuestras 
         return (
           <section key={`${g.clave}:${g.idioma ?? ""}`} aria-label={g.titulo}>
             <h3 className="titulo-grupo px-2 pb-1 pt-3">{g.titulo}</h3>
+            {faltan > 0 && g.idioma && <CrearMuestras idioma={g.idioma} cuantas={faltan} alCrear={alCrearMuestras} />}
             <ul>
               {g.voces.map((v) => (
                 <li key={v.id} className="flex items-center gap-1">
@@ -130,7 +131,6 @@ export function ListaVoces({ grupos, elegida, elegir, muestras, alCrearMuestras 
                 </li>
               ))}
             </ul>
-            {faltan > 0 && g.idioma && <CrearMuestras idioma={g.idioma} cuantas={faltan} alCrear={alCrearMuestras} />}
           </section>
         );
       })}

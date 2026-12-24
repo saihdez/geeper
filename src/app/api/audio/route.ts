@@ -12,7 +12,7 @@ import { revisarWan2gp } from "@/lib/instalar-wan2gp";
 import { ESTILOS_MUSICA } from "@/servicios/musica-ia";
 import { PYTHON_VOZ } from "@/lib/rutas";
 import { dirVoces, listarGuardadas, relativaADatos, vozInstalada } from "@/lib/voces";
-import { rutaMuestraEstudio } from "@/lib/voces-estudio";
+import { clonadoresPara, rutaMuestraEstudio } from "@/lib/voces-estudio";
 import type { OpcionVoz } from "@/lib/audio-opciones";
 
 export const dynamic = "force-dynamic";
@@ -31,7 +31,7 @@ function muestraDe(o: OpcionVoz): string | null {
 
 async function voces() {
   const opciones = opcionesDeVoz(await listarGuardadas(), { voxcpm: vozInstalada() });
-  return Promise.all(opciones.map(async (o) => ({ ...o, detalle: await enIdiomaDatos(o.detalle), muestra: muestraDe(o) })));
+  return Promise.all(opciones.map(async (o) => ({ ...o, nombre: o.motor === "wan2gp" ? await enIdiomaDatos(o.nombre) : o.nombre, detalle: await enIdiomaDatos(o.detalle), muestra: muestraDe(o) })));
 }
 
 /** Qué se puede crear, las voces, lo que se está haciendo y los audios hechos (también los de ArtCraft). */
@@ -44,6 +44,7 @@ export async function GET() {
       musica: { lista: !revisarWan2gp().falta, modeloBajado: disponibles().musica === true },
       vozRapida: existsSync(PYTHON_VOZ),
       voces: lista,
+      clonadores: await Promise.all(clonadoresPara("es").map(async (c) => ({ motor: c.motor, detalle: await enIdiomaDatos(c.detalle) }))),
       animos: await Promise.all(Object.keys(ESTILOS_MUSICA).map(async (id) => ({ id, nombre: await enIdioma(ANIMOS[id] ?? id) }))),
       trabajos: trabajos
         .filter((t) => t.plan?.clase === "audio" && t.estado !== "hecho" && t.estado !== "cancelado" && ahora - new Date(t.creado).getTime() < RECIENTE_MS)

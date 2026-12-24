@@ -204,12 +204,72 @@
     "descripcion": "More natural and with more emotion. They use the graphics card when reading the script, so they take a bit longer.",
     "sinMuestra": "No sample yet",
     "creandoMuestras": "Creating the samples…",
-    "avisoMuestras": "{n, plural, one {The sample is created in about 2 minutes.} other {All # samples are created together, in about 2 minutes.}} The first time, it downloads the voice model (about 3 GB).",
+    "avisoMuestras": "{n, plural, one {The sample is created in about 2 minutes.} other {All # samples are created together, in a few minutes.}} The first time, it downloads the voice model (about 3 GB).",
     "crearMuestras": "Create the samples so you can listen",
     "tusVoces": "Your voices, spoken by another model (the same voice, a different way of acting):",
     "enUsoDetalle": "In use · {detalle}"
   },
+  "ajustarVoz": {
+    "titulo": "Adjust the voice to your taste",
+    "normal": "Normal",
+    "unPoco": "A little: {lado}",
+    "mucho": "A lot: {lado}",
+    "escuchar": "Hear how it sounds",
+    "preparando": "Preparing the sample…",
+    "comoVenia": "Back to how it was",
+    "usaTarjeta": "Uses the graphics card: it waits its turn.",
+    "probadas": "What you've tried",
+    "prueba": "Take {n}",
+    "esLaDeAhora": "Current one",
+    "volverAEsta": "Go back to this one",
+    "guardarla": "Save it to your voices",
+    "ejemploNombre": "Give it a name: \"My narrator\"",
+    "guardar": "Save",
+    "guardando": "Saving…",
+    "primeroEscucha": "Listen to it first so you can save it.",
+    "controles": {
+      "animo": {
+        "nombre": "Mood",
+        "menos": "Calm",
+        "mas": "Cheerful"
+      },
+      "ritmo": {
+        "nombre": "Pace",
+        "menos": "Unhurried",
+        "mas": "Brisk"
+      },
+      "energia": {
+        "nombre": "Energy",
+        "menos": "Restrained",
+        "mas": "Strong"
+      },
+      "forma": {
+        "nombre": "Way of speaking",
+        "menos": "Read",
+        "mas": "Conversational"
+      },
+      "tono": {
+        "nombre": "Pitch",
+        "menos": "Low",
+        "mas": "High"
+      },
+      "caracter": {
+        "nombre": "Character",
+        "menos": "Soft",
+        "mas": "Firm"
+      },
+      "edad": {
+        "nombre": "Age",
+        "menos": "Young",
+        "mas": "Older"
+      }
+    }
+  },
   "crearAudio": {
+    "ajustarVoz": "Adjust the voice",
+    "comoLaDice": "How it's spoken",
+    "comoSiempre": "As usual",
+    "vozGuardada": "\"{nombre}\" is now in your voices and selected.",
     "duracionSegundos": "{n} seconds",
     "duracionMinutos": "{n, plural, one {# minute} other {# minutes}}",
     "duracionMixta": "{m} min {s} s",

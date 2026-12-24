@@ -488,7 +488,7 @@ async function modelosBajar(t: Trabajo, h: Herramientas): Promise<Salida> {
 /** Las muestras de las voces de estudio de un idioma, para elegir escuchándolas (voces-estudio.ts). */
 async function vozMuestras(t: Trabajo, h: Herramientas): Promise<Salida> {
   await h.etapa("Creando las muestras de las voces de estudio (tarjeta de video)", 0.05);
-  return { resultado: await crearMuestrasEstudio(h, String(t.payload.idioma ?? "es")) };
+  return { resultado: await crearMuestrasEstudio(h, String(t.payload.idioma ?? "es"), t.payload.voz ? String(t.payload.voz) : undefined) };
 }
 
 /** Los sonidos listos que faltan en la biblioteca, en un solo proceso de MOSS (una carga del modelo, GPU-05). */
