@@ -309,11 +309,8 @@
     "intro": "Recetas listas de IA para imágenes, video, sonido y 3D, en esta computadora. Escribe lo que quieres y Geeper hace el resto; la primera vez descarga lo que necesita.",
     "destinoInfo": "Lo que crees aquí lo puedes poner directo en la escena de tu video con «Poner en mi escena».",
     "volverVideo": "Volver al video",
-    "queImagen": "¿Qué imagen quieres?",
-    "queImagenEjemplo": "Ej.: una taza de café humeante sobre una mesa de madera, luz de mañana",
-    "prepararImagen": "Preparar mi imagen",
     "workflowsDe": "Workflows de {categoria}",
-    "masTipos": "Más tipos de imagen, video y sonido",
+    "masTipos": "Ver todas las recetas",
     "buscarEjemplo": "Buscar: retrato, música, quitar fondo, video…",
     "buscarEtiqueta": "Buscar un tipo de imagen",
     "queTipos": "Qué tipos mostrar",
@@ -374,7 +371,6 @@
     "subeTu": "Sube {archivo} (hace falta para empezar)",
     "loQueQuieres1": "1. Lo que quieres",
     "loQueQuieres2": "2. Lo que quieres",
-    "enIngles": "(en inglés suele salir mejor)",
     "expertosInstrucciones": "Para expertos: las instrucciones para la IA que mejora tu pedido (no hace falta tocarlas)",
     "noDejaEscribir": "Esta receta todavía no deja escribir lo que quieres: hará el ejemplo del autor.",
     "primeraVez": "La primera vez baja {n, plural, one {# modelo} other {# modelos}}{hayBajar, select, si { (unos {bajar})} other {}}; después ya no.{hayLibre, select, si { En el disco quedan {libre} libres.} other {}}",
@@ -389,7 +385,7 @@
     "bajaMb": "baja {n} MB",
     "yaPermitiste": "Ya lo permitiste.",
     "permito": "Permito instalar este código de la comunidad en mi computadora.",
-    "listoCamino": "Listo: está en camino (lo ves avanzar arriba, en «Lo que estás creando»). ¿Otra versión? Cambia el texto y pulsa «Crear otra».",
+    "listoCamino": "Listo: está en camino. Lo ves avanzar en «Lo que estás creando». ¿Otra versión? Pulsa «Crear otra»: sale distinta aunque no cambies el texto.",
     "avisoTarjeta": "Mientras trabaja se pausa la generación de videos.",
     "enviando": "Enviando…",
     "crearOtra": "Crear otra",
@@ -431,7 +427,64 @@
     "irEditor": "Ir al editor",
     "cerrarEditor": "Cerrar el editor",
     "abriendoEditor": "Abriendo (hasta 1 minuto)…",
-    "abrirEditor": "Abrir el editor de ComfyUI"
+    "abrirEditor": "Abrir el editor de ComfyUI",
+    "queQuieres": "¿Qué quieres hacer?",
+    "enTuIdioma": "(con tus palabras; Geeper lo traduce para la IA)",
+    "tuArchivoCorto": "Tu archivo",
+    "opcional": "Opcional",
+    "letra": "Letra (opcional)",
+    "letraEjemplo": "Escribe la letra si quieres que canten. Vacío: sólo música, sin voz.",
+    "primeraVezCorto": "La primera vez descarga lo que necesita{hayBajar, select, si { (unos {bajar})} other {}}; las siguientes empieza enseguida.",
+    "objetivo": {
+      "imagen": {
+        "titulo": "Crear una imagen",
+        "texto": "Escribes y la dibuja",
+        "pregunta": "¿Qué imagen quieres?",
+        "ejemplo": "Ej.: una taza de café humeante sobre una mesa de madera, luz de mañana"
+      },
+      "cambiarFoto": {
+        "titulo": "Cambiar una foto",
+        "texto": "Dices qué cambiar y el resto queda igual",
+        "pregunta": "¿Qué quieres cambiar?",
+        "ejemplo": "Ej.: cambia el color del bolso a rojo"
+      },
+      "animarFoto": {
+        "titulo": "Animar una foto",
+        "texto": "Tu foto cobra movimiento",
+        "pregunta": "¿Qué tiene que pasar?",
+        "ejemplo": "Ej.: el perro corre hacia la cámara y mueve la cola"
+      },
+      "accion": {
+        "titulo": "Crear una escena en video",
+        "texto": "Escribes lo que pasa y sale filmado"
+      },
+      "mejorarFoto": {
+        "titulo": "Mejorar una foto",
+        "texto": "Más grande y más nítida"
+      },
+      "quitarFondo": {
+        "titulo": "Quitar el fondo",
+        "texto": "Deja sólo la persona o el objeto"
+      },
+      "mejorarVideo": {
+        "titulo": "Mejorar un video",
+        "texto": "Más nítido y con más detalle"
+      },
+      "videoFluido": {
+        "titulo": "Video más fluido",
+        "texto": "Movimiento más suave"
+      },
+      "musica": {
+        "titulo": "Crear música",
+        "texto": "Con voz o sólo instrumental",
+        "pregunta": "¿Qué música quieres?",
+        "ejemplo": "Ej.: pop alegre con guitarra acústica y palmas, ritmo rápido"
+      },
+      "foto3d": {
+        "titulo": "Pasar una foto a 3D",
+        "texto": "Un objeto que puedes girar"
+      }
+    }
   },
   "modeloLigero": {
     "titulo": "Optimizar modelo 3D para FiveM",

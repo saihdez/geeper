@@ -1889,3 +1889,22 @@ buscadores y esas respuestas.
 - **Sólo una página por vez,** hasta 60 productos: no recorre la tienda entera ni entra a páginas con cuenta.
 - **La herramienta completa no va dentro de Geeper:** escribe programas con un modelo que gasta cuota de Claude y corre lo que escribe. En la PC
   del dueño sí está, para desarrollo (skill `reverse-api-engineer`, timer `skills-rae`).
+
+## 104. Workflows elige la receta, y una receta sólo se ofrece si puede funcionar (2026-12-24)
+
+**Decisión:** Workflows empieza por «¿Qué quieres hacer?» (`src/lib/workflows-objetivos.ts`): cada objetivo tiene su receta fija, elegida por lo
+que pesa, lo que cabe en 16 GB y la licencia, y un formulario con lo mínimo. La galería completa queda abajo.
+
+- **Piezas de la comunidad:** el catálogo oficial declara mal lo que usan algunas recetas (la de FILM no pedía el paquete de FILM). Manda
+  `src/lib/complementos-recetas.json`, sacado de los nodos de cada receta. Si una pieza no está en la lista revisada, la receta queda
+  bloqueada antes de descargar nada. El permiso con un clic y la versión fija siguen igual (`nodos-comfy.ts`).
+- **Archivos:** no se pide el de una variante apagada, y al subir una foto se enciende el nodo que la carga (Wan 2.2 5B la ignoraba).
+- **Idioma:** lo escrito pasa al inglés con la IA local antes de arrancar ComfyUI. La letra, lo que se dice en voz alta y las recetas de texto
+  no se traducen. Si la IA falla, va como se escribió.
+- **Semilla nueva en cada pedido:** «Crear otra» da otro resultado. A cambio, repetir un pedido no repite la imagen exacta.
+- **Descargas:** siguen donde se cortaron, hasta cinco intentos, y se dan por cortadas tras un minuto sin recibir nada.
+- **«Tardó»** cuenta desde que ComfyUI está listo, sin la descarga ni la espera de la tarjeta.
+
+**Al actualizar ComfyUI o sus plantillas:** revisar que los ids de `workflows-objetivos.ts` sigan en el catálogo (un objetivo sin receta desaparece
+de la pantalla) y que `complementos-recetas.json` siga valiendo. Las 270 recetas sin código de la comunidad se convirtieron bien con
+ComfyUI 0.46.0 en modo procesador; ninguna se generó con la tarjeta.

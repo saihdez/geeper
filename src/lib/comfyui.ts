@@ -14,17 +14,20 @@
 import type { EntradaIndice, CategoriaIndice } from "./comfyui-tipos";
 export type { EntradaIndice, CategoriaIndice } from "./comfyui-tipos";
 import { spawn, type ChildProcess } from "node:child_process";
+import { randomInt } from "node:crypto";
 import { existsSync } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { argsAtencionComfyui, atencionInstalada, elegirAtencion } from "./atencion";
 import { comandoGpuSolo } from "./gpu-solo";
+import COMPLEMENTOS from "./complementos-recetas.json";
 import { bajarHub, dirHub, HUB_COMMIT, resolverArchivo, traducirReceta, unirHub } from "./hub-comfy";
 import { pythonDeVenv } from "./plataforma";
 import { correr, matarArbol, patronComando } from "./proceso";
 import { anotarProceso } from "./procesos-largos";
 import { abrirNavegador, rutaChrome } from "./navegador";
 import { dirDatos, ESTUDIO, GPU_SOLO_BIN, RAIZ_REPO } from "./rutas";
+import { HABLADO, LETRA, NEGATIVO } from "./workflows-texto";
 
 export const COMFYUI_DIR = process.env.GEEPER_COMFYUI ?? path.join(ESTUDIO, "ComfyUI");
 export const COMFYUI_PYTHON = process.env.GEEPER_COMFYUI_PYTHON ?? pythonDeVenv(path.join(COMFYUI_DIR, "venv"));
@@ -122,7 +125,8 @@ function workflowDePlantilla(t: EntradaIndice, categoria: string, archivos: Reco
     modelos: (t.models ?? []).filter((m) => m && m !== "None"),
     tamano: t.size ?? 0,
     local: t.openSource !== false && (!t.includeOnDistributions?.length || t.includeOnDistributions.includes("local")),
-    complementos: t.requiresCustomNodes ?? [],
+    // Algunas recetas declaran mal lo que usan (FILM no pide el paquete de FILM): manda la lista revisada.
+    complementos: (COMPLEMENTOS as Record<string, string[]>)[t.name] ?? t.requiresCustomNodes ?? [],
     entradas: (t.io?.inputs ?? []).map((x) => ({ nodo: x.nodeId, tipo: x.nodeType, archivo: x.file ?? null, medio: x.mediaType ?? "image" })),
     miniaturas,
     fecha: t.date ?? null,
@@ -152,7 +156,7 @@ interface CacheCatalogo {
 const g = globalThis as unknown as { __catalogoComfy?: CacheCatalogo };
 
 /** Subirlo cuando cambia cómo se arma el catálogo: invalida las cachés (disco y memoria). */
-const FORMATO_CATALOGO = 2;
+const FORMATO_CATALOGO = 3;
 
 /** El catálogo de la versión instalada (se calcula una vez por versión del paquete de plantillas). */
 export async function leerCatalogo(dir = COMFYUI_DIR, python = COMFYUI_PYTHON): Promise<CacheCatalogo> {
@@ -265,15 +269,14 @@ export interface CampoTexto {
 const NO_ES_TEXTO = /Note|Math|Json|Resolution|Resize|PathAnimator|Expression/i;
 const ES_TEXTO = /Text|Prompt|String|Encode|Lyrics|Caption|TTS|Speech|^PrimitiveNode$|^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const NEGATIVO = "Lo que NO quieres que aparezca";
 const POSITIVO = "Qué quieres que salga";
 
 /** Etiqueta en palabras de la persona para un campo de texto, por el título del nodo. */
 export function etiquetaTexto(n: NodoUi): string {
   const t = `${n.title ?? ""} ${n.type}`;
   if (/negative|negativ/i.test(t)) return NEGATIVO;
-  if (/lyric/i.test(t)) return "Letra";
-  if (/TTS|Speech/.test(n.type)) return "Lo que va a decir";
+  if (/lyric/i.test(t)) return LETRA;
+  if (/TTS|Speech/.test(n.type)) return HABLADO;
   if (/tag|style|estilo/i.test(t) && /audio|music|ace/i.test(t)) return "Estilo de la música";
   return n.title?.trim() && !/^(CLIP Text Encode.*|Text|String.*|Prompt)$/i.test(n.title.trim()) ? n.title.trim() : POSITIVO;
 }
@@ -311,7 +314,7 @@ function destinoDeConexion(n: NodoUi, nodos: NodoUi[]): "negative" | "positive" 
 function etiquetaPorConexion(n: NodoUi, nodos: NodoUi[]): string {
   const d = destinoDeConexion(n, nodos);
   if (d === "negative") return NEGATIVO;
-  if (d === "positive") return /lyric/i.test(`${n.title ?? ""} ${n.type}`) ? "Letra" : POSITIVO;
+  if (d === "positive") return /lyric/i.test(`${n.title ?? ""} ${n.type}`) ? LETRA : POSITIVO;
   return etiquetaTexto(n);
 }
 
@@ -406,7 +409,7 @@ export function textosDeWorkflow(w: GrafoUi): CampoTexto[] {
     const clase = nombre ? claseDeWidget(nombre) : null;
     if (clase === "no") return null;
     if (clase === "negativo") return NEGATIVO;
-    if (clase === "letra") return "Letra";
+    if (clase === "letra") return LETRA;
     if (clase === "estilo") return "Estilo de la música";
     const adentro = nodoDeAdentro(n, i);
     if (adentro && !esDeTexto(adentro.nodo)) return clase === "texto" ? POSITIVO : null;
@@ -450,6 +453,55 @@ export interface Cambios {
   archivos?: { nodo: number | string; nombre: string }[];
 }
 
+/** Los nodos que reciben algo de `n`, dentro de la misma lista. */
+function siguientesDe(n: NodoUi, nodos: NodoUi[]): NodoUi[] {
+  const enlaces = new Set((n.outputs ?? []).flatMap((o) => o.links ?? []));
+  return nodos.filter((d) => (d.inputs ?? []).some((i) => i.link != null && enlaces.has(i.link)));
+}
+
+/** Si lo que sale de `n` llega a algún nodo encendido (un nodo salteado, modo 4, deja pasar; uno silenciado, no). */
+function llegaAlgo(n: NodoUi, nodos: NodoUi[], vistos = new Set<NodoUi>()): boolean {
+  return siguientesDe(n, nodos).some((d) => {
+    if (vistos.has(d)) return false;
+    vistos.add(d);
+    return d.mode === 2 ? false : d.mode === 4 ? llegaAlgo(d, nodos, vistos) : true;
+  });
+}
+
+const MEDIO_DE: Record<string, string> = { LoadImage: "image", LoadVideo: "video", LoadAudio: "audio" };
+
+/**
+ * Los archivos que la receta usa de verdad (función pura). El catálogo nombra a veces los de una variante apagada
+ * dentro del mismo workflow: ésos no se piden, y en su lugar van los de la variante encendida. Un nodo de carga
+ * salteado que sí llega a la receta es opcional: se enciende al subir el archivo (`aplicarCambios`).
+ */
+export function entradasDeReceta(w: GrafoUi, declaradas: Workflow["entradas"]): (Workflow["entradas"][number] & { opcional: boolean })[] {
+  const nodos = w.nodes ?? [];
+  const nodoDe = (id: number) => nodos.find((n) => String(n.id) === String(id));
+  const usadas = declaradas.filter((e) => {
+    const n = nodoDe(e.nodo);
+    return !n || llegaAlgo(n, nodos);
+  });
+  const otras = usadas.length === declaradas.length ? [] : nodos
+    .filter((n) => MEDIO_DE[n.type] && n.mode !== 2 && n.mode !== 4 && !declaradas.some((e) => String(e.nodo) === String(n.id)) && llegaAlgo(n, nodos))
+    .map((n) => ({ nodo: Number(n.id), tipo: n.type, archivo: Array.isArray(n.widgets_values) ? String(n.widgets_values[0] ?? "") || null : null, medio: MEDIO_DE[n.type]! }));
+  return [...usadas, ...otras].map((e) => ({ ...e, opcional: nodoDe(e.nodo)?.mode === 4 }));
+}
+
+/** Enciende un nodo de carga salteado y los salteados que lo unen con la receta. */
+function encender(n: NodoUi, nodos: NodoUi[]): void {
+  if (n.mode !== 4) return;
+  n.mode = 0;
+  for (const d of siguientesDe(n, nodos)) encender(d, nodos);
+}
+
+/** Pone una semilla nueva en cada nodo del pedido (formato de la API): «Crear otra» da otro resultado (función pura). */
+export function conSemillasNuevas(api: Record<string, unknown>, azar: () => number = () => randomInt(2 ** 32)): Record<string, unknown> {
+  const copia = structuredClone(api) as Record<string, { inputs?: Record<string, unknown> }>;
+  for (const { inputs } of Object.values(copia)) for (const k of ["seed", "noise_seed"]) if (typeof inputs?.[k] === "number") inputs[k] = azar();
+  return copia;
+}
+
 /** El workflow con los textos y archivos de la persona (función pura; no toca el original). */
 export function aplicarCambios(w: GrafoUi, c: Cambios): GrafoUi {
   const copia = structuredClone(w);
@@ -464,6 +516,7 @@ export function aplicarCambios(w: GrafoUi, c: Cambios): GrafoUi {
   for (const a of c.archivos ?? []) {
     const n = porId.get(String(a.nodo));
     if (!n) throw new Error(`El workflow no tiene el nodo ${a.nodo} para tu archivo`);
+    encender(n, copia.nodes ?? []);
     if (Array.isArray(n.widgets_values)) n.widgets_values[0] = a.nombre;
     else if (n.widgets_values && typeof n.widgets_values === "object") {
       const k = Object.keys(n.widgets_values).find((x) => /file|image|video|audio/i.test(x)) ?? Object.keys(n.widgets_values)[0];

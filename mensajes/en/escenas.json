@@ -309,11 +309,8 @@
     "intro": "Ready-made AI recipes for images, video, sound and 3D, on this computer. Write what you want and Geeper does the rest; the first time, it downloads what it needs.",
     "destinoInfo": "What you create here can go straight into your video's scene with \"Put in my scene\".",
     "volverVideo": "Back to the video",
-    "queImagen": "What image do you want?",
-    "queImagenEjemplo": "E.g.: a steaming cup of coffee on a wooden table, morning light",
-    "prepararImagen": "Get my image ready",
     "workflowsDe": "{categoria} workflows",
-    "masTipos": "More kinds of image, video and sound",
+    "masTipos": "See all recipes",
     "buscarEjemplo": "Search: portrait, music, remove background, video…",
     "buscarEtiqueta": "Search for a kind of image",
     "queTipos": "Which kinds to show",
@@ -374,7 +371,6 @@
     "subeTu": "Upload {archivo} (needed to start)",
     "loQueQuieres1": "1. What you want",
     "loQueQuieres2": "2. What you want",
-    "enIngles": "(English usually works better)",
     "expertosInstrucciones": "For experts: the instructions for the AI that improves your request (you don't need to touch them)",
     "noDejaEscribir": "This recipe doesn't let you write what you want yet: it will make the author's example.",
     "primeraVez": "The first time it downloads {n, plural, one {# model} other {# models}}{hayBajar, select, si { (about {bajar})} other {}}; after that, it doesn't.{hayLibre, select, si { The disk has {libre} free.} other {}}",
@@ -389,7 +385,7 @@
     "bajaMb": "downloads {n} MB",
     "yaPermitiste": "You already allowed it.",
     "permito": "I allow installing this community code on my computer.",
-    "listoCamino": "Done: it's on its way (you can watch it above, under \"What you're making\"). Want another version? Change the text and press \"Create another\".",
+    "listoCamino": "Done: it's on its way. Watch it under \"What you're making\". Want another version? Press \"Create another\": it comes out different even with the same text.",
     "avisoTarjeta": "While it works, video generation is paused.",
     "enviando": "Sending…",
     "crearOtra": "Create another",
@@ -431,7 +427,64 @@
     "irEditor": "Go to the editor",
     "cerrarEditor": "Close the editor",
     "abriendoEditor": "Opening (up to 1 minute)…",
-    "abrirEditor": "Open the ComfyUI editor"
+    "abrirEditor": "Open the ComfyUI editor",
+    "queQuieres": "What do you want to do?",
+    "enTuIdioma": "(in your own words; Geeper translates it for the AI)",
+    "tuArchivoCorto": "Your file",
+    "opcional": "Optional",
+    "letra": "Lyrics (optional)",
+    "letraEjemplo": "Write the lyrics if you want singing. Empty: just music, no vocals.",
+    "primeraVezCorto": "The first time it downloads what it needs{hayBajar, select, si { (about {bajar})} other {}}; after that it starts right away.",
+    "objetivo": {
+      "imagen": {
+        "titulo": "Create an image",
+        "texto": "You write it, it draws it",
+        "pregunta": "What image do you want?",
+        "ejemplo": "E.g.: a steaming cup of coffee on a wooden table, morning light"
+      },
+      "cambiarFoto": {
+        "titulo": "Change a photo",
+        "texto": "Say what to change; the rest stays the same",
+        "pregunta": "What do you want to change?",
+        "ejemplo": "E.g.: change the color of the bag to red"
+      },
+      "animarFoto": {
+        "titulo": "Animate a photo",
+        "texto": "Your photo starts moving",
+        "pregunta": "What should happen?",
+        "ejemplo": "E.g.: the dog runs toward the camera wagging its tail"
+      },
+      "accion": {
+        "titulo": "Create a video scene",
+        "texto": "Write what happens and it gets filmed"
+      },
+      "mejorarFoto": {
+        "titulo": "Enhance a photo",
+        "texto": "Bigger and sharper"
+      },
+      "quitarFondo": {
+        "titulo": "Remove the background",
+        "texto": "Keep only the person or object"
+      },
+      "mejorarVideo": {
+        "titulo": "Enhance a video",
+        "texto": "Sharper and more detailed"
+      },
+      "videoFluido": {
+        "titulo": "Smoother video",
+        "texto": "Softer motion"
+      },
+      "musica": {
+        "titulo": "Create music",
+        "texto": "With vocals or instrumental only",
+        "pregunta": "What music do you want?",
+        "ejemplo": "E.g.: happy pop with acoustic guitar and claps, fast tempo"
+      },
+      "foto3d": {
+        "titulo": "Turn a photo into 3D",
+        "texto": "An object you can spin"
+      }
+    }
   },
   "modeloLigero": {
     "titulo": "Optimize a 3D model for FiveM",

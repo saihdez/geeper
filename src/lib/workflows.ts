@@ -12,7 +12,7 @@ import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { z } from "zod";
 import {
-  aFormatoApi, aplicarCambios, arrancarComfyui, COMFYUI_DIR, dirResultados, estadoModelos, leerCatalogo, leerWorkflowJson, modelosDeWorkflow, PUERTO_TRABAJOS, salidasDeHistorial, textosDeWorkflow,
+  aFormatoApi, aplicarCambios, arrancarComfyui, COMFYUI_DIR, conSemillasNuevas, dirResultados, estadoModelos, leerCatalogo, leerWorkflowJson, modelosDeWorkflow, PUERTO_TRABAJOS, salidasDeHistorial, textosDeWorkflow,
   type ModeloWorkflow, type Workflow,
 } from "./comfyui";
 import { tomarGpu } from "./gpu";
@@ -155,40 +155,82 @@ export async function espacioLibre(dir: string): Promise<number | null> {
   }
 }
 
-/** Baja un archivo a `destino` (vía .part, para no dejar uno a medias con el nombre bueno). */
-export async function bajarModelo(url: string, destino: string, alAvanzar: (bajado: number, total: number) => void, signal?: AbortSignal) {
+/** Sin recibir nada en este tiempo, la bajada se da por cortada y sigue donde iba. */
+const BAJADA_QUIETA_MS = 60_000;
+const INTENTOS_BAJADA = 5;
+
+/** Un error que otro intento no arregla. */
+class BajadaImposible extends Error {}
+
+/**
+ * Baja un archivo a `destino` (vía .part, para no dejar uno a medias con el nombre bueno). Si la red se corta o
+ * se queda quieta, sigue desde donde iba.
+ */
+export async function bajarModelo(url: string, destino: string, alAvanzar: (bajado: number, total: number) => void, signal?: AbortSignal, op: { esperaMs?: number; quietaMs?: number } = {}) {
   await fs.mkdir(path.dirname(destino), { recursive: true });
   const parte = `${destino}.part`;
-  const r = await fetch(url, { signal, redirect: "follow" });
-  if (!r.ok || !r.body) throw new Error(`No se pudo bajar ${path.basename(destino)} (${r.status}). Si es un modelo que pide aceptar términos en Hugging Face, ábrelo en el editor de ComfyUI.`);
-  const total = Number(r.headers.get("content-length") ?? 0);
-  // Antes de llenar el disco (UX-36, DSC-05): con el tamaño a la vista, si no cabe (con la reserva y, en
-  // WSL, mirando lo libre en C:) se dice y no se baja nada.
-  if (total > 0) {
-    try {
-      await exigirEspacio(path.dirname(destino), total, `bajar ${path.basename(destino)}`);
-    } catch (e) {
-      await r.body.cancel().catch(() => {});
-      throw e;
-    }
-  }
-  let bajado = 0;
-  let ultimo = 0;
-  const flujo = Readable.fromWeb(r.body as import("node:stream/web").ReadableStream<Uint8Array>);
-  flujo.on("data", (d: Buffer) => {
-    bajado += d.length;
-    if (bajado - ultimo > 50 * 1024 ** 2) {
-      ultimo = bajado;
-      alAvanzar(bajado, total);
-    }
-  });
+  await fs.rm(parte, { force: true });
   try {
-    await pipeline(flujo, createWriteStream(parte), { signal });
+    for (let intento = 1; ; intento++) {
+      try {
+        await bajarTramo(url, destino, parte, alAvanzar, signal, op.quietaMs ?? BAJADA_QUIETA_MS);
+        break;
+      } catch (e) {
+        if (signal?.aborted || e instanceof BajadaImposible || (e as NodeJS.ErrnoException).code === "ENOSPC" || intento >= INTENTOS_BAJADA) throw e;
+        await new Promise((ok) => setTimeout(ok, (op.esperaMs ?? 3000) * intento));
+      }
+    }
     await fs.rename(parte, destino);
   } catch (e) {
-    // Una bajada cortada (red, disco lleno, cancelada) no deja el .part ocupando lugar (DSC-05).
+    // Una bajada que no pudo terminar (red, disco lleno, cancelada) no deja el .part ocupando lugar (DSC-05).
     await fs.rm(parte, { force: true }).catch(() => {});
     throw e;
+  }
+}
+
+/** Baja a `parte` lo que le falta; falla si se corta antes del final. */
+async function bajarTramo(url: string, destino: string, parte: string, alAvanzar: (bajado: number, total: number) => void, signal: AbortSignal | undefined, quietaMs: number) {
+  const quieta = new AbortController();
+  const vigilar = () => setTimeout(() => quieta.abort(new Error("La descarga se quedó quieta")), quietaMs);
+  let reloj = vigilar();
+  try {
+    let bajado = statSync(parte, { throwIfNoEntry: false })?.size ?? 0;
+    const corte = signal ? AbortSignal.any([signal, quieta.signal]) : quieta.signal;
+    const r = await fetch(url, { signal: corte, redirect: "follow", ...(bajado ? { headers: { range: `bytes=${bajado}-` } } : {}) });
+    if (!r.ok || !r.body) {
+      const mensaje = `No se pudo bajar ${path.basename(destino)} (${r.status}). Si es un modelo que pide aceptar términos en Hugging Face, ábrelo en el editor de ComfyUI.`;
+      throw r.status >= 500 || r.status === 429 || r.status === 408 ? new Error(mensaje) : new BajadaImposible(mensaje);
+    }
+    // Un servidor que no sabe seguir (200 en vez de 206) manda todo de nuevo.
+    if (r.status !== 206) bajado = 0;
+    const resto = Number(r.headers.get("content-length") ?? 0);
+    const total = resto ? bajado + resto : 0;
+    // Antes de llenar el disco (UX-36, DSC-05): con el tamaño a la vista, si no cabe (con la reserva y, en
+    // WSL, mirando lo libre en C:) se dice y no se baja nada.
+    if (resto > 0) {
+      try {
+        await exigirEspacio(path.dirname(destino), resto, `bajar ${path.basename(destino)}`);
+      } catch (e) {
+        await r.body.cancel().catch(() => {});
+        throw new BajadaImposible(e instanceof Error ? e.message : String(e));
+      }
+    }
+    let ultimo = bajado;
+    const flujo = Readable.fromWeb(r.body as import("node:stream/web").ReadableStream<Uint8Array>);
+    const salida = createWriteStream(parte, { flags: bajado ? "a" : "w" });
+    flujo.on("data", (d: Buffer) => {
+      clearTimeout(reloj);
+      reloj = vigilar();
+      bajado += d.length;
+      if (bajado - ultimo > 50 * 1024 ** 2) {
+        ultimo = bajado;
+        alAvanzar(bajado, total);
+      }
+    });
+    await pipeline(flujo, salida, { signal: corte });
+    if (total && bajado < total) throw new Error(`La descarga de ${path.basename(destino)} se cortó`);
+  } finally {
+    clearTimeout(reloj);
   }
 }
 
@@ -205,7 +247,7 @@ export function explicarRechazo(cuerpo: unknown): string {
   const errores = tipos.flatMap((n) => n.errors ?? []);
   const falta = errores.find((e) => /not found|does not exist|invalid/i.test(`${e.message} ${e.details}`)) ?? errores[0];
   if (/missing_node_type|not found/i.test(c.error?.type ?? "") || /does not exist/i.test(c.error?.message ?? "")) {
-    return `Este workflow usa piezas que no vienen con ComfyUI (${c.error?.message ?? "nodo desconocido"}). Puede que el paquete de la comunidad haya cambiado de nombre: avísalo para revisarlo.`;
+    return "Esta receta usa piezas que no vienen con ComfyUI y no se pudieron cargar. Prueba con otra parecida.";
   }
   if (falta) return `ComfyUI no aceptó el workflow: ${falta.message}${falta.details ? ` (${falta.details})` : ""}.`;
   return `ComfyUI no aceptó el workflow: ${c.error?.message ?? JSON.stringify(cuerpo).slice(0, 300)}`;
@@ -360,7 +402,10 @@ export async function ejecutarEnComfyui(
     const api = await op.pedido(srv.url);
     const r = await fetch(`${srv.url}/prompt`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ prompt: api, client_id: `geeper-${op.id}` }) });
     const cuerpo = (await r.json().catch(() => ({}))) as { prompt_id?: string };
-    if (!r.ok || !cuerpo.prompt_id) throw new Error(explicarRechazo(cuerpo));
+    if (!r.ok || !cuerpo.prompt_id) {
+      ctx.log(`ComfyUI rechazó el pedido: ${JSON.stringify(cuerpo).slice(0, 2000)}`);
+      throw new Error(explicarRechazo(cuerpo));
+    }
     ctx.log(`ComfyUI aceptó el workflow (prompt ${cuerpo.prompt_id})`);
     return await esperarHistorial(ctx, srv, cuerpo.prompt_id);
   } finally {
@@ -372,7 +417,7 @@ export async function ejecutarEnComfyui(
 
 /** Corre un workflow y devuelve la corrida con sus resultados. */
 export async function correrWorkflow(ctx: ContextoWorkflow, id: string, pedido: PedidoWorkflow): Promise<Corrida> {
-  const t0 = Date.now();
+  let t0 = Date.now();
   const { workflows, archivos: delCatalogo } = await leerCatalogo();
   const wf = workflows.find((x) => x.id === pedido.workflow);
   if (!wf) throw new Error("Ese workflow no está en esta versión de ComfyUI.");
@@ -393,7 +438,13 @@ export async function correrWorkflow(ctx: ContextoWorkflow, id: string, pedido: 
     const textos = pedido.textos.filter((t) => permitidos.has(`${t.nodo}/${t.indice}`));
     const final = aplicarCambios(grafo, { textos, archivos });
     // 3. ComfyUI, conversión y ejecución.
-    const historial = await ejecutarEnComfyui(ctx, { id, nombre: wf.id, nodos: argsNodos(wf.complementos), pedido: (url) => aFormatoApi(url, final) }, avanzar);
+    const historial = await ejecutarEnComfyui(ctx, {
+      id, nombre: wf.id, nodos: argsNodos(wf.complementos),
+      pedido: async (url) => {
+        t0 = Date.now(); // «Tardó»: sin la descarga ni la espera de la tarjeta
+        return conSemillasNuevas(await aFormatoApi(url, final));
+      },
+    }, avanzar);
     // 4. Resultados.
     avanzar("Guardando lo que salió", 0.97);
     const salidas = await copiarSalidas(dir, historial);

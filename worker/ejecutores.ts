@@ -30,6 +30,7 @@ import { escenasEnLinea } from "@/lib/linea";
 import { actuarEscena, leerAvatarDelVideo, PedidoActuar, PedidoStreamer, streamerAvatar } from "@/servicios/actuar";
 import { protagonizarVideo } from "@/servicios/protagonista";
 import { correrWorkflow, PedidoWorkflow } from "@/lib/workflows";
+import { pedidoEnIngles } from "@/servicios/workflows-idioma";
 import { generarEfectoInvitacion, generarFondosInvitacion, generarFotosInvitacion, generarQrInvitacion } from "@/lib/invitaciones/trabajos";
 import { crearEscena3d, usarEscena3d } from "@/servicios/escenas3d";
 import { generarCamara3dEscena, type OpcionesCamara3d } from "@/servicios/camara3d";
@@ -666,7 +667,7 @@ async function workflowCorrer(t: Trabajo, h: Herramientas): Promise<Salida> {
   const c = await correrWorkflow(
     { ...h, avanzar: (a) => { if (a.etapa !== ultima) void h.etapa((ultima = a.etapa), a.avance); } },
     String(t.payload.corrida ?? ""),
-    PedidoWorkflow.parse(t.payload.pedido),
+    await pedidoEnIngles(PedidoWorkflow.parse(t.payload.pedido), h),
   );
   h.log(`Workflow listo en ${c.segundos} s: ${c.salidas.map((s) => s.archivo).join(", ")}`);
   return { resultado: { corrida: c.id, salidas: c.salidas.length } };

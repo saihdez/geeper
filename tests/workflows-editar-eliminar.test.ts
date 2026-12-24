@@ -10,7 +10,7 @@ process.env.GEEPER_DATA = dir;
 const encolados: { payload: { corrida: string; pedido: { archivos: { nodo: number; nombre: string }[]; textos: unknown[] } } }[] = [];
 let trabajos: { id: string; estado: string; payload: unknown }[] = [];
 const WF = { id: "quitar-fondo", titulo: "Quitar el fondo", local: true, modelos: [] as string[], complementos: [] as string[], entradas: [{ nodo: 3, medio: "image", archivo: null }], miniaturas: [] };
-vi.mock("@/lib/comfyui", async (original) => ({ ...(await original<typeof import("@/lib/comfyui")>()), leerCatalogo: async () => ({ workflows: [WF], archivos: {} }) }));
+vi.mock("@/lib/comfyui", async (original) => ({ ...(await original<typeof import("@/lib/comfyui")>()), leerWorkflowJson: async () => ({}), leerCatalogo: async () => ({ workflows: [WF], archivos: {} }) }));
 vi.mock("@/lib/instalar-comfyui", () => ({ revisarComfyui: () => ({ falta: false }) }));
 vi.mock("@/lib/nodos-comfy", () => ({ infoNodos: async () => [], permitirNodos: async () => {} }));
 vi.mock("@/lib/cola", () => ({ encolar: async (_p: null, _tipo: string, payload: never) => (encolados.push({ payload }), { id: "t1" }) }));

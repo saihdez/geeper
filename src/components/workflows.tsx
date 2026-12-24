@@ -1,5 +1,6 @@
 "use client";
 import { ModeloLigero } from "./modelo-ligero";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
 import { libre, useTextoEspera } from "@/i18n/escenas";
@@ -11,7 +12,8 @@ import { Aviso, AvisoTarjeta, Barra, LineaFalta, archivo, faltanConGuardar, pedi
 import { useMotorVivo } from "./motor";
 import { ElegirDeGeeper } from "./elegir-de-geeper";
 import type { TipoEntrada } from "@/servicios/medios-geeper";
-import { coincideBusqueda, entradasSinArchivo, iconoDeTipo, LIGERA, MARGEN_DISCO, textoGb, tipoMiniatura } from "@/lib/workflows-texto";
+import { coincideBusqueda, entradasSinArchivo, iconoDeTipo, LETRA, LIGERA, MARGEN_DISCO, NEGATIVO, textoGb, tipoMiniatura } from "@/lib/workflows-texto";
+import { OBJETIVOS, recetaDeObjetivo } from "@/lib/workflows-objetivos";
 import { ruta } from "@/lib/web";
 
 interface WfV { id: string; titulo: string; original?: string | null; descripcion: string; categoria: string; tipo: string; etiquetas: string[]; modelos: string[]; tamano: number; local: boolean; bloqueo: string | null; aviso: string | null; comunidad: boolean; entradas: number; uso: number; fecha: string | null; miniaturas: string[] }
@@ -28,7 +30,7 @@ interface Detalle {
   porBajar: number;
   libre: number | null;
   nodos: { id: string; nombre: string; version: string | null; autor: string; repo: string; licencia: string; megas: number; motivo: string | null; instalado: boolean; permitido: boolean }[];
-  entradas: { nodo: number; tipo: string; archivo: string | null; medio: string; ejemplo: string | null }[];
+  entradas: { nodo: number; tipo: string; archivo: string | null; medio: string; ejemplo: string | null; opcional?: boolean }[];
 }
 
 const gb = textoGb;
@@ -67,11 +69,6 @@ function useAvisoDescarga() {
   }, [tr]);
 }
 
-/** La receta para «¿Qué imagen quieres?»: de texto a imagen, en esta PC, sin avisos, la más usada. */
-export function recetaDeFrase<T extends { id: string; titulo: string; categoria: string; local: boolean; uso: number; bloqueo?: unknown; aviso?: unknown; comunidad?: unknown }>(lista: T[]): T | null {
-  return lista.filter((w) => w.local && !w.bloqueo && !w.aviso && !w.comunidad && w.categoria === "Imágenes" && /texto a imagen|text to image/i.test(w.titulo)).sort((a, b) => b.uso - a.uso)[0] ?? null;
-}
-
 /** El video y la escena de donde se llegó (desde «Más formas de hacerlo»): ahí se pone lo que salga. */
 export const DestinoCtx = createContext<DestinoWorkflow>({});
 
@@ -96,7 +93,33 @@ function useFiltros(datos: Datos | null, destino: DestinoWorkflow) {
   return { buscar, setBuscar, categoria, setCategoria, filtro, setFiltro, cuantos, setCuantos, lista, categorias };
 }
 
-interface Seleccion { id: string; desde?: string; frase?: string }
+/** `objetivo`: se llegó por «¿Qué quieres hacer?»: el formulario corto, con lo técnico guardado en «Más opciones». */
+interface Seleccion { id: string; desde?: string; objetivo?: string }
+
+/** «¿Qué quieres hacer?»: eliges lo que quieres y Geeper pone la receta. */
+function Objetivos({ workflows, elegido, elegir }: { workflows: WfV[]; elegido: string | null; elegir: (id: string) => void }) {
+  const tr = useTranslations("escenas.workflows");
+  const dic = libre(tr);
+  return (
+    <section className="space-y-3">
+      <h2 className="text-lg font-semibold">{tr("queQuieres")}</h2>
+      <div className="rejilla-miniaturas gap-2">
+        {OBJETIVOS.filter((o) => o.enlace || recetaDeObjetivo(workflows, o.id)).map((o) => {
+          const dentro = (
+            <>
+              <span aria-hidden className="block text-2xl">{o.icono}</span>
+              <span className="block text-sm font-medium">{dic(`objetivo.${o.id}.titulo`)}</span>
+              <span className="hidden text-xs text-tenue sm:block">{dic(`objetivo.${o.id}.texto`)}</span>
+            </>
+          );
+          return o.enlace
+            ? <Link key={o.id} href={o.enlace} className="opcion-tarjeta flex flex-col gap-1 p-3">{dentro}</Link>
+            : <button key={o.id} type="button" aria-pressed={elegido === o.id} className="opcion-tarjeta flex flex-col gap-1 p-3" onClick={() => elegir(o.id)}>{dentro}</button>;
+        })}
+      </div>
+    </section>
+  );
+}
 
 function Galeria({ datos, destino, filtros, avanzado, abierto, setAbierto, conReceta }: {
   datos: Datos; destino: DestinoWorkflow; filtros: ReturnType<typeof useFiltros>; avanzado: boolean;
@@ -182,8 +205,9 @@ export function PaginaWorkflows() {
   /** La receta abierta; con `desde`, parte de lo que se pidió en ese resultado («Editar»). */
   const [avanzado] = useModoAvanzado();
   const [abierto, setAbierto] = useState<Seleccion | null>(null);
-  const [frase, setFrase] = useState("");
+  const [objetivo, setObjetivo] = useState<string | null>(!destino.categoria || destino.categoria === "Imágenes" ? "imagen" : destino.categoria === "Video" ? "animarFoto" : null);
   const detalleRef = useRef<HTMLDivElement>(null);
+  const formularioRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (abierto) detalleRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -191,7 +215,7 @@ export function PaginaWorkflows() {
 
   if (error && !datos) return <Aviso tipo="error">{error}</Aviso>;
   if (!datos) return <p className="text-tenue">{tr("cargando")}</p>;
-  const receta = recetaDeFrase(datos.workflows);
+  const receta = objetivo ? recetaDeObjetivo(datos.workflows, objetivo) : null;
   return (
     <DestinoCtx.Provider value={destino}>
     <div className="space-y-6">
@@ -212,17 +236,10 @@ export function PaginaWorkflows() {
         <Instalar comfy={datos.comfy} alTerminar={() => void recargar()} />
       ) : (
         <>
+          <Objetivos workflows={datos.workflows} elegido={objetivo} elegir={(id) => { setObjetivo(id); requestAnimationFrame(() => formularioRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" })); }} />
+          {objetivo && receta && <div ref={formularioRef} className="min-h-72 scroll-mt-20"><Detalle key={objetivo} id={receta.id} objetivo={objetivo} creado={() => void recargar()} /></div>}
           <Resultados corridas={datos.corridas} trabajos={datos.trabajos} cambio={() => void recargar()} editar={(c) => setAbierto({ id: c.workflow, desde: c.id })} />
-          <div ref={detalleRef}>{abierto && <Detalle key={`${abierto.id}:${abierto.desde ?? ""}:${abierto.frase ?? ""}`} id={abierto.id} desde={abierto.desde} frase={abierto.frase} cerrar={() => setAbierto(null)} creado={() => void recargar()} />}</div>
-          {receta && (!destino.categoria || destino.categoria === "Imágenes") && (
-            <form className="tarjeta space-y-3 p-4" onSubmit={(e) => { e.preventDefault(); setAbierto({ id: receta.id, frase: frase.trim() }); }}>
-              <label className="block">
-                <span className="font-medium">{tr("queImagen")}</span>
-                <textarea className="campo mt-2 min-h-20" maxLength={5000} value={frase} onChange={(e) => setFrase(e.target.value)} placeholder={tr("queImagenEjemplo")} />
-              </label>
-              <button type="submit" className="boton boton-primario" disabled={frase.trim().length < 3}>{tr("prepararImagen")}</button>
-            </form>
-          )}
+          <div ref={detalleRef}>{abierto && <Detalle key={`${abierto.id}:${abierto.desde ?? ""}`} id={abierto.id} desde={abierto.desde} cerrar={() => setAbierto(null)} creado={() => void recargar()} />}</div>
           <Galeria datos={datos} destino={destino} filtros={filtros} avanzado={avanzado} abierto={abierto} setAbierto={setAbierto} conReceta={!!receta} />
         </>
       )}
@@ -338,7 +355,11 @@ function Instalar({ comfy, alTerminar }: { comfy: Datos["comfy"]; alTerminar: ()
 
 interface PedidoAnterior { textos: { nodo: string; indice: number; valor: string }[]; archivos: { nodo: number; nombre: string }[] }
 
-function usePedido({ id, desde, frase }: Seleccion, creado: () => void) {
+/** El texto que hay que escribir en el formulario corto: el primero que no es de expertos, la letra ni «lo que no quieres». */
+const textoPrincipal = (d: Detalle) => d.textos.find((t) => !t.experto && t.etiqueta !== NEGATIVO && t.etiqueta !== LETRA);
+const claveTexto = (t: { nodo: string; indice: number }) => `${t.nodo}/${t.indice}`;
+
+function usePedido({ id, desde, objetivo }: Seleccion, creado: () => void) {
   const avisoDescarga = useAvisoDescarga();
   const [d, setD] = useState<Detalle | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -361,12 +382,10 @@ function usePedido({ id, desde, frase }: Seleccion, creado: () => void) {
         if (!vivo) return;
         setD(x);
         setTextos({
-          ...Object.fromEntries(x.textos.map((t) => [`${t.nodo}/${t.indice}`, t.valor])),
+          // En el formulario corto se empieza en blanco: el texto de ejemplo del autor no es lo que la persona quiere.
+          ...Object.fromEntries(x.textos.map((t) => [claveTexto(t), objetivo && !t.experto && t.etiqueta !== NEGATIVO ? "" : t.valor])),
           ...Object.fromEntries((antes?.textos ?? []).map((t) => [`${t.nodo}/${t.indice}`, t.valor])),
         });
-        // Lo escrito en «¿Qué imagen quieres?» va en el primer cuadro de texto que no sea el de «evitar».
-        const donde = frase ? x.textos.find((t) => !/negativ|evitar/i.test(t.etiqueta)) : undefined;
-        if (donde) setTextos((t) => ({ ...t, [`${donde.nodo}/${donde.indice}`]: frase! }));
         setPrevios(antes?.archivos ?? []);
         setArchivos({});
         setListo(false);
@@ -377,13 +396,20 @@ function usePedido({ id, desde, frase }: Seleccion, creado: () => void) {
     return () => {
       vivo = false;
     };
-  }, [id, desde, frase]);
+  }, [id, desde, objetivo]);
+
+  function valorDe(t: Detalle["textos"][number]) {
+    const escrito = textos[claveTexto(t)] ?? t.valor;
+    if (!objetivo || escrito.trim()) return escrito;
+    // Sin letra, la canción sale instrumental; otro cuadro vacío queda como lo dejó el autor.
+    return t.etiqueta === LETRA ? "[Instrumental]" : t.valor;
+  }
 
   async function crear() {
     if (!d) return;
-    // Antes de bajar más de 10 GB se pregunta, una vez (UX-36).
+    // Antes de bajar más de 10 GB se pregunta, una vez (UX-36). Las de «¿Qué quieres hacer?» ya caben y lo dicen junto al botón.
     const descarga = avisoDescarga(d.porBajar, d.libre);
-    if (descarga.pregunta && !preguntado && !confirm(descarga.pregunta)) return;
+    if (descarga.pregunta && !objetivo && !preguntado && !confirm(descarga.pregunta)) return;
     setPreguntado(true);
     setError(null);
     setListo(false);
@@ -391,7 +417,7 @@ function usePedido({ id, desde, frase }: Seleccion, creado: () => void) {
     try {
       const f = new FormData();
       // Sólo lo que cambió: lo demás queda como lo dejó el autor (y unas instrucciones largas no pasan el tope).
-      f.set("textos", JSON.stringify(d.textos.map((t) => ({ nodo: t.nodo, indice: t.indice, valor: textos[`${t.nodo}/${t.indice}`] ?? t.valor })).filter((t, i) => t.valor !== d.textos[i]!.valor)));
+      f.set("textos", JSON.stringify(d.textos.map((t) => ({ nodo: t.nodo, indice: t.indice, valor: valorDe(t) })).filter((t, i) => t.valor !== d.textos[i]!.valor)));
       for (const [nodo, a] of Object.entries(archivos)) if (a) f.set(`archivo-${nodo}`, a);
       if (permiso) f.set("permitirNodos", "1");
       if (desde && previos.length) f.set("reusar", desde);
@@ -426,8 +452,8 @@ function VistaEntrada({ entrada: e, elegido, antes, desde }: {
   return e.ejemplo && <img src={e.ejemplo} alt={tr("ejemplo")} className="h-16 w-16 rounded object-cover" />;
 }
 
-function ArchivosReceta({ d, pedido, desde, tuArchivo }: {
-  d: Detalle; pedido: Pedido; desde?: string; tuArchivo: (medio: string) => string;
+function ArchivosReceta({ d, pedido, desde, objetivo, tuArchivo }: {
+  d: Detalle; pedido: Pedido; desde?: string; objetivo?: string; tuArchivo: (medio: string) => string;
 }) {
   const { previo, archivos, setArchivos } = pedido;
   const tr = useTranslations("escenas.workflows");
@@ -435,14 +461,14 @@ function ArchivosReceta({ d, pedido, desde, tuArchivo }: {
   return (
     <fieldset className="space-y-3">
       <legend className="font-medium">
-        {tr("tusArchivos")}{" "}
-        {d.entradas.every((e) => e.ejemplo) && <span className="text-xs font-normal text-tenue">{tr("usaEjemplo")}</span>}
+        {tr(objetivo ? "tuArchivoCorto" : "tusArchivos")}{" "}
+        {!objetivo && d.entradas.every((e) => e.ejemplo) && <span className="text-xs font-normal text-tenue">{tr("usaEjemplo")}</span>}
       </legend>
       {d.entradas.map((e, i) => {
         const antes = previo(e.nodo);
         return (
           <div key={e.nodo} className="flex flex-wrap items-center gap-3">
-            <VistaEntrada entrada={e} elegido={archivos[e.nodo]} antes={antes} desde={desde} />
+            <VistaEntrada entrada={objetivo ? { ...e, ejemplo: null } : e} elegido={archivos[e.nodo]} antes={antes} desde={desde} />
             <label className="boton cursor-pointer">
               {archivos[e.nodo] || antes ? tr("cambiar") : `${dic(`subir.${MEDIOS.includes(e.medio) ? e.medio : "otro"}`)}${d.entradas.length > 1 ? ` (${i + 1})` : ""}`}
               <input type="file" className="sr-only" accept={ACEPTA[e.medio] ?? ""} onChange={(ev) => setArchivos((x) => ({ ...x, [e.nodo]: ev.target.files?.[0] ?? null }))} />
@@ -450,14 +476,32 @@ function ArchivosReceta({ d, pedido, desde, tuArchivo }: {
             {MEDIOS.includes(e.medio) && (
               <ElegirDeGeeper tipo={e.medio as TipoEntrada} elegir={(f) => setArchivos((x) => ({ ...x, [e.nodo]: f }))} />
             )}
-            <span className={`text-xs ${!archivos[e.nodo] && !e.ejemplo && !antes ? "text-amber-300" : "text-tenue"}`}>
-              {archivos[e.nodo]?.name ?? (antes ? tr("mismoAnterior") : e.ejemplo ? tr("ejemploReceta") : tr("subeTu", { archivo: tuArchivo(e.medio) }))}
-            </span>
+            {(!objetivo || archivos[e.nodo]) && (
+              <span className={`min-w-0 break-all text-xs ${!archivos[e.nodo] && !e.ejemplo && !antes && !e.opcional ? "text-amber-300" : "text-tenue"}`}>
+                {archivos[e.nodo]?.name ?? (antes ? tr("mismoAnterior") : e.ejemplo ? tr("ejemploReceta") : e.opcional ? tr("opcional") : tr("subeTu", { archivo: tuArchivo(e.medio) }))}
+              </span>
+            )}
           </div>
         );
       })}
     </fieldset>
   );
+}
+
+/** El formulario corto: lo que quiere la persona, en blanco y con un ejemplo de qué escribir. */
+function TextosObjetivo({ d, pedido, objetivo }: { d: Detalle; pedido: Pedido; objetivo: string }) {
+  const tr = useTranslations("escenas.workflows");
+  const dic = libre(tr);
+  const { textos, setTextos } = pedido;
+  const principal = textoPrincipal(d);
+  const letra = d.textos.find((t) => t.etiqueta === LETRA);
+  return [principal, letra].map((t) => t && (
+    <label key={claveTexto(t)} className="block space-y-1">
+      <span className="font-medium">{t === letra ? tr("letra") : dic(`objetivo.${objetivo}.pregunta`)}</span>
+      <textarea className="campo min-h-20" maxLength={5000} value={textos[claveTexto(t)] ?? ""} placeholder={t === letra ? tr("letraEjemplo") : dic(`objetivo.${objetivo}.ejemplo`)}
+        onChange={(ev) => setTextos((x) => ({ ...x, [claveTexto(t)]: ev.target.value }))} />
+    </label>
+  ));
 }
 
 function TextosReceta({ d, pedido }: { d: Detalle; pedido: Pedido }) {
@@ -467,7 +511,7 @@ function TextosReceta({ d, pedido }: { d: Detalle; pedido: Pedido }) {
     <>
       {d.textos.some((t) => !t.experto) && (
         <fieldset className="space-y-3">
-          <legend className="font-medium">{tr(d.entradas.length ? "loQueQuieres2" : "loQueQuieres1")} <span className="text-xs font-normal text-tenue">{tr("enIngles")}</span></legend>
+          <legend className="font-medium">{tr(d.entradas.length ? "loQueQuieres2" : "loQueQuieres1")} <span className="text-xs font-normal text-tenue">{tr("enTuIdioma")}</span></legend>
           {d.textos.filter((t) => !t.experto).map((t) => (
             <label key={`${t.nodo}/${t.indice}`} className="block space-y-1">
               <span className="text-xs text-tenue">{t.etiqueta}</span>
@@ -540,13 +584,15 @@ function RequisitosReceta({ d, pedido }: { d: Detalle; pedido: Pedido }) {
   );
 }
 
-function CrearReceta({ d, pedido, guarde, tuArchivo }: {
-  d: Detalle; pedido: Pedido; guarde: ReturnType<typeof useGuardeAntes>; tuArchivo: (medio: string) => string;
+function CrearReceta({ d, pedido, guarde, objetivo, tuArchivo }: {
+  d: Detalle; pedido: Pedido; objetivo?: string; guarde: ReturnType<typeof useGuardeAntes>; tuArchivo: (medio: string) => string;
 }) {
   const tr = useTranslations("escenas.workflows");
-  const { archivos, previo, avisoDescarga, error, listo, enviando, permiso, crear } = pedido;
+  const { textos, archivos, previo, avisoDescarga, error, listo, enviando, permiso, crear } = pedido;
   const formato = useFormatter();
-  const sinArchivo = entradasSinArchivo(d.entradas, Object.keys(archivos).filter((n) => archivos[Number(n)]), (e) => !!e.ejemplo || !!previo(e.nodo));
+  const sinArchivo = entradasSinArchivo(d.entradas, Object.keys(archivos).filter((n) => archivos[Number(n)]), (e) => (objetivo ? false : !!e.ejemplo || !!e.opcional) || !!previo(e.nodo));
+  const principal = objetivo ? textoPrincipal(d) : undefined;
+  const sinTexto = !!principal && !textos[claveTexto(principal)]?.trim();
   const descarga = avisoDescarga(d.porBajar, d.libre);
   const faltaGuardar = faltanConGuardar(guarde);
   return (
@@ -558,26 +604,36 @@ function CrearReceta({ d, pedido, guarde, tuArchivo }: {
       <AvisoTarjeta g={guarde}>{tr("avisoTarjeta")}</AvisoTarjeta>
       <div className="space-y-1">
         {descarga.bloqueo && <Aviso tipo="alerta">{descarga.bloqueo}</Aviso>}
-        <button className="boton boton-primario" disabled={enviando || !!descarga.bloqueo || sinArchivo.length > 0 || (d.nodos.some((n) => !n.permitido) && !permiso) || faltaGuardar.length > 0}
+        <button className="boton boton-primario" disabled={enviando || !!descarga.bloqueo || sinTexto || sinArchivo.length > 0 || (d.nodos.some((n) => !n.permitido) && !permiso) || faltaGuardar.length > 0}
           aria-describedby={faltaGuardar.length ? guarde.idFalta : undefined} onClick={() => void crear()}>{enviando ? tr("enviando") : listo ? tr("crearOtra") : tr("crear")}</button>
         {sinArchivo.length > 0 && <p className="text-xs text-amber-300">{tr("faltaSubir", { lista: formato.list([...new Set(sinArchivo.map((e) => tuArchivo(e.medio)))], { type: "conjunction" }) })}</p>}
         <LineaFalta id={guarde.idFalta} faltan={faltaGuardar} />
+        {objetivo && d.faltan > 0 && <p className="text-xs text-tenue">{tr("primeraVezCorto", { hayBajar: d.porBajar ? "si" : "no", bajar: gb(d.porBajar) })}</p>}
       </div>
     </>
   );
 }
 
-function Detalle({ id, desde, frase, cerrar, creado }: Seleccion & { cerrar: () => void; creado: () => void }) {
+function Detalle({ id, desde, objetivo, cerrar, creado }: Seleccion & { cerrar?: () => void; creado: () => void }) {
   const tr = useTranslations("escenas.workflows");
   const nombreCategoria = useNombreCategoria();
   const dic = libre(tr);
   const tuArchivo = (medio: string) => (MEDIOS.includes(medio) ? dic(`tuArchivo.${medio}`) : tr("tuArchivo.otro"));
-  const pedido = usePedido({ id, desde, frase }, creado);
+  const pedido = usePedido({ id, desde, objetivo }, creado);
   const { d, error } = pedido;
   const guarde = useGuardeAntes();
   if (error && !d) return <Aviso tipo="error">{error}</Aviso>;
   if (!d) return <p className="text-sm text-tenue">{tr("cargandoReceta")}</p>;
   const w = d.workflow;
+  if (objetivo) {
+    return (
+      <section className="tarjeta space-y-4 p-4" aria-label={dic(`objetivo.${objetivo}.titulo`)}>
+        {d.entradas.length > 0 && <ArchivosReceta d={d} pedido={pedido} objetivo={objetivo} tuArchivo={tuArchivo} />}
+        <TextosObjetivo d={d} pedido={pedido} objetivo={objetivo} />
+        <CrearReceta d={d} pedido={pedido} guarde={guarde} objetivo={objetivo} tuArchivo={tuArchivo} />
+      </section>
+    );
+  }
   return (
     <section className="tarjeta space-y-4 p-4" aria-label={tr("receta", { titulo: w.titulo })}>
       <div className="flex flex-wrap items-start justify-between gap-2">

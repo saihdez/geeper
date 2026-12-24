@@ -188,7 +188,7 @@
   "catalogosWfPasoPytorch": "PyTorch with CUDA (about 3 GB, or nothing if Wan2GP's is already there)",
   "catalogosWfRechazo": "ComfyUI did not accept the recipe: {motivo}",
   "catalogosWfRechazoDetalle": "ComfyUI did not accept the recipe: {motivo} ({detalle}).",
-  "catalogosWfRechazoPiezas": "This recipe uses parts that do not come with ComfyUI ({pieza}). The community package may have been renamed: let us know so we can check it.",
+  "catalogosWfRechazoPiezas": "This recipe uses pieces that do not come with ComfyUI and could not be loaded. Try a similar one.",
   "catalogosWfSinMac": "Local recipes need an NVIDIA graphics card: that is not possible on macOS.",
   "catalogosWfSinMemoria": "The graphics card ran out of memory with this recipe.",
   "catalogosWfSinNodo": "The recipe has no step {nodo} for your file",

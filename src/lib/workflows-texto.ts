@@ -3,6 +3,11 @@
  * quedan sin archivo y cómo decirlo en palabras simples (UX-04).
  */
 
+/** Etiquetas de los campos de una receta que la página y el traductor tratan aparte. */
+export const NEGATIVO = "Lo que NO quieres que aparezca";
+export const LETRA = "Letra";
+export const HABLADO = "Lo que va a decir";
+
 /** Lo que pide cada tipo de entrada, en palabras simples. */
 const TU_ARCHIVO: Record<string, string> = { image: "tu imagen", video: "tu video", audio: "tu audio" };
 export const tuArchivo = (medio: string) => TU_ARCHIVO[medio] ?? "tu archivo";

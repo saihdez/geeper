@@ -188,7 +188,7 @@
   "catalogosWfPasoPytorch": "PyTorch con CUDA (unos 3 GB, o nada si ya está el de Wan2GP)",
   "catalogosWfRechazo": "ComfyUI no aceptó el workflow: {motivo}",
   "catalogosWfRechazoDetalle": "ComfyUI no aceptó el workflow: {motivo} ({detalle}).",
-  "catalogosWfRechazoPiezas": "Este workflow usa piezas que no vienen con ComfyUI ({pieza}). Puede que el paquete de la comunidad haya cambiado de nombre: avísalo para revisarlo.",
+  "catalogosWfRechazoPiezas": "Esta receta usa piezas que no vienen con ComfyUI y no se pudieron cargar. Prueba con otra parecida.",
   "catalogosWfSinMac": "Los workflows locales necesitan una tarjeta de video NVIDIA: en macOS no se puede.",
   "catalogosWfSinMemoria": "La tarjeta de video se quedó sin memoria con este workflow.",
   "catalogosWfSinNodo": "El workflow no tiene el nodo {nodo} para tu archivo",
