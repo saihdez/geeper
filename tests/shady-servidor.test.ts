@@ -209,7 +209,7 @@ it("recibe instrucciones mientras trabaja y las procesa en orden en la misma tar
 });
 
 it("«Esta PC» también trabaja con ChatGPT: escribe donde se instala, con red, y se puede cambiar de modelo", async () => {
-  mkdirSync(path.join(casa, ".ssh"), { recursive: true });
+  for (const c of [".ssh", ".config", ".local/bin"]) mkdirSync(path.join(casa, c), { recursive: true });
   const listo = (id: string) => vi.waitFor(async () => expect((await llamar("GET", "/tareas/" + id)).cuerpo).toMatchObject({ estado: "lista" }), { timeout: 5000 });
   const datos = { modo: "cambiar", repo: "esta-pc", modelo: "chatgpt:auto", pedido: "instala algo" };
   const inicio = await llamar("POST", "/pc/tareas", datos);
@@ -220,9 +220,8 @@ it("«Esta PC» también trabaja con ChatGPT: escribe donde se instala, con red,
   expect(llamada.split("\n")[0]).toBe(path.join(casa, ".local", "share", "shady", "pc"));
   expect(llamada).toContain("sandbox_workspace_write.network_access=true");
   const raices = JSON.parse(/writable_roots=(.*)/.exec(llamada)![1]!) as string[];
-  expect(raices).toContain(path.join(casa, ".local"));
-  expect(raices).not.toContain(casa);
-  expect(raices).not.toContain(path.join(casa, ".ssh"));
+  expect(raices).toContain(path.join(casa, ".local/bin"));
+  for (const c of ["", ".ssh", ".config", ".local", ".local/share"]) expect(raices).not.toContain(path.join(casa, c));
   expect(llamada).toContain("Pedido: instala algo");
   expect((await llamar("POST", "/pc/tareas", { ...datos, tarea: id, modelo: "auto", cambiarModelo: true, pedido: "sigue con Claude" })).estado).toBe(202);
   await listo(id);

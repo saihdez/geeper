@@ -41,6 +41,7 @@ import { atenderProgramadas, iniciarProgramadas } from "./programadas";
 import { CARPETAS_PC, instruccionesPc, REPO_PC } from "../../src/servicios/shady/pc";
 import { atenderPublicacion } from "./rutas-publicar";
 import { integrarEncima } from "./integrar";
+import { lotePrs } from "./lote-prs";
 import { copiaDelPr, flujoPr, leerPr, olvidar, refBasePr } from "./prs";
 import { PedidoAccionPr, PedidoPr, pedidoAjustePlan, pedidoPlan, type ConQuien, type PrTarea } from "../../src/servicios/shady/prs";
 import { conReposPropios, elegidoParaMapas, impedimentoGit, impedimentoTarea, reposParaMapas } from "./repos";
@@ -665,12 +666,13 @@ async function seguirPr(t: Tarea & { pr: PrTarea }, accion: "aprobar" | "pedir" 
   if (!["plan", "implementar", "revisar"].includes(pr.fase)) return [409, { error: "Espera a que termine este paso." }];
   if (accion === "aprobar" && (pr.fase !== "plan" || !pr.plan || t.estado !== "lista")) return [409, { error: "Todavía no hay un plan para aprobar." }];
   if (accion === "pedir" && !texto) return [400, { error: "Escribe qué quieres ajustar." }];
-  const raiz = await destinoCambio(t.repo, t);
   const planea = pr.fase === "plan" && accion !== "aprobar";
   const venia = t.estado;
+  // Antes de cualquier espera: otra ventana no puede poner a dos IA en la misma copia.
   t.estado = "trabajando";
   let d: PedidoCambio;
   try {
+    const raiz = await destinoCambio(t.repo, t);
     const pedido = !planea ? await prs.prepararCambios(t, texto)
       : pr.plan ? pedidoAjustePlan(texto ?? "Revísalo de nuevo con el código de ahora.") : pedidoPlan(pr.numero, await leerPr(raiz, pr), refBasePr(t.id));
     const visible = texto ?? (accion === "aprobar" ? "Plan aprobado: hazlo." : "Sigue y arregla lo que falta.");
@@ -696,9 +698,34 @@ async function seguirPr(t: Tarea & { pr: PrTarea }, accion: "aprobar" | "pedir" 
   return [202, resumen(t)];
 }
 
-/** /prs (abrir uno) y /prs/<id>/<aprobar|pedir|arreglar|integrar>. */
+const lote = lotePrs<Tarea>({
+  archivo: path.join(DATOS, "lote-prs.json"),
+  async abrir({ producto, numero, con }) {
+    const [, r] = await abrirPr({ producto, numero, con }) as [number, { id?: string; error?: string }];
+    const t = tareas.get(r.id ?? "");
+    if (!t || !esDePr(t)) throw new Error(r.error ?? "No pude abrir el PR.");
+    return t;
+  },
+  async seguir(t, que, con) {
+    const [codigo, r] = await seguirPr(t, que, undefined, con);
+    if (codigo >= 400) throw new Error((r as { error: string }).error);
+  },
+  // La confirmación ya dijo que los que no tienen pruebas en GitHub entran con lo revisado aquí.
+  integrar: (t) => prs.integrar(t, true),
+  parar: pararAgente,
+});
+
+/** /prs (abrir uno), /prs/lote (la fila; /quitar y /detener) y /prs/<id>/<aprobar|pedir|arreglar|integrar>. */
 async function atenderPrs({ partes, metodo, cuerpo }: Entrada): Promise<Respuesta | null> {
-  if (partes[0] !== "prs" || metodo !== "POST") return null;
+  if (partes[0] !== "prs") return null;
+  if (partes[1] === "lote" && metodo === "GET") return [200, { lote: lote.ver() }];
+  if (metodo !== "POST") return null;
+  if (partes[1] === "lote") {
+    if (partes[2] === "detener") lote.detener();
+    else if (partes[2] === "quitar") lote.quitar(await cuerpo());
+    else lote.sumar(await cuerpo());
+    return [202, { lote: lote.ver() }];
+  }
   if (partes.length === 1) return abrirPr(await cuerpo());
   const t = tareas.get(partes[1] ?? "");
   if (!t || !esDePr(t)) return [404, { error: "No existe esa tarea." }];
@@ -1028,7 +1055,7 @@ const resumen = (t: Tarea) => ({ id: t.id, repo: t.repo, pc: !!t.pc, rama: t.ram
   ...(t.estado === "trabajando" ? { inicio: t.inicio, estimado: estimado(t.modelo) } : {}), prueba: prueba?.id === t.id ? prueba.url : undefined,
   ...(t.cola?.length ? { enCola: t.cola.map(d => textoVisible(d).slice(0, 180)) } : {}),
   ...(t.publicacion ? { urlPr: t.publicacion.url } : {}),
-  ...(t.pr ? { pr: { ...t.pr, plan: undefined, resumen: undefined } } : {}),
+  ...(t.pr ? { pr: { ...t.pr, plan: t.pr.plan?.split("\n", 1)[0], resumen: undefined } } : {}),
   ...(t.tokens ? { tokens: t.tokens } : {}),
   ...(t.contexto ? { contexto: t.contexto } : {}) });
 
@@ -1056,7 +1083,7 @@ interface Entrada { url: URL; partes: string[]; metodo: string; cuerpo: () => Pr
 async function atenderEstado(): Promise<Respuesta> {
   const [claude, chatgpt, locales, conCodex] = await Promise.all([modelosClaude(), modelosChatgpt(), modelosLocales(), haySuscripcionChatgpt()]);
   return [200, {
-    version: VERSION_SHADY, trabajando: [...tareas.values()].some((t) => t.estado === "trabajando"),
+    version: VERSION_SHADY, trabajando: lote.activo() || [...tareas.values()].some((t) => t.estado === "trabajando"),
     repos: Object.keys(await reposParaCambios()), nube: !!claveNvidia(), local: llamaDisponible(),
     modelos: [...claude, ...chatgpt, ...locales, ...opcionesCatalogo().filter((o) => !o.id.startsWith("claude:") || claude.length > 0)],
     nuevosModelos: nuevosCatalogo(),
@@ -1373,6 +1400,7 @@ const servidor = http
     console.log(`ShadyAI escuchando en 127.0.0.1:${Number(process.env.SHADY_PUERTO) || PUERTO_SHADY}`);
     for (const t of cortadas) void retomar(t);
     for (const t of tareas.values()) if (esDePr(t)) prs.reanudar(t);
+    lote.reanudar();
     iniciarProgramadas(charlar);
     vigilarMapas(reposParaCambios);
   });

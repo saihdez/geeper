@@ -10,10 +10,10 @@ import { separarPensamiento } from "./charla";
 export const REPO_PC = "esta-pc";
 
 /**
- * Dónde escribe Codex en «Esta PC»: donde se instala y se configura. Fuera quedan las claves (~/.ssh…), los datos de
- * Geeper y el sistema. La carpeta entera no sirve: con un enlace como ~/.aws (Docker en WSL), Codex no arranca.
+ * Dónde escribe Codex en «Esta PC»: donde se instala y se configura. Fuera quedan las claves (~/.ssh, ~/.config…), los
+ * datos de Geeper y de ShadyAI, y el sistema. La carpeta entera no sirve: con un enlace como ~/.aws (Docker en WSL), Codex no arranca.
  */
-export const CARPETAS_PC = [".local", ".config", ".cache", ".npm", ".nvm", ".cargo", ".rustup", ".gradle", ".android", ".agents", "Android", "Applications", "Documents", "Downloads", "bin", "dev"];
+export const CARPETAS_PC = [".local/bin", ".local/lib", ".local/opt", ".local/share/applications", ".local/share/fonts", ".local/share/icons", ".local/share/pnpm", ".local/share/uv", ".cache", ".npm", ".nvm", ".cargo", ".rustup", ".gradle", ".android", ".agents", "Android", "Applications", "Documents", "Downloads", "bin", "dev"];
 
 /** `carpetas`: las únicas donde puede escribir (Codex); Claude Code pide permiso por su cuenta. */
 export function instruccionesPc(carpetas?: string[]): string {

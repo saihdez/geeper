@@ -1764,11 +1764,29 @@ haber **clientes**: negocios aparte a los que se les hace el marketing, no produ
 generadores de portadas: sólo entienden inglés y alemán y arman HTML que el editor de Geeper no sabe abrir. El estilo «Cálido»
 (crema con letra de revista) también es de los que señala la skill; no se cambió.
 
-## 94. «Esta PC» trabaja con cualquier modelo (2026-12-24)
+## 96. «Esta PC» trabaja con cualquier modelo (2026-12-24)
 
 **Decisión:** en ShadyAI, «Esta PC» ya no exige Claude. ChatGPT, Nemotron y los modelos locales trabajan con Codex, con red y
 escribiendo sólo en `CARPETAS_PC` (`src/servicios/shady/pc.ts`): donde se instala y se configura, y `~/dev`.
 
-- **Fuera quedan** las claves (`~/.ssh`…), `~/Geeper`, `~/.claude` y el sistema: Codex no pregunta, así que el límite es fijo.
+- **Fuera quedan** las claves (`~/.ssh`, `~/.config`), `~/Geeper`, los datos de ShadyAI, `~/.claude` y el sistema: Codex no
+  pregunta, así que el límite es fijo. Si un programa se configura en `~/.config`, le da el comando al dueño. Leer sí puede.
 - **No se da la carpeta entera:** con un enlace dentro (`~/.aws`, que pone Docker en WSL) Codex no arranca.
 - Claude Code sigue igual, con sus permisos en automático.
+
+## 97. El tablero mueve los PR: arrastrar es aprobar (2026-12-24)
+
+**Decisión:** el dueño pide con un botón, prueba todo con otro e integra todo con otro, y puede mover un PR a mano. Las columnas
+son los pasos de §91 (`src/servicios/shady/flujo-prs.ts`) y todo entra en una sola fila (`scripts/shady/lote-prs.ts`), de a uno.
+
+- **Arrastrar** un PR a la columna siguiente aprueba ese paso: a «Plan listo», lo revisa; a «En trabajo», lo revisa, hace lo que
+  falta y lo sube a su rama; de «Listo» a «Integrando», lo integra. No se puede saltar a integrar algo que no está listo.
+  Cada tarjeta tiene también un botón con el paso siguiente (teléfono y teclado).
+- **«Probar y terminar todo»** e **«Integrar todo»** hacen lo mismo con los PR que se ven con los filtros, con una confirmación.
+  No repiten lo que ya está listo ni lo que no conviene integrar.
+- **Volver atrás:** entre pedir la integración y el merge pasa siempre la espera de las pruebas (`GRACIA`, 1,5 min): ahí se cancela.
+- **Si al integrar uno choca o falla una prueba,** la IA lo arregla y vuelve a «Listo»: nada nuevo entra sin otro «sí».
+- **Sin pruebas en GitHub** (Delfín): entran con lo revisado en la PC; la confirmación lo dice.
+- **Se detiene solo** tras tres fallos seguidos o con menos de 20 GB libres. Si ShadyAI se apaga, sigue donde iba.
+- **Del más nuevo al más viejo:** si un PR ya trae lo de otro anterior, GitHub cierra ese otro.
+- La rama `integracion/*` de Geeper no se toca: cada subida ahí publica una versión.

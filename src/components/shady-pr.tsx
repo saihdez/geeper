@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useFraseServidor } from "@/i18n/textos";
 import { REPOS, type Elemento, type Github, type Producto } from "@/servicios/shady/github";
-import type { ConQuien, FasePr, PrTarea } from "@/servicios/shady/prs";
+import { momentoPr, SOLO_PR, type ConQuien, type FasePr, type MomentoPr as Momento, type PrTarea } from "@/servicios/shady/prs";
 import { Aviso, CIRCULO_PASO, CLASE_PASO, pedir, postJson } from "./comun";
 import { NotasMarkdown } from "./media-ficha";
 import { ListaEventos, type Evento, type Tarea } from "./shady-detalle";
@@ -13,23 +13,8 @@ export const NOMBRES: Record<Producto, string> = { farol: "Farol", booka: "Booka
 const pasos = ["plan", "cambios", "integrar"] as const;
 const PASO: Record<FasePr, number> = { plan: 0, implementar: 1, subir: 1, revisar: 2, integrar: 2, integrado: 3 };
 
-/** Qué está haciendo Geeper solo, o qué le toca decidir a la persona. */
-export function momentoPr(tarea: Pick<Tarea, "estado" | "pr">) {
-  const { fase, plan, problema, sinPruebas } = tarea.pr!;
-  if (fase === "integrado") return "integrado";
-  if (tarea.estado === "descartada") return "descartada";
-  if (tarea.estado === "trabajando") return fase === "plan" ? "planeando" : "cambiando";
-  if (tarea.estado === "error") return "cortada";
-  if (fase === "subir" || fase === "implementar") return "subiendo";
-  if (fase === "integrar") return "integrando";
-  if (fase === "plan") return plan ? "aprobar" : "cortada";
-  if (sinPruebas) return "sinPruebas";
-  return problema ? "problema" : "listo";
-}
-type Momento = ReturnType<typeof momentoPr>;
-const SOLO: Momento[] = ["planeando", "cambiando", "subiendo", "integrando"];
 /** Ni trabaja Geeper ni está cerrado: le toca a la persona. */
-const decidePersona = (m: Momento) => !SOLO.includes(m) && m !== "integrado" && m !== "descartada";
+const decidePersona = (m: Momento) => !SOLO_PR.includes(m) && m !== "integrado" && m !== "descartada";
 
 function Pasos({ fase }: { fase: FasePr | null }) {
   const t = useTranslations("shady.pr");
@@ -76,7 +61,7 @@ function usePr(tareaInicial?: string) {
         if (r.nuevos.length) sumar((v) => [...v, ...r.nuevos]);
         cambiar(r);
         fallo("");
-        sigue = !!r.pr && SOLO.includes(momentoPr(r));
+        sigue = !!r.pr && SOLO_PR.includes(momentoPr(r));
       } catch (err) {
         if (vivo) fallo(err instanceof Error ? err.message : String(err));
       }
@@ -144,7 +129,7 @@ function Decidir({ pr, momento, enviando, accion }: { pr: PrTarea; momento: Mome
 function Situacion({ elemento, pr, momento, eventos }: { elemento: Elemento; pr: PrTarea; momento: Momento; eventos: Evento[] }) {
   const t = useTranslations("shady.pr");
   const fr = useFraseServidor();
-  const solo = SOLO.includes(momento);
+  const solo = SOLO_PR.includes(momento);
   const ultimo = momento === "planeando" || momento === "cambiando" ? eventos.findLast((v) => v.tipo !== "aviso")?.texto : undefined;
   const nota = momento === "listo" || momento === "sinPruebas" ? notaDe(elemento, pr) : null;
   return (
@@ -167,7 +152,7 @@ function TarjetaMomento({ elemento, pr, momento, control }: { elemento: Elemento
       <Situacion elemento={elemento} pr={pr} momento={momento} eventos={control.eventos} />
       <div className="flex flex-wrap items-center gap-2">
         <Decidir pr={pr} momento={momento} enviando={enviando} accion={accion} />
-        {SOLO.includes(momento) && momento !== "subiendo" && <button type="button" className="boton" disabled={enviando} onClick={() => deTarea("detener")}>{t(momento === "integrando" ? "cancelarIntegrar" : "detener")}</button>}
+        {SOLO_PR.includes(momento) && momento !== "subiendo" && <button type="button" className="boton" disabled={enviando} onClick={() => deTarea("detener")}>{t(momento === "integrando" ? "cancelarIntegrar" : "detener")}</button>}
         {pr.resumen && decidePersona(momento) && <button type="button" className="boton" onClick={() => diff === null ? void cambios() : verDiff(null)}>{t(diff === null ? "verCambios" : "ocultarCambios")}</button>}
       </div>
       {diff !== null && <pre className="max-h-96 overflow-auto rounded bg-black/40 p-2 text-xs">{diff || t("sinCambios")}</pre>}

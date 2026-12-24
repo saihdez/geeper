@@ -58,6 +58,7 @@ const cambiar = (tipo: "input" | "select", etiqueta: string, value: string) => {
   (campo.props.onChange as (ev: unknown) => void)({ target: { value } });
   return pintar();
 };
+const FLUJO = ["sky", "slate", "indigo", "slate", "sky", "emerald", "violet", "rose"];
 const numeros = (html: string) => [...html.matchAll(/(?:PR|Issue) #(\d+)/g)].map((m) => Number(m[1]));
 const columnasDe = (html: string) => [...html.matchAll(/rounded-full bg-(\w+)-400/g)].map((m) => m[1]);
 const cuentas = (html: string) => [...html.matchAll(/text-xs tabular-nums text-tenue">(\d+)</g)].map((m) => Number(m[1]));
@@ -149,7 +150,7 @@ describe("filtros y columnas", () => {
   it("empieza con lo abierto de todos, con su enlace y su autor", () => {
     const html = pintar();
     expect(numeros(html)).toEqual([1, 2, 3, 4]);
-    expect(columnasDe(html)).toEqual(["sky", "slate", "amber"]);
+    expect(columnasDe(html)).toEqual(FLUJO);
     expect(cuentas(html)).toEqual([4, 1, 0, 0, 0, 3]);
     expect(html).toContain('href="https://github.com/saihdez/geeper/issues/1"');
     expect(html).not.toContain("/pull/");
@@ -179,11 +180,11 @@ describe("filtros y columnas", () => {
 
   it.each([
     ["abiertos", "issues", [1, 2], ["sky"]],
-    ["abiertos", "prs", [3, 4], ["slate", "amber"]],
+    ["abiertos", "prs", [3, 4], FLUJO.slice(1)],
     ["cerrados", "ambos", [5, 6, 7], ["violet", "emerald"]],
     ["cerrados", "issues", [6], ["emerald"]],
     ["cerrados", "prs", [5, 7], ["violet", "emerald"]],
-    ["todos", "ambos", [1, 2, 3, 4, 5, 6, 7], ["sky", "slate", "amber", "violet", "emerald"]],
+    ["todos", "ambos", [1, 2, 3, 4, 5, 6, 7], [...FLUJO, "violet", "emerald"]],
     ["todos", "issues", [1, 2, 6], ["sky", "emerald"]],
   ])("%s + %s", (estado, tipo, esperados, colores) => {
     pintar();
