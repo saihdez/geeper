@@ -89,7 +89,7 @@ export function ImagenDeTrabajo({ trabajoId, alTerminar, alPedirDeNuevo }: { tra
   const progresoTrabajo = function () {
     return (
       <div className="h-1.5 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-label={t("trabajo.progreso")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={trabajo.estado === "pendiente" ? undefined : pct}>
-        <div className={`h-full rounded-full bg-acento transition-[width] duration-500 ease-out motion-reduce:transition-none ${trabajo.estado === "pendiente" ? "w-1/4 animate-pulse motion-reduce:animate-none" : ""}`} style={trabajo.estado === "pendiente" ? undefined : { width: `${Math.max(4, pct)}%` }} />
+        <div className={`h-full origin-left bg-acento transition-transform duration-300 ease-out motion-reduce:transition-none ${trabajo.estado === "pendiente" ? "w-1/4 animate-pulse motion-reduce:animate-none" : "w-full"}`} style={trabajo.estado === "pendiente" ? undefined : { transform: `scaleX(${Math.max(4, pct) / 100})` }} />
       </div>
     );
   };

@@ -19,7 +19,9 @@ ArtCraft Launcher, por ejemplo) en cómo se organiza una pantalla, nunca en cóm
 - **Controles:** `.boton` y `.boton-primario`; para elegir entre pocas opciones o pestañas, `.segmentado` con
   `.segmento` dentro (marca lo elegido con `aria-selected`, `aria-pressed` o `aria-checked`). Interruptores como los
   de iOS (`Interruptor` en `media-ajustes.tsx`). Ajustes en grupos (`Caja` + `Fila`).
-- **Movimiento:** las curvas `--ease-out` / `--ease-in-out`; responder al apretar, no al soltar.
+- **Movimiento:** las curvas `--ease-out` / `--ease-in-out`; responder al apretar, no al soltar. Se anima `transform` y
+  `opacity`, nunca `transition: all`, `ease-in` ni `scale(0)`. `tests/movimiento.test.ts` lo comprueba, también en las webs
+  e invitaciones que crea Geeper.
 
 ## Encabezado y modo claro
 

@@ -1737,3 +1737,13 @@ haber **clientes**: negocios aparte a los que se les hace el marketing, no produ
 - **Clientes** en `clientes.json`, aparte de `negocios.json`: las versiones viejas descartan los campos que no conocen.
 - **Lo que sigue siendo de todos:** la fila de la tarjeta, las publicaciones que fallaron, las cuentas sin marca, y los
   selectores para elegir una imagen o un avatar.
+
+## 94. Las reglas de interfaz se comprueban solas (2026-12-24, skills de Emil Kowalski)
+
+**Decisión:** lo que se puede comprobar sin IA no depende de que alguien se acuerde de correr una skill.
+
+- **En las pruebas:** `tests/movimiento.test.ts` falla con `transition: all`, `ease-in`, `scale(0)`, `100vh` sin alternativa
+  o animar medidas y posiciones. Las excepciones van con nombre y motivo en la misma prueba.
+- **En lo que Geeper crea:** las webs y las invitaciones usan la misma curva de entrada, y las webs sólo se levantan con ratón.
+- **En ShadyAI:** toda tarea lleva `INTERFAZ` (`src/servicios/shady/texto.ts`), en cualquier repo y con cualquier modelo.
+- **Lo que pide criterio** (si algo debe animarse, si se siente bien) sigue en las skills: `/ask-emil` dice cuál.

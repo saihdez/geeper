@@ -22,6 +22,9 @@ pnpm tsx scripts/novedades.ts <id>       # una: notas completas, commits y enlac
 Las guías de las apps Craft (craft.wiki) no están en `docs/fuentes.json`: actualízalas con `pnpm craft-wiki` y
 revisa el `git diff --stat docs/craft-wiki` (una app nueva en la wiki es candidata a sumarse a Media: `src/lib/craft-web.ts`).
 
+Las guías de Emil Kowalski (`emilkowalski-skills`) que ShadyAI trae incluidas se actualizan con `pnpm guias:emil`; una nueva
+necesita su frase en `skills-es.json`, su categoría en `catalogo.ts` y el conteo de `tests/shady-packs.test.ts`.
+
 Si la persona pidió una fuente (`/novedades vectorcraft`), trabaja sólo esa. Si no, haz una lista corta
 priorizada y pregunta por cuáles seguir antes de tocar código.
 

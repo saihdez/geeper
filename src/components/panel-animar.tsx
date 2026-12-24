@@ -154,7 +154,7 @@ function Contenido({ proyectoId, escena, numero, ocupado, animar, trabajo, base 
       <div className="mt-3 space-y-2" aria-live="polite">
         <p>{trabajo.estado === "pendiente" ? t("enEspera") : (trabajo.etapa || t("animando"))}</p>
         <div className="h-2 w-72 max-w-full overflow-hidden rounded bg-white/10" role="progressbar" aria-label={t("animandoEscena", { numero })} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
-          <div className="h-full bg-sky-400 transition-[width]" style={{ width: `${pct}%` }} />
+          <div className="h-full w-full origin-left bg-sky-400 transition-transform duration-300 ease-out motion-reduce:transition-none" style={{ transform: `scaleX(${pct / 100})` }} />
         </div>
         <p className="text-xs text-tenue">{t("puedesSeguir")}</p>
       </div>

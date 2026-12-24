@@ -24,6 +24,7 @@
     "harness:preparar": "uv venv --allow-existing node_modules/.cache/geeper-dsh && uv pip install --python node_modules/.cache/geeper-dsh deepseek-harness-sdk==0.3.0rc2",
     "doctor": "tsx scripts/doctor.ts",
     "craft-wiki": "tsx scripts/craft-wiki.ts",
+    "guias:emil": "node scripts/shady/guias-emil.mjs",
     "plataforma:mapa": "tsx scripts/mapa-plataforma.ts",
     "respaldo": "tsx scripts/respaldo.ts",
     "db:push": "prisma db push",

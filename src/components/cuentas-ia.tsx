@@ -166,7 +166,7 @@ export function PanelCuentas({ alConectar, alContar, conUso = true }: { alConect
         )}
         {!e.instalado && e.instalando && !e.instalando.error && (
           <div className="h-1.5 overflow-hidden rounded bg-[rgb(var(--tinta)/.1)]" role="progressbar" aria-valuenow={e.instalando.pct} aria-valuemin={0} aria-valuemax={100}>
-            <div className="h-full rounded bg-acento transition-[width] duration-300" style={{ width: `${e.instalando.pct}%` }} />
+            <div className="h-full w-full origin-left bg-acento transition-transform duration-300 ease-out motion-reduce:transition-none" style={{ transform: `scaleX(${e.instalando.pct / 100})` }} />
           </div>
         )}
         {!e.instalado && !e.instalando && <p className="text-xs text-tenue">{c === "claude" ? t("instalarClaude") : t("instalarCodex")}</p>}
