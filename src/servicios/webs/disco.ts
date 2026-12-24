@@ -392,9 +392,22 @@ export async function abrirDiseno(id: string) {
   };
 }
 
+// GrapesJS puede descartar los fotogramas dentro de @media al serializar.
+// Recuperamos únicamente los efectos importados y sus selectores locales.
+function efectosImportados(css: string) {
+  const inicio = css.indexOf("@media(prefers-reduced-motion:no-preference){@keyframes gwAnim");
+  const fin = css.indexOf(".gw0 video[data-gw-fondo]",inicio);
+  return inicio >= 0 && fin > inicio ? css.slice(inicio,fin) : "";
+}
+
 export function guardarDiseno(id: string, entrada: unknown): Promise<Web> {
   return enFila(id, async () => {
     const d = limpiarDiseno(Diseno.parse(entrada), id);
+    if (d.html.includes('class="gw0') && !d.css.includes("@keyframes gwAnim")) {
+      const anterior = await leerDiseno(id);
+      const efectos = efectosImportados(anterior?.css ?? "");
+      if (efectos) d.css = Diseno.shape.css.parse(d.css + "\n" + efectos + ".gw0 video[data-gw-fondo]{pointer-events:none}");
+    }
     const json = JSON.stringify(d);
     if (json.length > MAX_PROYECTO) throw new Error("El diseño es demasiado grande. Quita imágenes pegadas o secciones repetidas.");
     const web = await leerWeb(id);
@@ -422,7 +435,8 @@ export async function hojaEditor(id: string): Promise<string> {
   const tema = temaDe(web);
   // Todas las que trae Geeper, así cualquier letra elegida en el editor se ve al instante.
   const { css, archivos } = fuentesParaProyecto([...new Set([tema.titulos, tema.texto, ...FAMILIAS_LOCALES])]);
-  return `${await letrasIncrustadas(css, archivos)}\n${hojaEstilos(tema, web.negocio.color || undefined)}`;
+  const efectos = web.libre ? efectosImportados((await leerDiseno(id))?.css ?? "") : "";
+  return `${efectos}\n${await letrasIncrustadas(css, archivos)}\n${hojaEstilos(tema, web.negocio.color || undefined)}`;
 }
 
 /** Lo que «Pídeselo a la IA» puede usar: piezas para agregar, páginas listas, fotos y letras. */
@@ -447,7 +461,7 @@ export async function listarMedios(id: string): Promise<string[]> {
 }
 
 export async function leerMedio(id: string, nombre: string): Promise<{ datos: Buffer; mime: string }> {
-  if (!nombreMedioValido(nombre) && !/^web-[a-f0-9]{24}\.(glb|gltf|woff2?)$/.test(nombre)) throw new Error("No encontramos esa imagen.");
+  if (!nombreMedioValido(nombre) && !/^web-[a-f0-9]{24}\.(glb|gltf|mp4|webm|woff2?)$/.test(nombre)) throw new Error("No encontramos esa imagen.");
   const datos = await fs.readFile(path.join(dirWeb(id), "medios", nombre)).catch(() => {
     throw new Error("No encontramos esa imagen.");
   });

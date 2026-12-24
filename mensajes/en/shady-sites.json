@@ -39,7 +39,7 @@
     "direccion": "Website address",
     "nombre": "Your business name (optional)",
     "propia": "It's my website",
-    "propiaAyuda": "Check this if you own the site or have permission to copy it. Includes available text, images, backgrounds, fonts and 3D models.",
+    "propiaAyuda": "Check this if you own the site or have permission to copy it. Includes available text, images, backgrounds, fonts, 3D models, animations and silent video. Some scenes are saved as clips.",
     "respeto": "With permission, linked public pages on this site are copied. Sign-in pages and private operations are excluded.",
     "importar": "Import site",
     "mirando": "Reading the site on desktop, tablet and mobile. This can take several minutes.",

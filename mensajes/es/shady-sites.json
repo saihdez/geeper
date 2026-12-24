@@ -39,7 +39,7 @@
     "direccion": "Dirección de la web",
     "nombre": "Nombre de tu negocio (opcional)",
     "propia": "Es mi web",
-    "propiaAyuda": "Marca esta opción si la web es tuya o tienes permiso para copiarla. Incluye textos, imágenes, fondos, fuentes y modelos 3D disponibles.",
+    "propiaAyuda": "Marca esta opción si la web es tuya o tienes permiso para copiarla. Incluye textos, imágenes, fondos, fuentes, modelos 3D, animaciones y videos sin audio cuando están disponibles. Algunas escenas se guardan como clips.",
     "respeto": "Con permiso, se copian las páginas públicas enlazadas de este sitio. Las páginas de acceso y las operaciones privadas quedan fuera.",
     "importar": "Importar sitio",
     "mirando": "Leyendo el sitio en computadora, tableta y teléfono. Puede tardar varios minutos.",

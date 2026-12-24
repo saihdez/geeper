@@ -3,6 +3,7 @@ import { asegurarPublica } from "@/lib/anuncios/marca";
 import { esc } from "@/lib/invitaciones/compilar";
 import { rutaChrome } from "@/lib/navegador";
 import { Diseno } from "@/lib/webs/diseno";
+import { cargarVideos, grabarDemo, grabarLienzos, leerPestanas, type Movimiento } from "./movimiento";
 import { RecursosWeb } from "./medios";
 
 const propiedades = ("display visibility pointer-events clip-path position top right bottom left z-index box-sizing width height min-width min-height max-width max-height aspect-ratio " +
@@ -11,7 +12,7 @@ const propiedades = ("display visibility pointer-events clip-path position top r
   "grid-template-columns grid-template-rows grid-auto-flow grid-column-start grid-column-end grid-row-start grid-row-end " +
   "color font-family font-size font-weight font-style writing-mode line-height letter-spacing text-align text-transform text-decoration-line white-space " +
   "list-style-type vertical-align background-color background-image background-size background-position background-repeat " +
-  "border-top border-right border-bottom border-left border-radius column-count column-width break-inside text-shadow text-overflow overflow-wrap -webkit-line-clamp -webkit-box-orient box-shadow object-fit object-position opacity transform").split(" ");
+  "border-top border-right border-bottom border-left border-radius column-count column-width break-inside text-shadow text-overflow overflow-wrap -webkit-line-clamp -webkit-box-orient box-shadow object-fit object-position opacity transform transform-origin transition-duration transition-property transition-delay transition-timing-function").split(" ");
 
 // Se ejecuta en la pestaña aislada. Conserva el árbol visible y las medidas, nunca el HTML, los scripts o los formularios originales.
 async function observar({ props, primera }: { props: string[]; primera: boolean }) {
@@ -42,6 +43,7 @@ async function observar({ props, primera }: { props: string[]; primera: boolean 
     const tag = !e.childNodes.length && getComputedStyle(e).maskImage !== "none" ? "svg" : e.localName;
     const c = getComputedStyle(e);
     if ((e.parentElement && omitidos.has(e.parentElement)) || /^(script|style|noscript|link|template|iframe|object|embed|input|textarea|select|audio|source|track|meta)$/.test(tag)
+        || (e.matches('[aria-label="Sonido" i],[aria-label="Sound" i]') && e.querySelector("button") && e.querySelector("p"))
         || e.matches('[role="dialog"],[role="alertdialog"],dialog') || (c.position === "fixed" && /cookie|consent/i.test(e.id + " " + e.className))) {
       omitidos.add(e);
       continue;
@@ -55,6 +57,11 @@ async function observar({ props, primera }: { props: string[]; primera: boolean 
       const relativo = /^(width|height|max-|min-|top$|left$|right$|bottom$|margin-|padding-|grid-template|flex-basis|aspect-ratio)/.test(p);
       const valor = relativo && mapa ? String(mapa.get(p)) : c.getPropertyValue(p);
       if (valor && valor !== "undefined") estilos[p] = valor;
+    }
+    // Tras el barrido de carga diferida, una cabecera que se esconde al bajar
+    // puede seguir desplazada fuera de la pantalla aunque ya estemos arriba.
+    if (tag === "header" && c.position === "fixed" && r.height && r.bottom <= 1 && e.querySelector("nav")) {
+      estilos.transform = "none";
     }
     // Chromium expone flow-root al consultar un -webkit-box con líneas limitadas.
     if (c.webkitLineClamp !== "none" && c.webkitBoxOrient === "vertical") estilos.display = "-webkit-box";
@@ -74,6 +81,16 @@ async function observar({ props, primera }: { props: string[]; primera: boolean 
       adornos.push({ lado, valores });
     }
     let icono = "";
+    if (e instanceof HTMLImageElement && /\.svg(?:[?#]|$)/i.test(src) && r.width && r.height && r.width*r.height < 160000) {
+      try {
+        await e.decode();
+        const lienzo = document.createElement("canvas");
+        lienzo.width = Math.ceil(r.width*2);
+        lienzo.height = Math.ceil(r.height*2);
+        lienzo.getContext("2d")!.drawImage(e,0,0,lienzo.width,lienzo.height);
+        icono = lienzo.toDataURL();
+      } catch { /* Si el SVG es de otro origen se intentará una captura. */ }
+    }
     if (e instanceof SVGSVGElement && r.width && r.height && r.width * r.height < 160000) {
       const copia = e.cloneNode(true) as SVGSVGElement;
       copia.setAttribute("width", String(r.width * 2));
@@ -92,7 +109,19 @@ async function observar({ props, primera }: { props: string[]; primera: boolean 
         icono = lienzo.toDataURL();
       } catch { /* Se intenta con la captura de pantalla. */ }
     }
-    nodos.push({ i, ruta, marca: e.getAttribute("class") || "", adornos, tag, hijos, estilos, src: icono || ( src && URL.canParse(src, document.baseURI) ? new URL(src, document.baseURI).href : ""), alt: e.getAttribute("alt") || "",
+    const video = e instanceof HTMLVideoElement ? {
+      urls: [...new Set([e.currentSrc,e.src,...Array.from(e.querySelectorAll("source"),s=>s.src)].filter(Boolean))],
+      bucle: e.loop, auto: e.autoplay || !e.paused || (e.loop && !e.controls && e.muted),
+    } : undefined;
+    const animaciones = e.getAnimations().flatMap(animacion => {
+      const efecto = animacion.effect;
+      if (!(efecto instanceof KeyframeEffect) || animacion instanceof CSSTransition) return [];
+      const t = efecto.getTiming();
+      if (!Number(t.duration) || t.iterations === 0) return [];
+      return [{ duracion:Number(t.duration), retardo:t.delay ?? 0, veces:t.iterations === Infinity ? "infinite" : String(t.iterations),
+        direccion:t.direction, relleno:t.fill, curva:t.easing, pseudo:efecto.pseudoElement, cuadros:efecto.getKeyframes() }];
+    });
+    nodos.push({ i, ruta, animaciones, video, marca: e.getAttribute("class") || "", adornos, tag, hijos, estilos, src: icono || ( src && URL.canParse(src, document.baseURI) ? new URL(src, document.baseURI).href : ""), alt: e.getAttribute("alt") || "",
       controles: e.getAttribute("aria-controls") || "", titulo: e.getAttribute("aria-label") || "",
       href: e instanceof HTMLAnchorElement ? e.href : "", id: e.id, visible: r.width > 0 && r.height > 0 });
   }
@@ -105,7 +134,7 @@ const etiquetas = new Set("main article section header footer aside div span p b
 const seguro = (v: string) => !/[;{}<>\\@]|url\s*\(|image-set\s*\(|expression\s*\(/i.test(v);
 const clase = (i: number) => "gw" + i;
 
-function armar(pc: Lectura, tableta: Lectura, movil: Lectura, archivos: RecursosWeb, fotos: Map<number, string>, url: string) {
+function armar(pc: Lectura, tableta: Lectura, movil: Lectura, archivos: RecursosWeb, fotos: Map<number, string>, url: string, movimiento: Map<number,Movimiento>, botones: Map<number,string>) {
   const mapa = new Map(pc.nodos.map(n => [n.i, n]));
   // Un componente que se vuelve a montar al cambiar el ancho pierde su identificador.
   function correspondencia(lectura: Lectura) {
@@ -153,6 +182,31 @@ function armar(pc: Lectura, tableta: Lectura, movil: Lectura, archivos: Recursos
     if (!destino.has(texto)) destino.set(texto, []);
     destino.get(texto)!.push(selector);
   }
+  const secuencias: string[] = [];
+  function animar(n:Nodo, selector:string) {
+    const grupos = new Map<string,string[]>();
+    for (const [j,a] of n.animaciones.entries()) {
+      const nombre = "gwAnim" + n.i + "x" + j;
+      if (a.pseudo && !/^::(after|before)$/.test(a.pseudo)) continue;
+      const destino = selector + (a.pseudo || "");
+      const parametros = [a.duracion+"ms",a.curva,a.retardo+"ms",a.veces,a.direccion,a.relleno].join(" ");
+      if (!seguro(parametros)) continue;
+      const cuadros = a.cuadros.map(f => {
+        const reglas: string[] = [];
+        for (const [k,v] of Object.entries(f)) {
+          const propiedad = k === "easing" ? "animation-timing-function" : k.replace(/[A-Z]/g,letra=>"-"+letra.toLowerCase());
+          if (!/^(transform|transform-origin|translate|rotate|scale|opacity|color|background-color|background-position|background-size|filter|clip-path|box-shadow|text-shadow|visibility|width|height|top|left|bottom|right|border-radius|stroke-dashoffset|animation-timing-function)$/.test(propiedad)) continue;
+          if (seguro(String(v))) reglas.push(propiedad+":"+v);
+        }
+        return reglas.length ? Number(f.computedOffset)*100 + "%{" + reglas.join(";") + "}" : "";
+      }).join("");
+      if (!cuadros) continue;
+      secuencias.push("@keyframes " + nombre + "{" + cuadros + "}");
+      if (!grupos.has(destino)) grupos.set(destino,[]);
+      grupos.get(destino)!.push(nombre + " " + parametros);
+    }
+    for (const [destino,lista] of grupos) secuencias.push(destino+"{animation:"+lista.join(",")+"}");
+  }
   const visitados = new Set<number>();
   function pintar(i: number): string {
     const n = mapa.get(i);
@@ -165,6 +219,7 @@ function armar(pc: Lectura, tableta: Lectura, movil: Lectura, archivos: Recursos
     if (n.tag === "svg") reglas["background-color"] = "transparent";
     const selector = "." + clase(i);
     agregar(escritorio, selector, reglas);
+    animar(n,selector);
     for (const a of n.adornos) {
       if (a.lado !== "before" && a.lado !== "after") continue;
       const estilo = Object.fromEntries(Object.entries(a.valores).filter(([k,v]) => /^[a-z-]+$/.test(k) && seguro(v)));
@@ -175,11 +230,21 @@ function armar(pc: Lectura, tableta: Lectura, movil: Lectura, archivos: Recursos
     }
     const id = /^[a-zA-Z][\w-]{0,100}$/.test(n.id) ? ' id="gw-' + n.id + '"' : "";
     const control = n.tag === "button" && /^[a-zA-Z][\w-]{0,100}$/.test(n.controles) ? ' aria-controls="gw-' + n.controles + '" aria-expanded="false"' : "";
-    const attr = 'class="' + clase(i) + '"' + id + control + (n.titulo ? ' aria-label="' + esc(n.titulo) + '"' : "");
+    const attr = 'class="' + clase(i) + '"' + id + control + (botones.get(i) ?? "") + (n.titulo ? ' aria-label="' + esc(n.titulo) + '"' : "");
     const foto = archivos.archivo(n.src) || fotos.get(i);
     if (n.tag === "model-viewer" || n.tag === "canvas") {
       const modelo = archivos.modelos.get(n.src) ?? (modelos.length === 1 && !usados.size && !pc.nodos.some(x => x.tag === "model-viewer") ? modelos[0] : undefined);
       if (modelo) return visor(modelo, attr, foto);
+    }
+    const clip = movimiento.get(i);
+    if (clip) {
+      const poster = foto ? ' poster="' + foto + '"' : "";
+      const auto = clip.auto ? " autoplay" : "";
+      const bucle = clip.bucle ? " loop" : "";
+      const recorrido = clip.recorrido ? ' data-gw-recorrido="' + clip.recorrido + '"' : "";
+      const pelicula = `<video src="${clip.src}" muted playsinline preload="metadata"${recorrido}${poster}${auto}${bucle}`;
+      if (clip.tipo === "demo") return `<div ${attr}>${pelicula} controls class="gw-demo" aria-label="${esc(n.titulo)}"></video><div class="gw-alterna">${n.hijos.map(h => typeof h === "string" ? esc(h) : pintar(h)).join("")}</div></div>`;
+      return `${pelicula} ${attr} ${clip.tipo === "lienzo" ? 'data-gw-fondo="" aria-hidden="true"' : 'controls'}></video>`;
     }
     if (/^(img|video|svg|canvas|model-viewer)$/.test(n.tag)) {
       if (!foto) return `<span ${attr}>${esc(n.alt)}</span>`;
@@ -206,8 +271,11 @@ function armar(pc: Lectura, tableta: Lectura, movil: Lectura, archivos: Recursos
       tipos.add(`@font-face{font-family:${f.familia};src:url("${local}");font-weight:${f.peso || "normal"};font-style:${f.estilo || "normal"};font-display:swap}`);
   }
   const css = [...tipos, "body{margin:0}.gw0 [data-gw-abierto]{visibility:visible!important;pointer-events:auto!important;opacity:1!important}.gw0 [data-gw-abierto] *{visibility:visible!important;pointer-events:auto!important}", hoja(escritorio), "@media(min-width:761px) and (max-width:1100px){" + hoja(intermedio) + "}", "@media(max-width:760px){" + hoja(celular) + "}"].join("\n");
+  const efectos = "\n@media(prefers-reduced-motion:no-preference){" + secuencias.join("\n") + "}" +
+    ".gw0 video[data-gw-fondo]{object-fit:cover;pointer-events:none}.gw0 .gw-demo{width:100%;height:auto;display:block;grid-column:1/-1}.gw0 .gw-alterna{display:none}" +
+    "@media(prefers-reduced-motion:reduce){.gw0 .gw-demo{display:none}.gw0 .gw-alterna{display:contents}}";
   if (!html || visitados.size < 2) throw new Error("La web no mostró contenido.");
-  const resultado = Diseno.safeParse({ proyecto: {}, html, css });
+  const resultado = Diseno.safeParse({ proyecto: {}, html, css: css + efectos });
   if (!resultado.success) throw new Error("La página es demasiado grande para el editor. Prueba con una página más pequeña del sitio.");
   return resultado.data;
 }
@@ -259,9 +327,9 @@ export async function copiarPropia(url: string, carpeta: string, sesion?: Sesion
   const navegador = sesion?.navegador ?? await chromium.launch({ executablePath: rutaChrome() });
   let pagina: Page | undefined;
   const secundaria = !!sesion && !sesion.portada;
-  const reloj = setTimeout(() => void pagina?.close().catch(() => {}), 95_000);
+  const reloj = setTimeout(() => void pagina?.close().catch(() => {}), secundaria ? 95_000 : 240_000);
   try {
-    const page = await navegador.newPage({ viewport: { width: 1440, height: 900 }, serviceWorkers: "block", reducedMotion: "reduce", acceptDownloads: false });
+    const page = await navegador.newPage({ viewport: { width: 1440, height: 900 }, serviceWorkers: "block", reducedMotion: "no-preference", acceptDownloads: false });
     pagina = page;
     const recursos = new RecursosWeb();
     const pendientes: Promise<void>[] = [];
@@ -294,6 +362,9 @@ export async function copiarPropia(url: string, carpeta: string, sesion?: Sesion
     if (secundaria) await page.waitForTimeout(350);
     if (await page.locator('input[type="password"]').count()) throw new Error("No se importan páginas de acceso.");
     const pc = await medir(page, 1440, secundaria);
+    const movimiento = await grabarLienzos(page,recursos,!secundaria).catch(() => new Map<number,Movimiento>());
+    const demo = await grabarDemo(page,recursos).catch(() => null);
+    if (demo) movimiento.set(demo.i,demo.movimiento);
     if (sesion?.portada) await leerMenus(page, sesion.menus);
     // Un visor puede posponer la petición hasta el primer clic. Lee sólo sus modelos
     // declarados, con las mismas restricciones de red que el resto de la página.
@@ -307,16 +378,40 @@ export async function copiarPropia(url: string, carpeta: string, sesion?: Sesion
     const fotos = new Map<number, string>();
 
     for (const n of pc.nodos) {
-      if (!n.visible || n.src.startsWith("data:image/png;") || !(/^(svg|canvas|video|model-viewer)$/.test(n.tag) || (n.tag === "img" && !recursos.archivo(n.src)))) continue;
+      if (!n.visible || (n.video && recursos.archivo(n.src)) || n.src.startsWith("data:image/png;") || !(/^(svg|canvas|video|model-viewer)$/.test(n.tag) || (n.tag === "img" && !recursos.archivo(n.src)))) continue;
       const b = await page.locator(`[data-geeper-pieza="${n.i}"]`).first().screenshot({ omitBackground: true, timeout: 1600 }).catch(() => null);
       const nombre = b && recursos.foto(b);
       if (nombre) fotos.set(n.i, nombre);
     }
+    const pestanas = await leerPestanas(page);
     const tableta = await medir(page, 820, secundaria);
     const movil = await medir(page, 390, secundaria);
     await Promise.all(pendientes);
+    const videos = [...pc.nodos,...tableta.nodos,...movil.nodos].filter(n => n.video);
+    const fuentes = [...new Set([...videos.flatMap(n => n.video!.urls), ...pestanas.flatMap(p=>p.urls)])];
+    await cargarVideos(page, fuentes.filter(u=>recursos.falta(u)));
+    await Promise.all(pendientes);
+    for (const n of videos) {
+      if (movimiento.has(n.i)) continue;
+      for (const u of n.video!.urls) {
+        const ruta = await recursos.video(u);
+        if (!ruta) continue;
+        movimiento.set(n.i,{src:ruta,tipo:"video",auto:n.video!.auto,bucle:n.video!.bucle});
+        break;
+      }
+    }
+    const botones = new Map<number,string>();
+    for (const p of pestanas) {
+      for (const u of p.urls) {
+        const clip = await recursos.video(u);
+        if (!clip) continue;
+        const poster = recursos.archivo(p.poster);
+        botones.set(p.i, ` data-gw-video="${clip}" data-gw-texto="${esc(p.descripcion)}"${poster ? ' data-gw-poster="' + poster + '"' : ""}${p.dialogo ? ' data-gw-ampliar=""' : ""}`);
+        break;
+      }
+    }
     recursos.prepararModelos();
-    const diseno = armar(pc, tableta, movil, recursos, fotos, page.url());
+    const diseno = armar(pc, tableta, movil, recursos, fotos, page.url(),movimiento,botones);
     await recursos.escribir(carpeta);
     return diseno;
   } finally {

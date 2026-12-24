@@ -1,10 +1,11 @@
 import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
+import { imagenEnMovimiento } from "./movimiento";
 import type { Response } from "playwright-core";
 
 export const formatos: Record<string, string> = {
-  ".avif": "image/avif", ".glb": "model/gltf-binary", ".gltf": "model/gltf+json",
+  ".mp4":"video/mp4", ".webm":"video/webm", ".avif": "image/avif", ".glb": "model/gltf-binary", ".gltf": "model/gltf+json",
   ".woff2": "font/woff2", ".woff": "font/woff",
 };
 const limite = 48 * 1024 ** 2;
@@ -36,7 +37,7 @@ export class RecursosWeb {
   async recibir(r: Response) {
     const tipo = r.headers()["content-type"] ?? "";
     if (!r.ok() || this.datos.has(r.url()) || this.bytes >= total || Number(r.headers()["content-length"]) > limite) return;
-    if (!/^(image|font|model)\//.test(tipo) && !/\.(glb|gltf|bin|woff2?)(\?|$)/i.test(r.url()) && !tipo.includes("octet-stream")) return;
+    if (!/^(image|font|model|video)\//.test(tipo) && !/\.(glb|gltf|bin|woff2?|mp4|webm)(\?|$)/i.test(r.url()) && !tipo.includes("octet-stream")) return;
     const b = await r.body();
     if (b.length > limite || this.bytes + b.length > total) return;
     this.bytes += b.length;
@@ -56,6 +57,29 @@ export class RecursosWeb {
     if (!b) return;
     const ext = formato(b);
     if (ext && fuente === ext.startsWith("woff")) return this.guardar(b, ext);
+  }
+
+  private peliculas = new Map<string,string>();
+  pelicula(b: Buffer, ext: "mp4" | "webm") {
+    if (!b.length || b.length > limite || this.bytes + b.length > total) return;
+    if (ext === "mp4" ? b.toString("latin1",4,8) !== "ftyp" : b.readUInt32BE(0) !== 0x1a45dfa3) return;
+    this.bytes += b.length;
+    return this.guardar(b,ext);
+  }
+
+  async video(url: string) {
+    if (this.peliculas.has(url)) return this.peliculas.get(url);
+    const b = this.datos.get(url);
+    if (!b || b.length < 12) return;
+    const ext = b.toString("latin1",4,8) === "ftyp" ? "mp4" : b.readUInt32BE(0) === 0x1a45dfa3 ? "webm" : null;
+    if (!ext) return;
+    const limpio = await imagenEnMovimiento(b,ext).catch(() => null);
+    if (!limpio) return;
+    this.datos.delete(url);
+    this.bytes -= b.length;
+    const src = this.pelicula(limpio,ext);
+    if (src) this.peliculas.set(url,src);
+    return src;
   }
 
   foto(b: Buffer) {

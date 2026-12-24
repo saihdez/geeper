@@ -69,8 +69,10 @@ export async function copiarSitio(url: string, dir: string, progreso?: (p: Progr
     for (const menu of sesion.menus.values()) descubrir(menu);
     const informar = () => progreso?.({leidas:paginas.size,encontradas:conocidas.size,omitidas:omitidas.size});
     informar();
+    // Un fondo WebGL puede ocupar toda la memoria gráfica de una pestaña.
+    const simultaneas = portada.html.includes("data-gw-fondo") ? 1 : 3;
     for (let i=1; i<cola.length;) {
-      const lote = cola.slice(i,i+3);
+      const lote = cola.slice(i,i+simultaneas);
       await Promise.all(lote.map(async (actual,k) => {
         if (bytes > 240_000_000) { omitidas.add(actual); return; }
         try {

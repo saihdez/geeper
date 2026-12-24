@@ -5,6 +5,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { unzipSync } from "fflate";
 import { expect, it, vi } from "vitest";
+import { ffmpeg } from "@/lib/media";
 import { rutaChrome } from "@/lib/navegador";
 import { copiarPropia } from "@/servicios/webs/propia";
 import { abrirDiseno, crearWeb, dirWeb, guardarDiseno, listarMedios, vistaPrevia, zipVigente } from "@/servicios/webs/disco";
@@ -37,19 +38,28 @@ it.skipIf(!rutaChrome())("importa fotos, fondos, secciones y un glTF con buffer 
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "geeper-propia-"));
   vi.stubEnv("GEEPER_DATA", tmp);
   vi.stubEnv("GEEPER_REPLICAR_LOCAL", "1");
+  const clip = path.join(tmp, "clip.mp4");
   const server = http.createServer((req,res) => {
+    if (req.url === "/clip.mp4") {
+      res.writeHead(200, { "content-type": "video/mp4" });
+      void fs.readFile(clip).then(b => res.end(b));
+      return;
+    }
     if (req.url === "/otro.glb") return res.writeHead(200, { "content-type": "model/gltf-binary" }).end(trianguloGlb());
     if (req.url === "/modelo.gltf") return res.writeHead(200, { "content-type": "model/gltf+json" }).end(JSON.stringify(modelo));
     if (req.url === "/vertices.bin") return res.writeHead(200, { "content-type": "application/octet-stream" }).end(Buffer.from(new Float32Array([0,0,0,1,0,0,0,1,0]).buffer));
     if (req.url?.startsWith("/img")) return res.writeHead(200, { "content-type": "image/png" }).end(png);
     res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(`<!doctype html>
       <style>section{background-image:url(/img?fondo);padding:30px}model-viewer{display:block;height:240px;width:100%}
+      @keyframes pulsar{from{opacity:.4}to{opacity:1}}h1{animation:pulsar 2s infinite alternate}
       @media(max-width:600px){section{padding:10px}}</style>
       <section><h1>Mi taller</h1><a href="#fin">Ir al final</a><model-viewer src="/modelo.gltf"></model-viewer></section>
       <section id="fin"><img loading="lazy" src="/img?foto" alt="Vista" onclick="alert(1)"><p>Fin</p></section>
+      <video controls muted loop preload="none" poster="/img?foto"><source src="/clip.mp4"></video>
       <script>fetch('/otro.glb');fetch('/vertices.bin')</script>`);
   });
   try {
+    await ffmpeg(["-v","error","-f","lavfi","-i","testsrc2=size=160x90:duration=2","-an","-c:v","libx264",clip]);
     await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve));
     const dir = server.address();
     if (!dir || typeof dir === "string") throw Error();
@@ -63,17 +73,27 @@ it.skipIf(!rutaChrome())("importa fotos, fondos, secciones y un glTF con buffer 
     expect(d.css).toContain("padding-top:10px");
     expect(d.html).toContain(".gltf");
     expect(d.html).toContain(".glb");
+    expect(d.css).toContain("@keyframes gwAnim");
+    expect(d.html).toMatch(/<video src="medios\/web-\w+\.mp4"/);
     await guardarDiseno(w.id, d);
+    // Simula la pérdida de reglas anidadas al exportar desde el editor.
+    await guardarDiseno(w.id, { ...d, css: d.css.split("@media(prefers-reduced-motion")[0] });
+    expect((await abrirDiseno(w.id)).inicial).toContain("@keyframes gwAnim");
     expect(await listarMedios(w.id)).toEqual([expect.stringMatching(/\.png$/), expect.stringMatching(/\.png$/)]);
     expect((await abrirDiseno(w.id)).inicial).toContain("/api/webs/" + w.id + "/medios/web-");
     expect(await vistaPrevia(w.id)).toContain("data:model/gltf+json;base64,");
     const zip = unzipSync(await zipVigente(w.id));
+    expect(Object.keys(zip).some(n => n.endsWith(".mp4"))).toBe(true);
     expect(Object.keys(zip).some(n => n.endsWith(".gltf"))).toBe(true);
     const { chromium } = await import("playwright-core");
     const nav = await chromium.launch({ executablePath: rutaChrome(), args: ["--enable-unsafe-swiftshader"] });
     try {
       const page = await nav.newPage({ offline: true, viewport: { width: 390, height: 800 } });
       await page.goto(pathToFileURL(path.join(dirWeb(w.id), "sitio/index.html")).href);
+      expect(await page.locator("h1").evaluate(e => e.getAnimations().length)).toBe(1);
+      const video = page.locator("video");
+      await video.evaluate(e => (e as HTMLVideoElement).play());
+      await expect.poll(() => video.evaluate(e => (e as HTMLVideoElement).currentTime)).toBeGreaterThan(0);
       expect(await page.locator("img").evaluate(e => (e as HTMLImageElement).naturalWidth)).toBe(1);
       expect(await page.locator("section").first().evaluate(e => getComputedStyle(e).paddingTop)).toBe("10px");
       expect(await page.locator("model-viewer").count()).toBe(2);

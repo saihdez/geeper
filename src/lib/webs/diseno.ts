@@ -48,7 +48,7 @@ export function limpiarDiseno(d: Diseno, id: string): Diseno {
   return { proyecto: d.proyecto, html, css };
 }
 
-const MEDIO_EN_TEXTO = /medios\/([\w-]+\.(?:webp|png|jpg|jpeg|svg|gif|avif|glb|gltf|woff2?))/gi;
+const MEDIO_EN_TEXTO = /medios\/([\w-]+\.(?:webp|png|jpg|jpeg|svg|gif|avif|glb|gltf|mp4|webm|woff2?))/gi;
 
 /** Cambia cada `medios/<nombre>` por lo que diga `medio` (data: en la vista previa, ruta al publicar). */
 export function conMedios(texto: string, medio: Ctx["medio"]): string {
@@ -64,6 +64,7 @@ export function familiasUsadas(css: string, disponibles: readonly string[]): str
 // Sólo las interacciones del menú generado. Nunca se ejecuta código de la web importada.
 const MENU_IMPORTADO = `
 document.querySelectorAll('.gw0 button[aria-controls^="gw-"]').forEach(function(b){
+  if(b.hasAttribute("data-gw-video"))return;
   var panel=document.getElementById(b.getAttribute('aria-controls'));
   if(!panel)return;
   function abrir(si){
@@ -82,12 +83,80 @@ document.querySelectorAll('.gw0 button[aria-controls^="gw-"]').forEach(function(
   document.addEventListener('keydown',function(e){if(e.key==='Escape')abrir(false)});
 });`;
 
+// Controles locales de medios. Respeta la preferencia de movimiento reducido.
+const VIDEO_IMPORTADO = `
+(function(){
+  var reducir=matchMedia('(prefers-reduced-motion: reduce)');
+  document.querySelectorAll('.gw0 video').forEach(function(v){
+    v.muted=true;
+    if(reducir.matches && v.autoplay){v.autoplay=false;v.pause()}
+    var inicio=Number(v.dataset.gwRecorrido);
+    if(inicio && !reducir.matches){
+      var pendiente=false;
+      function actualizar(){
+        pendiente=false;
+        if(!isFinite(v.duration) || v.duration<=inicio)return;
+        var avance=Math.min(1,scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight));
+        if(avance<=0){
+          if(v.currentTime>=inicio)v.currentTime=0;
+          if(v.paused)v.play().catch(function(){});
+        }else{
+          v.pause();
+          var tiempo=inicio+(v.duration-inicio-.08)*avance;
+          if(!v.seeking && Math.abs(v.currentTime-tiempo)>.018)v.currentTime=tiempo;
+        }
+      }
+      window.addEventListener('scroll',function(){
+        if(!pendiente){pendiente=true;requestAnimationFrame(actualizar)}
+      },{passive:true});
+      v.addEventListener('loadedmetadata',actualizar);
+      v.addEventListener('seeked',function(){if(scrollY>0 && !pendiente){pendiente=true;requestAnimationFrame(actualizar)}});
+      v.addEventListener('timeupdate',function(){if(!v.paused && v.currentTime>=inicio)actualizar()});
+      actualizar();
+    }
+    if(v.hasAttribute('data-gw-fondo'))return;
+    var boton=v.parentElement.querySelector('button[aria-label*="vídeo" i],button[aria-label*="video" i]');
+    if(boton){
+      boton.addEventListener('click',function(){if(v.paused)v.play().catch(function(){});else v.pause()});
+      v.addEventListener('play',function(){boton.setAttribute('aria-label','Pausar el vídeo')});
+      v.addEventListener('pause',function(){boton.setAttribute('aria-label','Reproducir el vídeo')});
+    }
+  });
+  document.querySelectorAll('button[data-gw-video]').forEach(function(b){
+    b.addEventListener('click',function(){
+      var panel=document.getElementById(b.getAttribute('aria-controls'));
+      var v=panel && panel.querySelector('video');
+      if(!v){
+        var dlg=document.createElement('dialog');
+        var cierre=document.createElement('button');
+        cierre.textContent='Cerrar';
+        cierre.onclick=function(){dlg.close()};
+        v=document.createElement('video');
+        v.style.cssText='width:85vw;max-height:78vh;display:block';
+        v.controls=true;v.playsInline=true;
+        dlg.append(cierre,v);
+        document.body.append(dlg);
+        dlg.onclose=function(){v.pause();dlg.remove()};
+        dlg.showModal();
+      }else{
+        document.querySelectorAll('button[data-gw-video][aria-controls]').forEach(function(t){
+          if(t.getAttribute('aria-controls')===panel.id)t.setAttribute('aria-pressed',String(t===b));
+        });
+        var texto=panel.querySelector('figcaption,p');
+        if(texto && b.dataset.gwTexto)texto.textContent=b.dataset.gwTexto;
+      }
+      v.muted=true;v.poster=b.dataset.gwPoster||'';v.src=b.dataset.gwVideo;
+      v.play().catch(function(){});
+    });
+  });
+})();`;
+
 /** Las piezas del sitio con el cuerpo del diseño y, encima de su CSS, la hoja del estilo elegido. */
 export function piezasDiseno(web: Web, d: Pick<Diseno, "html" | "css">, medio: Ctx["medio"], disponibles: readonly string[] = []): Piezas {
   const base = compilar(web, medio);
   return {
     ...base,
-    script: base.script + (d.html.includes('aria-controls="gw-') ? MENU_IMPORTADO : ""),
+    script: base.script + (d.html.includes('aria-controls="gw-') ? MENU_IMPORTADO : "") + (d.html.includes("<video ") || d.html.includes("data-gw-video=") ? VIDEO_IMPORTADO : ""),
     cuerpo: conMedios(d.html, medio),
     estilos: `${base.estilos}\n/* Diseño a mano */\n${conMedios(d.css, medio)}`,
     familias: [...new Set([...base.familias, ...familiasUsadas(d.css, disponibles)])],
