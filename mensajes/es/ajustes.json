@@ -1,4 +1,11 @@
 {
+  "explorador": {
+    "titulo": "Explorador de archivos",
+    "ayuda": "Instala rustyfiles, gratis y más rápido: Geeper abrirá tus carpetas con él. Mientras tanto usa el de tu computadora.",
+    "ayudaInstalado": "Geeper abre tus carpetas con rustyfiles.",
+    "instalar": "Instalar rustyfiles",
+    "instalando": "Instalando… {n} %"
+  },
   "layout": {
     "enVivo": "En vivo",
     "titulo": "Inicio · Geeper",

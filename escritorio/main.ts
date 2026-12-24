@@ -23,6 +23,7 @@ import { app, BrowserWindow, dialog, Menu, session, shell, type MessageBoxOption
 import { AppImageUpdater, autoUpdater } from "electron-updater";
 import { appDeMac, armadaAMano, CADA_CUANTO_MS, canalDe, cuadroListo, cuadroSinNovedad, hayTareasEnMarcha, macReemplazable, paginaActualizando, paqueteLinux, guionPaso, type PasoActualizando } from "./actualizar";
 import { ActualizadorMac } from "./actualizar-mac";
+import { abrirCarpeta as abrirEnExplorador } from "../src/lib/explorador";
 import { esInicioLogin, pasoLogin } from "./oauth";
 import {
   abrirFuera,
@@ -217,6 +218,9 @@ function lanzar(nombre: string, script: string, env: NodeJS.ProcessEnv, cwd = RA
   return p;
 }
 
+/** Con rustyfiles si está instalado; si nada arranca, lo que use el sistema. */
+const abrirCarpeta = (dir: string): Promise<unknown> => abrirEnExplorador(dir).catch(() => shell.openPath(dir));
+
 const reiniciosWorker: number[] = [];
 const relanzoWorker = new Relanzamiento();
 
@@ -233,7 +237,7 @@ function avisarWorkerCaido(): void {
   };
   const r = ventana ? dialog.showMessageBox(ventana, opciones) : dialog.showMessageBox(opciones);
   void r.then(({ response }) => {
-    if (response === 0) void shell.openPath(dirLogs());
+    if (response === 0) void abrirCarpeta(dirLogs());
   });
 }
 
@@ -526,8 +530,8 @@ function menu(): void {
   Menu.setApplicationMenu(
     Menu.buildFromTemplate(
       plantillaMenu(process.platform === "darwin", {
-        abrirProyectos: () => void shell.openPath(path.join(app.getPath("documents"), "Geeper")),
-        abrirRegistros: () => void shell.openPath(dirLogs()),
+        abrirProyectos: () => void abrirCarpeta(path.join(app.getPath("documents"), "Geeper")),
+        abrirRegistros: () => void abrirCarpeta(dirLogs()),
         herramientasDesarrollo: () => ventana?.webContents.toggleDevTools(),
         buscarActualizaciones: process.platform === "win32" || process.platform === "darwin" || paquete ? () => void buscarActualizaciones() : undefined,
       }),
@@ -554,7 +558,7 @@ async function preguntarTrasError(titulo: string, detalle: string, reintentar: s
     const { response } = ventana && !ventana.isDestroyed() ? await dialog.showMessageBox(ventana, opciones) : await dialog.showMessageBox(opciones);
     if (response === 0) return "reintentar";
     if (response === 2) return "cerrar";
-    await shell.openPath(dirLogs());
+    await abrirCarpeta(dirLogs());
   }
 }
 

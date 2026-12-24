@@ -2,7 +2,6 @@
  * Lo que el menú «…» de cada app de Apps hace en la computadora: mostrar su carpeta, ponerle un acceso directo
  * en el escritorio y desinstalarla. Sólo para el servidor y sólo desde esta PC (`SOLO_PC`).
  */
-import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -10,6 +9,7 @@ import { ARTCRAFT, instalacionArtcraft } from "./artcraft";
 import { AVNAC, instalacionAvnac } from "@/lib/avnac";
 import { instalacionEscritorio } from "@/lib/craft-escritorio";
 import { APPS_CRAFT, instalacionWeb } from "@/lib/craft-web";
+import { abrirCarpeta } from "@/lib/explorador";
 import { iconoApp } from "@/lib/iconos-apps";
 import { esWsl, SISTEMA } from "@/lib/plataforma";
 import { correr } from "@/lib/proceso";
@@ -32,21 +32,10 @@ export function appInstalable(id: string): AppInstalable | null {
 
 const instalada = (a: AppInstalable) => existsSync(path.join(a.dir, "actual")) || (a.id === AVNAC.id && SISTEMA === "windows" && existsSync(a.dir));
 
-/** Abre la carpeta de la app en el Explorador (WSL y Windows), Finder o el gestor de archivos. */
+/** Abre la carpeta de la app en el explorador de archivos (src/lib/explorador.ts). */
 export async function mostrarCarpeta(a: AppInstalable): Promise<void> {
   if (!instalada(a)) throw new Error(`${a.nombre} no está instalada.`);
-  let cmd = "xdg-open";
-  let ruta = a.dir;
-  if (esWsl()) {
-    cmd = "explorer.exe";
-    ruta = (await correr("wslpath", ["-w", a.dir])).stdout.trim();
-  } else if (SISTEMA === "windows") cmd = "explorer.exe";
-  else if (SISTEMA === "mac") cmd = "open";
-  await new Promise<void>((ok, mal) => {
-    const h = spawn(cmd, [ruta], { detached: true, stdio: "ignore", windowsHide: false });
-    h.once("error", () => mal(new Error("No se pudo abrir el explorador de archivos en esta computadora.")));
-    h.once("spawn", () => (h.unref(), ok()));
-  });
+  await abrirCarpeta(a.dir);
 }
 
 /** Lo que se borra al desinstalar: el enlace `actual`, las versiones y lo que quedó a medias. Lo demás (`datos`…) se conserva. */

@@ -17,6 +17,7 @@ import { ModelosIaBajar } from "./modelos-ia-bajar";
 import { AVISO_RECORDADO, sinCraft, useRecordar, type FilaApp } from "./media";
 import { AJUSTES_INICIALES, BOTON, Caja, ConfiguracionMedia, Dato, Fila, Lateral, type AjustesMedia } from "./media-ajustes";
 import { TEXTO_PRUEBA, type AjustesFuentes } from "./media-fuentes";
+import { ExploradorArchivos } from "./explorador-archivos";
 import { SelectorIdioma } from "./selector-idioma";
 import { SelectorModelo } from "./selector-modelo";
 import { TAREAS_IA, type TareaIa } from "@/lib/modelos-ia-tareas";
@@ -101,6 +102,7 @@ export function ConfiguracionGeeper({ inicial }: { inicial?: string }) {
                 ))}
               </div>
             </Fila>
+            {!ES_WEB && <ExploradorArchivos />}
           </Caja>
           <ActualizarApp />
         </>

@@ -1,4 +1,11 @@
 {
+  "explorador": {
+    "titulo": "File explorer",
+    "ayuda": "Install rustyfiles, free and faster: Geeper will open your folders with it. Until then it uses your computer's own.",
+    "ayudaInstalado": "Geeper opens your folders with rustyfiles.",
+    "instalar": "Install rustyfiles",
+    "instalando": "Installing… {n}%"
+  },
   "layout": {
     "enVivo": "Live",
     "titulo": "Home · Geeper",

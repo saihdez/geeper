@@ -2010,3 +2010,14 @@ producto, pero no redistribuirlos, ni en paquete ni portados; este repo es públ
 **Lo que no se usa:** generar bocetos (pide la API de pago de Together), sus fotos de Wikimedia (la web lleva las del negocio) y
 sus reglas que chocan con la identidad de cada producto. El revisor marca la sección «Objeto que gira» por tener dos piezas fijas
 arriba: es a propósito, y ahora deja libre el alto del menú.
+
+## 114. Las carpetas se abren con rustyfiles si está instalado (2026-12-24, gelenmedya/rustyfiles)
+
+**Decisión:** todo lo que abre una carpeta en Geeper pasa por `src/lib/explorador.ts`: usa rustyfiles (MIT, sin telemetría) si está y, si no
+o si no arranca, el explorador del sistema. No hay ajuste que cambiar: al desinstalarlo se vuelve al de siempre.
+
+- **Se instala en Configuración → General** (`src/lib/instalar-explorador.ts`): instalador oficial de la última versión, comprobado con la
+  huella SHA-256 que publica GitHub. Windows (también desde WSL) y Mac; en Linux es experimental y no se ofrece.
+- **No se cambia el explorador de todo Windows.** Eso toca el registro: lo pregunta rustyfiles la primera vez que se abre.
+- **El instalador todavía no lleva firma** y Defender puede marcarlo (issue 1200 de su repo). Si lo bloquea, Geeper lo dice y no lo esquiva.
+- **Para sumar algo que abra carpetas:** `abrirCarpeta(dir)` o `mostrarArchivo(archivo)`, nunca `explorer.exe`, `open` o `xdg-open` a mano.

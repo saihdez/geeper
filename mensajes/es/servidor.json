@@ -1,5 +1,8 @@
 {
  "frases": {
+  "rustyfilesTodaviaNoEstaListo": "rustyfiles todavía no está listo para este sistema.",
+  "elAntivirusNoDejoInstalarRustyfiles": "El antivirus o el sistema no dejó instalar rustyfiles. Se sigue usando el explorador de siempre.",
+  "rustyfilesNoQuedoInstalado": "El instalador terminó, pero rustyfiles no quedó instalado.",
   "laIaNoPudoEntenderComo": "La IA no pudo entender cómo quieres la música: prueba con otras palabras.",
   "esaVozYaNoEstaElige": "Esa voz ya no está: elige otra.",
   "laPlantillaTieneDosCapasRenombra": "La plantilla tiene dos capas «{PREFIJOVARIABLE}{nombre}»: renombra una",
