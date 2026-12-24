@@ -1,3 +1,4 @@
+import { admiteOceano, marcarOceano } from "./oceano";
 import type { Browser, Page } from "playwright-core";
 import { asegurarPublica } from "@/lib/anuncios/marca";
 import { esc } from "@/lib/invitaciones/compilar";
@@ -121,7 +122,7 @@ async function observar({ props, primera }: { props: string[]; primera: boolean 
       return [{ duracion:Number(t.duration), retardo:t.delay ?? 0, veces:t.iterations === Infinity ? "infinite" : String(t.iterations),
         direccion:t.direction, relleno:t.fill, curva:t.easing, pseudo:efecto.pseudoElement, cuadros:efecto.getKeyframes() }];
     });
-    nodos.push({ i, ruta, animaciones, video, marca: e.getAttribute("class") || "", adornos, tag, hijos, estilos, src: icono || ( src && URL.canParse(src, document.baseURI) ? new URL(src, document.baseURI).href : ""), alt: e.getAttribute("alt") || "",
+    nodos.push({ i, ruta, animaciones, video, ascenso: e.hasAttribute("data-dive-ascent"), marca: e.getAttribute("class") || "", adornos, tag, hijos, estilos, src: icono || ( src && URL.canParse(src, document.baseURI) ? new URL(src, document.baseURI).href : ""), alt: e.getAttribute("alt") || "",
       controles: e.getAttribute("aria-controls") || "", titulo: e.getAttribute("aria-label") || "",
       href: e instanceof HTMLAnchorElement ? e.href : "", id: e.id, visible: r.width > 0 && r.height > 0 });
   }
@@ -135,7 +136,7 @@ const etiquetas = new Set("main article section header footer aside div span p b
 const seguro = (v: string) => !/[;{}<>\\@]|url\s*\(|image-set\s*\(|expression\s*\(/i.test(v);
 const clase = (i: number) => "gw" + i;
 
-function armar(pc: Lectura, tableta: Lectura, movil: Lectura, archivos: RecursosWeb, fotos: Map<number, string>, url: string, movimiento: Map<number,Movimiento>, botones: Map<number,string>) {
+function armar(pc: Lectura, tableta: Lectura, movil: Lectura, archivos: RecursosWeb, fotos: Map<number, string>, url: string, movimiento: Map<number,Movimiento>, botones: Map<number,string>, oceano: boolean) {
   const mapa = new Map(pc.nodos.map(n => [n.i, n]));
   // Un componente que se vuelve a montar al cambiar el ancho pierde su identificador.
   function correspondencia(lectura: Lectura) {
@@ -245,8 +246,12 @@ function armar(pc: Lectura, tableta: Lectura, movil: Lectura, archivos: Recursos
     const id = /^[a-zA-Z][\w-]{0,100}$/.test(n.id) ? ' id="gw-' + n.id + '"' : "";
     const control = n.tag === "button" && /^[a-zA-Z][\w-]{0,100}$/.test(n.controles) ? ' aria-controls="gw-' + n.controles + '" aria-expanded="false"' : "";
     const cabecera = n.tag === "header" && pc.autoOcultar && n.estilos.position === "fixed" ? ' data-gw-cabecera=""' : "";
-    const attr = 'class="' + clase(i) + '"' + id + cabecera + control + (botones.get(i) ?? "") + (n.titulo ? ' aria-label="' + esc(n.titulo) + '"' : "");
+    const attr = 'class="' + clase(i) + '"' + (oceano ? marcarOceano(n.marca, n.ascenso) : "") + id + cabecera + control + (botones.get(i) ?? "") + (n.titulo ? ' aria-label="' + esc(n.titulo) + '"' : "");
     const foto = archivos.archivo(n.src) || fotos.get(i);
+    if (oceano && n.tag === "canvas" && n.marca.includes("DiveStage_canvas__")) {
+      const fondo = foto ? ' style="background:center/cover url(' + foto + ')"' : "";
+      return `<canvas ${attr} data-gw-oceano="" aria-hidden="true"${fondo}></canvas>`;
+    }
     if (n.tag === "model-viewer" || (n.tag === "canvas" && !movimiento.has(i))) {
       const modelo = archivos.modelos.get(n.src) ?? (modelos.length === 1 && !usados.size && !pc.nodos.some(x => x.tag === "model-viewer") ? modelos[0] : undefined);
       if (modelo) return visor(modelo, attr, foto);
@@ -393,7 +398,8 @@ export async function copiarPropia(url: string, carpeta: string, sesion?: Sesion
     if (secundaria) await page.waitForTimeout(350);
     if (await page.locator('input[type="password"]').count()) throw new Error("No se importan páginas de acceso.");
     const pc = await medir(page, 1440, secundaria);
-    const movimiento = await grabarLienzos(page,recursos,!secundaria).catch(() => new Map<number,Movimiento>());
+    const oceano = await admiteOceano(page.url(), pc.nodos);
+    const movimiento = oceano ? new Map<number,Movimiento>() : await grabarLienzos(page,recursos,!secundaria).catch(() => new Map<number,Movimiento>());
     const regionDemo = pc.nodos.find(n => /^Demo /i.test(n.titulo) && n.visible);
     const demo = regionDemo && await grabarDemo(page,recursos,regionDemo.i).catch(() => null);
     if (demo) movimiento.set(demo.i,demo.movimiento);
@@ -458,7 +464,7 @@ export async function copiarPropia(url: string, carpeta: string, sesion?: Sesion
       }
     }
     recursos.prepararModelos();
-    const diseno = armar(pc, tableta, movil, recursos, fotos, page.url(),movimiento,botones);
+    const diseno = armar(pc, tableta, movil, recursos, fotos, page.url(),movimiento,botones,oceano);
     await recursos.escribir(carpeta);
     return diseno;
   } finally {

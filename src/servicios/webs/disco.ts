@@ -1,3 +1,4 @@
+import { incluirOceano } from "./oceano";
 /**
  * Disco de las webs: `<GEEPER_DATA>/webs/<id>/` con `web.json`, `historial/`, `medios/`, `sitio/`
  * (compilado) y `sitio.zip`. Sin base de datos ni tarjeta. Sólo servidor.
@@ -100,6 +101,7 @@ export async function vistaPrevia(id: string, tema?: IdEstiloWeb, pagina = "inde
   const medios = await mediosDataUrl(id, diseno ? diseno.html + diseno.css : undefined);
   const medio = (n: string) => medios.get(n) ?? null;
   const piezas = diseno ? piezasDiseno(web, diseno, medio, FAMILIAS_LOCALES) : compilar(web, medio);
+  await incluirOceano(piezas);
   const { css, archivos } = fuentesParaProyecto(piezas.familias);
   piezas.cuerpo = piezas.cuerpo.replace(/ href="((?:index|pagina-\d+)\.html)(?=[#"])/g, ' href="?pagina=$1');
   if (piezas.cuerpo.includes("<model-viewer ")) piezas.script += "\n;" + await visorWeb() + "\n";
@@ -125,6 +127,7 @@ export async function construirSitio(web: Web): Promise<void> {
   };
   const diseno = web.libre ? await leerDiseno(web.id) : null;
   const piezas = diseno ? piezasDiseno(web, diseno, medio, FAMILIAS_LOCALES) : compilar(web, medio);
+  await incluirOceano(piezas);
   const letras = fuentesParaProyecto(piezas.familias);
   // file:// no permite que el visor pida un GLB vecino. Incrústalo también en el HTML del ZIP.
   if (piezas.cuerpo.includes("<model-viewer ")) {
@@ -153,6 +156,7 @@ export async function construirSitio(web: Web): Promise<void> {
       if (!paginaValida.test(pagina) || pagina === "index.html") continue;
       const secundaria = await leerPagina(web.id, pagina);
       const p = piezasDiseno(web, secundaria, medio, FAMILIAS_LOCALES);
+      await incluirOceano(p);
       if (p.cuerpo.includes("<model-viewer ")) {
         p.script += "\n;" + await visorWeb() + "\n";
         archivos["licencia-model-viewer.txt"] ??= await fs.readFile(path.join(process.cwd(), "node_modules/@google/model-viewer/LICENSE"));
