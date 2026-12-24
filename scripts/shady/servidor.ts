@@ -14,7 +14,7 @@ import { sumarTokens, tokensDeResultado, type Tokens } from "../../src/servicios
 import { contextoCodex } from "../../src/servicios/chatgpt-texto";
 import { entradaClaude, type Contexto } from "../../src/servicios/shady/contexto";
 import { z } from "zod";
-import { mkdtempSync, rmSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { lstatSync, mkdtempSync, rmSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
@@ -38,7 +38,7 @@ import { cambiarPacks, estadoPacks, prepararPack } from "../../src/servicios/sha
 import { leerSkill } from "../../src/servicios/shady/complementos";
 import { mediana, MUESTRAS } from "../../src/servicios/shady/tiempos";
 import { atenderProgramadas, iniciarProgramadas } from "./programadas";
-import { instruccionesPc, REPO_PC } from "../../src/servicios/shady/pc";
+import { CARPETAS_PC, instruccionesPc, REPO_PC } from "../../src/servicios/shady/pc";
 import { atenderPublicacion } from "./rutas-publicar";
 import { integrarEncima } from "./integrar";
 import { copiaDelPr, flujoPr, leerPr, olvidar, refBasePr } from "./prs";
@@ -257,6 +257,10 @@ async function prepararPuente(t: Tarea, imagenes: Contexto["imagenes"], signal: 
   return puente;
 }
 
+/** Las de CARPETAS_PC que existen de verdad (un enlace no sirve como espacio de trabajo de Codex). */
+const carpetasPc = () => CARPETAS_PC.map((c) => path.join(os.homedir(), c)).filter((c) => lstatSync(c, { throwIfNoEntry: false })?.isDirectory());
+const TRABAJO_PC = path.join(DATOS, "pc");
+
 /** Corre una vuelta con Claude Code o con Codex; `puente`, cuando Codex habla con Nemotron o un modelo de esta PC. */
 function correrAgente(t: Tarea, pedido: string, nueva: boolean, imagenes: Contexto["imagenes"], puente?: Puente) {
   const contexto = { nivel: t.nivel, rapido: t.rapido, ultracode: t.ultracode, imagenes };
@@ -306,7 +310,7 @@ function correrAgente(t: Tarea, pedido: string, nueva: boolean, imagenes: Contex
   };
   // comoAbrir: en Windows, un .cmd de npm se corre sin pasar el pedido por la consola.
   const abrir = (a: { cmd: string; args: string[]; env: NodeJS.ProcessEnv }) =>
-    spawn(a.cmd, a.args, { cwd: t.worktree, env: a.env, stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
+    spawn(a.cmd, a.args, { cwd: t.pc && codex ? TRABAJO_PC : t.worktree, env: a.env, stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
   // El historial conserva el texto original. El perfil de packs vive junto al servicio.
   const comando = skillDelMensaje(pedido);
   let pack: ReturnType<typeof prepararPack> = null;
@@ -317,13 +321,14 @@ function correrAgente(t: Tarea, pedido: string, nueva: boolean, imagenes: Contex
       return abrir(comoAbrir(programaClaude(), argsClaude({ ...contexto, pedido: tarea, rama: t.rama, modelo: t.modelo as ModeloClaude, permisos: t.permisos, sesion: t.sesion, nueva, mcp: archivoMcp(t), ...(t.pc ? { instrucciones: instruccionesPc() } : {}) }),
         { BASH_MAX_OUTPUT_LENGTH: "6000", ...entornoClaude(), ...entornoDeCuenta("claude", t.cuenta ?? TERMINAL) }));
     }
-    return abrir(comoAbrir(codex, argsCodex({ modelo: puente ? argsPuente(puente, t.modelo) : [...argModeloCodex(t.modelo.slice("chatgpt:".length)), ...contextoCodex(contexto, dir ?? os.tmpdir())], sinHerramientas: sinHerramientasCodex({ terminal: true }), hilo: nueva ? undefined : t.hilo, soloLeer: t.permisos === "plan" }),
+    return abrir(comoAbrir(codex, argsCodex({ modelo: puente ? argsPuente(puente, t.modelo) : [...argModeloCodex(t.modelo.slice("chatgpt:".length)), ...contextoCodex(contexto, dir ?? os.tmpdir())], sinHerramientas: sinHerramientasCodex({ terminal: true }), hilo: nueva ? undefined : t.hilo, soloLeer: t.permisos === "plan", enPc: t.pc ? carpetasPc() : undefined }),
       { ...entornoClaude(), ...(puente ? { CODEX_HOME: CASA_LIBRE, SHADY_PUENTE: puente.clave } : entornoDeCuenta("chatgpt", t.cuenta ?? TERMINAL)), PATH: `${path.dirname(codex)}${path.delimiter}${process.env.PATH ?? ""}` }));
   }
 
   let p: ReturnType<typeof iniciar>;
   try {
     if (puente) mkdirSync(CASA_LIBRE, { recursive: true });
+    if (t.pc && codex) mkdirSync(TRABAJO_PC, { recursive: true });
     pack = prepararPack(comando);
     if (pack) tarea = pack.pedido;
     if (nueva && t.antecedente) {
@@ -343,7 +348,7 @@ function correrAgente(t: Tarea, pedido: string, nueva: boolean, imagenes: Contex
     p.stdin?.end(imagenes?.length ? entradaClaude(tarea, contexto) : "");
   } else {
     const paraCodex = pack ? tarea : pedidoCodexConSkill(tarea, leerSkill(comando?.nombre ?? "")?.archivo ?? null);
-    p.stdin?.end(nueva || !t.hilo ? `${instruccionesCodex(t.rama)}\n\nPedido: ${paraCodex}` : paraCodex);
+    p.stdin?.end(nueva || !t.hilo ? `${t.pc ? instruccionesPc(carpetasPc()) : instruccionesCodex(t.rama)}\n\nPedido: ${paraCodex}` : paraCodex);
   }
   procesos.set(t.id, p);
   let resto = "";
@@ -532,7 +537,7 @@ async function otraCuentaConSesion(t: Tarea, tipo: "claude" | "chatgpt"): Promis
 /** El pedido para retomar con otra cuenta: lo que se pidió y que mire lo que ya está hecho en la carpeta. */
 function pedidoParaOtraCuenta(t: Tarea, pedido: string): string {
   const original = t.pedidos.length > 1 && pedido !== t.pedidos[0] ? `Pedido inicial de la tarea: ${t.pedidos[0]}\n\nÚltimo pedido: ${pedido}` : `Pedido: ${pedido}`;
-  return `Retoma una tarea que empezó otra sesión (otro modelo u otra cuenta). Lo que ya hizo está en esta carpeta: revísalo con git status y git diff antes de seguir, no lo rehagas desde cero, y termina lo que falte.\n\n${original}`;
+  return `Retoma una tarea que empezó otra sesión (otro modelo u otra cuenta). ${t.pc ? "Trabajó directo en esta PC: comprueba qué quedó hecho" : "Lo que ya hizo está en esta carpeta: revísalo con git status y git diff"} antes de seguir, no lo rehagas desde cero, y termina lo que falte.\n\n${original}`;
 }
 
 /** La cuenta con margen para ese modelo; Nemotron y los de esta PC no usan ninguna. */
@@ -543,9 +548,8 @@ async function cuentaPara(modelo: string): Promise<string | undefined> {
 
 /** Una tarea en la PC: sin copia ni rama, en la carpeta de la persona y con permisos en automático. */
 async function nuevaTareaPc(d: PedidoCambio): Promise<Tarea> {
-  if (ladoDe(d.modelo) !== "claude") throw new ErrorPedido("«Esta PC» trabaja con Claude Code: elige un modelo de Claude.");
   const id = randomBytes(5).toString("hex");
-  const cuenta = await cuentaConMargen("claude");
+  const cuenta = await cuentaPara(d.modelo);
   const t: Tarea = { id, repo: REPO_PC, rama: "", worktree: os.homedir(), base: "", ramaBase: "", pc: true, sesion: randomUUID(), cuenta, modelo: d.modelo, nivel: d.nivel, rapido: d.rapido, ultracode: d.ultracode, permisos: "auto", pedidos: [], estado: "trabajando", eventos: [], creada: new Date().toISOString() };
   tareas.set(id, t);
   vuelta(t, d.pedido, true, d.imagenes);
@@ -1151,7 +1155,6 @@ async function continuarIntegrada(d: PedidoCambio, previa: Tarea | undefined, pc
 async function otraVuelta(previa: Tarea, d: PedidoCambio): Promise<Respuesta> {
   if (previa.pr) return [409, { error: "Este PR se sigue desde el Tablero de mejoras." }];
   if (previa.estado === "integrada" || previa.estado === "descartada") return [409, { error: "Esa tarea ya terminó; empieza otra." }];
-  if (d.cambiarModelo && previa.pc && ladoDe(d.modelo) !== "claude") return [400, { error: "«Esta PC» trabaja con Claude Code: elige un modelo de Claude." }];
   if (previa.estado !== "trabajando") {
     await continuarTarea(previa, d, false);
     return [202, resumen(previa)];

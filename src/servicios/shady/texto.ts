@@ -16,7 +16,7 @@ export const PUERTO_SHADY_APP = 3323;
  * Sube cada vez que el servicio aprende algo que la página usa (rutas o campos nuevos). Si Geeper encuentra
  * corriendo uno más viejo, lo reinicia solo (cliente.ts), siempre que no haya un cambio trabajando (15: Mapas de código; 17: la charla con Claude lee los repos y las tareas instalan antes de empezar).
  */
-export const VERSION_SHADY = 60;
+export const VERSION_SHADY = 61;
 
 /** Motores para conversar. «auto» = Nemotron Ultra si hay clave; si no, la IA local. */
 export const MOTORES_CHARLA = ["auto", "nemotron-ultra", "nemotron-lightning", "local"] as const;
@@ -144,13 +144,15 @@ export function instruccionesClaude(ultracode = false): string {
  * Los argumentos de `codex exec --json` para una vuelta de una tarea. Escribe sólo dentro de la copia aparte y
  * sin red (así no puede subir nada); sin navegador, pantalla ni conectores. No hace commit: el gitdir de la copia
  * está fuera de lo que puede escribir; ShadyAI guarda los cambios al integrar. El pedido va por la entrada.
+ * `enPc`: en «Esta PC», las carpetas donde puede escribir, y con red (para instalar); lo demás, sólo leer.
  */
-export function argsCodex(o: { modelo: string[]; sinHerramientas: string[]; hilo?: string; soloLeer?: boolean }): string[] {
+export function argsCodex(o: { modelo: string[]; sinHerramientas: string[]; hilo?: string; soloLeer?: boolean; enPc?: string[] }): string[] {
   return [
     "exec",
     ...(o.hilo ? ["resume"] : []),
     "--json", "--ignore-user-config", "--ignore-rules", "--skip-git-repo-check",
     "-c", `sandbox_mode="${o.soloLeer ? "read-only" : "workspace-write"}"`, "-c", 'approval_policy="never"',
+    ...(o.enPc ? ["-c", "sandbox_workspace_write.network_access=true", "-c", `sandbox_workspace_write.writable_roots=${JSON.stringify(o.enPc)}`] : []),
     "-c", "tool_output_token_limit=1600",
     ...o.sinHerramientas,
     ...o.modelo,

@@ -1064,7 +1064,7 @@ function Cambios({ estado, agentes, cuentas, recargarEstado, alEmpezar }: {
     setError(null);
     setEnviando(true);
     try {
-      if (!enPc && !(await esperarModelo())) return;
+      if (!(await esperarModelo())) return;
       const t = await postJson<Tarea>(enPc ? "/api/shady/pc/tareas" : "/api/shady/tareas", { modo: "cambiar", ...datos(), repo: repoValido, ...pedidoConArchivo(pedido, adjunto) });
       contextoIA.limpiar();
       setAdjunto(null);

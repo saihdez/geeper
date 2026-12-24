@@ -1763,3 +1763,12 @@ haber **clientes**: negocios aparte a los que se les hace el marketing, no produ
 **Lo que no se usa:** su kit completo (122 MB, con un hook que corre al final de cada turno), sus fotos y fuentes, y sus
 generadores de portadas: sólo entienden inglés y alemán y arman HTML que el editor de Geeper no sabe abrir. El estilo «Cálido»
 (crema con letra de revista) también es de los que señala la skill; no se cambió.
+
+## 94. «Esta PC» trabaja con cualquier modelo (2026-12-24)
+
+**Decisión:** en ShadyAI, «Esta PC» ya no exige Claude. ChatGPT, Nemotron y los modelos locales trabajan con Codex, con red y
+escribiendo sólo en `CARPETAS_PC` (`src/servicios/shady/pc.ts`): donde se instala y se configura, y `~/dev`.
+
+- **Fuera quedan** las claves (`~/.ssh`…), `~/Geeper`, `~/.claude` y el sistema: Codex no pregunta, así que el límite es fijo.
+- **No se da la carpeta entera:** con un enlace dentro (`~/.aws`, que pone Docker en WSL) Codex no arranca.
+- Claude Code sigue igual, con sus permisos en automático.
