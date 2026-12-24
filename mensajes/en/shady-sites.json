@@ -1,11 +1,18 @@
 {
+  "fondo": {
+    "titulo": "Background websites",
+    "ayuda": "You can switch sections or close this tab. Keep Geeper running. Track progress in Websites and Sites.",
+    "lista": "Website ready",
+    "abrir": "Open website",
+    "ocultar": "Dismiss"
+  },
   "partida": "Starting point",
   "desdeCero": "Create without a saved site",
   "cobertura": "Original capture · {leidas} of {encontradas} pages · {omitidas} skipped",
   "usarBase": "Use as a starting point",
   "nuevaDesde": "Name of the new site based on {nombre}",
   "baseAyuda": "Create an independent copy with its pages and assets. Review text, links and contact details before publishing.",
-  "crearCopia": "Create copy and edit",
+  "crearCopia": "Create copy",
   "webPublica": "Start from a public website",
   "titulo": "Sites",
   "pronto": "Create or change a web page by chatting.",
@@ -43,7 +50,7 @@
   },
   "replicar": {
     "titulo": "Like another website? Start from it",
-    "ayuda": "Paste its address. Geeper copies how it looks (colors, fonts and the order of its parts), adds your details and opens it in the editor so you can change it.",
+    "ayuda": "Paste the address to create a website in the background. Open and edit it when it is ready.",
     "direccion": "Website address",
     "nombre": "Your business name (optional)",
     "propia": "I own this site or have permission to copy it",

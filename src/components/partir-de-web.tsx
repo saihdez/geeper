@@ -5,7 +5,8 @@
  * salió así, la original al lado con «¿Cuánto se parece?» (su paso «Revisar»). Va en ShadyAI → Sites y en Webs.
  */
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { encargarWeb } from "./tareas-web";
+import { useSearchParams } from "next/navigation";
 import { useId, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { ruta } from "@/lib/web";
@@ -17,7 +18,6 @@ const mensaje = (e: unknown) => (e instanceof Error ? e.message : String(e));
 export function PartirDeOtraWeb({ enlace, alOcupar }: { enlace?: string; alOcupar?: (valor: boolean) => void } = {}) {
   const t = useTranslations("shadySites.replicar");
   const idioma = useLocale();
-  const router = useRouter();
   const id = useId();
   const { datos } = useSondeo<{ disponible: boolean }>("/api/webs/replicar", 600_000);
   // «?de=»: la página que se acaba de revisar en «Diagnóstico».
@@ -29,8 +29,6 @@ export function PartirDeOtraWeb({ enlace, alOcupar }: { enlace?: string; alOcupa
   const [ocupado, setOcupado] = useState(false);
   const [fallo, setFallo] = useState<string | null>(null);
 
-  const [avance, setAvance] = useState<{leidas:number; encontradas:number; omitidas:number} | null>(null);
-
   async function partir(e: React.FormEvent) {
     e.preventDefault();
     if (ocupado || !url.trim()) return;
@@ -38,22 +36,15 @@ export function PartirDeOtraWeb({ enlace, alOcupar }: { enlace?: string; alOcupa
     alOcupar?.(true);
     setFallo(null);
     try {
-      setAvance(null);
-      const r = await pedir<{ id?: string; tarea?: string }>("/api/webs/replicar", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ url: url.trim(), propia, idioma, enSegundoPlano: propia, ...(nombre.trim() ? { nombre: nombre.trim() } : {}) }),
+      await encargarWeb("/api/webs/replicar", {
+        url: url.trim(), propia, idioma, enSegundoPlano: true, ...(nombre.trim() ? { nombre: nombre.trim() } : {}),
       });
-      while (r.tarea && !r.id) {
-        await new Promise(resolve => setTimeout(resolve, 1800));
-        const estado = await pedir<{id?:string; fallo?:string; leidas:number; encontradas:number; omitidas:number}>(`/api/webs/replicar?tarea=${r.tarea}`, {cache:"no-store"});
-        if (estado.fallo) throw new Error(estado.fallo);
-        setAvance(estado);
-        r.id = estado.id;
-      }
-      router.push(`/webs/${r.id}/disenar`);
+      setUrl("");
+      setNombre("");
+      setPropia(false);
     } catch (err) {
       setFallo(mensaje(err));
+    } finally {
       setOcupado(false);
       alOcupar?.(false);
     }
@@ -97,10 +88,6 @@ export function PartirDeOtraWeb({ enlace, alOcupar }: { enlace?: string; alOcupa
             <p className="text-xs text-tenue" aria-live="polite">{ocupado ? t("mirando") : t(enlace && !propia ? "soloEstilo" : "respeto")}</p>
             <button type="submit" className="boton boton-primario" disabled={ocupado || !url.trim()}>{ocupado ? t("copiando") : t(propia ? "importar" : "copiar")}</button>
           </div>
-          {ocupado && propia && <div className="space-y-1 text-xs text-tenue" aria-live="polite">
-            <progress className="w-full" aria-label={t("copiando")} max={avance?.encontradas || 1} value={avance?.encontradas ? avance.leidas + avance.omitidas : undefined} />
-            {!!avance?.encontradas && <p>{t("avance", {leidas: avance.leidas, total: avance.encontradas, omitidas: avance.omitidas})}</p>}
-          </div>}
           {fallo && <Aviso tipo="error">{fallo}</Aviso>}
         </>
       )}

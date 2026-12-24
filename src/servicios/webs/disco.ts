@@ -320,7 +320,7 @@ export const DesdeBase = z.object({
 
 /** Una revisión independiente. Se recompila antes de aparecer en la lista, sin heredar
  * historial, publicación, trabajos ni archivos generados de la base. */
-export function crearDesdeBase(entrada: z.input<typeof DesdeBase>): Promise<Web> {
+export function crearDesdeBase(entrada: z.input<typeof DesdeBase>, propietario?: string | null): Promise<Web> {
   const { baseId, nombre } = DesdeBase.parse(entrada);
   return enFila(baseId, async () => {
     const original = await leerWeb(baseId);
@@ -353,7 +353,7 @@ export function crearDesdeBase(entrada: z.input<typeof DesdeBase>): Promise<Web>
       if (original.libre && !await leerDiseno(id)) throw new Error("Falta el diseño de la base.");
       const copia = Web.parse({ ...original, id, negocio: { ...original.negocio, nombre }, actualizada: new Date().toISOString() });
       await construirSitio(copia);
-      anotarNegocio(`webs:${id}`);
+      anotarNegocio(`webs:${id}`, propietario);
       await escribirAtomico(path.join(dir, "web.json"), JSON.stringify(copia, null, 2));
       return copia;
     } catch (error) {
@@ -364,7 +364,7 @@ export function crearDesdeBase(entrada: z.input<typeof DesdeBase>): Promise<Web>
 }
 
 /** `leer`: cómo se lee la página de la marca (contenido-web.ts); sin él no se abre internet. */
-export async function crearWeb(entrada: NuevaWeb, leer?: LeerPagina): Promise<Web> {
+export async function crearWeb(entrada: NuevaWeb, leer?: LeerPagina, propietario?: string | null): Promise<Web> {
   const e = NuevaWeb.parse(entrada);
   const producto = e.producto && paginaProducto(e.producto, e.negocio.descripcion ?? "");
   if (producto) e.negocio = { ...e.negocio, nombre: producto.nombre, descripcion: producto.descripcion };
@@ -372,7 +372,7 @@ export async function crearWeb(entrada: NuevaWeb, leer?: LeerPagina): Promise<We
   await fs.mkdir(dirWeb(id), { recursive: true });
   if (producto) await escribirAtomico(archivoDiseno(id), JSON.stringify(Diseno.parse(producto)));
   // Con la opción de escribir otro negocio no hay marca: queda en el que está en uso.
-  anotarNegocio(`webs:${id}`, e.marca);
+  anotarNegocio(`webs:${id}`, e.marca ?? propietario);
   const partida = e.marca ? await partidaDeMarca(e.marca).catch((x: unknown) => (console.error(x), null)) : null;
   const negocio = { ...e.negocio, descripcion: e.negocio.descripcion || partida?.descripcion || undefined, logo: e.logo ? await copiarLogo(id, e.logo) : undefined };
   return guardar({
@@ -630,7 +630,7 @@ const FOTOS_REFERENCIA = /^(screenshot|noise)-\d{3,4}\.png$/;
  * Captura la web con Craft Anything y crea una web de Geeper que se le parece: la réplica abierta en el
  * editor a mano y, por detrás, la versión guiada. La captura queda en `referencia/` para comparar después.
  */
-export async function crearWebDesdeOtra(entrada: DesdeOtraWeb, progreso?: (p: ProgresoSitio) => void): Promise<Web> {
+export async function crearWebDesdeOtra(entrada: DesdeOtraWeb, progreso?: (p: ProgresoSitio) => void, propietario?: string | null): Promise<Web> {
   const e = DesdeOtraWeb.parse(entrada);
   const tmp = path.join(dirWebs(), `.captura-${randomBytes(4).toString("hex")}`);
   try {
@@ -653,7 +653,7 @@ export async function crearWebDesdeOtra(entrada: DesdeOtraWeb, progreso?: (p: Pr
       await fs.rename(path.join(tmp,"paginas"),path.join(dirWeb(id),"paginas"));
     }
     await fs.mkdir(dirReferencia(id), { recursive: true });
-    anotarNegocio(`webs:${id}`);
+    anotarNegocio(`webs:${id}`, propietario);
     for (const n of await fs.readdir(tmp)) {
       if (n === "capture.json" || FOTOS_REFERENCIA.test(n)) await fs.copyFile(path.join(tmp, n), path.join(dirReferencia(id), n));
     }

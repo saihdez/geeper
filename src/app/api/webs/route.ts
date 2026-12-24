@@ -1,3 +1,4 @@
+import { iniciarWeb } from "@/servicios/webs/tareas";
 import { leerContenido } from "@/lib/contenido-web";
 import { json, manejar } from "@/lib/http";
 import { negocioDeMarca } from "@/lib/memoria-disco";
@@ -15,9 +16,17 @@ export async function GET() {
 export async function POST(req: Request) {
   return manejar(async () => {
     const datos = await req.json();
-    const web = datos && typeof datos === "object" && "baseId" in datos
-      ? await crearDesdeBase(DesdeBase.parse(datos))
-      : await crearWeb(NuevaWeb.parse(datos), leerContenido);
-    return json({ id: web.id }, 201);
+    const fondo = new URL(req.url).searchParams.get("fondo");
+    if (datos && typeof datos === "object" && "baseId" in datos) {
+      const base = DesdeBase.parse(datos);
+      if (fondo) return json(iniciarWeb(base.nombre, fondo === "editor" ? "editor" : "ajustes", negocio => crearDesdeBase(base, negocio)), 202);
+      return json({ id: (await crearDesdeBase(base)).id }, 201);
+    }
+    const nueva = NuevaWeb.parse(datos);
+    if (fondo) {
+      const destino = fondo === "sites" ? nueva.producto ? "editor" : "plantillas" : "ajustes";
+      return json(iniciarWeb(nueva.negocio.nombre, destino, negocio => crearWeb(nueva, leerContenido, negocio)), 202);
+    }
+    return json({ id: (await crearWeb(nueva, leerContenido)).id }, 201);
   });
 }

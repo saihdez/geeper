@@ -1,11 +1,18 @@
 {
+  "fondo": {
+    "titulo": "Webs en segundo plano",
+    "ayuda": "Puedes cambiar de sección o cerrar esta pestaña. Mantén Geeper en ejecución. El progreso aparece en Webs y Sites.",
+    "lista": "Web lista",
+    "abrir": "Abrir web",
+    "ocultar": "Ocultar"
+  },
   "partida": "Punto de partida",
   "desdeCero": "Crear sin una base guardada",
   "cobertura": "Captura original · {leidas} de {encontradas} páginas · {omitidas} omitidas",
   "usarBase": "Usar como base",
   "nuevaDesde": "Nombre de la nueva web basada en {nombre}",
   "baseAyuda": "Crea una copia independiente con sus páginas y recursos. Revisa los textos, enlaces y contactos antes de publicar.",
-  "crearCopia": "Crear copia y editar",
+  "crearCopia": "Crear copia",
   "webPublica": "Partir de una web pública",
   "titulo": "Sites",
   "pronto": "Crea o cambia una página web conversando.",
@@ -43,7 +50,7 @@
   },
   "replicar": {
     "titulo": "¿Te gusta otra web? Parte de ella",
-    "ayuda": "Pega su dirección. Geeper copia cómo se ve (colores, letras y el orden de sus partes), le pone tus datos y te la abre en el editor para que la cambies a tu gusto.",
+    "ayuda": "Pega la dirección para crear una web en segundo plano. Puedes abrirla y editarla cuando esté lista.",
     "direccion": "Dirección de la web",
     "nombre": "Nombre de tu negocio (opcional)",
     "propia": "Es mi web o tengo permiso para copiarla",

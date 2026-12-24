@@ -1,10 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { encargarWeb } from "./tareas-web";
 import { useFormatter, useTranslations } from "next-intl";
-import { rutaEditor, rutaPagina } from "@/servicios/shady/sites";
-import { Aviso, postJson } from "./comun";
+import { Aviso } from "./comun";
 
 type Base = { id: string; nombre: string; libre: boolean };
 type Guardada = Base & { actualizada: string; cobertura?: { leidas: number; encontradas: number; omitidas: number } };
@@ -51,7 +50,6 @@ export function BaseWeb({ web }: { web: Base }) {
 
 function FormularioBase({ web, cancelar, alCopiar }: { web: Base; cancelar: () => void; alCopiar?: (valor: boolean) => void }) {
   const t = useTranslations("shadySites");
-  const router = useRouter();
   const [nombre, cambiar] = useState("");
   const [ocupado, esperar] = useState(false);
   const [fallo, error] = useState("");
@@ -63,10 +61,11 @@ function FormularioBase({ web, cancelar, alCopiar }: { web: Base; cancelar: () =
     alCopiar?.(true);
     error("");
     try {
-      const { id } = await postJson<{ id: string }>("/api/webs", { baseId: web.id, nombre });
-      router.push(web.libre ? rutaEditor(id) : rutaPagina(id));
+      await encargarWeb(web.libre ? "/api/webs?fondo=editor" : "/api/webs?fondo=ajustes", { baseId: web.id, nombre });
+      cancelar();
     } catch (err) {
       error(err instanceof Error ? err.message : String(err));
+    } finally {
       esperar(false);
       alCopiar?.(false);
     }

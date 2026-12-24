@@ -2,12 +2,12 @@
 /** ShadyAI → Sites: crear o cambiar una página web conversando. Usa las mismas webs y el mismo editor de «Webs». */
 import { BaseWeb, PuntoDePartida } from "./base-web";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { encargarWeb, TareasWeb } from "./tareas-web";
 import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { ruta } from "@/lib/web";
 import { crearSite } from "./shady-sites-cliente";
-import { enlaceSite, IDEAS, MAX_DESCRIPCION, rutaEditor, rutaPagina } from "@/servicios/shady/sites";
+import { pedidoDe, enlaceSite, IDEAS, MAX_DESCRIPCION, rutaEditor, rutaPagina } from "@/servicios/shady/sites";
 import { Aviso, pedir, useSondeo } from "./comun";
 import { PartirDeOtraWeb } from "./partir-de-web";
 import type { Vista } from "./shady-historial";
@@ -48,7 +48,6 @@ export function VistaSites({ id, ir }: { id?: string; ir: (v: Vista) => void }) 
   void id; void ir;
   const t = useTranslations("shadySites");
   const idioma = useLocale();
-  const router = useRouter();
   const { datos, error, recargar } = useSondeo<{ webs: Resumen[] }>("/api/webs", 30_000);
   const [texto, setTexto] = useState("");
   const [ocupado, setOcupado] = useState(false);
@@ -82,8 +81,9 @@ export function VistaSites({ id, ir }: { id?: string; ir: (v: Vista) => void }) 
     setOcupado(true);
     setFallo(null);
     try {
-      const { enlace } = await crearSite(texto, idioma);
-      router.push(enlace);
+      await encargarWeb("/api/webs?fondo=sites", pedidoDe(texto, idioma));
+      setTexto("");
+      setOcupado(false);
     } catch (err) {
       setFallo(err instanceof Error ? err.message : String(err));
       setOcupado(false);
@@ -96,6 +96,7 @@ export function VistaSites({ id, ir }: { id?: string; ir: (v: Vista) => void }) 
         <h2 className="text-lg font-semibold">{t("titulo")}</h2>
       </header>
 
+      <TareasWeb alTerminar={recargar} />
       <section className="tarjeta space-y-3 p-3 sm:p-4" aria-busy={ocupado}>
         <PuntoDePartida webs={datos?.webs} ocupado={ocupado}>
           <label htmlFor="sites-describe" className="block text-sm font-medium">{t("entrada")}</label>

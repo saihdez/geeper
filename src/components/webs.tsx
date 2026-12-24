@@ -1,5 +1,6 @@
 "use client";
 /** «Webs»: un paso a la vez, de «¿para qué es?» al sitio descargado (docs/PLAN-WEBS.md). */
+import { encargarWeb, TareasWeb } from "./tareas-web";
 import { BaseWeb, PuntoDePartida } from "./base-web";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -66,6 +67,7 @@ export function PaginaWebs() {
         {!!datos?.webs.length && <Link href="/webs/nueva" className="boton boton-primario">{t("nueva")}</Link>}
       </div>
       <p className="text-sm text-tenue">{t("intro")}</p>
+      <TareasWeb alTerminar={recargar} />
       {(falla ?? error) && <Aviso tipo="error">{falla ?? error}</Aviso>}
       {datos && !datos.webs.length && (
         <Vacio texto={t("vacio")} accion={{ texto: t("crearPrimera"), href: "/webs/nueva" }} ejemplo={t("vacioEjemplo")} />
@@ -162,10 +164,9 @@ function CamposContacto({ d, cambiar }: { d: Borrador; cambiar: (c: Partial<Borr
 }
 
 export function NuevaWeb() {
-  const { datos: guardadas } = useSondeo<{ webs: Resumen[] }>("/api/webs", 30_000);
+  const { datos: guardadas, recargar: recargarBases } = useSondeo<{ webs: Resumen[] }>("/api/webs", 30_000);
   const t = useTranslations("invitaciones.webNueva");
   const cw = useCatalogoWebs();
-  const router = useRouter();
   const { lista } = useNegocios();
   const [origen, setOrigen] = useState<string | null>(null);
   const [propio, setPropio] = useState<{ de: string; datos: Borrador; logo?: string } | null>(null);
@@ -203,8 +204,8 @@ export function NuevaWeb() {
     setOcupado("crear");
     setError(null);
     try {
-      const { id } = await postJson<{ id: string }>("/api/webs", { negocio: d, objetivo, logo, marca: elegido === "otro" ? undefined : elegido });
-      router.push(`/webs/${id}`);
+      await encargarWeb("/api/webs?fondo=ajustes", { negocio: d, objetivo, logo, marca: elegido === "otro" ? undefined : elegido });
+      setOcupado(null);
     } catch (e) {
       setError(mensaje(e));
       setOcupado(null);
@@ -218,6 +219,7 @@ export function NuevaWeb() {
       <Pasos actual={0} />
       <h1 className="titulo-pagina">{t("titulo")}</h1>
 
+      <TareasWeb alTerminar={recargarBases} />
       <PuntoDePartida webs={guardadas?.webs} ocupado={ocupado !== null}>
         <fieldset className="space-y-2">
           <legend className="etiqueta">{t("deQueNegocio")}</legend>
