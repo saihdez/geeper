@@ -108,7 +108,7 @@
   "catalogosMdNoPudoResponder": "{quien} no pudo responder. Revisa que tengas la sesión iniciada.",
   "catalogosMdNoVerificada": "La versión nueva no pasó la verificación: se dejó la anterior.",
   "catalogosMdPeso": "unos {n} MB",
-  "catalogosMdSeCerroAlAbrir": "El programa se cerró al abrir. Vuelve a intentar; si sigue igual, reinstálalo desde Apps.",
+  "catalogosMdSeCerroAlAbrir": "El programa se cerró al abrir. Vuelve a intentar; si sigue igual, reinstálalo.",
   "catalogosMdSeInstalaDesdePagina": "{nombre} se instala desde su página en este sistema.",
   "catalogosMdServidorDescarga": "El servidor respondió {estado} al descargar",
   "catalogosMdServidorSumas": "El servidor respondió {estado} al pedir las sumas de verificación",

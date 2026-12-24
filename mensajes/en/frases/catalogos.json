@@ -108,7 +108,7 @@
   "catalogosMdNoPudoResponder": "{quien} could not answer. Check that you are signed in.",
   "catalogosMdNoVerificada": "The new version did not pass the check, so the previous one was kept.",
   "catalogosMdPeso": "about {n} MB",
-  "catalogosMdSeCerroAlAbrir": "The program closed while opening. Try again; if it keeps happening, reinstall it from Apps.",
+  "catalogosMdSeCerroAlAbrir": "The program closed while opening. Try again; if it keeps happening, reinstall it.",
   "catalogosMdSeInstalaDesdePagina": "{nombre} is installed from its page on this system.",
   "catalogosMdServidorDescarga": "The server answered {estado} while downloading",
   "catalogosMdServidorSumas": "The server answered {estado} when asking for the checksums",

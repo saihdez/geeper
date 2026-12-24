@@ -9,7 +9,6 @@
  *  - cámara 3D: `<proyecto>/blender/camara3d-<escena>-<fecha>.blend`, anotado en el asset
  *    (`regenerar.blend`, relativo a la carpeta de datos).
  */
-import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import fs from "node:fs/promises";
@@ -21,9 +20,11 @@ import { reemplazarVisual } from "./ediciones";
 import type { Proyecto } from "./esquema";
 import { tomarGpu } from "./gpu";
 import { escenasEnLinea } from "./linea";
+import { esWsl } from "./plataforma";
 import { correr, type Registro } from "./proceso";
 import { versionDeProyecto } from "./render";
 import { dirDatos, dirProyecto, FFMPEG, RAIZ_REPO } from "./rutas";
+import { abrirPrograma } from "./ventana-integrada";
 
 /**
  * Ruta absoluta de un `.blend` anotado como relativo a la carpeta de datos, o null si no es válido
@@ -50,16 +51,21 @@ export function blendDeEscena(p: Proyecto, escena: string): { abs: string; numer
   return abs && existsSync(abs) ? { abs, numero: es.indice + 1 } : null;
 }
 
-/** Abre el archivo en Blender con su ventana, en esta PC, sin esperar a que se cierre. */
-export async function abrirEnBlender(abs: string): Promise<void> {
+/**
+ * Entorno para abrir Blender con ventana (función pura). En WSL va por X11: con Wayland la conexión se corta a los
+ * pocos segundos y Blender se cierra. La variable va vacía y no borrada: sin ella, Blender encuentra Wayland igual.
+ */
+export const entornoVentana = (base: NodeJS.ProcessEnv, wsl = esWsl(base)): NodeJS.ProcessEnv => ({ ...base, ...entornoBlender(), ...(wsl ? { WAYLAND_DISPLAY: "" } : {}) });
+
+/**
+ * Abre el archivo en Blender con su ventana, en esta PC, sin esperar a que se cierre. Falla si Blender se cae al
+ * arrancar; si ese archivo ya está abierto no abre otra copia y devuelve el aviso.
+ */
+export async function abrirEnBlender(abs: string): Promise<string | undefined> {
   if (!(await versionBlender())) throw new Error("Falta Blender: instálalo con un clic en Sistema.");
   if (!existsSync(abs)) throw new Error("Ese archivo de Blender ya no está (quizás se borró la escena).");
-  const hijo = spawn(binBlender(), [abs], { detached: true, stdio: "ignore", windowsHide: false, env: { ...process.env, ...entornoBlender() }, cwd: path.dirname(abs) });
-  await new Promise<void>((ok, mal) => {
-    hijo.once("error", (e) => mal(new Error(`No se pudo abrir Blender: ${e.message}`)));
-    hijo.once("spawn", () => ok());
-  });
-  hijo.unref();
+  const r = await abrirPrograma({ id: `blender:${abs}`, ruta: binBlender(), args: [abs], cwd: path.dirname(abs), env: entornoVentana(process.env) }, "ventana");
+  return r.donde === "ventana" ? r.motivo : undefined;
 }
 
 /**

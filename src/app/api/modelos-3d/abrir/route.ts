@@ -9,7 +9,6 @@ export const dynamic = "force-dynamic";
 export async function POST(req: Request) {
   return manejar(async () => {
     const { token } = z.object({ token: z.string().regex(ES_TOKEN) }).parse(await req.json());
-    await abrirModeloEnBlender(token);
-    return json({ abierto: true });
+    return json({ abierto: true, motivo: await abrirModeloEnBlender(token) });
   });
 }

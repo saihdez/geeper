@@ -23,7 +23,17 @@ camara.location = (centro[0] + tam * 1.2, centro[1] - tam * 1.8, centro[2] + tam
 camara.data.clip_end = max(1000, tam * 20)
 sigue = camara.constraints.new("TRACK_TO")
 sigue.target = mira
+# Las guías miden un metro de fábrica y taparían un modelo chico.
+mira.empty_display_size = camara.data.display_size = tam * 0.1
 for o in (mira, sol, camara):
     bpy.context.scene.collection.objects.link(o)
 bpy.context.scene.camera = camara
+# Que al abrirlo se vea el modelo de cerca y con sus colores, no un punto gris en el centro.
+for pantalla in bpy.data.screens:
+    for espacio in (a.spaces.active for a in pantalla.areas if a.type == "VIEW_3D"):
+        espacio.shading.color_type = "TEXTURE"
+        espacio.region_3d.view_location = centro
+        espacio.region_3d.view_distance = tam * 2.2
+        espacio.clip_start = min(espacio.clip_start, tam / 1000)
+        espacio.clip_end = max(espacio.clip_end, tam * 20)
 bpy.ops.wm.save_as_mainfile(filepath=salida, compress=True)
