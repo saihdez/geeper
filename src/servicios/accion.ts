@@ -23,7 +23,7 @@ import { obtenerPlantilla } from "@/lib/plantillas";
 import { correr } from "@/lib/proceso";
 import { FFMPEG } from "@/lib/rutas";
 import { NEGATIVO_REALISTA, PROMPT_DESENFOQUE } from "@/lib/setup-video";
-import { ajustesWan2gp, generarImagenes, generarPlano, instalacionWan2gp, modeloPlano } from "@/lib/wan2gp";
+import { ajustesWan2gp, generarImagenes, generarPlano, instalacionWan2gp, modeloPlano, Wan2gpColgado } from "@/lib/wan2gp";
 import { MODELO_GANCHOS } from "./ganchos";
 import { pedirJson } from "./llm-local";
 import { imagenElegida } from "./modelos-ia";
@@ -117,7 +117,7 @@ async function filmar(ctx: ContextoPlano, pedido: PedidoAccion, dir: string, alE
           const video = await generarPlano({ ...ctx, instalacion, ajustes, dirCorrida: path.join(dir, `toma-${n}-${id}`) });
           return await normalizar(video, parcial, pedido.formato);
         } catch (e) {
-          if (ctx.signal?.aborted || id === MODELOS.at(-1)) throw e;
+          if (ctx.signal?.aborted || e instanceof Wan2gpColgado || id === MODELOS.at(-1)) throw e;
           ctx.log(`Toma ${n}: ${modelo.nombre} no pudo (${e instanceof Error ? e.message.split("\n")[0] : e}); pruebo con el modelo más liviano.`);
         }
       }

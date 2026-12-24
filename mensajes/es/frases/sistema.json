@@ -400,6 +400,7 @@
   "sistemaNovRespondio": "{host} respondió {status}",
   "sistemaNovNoConectar": "No se pudo conectar con {host} ({motivo})",
   "sistemaNovSinFuente": "No hay una fuente «{id}» en docs/fuentes.json",
+  "sistemaWanColgado": "La IA dejó de responder ({n} min sin señales de avance). Geeper la cerró para soltar la tarjeta de video. Pulsa «Volver a intentar» cuando quieras.",
   "sistemaWanMemoria": "La GPU se quedó sin memoria (VRAM). Prueba con menos segundos, otro modelo o cierra programas de Windows que usen la GPU.",
   "sistemaWanNoArchivo": "No se encontró el archivo de «{a}»: {b}",
   "sistemaWanDetuvo": "Wan2GP se detuvo ({senal}).",

@@ -2075,3 +2075,12 @@ o si no arranca, el explorador del sistema. No hay ajuste que cambiar: al desins
   al escribir código, sin gastar IA.
 
 **Lo que no se usa:** su video del antes y después ni las imágenes generadas para la portada: se hacen sólo si se piden.
+
+## 116. Un Wan2GP colgado se cierra solo, pero no se relanza (2026-12-24)
+
+- **Límite:** 30 minutos sin señales (`GEEPER_WAN2GP_SIN_SENALES_MIN` lo cambia). Son señales la salida del proceso, que crezca `ckpts/` y, en
+  Linux, que el proceso lea o escriba en el disco (así no se corta la carga lenta de un modelo). El uso de CPU no cuenta: un proceso colgado
+  en CUDA también lo gasta.
+- **La espera de la tarjeta no cuenta**, tampoco dentro de `gpu-solo`: se sabe por el aviso de `gpu-lock` y por el PID que anota en `.gpu.lock.owner`.
+- **El trabajo queda «fallido»** con `Wan2gpColgado`. Los flujos que prueban otro camino cuando algo falla (voz escena por escena, modelo más liviano,
+  la escena siguiente) dejan pasar ese error: sólo la persona relanza un trabajo de tarjeta.

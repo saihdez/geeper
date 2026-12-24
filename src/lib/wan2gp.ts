@@ -21,14 +21,15 @@ import path from "node:path";
 import { argsAtencionWan2gp, atencionInstalada, elegirAtencion } from "./atencion";
 import { exigirEspacio, type OpcionesEspacio } from "./espacio";
 import type { Formato } from "./esquema";
-import { tomarGpu } from "./gpu";
+import { nombreDueno, tomarGpu } from "./gpu";
 import { comandoGpuSolo } from "./gpu-solo";
 import { LICENCIAS } from "./licencias";
 import { aplicarParchesWan2gp } from "./parches-wan2gp";
 import { pausarParaWan, reanudarLuego } from "./liberar-mpt";
 import { matarArbol, patronComando } from "./proceso";
 import { anotarProceso } from "./procesos-largos";
-import { GPU_SOLO_BIN, WAN2GP_DIR, WAN2GP_PYTHON } from "./rutas";
+import { GPU_LOCK_FILE, GPU_SOLO_BIN, WAN2GP_DIR, WAN2GP_PYTHON } from "./rutas";
+import { SEPARADOR_DETALLE } from "./textos";
 
 /** Para qué sirve cada grupo de motores de video; las listas salen en este orden y, dentro, del más rápido al más lento. */
 export const CATEGORIAS_VIDEO = {
@@ -371,7 +372,7 @@ function esImagenPostproceso(ruta: string): boolean | null {
 // ---------------------------------------------------------------------------------------------------
 // Lectura de la salida de wgp.py (función pura, probada en tests/wan2gp.test.ts)
 
-export type Fase = "cargando" | "codificando" | "generando" | "decodificando" | "guardando" | "descargando";
+export type Fase = "esperando" | "cargando" | "codificando" | "generando" | "decodificando" | "guardando" | "descargando";
 
 export interface Avance {
   fase: Fase;
@@ -380,6 +381,8 @@ export interface Avance {
   paso?: number;
   pasos?: number;
   bytes?: number;
+  /** Con «esperando»: quién usa la tarjeta. */
+  quien?: string;
   /**
    * Videos largos (InfiniteTalk, el presentador y el protagonista): Wan2GP los genera por partes
    * («Sliding Window 3/10») y cada parte repite codificar → pasos → armar. Ésta es la parte y cuántas son.
@@ -388,7 +391,7 @@ export interface Avance {
   ventanas?: number;
 }
 
-const FASES: Record<Exclude<Fase, "guardando" | "descargando">, [number, number]> = {
+const FASES: Record<Exclude<Fase, "esperando" | "guardando" | "descargando">, [number, number]> = {
   cargando: [0.02, 0.1],
   codificando: [0.1, 0.12],
   generando: [0.12, 0.9],
@@ -893,6 +896,54 @@ export async function generarAudio(op: OpcionesGenerar): Promise<string> {
   return (await correrWan2gp(op, "audio"))[0]!;
 }
 
+/** Wan2GP se colgó y se cerró. Quien prueba otro camino al fallar debe dejarlo pasar: la tarjeta sólo la relanza la persona. */
+export class Wan2gpColgado extends Error {
+  constructor(limiteMs: number, salida: string) {
+    super(`La IA dejó de responder (${Math.max(1, Math.round(limiteMs / 60_000))} min sin señales de avance). Geeper la cerró para soltar la tarjeta de video. Pulsa «Volver a intentar» cuando quieras.${SEPARADOR_DETALLE}${colaLog(salida)}`);
+    this.name = "Wan2gpColgado";
+  }
+}
+
+/** Cuánto puede estar Wan2GP sin dar señales antes de cerrarlo (`GEEPER_WAN2GP_SIN_SENALES_MIN`, 30 min si no se define). */
+function limiteSinSenales(): number {
+  const min = Number(process.env.GEEPER_WAN2GP_SIN_SENALES_MIN);
+  return (min > 0 ? min : 30) * 60_000;
+}
+
+/**
+ * Lo que cambia mientras Wan2GP trabaja callado: el tamaño de los modelos (bajando) y, en Linux, lo que su
+ * grupo de procesos lee y escribe en el disco (cargando un modelo pesado). El uso de CPU no sirve: un
+ * proceso colgado en CUDA también lo gasta.
+ */
+function huellaActividad(pgid: number | undefined, ckpts: string): string {
+  const partes = [String(tamanoCarpeta(ckpts))];
+  if (process.platform !== "linux") return partes[0]!;
+  for (const pid of readdirSync("/proc").filter((n) => /^\d+$/.test(n))) {
+    try {
+      const stat = readFileSync(`/proc/${pid}/stat`, "utf8");
+      // Tras el nombre entre paréntesis: [2] es el grupo y [9], las páginas traídas del disco (modelos mapeados).
+      const campos = stat.slice(stat.lastIndexOf(")") + 2).split(" ");
+      if (Number(campos[2]) !== pgid) continue;
+      partes.push(pid, campos[9]!, ...(readFileSync(`/proc/${pid}/io`, "utf8").match(/^(?:read|write)_bytes: \d+/gm) ?? []));
+    } catch {
+      /* terminó mientras se miraba */
+    }
+  }
+  return partes.join(" ");
+}
+
+/** ¿gpu-lock ya le dio la tarjeta a este proceso? (`sh`, gpu-solo y gpu-lock se reemplazan con exec: es el mismo PID.) */
+function tieneElTurno(pid: number | undefined): boolean {
+  try {
+    return readFileSync(`${GPU_LOCK_FILE}.owner`, "utf8").startsWith(`pid ${pid} `);
+  } catch {
+    return false;
+  }
+}
+
+/** Tras cerrar un Wan2GP colgado, cuánto se espera a que gpu-solo restaure la IA de MPT antes de cortar todo el grupo. */
+const GRACIA_COLGADO_MS = 60_000;
+
 async function correrWan2gp(op: OpcionesGenerar, tipo: "video" | "imagen" | "audio", lote?: AjustesWan2gp[]): Promise<(string | null)[]> {
   const { instalacion: i, ajustes, dirCorrida, signal } = op;
   const inicio = Date.now();
@@ -905,9 +956,20 @@ async function correrWan2gp(op: OpcionesGenerar, tipo: "video" | "imagen" | "aud
   const archivo = path.join(dirCorrida, "ajustes.json");
   await fs.writeFile(archivo, JSON.stringify(lote ? lote.map((a) => conValoresDelModelo(i.dir, a)) : conValoresDelModelo(i.dir, ajustes), null, 2));
 
+  let esperando = false;
+  function avisarEspera(quien: string) {
+    esperando = true;
+    op.log?.(`Esperando la GPU (la usa ${quien})`);
+    op.alAvanzar?.({ fase: "esperando", avance: 0.01, quien: nombreDueno(quien) });
+  }
+  function alTenerTurno() {
+    esperando = false;
+    op.alAvanzar?.({ fase: "cargando", avance: FASES.cargando[0] });
+  }
   const propio = op.candadoTomado === true;
   const conGpuSolo = !propio && (op.gpuSolo ?? existsSync(GPU_SOLO_BIN));
-  const candado = conGpuSolo || propio ? null : await tomarGpu("wan2gp", { esperar: true, signal, alEsperar: (q) => op.log?.(`Esperando la GPU (la usa ${q})`) });
+  const candado = conGpuSolo || propio ? null : await tomarGpu("wan2gp", { esperar: true, signal, alEsperar: avisarEspera });
+  if (candado && esperando) alTenerTurno();
   // Sin gpu-solo (la app de escritorio): Ollama y el servidor de imágenes de MPT dejan la memoria a Wan.
   if (!conGpuSolo && !propio) await pausarParaWan(op.log).catch(() => []);
   try {
@@ -916,26 +978,65 @@ async function correrWan2gp(op: OpcionesGenerar, tipo: "video" | "imagen" | "aud
     anotarProceso(hijo, "Wan2GP");
     const lector = crearLectorAvance();
     let modeloCargado = false;
+    let quietoMs = 0;
     const salida = juntarSalida(hijo, (t) => {
+      quietoMs = 0;
+      const quien = conGpuSolo ? t.match(/gpu-lock: GPU ocupada por: (.*)\. Esperando/)?.[1] : undefined;
+      if (quien !== undefined) avisarEspera(quien);
+      else if (esperando) empezarTurno();
       for (const e of lector(t)) {
         if (e.fase !== "cargando") modeloCargado = true;
         op.alAvanzar?.(e);
       }
     });
     const ckpts = path.join(i.dir, "ckpts");
-    const base = tamanoCarpeta(ckpts);
+    let base = tamanoCarpeta(ckpts);
+    function empezarTurno() {
+      // Lo que bajó otro trabajo durante la espera no es de éste.
+      base = tamanoCarpeta(ckpts);
+      alTenerTurno();
+    }
     const medidor = setInterval(() => {
-      if (modeloCargado) return;
+      if (modeloCargado || esperando) return;
       const bajado = tamanoCarpeta(ckpts) - base;
       if (bajado > 0) op.alAvanzar?.({ fase: "descargando", bytes: bajado, avance: 0.02 });
     }, 2000);
     const cancelar = () => matarWan2gp(hijo, i, conGpuSolo);
     signal?.addEventListener("abort", cancelar, { once: true });
+    let vigilante: ReturnType<typeof setInterval> | undefined;
     try {
       return await new Promise<(string | null)[]>((ok, mal) => {
+        const limite = limiteSinSenales();
+        const cada = Math.min(limite / 4, 15_000);
+        let huella = "";
+        let cerrado = false;
+        let colgado: Wan2gpColgado | undefined;
+        // Suma ratos quietos en vez de comparar horas: si la PC se suspende, ese tiempo no cuenta.
+        vigilante = setInterval(() => {
+          if (esperando) {
+            if (!tieneElTurno(hijo.pid)) return;
+            empezarTurno();
+          }
+          const ahora = huellaActividad(hijo.pid, ckpts);
+          quietoMs = ahora === huella ? quietoMs + cada : 0;
+          huella = ahora;
+          if (quietoMs < limite) return;
+          clearInterval(vigilante);
+          const error = (colgado = new Wan2gpColgado(limite, salida()));
+          op.log?.(`Wan2GP lleva ${Math.round(limite / 60_000)} min sin señales: se cierra`);
+          matarWan2gp(hijo, i, conGpuSolo);
+          // Si ni así se cierra, la fila no se queda esperándolo.
+          setTimeout(() => {
+            if (cerrado) return;
+            matarArbol(hijo, { graciaMs: 0 });
+            mal(error);
+          }, GRACIA_COLGADO_MS).unref();
+        }, cada);
         hijo.on("error", (e) => mal(new Error(`No arrancó Wan2GP (${i.python}): ${e.message}`)));
         function alCerrar(codigo: number | null, senal: NodeJS.Signals | null) {
+          cerrado = true;
           void fs.writeFile(path.join(dirCorrida, "wgp.log"), salida()).catch(() => {});
+          if (colgado) return mal(colgado);
           const r = resumirCorrida(codigo, senal, salida());
           if (lote) {
             // Un video que falla no tumba a los demás: se devuelve lo que salió (null en los que no).
@@ -964,6 +1065,7 @@ async function correrWan2gp(op: OpcionesGenerar, tipo: "video" | "imagen" | "aud
       });
     } finally {
       clearInterval(medidor);
+      clearInterval(vigilante);
       signal?.removeEventListener("abort", cancelar);
     }
   } finally {
