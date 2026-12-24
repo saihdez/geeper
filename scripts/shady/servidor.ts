@@ -44,6 +44,8 @@ import { atenderProgramadas, iniciarProgramadas } from "./programadas";
 import { instruccionesPc, REPO_PC } from "../../src/servicios/shady/pc";
 import { atenderPublicacion } from "./rutas-publicar";
 import { integrarEncima } from "./integrar";
+import { copiaDelPr, flujoPr, leerPr, olvidar, refBasePr } from "./prs";
+import { PedidoAccionPr, PedidoPr, pedidoAjustePlan, pedidoPlan, type ConQuien, type PrTarea } from "../../src/servicios/shady/prs";
 import { conReposPropios, elegidoParaMapas, impedimentoGit, impedimentoTarea, reposParaMapas } from "./repos";
 import { iniciarArreglo, siguienteLote, type ArregloMapa } from "./arreglo-mapa";
 import { comprobarCopia, actualizarMapaTrasIntegrar, atenderMapas, servirPaginaMapa, servirVisorArchify, vigilarMapas } from "./mapas";
@@ -219,11 +221,14 @@ interface Tarea {
   creada: string;
   /** Al terminar de resolver conflictos, se integra sola. */
   integrarAlTerminar?: boolean;
+  /** Termina un PR del tablero de mejoras: se sube a su rama y se integra en GitHub, no en la carpeta local. */
+  pr?: PrTarea;
 }
 const tareas = new Map<string, Tarea>();
 type Registro = Pick<Tarea, "repo" | "id" | "estado" | "rama" | "ramaBase" | "commitIntegrado" | "publicacion"> & { sinConversacion: true };
 const registros = new Map<string, Registro>();
-const cambiosPublicables = () => [...tareas.values(), ...registros.values()];
+/** Un PR del tablero se integra en GitHub: no deja nada pendiente de publicar en la carpeta local. */
+const cambiosPublicables = () => [...[...tareas.values()].filter((t) => !t.pr), ...registros.values()];
 
 function guardarCambio(t: Tarea | Registro) {
   // Si se borró el chat durante una publicación, nunca volver a escribir el texto.
@@ -523,6 +528,7 @@ function correrAgente(t: Tarea, pedido: string, nueva: boolean, imagenes: Contex
     if (!fallo && await seguirArreglo()) return;
     // No publicar «lista» entre vueltas: nadie debe integrar una tarea a medias.
     if (!fallo && t.cola?.length) return seguirCola(t.cola);
+    if (!fallo && t.pr && esDePr(t)) return prs.alTerminar(t, ultimoTexto(t));
     guardar(t);
     integrarSiToca();
   }
@@ -663,7 +669,7 @@ async function destinoCambio(nombre: string, tarea?: Tarea) {
   if (!raiz || !elegidoParaMapas(nombre, raiz, elegidos, rutaGeeper())) {
     throw new ErrorPedido(`«${nombre}» no está habilitado para cambios. Revisa Administrar repos.`);
   }
-  const problema = await impedimentoGit(raiz) ?? (tarea && await impedimentoTarea(raiz, tarea));
+  const problema = await impedimentoGit(raiz) ?? (tarea && !tarea.pr && await impedimentoTarea(raiz, tarea));
   if (problema) throw new ErrorPedido(problema);
   return raiz;
 }
@@ -711,6 +717,99 @@ async function nuevaTarea(d: PedidoCambio, origen?: Tarea): Promise<Tarea> {
   // Primero las dependencias, sin modelo (no gasta tokens); después el agente. La respuesta no espera la instalación.
   void prepararCopia(t).finally(() => arrancar(t, d.imagenes));
   return t;
+}
+
+const esDePr = (t: Tarea): t is Tarea & { pr: PrTarea } => !!t.pr;
+const prs = flujoPr<Tarea>({ viva: (t) => tareas.get(t.id) === t, raiz: (t) => repos()[t.repo], guardar, confirmar: confirmarCopia });
+/** La última respuesta del agente (el plan o lo que hizo). */
+const ultimoTexto = (t: Tarea) => t.eventos.findLast((e) => e.tipo === "texto" || (e.tipo === "fin" && e.texto !== "Terminado."))?.texto ?? "";
+/** El modelo más capaz planea y el normal implementa. */
+const modeloPr = (con: ConQuien, planea: boolean) => (con === "chatgpt" ? "chatgpt:auto" : planea ? "opus" : "sonnet") satisfies ModeloCambio;
+
+const abriendoPr = new Set<string>();
+/** Abre un PR del tablero: la IA lo revisa en una copia aparte, sin cambiar nada, y escribe el plan. */
+async function abrirPr(cuerpo: unknown): Promise<Respuesta> {
+  const { producto, numero, con } = PedidoPr.parse(cuerpo);
+  const previa = [...tareas.values()].find((t) => t.pr?.producto === producto && t.pr.numero === numero && t.estado !== "integrada" && t.estado !== "descartada");
+  if (previa) return [200, resumen(previa)];
+  const clavePr = `${producto}-${numero}`;
+  if (abriendoPr.has(clavePr)) return [409, { error: "Ya estoy abriendo ese PR." }];
+  abriendoPr.add(clavePr);
+  try {
+    const raiz = await destinoCambio(producto);
+    const id = randomBytes(5).toString("hex");
+    const rama = `shady/${id}`;
+    const worktree = path.join(DATOS, "worktrees", `${producto}-pr${numero}-${id}`);
+    mkdirSync(path.dirname(worktree), { recursive: true });
+    const { datos, sha } = await copiaDelPr(raiz, id, rama, worktree, { producto, numero });
+    const modelo = modeloPr(con, true);
+    const pedido = `Terminar el PR #${numero}: ${datos.title}`;
+    const t: Tarea = {
+      id, repo: producto, rama, worktree, base: sha, ramaBase: datos.baseRefName, sesion: randomUUID(), cuenta: await cuentaPara(modelo), modelo, permisos: "plan",
+      pedidos: [pedido], estado: "trabajando", eventos: [{ tipo: "aviso", texto: pedido }], creada: new Date().toISOString(),
+      pr: { producto, numero, titulo: datos.title, cabeza: datos.headRefName, base: datos.baseRefName, sha, fase: "plan" },
+    };
+    tareas.set(id, t);
+    vuelta(t, pedidoPlan(numero, datos, refBasePr(id)), true, undefined, false, true);
+    return [202, resumen(t)];
+  } finally {
+    abriendoPr.delete(clavePr);
+  }
+}
+
+/** Aprobar el plan, pedir un ajuste o que arregle lo que falló: otra vuelta de la IA sobre el mismo PR. */
+async function seguirPr(t: Tarea & { pr: PrTarea }, accion: "aprobar" | "pedir" | "arreglar", texto: string | undefined, con: ConQuien): Promise<Respuesta> {
+  const { pr } = t;
+  if (!["plan", "implementar", "revisar"].includes(pr.fase)) return [409, { error: "Espera a que termine este paso." }];
+  if (accion === "aprobar" && (pr.fase !== "plan" || !pr.plan || t.estado !== "lista")) return [409, { error: "Todavía no hay un plan para aprobar." }];
+  if (accion === "pedir" && !texto) return [400, { error: "Escribe qué quieres ajustar." }];
+  const raiz = await destinoCambio(t.repo, t);
+  const planea = pr.fase === "plan" && accion !== "aprobar";
+  const venia = t.estado;
+  t.estado = "trabajando";
+  let d: PedidoCambio;
+  try {
+    const pedido = !planea ? await prs.prepararCambios(t, texto)
+      : pr.plan ? pedidoAjustePlan(texto ?? "Revísalo de nuevo con el código de ahora.") : pedidoPlan(pr.numero, await leerPr(raiz, pr), refBasePr(t.id));
+    const visible = texto ?? (accion === "aprobar" ? "Plan aprobado: hazlo." : "Sigue y arregla lo que falta.");
+    // Pudo detenerse o descartarse mientras se preparaba.
+    if ((t.estado as Tarea["estado"]) !== "trabajando" || tareas.get(t.id) !== t) return [200, resumen(t)];
+    if (!planea) Object.assign(pr, { fase: "implementar", problema: undefined, arreglable: undefined, fallos: undefined, sinPruebas: undefined });
+    d = PedidoCambio.parse({ modo: "cambiar", repo: t.repo, tarea: t.id, pedido, visible, modelo: modeloPr(con, planea), cambiarModelo: true, permisos: planea ? "plan" : "auto" });
+  } catch (e) {
+    if (t.estado === "trabajando") t.estado = venia;
+    guardar(t);
+    throw e;
+  }
+  // En la cola queda guardado: si el servicio se apaga instalando, al volver lo hace igual.
+  t.cola = [d];
+  guardar(t);
+  // La respuesta no espera la instalación.
+  void (planea ? Promise.resolve() : prepararCopia(t)).then(() => continuarTarea(t, d, true)).catch((e: unknown) => {
+    if (tareas.get(t.id) !== t || t.estado !== "trabajando") return;
+    t.estado = "error";
+    t.eventos.push({ tipo: "error", texto: e instanceof Error ? e.message : String(e) });
+    guardar(t);
+  });
+  return [202, resumen(t)];
+}
+
+/** /prs (abrir uno) y /prs/<id>/<aprobar|pedir|arreglar|integrar>. */
+async function atenderPrs({ partes, metodo, cuerpo }: Entrada): Promise<Respuesta | null> {
+  if (partes[0] !== "prs" || metodo !== "POST") return null;
+  if (partes.length === 1) return abrirPr(await cuerpo());
+  const t = tareas.get(partes[1] ?? "");
+  if (!t || !esDePr(t)) return [404, { error: "No existe esa tarea." }];
+  const { texto, con, sinPruebas } = PedidoAccionPr.parse(await cuerpo());
+  if (t.estado !== "lista" && t.estado !== "error") return [409, { error: "Espera a que termine este paso." }];
+  const accion = partes[2];
+  if (accion === "integrar") {
+    if (t.pr.fase !== "revisar" || t.estado !== "lista") return [409, { error: "Todavía no está listo para integrar." }];
+    prs.integrar(t, sinPruebas);
+    return [202, resumen(t)];
+  }
+  if (accion === "aprobar" || accion === "pedir" || accion === "arreglar") return seguirPr(t, accion, texto, con);
+  return null;
 }
 
 const comprobaciones = new Map<string, AbortController>();
@@ -800,12 +899,16 @@ function archivoMcp(t: Tarea): string | undefined {
   }
 }
 
-/** Instala las dependencias de la copia aparte con pnpm (reusa lo ya bajado). Si falla, el agente lo intenta. */
+/** Instala las dependencias de la copia aparte con pnpm o npm (reusa lo ya bajado). Si falla, el agente lo intenta. */
 async function prepararCopia(t: Tarea) {
-  if (!existsSync(path.join(t.worktree, "pnpm-lock.yaml")) || existsSync(path.join(t.worktree, "node_modules"))) return;
+  const hay = (f: string) => existsSync(path.join(t.worktree, f));
+  const instalar = hay("node_modules") ? null
+    : hay("pnpm-lock.yaml") ? ["pnpm", "install", "--frozen-lockfile", "--prefer-offline", "--reporter=silent"]
+    : hay("package-lock.json") ? ["npm", "ci", "--prefer-offline", "--no-audit", "--no-fund", "--silent"] : null;
+  if (!instalar) return;
   t.eventos.push({ tipo: "aviso", texto: "Preparando la copia aparte…" });
   guardar(t);
-  await correr("pnpm", ["install", "--frozen-lockfile", "--prefer-offline", "--reporter=silent"], { cwd: t.worktree, permitirFallo: true, timeout: 600_000, signal: null })
+  await correr(instalar[0]!, instalar.slice(1), { cwd: t.worktree, permitirFallo: true, timeout: 600_000, signal: null })
     .catch((e: unknown) => console.warn("[shady] no pude instalar las dependencias de la copia", e instanceof Error ? e.message : e));
 }
 
@@ -836,24 +939,30 @@ function motivoCommit(salida: string): string {
   return "Git no pudo guardar los cambios.";
 }
 
+/** Guarda en la rama de la copia lo que el agente dejó sin commit. */
+async function confirmarCopia(t: Tarea, mensaje: string) {
+  const sucio = await git(t.worktree, ["status", "--porcelain"]);
+  if (sucio.codigo !== 0) throw new ErrorPedido("No pude revisar la copia de la tarea.");
+  // Un merge resuelto puede no dejar diferencias y aun así falta cerrarlo.
+  if (sucio.stdout.trim() || (await git(t.worktree, ["rev-parse", "-q", "--verify", "MERGE_HEAD"])).codigo === 0) {
+    const agregar = await git(t.worktree, ["add", "-A"]);
+    if (agregar.codigo !== 0) throw new ErrorPedido("No pude preparar los cambios de la tarea. La copia sigue disponible.");
+    // El pedido puede empezar en mayúscula, incluir adjuntos o contener datos privados.
+    const guardar = await git(t.worktree, ["commit", "-m", mensaje]);
+    if (guardar.codigo !== 0) {
+      const motivo = motivoCommit(guardar.stderr + "\n" + guardar.stdout);
+      throw new ErrorPedido(`${motivo} Los cambios siguen en la copia de la tarea.`);
+    }
+  }
+}
+
 /**
  * Integra la rama de la tarea en el repo. Si choca con cambios nuevos, mezcla primero esos cambios en la copia
  * aparte; si hay conflictos, la IA los resuelve y la tarea se integra sola al terminar. Devuelve qué pasó.
  */
 async function integrar(t: Tarea): Promise<string> {
   const raiz = await destinoCambio(t.repo, t);
-  const sucio = await git(t.worktree, ["status", "--porcelain"]);
-  if (sucio.codigo !== 0) throw new ErrorPedido("No pude revisar la copia de la tarea.");
-  if (sucio.stdout.trim()) {
-    const agregar = await git(t.worktree, ["add", "-A"]);
-    if (agregar.codigo !== 0) throw new ErrorPedido("No pude preparar los cambios de la tarea. La copia sigue disponible.");
-    // El pedido puede empezar en mayúscula, incluir adjuntos o contener datos privados.
-    const guardar = await git(t.worktree, ["commit", "-m", `chore(shady): aplica los cambios de la tarea ${t.id}`]);
-    if (guardar.codigo !== 0) {
-      const motivo = motivoCommit(guardar.stderr + "\n" + guardar.stdout);
-      throw new ErrorPedido(`${motivo} Los cambios siguen en la copia de la tarea.`);
-    }
-  }
+  await confirmarCopia(t, `chore(shady): aplica los cambios de la tarea ${t.id}`);
   const rama = (await git(raiz, ["rev-parse", "--abbrev-ref", "HEAD"])).stdout.trim();
   if (rama !== t.ramaBase) throw new ErrorPedido(`El repo ahora está en la rama ${rama}, no en ${t.ramaBase}. Vuelve a ${t.ramaBase} para integrar; los cambios siguen en ${t.rama}.`);
   const m = await git(raiz, ["merge", "--no-ff", "--no-edit", t.rama]);
@@ -952,6 +1061,7 @@ function pararAgente(t: Tarea) {
   delete t.arreglo;
   cancelarCola(t);
   t.integrarAlTerminar = false;
+  if (esDePr(t)) prs.soltar(t);
   if (t.estado === "trabajando" && !procesos.has(t.id) && !preparandoModelo.has(t.id)) {
     t.estado = "error";
     t.eventos.push({ tipo: "aviso", texto: "Detenida." });
@@ -969,6 +1079,7 @@ async function descartar(t: Tarea) {
   if (raiz) {
     await git(raiz, ["worktree", "remove", "--force", t.worktree]);
     await git(raiz, ["branch", "-D", t.rama]);
+    if (t.pr) await olvidar(raiz, t.id);
   }
   const venia = t.estado;
   t.estado = "descartada";
@@ -979,7 +1090,7 @@ async function descartar(t: Tarea) {
 /** Borra la tarea de la lista; si no estaba integrada, también su copia aparte y su rama. */
 async function borrar(t: Tarea) {
   if (t.estado !== "integrada" && t.estado !== "descartada") await descartar(t);
-  if (t.estado === "integrada" && !t.pc && !t.publicacion) {
+  if (t.estado === "integrada" && !t.pc && !t.pr && !t.publicacion) {
     const { id, repo, rama, ramaBase, estado, commitIntegrado } = t;
     const registro: Registro = { sinConversacion: true, id, repo, rama, ramaBase, estado, commitIntegrado };
     writeFileSync(rutaTarea(id), JSON.stringify(registro), { mode: 0o600 });
@@ -1132,6 +1243,7 @@ const resumen = (t: Tarea) => ({ id: t.id, repo: t.repo, pc: !!t.pc, rama: t.ram
   ...(t.estado === "trabajando" ? { inicio: t.inicio, estimado: estimado(t.modelo) } : {}), prueba: prueba?.id === t.id ? prueba.url : undefined,
   ...(t.cola?.length ? { enCola: t.cola.map(d => textoVisible(d).slice(0, 180)) } : {}),
   ...(t.publicacion ? { urlPr: t.publicacion.url } : {}),
+  ...(t.pr ? { pr: { ...t.pr, plan: undefined, resumen: undefined } } : {}),
   ...(t.tokens ? { tokens: t.tokens } : {}),
   ...(t.contexto ? { contexto: t.contexto } : {}) });
 
@@ -1256,6 +1368,7 @@ async function continuarIntegrada(d: PedidoCambio, previa: Tarea | undefined, pc
 
 /** Otra vuelta de una tarea abierta: si sigue trabajando, el mensaje espera en su cola (hasta diez). */
 async function otraVuelta(previa: Tarea, d: PedidoCambio): Promise<Respuesta> {
+  if (previa.pr) return [409, { error: "Este PR se sigue desde el Tablero de mejoras." }];
   if (previa.estado === "integrada" || previa.estado === "descartada") return [409, { error: "Esa tarea ya terminó; empieza otra." }];
   if (d.cambiarModelo && previa.pc && ladoDe(d.modelo) !== "claude") return [400, { error: "«Esta PC» trabaja con Claude Code: elige un modelo de Claude." }];
   if (previa.estado !== "trabajando") {
@@ -1327,6 +1440,8 @@ async function continuarTarea(previa: Tarea, d: PedidoCambio, enCola: boolean) {
 
 /** Lo que se hace con una tarea que ya existe: `POST /tareas/<id>/<accion>`. */
 async function accionDeTarea(t: Tarea, accion: string | undefined): Promise<Respuesta | null> {
+  if (t.pr && (accion === "integrar" || accion === "probar")) return [409, { error: "Este PR se sigue desde el Tablero de mejoras." }];
+  if (t.pr?.fase === "subir" && (accion === "descartar" || accion === "borrar")) return [409, { error: "Estoy subiendo los cambios al PR. Espera a que termine." }];
   if (accion === "integrar") {
     if (t.estado !== "lista") return [409, { error: "Sólo se integra una tarea terminada." }];
     const mensaje = await integrar(t);
@@ -1364,7 +1479,7 @@ async function detalleTarea(t: Tarea, url: URL): Promise<Respuesta> {
     try { await destinoCambio(t.repo, t); }
     catch (e) { bloqueo = e instanceof Error ? e.message : "No pude comprobar el destino."; }
   }
-  return [200, { ...resumen(t), bloqueo, nuevos: t.eventos.slice(desde) }];
+  return [200, { ...resumen(t), ...(t.pr ? { pr: t.pr } : {}), bloqueo, nuevos: t.eventos.slice(desde) }];
 }
 
 async function atenderTareas({ url, partes, metodo, cuerpo }: Entrada): Promise<Respuesta> {
@@ -1399,7 +1514,7 @@ async function atender(req: http.IncomingMessage, res: http.ServerResponse): Pro
   }
   const programadas = await atenderProgramadas(metodo, pedido.partes, pedido.cuerpo);
   if (programadas) return programadas;
-  return atenderTareas(pedido);
+  return (await atenderPrs(pedido)) ?? atenderTareas(pedido);
 }
 
 function cargarTareas(): Tarea[] {
@@ -1472,6 +1587,7 @@ const servidor = http
   .listen(Number(process.env.SHADY_PUERTO) || PUERTO_SHADY, "127.0.0.1", () => {
     console.log(`ShadyAI escuchando en 127.0.0.1:${Number(process.env.SHADY_PUERTO) || PUERTO_SHADY}`);
     for (const t of cortadas) void retomar(t);
+    for (const t of tareas.values()) if (esDePr(t)) prs.reanudar(t);
     iniciarProgramadas(charlar);
     vigilarMapas(reposParaCambios);
   });

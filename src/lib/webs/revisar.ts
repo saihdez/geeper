@@ -2,6 +2,7 @@
 import { CATALOGO } from "./catalogo";
 import { contactoDe } from "./contacto";
 import type { IdTipo, Web } from "./esquema";
+import { RELLENO } from "./plantillas";
 
 export interface Pendiente {
   /** En español, para registros y pruebas; la pantalla usa `clave` (y `tipo`) para decirlo en el idioma de la interfaz. */
@@ -22,8 +23,10 @@ export function pendientes(web: Web, extra: { relleno?: boolean } = {}): Pendien
   // Diseñada a mano: las secciones guiadas ya no son la página.
   for (const s of web.libre ? [] : web.secciones) {
     const nombre = CATALOGO[s.tipo].nombre;
-    if ((s.tipo === "beneficios" || s.tipo === "preguntas") && !s.datos.items?.length) {
+    if (CATALOGO[s.tipo].campos.includes("items") && !s.datos.items?.length) {
       out.push({ texto: `«${nombre}» no tiene puntos y no saldrá en la web.`, importante: false, seccion: s.id, clave: "sinPuntos", tipo: s.tipo });
+    } else if (RELLENO.test(JSON.stringify(s.datos))) {
+      out.push({ texto: `Quedan textos de ejemplo en «${nombre}».`, importante: true, seccion: s.id, clave: "relleno" });
     } else if (s.borrador) {
       out.push({ texto: `Revisa los textos de «${nombre}»: son un punto de partida.`, importante: false, seccion: s.id, clave: "revisar", tipo: s.tipo });
     }

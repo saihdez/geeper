@@ -78,6 +78,31 @@ describe("webs", () => {
     await expect(leerWeb(web.id)).rejects.toThrow(/No encontramos/);
   });
 
+  it("al borrarla, su carpeta queda en la papelera y las demás siguen", async () => {
+    const [una, otra] = [await nueva(), await nueva()];
+    await borrarWeb(una.id);
+    const lista = (await listarWebs()).map((w) => w.id);
+    expect(lista).not.toContain(una.id);
+    expect(lista).toContain(otra.id);
+    const guardada = (await fs.readdir(path.join(tmp, "papelera"))).find((n) => n.includes(una.id));
+    expect(JSON.parse(await fs.readFile(path.join(tmp, "papelera", guardada!, "web.json"), "utf8")).id).toBe(una.id);
+    await expect(borrarWeb(una.id)).rejects.toThrow(/No encontramos/);
+  });
+
+  it("«Conoce más» baja a la primera sección que sale, y las nuevas se pintan con sus puntos", async () => {
+    let w = await nueva();
+    w = aplicar(w, { accion: "textos", seccion: "beneficios", datos: { items: [] } });
+    expect(compilar(w).cuerpo).toContain('href="#s-preguntas"');
+    for (const tipo of ["pasos", "muestra", "detalle", "precios"] as const) {
+      w = aplicar(w, { accion: "agregar", tipo });
+      w = aplicar(w, { accion: "textos", seccion: tipo, datos: { items: [{ titulo: "Plan <uno>", texto: "", etiqueta: "₡3.500", puntos: ["Con <b>todo</b>"] }] } });
+      const html = compilar(w).cuerpo;
+      expect(html).toContain(`id="s-${tipo}"`);
+      expect(html).not.toContain("<uno>");
+      expect(html).not.toContain("<b>todo");
+    }
+  });
+
   it("una sección sin puntos no sale y se avisa", async () => {
     let w = await nueva();
     w = aplicar(w, { accion: "textos", seccion: "beneficios", datos: { items: [] } });

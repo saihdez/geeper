@@ -33,7 +33,8 @@ export async function partidaDeMarca(id: string): Promise<PartidaMarca | null> {
   const a = n && (await aspectoDe(n));
   if (!n || !a) return null;
   const ofrece = leerMarketing(id).catalogo.filter((p) => p.activo).map((p) => ({ titulo: p.nombre, texto: p.que }));
-  return { ...a, nombre: n.nombre, descripcion: memoriaDe(id).diferencia?.hago ?? "", ofrece };
+  const url = a.propia ? memoriaDe(id).pagina?.url : n.enlace?.includes("#") ? n.enlace : undefined;
+  return { ...a, url: url || undefined, nombre: n.nombre, descripcion: memoriaDe(id).diferencia?.hago ?? "", ofrece };
 }
 
 /** Guarda cómo se ve la página recién leída. El color de la marca, si ya lo eligió, manda sobre el adivinado. */

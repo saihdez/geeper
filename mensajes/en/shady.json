@@ -310,7 +310,8 @@
     "actualizarServicio": "Once active tasks finish, reopen ShadyAI to update the service and continue.",
     "otraPlaceholder": "Ask for another round (for example: add a test)",
     "seguir": "Continue",
-    "enPc": "It worked right on your PC: what it did is already done."
+    "enPc": "It worked right on your PC: what it did is already done.",
+    "esDePr": "This task finishes PR #{numero}: follow it in “Issue board”."
   },
   "historial": {
     "packs": "Skill packs",
@@ -930,5 +931,75 @@
     "internet": "Over the internet",
     "localTitulo": "What you write never leaves this computer.",
     "internetTitulo": "What you write travels over the internet to the model's service: don't paste client data."
+  },
+  "pr": {
+    "volver": "Back to the board",
+    "entra": "{cabeza} goes into {base}",
+    "cargando": "Loading…",
+    "enviando": "One moment…",
+    "pasos": {
+      "plan": "Plan",
+      "cambios": "Changes",
+      "integrar": "Merge"
+    },
+    "inicio": "Geeper reviews this whole PR and writes a plan with what is missing. Nothing changes until you approve it.",
+    "empezar": "Review and prepare the plan",
+    "momentos": {
+      "planeando": "Reviewing the PR and writing the plan…",
+      "aprobar": "The plan is ready. Read it and approve it.",
+      "cambiando": "Making and testing the changes…",
+      "subiendo": "Pushing the changes to the PR…",
+      "listo": "Ready to merge into {base}.",
+      "problema": "Something needs fixing before merging.",
+      "sinPruebas": "GitHub has no checks for this PR.",
+      "integrando": "Merging into {base}…",
+      "integrado": "Merged into {base} ✓",
+      "cortada": "It stopped before finishing.",
+      "descartada": "You stopped following it. The PR is unchanged on GitHub."
+    },
+    "insignias": {
+      "planeando": "Preparing plan",
+      "aprobar": "Plan to approve",
+      "cambiando": "Making changes",
+      "subiendo": "Pushing changes",
+      "listo": "Ready to merge",
+      "problema": "Needs attention",
+      "sinPruebas": "Needs your decision",
+      "integrando": "Merging",
+      "integrado": "Merged",
+      "cortada": "Stopped",
+      "descartada": "Discarded"
+    },
+    "esperando": "Waiting on GitHub: {pruebas}",
+    "mirando": "Checking GitHub. You can leave: it continues on its own.",
+    "notas": {
+      "booka": "Once in main, Booka may release to production on its own. GitHub only scans its PRs for exposed keys: check below what was tested.",
+      "delfin": "Delfín has no GitHub checks: see below what was tested on this computer.",
+      "farol": "It merges only when Farol's four required checks pass. It does not launch a release."
+    },
+    "aprobar": "Approve and do it",
+    "integrar": "Merge into {base}",
+    "integrarSinPruebas": "Merge without GitHub checks",
+    "arreglar": "Let the AI fix it",
+    "reintentar": "Try merging again",
+    "seguir": "Continue where it left off",
+    "detener": "Stop",
+    "cancelarIntegrar": "Cancel",
+    "verCambios": "See the changes",
+    "ocultarCambios": "Hide the changes",
+    "sinCambios": "No changes.",
+    "hecho": "What was done",
+    "plan": "The plan",
+    "verPlan": "See the approved plan",
+    "ajuste": "Want to change something?",
+    "ajusteEjemplo": "E.g. leave the email part out",
+    "pedirAjuste": "Request the change",
+    "quien": "Done by",
+    "claude": "Claude (recommended)",
+    "detalle": "See step by step",
+    "descartar": "Stop following this PR",
+    "descartarPregunta": "This deletes the working copy and anything not pushed. The PR stays on GitHub.",
+    "descartarSi": "Yes, stop",
+    "no": "No"
   }
 }

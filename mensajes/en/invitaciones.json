@@ -569,7 +569,11 @@
     "estilo": "{nombre} style",
     "faltaEstilo": "You still need to pick a style",
     "abrirDisenador": "Open the designer",
-    "disenarAMano": "Design by hand"
+    "disenarAMano": "Design by hand",
+    "borrar": "Delete",
+    "borrarNombre": "Delete the website {nombre}",
+    "confirmarBorrar": "Delete the website “{nombre}” from Geeper? It goes to Geeper's trash. If you already put it online, delete it there too.",
+    "cambiada": "Changed: {fecha}"
   },
   "webPasos": {
     "paraQue": "What is it for?",
@@ -603,11 +607,12 @@
     "lograr": "What do you want to achieve?",
     "momento": "One moment…",
     "verEstilos": "See styles",
-    "faltaNombre": "Missing: the business name"
+    "faltaNombre": "Missing: the business name",
+    "leyendoMarca": "Reading your brand's page… this can take a minute"
   },
   "webVista": {
     "cargando": "Loading…",
-    "confirmarBorrar": "Delete this website from Geeper? If you already put it online, delete it there too.",
+    "confirmarBorrar": "Delete this website from Geeper? It goes to Geeper's trash. If you already put it online, delete it there too.",
     "volver": "← Websites",
     "asiQuedaria": "This is how your website would look on a phone. Pick the one you like best; you can change it later.",
     "vistaEstilo": "Preview of the {nombre} style",
@@ -640,7 +645,10 @@
     "quitarPunto": "Remove this item",
     "agregarPunto": "+ Add item",
     "guardarTextos": "Save texts",
-    "agregarSeccion": "Add section:"
+    "agregarSeccion": "Add section:",
+    "precio": "Price",
+    "textoArriba": "Small text on top",
+    "incluye": "What's included (one per line)"
   },
   "webPublicar": {
     "antes": "Before publishing",
@@ -668,6 +676,10 @@
       "portada": "Cover",
       "objeto": "Spinning object",
       "beneficios": "Benefits",
+      "pasos": "Step by step",
+      "muestra": "What you do, with a picture",
+      "detalle": "Everything included",
+      "precios": "Pricing",
       "preguntas": "Questions",
       "llamado": "Call to get in touch",
       "pie": "Footer"

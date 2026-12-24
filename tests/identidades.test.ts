@@ -115,6 +115,21 @@ describe("la web de una marca se parece a la que ya tiene", () => {
     expect(JSON.stringify(o.secciones)).not.toContain(ASPECTO.titulo);
   });
 
+  it("lee su página para las secciones; si no se puede leer, la web se crea igual", async () => {
+    const mar = await crear("Mar", "#4da3ff");
+    await conPagina(mar, "propia");
+    const datos = { negocio: { nombre: "Mar", preset: "tecnologia" as const, idioma: "es" }, objetivo: "escriban" as const, marca: mar };
+    const b = (titulo: string, mas: object = {}) => ({ fondo: "", tinta: "", portada: false, sobretitulo: "", titulo, texto: "", boton: "", alto: 0, ordenada: false, dudas: false, puntos: [], imagen: null, items: [], ...mas });
+    const w = await webs.crearWeb(datos, async (url) => {
+      expect(url).toBe("https://mar.example");
+      return { bloques: [b("Hola, mar", { portada: true }), b("Qué hacemos", { texto: "Redes." }), b("¿Zarpamos?")], imagenes: {} };
+    });
+    expect(w.secciones.map((s) => s.tipo)).toEqual(["menu", "portada", "muestra", "llamado", "pie"]);
+    expect(w.secciones[1]!.datos.titulo).toBe("Hola, mar");
+    const sin = await webs.crearWeb(datos, async () => { throw new Error("sin internet"); });
+    expect(sin.secciones.find((s) => s.tipo === "portada")?.datos.titulo).toBe(ASPECTO.titulo);
+  });
+
   it("sin página: los colores de sus videos; y a la IA se le dice que no tiene", async () => {
     const sal = await crear("Sal", "#0e7490");
     await memoria.cambiarMemoria(sal, (m) => ({ ...m, pagina: { situacion: "no_tiene", url: "" } }));

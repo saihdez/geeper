@@ -1693,3 +1693,32 @@ Una marca puede ser producto de otra (Farol, de Dimerso): un solo nivel y **sin 
 - `nano-code2video` para los videos de Geeper: el formato sigue siendo `geeper.json` con Hyperframes. Sirve para piezas sueltas.
 
 Todo eso vive en la PC (`skills-nano`, con su timer diario). Sin la herramienta, Geeper funciona igual y no muestra el tamaño.
+
+## 91. Terminar un PR desde el tablero de mejoras (2026-12-23)
+
+**Decisión:** un PR abierto de cualquier producto se termina desde el tablero con dos «sí» de la persona: aprobar el plan
+e integrar. El flujo vive en `scripts/shady/prs.ts` y usa las tareas de ShadyAI (copia aparte, cuentas, reanudación).
+
+- **Plan:** la IA revisa el PR sin poder cambiar nada (Opus). Si no falta nada, pasa directo a «Integrar».
+- **Cambios:** con el plan aprobado, la IA (Sonnet) trabaja en la copia, con lo nuevo de la rama de destino ya traído.
+  Al terminar, ShadyAI sube a la rama del PR, nunca forzando. La IA no puede subir ni usar `gh`.
+- **Integrar:** ShadyAI lo saca de borrador, espera las pruebas y hace el merge con `--match-head-commit`: si el PR cambió
+  después de la revisión, se frena. Si el servicio se apaga, al volver sigue esperando.
+- **Pruebas:** las cuatro obligatorias de Farol se exigen aquí, porque el plan de GitHub no las hace cumplir, y sólo valen con
+  éxito (en un borrador salen «saltadas»). Una migración sin aplicar en producción deja el merge esperando. En los demás
+  repos deben pasar todas; si no corrió ninguna, la persona decide.
+- **Sólo desde la PC** (`SOLO_PC`): no se puede aprobar ni integrar desde Geeper en la web.
+
+No lanza versiones. En Booka, un merge a `main` puede publicar en producción por su propio workflow: la pantalla lo avisa.
+
+## 92. La web de una marca se arma con su página real (2026-12-23)
+
+**Decisión:** al crear una web para una marca que ya tiene página, Geeper abre esa página (navegador en la PC, sin IA ni nube) y
+arma la web con sus secciones, textos, precios e imágenes, en su mismo orden y con su identidad.
+
+- **Lectura** en `src/lib/contenido-web.ts`; **qué forma tiene cada bloque** en `src/lib/webs/contenido.ts` (puro, con pruebas).
+  Tipos nuevos: paso a paso, muestra con imagen, todo lo que incluye y precios.
+- **Nada inventado:** sale lo que dice la página. Si no se puede leer, la web se crea con los textos de partida.
+- **Marca sin página propia** (Booka): portada con su parte de la página de la empresa; el resto, textos de partida.
+- **No es una copia:** no trae el movimiento ni las piezas interactivas. Para calcar una página está «Partir de otra web».
+- **Borrar** una web la pasa a `papelera/`, como los videos.

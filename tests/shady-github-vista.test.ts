@@ -23,6 +23,10 @@ vi.mock("next-intl", async (original) => {
   };
 });
 
+vi.mock("@/components/shady-pr", async (original) => ({
+  ...(await original<object>()), VistaPr: ({ elemento: x }: { elemento: Elemento }) => `[pr ${x.numero}]`,
+}));
+
 const AHORA = Date.parse("2026-12-23T12:00:00Z");
 const elemento = (numero: number, mas: Partial<Elemento> = {}): Elemento =>
   ({ producto: "geeper", numero, titulo: `Tema ${numero}`, pr: false, columna: "issue", autor: "ana", actualizado: AHORA, ...mas });
@@ -54,7 +58,7 @@ const cambiar = (tipo: "input" | "select", etiqueta: string, value: string) => {
   (campo.props.onChange as (ev: unknown) => void)({ target: { value } });
   return pintar();
 };
-const numeros = (html: string) => [...html.matchAll(/ #(\d+) ↗/g)].map((m) => Number(m[1]));
+const numeros = (html: string) => [...html.matchAll(/(?:PR|Issue) #(\d+)/g)].map((m) => Number(m[1]));
 const columnasDe = (html: string) => [...html.matchAll(/rounded-full bg-(\w+)-400/g)].map((m) => m[1]);
 const cuentas = (html: string) => [...html.matchAll(/text-xs tabular-nums text-tenue">(\d+)</g)].map((m) => Number(m[1]));
 
@@ -148,8 +152,20 @@ describe("filtros y columnas", () => {
     expect(columnasDe(html)).toEqual(["sky", "slate", "amber"]);
     expect(cuentas(html)).toEqual([4, 1, 0, 0, 0, 3]);
     expect(html).toContain('href="https://github.com/saihdez/geeper/issues/1"');
-    expect(html).toContain('href="https://github.com/saihdez/geeper/pull/3"');
+    expect(html).not.toContain("/pull/");
     expect(html.match(/ana · /g)).toHaveLength(3);
+  });
+
+  it("un PR abierto se abre aquí y uno cerrado, en GitHub", () => {
+    const scrollTo = vi.fn();
+    vi.stubGlobal("window", { scrollTo });
+    pintar();
+    const estado = pintados.filter((p) => p.tipo === "select")[1]!.props["aria-label"] as string;
+    expect(cambiar("select", estado, "cerrados")).toContain('href="https://github.com/saihdez/geeper/pull/5"');
+    cambiar("select", estado, "abiertos");
+    pulsar("Arregla el Audio");
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0 });
+    expect(pintar()).toBe("[pr 4]");
   });
 
   it("filtra por producto sin cambiar los números de los demás", () => {
