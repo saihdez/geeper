@@ -4,6 +4,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Agenda, ItemAgenda } from "@/lib/anuncios/agenda";
 
+// Las horas se pintan en la zona de quien mira: se fija para que GitHub (UTC) vea lo mismo que la PC.
+process.env.TZ = "America/Costa_Rica";
+
 const estado = vi.hoisted(() => ({ q: "", datos: null as unknown, error: null as string | null, negocios: null as unknown }));
 
 vi.mock("next/navigation", () => ({

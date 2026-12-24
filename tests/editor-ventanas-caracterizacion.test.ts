@@ -3,6 +3,9 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
+// Las horas se pintan en la zona de quien mira: se fija para que GitHub (UTC) vea lo mismo que la PC.
+process.env.TZ = "America/Costa_Rica";
+
 let vista: unknown = null;
 vi.mock("@/components/comun", async (original) => {
   const real = await original<typeof import("@/components/comun")>();
