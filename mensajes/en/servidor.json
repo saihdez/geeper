@@ -1,5 +1,6 @@
 {
  "frases": {
+  "tuCarpetaDejoDeRecibirCopias": "The disk is almost full: your folder stopped receiving new copies.",
   "rustyfilesTodaviaNoEstaListo": "rustyfiles is not ready for this system yet.",
   "elAntivirusNoDejoInstalarRustyfiles": "The antivirus or the system did not allow installing rustyfiles. The usual explorer is still used.",
   "rustyfilesNoQuedoInstalado": "The installer finished, but rustyfiles was not installed.",

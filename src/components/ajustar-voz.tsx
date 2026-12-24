@@ -9,6 +9,7 @@ import { CONTROLES_VOZ, leerAjustes, ponerAjustes, TOPE_AJUSTE } from "@/lib/aju
 import { LineaMuestras } from "./avance-muestras";
 import { archivo, postJson } from "./comun";
 import { useMuestrasEstudio } from "./use-muestras-estudio";
+import { componiendo } from "@/lib/teclado";
 
 const PREFIJO = "zonos3:";
 const MAX_PRUEBAS = 5;
@@ -92,7 +93,7 @@ export function AjustarVoz({ voz, original, idioma, cambiar, alGuardar }: {
         <div className="flex flex-wrap gap-2">
           <input id={`${id}-nombre`} className="campo min-w-40 flex-1" maxLength={60} value={nombre} placeholder={t("ejemploNombre")} onChange={(e) => setNombre(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key !== "Enter") return;
+              if (e.key !== "Enter" || componiendo(e)) return;
               e.preventDefault(); // Está dentro del formulario de «Crear»: Enter guarda la voz, no crea el audio.
               if (escuchada && nombre.trim() && !guardando) void guardar();
             }} />

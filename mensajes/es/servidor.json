@@ -1,5 +1,6 @@
 {
  "frases": {
+  "tuCarpetaDejoDeRecibirCopias": "Queda poco espacio en el disco: tu carpeta dejó de recibir copias nuevas.",
   "rustyfilesTodaviaNoEstaListo": "rustyfiles todavía no está listo para este sistema.",
   "elAntivirusNoDejoInstalarRustyfiles": "El antivirus o el sistema no dejó instalar rustyfiles. Se sigue usando el explorador de siempre.",
   "rustyfilesNoQuedoInstalado": "El instalador terminó, pero rustyfiles no quedó instalado.",

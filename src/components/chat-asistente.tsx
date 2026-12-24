@@ -8,12 +8,13 @@
  */
 import { SelectorModelo } from "@/components/selector-modelo";
 import { Compositor } from "@/components/shady";
-import { ShadyFlotante } from "@/components/shady-flotante";
+import { BotonNueva, ShadyFlotante } from "@/components/shady-flotante";
 import { mostrarLugar } from "@/components/ventanas";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useFraseServidor } from "@/i18n/textos";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { buscarAcciones, intencion, type AccionChat } from "@/lib/chat-asistente";
 import { DESTINOS, destinoActual } from "@/lib/destinos";
 import { useTextoDestino } from "@/i18n/destinos";
@@ -132,6 +133,7 @@ export function ChatAsistente() {
   const actual = destinoActual(ruta);
   const pagina = proyectoId ? t("editor") : actual ? textoDestino(actual).titulo : "Geeper";
   const idPestanas = useId();
+  const [lugarBotones, setLugarBotones] = useState<HTMLElement | null>(null);
 
   return (
     // Cerrado queda montado (oculto): la conversación sigue al volver a abrirlo.
@@ -148,18 +150,20 @@ export function ChatAsistente() {
             </button>
           ))}
         </div>
-        <button type="button" className="ml-auto grid size-8 place-items-center rounded-full text-tenue hover:bg-white/[.08] hover:text-white" onClick={() => setAbierto(false)}
+        {/* Los botones de la pestaña a la vista (createPortal). */}
+        <div ref={setLugarBotones} className="ml-auto flex items-center gap-1" />
+        <button type="button" className="grid size-8 place-items-center rounded-full text-tenue hover:bg-white/[.08] hover:text-white" onClick={() => setAbierto(false)}
           aria-label={t("cerrar")} title={t("cerrar")}>
           <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4 fill-none stroke-current" strokeWidth={2.2} strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
         </button>
       </div>
       <div role="tabpanel" id={`${idPestanas}-asistente-panel`} aria-labelledby={`${idPestanas}-asistente`} hidden={pestana !== "asistente"} className="flex min-h-0 flex-1 flex-col [[hidden]]:hidden">
-        <Conversacion key={`${ruta}:${reinicio}`} ruta={ruta} abierto={abierto && pestana === "asistente"} mensajes={mensajes} setMensajes={setMensajes}
+        <Conversacion key={`${ruta}:${reinicio}`} ruta={ruta} abierto={abierto && pestana === "asistente"} mensajes={mensajes} setMensajes={setMensajes} lugarBotones={lugarBotones}
           reiniciar={() => { setMensajes([]); setReinicio((n) => n + 1); }} />
       </div>
       {shadyVisto && (
         <div role="tabpanel" id={`${idPestanas}-shady-panel`} aria-labelledby={`${idPestanas}-shady`} hidden={pestana !== "shady"} className="flex min-h-0 flex-1 flex-col [[hidden]]:hidden">
-          <ShadyFlotante ruta={ruta} pagina={pagina} visible={abierto && pestana === "shady"} />
+          <ShadyFlotante ruta={ruta} pagina={pagina} visible={abierto && pestana === "shady"} lugarBotones={lugarBotones} />
         </div>
       )}
     </aside>
@@ -170,7 +174,8 @@ export function ChatAsistente() {
  * La conversación en la página actual. Al navegar se monta otra (con su saludo y las acciones de esa
  * página); lo dicho antes sigue arriba, sólo como texto: sus botones eran de la otra página.
  */
-function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes }: {
+function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes, lugarBotones }: {
+  lugarBotones: HTMLElement | null;
   ruta: string;
   abierto: boolean;
   reiniciar: () => void;
@@ -492,11 +497,8 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes }
 
   return (
     <>
-      <header className="flex items-center gap-2 border-b border-borde px-4 py-2">
-        <h2 className="sr-only">{t("titulo")}</h2>
-        <span className="truncate text-xs text-tenue">{pagina}</span>
-        <button type="button" className="ml-auto text-xs text-tenue hover:text-white" onClick={reiniciar}>{t("empezarDeNuevo")}</button>
-      </header>
+      <h2 className="sr-only">{t("titulo")}</h2>
+      {abierto && lugarBotones && createPortal(<BotonNueva etiqueta={t("empezarDeNuevo")} alPulsar={reiniciar} />, lugarBotones)}
       <div className="flex-1 space-y-3 overflow-y-auto px-4 py-3" aria-live="polite">
         {antes.map((m) => (
               <div key={m.id} className={`opacity-60 ${m.de === "persona" ? "flex justify-end" : ""}`}>

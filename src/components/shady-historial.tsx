@@ -613,7 +613,7 @@ export function VistaPlugins() {
                           <span className="min-w-0 flex-1">
                             <span className="block truncate text-sm font-medium">{s.nombre}</span>
                             <span className="line-clamp-2 text-xs text-tenue">{texto(s) || t("sinDescripcion")}</span>
-                            <span className="flex flex-wrap items-center gap-x-2 text-[11px] text-tenue/80">
+                            <span className="flex flex-wrap items-center gap-x-2 text-[11px] text-tenue">
                               {t("skill", { de: s.de.join(" · ") })}
                               {s.manual && <span className="italic" title={t("manualAyuda")}>{t("comoUsar", { nombre: s.nombre })}</span>}
                               {sobran.has(s.nombre) && <span className="text-naranja">{t("sobra")}</span>}

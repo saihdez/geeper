@@ -11,6 +11,7 @@ import { dondeAbrir } from "./abrir-apps";
 import { AvisoEstudio, useEstudio } from "./aviso-estudio";
 import { pedir, useSondeo } from "./comun";
 import { Icono as IconoSeccion } from "./iconos-secciones";
+import { AvisoMiCarpeta } from "./mi-carpeta";
 import { CambiarNegocio } from "./selector-negocio";
 import { useNegocios } from "./use-negocios";
 import { PartesAngosta } from "./ventanas";
@@ -96,7 +97,7 @@ function Contenido({ h, falta }: { h: Herramienta; falta: string | null }) {
         </span>
         <span className="block text-[13px] leading-snug text-tenue max-sm:hidden @xs:text-sm">{th(h.id)}</span>
         {(falta || e) && (
-          <span className={`block text-xs text-tenue/80${falta ? "" : " max-sm:hidden"}`}>
+          <span className={`block text-xs text-tenue${falta ? "" : " max-sm:hidden"}`}>
             {falta ? t("seInstala", { nombre: falta })
               : e!.donde ? t("seAbreEnElige", { programa: NOMBRE_PROGRAMA[e!.app]!, donde: e!.donde })
               : t("seAbreEn", { programa: NOMBRE_PROGRAMA[e!.app]! })}
@@ -178,10 +179,12 @@ export function EspacioCrear() {
   return (
     <div className="max-lg:pb-2">
       {estudio.listo && <AvisoEstudio e={estudio.datos} />}
-      <header>
-        <h1 className="titulo-pagina">{t("titulo")}</h1>
-        <p>{t("subtitulo")}</p>
-      </header>
+      <AvisoMiCarpeta>
+        <header>
+          <h1 className="titulo-pagina">{t("titulo")}</h1>
+          <p>{t("subtitulo")}</p>
+        </header>
+      </AvisoMiCarpeta>
       {aviso && (
         <p role={aviso.tipo === "error" ? "alert" : "status"}
           className={`mt-6 rounded-[var(--radius-control)] border px-3 py-2 text-sm ${aviso.tipo === "ok" ? "border-emerald-800 bg-emerald-950/50" : "border-red-800 bg-red-950/50"}`}>

@@ -5,15 +5,15 @@ import { useState } from "react";
 import { Aviso, postJson, useSondeo } from "./comun";
 import { BOTON, Fila } from "./media-piezas";
 
-interface Estado { instalado: boolean; disponible: boolean; fase: string; progreso: number; detalle: string }
+export interface EstadoExplorador { instalado: boolean; disponible: boolean; fase: string; progreso: number; detalle: string }
 
-const EN_CURSO = ["descargando", "verificando", "descomprimiendo"];
+export const EN_CURSO = ["descargando", "verificando", "descomprimiendo"];
 
 /** Con qué se abren las carpetas: rustyfiles si está instalado, y si no, el botón para instalarlo. */
 export function ExploradorArchivos() {
   const t = useTranslations("ajustes.explorador");
   const fr = useFraseServidor();
-  const { datos: e, recargar } = useSondeo<Estado>("/api/sistema/explorador", (d) => (d && EN_CURSO.includes(d.fase) ? 1000 : 60_000));
+  const { datos: e, recargar } = useSondeo<EstadoExplorador>("/api/sistema/explorador", (d) => (d && EN_CURSO.includes(d.fase) ? 1000 : 60_000));
   const [error, setError] = useState<string | null>(null);
   // Desde otro equipo o en un sistema sin rustyfiles no hay nada que elegir.
   if (!e?.disponible) return null;
@@ -23,7 +23,8 @@ export function ExploradorArchivos() {
   async function instalar() {
     setError(null);
     try {
-      await postJson("/api/sistema/explorador", {});
+      // Un solo botón: instala rustyfiles y deja lista la carpeta de creaciones.
+      await postJson("/api/mi-carpeta", { accion: "preparar" });
       await recargar();
     } catch (x) {
       setError(x instanceof Error ? x.message : String(x));

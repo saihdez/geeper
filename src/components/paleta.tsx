@@ -9,6 +9,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExtern
 import { useTranslations } from "next-intl";
 import { DESTINOS } from "@/lib/destinos";
 import { useTextoDestino } from "@/i18n/destinos";
+import { componiendo } from "@/lib/teclado";
 
 export interface AccionPaleta {
   id: string;
@@ -162,6 +163,7 @@ export function Paleta({ claseBoton = "ml-auto", campo = false }: { claseBoton?:
   }
 
   function teclas(e: React.KeyboardEvent) {
+    if (componiendo(e)) return;
     if (e.key === "ArrowDown") {
       e.preventDefault();
       setActiva((i) => Math.min(lista.length - 1, i + 1));

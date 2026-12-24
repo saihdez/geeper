@@ -47,9 +47,10 @@ it.each([
 const estado = { repos: [], nube: false, local: false, claude: false, codex: false, modelos: [] };
 it("en el panel flotante explica cuándo no puede cambiar Geeper", () => {
   sondeo.pasos = [estado];
-  const html = renderToStaticMarkup(createElement(ShadyFlotante, { ruta: "/", pagina: "Inicio", visible: true }));
+  const html = renderToStaticMarkup(createElement(ShadyFlotante, { ruta: "/", pagina: "Inicio", visible: true, lugarBotones: null }));
   expect(html).toContain("Para cambiar Geeper por dentro hace falta");
-  expect(html).toContain("Historial");
+  expect(html).toContain("¿Qué quieres que haga?");
+  expect(html).not.toContain("Sobre «Inicio»");
 });
 
 it("abre Shady en una conversación nueva al conectar", () => {

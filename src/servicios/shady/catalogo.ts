@@ -24,7 +24,7 @@ poner("interfaz", "animate", "choreograph", "improve-animations", "review-animat
   "remove-animations", "interrupt-ui", "gestures", "apple-design", "emil-design-eng", "make-interfaces-feel-better",
   "frontend-design-direction", "frontend-a11y", "responsive-ui", "mobile-native", "fix-layout-shift", "break-ui",
   "design-system", "learn-taste", "pick-ui-library", "ask-sonner", "ask-emil", "prototype", "ui-research", "unslop");
-poner("interfaz", "design-taste-frontend", "hallmark");
+poner("interfaz", "design-taste-frontend", "hallmark", "astryx");
 poner("escribir", "taste-copywriting");
 poner("codigo", "typescript-patterns", "nextjs-turbopack", "frontend-patterns", "backend-patterns", "api-design",
   "coding-standards", "error-handling", "defensive-patterns", "codebase-design", "codebase-onboarding",

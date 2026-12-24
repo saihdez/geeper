@@ -1976,6 +1976,7 @@ terminar. Los efectos de sonido hacen lo mismo. El editor de ComfyUI abierto a m
 - Para que ShadyAI sepa hacer algo más, se suma una mano: el panel, el asistente y la IA la toman solos.
 - **Una tarea que dejó un plan se ejecuta**, no se integra: en el panel, «Ejecutar en Geeper» se lo pasa al modelo
   elegido para hacer cosas (o Claude o ChatGPT si hay sesión), que lo vuelve pasos. «Integrar» queda sólo si cambió código.
+- **La página abierta va siempre en el pedido**, sin casilla (en Inicio no se manda): así «esto» se entiende sin otro control.
 
 ## 110. Dibujos de línea que responden al cursor (2026-12-24, Hairline de lucasmarkes)
 
@@ -1992,6 +1993,23 @@ de las webs sin foto. Es SVG: no usa la tarjeta ni internet.
 
 **Lo que no se usa:** los videos (Hyperframes dibuja cuadro por cuadro y estas figuras van con el reloj del navegador) ni las
 pantallas de trabajo diario. Para dibujar una figura propia están las skills `hairline-create` y `hairline-adopt` (`skills-hairline`).
+
+## 111. De Astryx, el sistema de diseño de Meta, se usan las reglas y no los componentes (2026-12-24)
+
+**Decisión:** `meta/astryx` (MIT) no entra como dependencia. Geeper, Farol, Booka y Rumbo ya tienen su interfaz, está en beta y su propia guía
+dice que una app que no lo usa se quede con la suya. Entran las reglas que Meta comprueba solas y que aquí fallaban.
+
+- **Enter no manda mientras se compone una letra** (tilde con tecla muerta, dictado, japonés): `componiendo` en `src/lib/teclado.ts`, en todo
+  campo que use Enter. Antes sólo lo miraban dos.
+- **La letra llega a 4,5:1 en los dos modos.** En claro no llegaban el verde, los tonos 400 de rojo, rosa, ámbar y esmeralda ni los enlaces
+  en azul de acción; se corrigió en `tema-claro.css`, sin tocar las pantallas.
+- **`tests/legible.test.ts`** mide los colores de letra que se usan de verdad y busca un Enter sin cuidar. En ShadyAI van en `INTERFAZ`.
+- **Para una app nueva de React o para consultar un componente:** comando `astryx` y su skill (`skills-astryx`, timer diario).
+
+**Lo que queda a decidir:** el blanco sobre el azul de los botones da 3,65:1 en oscuro y 4,02:1 en claro. Es el azul de `DESIGN.md`: no se cambió.
+
+**Lo que no se usa:** su motor de paletas (las marcas y las webs ya corrigen el contraste con `colores-marca.ts`), sus temas y sus plantillas
+en «Webs», que son de React y el editor no sabe abrir.
 
 ## 112. Webs «Con vida» y piezas con movimiento (2026-12-24, ideas de React Bits)
 
@@ -2032,7 +2050,12 @@ arriba: es a propósito, y ahora deja libre el alto del menú.
 **Decisión:** todo lo que abre una carpeta en Geeper pasa por `src/lib/explorador.ts`: usa rustyfiles (MIT, sin telemetría) si está y, si no
 o si no arranca, el explorador del sistema. No hay ajuste que cambiar: al desinstalarlo se vuelve al de siempre.
 
-- **Se instala en Configuración → General** (`src/lib/instalar-explorador.ts`): instalador oficial de la última versión, comprobado con la
+- **«Mis creaciones de Geeper»** (`src/servicios/mi-carpeta.ts`): copias de lo terminado en `<marca>/<tipo>/<fecha y nombre>`, sacadas de la
+  Biblioteca. Son copias y no los originales: Geeper lee sus archivos por ruta y mover uno rompería el proyecto. Las hace el worker cada 2 min.
+  Lo que la persona borra, mueve o cambia se respeta. Con menos de 10 GB libres deja de copiar y avisa. **Nunca dentro de OneDrive**: puede haber
+  datos de clientes; si Documentos se sube a la nube, va en la carpeta personal.
+- **Un botón hace todo:** «Instalar y dejar todo listo» en Inicio (hasta que se usa o se dice «Ahora no») o en Configuración → General.
+- **Cómo se instala** (`src/lib/instalar-explorador.ts`): instalador oficial de la última versión, comprobado con la
   huella SHA-256 que publica GitHub. Windows (también desde WSL) y Mac; en Linux es experimental y no se ofrece.
 - **No se cambia el explorador de todo Windows.** Eso toca el registro: lo pregunta rustyfiles la primera vez que se abre.
 - **El instalador todavía no lleva firma** y Defender puede marcarlo (issue 1200 de su repo). Si lo bloquea, Geeper lo dice y no lo esquiva.

@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useNombreEstado } from "@/i18n/textos";
 import { Aviso, archivo, Barra, Cargando, postJson, useSondeo, LineaFalta } from "./comun";
 import { Icono } from "./iconos-secciones";
+import { componiendo } from "@/lib/teclado";
 
 interface Listado {
   ruta: string;
@@ -77,7 +78,7 @@ function Carpetas({ elegida, elegir }: { elegida: string; elegir: (ruta: string)
           <span className="etiqueta">{t("pegar")}</span>
           <input className="campo" value={pegada} onChange={(e) => setPegada(e.target.value)} placeholder={t("placeholder")}
             onKeyDown={(e) => {
-              if (e.key !== "Enter") return;
+              if (e.key !== "Enter" || componiendo(e)) return;
               e.preventDefault();
               ir(pegada);
             }} />

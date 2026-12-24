@@ -9,6 +9,7 @@ import { useContextoShady } from "./shady-contexto";
 import { EtiquetaRed } from "./shady-red";
 import { EVENTO_SHADY_PEDIR, proponerPlan, TarjetaPlan, tomarPedidoShady, verPedidoShady } from "@/components/plan-asistente";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useLocale, useTranslations } from "next-intl";
 import { useNombreMotor, useTextosCharla, type IdMotor } from "@/i18n/shady";
 import type { Paso } from "@/lib/manos";
@@ -19,7 +20,7 @@ import { Aviso, Cargando, pedir, postJson } from "./comun";
 import { elementosHistorial, FILA, grupoFecha, PUNTO, type Marca, type ResumenCharla, type TareaLista } from "./shady-historial";
 import { MenuModelo, MenuPermisos, nombreCorto } from "./shady-menus";
 import { gruposCambio, useEsperaModelo } from "./shady-motor";
-import { useColaCharla, AdjuntarArchivo, AvisoOlvido, Compositor, MedidorContexto, DetalleTarea, EsperandoRespuesta, MensajePersona, pedidoConArchivo, RespuestaIa, useGruposConversar, usePermisos, useShady, type Estado, type Mensaje } from "./shady";
+import { useColaCharla, AdjuntarArchivo, AvisoOlvido, Compositor, SOLO_ICONO, MedidorContexto, DetalleTarea, EsperandoRespuesta, MensajePersona, pedidoConArchivo, RespuestaIa, useGruposConversar, usePermisos, useShady, type Estado, type Mensaje } from "./shady";
 import { esMotorLocal, mensajeConAdjunto, recortarCharla, TOPE_CHARLA, type AdjuntoCharla } from "@/servicios/shady/charla";
 import { desdeUltimoResumen, mensajeResumen, MINIMO_PARA_RESUMIR, pedidoResumen, tocaResumir, usoContexto } from "@/servicios/shady/compactar";
 
@@ -67,7 +68,17 @@ export function contextoPagina(pagina: string, ruta: string): string {
 /** El pedido sin el contexto de la página que se le agrega al enviarlo. */
 const pedidoVisible = (t: Pick<TareaLista, "pedido">) => t.pedido.replace(/\n\n\(Contexto:[^)]*\)\s*$/, "");
 
-export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina: string; visible: boolean }) {
+/** El lápiz de «Conversación nueva», igual en las dos pestañas del panel. */
+export function BotonNueva({ etiqueta, alPulsar }: { etiqueta: string; alPulsar: () => void }) {
+  return (
+    <button type="button" className="boton-redondo" aria-label={etiqueta} title={etiqueta} onClick={alPulsar}>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
+    </button>
+  );
+}
+
+/** `lugarBotones`: la fila de las pestañas del panel, donde van sus botones. */
+export function ShadyFlotante({ ruta, pagina, visible, lugarBotones }: { ruta: string; pagina: string; visible: boolean; lugarBotones: HTMLElement | null }) {
   const t = useTranslations("shady.flotante");
   const tHist = useTranslations("shady.historial");
   const tShady = useTranslations("shady.shady");
@@ -80,7 +91,6 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
   const [esCambio, setEsCambio] = useState(() => !!verPedidoShady());
   /** El último modelo elegido para hacer cosas: con él se ejecuta el plan de una tarea. */
   const [cerebro, setCerebro] = useState<string | null>(null);
-  const [conPagina, setConPagina] = useState(true);
   // Lo que el asistente de Geeper le pasó (plan-asistente.tsx): queda escrito para que la persona lo revise y lo envíe.
   const [texto, setTexto] = useState(() => verPedidoShady() ?? "");
   // Se ve una sola conversación: la tarea abierta o la charla. Las demás, en «Historial».
@@ -111,6 +121,8 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
   const idTexto = useId();
   /** El video abierto: con él trabajan los pasos que lo necesitan. */
   const proyecto = /^\/proyectos\/([^/]+)/.exec(ruta)?.[1] ?? null;
+  /** En Inicio no hay nada a lo que «esto» se pueda referir. */
+  const contexto = ruta === "/" ? "" : `\n\n${contextoPagina(pagina, ruta)}`;
   /** Donde la tarea abierta dibuja su barra, siempre abajo del panel. */
   const [lugarBarra, setLugarBarra] = useState<HTMLElement | null>(null);
   const [permisos, setPermisos] = usePermisos();
@@ -216,7 +228,6 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
     const pedido = texto.trim();
     const conArchivo = !!adjunto;
     if (ocupado || contextoIA.bloqueado || (pedido.length < 3 && !conArchivo) || !valor) return;
-    const contexto = conPagina ? `\n\n${contextoPagina(pagina, ruta)}` : "";
     const completo = conArchivo ? mensajeConAdjunto(pedido, adjunto) : pedido;
     if (!hace) {
       const largo = mensajeLargo(completo);
@@ -291,7 +302,7 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
   function preguntarAlModelo() {
     const nuevo = mensajes.at(-2);
     if (ocupadaCharla || !nuevo || hace) return;
-    void turno(() => responder(mensajes.slice(0, -2), nuevo, modelo, conPagina ? `\n\n${contextoPagina(pagina, ruta)}` : "", false));
+    void turno(() => responder(mensajes.slice(0, -2), nuevo, modelo, contexto, false));
   }
 
   /** Guarda la respuesta y sigue con lo que quedó en cola. */
@@ -400,23 +411,39 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
       ));
   }
 
-  function encabezado() {
+  /** «Historial» y «Conversación nueva», en la fila de las pestañas del panel. */
+  function botones() {
     return (
-      <header className="flex items-center gap-2 border-b border-borde px-3 py-1.5">
-        <button type="button" className="pastilla-sutil shrink-0" aria-expanded={verHistorial}
+      <>
+        <button type="button" className="pastilla-sutil" aria-expanded={verHistorial} aria-label={t(verHistorial ? "volver" : "historial")}
           onClick={() => { if (!verHistorial) void cargarHistorial(); setVerHistorial(!verHistorial); }}>
           <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             {verHistorial ? <path d="M10 3 5 8l5 5" /> : <path d="M2.5 8A5.5 5.5 0 1 0 4 4.2L2.5 5.7M2.5 2.5v3.2h3.2M8 5v3l2 1.5" />}
           </svg>
-          {t(verHistorial ? "volver" : "historial")}
+          <span className="max-[380px]:hidden">{t(verHistorial ? "volver" : "historial")}</span>
         </button>
-        <h2 className="min-w-0 flex-1 truncate text-xs text-tenue">
-          {verHistorial ? "" : tareaAbierta ? marcas[tareaAbierta.id]?.titulo ?? pedidoVisible(tareaAbierta) : ""}
-        </h2>
-        <button type="button" className="boton-redondo" aria-label={tHist("nueva")} title={tHist("nueva")} onClick={charlaNueva}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
-        </button>
-      </header>
+        <BotonNueva etiqueta={tHist("nueva")} alPulsar={charlaNueva} />
+      </>
+    );
+  }
+
+  /** Sin nada escrito todavía: qué puede hacer y unas ideas que quedan en la barra para cambiarlas o enviarlas. */
+  function bienvenida() {
+    const ideas = hace ? [] : t.raw(proyecto ? "ideasVideo" : "ideas") as string[];
+    return (
+      <div className="my-auto space-y-4 py-4">
+        <div className="space-y-1 text-center">
+          <p className="text-base font-medium text-balance">{t(hace ? "introCambiar" : "intro")}</p>
+          <p className="text-xs text-tenue text-balance">{t(hace ? "introCambiarNota" : "introNota")}</p>
+        </div>
+        {ideas.length > 0 && (
+          <ul className="space-y-2">
+            {ideas.map((x) => (
+              <li key={x}><button type="button" className="opcion w-full" onClick={() => { setTexto(x); document.getElementById(idTexto)?.focus(); }}>{x}</button></li>
+            ))}
+          </ul>
+        )}
+      </div>
     );
   }
 
@@ -439,12 +466,7 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
             alContinuar={(nueva) => { setTareas((previas) => ({ ...previas, [nueva.id]: nueva })); abrirTarea(nueva.id); }} />
         ) : (
           <>
-            {estado && !mensajes.length && (
-              <div className="rounded-lg bg-white/5 px-3 py-2 text-sm">
-                <p>{t(hace ? "introCambiar" : "intro")}</p>
-                <p className="mt-1 text-xs text-tenue">{t(hace ? "introCambiarNota" : "introNota")}</p>
-              </div>
-            )}
+            {estado && !mensajes.length && bienvenida()}
             {charla()}
             {pensando && <EsperandoRespuesta local={esMotorLocal(modelo, !!estado?.nube)} />}
             <AvisoOlvido olvidados={olvidados} nueva={charlaNueva} />
@@ -461,7 +483,7 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
     const motorMejora = hace ? "auto" : modelo;
     return (
       <>
-        <div className="space-y-2 px-3 empty:hidden">
+        <div className="space-y-2 px-3 pt-2 empty:hidden">
           {hace && sinRepo && <Aviso tipo="alerta">{t("sinRepo")}</Aviso>}
           {!ops?.hacer.length && <p className="text-xs text-tenue">{t("sinMotor")}</p>}
           {espera}
@@ -479,7 +501,7 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
           enCola={cola.enCola}
           local
           placeholder={hace ? t("placeholderHacer") : t("placeholderHablar")}
-          nota={hace && esCambio ? t("notaCambio") : undefined}
+          nota={hace && esCambio ? t("notaCambio") : <EtiquetaRed motor={modelo} conectados={estado} />}
           fallo={setFallo}
           mejorar={async (b) => (await postJson<{ texto: string }>("/api/shady/charla", { modo: "charlar", motor: motorMejora, mensajes: [{ rol: "persona", texto: pedidoMejora(b, hace ? "cambiar" : "charlar", hace ? REPO : undefined) }] })).texto}
           izquierda={
@@ -492,19 +514,13 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
                   <option value="cambiar">{t("cambiarGeeper")}</option>
                 </select>
               )}
-              {hace ? <MenuPermisos valor={permisos} cambiar={setPermisos} />
-                : <MedidorContexto uso={usoContexto(mensajes)} disabled={pensando || desdeUltimoResumen(mensajes).length < MINIMO_PARA_RESUMIR} resumir={() => void resumirAhora()} />}
-              <label className="pastilla-sutil cursor-pointer" title={t("paginaAyuda")}>
-                <input type="checkbox" checked={conPagina} onChange={(e) => setConPagina(e.target.checked)} />
-                <span className="max-w-[10rem] truncate">{t("sobre", { pagina })}</span>
-              </label>
+              {hace ? <span className={SOLO_ICONO}><MenuPermisos valor={permisos} cambiar={setPermisos} /></span>
+                : mensajes.length > 0 && <MedidorContexto uso={usoContexto(mensajes)} disabled={pensando || desdeUltimoResumen(mensajes).length < MINIMO_PARA_RESUMIR} resumir={() => void resumirAhora()} />}
             </>
           }
           derecha={
-            <span className="flex flex-col items-center gap-1">
-              <MenuModelo etiqueta={t("modelo")} valor={modelo} cambiar={(id) => elegir(`${hace ? "hacer" : "hablar"}:${id}`)} ajustes={contextoIA.ajustes} repo={hace} grupos={grupos} />
-              <EtiquetaRed motor={modelo} conectados={estado} />
-            </span>
+            // Al cambiar Geeper hay un control más: el esfuerzo se ve sólo al abrir el menú.
+            <span className={hace ? "[&_.pastilla>.text-tenue]:hidden" : undefined}><MenuModelo etiqueta={t("modelo")} valor={modelo} cambiar={(id) => elegir(`${hace ? "hacer" : "hablar"}:${id}`)} ajustes={contextoIA.ajustes} repo={hace} grupos={grupos} /></span>
           }
         />
       </>
@@ -513,7 +529,8 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
 
   return (
     <>
-      {encabezado()}
+      {visible && lugarBotones && createPortal(botones(), lugarBotones)}
+      {tareaAbierta && !verHistorial && <h2 className="shrink-0 truncate border-b border-borde px-4 py-2 text-xs text-tenue">{marcas[tareaAbierta.id]?.titulo ?? pedidoVisible(tareaAbierta)}</h2>}
       {verHistorial && (
         // Las charlas de un proyecto usan sus instrucciones y archivos: ésas se siguen en la página de ShadyAI.
         <ListaHistorial ocupada={ocupadaCharla} actual={tareaAbierta?.id ?? idCharla} abrirTarea={abrirTarea} abrirCharla={(id) => void abrirCharla(id)}
@@ -524,7 +541,7 @@ export function ShadyFlotante({ ruta, pagina, visible }: { ruta: string; pagina:
       <div hidden={verHistorial} className="flex min-h-0 flex-1 flex-col [[hidden]]:hidden">{conversacion()}</div>
       <div hidden={verHistorial} className="shrink-0 border-t border-borde [[hidden]]:hidden">
         <div ref={setLugarBarra} className="peer" />
-        {estado && <div className="hidden pt-2 peer-empty:block">{barra(estado)}</div>}
+        {estado && <div className="hidden peer-empty:block">{barra(estado)}</div>}
       </div>
     </>
   );

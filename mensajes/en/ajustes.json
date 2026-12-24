@@ -1,7 +1,21 @@
 {
+  "miCarpeta": {
+    "nombre": "Your creations folder",
+    "titulo": "Keep everything you create in one folder",
+    "ayuda": "Geeper saves a copy of each finished item on your computer, sorted by brand and type.",
+    "ayudaConRustyfiles": "Geeper saves a copy of each finished item on your computer, sorted by brand and type, and installs rustyfiles (free) to open it quickly.",
+    "preparar": "Set up my folder",
+    "instalarTodo": "Install and set everything up",
+    "despues": "Not now",
+    "instalando": "Installing rustyfiles… {n}%",
+    "lista": "Your folder is ready",
+    "listaAyuda": "It is called “Mis creaciones de Geeper”. New items are copied automatically.",
+    "abrir": "Open my folder",
+    "apagar": "Stop copying"
+  },
   "explorador": {
     "titulo": "File explorer",
-    "ayuda": "Install rustyfiles, free and faster: Geeper will open your folders with it. Until then it uses your computer's own.",
+    "ayuda": "Install rustyfiles, free and faster, and set up your creations folder. Until then your computer's own explorer is used.",
     "ayudaInstalado": "Geeper opens your folders with rustyfiles.",
     "instalar": "Install rustyfiles",
     "instalando": "Installing… {n}%"

@@ -1,7 +1,21 @@
 {
+  "miCarpeta": {
+    "nombre": "Tu carpeta de creaciones",
+    "titulo": "Ten todo lo que creas en una sola carpeta",
+    "ayuda": "Geeper guarda en tu computadora una copia de cada cosa terminada, ordenada por marca y tipo.",
+    "ayudaConRustyfiles": "Geeper guarda en tu computadora una copia de cada cosa terminada, ordenada por marca y tipo, e instala rustyfiles (gratis) para abrirla rápido.",
+    "preparar": "Preparar mi carpeta",
+    "instalarTodo": "Instalar y dejar todo listo",
+    "despues": "Ahora no",
+    "instalando": "Instalando rustyfiles… {n} %",
+    "lista": "Tu carpeta está lista",
+    "listaAyuda": "Se llama «Mis creaciones de Geeper». Lo nuevo se copia solo.",
+    "abrir": "Abrir mi carpeta",
+    "apagar": "Dejar de copiar"
+  },
   "explorador": {
     "titulo": "Explorador de archivos",
-    "ayuda": "Instala rustyfiles, gratis y más rápido: Geeper abrirá tus carpetas con él. Mientras tanto usa el de tu computadora.",
+    "ayuda": "Instala rustyfiles, gratis y más rápido, y deja lista tu carpeta de creaciones. Mientras tanto se usa el explorador de tu computadora.",
     "ayudaInstalado": "Geeper abre tus carpetas con rustyfiles.",
     "instalar": "Instalar rustyfiles",
     "instalando": "Instalando… {n} %"

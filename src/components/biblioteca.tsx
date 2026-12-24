@@ -14,6 +14,7 @@ import { AsignarNegocio, useDeNegocio } from "./de-negocio";
 import { CabeceraEstudio } from "./estudio-comun";
 import { usePaginado } from "./ventanas";
 import { Icono } from "./iconos-secciones";
+import { BotonMiCarpeta } from "./mi-carpeta";
 
 interface CategoriaV {
   id: Categoria;
@@ -334,6 +335,7 @@ export function Biblioteca() {
       {fallo && <Aviso tipo="error">{fallo}</Aviso>}
       <div className="flex flex-wrap items-center gap-3">
         {barra}
+        <BotonMiCarpeta />
         <input type="search" value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder={textoBuscar} aria-label={textoBuscar} className="campo w-full text-base sm:max-w-md sm:text-sm" />
       </div>
       {vacio}

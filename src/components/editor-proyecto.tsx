@@ -43,6 +43,7 @@ import { GrupoVentanas, ProveedorVentanas, useAnclaInicial, useVentana } from ".
 import { EdicionPorTexto, EfectosEscena, PanelAvanzado, PanelEstilo, type EfectosV, type EstiloV, type ExtrasV, type PalabraV } from "./edicion-avanzada";
 import { ruta } from "@/lib/web";
 import type { TraductorEditor } from "./editor-estado";
+import { componiendo } from "@/lib/teclado";
 
 /** Miniatura de una escena (la misma que su tarjeta). */
 const miniatura = (slug: string, e: { visual: { ruta: string; inicio: number } }) =>
@@ -300,7 +301,7 @@ export function EditorGrupo({ g, onGuardar, onQuitar, corregido, repartido = fal
         aria-invalid={error ? true : undefined} aria-describedby={error ? idError : undefined}
         onChange={(e) => setBorrador(e.target.value)}
         onKeyDown={(e) => {
-          if (e.key === "Enter") { e.preventDefault(); void guardar(); }
+          if (e.key === "Enter" && !componiendo(e)) { e.preventDefault(); void guardar(); }
           if (e.key === "Escape") setBorrador(null);
         }} />
       {cambiado && (

@@ -42,6 +42,7 @@ import { VERSION_SHADY, ladoDe, MOTORES_CHARLA, NOMBRE_MOTOR, PERMISOS, type Mod
 import { pedidoDesdeCharla, REPO_PC } from "@/servicios/shady/pc";
 import { ACEPTA_ADJUNTO, esMotorLocal, espacioProyecto, presupuestoCharla, viajaPorRed, mensajeConAdjunto, prepararAdjunto, recortarCharla, separarPensamiento, type AdjuntoCharla } from "@/servicios/shady/charla";
 import { Icono } from "./iconos-secciones";
+import { componiendo } from "@/lib/teclado";
 
 export type { Estado };
 /** `texto` es lo que recibe el modelo; `visible`, lo que escribió la persona (sin el archivo). */
@@ -328,7 +329,7 @@ export function Compositor({ contextoIA, enPanel, max, id, texto, cambiar, envia
   const skills = useMenuBarra(contextoIA ? texto : "", cambiar, todas);
   function alTeclear(e: React.KeyboardEvent<HTMLTextAreaElement>) {
     if (skills.alTeclear(e)) return;
-    if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
+    if (e.key !== "Enter" || e.shiftKey || componiendo(e)) return;
     e.preventDefault();
     if (puedeEnviar && !ocupado) enviar();
   }
@@ -389,10 +390,11 @@ export function Compositor({ contextoIA, enPanel, max, id, texto, cambiar, envia
           </p>
         )}
         <AvisoDictado aviso={voz.aviso} className="px-3.5 pb-1" />
-        <div className="flex flex-wrap items-center gap-1.5 px-2 pb-2">
+        <div className={`flex flex-wrap items-center px-2 pb-2 ${enPanel ? "gap-1" : "gap-1.5"}`}>
           {izquierda}
-          <span className="flex-1" />
-          {derecha}
+          {!(enPanel && derecha) && <span className="flex-1" />}
+          {/* En el panel el modelo se achica antes que pasar a otra línea. */}
+          {enPanel && derecha ? <span className="flex min-w-0 flex-1 basis-16 justify-end [&>*]:min-w-0 [&_.pastilla]:max-w-full!">{derecha}</span> : derecha}
           {medidor}
           <BotonDictar {...voz.boton} forma="redondo" disabled={mejorando || ocupado} />
           {conversarPorVoz}
@@ -465,6 +467,9 @@ const CLAVE_VISTA = "geeper:shady:vista";
 const CLAVE_PANEL = "geeper:shady:panel";
 const CLAVE_PERMISOS = "geeper:shady:permisos";
 const CLAVE_ULTRACODE = "geeper:shady:ultracode";
+
+/** En el panel, angosto, los permisos van sólo con su ícono (el nombre sigue para el lector de pantalla). */
+export const SOLO_ICONO = "[&_.pastilla>.truncate]:sr-only";
 
 /** Cuántos agentes trabajan: cada cambio en curso y los ayudantes que lanzó. */
 function PastillaAgentes({ n }: { n: number }) {
@@ -1432,9 +1437,9 @@ export function DetalleTarea({ lugarBarra, ejecutar, id, alCambiar, cuentas, alC
     return (
       <>
         <AdjuntarArchivo redondo adjunto={adjunto} cambiar={setAdjunto} fallo={fallo} />
-        {!tarea.pc && <MenuPermisos valor={permisosOtra ?? tarea.permisos ?? "edits"} cambiar={setPermisosOtra} />}
+        {!tarea.pc && <span className={enPanel ? SOLO_ICONO : undefined}><MenuPermisos valor={permisosOtra ?? tarea.permisos ?? "edits"} cambiar={setPermisosOtra} /></span>}
         {!integrada && <MedidorContexto uso={uso} disabled={!puedeResumir} resumir={() => void seguir({ pedido: "/compact" })} />}
-        <PastillaAgentes n={trabaja ? 1 + (tarea.ayudantes ?? 0) : 0} />
+        {!enPanel && <PastillaAgentes n={trabaja ? 1 + (tarea.ayudantes ?? 0) : 0} />}
       </>
     );
   }
@@ -1490,7 +1495,7 @@ export function DetalleTarea({ lugarBarra, ejecutar, id, alCambiar, cuentas, alC
 
   return (
     <div ref={raiz} className={enPagina || enPanel ? "flex flex-1 flex-col gap-2" : "mt-2 space-y-2"}>
-      {tarea && <ResumenTarea tarea={tarea} trabaja={trabaja} modelos={estadoMotor?.modelos} />}
+      {tarea && !enPanel && <ResumenTarea tarea={tarea} trabaja={trabaja} modelos={estadoMotor?.modelos} />}
       <ListaEventos eventos={eventos} enPagina={enPagina || enPanel} />
       {esperaModelo}
       {trabajando && (

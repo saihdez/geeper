@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { lugaresRustyfiles, ordenExplorador } from "@/lib/explorador";
 import { archivoRustyfiles, descargaVerificable } from "@/lib/instalar-explorador";
@@ -5,6 +7,13 @@ import { archivoRustyfiles, descargaVerificable } from "@/lib/instalar-explorado
 const RF = "/mnt/c/Users/ana/AppData/Local/rustyfiles/current/rustyfiles.exe";
 
 describe("explorador de archivos", () => {
+  it("nada en Geeper abre carpetas por su cuenta: todo pasa por src/lib/explorador.ts", () => {
+    const sueltos = ["src", "worker", "escritorio"].flatMap((d) => readdirSync(d, { recursive: true, encoding: "utf8" }).map((f) => path.join(d, f)))
+      .filter((f) => /\.tsx?$/.test(f) && !f.includes("generated") && f !== path.join("src", "lib", "explorador.ts"))
+      .filter((f) => /explorer\.exe|xdg-open|showItemInFolder|(?<!catch\(\(\) => )shell\.openPath/.test(readFileSync(f, "utf8")));
+    expect(sueltos).toEqual([]);
+  });
+
   it("usa rustyfiles si está y, si no, el del sistema", () => {
     const dir = "C:\\Mis videos";
     expect(ordenExplorador("wsl", dir, false, RF)).toEqual([RF, [dir]]);

@@ -9,6 +9,7 @@ import { useEffect, useId, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { menuPacks, type EstadoPacks } from "@/servicios/shady/packs";
 import { pedir } from "./comun";
+import { componiendo } from "@/lib/teclado";
 
 export interface SkillCorta { nombre: string; resumen: string | null; descripcion: string; manual: boolean }
 
@@ -98,7 +99,7 @@ export function useMenuBarra(texto: string, cambiar: (v: string) => void, accion
 
   /** true si la tecla fue del menú (y no hay que enviar el mensaje). */
   function alTeclear(e: React.KeyboardEvent<HTMLTextAreaElement>): boolean {
-    if (!abierto || opciones.length === 0) return false;
+    if (!abierto || opciones.length === 0 || componiendo(e)) return false;
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
       mover((activa + (e.key === "ArrowDown" ? 1 : opciones.length - 1)) % opciones.length);
