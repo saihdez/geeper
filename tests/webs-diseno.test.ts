@@ -162,13 +162,13 @@ describe("plantillas de página completa y cuenta regresiva", () => {
 
   it("antes de publicar avisa si quedan textos de ejemplo", async () => {
     const { armarPlantilla } = await import("@/lib/webs/plantillas");
-    const { quedaRelleno } = await import("@/servicios/webs/disco");
+    const { revisarDiseno } = await import("@/servicios/webs/disco");
     const web = await crearWeb({ negocio: NEGOCIO, objetivo: "escriban" });
     await guardarDiseno(web.id, { proyecto: {}, ...armarPlantilla("servicios", web, () => null) });
-    expect(await quedaRelleno(web.id)).toBe(true);
+    expect((await revisarDiseno(await leerWeb(web.id))).relleno).toBe(true);
     expect(pendientes(await leerWeb(web.id), { relleno: true }).some((p) => p.importante && /ejemplo/.test(p.texto))).toBe(true);
     await guardarDiseno(web.id, { proyecto: {}, html: "<h1>Listo</h1>", css: "" });
-    expect(await quedaRelleno(web.id)).toBe(false);
+    expect((await revisarDiseno(await leerWeb(web.id))).relleno).toBe(false);
   });
 
   it("la cuenta regresiva cuenta bien y el sitio trae su código", async () => {

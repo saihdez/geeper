@@ -6,6 +6,7 @@ import { useFraseServidor } from "@/i18n/textos";
 import { Aviso, archivo, postJson, useSondeo } from "./comun";
 import { ruta } from "@/lib/web";
 import { UsarDatos } from "./usar-datos";
+import { Icono } from "./iconos-secciones";
 
 interface Opcion {
   archivo: string;
@@ -260,7 +261,7 @@ export function PanelPortada({ proyectoId, nombre, version, vertical, alDia = (n
                 {/* eslint-disable-next-line @next/next/no-img-element -- miniatura local */}
                 <img src={s.miniatura} alt="" className={vertical ? "h-28" : "h-20"} loading="lazy" />
                 <span className="absolute bottom-0 left-0 bg-black/70 px-1 text-xs">{s.escena + 1}</span>
-                {s.cara && <span aria-hidden className="absolute right-0 top-0 bg-black/70 px-1 text-xs">🙂</span>}
+                {s.cara && <span aria-hidden className="absolute right-0 top-0 bg-black/70 p-0.5 text-white"><Icono ruta="cara" className="size-4" /></span>}
               </button>
             ))}
           </div>

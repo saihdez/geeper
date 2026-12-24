@@ -106,8 +106,8 @@
     "contextoLargo": "What you sent, together with the earlier chat, is too long for this model to read at once. Start a new chat or write something shorter."
   },
   "respuesta": {
-    "penso": "💭 Thought for {n} s · tap to see",
-    "comoPenso": "💭 How it thought · tap to see",
+    "penso": "Thought for {n} s · tap to see",
+    "comoPenso": "How it thought · tap to see",
     "incompleta": "It got stuck thinking and never answered. Try again or use another model."
   },
   "adjunto": {
@@ -177,7 +177,7 @@
     "mejorando": "Improving the instruction",
     "mejorar": "Improve the instruction before sending",
     "noPude": "I could not improve it this time. Try again or use another model.",
-    "mejorado": "✨ I improved it; check it before sending.",
+    "mejorado": "I improved it; check it before sending.",
     "volver": "Go back to what I wrote",
     "esperando": "Waiting for the answer",
     "detener": "Stop",
@@ -900,7 +900,7 @@
       "manual": "Only uses what is allowed in advance (tests, types, git); skips the rest.",
       "plan": "Explores the repo and presents a plan without changing anything."
     },
-    "rapido": "⚡ Fast"
+    "rapido": "Fast"
   },
   "repos": {
     "administrar": "Manage repos…",
@@ -951,7 +951,7 @@
   },
   "rendimiento": {
     "segundos": "answers in ~{s} s",
-    "aprobacion": "👍 {p}%",
+    "aprobacion": "{p}% helpful",
     "falla": "fails {p}%"
   },
   "red": {

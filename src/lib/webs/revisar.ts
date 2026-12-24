@@ -8,7 +8,7 @@ import { RELLENO } from "./plantillas";
 export interface Pendiente {
   /** En español, para registros y pruebas; la pantalla usa `clave` (y `tipo`) para decirlo en el idioma de la interfaz. */
   texto: string;
-  clave: "contacto" | "relleno" | "sinPuntos" | "revisar" | "portadaLarga" | "botonLargo" | "fraseHecha" | "cifra";
+  clave: "contacto" | "relleno" | "sinPuntos" | "revisar" | "portadaLarga" | "botonLargo" | "fraseHecha" | "cifra" | "adornos";
   /** Lo que conviene cambiar, tal como está escrito. */
   frase?: string;
   /** El tipo de sección de la que habla, si es una. */
@@ -19,10 +19,11 @@ export interface Pendiente {
   seccion?: string;
 }
 
-export function pendientes(web: Web, extra: { relleno?: boolean } = {}): Pendiente[] {
+export function pendientes(web: Web, extra: { relleno?: boolean; adornos?: boolean } = {}): Pendiente[] {
   const out: Pendiente[] = [];
   if (!contactoDe(web.negocio)) out.push({ texto: "Falta cómo te escriben: agrega tu WhatsApp, correo o página.", importante: true, clave: "contacto" });
   if (web.libre && extra.relleno) out.push({ texto: "Quedan textos o fotos de ejemplo («Escribe aquí…», «Tu precio»). Cámbialos en el diseñador antes de publicar.", importante: true, clave: "relleno" });
+  if (web.libre && extra.adornos) out.push({ texto: "Tu diseño lleva emojis o signos repetidos («!!»).", importante: false, clave: "adornos" });
   // Diseñada a mano: las secciones guiadas ya no son la página.
   for (const s of web.libre ? [] : web.secciones) {
     const nombre = CATALOGO[s.tipo].nombre;

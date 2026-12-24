@@ -14,6 +14,7 @@ import { DIBUJOS } from "@/lib/webs/dibujos";
 import { CATALOGO, ESTILOS, temasPara } from "@/lib/webs/catalogo";
 import { numeroWhatsapp } from "@/lib/webs/contacto";
 import { estiloEnUso, OBJETIVOS, TIPOS_SECCION, type IdEstiloWeb, type IdObjetivo, type IdTema, type Item, type NegocioWeb, type Seccion, type Web } from "@/lib/webs/esquema";
+import { limpiarWeb } from "@/lib/webs/limpieza";
 import { pendientes } from "@/lib/webs/revisar";
 import { useDeNegocio } from "./de-negocio";
 import { Aviso, CIRCULO_PASO, CLASE_PASO, pedir, postJson, useSondeo } from "./comun";
@@ -337,7 +338,7 @@ export function VistaWeb({ id }: { id: string }) {
   const t = useTranslations("invitaciones.webVista");
   const cw = useCatalogoWebs();
   const router = useRouter();
-  const { datos, error, recargar } = useSondeo<{ web: Web; deshacer: boolean; relleno?: boolean }>(`/api/webs/${id}`, 600_000);
+  const { datos, error, recargar } = useSondeo<{ web: Web; deshacer: boolean; relleno?: boolean; adornos?: boolean }>(`/api/webs/${id}`, 600_000);
   // «Listo: publicar» del diseñador llega con ?paso=3. Mientras carga se ve «Cargando…»: no hay salto.
   const [paso, setPaso] = useState<number | null>(() => (typeof location !== "undefined" && new URLSearchParams(location.search).get("paso") === "3" ? 3 : null));
   const [vista, setVista] = useState<"telefono" | "computadora" | "original">("telefono");
@@ -459,7 +460,7 @@ export function VistaWeb({ id }: { id: string }) {
 
       {accionesWeb()}
 
-      {actual === 3 && <Publicar web={web} relleno={!!datos.relleno} ocupado={ocupado} hacer={hacer} irA={() => setPaso(2)} borrar={borrar} />}
+      {actual === 3 && <Publicar web={web} revision={datos} ocupado={ocupado} hacer={hacer} irA={() => setPaso(2)} borrar={borrar} />}
     </div>
   );
 }
@@ -560,12 +561,48 @@ function Agregar({ web, ocupado, hacer }: { web: Web; ocupado: boolean; hacer: H
   );
 }
 
-function Publicar({ web, relleno, ocupado, hacer, irA, borrar }: { web: Web; relleno: boolean; ocupado: boolean; hacer: Hacer; irA: () => void; borrar: () => void }) {
+/** Lo que se puede dejar más cuidado con un toque: se ve cómo queda antes de tocar y se puede volver atrás. */
+function Limpieza({ web, ocupado, hacer }: { web: Web; ocupado: boolean; hacer: Hacer }) {
+  const t = useTranslations("invitaciones.webPublicar.limpieza");
+  // «Deshacer» vuelve atrás el último cambio: si después se guardó el contacto, ya no es éste.
+  const [hecho, setHecho] = useState<string | null>(null);
+  const contacto = JSON.stringify(web.negocio);
+  const cambios = web.libre || web.origen?.propia ? [] : limpiarWeb(web).cambios;
+  const VISTOS = 4;
+  if (!cambios.length) {
+    return hecho === contacto ? (
+      <div role="status" className="tarjeta flex flex-wrap items-center justify-between gap-2 p-4 text-sm">
+        <span className="text-verde">{t("listo")}</span>
+        <button type="button" className="boton" disabled={ocupado} onClick={async () => { if (await hacer({ accion: "deshacer" })) setHecho(null); }}>{t("deshacer")}</button>
+      </div>
+    ) : null;
+  }
+  return (
+    <section className="tarjeta space-y-3 p-4">
+      <div>
+        <h2 className="font-medium">{t("titulo")}</h2>
+        <p className="text-sm text-tenue">{t("ayuda")}</p>
+      </div>
+      <ul className="space-y-2 text-sm">
+        {cambios.slice(0, VISTOS).map((c, i) => (
+          <li key={i} className="min-w-0 [overflow-wrap:anywhere]">
+            <del className="line-clamp-2 text-tenue no-underline"><span className="sr-only">{t("antes")} </span>{c.antes}</del>
+            <ins className="line-clamp-2 no-underline"><span className="sr-only">{t("despues")} </span>{c.despues}</ins>
+          </li>
+        ))}
+        {cambios.length > VISTOS && <li className="text-tenue">{t("mas", { n: cambios.length - VISTOS })}</li>}
+      </ul>
+      <button type="button" className="boton boton-primario" disabled={ocupado} onClick={async () => { if (await hacer({ accion: "limpiar" })) setHecho(contacto); }}>{t("arreglar", { n: cambios.length })}</button>
+    </section>
+  );
+}
+
+function Publicar({ web, revision, ocupado, hacer, irA, borrar }: { web: Web; revision: { relleno?: boolean; adornos?: boolean }; ocupado: boolean; hacer: Hacer; irA: () => void; borrar: () => void }) {
   const t = useTranslations("invitaciones.webPublicar");
   const cw = useCatalogoWebs();
   const { logo: _logo, ...inicial } = web.negocio;
   const [d, setD] = useState<Borrador>(inicial);
-  const falta = pendientes(web, { relleno });
+  const falta = pendientes(web, revision);
   return (
     <div className="space-y-5">
       {falta.length ? (
@@ -577,6 +614,7 @@ function Publicar({ web, relleno, ocupado, hacer, irA, borrar }: { web: Web; rel
           <button type="button" className="boton" onClick={irA}>{t("volverSecciones")}</button>
         </section>
       ) : <Aviso tipo="ok">{t("lista")}</Aviso>}
+      <Limpieza web={web} ocupado={ocupado} hacer={hacer} />
 
       <details className="tarjeta p-4" open={falta.some((p) => p.importante)}>
         <summary className="cursor-pointer font-medium">{t("comoEscriben")}</summary>

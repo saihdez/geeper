@@ -405,7 +405,7 @@
       "mejorarVozAyuda": "Removes background noise (fan, keyboard, hum) and evens out shouts and whispers. Turn it off if the voice already sounds good or if you notice it changes too much.",
       "preparando": "Preparing (a few seconds)…",
       "volverAPreparar": "↻ Prepare again",
-      "escuchar": "🎧 Listen before and after",
+      "escuchar": "Listen before and after",
       "cambiasteRecorte": "You changed the cut: prepare it again to hear the new section.",
       "noPrueba": "Could not prepare the test: {error}",
       "antes": "Before (as it is)",

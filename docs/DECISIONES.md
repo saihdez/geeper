@@ -2037,3 +2037,18 @@ o si no arranca, el explorador del sistema. No hay ajuste que cambiar: al desins
 - **No se cambia el explorador de todo Windows.** Eso toca el registro: lo pregunta rustyfiles la primera vez que se abre.
 - **El instalador todavía no lleva firma** y Defender puede marcarlo (issue 1200 de su repo). Si lo bloquea, Geeper lo dice y no lo esquiva.
 - **Para sumar algo que abra carpetas:** `abrirCarpeta(dir)` o `mostrarArchivo(archivo)`, nunca `explorer.exe`, `open` o `xdg-open` a mano.
+
+## 115. Sin emojis ni brillos: la IA los quita sola y la persona, con un toque (2026-12-24, unslop de Damir Sokolovsky)
+
+**Decisión:** de `heydamir/unslop` (CC BY 4.0) se usan sus señales, escritas de nuevo y con su crédito. Su código no entra en Geeper.
+
+- **Lo que escribe la IA del diseñador de webs** sale sin emojis, «!!», brillos de neón ni degradados morados (`src/lib/webs/limpieza.ts`),
+  salvo que la persona los pida o su página ya use emojis.
+- **Lo que escribió la persona no se toca solo:** en «Publica», una tarjeta muestra cada texto antes y después, y «Arreglar» los limpia
+  todos. Se puede deshacer. En una copia de su propia web no se propone; una diseñada a mano sólo lleva el aviso.
+- **En la interfaz de Geeper** van los iconos de `iconos-secciones.tsx`, nunca un emoji. `tests/aspecto-ia.test.ts` lo exige en las pantallas
+  y en los textos de los dos idiomas.
+- **En todos los repos de la PC:** la skill `unslop` se pone al día sola (`skills-unslop`, timer diario) y `revisar-ui` avisa de estas señales
+  al escribir código, sin gastar IA.
+
+**Lo que no se usa:** su video del antes y después ni las imágenes generadas para la portada: se hacen sólo si se piden.

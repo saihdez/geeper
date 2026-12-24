@@ -329,7 +329,7 @@
     "pagoExplica": "Paid ones use Comfy cloud services that charge per use: they show up so you know about them, but they're locked because Geeper works for free.",
     "todas": "All",
     "nadaBusqueda": "Nothing matches that search. Try fewer words or different ones (for example \"portrait\", \"music\", \"voice\" or \"remove background\").",
-    "dePago": "🔒 Paid",
+    "dePago": "Paid",
     "codigoNoDisponible": "Community code not available",
     "experimental": "Experimental",
     "usaCodigo": "{categoria} · uses community code",
@@ -724,7 +724,7 @@
     "descargarSinFondo": "Download without background",
     "borrar": "Delete",
     "dePago": {
-      "titulo": "🔒 3D objects made with cloud AI (paid, locked)",
+      "titulo": "3D objects made with cloud AI (paid, locked)",
       "explica": "These services create 3D objects with artificial intelligence on the internet. Each one charges per use with its own account, so they're locked: Geeper does everything for free on your PC. If you ever want to use one, you need your key for that service and to know how much it costs.",
       "dePago": "paid",
       "crea": "Makes {que}.",

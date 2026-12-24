@@ -16,6 +16,7 @@ ArtCraft Launcher, por ejemplo) en cómo se organiza una pantalla, nunca en cóm
   con `--radius-control` (10 px). Nada de esquinas cuadradas ni marcos con esquinas dibujadas.
 - **Texto:** en minúsculas normales. Nada de mayúsculas con letras separadas ni letra de máquina de escribir para
   etiquetas; los títulos de grupo usan `titulo-grupo`.
+- **Iconos:** los de línea de `src/components/iconos-secciones.tsx` (`<Icono ruta="carpeta" />`), nunca un emoji. Si falta uno, se dibuja ahí.
 - **Controles:** `.boton` y `.boton-primario`; para elegir entre pocas opciones o pestañas, `.segmentado` con
   `.segmento` dentro (marca lo elegido con `aria-selected`, `aria-pressed` o `aria-checked`). Interruptores como los
   de iOS (`Interruptor` en `media-ajustes.tsx`). Ajustes en grupos (`Caja` + `Fila`).

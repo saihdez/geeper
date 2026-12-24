@@ -17,6 +17,7 @@ import { useDeNegocio } from "./de-negocio";
 import { abrirReceta, compararRecetas, muyPesada, OBJETIVOS, recomendable, sirvePara, type SeccionReceta } from "@/lib/workflows-objetivos";
 import { ruta } from "@/lib/web";
 import { Secciones, usePaginado } from "./ventanas";
+import { Icono } from "./iconos-secciones";
 
 interface WfV { id: string; titulo: string; original?: string | null; descripcion: string; categoria: string; tipo: string; etiquetas: string[]; modelos: string[]; tamano: number; local: boolean; bloqueo: string | null; aviso: string | null; comunidad: boolean; entradas: number; lista?: boolean; uso: number; fecha: string | null; miniaturas: string[] }
 export interface CorridaV { negocioId?: string | null; id: string; workflow: string; titulo: string; creada: string; estado: "preparada" | "hecha" | "fallida"; salidas: { archivo: string; tipo: string }[]; segundos?: number; error?: string; trabajo: string | null; cancelada?: boolean }
@@ -110,7 +111,7 @@ function Objetivos({ elegido, destino, listo }: { elegido?: string; destino: Des
         {OBJETIVOS.filter((o) => listo || o.enlace).map((o) => (
           <Link key={o.id} href={enlace(o)} scroll={!listo} aria-current={o.id === elegido || undefined}
             className={elegido ? `opcion shrink-0 ${o.id === elegido ? "max-sm:order-first" : ""}` : "opcion-tarjeta flex flex-col gap-1 p-3"}>
-            <span aria-hidden className={elegido ? "" : "block text-2xl"}>{o.icono}</span>
+            <Icono ruta={o.icono} className={elegido ? "inline size-4" : "size-6 text-enlace"} />
             <span className="block text-sm font-medium">{dic(`objetivo.${o.id}.titulo`)}</span>
             {!elegido && <span className="hidden text-xs text-tenue sm:block">{dic(`objetivo.${o.id}.texto`)}</span>}
           </Link>
@@ -127,7 +128,7 @@ function FichaGeeper({ objetivo }: { objetivo: (typeof OBJETIVOS)[number] }) {
   return (
     <Link href={objetivo.enlace!} className="opcion-tarjeta overflow-hidden">
       <div className="relative flex aspect-video items-center justify-center bg-slate-800 text-4xl">
-        <span aria-hidden>{objetivo.icono}</span>
+        <Icono ruta={objetivo.icono} className="size-10 text-enlace" />
         <Recomendada />
       </div>
       <div className="space-y-1 p-2">
@@ -321,7 +322,7 @@ function Miniatura({ urls, tipo, apagada }: { urls: string[]; tipo: string; apag
   const [i, setI] = useState(0);
   const url = urls[i];
   const clase = `h-full w-full object-cover ${apagada ? "opacity-50" : ""}`;
-  if (!url) return <span aria-hidden className="flex h-full w-full items-center justify-center text-4xl opacity-60">{iconoDeTipo(tipo)}</span>;
+  if (!url) return <span className="flex h-full w-full items-center justify-center text-tenue"><Icono ruta={iconoDeTipo(tipo)} className="size-10" /></span>;
   if (tipoMiniatura(decodeURIComponent(url)) === "video") return <video src={url} muted loop playsInline preload="metadata" className={clase} onError={() => setI((n) => n + 1)} onMouseEnter={(e) => void e.currentTarget.play().catch(() => {})} onMouseLeave={(e) => e.currentTarget.pause()} />;
   // eslint-disable-next-line @next/next/no-img-element
   return <img src={url} alt="" loading="lazy" className={clase} onError={() => setI((n) => n + 1)} />;

@@ -41,6 +41,7 @@ import { limpiarMejora, pedidoMejora } from "@/servicios/shady/mejorar";
 import { VERSION_SHADY, ladoDe, MOTORES_CHARLA, NOMBRE_MOTOR, PERMISOS, type ModeloCambio, type MotorCharla, type Permisos } from "@/servicios/shady/texto";
 import { pedidoDesdeCharla, REPO_PC } from "@/servicios/shady/pc";
 import { ACEPTA_ADJUNTO, esMotorLocal, espacioProyecto, presupuestoCharla, viajaPorRed, mensajeConAdjunto, prepararAdjunto, recortarCharla, separarPensamiento, type AdjuntoCharla } from "@/servicios/shady/charla";
+import { Icono } from "./iconos-secciones";
 
 export type { Estado };
 /** `texto` es lo que recibe el modelo; `visible`, lo que escribió la persona (sin el archivo). */
@@ -115,13 +116,13 @@ export function RespuestaIa({ texto, segundos }: { texto: string; segundos?: num
 export function MensajePersona({ m }: { m: Mensaje }) {
   return (
     <>
-      {m.adjunto && <span className="mb-1 block text-xs opacity-80">📎 {m.adjunto}</span>}
+      {m.adjunto && <span className="mb-1 flex items-center gap-1 text-xs opacity-80"><Icono ruta="clip" className="size-3.5" /> <span className="min-w-0 truncate">{m.adjunto}</span></span>}
       <span className="whitespace-pre-wrap [overflow-wrap:anywhere]">{m.visible ?? m.texto}</span>
     </>
   );
 }
 
-/** El botón 📎 y, si ya hay un archivo, su nombre con una × para quitarlo. Sólo archivos de texto o código. */
+/** El botón del clip y, si ya hay un archivo, su nombre con una × para quitarlo. Sólo archivos de texto o código. */
 export function AdjuntarArchivo({ adjunto, cambiar, fallo, redondo }: { adjunto: AdjuntoCharla | null; cambiar: (a: AdjuntoCharla | null) => void; fallo: (m: string) => void; redondo?: boolean }) {
   const t = useTranslations("shady.adjunto");
   const selector = useRef<HTMLInputElement>(null);
@@ -139,7 +140,8 @@ export function AdjuntarArchivo({ adjunto, cambiar, fallo, redondo }: { adjunto:
       <input ref={selector} data-accion="adjuntar" type="file" accept={ACEPTA_ADJUNTO} className="sr-only" tabIndex={-1} aria-hidden="true" onChange={(e) => void elegido(e)} />
       {adjunto ? (
         <span className="inline-flex max-w-full items-center gap-1 rounded bg-white/10 px-2 py-1 text-xs">
-          <span className="min-w-0 truncate">📎 {adjunto.nombre}{adjunto.cortado ? t("recortado") : ""}</span>
+          <Icono ruta="clip" className="size-3.5" />
+          <span className="min-w-0 truncate">{adjunto.nombre}{adjunto.cortado ? t("recortado") : ""}</span>
           <button type="button" className="px-1" aria-label={t("quitar")} onClick={() => cambiar(null)}>×</button>
         </span>
       ) : redondo ? (
@@ -147,7 +149,7 @@ export function AdjuntarArchivo({ adjunto, cambiar, fallo, redondo }: { adjunto:
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg>
         </button>
       ) : (
-        <button type="button" className="boton px-2 py-1 text-sm" title={t("adjuntar")} aria-label={t("adjuntar")} onClick={() => selector.current?.click()}>📎</button>
+        <button type="button" className="boton px-2 py-1 text-sm" title={t("adjuntar")} aria-label={t("adjuntar")} onClick={() => selector.current?.click()}><Icono ruta="clip" className="size-4" /></button>
       )}
     </>
   );

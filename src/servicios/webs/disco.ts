@@ -12,6 +12,7 @@ import { nombreProhibido } from "@/lib/archivos-servibles";
 import { FAMILIAS_LOCALES, fuentesParaProyecto, FUENTES_EN_PROYECTO } from "@/lib/fuentes-letra";
 import { dirDatos } from "@/lib/rutas";
 import { aplicar, type Accion } from "@/lib/webs/acciones";
+import { tieneAdornos } from "@/lib/webs/limpieza";
 import { temaDe, temasPara } from "@/lib/webs/catalogo";
 import { compilar, documento } from "@/lib/webs/compilar";
 import { bloquesCatalogo, conMedios, Diseno, limpiarDiseno, MAX_PROYECTO, nombreMedioValido, piezasDiseno, prefijoMedios } from "@/lib/webs/diseno";
@@ -616,10 +617,10 @@ export async function vistaPlantilla(id: string, plantilla: string): Promise<str
   return documento(web, piezas, { letrasCss: await letrasIncrustadas(css, archivos) });
 }
 
-/** Quedan textos o fotos de ejemplo en el diseño a mano. */
-export async function quedaRelleno(id: string): Promise<boolean> {
-  const d = await leerDiseno(id);
-  return !!d && RELLENO.test(d.html);
+/** Qué queda por mirar en el diseño a mano: textos o fotos de ejemplo, y emojis o «!!» (en una copia de su propia web, no). */
+export async function revisarDiseno(web: Web): Promise<{ relleno: boolean; adornos: boolean }> {
+  const html = web.libre ? (await leerDiseno(web.id))?.html ?? "" : "";
+  return { relleno: RELLENO.test(html), adornos: !web.origen?.propia && tieneAdornos(html.replace(/<[^>]*>/g, " ")) };
 }
 
 // ── Partir de otra web (replicador de Craft Anything) ───────────────────────────────────────────

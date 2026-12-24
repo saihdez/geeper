@@ -13,6 +13,7 @@ import { Aviso, postJson, useSondeo } from "./comun";
 import { AsignarNegocio, useDeNegocio } from "./de-negocio";
 import { CabeceraEstudio } from "./estudio-comun";
 import { usePaginado } from "./ventanas";
+import { Icono } from "./iconos-secciones";
 
 interface CategoriaV {
   id: Categoria;
@@ -25,7 +26,7 @@ interface Datos {
   fallaron: string[];
 }
 
-const ICONO: Record<Categoria, string> = { videos: "🎬", imagenes: "🖼️", audio: "🎵", avatares: "🧑", "3d": "🧊", clips: "✂️", tableros: "📌", invitaciones: "💌", webs: "🌐", juegos: "🎮" };
+const ICONO: Record<Categoria, string> = { videos: "/videos", imagenes: "/media", audio: "/audio", avatares: "/avatares", "3d": "/escenas-3d", clips: "/clips", tableros: "/tablero", invitaciones: "/invitaciones", webs: "/webs", juegos: "/juegos" };
 /** Tarjetas por página: [en la PC, en el teléfono]. */
 const POR_PAGINA = [10, 4] as const;
 
@@ -60,7 +61,7 @@ function Tarjeta({ e, categoria, pie }: { e: ElementoBiblioteca; categoria?: str
           {e.miniatura
             ? // eslint-disable-next-line @next/next/no-img-element
               <img src={e.miniatura} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-200 ease-out group-hover:scale-[1.03]" />
-            : <span className="text-3xl" aria-hidden="true">{ICONO[e.categoria]}</span>}
+            : <Icono ruta={ICONO[e.categoria]} className="size-8 text-tenue" />}
         </div>
         <div className="space-y-0.5 p-3 max-sm:p-2">
           <p className="line-clamp-2 text-sm font-medium [overflow-wrap:anywhere]">{e.titulo}</p>
@@ -135,7 +136,7 @@ function BarraCarpetas({ elementos, carpetas, abrir, organizar }: { elementos: E
     <div className="space-y-2">
       <h2 className="titulo-grupo">{tc("titulo")}</h2>
       <ul className="flex flex-wrap gap-2">
-        {carpetas.map((c) => <li key={c.token}><button type="button" className="boton max-w-64" onClick={() => abrir(c.token)}><span aria-hidden="true">📁</span> <span className="truncate">{c.nombre}</span> <span className="tabular-nums text-tenue">{c.medios.filter((m) => vivos.has(m)).length}</span></button></li>)}
+        {carpetas.map((c) => <li key={c.token}><button type="button" className="boton max-w-64" onClick={() => abrir(c.token)}><Icono ruta="carpeta" className="size-4" /> <span className="truncate">{c.nombre}</span> <span className="tabular-nums text-tenue">{c.medios.filter((m) => vivos.has(m)).length}</span></button></li>)}
         <li><button type="button" className="boton" onClick={() => abrir("ninguna")}>{tc("sinCarpeta")} <span className="tabular-nums text-tenue">{cuantasSin}</span></button></li>
         <li><button type="button" className="boton" onClick={() => void nuevaCarpeta()}>+ {tc("nueva")}</button></li>
       </ul>
@@ -174,7 +175,7 @@ function CabeceraCategoria({ actual, cuantas, volver }: { actual: CategoriaV; cu
       <button type="button" className="boton py-1 text-sm" onClick={volver}>
         <span aria-hidden="true">‹</span> <span className="max-sm:sr-only">{t("todasCategorias")}</span>
       </button>
-      <h2 className="text-xl font-semibold"><span aria-hidden="true">{ICONO[actual.id]}</span> {actual.titulo}</h2>
+      <h2 className="flex items-center gap-2 text-xl font-semibold"><Icono ruta={ICONO[actual.id]} /> {actual.titulo}</h2>
       <span className="text-sm tabular-nums text-tenue">{cuantas}</span>
       <Link href={actual.crear.ruta} className="boton boton-primario">{actual.crear.texto}</Link>
     </div>
@@ -196,11 +197,11 @@ function TarjetaCategoria({ c, resumen: { n, ultimo, miniatura }, elegir }: { c:
             // eslint-disable-next-line @next/next/no-img-element
             <img src={miniatura} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-200 ease-out group-hover:scale-[1.03]" />
           )}
-          {!miniatura && <span className="text-3xl lg:text-4xl" aria-hidden="true">{ICONO[c.id]}</span>}
+          {!miniatura && <Icono ruta={ICONO[c.id]} className="size-8 text-tenue lg:size-10" />}
         </div>
         <div className="flex items-center gap-2 p-3 max-sm:p-2.5">
           <div className="min-w-0 flex-1">
-            <p className="truncate font-medium max-sm:text-sm"><span aria-hidden="true">{ICONO[c.id]}</span> {c.titulo}</p>
+            <p className="flex items-center gap-1.5 font-medium max-sm:text-sm"><Icono ruta={ICONO[c.id]} className="size-4 text-tenue" /> <span className="min-w-0 truncate">{c.titulo}</span></p>
             <p className="truncate text-xs text-tenue">{n === 0 ? t("todaviaVacio") : cuando ? t("cuentaConFecha", { n, fecha: cuando }) : t("cuenta", { n })}</p>
           </div>
           <span className="text-tenue transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true">›</span>

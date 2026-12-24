@@ -3,6 +3,7 @@ import { z } from "zod";
 import { CATALOGO } from "./catalogo";
 import { DIBUJOS } from "./dibujos";
 import { conEstilo, Datos, IdEstiloWeb, IdTipo, NegocioWeb, type Web } from "./esquema";
+import { limpiarWeb } from "./limpieza";
 import { seccionNueva } from "./textos";
 
 const seccion = z.string().max(80);
@@ -17,6 +18,8 @@ export const Accion = z.discriminatedUnion("accion", [
   z.object({ accion: z.literal("quitar"), seccion }),
   z.object({ accion: z.literal("agregar"), tipo: IdTipo }),
   z.object({ accion: z.literal("negocio"), negocio: NegocioWeb.omit({ logo: true }) }),
+  /** Quita los adornos de todos los textos (limpieza.ts). */
+  z.object({ accion: z.literal("limpiar") }),
 ]);
 export type Accion = z.infer<typeof Accion>;
 
@@ -24,6 +27,8 @@ export function aplicar(web: Web, a: Accion): Web {
   if (a.accion === "estilo") return { ...conEstilo(web, a.tema), elegido: true };
   if (a.accion === "movimiento") return { ...web, estilo: { ...web.estilo, movimiento: a.movimiento } };
   if (a.accion === "negocio") return { ...web, negocio: { ...a.negocio, logo: web.negocio.logo } };
+
+  if (a.accion === "limpiar") return limpiarWeb(web).web;
 
   const lista = [...web.secciones];
   if (a.accion === "agregar") {

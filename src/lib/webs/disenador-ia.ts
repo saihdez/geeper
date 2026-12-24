@@ -11,6 +11,7 @@ import { ESTILOS } from "./catalogo";
 import type { Web } from "./esquema";
 import { estiloEnUso, TEMAS } from "./esquema";
 import { corto, nombrePieza } from "./disenador-ia-nombres";
+import { esBrillo, limpiarHtml, permisosDe, sinAdornos, type Permisos } from "./limpieza";
 import { FOTO_RELLENO } from "./plantillas";
 
 export const MAX_PEDIDO = 600;
@@ -196,6 +197,7 @@ interface Arbol {
   existe: (id: string | undefined) => id is string;
   raiz: string | undefined;
   porId: Map<string, Nodo>;
+  permisos: Permisos;
 }
 
 function revisarMovimiento(c: Propuesta, { existe, raiz, porId }: Arbol): Cambio | null {
@@ -208,9 +210,9 @@ function revisarMovimiento(c: Propuesta, { existe, raiz, porId }: Arbol): Cambio
   return null;
 }
 
-function revisarAgregado(c: Propuesta, rec: Recursos, { existe, raiz, porId }: Arbol): Cambio | null {
+function revisarAgregado(c: Propuesta, rec: Recursos, { existe, raiz, porId, permisos }: Arbol): Cambio | null {
   const bloque = c.bloque ? rec.bloques.find((b) => b.id === c.bloque) : undefined;
-  const html = !bloque && c.html ? limpiarHtmlIa(c.html, rec) : "";
+  const html = !bloque && c.html ? limpiarHtml(limpiarHtmlIa(c.html, rec), permisos) : "";
   if (!bloque && !html) return null;
   const destino = existe(c.destino) ? c.destino : undefined;
   const donde = destino ? (c.donde ?? "despues") : "dentro";
@@ -236,30 +238,34 @@ function revisarPagina(c: Propuesta, rec: Recursos, texto?: string): Cambio | nu
 }
 
 /** Sólo las propiedades permitidas y con valores seguros; null si no queda ninguna. */
-function revisarEstilo(c: Propuesta, rec: Recursos, pieza: string): Cambio | null {
+function revisarEstilo(c: Propuesta, rec: Recursos, pieza: string, permisos: Permisos): Cambio | null {
   const estilos: Record<string, string> = {};
   for (const e of (c.estilos ?? []).slice(0, 20)) {
     const prop = e.propiedad.trim().toLowerCase();
     const v = PROPIEDADES.has(prop) ? valorSeguro(prop, e.valor, rec) : null;
     if (v) estilos[prop] = v;
   }
+  // Los brillos que nadie pidió se quitan, salvo que el cambio sea sólo eso.
+  const sobran = permisos.brillos ? [] : Object.keys(estilos).filter((p) => esBrillo(p, estilos[p]!));
+  if (sobran.length < Object.keys(estilos).length) for (const p of sobran) delete estilos[p];
   if (!Object.keys(estilos).length) return null;
   const pantalla = c.pantalla ?? "todas";
   return { tipo: "estilo", id: c.id!, estilos, pantalla, descripcion: `Cambié cómo se ve ${pieza}${PANTALLA_TEXTO[pantalla]}.` };
 }
 
-function revisarContenido(c: Propuesta, rec: Recursos, { existe, raiz, porId }: Arbol): Cambio | null {
+function revisarContenido(c: Propuesta, rec: Recursos, { existe, raiz, porId, permisos }: Arbol): Cambio | null {
   if (!existe(c.id)) return null;
   const nodo = porId.get(c.id);
   const pieza = nombrePieza(nodo);
   switch (c.tipo) {
     case "texto":
       if (c.texto?.trim() && nodo?.tipo !== "image") {
-        return { tipo: "texto", id: c.id, texto: c.texto.trim(), descripcion: `Cambié ${pieza} por «${corto(c.texto, 48)}».` };
+        const texto = permisos.emojis ? c.texto.trim() : sinAdornos(c.texto.trim());
+        return { tipo: "texto", id: c.id, texto, descripcion: `Cambié ${pieza} por «${corto(texto, 48)}».` };
       }
       break;
     case "estilo":
-      return revisarEstilo(c, rec, pieza);
+      return revisarEstilo(c, rec, pieza, permisos);
     case "quitar":
       if (c.id !== raiz) return { tipo: "quitar", id: c.id, descripcion: `Quité ${pieza}.` };
       break;
@@ -267,7 +273,7 @@ function revisarContenido(c: Propuesta, rec: Recursos, { existe, raiz, porId }: 
       if (c.id !== raiz) return { tipo: "duplicar", id: c.id, descripcion: `Hice una copia de ${pieza}.` };
       break;
     case "reemplazar": {
-      const html = c.id !== raiz && c.html ? limpiarHtmlIa(c.html, rec) : "";
+      const html = c.id !== raiz && c.html ? limpiarHtml(limpiarHtmlIa(c.html, rec), permisos) : "";
       if (html) return { tipo: "reemplazar", id: c.id, html, descripcion: `Rehice ${pieza}.` };
       break;
     }
@@ -287,7 +293,7 @@ export function revisarCambios(r: RespuestaIa, pedido: Pick<PedidoIa, "nodos" | 
   const porId = new Map(pedido.nodos.map((n) => [n.id, n]));
   const raiz = pedido.nodos.find((n) => n.padre === null)?.id;
   const existe = (id: string | undefined): id is string => !!id && porId.has(id);
-  const arbol = { porId, raiz, existe };
+  const arbol = { porId, raiz, existe, permisos: permisosDe(pedido.pedido ?? "", pedido.nodos.map((n) => n.texto)) };
   const cambios: Cambio[] = [];
   let descartados = 0;
   for (const crudo of r.cambios.slice(0, 20)) {
