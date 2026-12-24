@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { productosDe, valorDe } from "@/lib/productos-web";
+import { duracionDe, filasPara, monedasAjenas, nombreCorto, valorDe, xlsx } from "@/lib/catalogo-web";
+import { deShopify, deWoo, productosDe } from "@/lib/productos-web";
+import { strFromU8, unzipSync } from "fflate";
 
 const leer = (x: Partial<Parameters<typeof productosDe>[0]>) => productosDe({ url: "https://mitienda.com/tienda", texto: "", tarjetas: [], enlaces: [], datos: [], ...x });
 
@@ -15,7 +17,7 @@ describe("traer lo que vende una página", () => {
 
   it("corta los nombres largos por palabra", () => {
     const nombre = `${"palabra ".repeat(9)}larguísima`;
-    expect(leer({ tarjetas: [{ nombre, precio: "$5", enlace: "" }] })[0]!.nombre).toBe("palabra ".repeat(9).trim());
+    expect(nombreCorto(nombre)).toBe("palabra ".repeat(9).trim());
   });
 
   it("no toma lo que la página no muestra ni inventa la moneda", () => {
@@ -32,5 +34,33 @@ describe("traer lo que vende una página", () => {
     const datos = [JSON.stringify({ name: "Plan Pro", price: 29, description: "Para equipos", url: "https://otro.com/x" })];
     expect(leer({ texto: "Plan Pro $29 al mes", tarjetas: [{ nombre: "Plan Pro", precio: "$29 al mes", enlace: "" }], enlaces: [{ texto: "Plan Pro", href: "https://mitienda.com/pro" }], datos }))
       .toEqual([{ nombre: "Plan Pro", que: "Para equipos", precio: "$29 al mes", enlace: "https://mitienda.com/pro" }]);
+  });
+});
+
+describe("el catálogo de una tienda, para Farol y Booka", () => {
+  const farol = { cambios: {}, cabys: "", minutos: 60 };
+
+  it("lee Shopify con una fila por variante y WooCommerce con sus decimales", () => {
+    const s = deShopify([{ title: "Camisa", handle: "camisa", product_type: "Ropa", body_html: "<p>Lino</p>", variants: [{ title: "M", sku: "C-M", price: "12500.00", barcode: "0744123000017" }, { title: "L", sku: "C-L", price: "13000.00" }] }], "₡", "https://t.com");
+    expect(s.map((p) => [p.nombre, p.sku, p.codigo, p.precio, p.categoria])).toEqual([["Camisa - M", "C-M", "0744123000017", "₡12500", "Ropa"], ["Camisa - L", "C-L", undefined, "₡13000", "Ropa"]]);
+    expect(deWoo([{ name: "Bolso &amp; correa", permalink: "https://t.com/b", sku: "B1", prices: { price: "4550", currency_symbol: "$", currency_minor_unit: 2 }, categories: [{ name: "Bolsos" }] }])[0]).toMatchObject({ nombre: "Bolso & correa", precio: "$45.5", sku: "B1", categoria: "Bolsos" });
+  });
+
+  it("reconoce cuánto dura un servicio y no confunde un envío", () => {
+    expect(["Corte 45 min ₡8 000", "Tinte 1 h 30 min", "2 horas", "Entrega en 24 h", "Corte"].map(duracionDe)).toEqual([45, 90, 120, undefined, undefined]);
+  });
+
+  it("nunca pasa dólares como colones", () => {
+    const l = [{ nombre: "A", que: "", precio: "$25", enlace: "" }, { nombre: "B", que: "", precio: "CRC 1 500", enlace: "" }, { nombre: "C", que: "", precio: "", enlace: "" }];
+    expect(monedasAjenas(l)).toEqual(["$"]);
+    expect(filasPara("farol", l, farol).slice(1).map((f) => f[3])).toEqual([null, 1500, null]);
+    expect(filasPara("booka", l, { ...farol, cambios: { $: 510 } }).slice(1).map((f) => [f[1], f[2]])).toEqual([[60, 12750], [60, 1500], [60, null]]);
+  });
+
+  it("escribe códigos y fórmulas como texto", () => {
+    const hoja = strFromU8(unzipSync(xlsx([["=1+1 <b>", "0074", 5, null]]))["xl/worksheets/sheet1.xml"]!);
+    expect(hoja).toContain('t="inlineStr"><is><t xml:space="preserve">=1+1 &lt;b&gt;</t>');
+    expect(hoja).toContain(">0074</t>");
+    expect(hoja).toContain('<c r="C1"><v>5</v></c>');
   });
 });

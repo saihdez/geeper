@@ -1191,13 +1191,32 @@
         "buscar": "Search",
         "buscando": "Reading the page… it can take half a minute.",
         "nada": "We found no products with a price on that page. Try the address of your store, menu or pricing page.",
-        "elige": "Choose what to add. Check the prices: they come from the page.",
+        "elige": "{n, plural, one {We found #} other {We found #}}. Choose the ones to use and check the prices: they come from the page.",
         "sinPrecio": "No visible price",
         "antes": "Now says {precio}",
         "yaEsta": "Already there",
-        "sumar": "{n, plural, one {Add # selected} other {Add # selected}}",
-        "lleno": "The catalog holds 60 products: only {n} more fit.",
-        "cerrar": "Close"
+        "sumar": "{n, plural, =0 {Add to the catalog} one {Add # to the catalog} other {Add # to the catalog}}",
+        "lleno": "This catalog holds 60 products and only {n} more fit. Loading them into Farol or Booka has no such limit.",
+        "cerrar": "Close",
+        "todo": "Read the whole store, not just this page",
+        "permiso": "Use it with your own site or a client's site you have permission for.",
+        "buscandoTodo": "Reading the store… it can take up to three minutes.",
+        "incompleto": "The store is very large and we couldn't read all of it. Here is what we read; try the address of each category.",
+        "todos": "Select all",
+        "ninguno": "Clear all",
+        "archivo": {
+          "titulo": "Load them into Farol or Booka",
+          "farol": "Farol: products",
+          "booka": "Booka: services",
+          "cambio": "How many colones is 1 {moneda}?",
+          "cabys": "CABYS (optional)",
+          "cabysAyuda": "13 digits, if they all share one. Farol doesn't create new products without a CABYS: if you leave it empty, fill it in the Excel file.",
+          "minutos": "{n, plural, one {Minutes it takes (# doesn't say)} other {Minutes they take (# don't say)}}",
+          "sinPrecio": "{n, plural, one {# has no visible price: fill it in the Excel file.} other {# have no visible price: fill them in the Excel file.}}",
+          "bajar": "{n, plural, one {Download Excel with #} other {Download Excel with #}}",
+          "dondeFarol": "In Farol: Productos → Importar. Before saving, it shows what is created and what is updated. Prices include VAT.",
+          "dondeBooka": "In Booka: Configuración → Importar datos → Servicios. Before saving, it shows what is created. Prices include VAT."
+        }
       }
     },
     "plan": {

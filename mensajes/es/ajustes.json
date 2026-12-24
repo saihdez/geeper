@@ -1191,13 +1191,32 @@
         "buscar": "Buscar",
         "buscando": "Leyendo la página… puede tardar medio minuto.",
         "nada": "No encontramos productos con precio en esa página. Prueba con la dirección de tu tienda, tu menú o tus precios.",
-        "elige": "Elige lo que quieres sumar. Revisa los precios: salen de la página.",
+        "elige": "{n, plural, one {Encontramos #} other {Encontramos #}}. Elige los que quieres usar y revisa los precios: salen de la página.",
         "sinPrecio": "Sin precio a la vista",
         "antes": "Ahora dice {precio}",
         "yaEsta": "Ya está",
-        "sumar": "{n, plural, one {Sumar # elegido} other {Sumar # elegidos}}",
-        "lleno": "El catálogo admite 60 productos: sólo caben {n} más.",
-        "cerrar": "Cerrar"
+        "sumar": "{n, plural, =0 {Sumar al catálogo} one {Sumar # al catálogo} other {Sumar # al catálogo}}",
+        "lleno": "Este catálogo admite 60 productos y sólo caben {n} más. Para cargarlos en Farol o Booka no hay ese límite.",
+        "cerrar": "Cerrar",
+        "todo": "Leer toda la tienda, no sólo esta página",
+        "permiso": "Úsalo con tu web o la de un cliente que te dio permiso.",
+        "buscandoTodo": "Leyendo la tienda… puede tardar hasta tres minutos.",
+        "incompleto": "La tienda es muy grande y no alcanzamos a leerla toda. Aquí está lo que se leyó; prueba con la dirección de cada categoría.",
+        "todos": "Elegir todos",
+        "ninguno": "Quitar todos",
+        "archivo": {
+          "titulo": "Cargarlos en Farol o Booka",
+          "farol": "Farol: productos",
+          "booka": "Booka: servicios",
+          "cambio": "¿Cuántos colones vale 1 {moneda}?",
+          "cabys": "CABYS (opcional)",
+          "cabysAyuda": "13 números, si todos llevan el mismo. Farol no crea productos nuevos sin CABYS: si lo dejas vacío, complétalo en el Excel.",
+          "minutos": "{n, plural, one {Minutos que dura (# no lo dice)} other {Minutos que duran (# no lo dicen)}}",
+          "sinPrecio": "{n, plural, one {# no tiene precio a la vista: complétalo en el Excel.} other {# no tienen precio a la vista: complétalos en el Excel.}}",
+          "bajar": "{n, plural, one {Descargar Excel con #} other {Descargar Excel con #}}",
+          "dondeFarol": "En Farol: Productos → Importar. Antes de guardar te muestra qué se crea y qué se actualiza. Los precios van con IVA incluido.",
+          "dondeBooka": "En Booka: Configuración → Importar datos → Servicios. Antes de guardar te muestra qué se crea. Los precios van con IVA incluido."
+        }
       }
     },
     "plan": {

@@ -1886,7 +1886,13 @@ buscadores y esas respuestas.
 - **Sin IA, sin tarjeta y sin dependencia nueva:** usa el lector de páginas que ya había (`abrirPagina`), con su guardia contra la red local.
 - **No inventa:** un producto entra si su nombre se lee en la página o ella lo declara como `Product`; el precio se copia como se ve (algunas
   tiendas mandan centavos). Si no se ve ni trae moneda, queda vacío. Nada se guarda hasta que la persona elige.
-- **Sólo una página por vez,** hasta 60 productos: no recorre la tienda entera ni entra a páginas con cuenta.
+- **La tienda entera sólo si se pide** («Leer toda la tienda»): Shopify y WooCommerce publican su catálogo en JSON, con SKU y variantes; en las
+  demás se sigue «Siguiente». Tope: 2000 productos (lo que Farol acepta por archivo), 40 páginas o 150 s, y se avisa si no alcanzó.
+- **A Farol y Booka se pasa por Excel, no por API:** sus importadores ya muestran qué se crea y qué se actualiza antes de guardar, y Geeper no
+  necesita llaves de producción. `src/lib/catalogo-web.ts` usa sus columnas; si allá cambian, cambian aquí.
+- **Los precios van en colones:** con otra moneda se pide el cambio, y sin él la celda queda vacía. El CABYS lo pone la persona: Farol no crea
+  productos sin él y Geeper no lo adivina. Tampoco se mandan existencias ni fotos (esos importadores no traen fotos).
+- **Booka sólo importa servicios:** su CSV de productos cambia existencias, no crea productos.
 - **La herramienta completa no va dentro de Geeper:** escribe programas con un modelo que gasta cuota de Claude y corre lo que escribe. En la PC
   del dueño sí está, para desarrollo (skill `reverse-api-engineer`, timer `skills-rae`).
 

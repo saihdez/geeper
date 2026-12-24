@@ -5,33 +5,29 @@
  *
  * No inventa: un producto entra si su nombre se lee en la página o ella lo declara como `Product`, y su precio se
  * copia tal como se ve. Si no se ve, queda el declarado con su moneda; si tampoco, vacío. La persona elige.
+ *
+ * Con `todo` lee la tienda entera: Shopify y WooCommerce publican su catálogo en JSON (con SKU y variantes, cada
+ * una como producto, que es como entran a Farol); en las demás se sigue el botón «Siguiente».
  */
+import type { Page, Response } from "playwright-core";
+import { duracionDe, PRECIO, valorDe, type ProductoWeb } from "./catalogo-web";
 import { abrirPagina } from "./marca-web";
 
-export interface ProductoWeb { nombre: string; que: string; precio: string; enlace: string }
 interface Lectura {
   url: string;
   texto: string;
-  tarjetas: { nombre: string; precio: string; enlace: string }[];
+  tarjetas: { nombre: string; precio: string; enlace: string; texto?: string }[];
   enlaces: { texto: string; href: string }[];
   /** Cada bloque JSON: el de la página y el de sus pedidos. */
   datos: string[];
+  siguiente?: string;
 }
 
-const MAX_PRODUCTOS = 60;
+/** Lo que Farol acepta por archivo. */
+const MAX_PRODUCTOS = 2000;
+const MAX_PAGINAS = 40;
+const LIMITE_MS = 150_000;
 const MAX_JSON = 2_000_000;
-const MONEDA = String.raw`(?:US\$|RD\$|S\/\.?|R\$|[$€£₡]|\b(?:CRC|USD|MXN|EUR|COP|GTQ|PEN|ARS|CLP)\b)`;
-const CIFRA = String.raw`\d+(?:[.,\s]\d{3})*(?:[.,]\d{1,2})?(?!\d)`;
-/** «₡12 000», «desde $9 al mes», «25 €». También corre dentro de la página. */
-export const PRECIO = String.raw`(?:(?:desde|from)\s+)?(?:${MONEDA}\s?${CIFRA}|${CIFRA}\s?${MONEDA})(?:\s?(?:\/|al|por|per|a)\s?(?:mes|año|month|year|mo|hora|hour|noche|night|persona|person)\b)?`;
-
-/** «12 000», «12.000» y «1,299.50» → número. Sólo es decimal lo que va tras el último signo con 1 o 2 cifras. */
-export function valorDe(precio: string): number {
-  const n = precio.match(/\d[\d.,\s]*/)?.[0].trim() ?? "";
-  const m = n.match(/^(.*?)(?:[.,](\d{1,2}))?$/s)!;
-  return Number(`${m[1]!.replace(/\D/g, "")}.${m[2] ?? 0}`);
-}
-
 const LEER = `(() => {
   const limpio = (s) => (s || '').replace(/\\s+/g, ' ').trim();
   const RE = new RegExp(${JSON.stringify(PRECIO)}, 'i');
@@ -67,9 +63,11 @@ const LEER = `(() => {
     if (!titulos.length || new Set(reales.map(leer)).size > 1 || vistas.has(c)) continue;
     vistas.add(c);
     const a = c.closest('a[href]') || (reales[0] || titulos[0]).closest('a[href]') || c.querySelector('a[href]');
-    tarjetas.push({ nombre: entero(reales[0] || titulos[0]), precio: leer(c).match(RE)?.[0] || '', enlace: a ? a.href : '' });
+    tarjetas.push({ nombre: entero(reales[0] || titulos[0]), precio: leer(c).match(RE)?.[0] || '', enlace: a ? a.href : '', texto: leer(c).slice(0, 300) });
   }
+  const sigue = document.querySelector('link[rel="next"], a[rel="next"]') || Array.from(document.querySelectorAll('a[href]')).find((a) => /^(siguiente|p[áa]gina siguiente|next|next page|[›»→])\\s*[›»→]?$/i.test(limpio(a.textContent)));
   return {
+    siguiente: sigue ? sigue.href : '',
     url: location.href, texto: limpio(document.body.innerText).slice(0, 400000), tarjetas,
     enlaces: Array.from(document.querySelectorAll('a[href]')).slice(0, 1500).map((a) => ({ texto: limpio(a.textContent), href: a.href })).filter((a) => a.texto && a.texto.length < 200),
     datos: Array.from(document.querySelectorAll('script[type="application/ld+json"], script[type="application/json"]')).map((s) => s.textContent || '').filter((t) => t.length < ${MAX_JSON}),
@@ -80,6 +78,7 @@ type Objeto = Record<string, unknown>;
 const esObjeto = (v: unknown): v is Objeto => !!v && typeof v === "object" && !Array.isArray(v);
 const plano = (v: unknown) => (typeof v === "string" ? v.replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&#0?39;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim() : "");
 const clave = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/\s+/g, " ").trim();
+type Extra = Pick<ProductoWeb, "sku" | "codigo" | "categoria" | "duracion">;
 const primero = (o: Objeto, ...campos: string[]) => campos.map((c) => plano(o[c])).find(Boolean) ?? "";
 
 /** El precio que trae un objeto: suelto, en su oferta o en su primera variante. */
@@ -91,6 +90,16 @@ function precioDe(o: Objeto): { valor: number; moneda: string } | null {
     if (valor > 0) return { valor: valor / 10 ** (Number(x.currency_minor_unit) || 0), moneda: primero(x, "priceCurrency", "currencyCode", "currency_code", "currency", "moneda") };
   }
   return null;
+}
+
+/** SKU, código de barras y categoría, si los trae. */
+function extraDe(o: Objeto): Extra {
+  const v = Array.isArray(o.variants) && esObjeto(o.variants[0]) ? o.variants[0] : {};
+  const texto = (x: unknown) => (typeof x === "number" ? String(x) : plano(x));
+  const c = Array.isArray(o.categories) ? o.categories[0] : o.category;
+  const codigo = [o.gtin13, o.gtin12, o.gtin, o.gtin8, o.barcode, v.barcode].map(texto).find((x) => /^\d{8,14}$/.test(x));
+  const sku = [o.sku, v.sku].map(texto).find(Boolean)?.slice(0, 64), categoria = (esObjeto(c) ? primero(c, "name") : plano(c) || primero(o, "product_type")).slice(0, 120);
+  return { ...(sku && { sku }), ...(codigo && { codigo }), ...(categoria && { categoria }) };
 }
 
 /** Une las lecturas (pura). */
@@ -107,16 +116,19 @@ export function productosDe(l: Lectura): ProductoWeb[] {
     return "";
   };
   const salida = new Map<string, ProductoWeb>();
-  const poner = (nombre: string, precio: string, enlace: string, que = "") => {
-    if (nombre.length < 2 || nombre.length > 120) return;
+  const poner = (nombre: string, precio: string, enlace: string, que = "", extra: Extra = {}) => {
+    if (nombre.length < 2 || nombre.length > 200) return;
     const p = salida.get(clave(nombre));
     // Lo que se ve va primero; los datos de adentro sólo llenan lo que falta.
     salida.set(clave(nombre), {
-      nombre: nombre.length > 80 ? nombre.slice(0, 80).replace(/\s+\S*$/, "") : nombre, que: p?.que || (clave(que) === clave(nombre) ? "" : que.slice(0, 300)),
+      ...extra, ...p, nombre: p?.nombre ?? nombre, que: p?.que || (clave(que) === clave(nombre) ? "" : que.slice(0, 300)),
       precio: p?.precio || precio.replace(/^(\D*[$€£₡])\s+(?=\d)/, "$1").slice(0, 60), enlace: p?.enlace || enlaceDe(enlace, nombre),
     });
   };
-  for (const t of l.tarjetas) if (valorDe(t.precio) > 0) poner(t.nombre, t.precio, t.enlace);
+  for (const t of l.tarjetas) if (valorDe(t.precio) > 0) {
+    const duracion = duracionDe(t.texto ?? "");
+    poner(t.nombre, t.precio, t.enlace, "", duracion ? { duracion } : {});
+  }
 
   const mirar = (v: unknown, hondo: number): void => {
     if (hondo > 14 || !v || typeof v !== "object") return;
@@ -128,7 +140,7 @@ export function productosDe(l: Lectura): ProductoWeb[] {
     if (nombre && p && (declarado || texto.includes(clave(nombre)))) {
       // Hay tiendas que mandan centavos: vale el que coincide con uno a la vista.
       const visto = [p.valor, p.valor / 100].map((n) => vistos.find((x) => Math.abs(valorDe(x) - n) < 0.005)).find(Boolean);
-      poner(nombre, visto ?? (declarado && p.moneda ? `${p.moneda} ${p.valor}` : ""), primero(o, "url", "permalink", "link", "href", "enlace"), primero(o, "short_description", "description", "descripcion"));
+      poner(nombre, visto ?? (declarado && p.moneda ? `${p.moneda} ${p.valor}` : ""), primero(o, "url", "permalink", "link", "href", "enlace"), primero(o, "short_description", "description", "descripcion"), extraDe(o));
     }
     Object.values(o).forEach((x) => mirar(x, hondo + 1));
   };
@@ -142,15 +154,79 @@ export function productosDe(l: Lectura): ProductoWeb[] {
   return [...salida.values()].slice(0, MAX_PRODUCTOS);
 }
 
-/** Abre la página, la baja entera (muchas tiendas cargan al bajar) y devuelve lo que vende. */
-export async function leerProductos(url: string): Promise<ProductoWeb[]> {
-  const pedidos: Promise<string>[] = [];
-  const alResponder = (r: import("playwright-core").Response) => {
+/** El catálogo de Shopify, con una fila por variante (pura). */
+export function deShopify(productos: Objeto[], signo: string, origen: string): ProductoWeb[] {
+  return productos.flatMap((p) => (Array.isArray(p.variants) ? p.variants.filter(esObjeto) : []).map((v) => {
+    const cual = primero(v, "title"), valor = valorDe(primero(v, "price"));
+    return {
+      ...extraDe({ ...p, variants: [v] }), nombre: `${primero(p, "title")}${cual && cual !== "Default Title" ? ` - ${cual}` : ""}`.slice(0, 200),
+      que: primero(p, "body_html").slice(0, 300), precio: valor > 0 && signo ? `${signo}${valor}` : "", enlace: `${origen}/products/${primero(p, "handle")}`,
+    };
+  }));
+}
+
+/** El de WooCommerce (Store API): el precio viene en centavos, con cuántas cifras son decimales (pura). */
+export function deWoo(productos: Objeto[]): ProductoWeb[] {
+  return productos.map((p) => {
+    const d = precioDe(p), signo = esObjeto(p.prices) ? plano(p.prices.currency_symbol) || d?.moneda : "";
+    return { ...extraDe(p), nombre: primero(p, "name").slice(0, 200), que: primero(p, "short_description", "description").slice(0, 300), precio: d && signo ? `${signo}${d.valor}` : "", enlace: primero(p, "permalink") };
+  });
+}
+
+/** El catálogo que publica la tienda; null si no es de las que lo hacen. */
+async function delCatalogo(page: Page, vistos: string[], vence: number): Promise<{ productos: ProductoWeb[]; completo: boolean } | null> {
+  const pedir = (ruta: string) => page.evaluate(async (r) => { try { const x = await fetch(r, { headers: { accept: "application/json" } }); return x.ok ? ((await x.json()) as unknown) : null; } catch { return null; } }, ruta);
+  const origen = new URL(page.url()).origin;
+  const wp = await page.evaluate(`document.querySelector('link[rel="https://api.w.org/"]')?.href || ''`) as string;
+  const moneda = await page.evaluate(`window.Shopify?.currency?.active || ''`) as string;
+  // El signo que ya usa la página; si no se ve ninguno, el código que declara la tienda.
+  const signo = vistos.map((v) => v.match(/US\$|RD\$|R\$|[$€£₡]/)?.[0]).find(Boolean) ?? (moneda ? `${moneda} ` : "");
+  const tiendas = [
+    ...(wp ? [{ por: 100, ruta: (n: number) => `${wp}wc/store/v1/products?per_page=100&page=${n}`, lista: (x: unknown) => x, leer: deWoo }] : []),
+    { por: 250, ruta: (n: number) => `/products.json?limit=250&page=${n}`, lista: (x: unknown) => (esObjeto(x) ? x.products : null), leer: (l: Objeto[]) => deShopify(l, signo, origen) },
+  ];
+  for (const t of tiendas) {
+    const productos: ProductoWeb[] = [];
+    let completo = false;
+    for (let n = 1; !completo && productos.length < MAX_PRODUCTOS && Date.now() < vence; n++) {
+      const l = t.lista(await pedir(t.ruta(n)));
+      if (!Array.isArray(l)) break;
+      productos.push(...t.leer(l.filter(esObjeto)).filter((p) => p.nombre));
+      completo = l.length < t.por;
+    }
+    if (productos.length) return { productos: productos.slice(0, MAX_PRODUCTOS), completo: completo && productos.length <= MAX_PRODUCTOS };
+  }
+  return null;
+}
+
+/**
+ * Abre la página, la baja entera (muchas tiendas cargan al bajar) y devuelve lo que vende. `completo: false` si
+ * con `todo` no alcanzó el tiempo o el tope.
+ */
+export async function leerProductos(url: string, todo = false): Promise<{ productos: ProductoWeb[]; completo: boolean }> {
+  let pedidos: Promise<string>[] = [];
+  const vence = Date.now() + LIMITE_MS;
+  const alResponder = (r: Response) => {
     if (pedidos.length < 80 && r.ok() && /\bjson\b/.test(r.headers()["content-type"] ?? "")) pedidos.push(r.text().catch(() => ""));
   };
   return abrirPagina(url, { viewport: { width: 1280, height: 900 }, alResponder }, async (page) => {
-    await page.evaluate(`(async () => { for (let y = 0; y < Math.min(document.documentElement.scrollHeight, 20000); y += 700) { scrollTo({ top: y, behavior: 'instant' }); await new Promise((r) => setTimeout(r, 120)); } await new Promise((r) => setTimeout(r, 800)); })()`);
-    const l = (await page.evaluate(LEER)) as Lectura;
-    return productosDe({ ...l, datos: [...l.datos, ...(await Promise.all(pedidos)).filter((t) => t && t.length < MAX_JSON)] });
+    const salida = new Map<string, ProductoWeb>();
+    const leidas = new Set<string>();
+    for (;;) {
+      await page.evaluate(`(async () => { for (let y = 0; y < Math.min(document.documentElement.scrollHeight, 20000); y += 700) { scrollTo({ top: y, behavior: 'instant' }); await new Promise((r) => setTimeout(r, 120)); } await new Promise((r) => setTimeout(r, 800)); })()`);
+      const l = (await page.evaluate(LEER)) as Lectura;
+      if (todo && !leidas.size) {
+        const tienda = await delCatalogo(page, l.texto.match(new RegExp(PRECIO, "gi")) ?? [], vence);
+        if (tienda) return tienda;
+      }
+      leidas.add(l.url);
+      for (const p of productosDe({ ...l, datos: [...l.datos, ...(await Promise.all(pedidos)).filter((t) => t && t.length < MAX_JSON)] })) if (!salida.has(clave(p.nombre))) salida.set(clave(p.nombre), p);
+      const sigue = todo && l.siguiente && new URL(l.siguiente).host === new URL(l.url).host && !leidas.has(l.siguiente) ? l.siguiente : "";
+      const tope = leidas.size >= MAX_PAGINAS || salida.size >= MAX_PRODUCTOS || Date.now() > vence;
+      if (!sigue || tope) return { productos: [...salida.values()].slice(0, MAX_PRODUCTOS), completo: !sigue };
+      pedidos = [];
+      // Una página que no abre no tira lo ya leído.
+      if (!(await page.goto(sigue, { waitUntil: "load", timeout: 30_000 }).then(() => true, () => false))) return { productos: [...salida.values()], completo: false };
+    }
   });
 }
