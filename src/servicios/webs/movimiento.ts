@@ -5,7 +5,7 @@ import path from "node:path";
 import { ffmpeg } from "@/lib/media";
 import type { RecursosWeb } from "./medios";
 
-export type Movimiento = { src: string; movil?: string; tipo: "lienzo" | "demo" | "video"; bucle: boolean; auto: boolean; recorrido?: number };
+export type Movimiento = { src: string; movil?: string; tableta?: string; tipo: "lienzo" | "demo" | "video"; bucle: boolean; auto: boolean; recorrido?: number };
 const limite = 48 * 1024 * 1024;
 
 /** Solo la pista de imagen del archivo servido a la página. Sin listas de reproducción ni referencias de red. */
@@ -55,7 +55,7 @@ export async function grabarFondo(page: Page, recursos: RecursosWeb) {
       recorrido: distancia > innerHeight,
       async lote(inicio: number) {
         const cuadros: string[] = [];
-        for (let j=inicio; j<inicio+15; j++) {
+        for (let j=inicio; j<inicio+5; j++) {
           const dato = await new Promise<string>((resolve,reject) => raf.call(window, () => {
             tiempo += 1000/30;
             try { resolve(c.toDataURL("image/jpeg",.95)); } catch (error) { reject(error); }
@@ -76,7 +76,7 @@ export async function grabarFondo(page: Page, recursos: RecursosWeb) {
   try {
     const recorrido = await estado.evaluate(e=>e.recorrido);
     const cantidad = recorrido ? 390 : 210;
-    for (let j=0;j<cantidad;j+=15) {
+    for (let j=0;j<cantidad;j+=5) {
       const lote = await estado.evaluate((e,j)=>e.lote(j),j);
       await Promise.all(lote.map((dato,k)=>fs.writeFile(path.join(tmp,(j+k)+".jpg"),Buffer.from(dato,"base64"))));
     }

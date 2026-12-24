@@ -9,8 +9,8 @@ import { RecursosWeb } from "./medios";
 const propiedades = ("display visibility pointer-events clip-path position top right bottom left z-index box-sizing width height min-width min-height max-width max-height aspect-ratio " +
   "margin-top margin-right margin-bottom margin-left padding-top padding-right padding-bottom padding-left overflow-x overflow-y " +
   "flex-direction flex-wrap flex-grow flex-shrink flex-basis justify-content justify-items justify-self align-items align-self align-content order row-gap column-gap " +
-  "grid-template-columns grid-template-rows grid-auto-flow grid-column-start grid-column-end grid-row-start grid-row-end " +
-  "color font-family font-size font-weight font-style writing-mode text-wrap-style font-kerning font-feature-settings line-height letter-spacing text-align text-transform text-decoration-line white-space " +
+  "grid-template-columns grid-template-rows grid-template-areas grid-auto-columns grid-auto-rows grid-auto-flow grid-column-start grid-column-end grid-row-start grid-row-end " +
+  "color font-family font-size font-weight font-style writing-mode text-wrap-style font-variant-numeric font-kerning font-feature-settings line-height letter-spacing text-align text-transform text-decoration-line white-space " +
   "list-style-type vertical-align background-color background-image background-size background-position background-repeat " +
   "border-top border-right border-bottom border-left border-radius column-count column-width break-inside text-shadow text-overflow overflow-wrap -webkit-line-clamp -webkit-box-orient box-shadow object-fit object-position opacity transform transform-origin transition-duration transition-property transition-delay transition-timing-function").split(" ");
 
@@ -24,13 +24,13 @@ async function observar({ props, primera }: { props: string[]; primera: boolean 
     if (primera) e.setAttribute("data-geeper-pieza", String(i));
     indices.set(e, Number(e.getAttribute("data-geeper-pieza") ?? (1000000 + i)));
   }
-  const fuentes: { familia: string; peso: string; estilo: string; url: string }[] = [];
+  const fuentes: { familia: string; peso: string; estilo: string; rango: string; url: string }[] = [];
   for (const hoja of document.styleSheets) {
     try {
       for (const regla of hoja.cssRules) if (regla instanceof CSSFontFaceRule) {
         const s = regla.style;
         const src = /url\(["']?([^"')]+)/.exec(s.getPropertyValue("src"))?.[1];
-        if (src) fuentes.push({ familia: s.fontFamily, peso: s.fontWeight, estilo: s.fontStyle, url: new URL(src, hoja.href || location.href).href });
+        if (src) fuentes.push({ familia: s.fontFamily, peso: s.fontWeight, estilo: s.fontStyle, rango: s.getPropertyValue("unicode-range"), url: new URL(src, hoja.href || location.href).href });
       }
     } catch { /* Las hojas de otro origen pueden ser opacas. */ }
   }
@@ -55,7 +55,7 @@ async function observar({ props, primera }: { props: string[]; primera: boolean 
     const estilos: Record<string, string> = {};
     for (const p of props) {
       const relativo = /^(width|height|max-|min-|top$|left$|right$|bottom$|margin-|padding-|grid-template|flex-basis|aspect-ratio)/.test(p);
-      const valor = relativo && mapa ? String(mapa.get(p)) : c.getPropertyValue(p);
+      const valor = relativo && mapa && p !== "grid-template-areas" ? String(mapa.get(p)) : c.getPropertyValue(p);
       if (valor && valor !== "undefined") estilos[p] = valor;
     }
     // Tras el barrido de carga diferida, una cabecera que se esconde al bajar
@@ -77,7 +77,7 @@ async function observar({ props, primera }: { props: string[]; primera: boolean 
       const a = getComputedStyle(e, "::" + lado);
       if (a.content === "none" || a.content === "normal" || a.display === "none") continue;
       const valores: Record<string,string> = {};
-      for (const p of ["content","display","position","top","right","bottom","left","width","height","margin","border","border-radius","color","background-color","transform","opacity","z-index","box-shadow","font-size"]) valores[p] = a.getPropertyValue(p);
+      for (const p of ["content","display","position","top","right","bottom","left","width","height","margin","border","border-radius","color","background-color","background-image","transform","opacity","z-index","box-shadow","font-size","line-height","font-weight"]) valores[p] = a.getPropertyValue(p);
       adornos.push({ lado, valores });
     }
     let icono = "";
@@ -126,10 +126,10 @@ async function observar({ props, primera }: { props: string[]; primera: boolean 
       href: e instanceof HTMLAnchorElement ? e.href : "", id: e.id, visible: r.width > 0 && r.height > 0 });
   }
   const raiz = getComputedStyle(document.documentElement);
-  return { nodos, fuentes, canal: raiz.scrollbarGutter, fino: raiz.scrollbarWidth === "thin" };
+  return { nodos, fuentes, suave: raiz.scrollBehavior === "smooth", canal: raiz.scrollbarGutter, fino: raiz.scrollbarWidth === "thin" };
 }
 
-type Lectura = Awaited<ReturnType<typeof observar>>;
+type Lectura = Awaited<ReturnType<typeof medir>>;
 type Nodo = Lectura["nodos"][number];
 const etiquetas = new Set("main article section header footer aside div span p b i u em strong small blockquote figcaption figure nav h1 h2 h3 h4 h5 h6 a img picture br hr ul ol li dl dt dd address time button details summary table tbody thead tr th td pre code label sup sub".split(" "));
 const seguro = (v: string) => !/[;{}<>\\@]|url\s*\(|image-set\s*\(|expression\s*\(/i.test(v);
@@ -221,17 +221,31 @@ function armar(pc: Lectura, tableta: Lectura, movil: Lectura, archivos: Recursos
     const selector = "." + clase(i);
     agregar(escritorio, selector, reglas);
     animar(n,selector);
-    for (const a of n.adornos) {
-      if (a.lado !== "before" && a.lado !== "after") continue;
-      const estilo = Object.fromEntries(Object.entries(a.valores).filter(([k,v]) => /^[a-z-]+$/.test(k) && seguro(v)));
-      if (estilo.content) agregar(escritorio, selector + "::" + a.lado, estilo);
+    // Los marcadores de una lista y las capas decorativas también cambian
+    // de tamaño o desaparecen cuando se reorganiza su contenedor.
+    for (const lado of ["before","after"]) {
+      const pseudo = selector + "::" + lado;
+      const base = n.adornos.find(a => a.lado === lado)?.valores;
+      if (base && seguro(base.content ?? "")) {
+        agregar(escritorio,pseudo,Object.fromEntries(Object.entries(base).filter(([k,v]) => /^[a-z-]+$/.test(k) && seguro(v))));
+      }
+      for (const [otro,destino] of [[par,celular],[mediano,intermedio]] as const) {
+        if (!otro) continue;
+        const valores = otro.adornos.find(a => a.lado === lado)?.valores;
+        if (!valores || !seguro(valores.content ?? "")) {
+          if (base) agregar(destino,pseudo,{content:"none"});
+          continue;
+        }
+        agregar(destino,pseudo,Object.fromEntries(Object.entries(valores).filter(([k,v]) => /^[a-z-]+$/.test(k) && seguro(v) && base?.[k] !== v)));
+      }
     }
     for (const [otro, destino] of [[par, celular], [mediano, intermedio]] as const) {
       if (otro) agregar(destino, selector, Object.fromEntries(Object.entries(estilos(otro)).filter(([k,v]) => reglas[k] !== v && !(k === "background-color" && n.tag === "svg"))));
     }
     const id = /^[a-zA-Z][\w-]{0,100}$/.test(n.id) ? ' id="gw-' + n.id + '"' : "";
     const control = n.tag === "button" && /^[a-zA-Z][\w-]{0,100}$/.test(n.controles) ? ' aria-controls="gw-' + n.controles + '" aria-expanded="false"' : "";
-    const attr = 'class="' + clase(i) + '"' + id + control + (botones.get(i) ?? "") + (n.titulo ? ' aria-label="' + esc(n.titulo) + '"' : "");
+    const cabecera = n.tag === "header" && pc.autoOcultar && n.estilos.position === "fixed" ? ' data-gw-cabecera=""' : "";
+    const attr = 'class="' + clase(i) + '"' + id + cabecera + control + (botones.get(i) ?? "") + (n.titulo ? ' aria-label="' + esc(n.titulo) + '"' : "");
     const foto = archivos.archivo(n.src) || fotos.get(i);
     if (n.tag === "model-viewer" || (n.tag === "canvas" && !movimiento.has(i))) {
       const modelo = archivos.modelos.get(n.src) ?? (modelos.length === 1 && !usados.size && !pc.nodos.some(x => x.tag === "model-viewer") ? modelos[0] : undefined);
@@ -244,7 +258,8 @@ function armar(pc: Lectura, tableta: Lectura, movil: Lectura, archivos: Recursos
       const bucle = clip.bucle ? " loop" : "";
       const recorrido = clip.recorrido ? ' data-gw-recorrido="' + clip.recorrido + '"' : "";
       const vertical = clip.movil ? ' data-gw-movil="' + clip.movil + '"' : "";
-      const pelicula = `<video src="${clip.src}"${vertical} muted playsinline preload="metadata"${recorrido}${poster}${auto}${bucle}`;
+      const intermedia = clip.tableta ? ' data-gw-tableta="' + clip.tableta + '"' : "";
+      const pelicula = `<video src="${clip.src}"${vertical}${intermedia} muted playsinline preload="metadata"${recorrido}${poster}${auto}${bucle}`;
       if (clip.tipo === "demo") return `<div ${attr}>${pelicula} class="gw-demo" role="button" tabindex="0" aria-label="${esc(n.titulo)}"></video><div class="gw-alterna">${n.hijos.map(h => typeof h === "string" ? esc(h) : pintar(h)).join("")}</div></div>`;
       return `${pelicula} ${attr} ${clip.tipo === "lienzo" ? 'data-gw-fondo="" aria-hidden="true"' : 'controls'}></video>`;
     }
@@ -252,7 +267,7 @@ function armar(pc: Lectura, tableta: Lectura, movil: Lectura, archivos: Recursos
       if (!foto) return `<span ${attr}>${esc(n.alt)}</span>`;
       const otra = par && par.src !== n.src ? archivos.archivo(par.src) : undefined;
       const img = `<img ${attr} src="${foto}" alt="${esc(n.alt)}">`;
-      return otra ? `<picture><source media="(max-width:760px)" srcset="${otra}">${img}</picture>` : img;
+      return otra ? `<picture style="display:contents"><source media="(max-width:760px)" srcset="${otra}">${img}</picture>` : img;
     }
     const tag = etiquetas.has(n.tag) ? n.tag : "div";
     if (tag === "br" || tag === "hr") return "<" + tag + ">";
@@ -272,12 +287,13 @@ function armar(pc: Lectura, tableta: Lectura, movil: Lectura, archivos: Recursos
   }
   const hoja = (reglas: Map<string, string[]>) => Array.from(reglas, ([t, s]) => s.join(",") + "{" + t + "}").join("\n");
   const tipos = new Set<string>();
-  for (const f of [...pc.fuentes, ...movil.fuentes]) {
+  for (const f of [...pc.fuentes, ...tableta.fuentes, ...movil.fuentes]) {
     const local = archivos.archivo(f.url, true);
+    const rango = f.rango && seguro(f.rango) ? "unicode-range:" + f.rango + ";" : "";
     if (local && [f.familia, f.peso, f.estilo].every(seguro))
-      tipos.add(`@font-face{font-family:${f.familia};src:url("${local}");font-weight:${f.peso || "normal"};font-style:${f.estilo || "normal"};font-display:swap}`);
+      tipos.add(`@font-face{font-family:${f.familia};src:url("${local}");font-weight:${f.peso || "normal"};font-style:${f.estilo || "normal"};font-display:swap;${rango}}`);
   }
-  const css = [...tipos, ...(pc.canal === "stable" ? [pc.fino ? "html{scrollbar-gutter:stable;scrollbar-width:thin}" : "html{scrollbar-gutter:stable}"] : []), "body{margin:0}.gw0 [data-gw-abierto]{visibility:visible!important;pointer-events:auto!important;opacity:1!important}.gw0 [data-gw-abierto] *{visibility:visible!important;pointer-events:auto!important}", hoja(escritorio), "@media(min-width:761px) and (max-width:1100px){" + hoja(intermedio) + "}", "@media(max-width:760px){" + hoja(celular) + "}"].join("\n");
+  const css = [...tipos, ...(pc.suave ? ["@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}"] : []), ...(pc.canal === "stable" ? [pc.fino ? "html{scrollbar-gutter:stable;scrollbar-width:thin}" : "html{scrollbar-gutter:stable}"] : []), "body{margin:0}.gw0 [data-gw-abierto]{visibility:visible!important;pointer-events:auto!important;opacity:1!important}.gw0 [data-gw-abierto] *{visibility:visible!important;pointer-events:auto!important}", hoja(escritorio), "@media(min-width:761px) and (max-width:1100px){" + hoja(intermedio) + "}", "@media(max-width:760px){" + hoja(celular) + "}"].join("\n");
   const efectos = "\n@media(prefers-reduced-motion:no-preference){" + secuencias.join("\n") + "}" +
     ".gw0 video[data-gw-fondo]{object-fit:cover;pointer-events:none}.gw0 .gw-demo{cursor:pointer;width:100%;height:auto;display:block;grid-column:1/-1}.gw0 .gw-alterna{display:none}" +
     "@media(prefers-reduced-motion:reduce){.gw0 .gw-demo{display:none}.gw0 .gw-alterna{display:contents}}";
@@ -289,17 +305,25 @@ function armar(pc: Lectura, tableta: Lectura, movil: Lectura, archivos: Recursos
 
 async function medir(page: Page, ancho: number, rapida: boolean) {
   await page.setViewportSize({ width: ancho, height: 900 });
-  await page.evaluate(async corta => {
+  const autoOcultar = await page.evaluate(async corta => {
+    const cabecera = document.querySelector("header:has(nav)");
+    const inicio = cabecera?.getBoundingClientRect();
+    let oculta = false;
     for (const img of document.images) img.loading = "eager";
     for (let y = 0; y < Math.min(60_000, document.documentElement.scrollHeight); y += 750) {
       window.scrollTo({ top: y, behavior: "instant" });
       await new Promise(r => setTimeout(r, corta ? 18 : 90));
+      if (y === 1500 && cabecera && inicio && inicio.bottom > 0 && getComputedStyle(cabecera).position === "fixed") {
+        await new Promise(r => setTimeout(r,350));
+        oculta = cabecera.getBoundingClientRect().bottom <= 1;
+      }
     }
     window.scrollTo({ top: 0, behavior: "instant" });
     await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1800))]);
+    return oculta;
   }, rapida);
   await page.waitForTimeout(rapida ? 190 : 650);
-  return page.evaluate(observar, { props: propiedades, primera: ancho === 1440 });
+  return { ...await page.evaluate(observar, { props: propiedades, primera: ancho === 1440 }), autoOcultar };
 }
 
 export interface SesionSitio {
@@ -334,7 +358,7 @@ export async function copiarPropia(url: string, carpeta: string, sesion?: Sesion
   const navegador = sesion?.navegador ?? await chromium.launch({ executablePath: rutaChrome() });
   let pagina: Page | undefined;
   const secundaria = !!sesion && !sesion.portada;
-  const reloj = setTimeout(() => void pagina?.close().catch(() => {}), secundaria ? 95_000 : 240_000);
+  const reloj = setTimeout(() => void pagina?.close().catch(() => {}), secundaria ? 120_000 : 360_000);
   try {
     const page = await navegador.newPage({ viewport: { width: 1440, height: 900 }, serviceWorkers: "block", reducedMotion: "no-preference", acceptDownloads: false });
     pagina = page;
@@ -392,18 +416,23 @@ export async function copiarPropia(url: string, carpeta: string, sesion?: Sesion
       if (nombre) fotos.set(n.i, nombre);
     }
     const pestanas = await leerPestanas(page);
-    const tableta = await medir(page, 820, secundaria);
-    const movil = await medir(page, 390, secundaria);
-    // Un vídeo horizontal recortado pierde elementos que el original recoloca en móvil.
-    for (const clip of movimiento.values()) {
-      if (clip.tipo === "demo") {
-        const vertical = await grabarDemo(page,recursos,demo?.i).catch(()=>null);
-        if (vertical) clip.movil = vertical.movimiento.src;
-      } else if (clip.recorrido && !secundaria) {
-        const vertical = await grabarFondo(page,recursos).catch(()=>null);
-        if (vertical?.movimiento.recorrido) clip.movil = vertical.movimiento.src;
+    // Cada formato recompone la escena. Un recorte del vídeo horizontal
+    // puede quitar el modelo del encuadre o encoger los controles.
+    async function variante(ancho: number, clave: "tableta" | "movil") {
+      const lectura = await medir(page, ancho, secundaria);
+      for (const [i,clip] of movimiento) {
+        if (clip.tipo === "demo") {
+          const otra = await grabarDemo(page,recursos,i).catch(()=>null);
+          if (otra) clip[clave] = otra.movimiento.src;
+        } else if (clip.recorrido && !secundaria) {
+          const otra = await grabarFondo(page,recursos).catch(()=>null);
+          if (otra?.movimiento.recorrido) clip[clave] = otra.movimiento.src;
+        }
       }
+      return lectura;
     }
+    const tableta = await variante(820,"tableta");
+    const movil = await variante(390,"movil");
     await Promise.all(pendientes);
     const videos = [...pc.nodos,...tableta.nodos,...movil.nodos].filter(n => n.video);
     const fuentes = [...new Set([...videos.flatMap(n => n.video!.urls), ...pestanas.flatMap(p=>p.urls)])];

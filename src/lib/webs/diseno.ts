@@ -83,21 +83,39 @@ document.querySelectorAll('.gw0 button[aria-controls^="gw-"]').forEach(function(
   document.addEventListener('keydown',function(e){if(e.key==='Escape')abrir(false)});
 });`;
 
+// Sólo se activa cuando la propia cabecera se retiró durante el recorrido.
+const CABECERA_IMPORTADA = `
+document.querySelectorAll('header[data-gw-cabecera]').forEach(function(h){
+  var previo=scrollY;
+  function mostrar(){h.style.transform='none'}
+  h.addEventListener('focusin',mostrar);
+  window.addEventListener('scroll',function(){
+    var y=scrollY;
+    if(y<h.offsetHeight || y<previo-6)mostrar();
+    else if(y>previo+6 && !h.matches(':focus-within') && !h.querySelector('[aria-expanded=true]')){
+      h.style.transform='translateY(-100%)';
+    }
+    if(Math.abs(y-previo)>6)previo=y;
+  },{passive:true});
+});`;
+
 // Controles locales de medios. Respeta la preferencia de movimiento reducido.
 const VIDEO_IMPORTADO = `
 (function(){
   var reducir=matchMedia('(prefers-reduced-motion: reduce)');
   document.querySelectorAll('.gw0 video').forEach(function(v){
     v.muted=true;
-    if(v.dataset.gwMovil){
+    if(v.dataset.gwMovil||v.dataset.gwTableta){
       var horizontal=v.getAttribute('src');
       var movil=matchMedia('(max-width:760px)');
+      var tableta=matchMedia('(max-width:1100px)');
       function adaptar(){
-        var fuente=movil.matches?v.dataset.gwMovil:horizontal;
+        var fuente=(movil.matches && v.dataset.gwMovil)||(tableta.matches && v.dataset.gwTableta)||horizontal;
         if(v.getAttribute('src')!==fuente)v.src=fuente;
       }
       adaptar();
       movil.addEventListener('change',adaptar);
+      tableta.addEventListener('change',adaptar);
     }
     if(reducir.matches && v.autoplay){v.autoplay=false;v.pause()}
     if(v.classList.contains('gw-demo')){
@@ -174,7 +192,7 @@ export function piezasDiseno(web: Web, d: Pick<Diseno, "html" | "css">, medio: C
   const base = compilar(web, medio);
   return {
     ...base,
-    script: base.script + (d.html.includes('aria-controls="gw-') ? MENU_IMPORTADO : "") + (d.html.includes("<video ") || d.html.includes("data-gw-video=") ? VIDEO_IMPORTADO : ""),
+    script: base.script + (d.html.includes("data-gw-cabecera") ? CABECERA_IMPORTADA : "") + (d.html.includes('aria-controls="gw-') ? MENU_IMPORTADO : "") + (d.html.includes("<video ") || d.html.includes("data-gw-video=") ? VIDEO_IMPORTADO : ""),
     cuerpo: conMedios(d.html, medio),
     estilos: `${base.estilos}\n/* Diseño a mano */\n${conMedios(d.css, medio)}`,
     familias: [...new Set([...base.familias, ...familiasUsadas(d.css, disponibles)])],

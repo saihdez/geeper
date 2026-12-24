@@ -59,7 +59,12 @@ it.skipIf(!rutaChrome())("importa fotos, fondos, secciones y un glTF con buffer 
     res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(`<!doctype html>
       <style>section{background-image:url(/img?fondo);padding:30px}model-viewer{display:block;height:240px;width:100%}
       @keyframes pulsar{from{opacity:.4}to{opacity:1}}h1{animation:pulsar 2s infinite alternate}
-      @media(max-width:600px){section{padding:10px}}</style>
+      aside{display:grid;grid-template-areas:"copy meet" "actions meet";grid-template-columns:1fr 1fr}
+      aside p{grid-area:copy}aside b{grid-area:meet}aside a{grid-area:actions}
+      aside p::before{content:"✓";display:block;height:44px}
+      @media(max-width:600px){section{padding:10px}aside{grid-template-areas:"copy" "meet" "actions";grid-template-columns:1fr}
+        aside p::before{height:22px}aside b::after{content:"Móvil"}}</style>
+      <aside><p>Descripción</p><b>Foto</b><a href="#fin">Contacto</a></aside>
       <section><h1>Mi taller</h1><a href="#fin">Ir al final</a><model-viewer src="/modelo.gltf"></model-viewer></section>
       <section id="fin"><img loading="lazy" src="/img?foto" alt="Vista" onclick="alert(1)"><p>Fin</p></section>
       <video controls muted loop preload="none" poster="/img?foto"><source src="/clip.mp4"></video>
@@ -103,6 +108,10 @@ it.skipIf(!rutaChrome())("importa fotos, fondos, secciones y un glTF con buffer 
       const page = await nav.newPage({ offline: true, viewport: { width: 390, height: 800 } });
       await page.goto(pathToFileURL(path.join(dirWeb(w.id), "sitio/index.html")).href);
       expect(await page.locator("h1").evaluate(e => e.getAnimations().length)).toBe(1);
+      expect(await page.locator("aside").evaluate(e => getComputedStyle(e).gridTemplateAreas)).toBe('"copy" "meet" "actions"');
+      expect(await page.locator("aside p").evaluate(e => getComputedStyle(e,"::before").height)).toBe("22px");
+      expect(await page.locator("aside b").evaluate(e => getComputedStyle(e,"::after").content)).toBe('"Móvil"');
+      expect(await page.locator("aside").evaluate(e => e.children[2]!.getBoundingClientRect().top >= e.children[1]!.getBoundingClientRect().bottom)).toBe(true);
       const video = page.locator("video");
       await video.evaluate(e => (e as HTMLVideoElement).play());
       await expect.poll(() => video.evaluate(e => (e as HTMLVideoElement).currentTime)).toBeGreaterThan(0);
