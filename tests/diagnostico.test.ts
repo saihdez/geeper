@@ -73,6 +73,11 @@ describe("una web", () => {
     expect(mala.find((r) => r.id === "fotosRotas")!.pruebas).toEqual(["foto rota.jpg"]);
   });
 
+  it("cuenta «tú» con tilde", () => {
+    const r = revisarWeb({ ...PAGINA, texto: "Tú eliges, tú decides, tú mandas. Somos rápidos. Nosotros cumplimos." }, EXTRAS);
+    expect(r.find((x) => x.id === "hablaDelCliente")).toMatchObject({ veredicto: "bien", valores: { ti: 3, nosotros: 2 } });
+  });
+
   it("una tienda se revisa con su página de producto; sin ella, no se adivina", () => {
     const html = '<link href="https://cdn.shopify.com/x.css">';
     expect(huellaDe(html, PAGINA)).toMatchObject({ plataforma: "Shopify", tienda: true, medicion: [] });
@@ -115,6 +120,12 @@ describe("un canal", () => {
     // YouTube los ignora con más de 60, no con más de 15.
     expect(ver(r, "hashtags")).toBe("bien");
     expect(ver(revisarCanal({ descripcion: "", suscriptores: null, listas: null, videos: [video(1, { descripcion: Array.from({ length: 61 }, (_, i) => `#a${i}`).join(" ") })] }, AHORA), "hashtags")).toBe("mal");
+  });
+
+  it("«por qué» despierta curiosidad aunque no lleve signo de pregunta", () => {
+    const con = (titulo: string) => ver(revisarCanal({ descripcion: "", suscriptores: null, listas: null, videos: [video(1, { titulo })] }, AHORA), "titulosCuriosos");
+    expect(con("Por qué fallan tus luces")).toBe("bien");
+    expect(con("Mi vlog del domingo")).toBe("mal");
   });
 
   it("sin videos no inventa nada", () => {

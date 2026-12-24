@@ -116,7 +116,7 @@ export function revisarWeb(h: HechosWeb, x: Extras, huella = huellaDe(x.html, h)
   const rotas = h.fotos.filter((f) => f.rota);
   const pesada = [...x.pesos].sort((a, b) => b.bytes - a.bytes)[0];
   const deNosotros = cuantas(h.texto, /\b(somos|nosotros|nuestr[oa]s?|contamos con|our|we)\b/gi);
-  const deTi = cuantas(h.texto, /\b(t[uú]|tus|te|ti|usted|you|your)\b/gi);
+  const deTi = cuantas(h.texto, /\b(t[uú]|tus|te|ti|usted|you|your)(?!\p{L})/giu);
   const anios = [...h.texto.matchAll(/(?:©|copyright)[^\d]{0,20}((?:19|20)\d\d)(?:\s*[-–]\s*((?:19|20)\d\d))?/gi)].map((m) => Number(m[2] ?? m[1]));
   const anio = anios.length ? Math.max(...anios) : null;
   const contactos = h.enlaces.filter((e) => CONTACTO.test(e.href));

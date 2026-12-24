@@ -51,7 +51,7 @@ export function conVeces(videos: VideoCrudo[], mediana: number | null, ahora: nu
 }
 
 const SALUDO = /^(?:\W|\[[^\]]*\]|m[uú]sica)*(hola|buen[oa]s|qu[eé] tal|bienvenid|hey|hello|hi|welcome|what'?s up)\b/i;
-const CURIOSIDAD = /[?¿]|\d|\b(c[oó]mo|por ?qu[eé]|sin|nunca|error(es)?|secreto|mejor|peor|antes de|how|why|without|never|mistakes?|best|worst|before)\b/i;
+const CURIOSIDAD = /[?¿]|\d|\b(c[oó]mo|por ?qu[eé]|sin|nunca|error(es)?|secreto|mejor|peor|antes de|how|why|without|never|mistakes?|best|worst|before)(?!\p{L})/iu;
 const REDES = /(youtube\.com|youtu\.be|instagram\.com|tiktok\.com|facebook\.com|fb\.com|twitter\.com|\bx\.com|threads\.(net|com)|discord\.(gg|com)|twitch\.tv|spotify\.com)/i;
 const enlacesPropios = (t: string) => (t.match(/(?:https?:\/\/|www\.)[^\s)]+/gi) ?? []).filter((u) => !REDES.test(u));
 
