@@ -13,6 +13,7 @@ export interface TrabajoImagen {
   pedido: string;
   cantidad: number;
   medios: string[];
+  negocioId?: string | null;
   creado: string;
   iniciado: string | null;
   terminado: string | null;
@@ -23,6 +24,7 @@ export interface ImagenGuardada {
   pedido: string;
   ancho: number | null;
   alto: number | null;
+  negocioId?: string | null;
   creado: string;
   trabajo: string;
 }

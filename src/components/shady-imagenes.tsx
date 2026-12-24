@@ -11,7 +11,10 @@ import { useExplicarError } from "@/i18n/textos";
 import { FORMATOS, CANTIDADES, MAX_PEDIDO, type ListaImagenes, type TrabajoImagen } from "@/servicios/shady/imagenes-tipos";
 import { pedirImagen, urlDeImagen, type FormatoImagen } from "@/servicios/shady/imagenes-cliente";
 import { ideasValidas, segundosDesde, segundosEstimados, TEMAS_IDEAS, textoSegundos, type TemaIdea } from "@/servicios/shady/imagenes-ideas";
-import { useSondeo } from "./comun";
+import { galeriaImagenes } from "./galeria-imagenes";
+import { useDeNegocio } from "./de-negocio";
+import { DestinoCtx, Eliminar, TarjetaCorrida, UsarEnVideo, useRecetasSeccion } from "./workflows";
+import { archivo, useSondeo } from "./comun";
 import { CabeceraEstudio } from "./estudio-comun";
 
 export { pedirImagen };
@@ -124,12 +127,19 @@ export function VistaImagenes({ id, pagina = false }: { id?: string; pagina?: bo
   const campo = useRef<HTMLTextAreaElement>(null);
   const { datos, error, recargar } = useSondeo<ListaImagenes>("/api/shady/imagenes", (d) => (d?.trabajos.some((x) => !FIN.includes(x.estado)) ? 4000 : 20_000));
 
+  const [normal, setNormal] = useState(false);
+  const recetas = useRecetasSeccion("imagen", () => setPestana("tus"), pagina && !normal);
+  const entradas = useMemo(() => galeriaImagenes(datos, mios, recetas.datos), [datos, mios, recetas.datos]);
+  const { barra, visibles, vacio } = useDeNegocio(entradas, { inicial: "todo" });
+  const tr = useTranslations("escenas.workflows");
+
   const crear = useCallback(async () => {
     if (enviando || pedido.trim().length < 3) return;
     setEnviando(true);
     setFallo(null);
     try {
       const trabajo = await pedirImagen(pedido.trim(), { formato, cantidad });
+      setPestana("tus");
       setMios((m) => (m.includes(trabajo) ? m : [trabajo, ...m]));
       setPedido("");
       void recargar();
@@ -141,12 +151,12 @@ export function VistaImagenes({ id, pagina = false }: { id?: string; pagina?: bo
   }, [enviando, pedido, formato, cantidad, recargar]);
 
   const usar = (texto: string) => {
+    setNormal(true);
+    recetas.editar(null);
     setPedido(texto.slice(0, MAX_PEDIDO));
     requestAnimationFrame(() => { campo.current?.focus(); campo.current?.scrollIntoView({ block: "center", behavior: "smooth" }); });
   };
 
-  const enCurso = useMemo(() => (datos?.trabajos ?? []).filter((x) => !FIN.includes(x.estado)).map((x) => x.id), [datos]);
-  const visibles = useMemo(() => Array.from(new Set([...mios, ...enCurso])), [mios, enCurso]);
   const sinWan = datos ? !datos.listo : false;
 
   function formularioImagen() {
@@ -192,45 +202,91 @@ export function VistaImagenes({ id, pagina = false }: { id?: string; pagina?: bo
   }
 
   return (
-    <div className="mx-auto w-full max-w-4xl flex-1 space-y-5 pb-8">
-      {pagina ? <CabeceraEstudio titulo={t("tituloPagina")} texto={t("intro")} /> : (
-        <header>
-          <h2 className="text-lg font-semibold">{t("titulo")}</h2>
-          <p className="text-sm text-tenue">{t("intro")}</p>
-        </header>
-      )}
+    <DestinoCtx.Provider value={recetas.destino}>
+      <div className="mx-auto w-full min-w-0 max-w-4xl flex-1 space-y-5 pb-8">
+        {recetas.formulario ?? <>
+          {pagina ? <CabeceraEstudio titulo={t("tituloPagina")} texto={t("intro")} /> : (
+            <header>
+              <h2 className="text-lg font-semibold">{t("titulo")}</h2>
+              <p className="text-sm text-tenue">{t("intro")}</p>
+            </header>
+          )}
+          {formularioImagen()}
+        </>}
 
-      {formularioImagen()}
+        <div role="tablist" aria-label={t("pestanas")} className="flex gap-1.5 border-b border-borde pb-2">
+          {(["tus", "descubrir"] as const).map((p) => (
+            <button key={p} type="button" role="tab" id={`shady-img-tab-${p}`} aria-selected={pestana === p} aria-controls={`shady-img-panel-${p}`} onClick={() => setPestana(p)} className={`pastilla-sutil ${pestana === p ? "bg-white/15 text-white" : ""}`}>
+              {p === "tus" ? t("tusImagenes") : t("descubrir")}
+            </button>
+          ))}
+        </div>
 
-      {visibles.length > 0 && (
-        <section className="space-y-3" aria-label={t("trabajo.progreso")}>
-          {visibles.map((tid) => <ImagenDeTrabajo key={tid} trabajoId={tid} alTerminar={() => void recargar()} alPedirDeNuevo={usar} />)}
-        </section>
-      )}
-
-      <div role="tablist" aria-label={t("pestanas")} className="flex gap-1.5 border-b border-borde pb-2">
-        {(["tus", "descubrir"] as const).map((p) => (
-          <button key={p} type="button" role="tab" id={`shady-img-tab-${p}`} aria-selected={pestana === p} aria-controls={`shady-img-panel-${p}`} onClick={() => setPestana(p)} className={`pastilla-sutil ${pestana === p ? "bg-white/15 text-white" : ""}`}>
-            {p === "tus" ? t("tusImagenes") : t("descubrir")}
-          </button>
-        ))}
+        {pestana === "tus" ? (
+          <section role="tabpanel" id="shady-img-panel-tus" aria-labelledby="shady-img-tab-tus">
+            {error && <p role="alert">{t("errorLista")}</p>}
+            {recetas.error && <p role="alert">{recetas.error}</p>}
+            {barra}
+            {vacio}
+            {(!visibles || (!datos && !error) || (!recetas.datos && !recetas.error)) && <p role="status">{t("cargando")}</p>}
+            {datos && recetas.datos && !entradas.length && (
+              <div className="tarjeta space-y-3 p-4 text-sm">
+                <p className="text-tenue">{t("sinImagenes")}</p>
+                <button type="button" className="boton" onClick={() => setPestana("descubrir")}>{t("irADescubrir")}</button>
+              </div>
+            )}
+            <ul className="mt-3 grid list-none grid-cols-1 items-start gap-3 p-0 sm:grid-cols-2 md:grid-cols-3">
+              {visibles?.map(item => {
+                if ("pendiente" in item) return (
+                  <li key={item.clave} className="min-w-0">
+                    <ImagenDeTrabajo trabajoId={item.pendiente} alTerminar={t => {
+                      if (t.estado === "hecho") setMios(m => m.filter(x => x !== t.id));
+                      void recargar();
+                    }} alPedirDeNuevo={usar} />
+                  </li>
+                );
+                if ("corrida" in item) {
+                  const c = item.corrida;
+                  const salida = c.salidas[0];
+                  if (item.trabajo || c.estado !== "hecha" || c.salidas.length !== 1 || salida?.tipo !== "imagen") {
+                    return <li key={item.clave} className="min-w-0"><TarjetaCorrida c={c} t={item.trabajo} cambio={recetas.recargar} editar={recetas.editar} /></li>;
+                  }
+                  const ruta = `workflows/${c.id}/${salida.archivo}`;
+                  return (
+                    <TarjetaImagen key={item.clave} titulo={c.titulo} url={archivo(ruta)} descarga={archivo(ruta, true)}>
+                      <UsarEnVideo corrida={c.id} archivo={salida.archivo} />
+                      <button type="button" className="boton text-xs" onClick={() => recetas.editar(c)}>{tr("editar")}</button>
+                      <Eliminar corrida={c} cambio={recetas.recargar} />
+                    </TarjetaImagen>
+                  );
+                }
+                const img = item.imagen;
+                return (
+                  <TarjetaImagen key={item.clave} titulo={img.pedido} url={urlDeImagen(img.token)} miniatura={urlDeImagen(img.token, "miniatura")} descarga={urlDeImagen(img.token, "descargar")}>
+                    <button type="button" className="boton text-xs" onClick={() => usar(img.pedido)}>{t("repetir")}</button>
+                    <button type="button" className="boton text-xs" aria-label={t("quitarEtiqueta")} onClick={async () => {
+                      try {
+                        await pedirJson(`/api/shady/imagenes/${encodeURIComponent(img.token)}`, { method: "DELETE" });
+                        await recargar();
+                      } catch (e) { setFallo(e instanceof Error ? e.message : ""); }
+                    }}>{t("quitar")}</button>
+                  </TarjetaImagen>
+                );
+              })}
+            </ul>
+          </section>
+        ) : (
+          <section role="tabpanel" id="shady-img-panel-descubrir" aria-labelledby="shady-img-tab-descubrir" className="space-y-3">
+            <div role="group" aria-label={t("temasEtiqueta")} className="flex flex-wrap gap-1.5">
+              {TEMAS_IDEAS.map((x) => (
+                <button key={x} type="button" aria-pressed={tema === x} onClick={() => setTema(x)} className={`pastilla-sutil ${tema === x ? "bg-white/15 text-white" : ""}`}>{t(`temas.${x}`)}</button>
+              ))}
+            </div>
+            <IdeasDelTema tema={tema} usar={(p) => usar(p)} />
+          </section>
+        )}
       </div>
-
-      {pestana === "tus" ? (
-        <section role="tabpanel" id="shady-img-panel-tus" aria-labelledby="shady-img-tab-tus">
-          <GaleriaImagenes datos={datos} error={!!error} usar={usar} alQuitar={recargar} irADescubrir={() => setPestana("descubrir")} />
-        </section>
-      ) : (
-        <section role="tabpanel" id="shady-img-panel-descubrir" aria-labelledby="shady-img-tab-descubrir" className="space-y-3">
-          <div role="group" aria-label={t("temasEtiqueta")} className="flex flex-wrap gap-1.5">
-            {TEMAS_IDEAS.map((x) => (
-              <button key={x} type="button" aria-pressed={tema === x} onClick={() => setTema(x)} className={`pastilla-sutil ${tema === x ? "bg-white/15 text-white" : ""}`}>{t(`temas.${x}`)}</button>
-            ))}
-          </div>
-          <IdeasDelTema tema={tema} usar={(p) => usar(p)} />
-        </section>
-      )}
-    </div>
+    </DestinoCtx.Provider>
   );
 }
 
@@ -252,34 +308,23 @@ function IdeasDelTema({ tema, usar }: { tema: TemaIdea; usar: (pedido: string) =
   );
 }
 
-function GaleriaImagenes({ datos, error, usar, alQuitar, irADescubrir }: { datos: ListaImagenes | null; error: boolean; usar: (p: string) => void; alQuitar: () => Promise<void>; irADescubrir: () => void }) {
+function TarjetaImagen({ titulo, url, miniatura, descarga, children }: {
+  titulo: string; url: string; miniatura?: string; descarga: string; children: React.ReactNode;
+}) {
   const t = useTranslations("shadyImagenes");
-  if (!datos) return <p className="text-sm text-tenue" role="status">{error ? t("errorLista") : t("cargando")}</p>;
-  if (!datos.imagenes.length)
-    return (
-      <div className="tarjeta space-y-3 p-4 text-sm">
-        <p className="text-tenue">{t("sinImagenes")}</p>
-        <button type="button" className="boton" onClick={irADescubrir}>{t("irADescubrir")}</button>
-      </div>
-    );
   return (
-    <ul className="grid list-none grid-cols-2 gap-2.5 p-0 sm:grid-cols-3">
-      {datos.imagenes.map((img) => (
-        <li key={img.token} className="tarjeta overflow-hidden">
-          <a href={urlDeImagen(img.token)} target="_blank" rel="noreferrer" className="block aspect-square bg-fondo">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={urlDeImagen(img.token, "miniatura")} alt={t("imagenDe", { pedido: img.pedido })} loading="lazy" className="size-full object-cover" />
-          </a>
-          <div className="space-y-1.5 p-2">
-            <p className="line-clamp-2 text-xs text-tenue">{img.pedido}</p>
-            <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
-              <a className="text-acento underline" href={urlDeImagen(img.token, "descargar")} download>{t("descargar")}</a>
-              <button type="button" className="text-acento underline" onClick={() => usar(img.pedido)}>{t("repetir")}</button>
-              <button type="button" className="text-tenue underline" aria-label={t("quitarEtiqueta")} onClick={async () => { await pedirJson(`/api/shady/imagenes/${encodeURIComponent(img.token)}`, { method: "DELETE" }).catch(() => {}); await alQuitar(); }}>{t("quitar")}</button>
-            </div>
-          </div>
-        </li>
-      ))}
-    </ul>
+    <li className="tarjeta min-w-0 overflow-hidden">
+      <a href={url} target="_blank" rel="noreferrer" className="block aspect-square bg-fondo">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={miniatura ?? url} alt={t("imagenDe", { pedido: titulo })} loading="lazy" className="size-full object-contain" />
+      </a>
+      <div className="space-y-2 p-3">
+        <p className="line-clamp-2 break-words text-xs text-tenue" title={titulo}>{titulo}</p>
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <a className="text-acento underline" href={descarga} download>{t("descargar")}</a>
+          {children}
+        </div>
+      </div>
+    </li>
   );
 }

@@ -5,6 +5,7 @@
  * Nada de esto toca la tarjeta: encolar y leer la base no generan nada.
  */
 import { z } from "zod";
+import { leerPertenencias } from "@/lib/pertenencia";
 import { db } from "@/lib/db";
 import { Plan } from "../artcraft-motor/catalogo";
 import { leerMedio } from "../artcraft-motor/medios";
@@ -84,6 +85,12 @@ export async function listarImagenesShady(ahora = Date.now()): Promise<ListaImag
       if (!m || m.clase !== "image" || m.quitado) continue;
       imagenes.push({ token, pedido: m.prompt ?? t.pedido, ancho: m.ancho ?? null, alto: m.alto ?? null, creado: m.creado, trabajo: t.id });
     }
+  }
+  const marcas = leerPertenencias();
+  for (const t of trabajos) t.negocioId = marcas.get(`trabajo:${t.id}`) ?? null;
+  for (const img of imagenes) {
+    const marca = marcas.get(`medio:${img.token}`);
+    img.negocioId = marca === undefined ? marcas.get(`trabajo:${img.trabajo}`) ?? null : marca;
   }
   return { listo: !revisarWan2gp().falta, trabajos, imagenes };
 }

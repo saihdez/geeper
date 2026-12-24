@@ -18,8 +18,8 @@ import { abrirReceta, OBJETIVOS, recetaDeObjetivo, type SeccionReceta } from "@/
 import { ruta } from "@/lib/web";
 
 interface WfV { id: string; titulo: string; original?: string | null; descripcion: string; categoria: string; tipo: string; etiquetas: string[]; modelos: string[]; tamano: number; local: boolean; bloqueo: string | null; aviso: string | null; comunidad: boolean; entradas: number; uso: number; fecha: string | null; miniaturas: string[] }
-interface CorridaV { negocioId?: string | null; id: string; workflow: string; titulo: string; creada: string; estado: "preparada" | "hecha" | "fallida"; salidas: { archivo: string; tipo: string }[]; segundos?: number; error?: string; trabajo: string | null; cancelada?: boolean }
-interface TrabajoV { id: string; estado: string; etapa: string; progreso: number; corrida: string | null; workflow: string | null }
+export interface CorridaV { negocioId?: string | null; id: string; workflow: string; titulo: string; creada: string; estado: "preparada" | "hecha" | "fallida"; salidas: { archivo: string; tipo: string }[]; segundos?: number; error?: string; trabajo: string | null; cancelada?: boolean }
+export interface TrabajoV { id: string; estado: string; etapa: string; progreso: number; corrida: string | null; workflow: string | null }
 interface Datos { comfy: { listo: boolean; falta: string | null; instalando: boolean; disponible: boolean; aMedias?: boolean; detalle?: string }; workflows: WfV[] }
 interface Detalle {
   workflow: WfV & { miniaturas: string[] };
@@ -233,36 +233,42 @@ export function PaginaWorkflows() {
 
 /** En la sección de destino se usa un solo formulario. El historial sigue
  * disponible al volver desde la barra lateral sin parámetros. */
-export function SeccionWorkflows({ seccion, children }: { seccion: SeccionReceta; children?: React.ReactNode }) {
+export function useRecetasSeccion(seccion: SeccionReceta, alCrear?: () => void, leerReceta = true) {
   const tr = useTranslations("escenas.workflows");
   const dic = libre(tr);
   const params = useSearchParams();
   const destino = leerDestinoWorkflow(params.toString());
-  const receta = params.get("receta");
+  const receta = leerReceta ? params.get("receta") : null;
   const objetivo = OBJETIVOS.find(o => o.id === params.get("objetivo") && receta && o.recetas?.includes(receta))?.id;
   const [editando, editar] = useState<Seleccion | null>(null);
   const seleccion = editando ?? (receta ? { id: receta, objetivo } : null);
   const { datos, error, recargar } = useSondeo<{ corridas: CorridaV[]; trabajos: TrabajoV[] }>(
     `/api/workflows/corridas?seccion=${seccion}`, d => d?.trabajos.length ? 3000 : 30000, ["trabajos"]);
-  const { visibles, barra } = useDeNegocio(datos?.corridas);
   const detalle = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (editando) detalle.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [editando]);
+  const formulario = seleccion ? (
+    <div ref={detalle} className="space-y-4">
+      <Link href={`/${seccion}`} className="text-sm text-acento underline" onClick={() => editar(null)}>← {dic(`secciones.${seccion}`)}</Link>
+      <h1 className="titulo-pagina">{seleccion.objetivo ? dic(`objetivo.${seleccion.objetivo}.titulo`) : dic(`secciones.${seccion}`)}</h1>
+      {destino.proyecto && <Link className="text-sm text-acento underline" href={`/proyectos/${destino.proyecto}`}>{tr("volverVideo")}</Link>}
+      <Detalle key={JSON.stringify(seleccion)} {...seleccion} cerrar={editando ? () => editar(null) : undefined} creado={() => { alCrear?.(); void recargar(); }} />
+    </div>
+  ) : null;
+  return { destino, formulario, datos, error, recargar, editar: (c: CorridaV | null) => editar(c && { id: c.workflow, desde: c.id }) };
+}
+
+export function SeccionWorkflows({ seccion, children }: { seccion: SeccionReceta; children?: React.ReactNode }) {
+  const { destino, formulario, datos, error, recargar, editar } = useRecetasSeccion(seccion);
+  const { visibles, barra } = useDeNegocio(datos?.corridas);
   return (
     <DestinoCtx.Provider value={destino}>
-      {seleccion ? (
-        <div ref={detalle} className="space-y-4">
-          <Link href={`/${seccion}`} className="text-sm text-acento underline" onClick={() => editar(null)}>← {dic(`secciones.${seccion}`)}</Link>
-          <h1 className="titulo-pagina">{seleccion.objetivo ? dic(`objetivo.${seleccion.objetivo}.titulo`) : dic(`secciones.${seccion}`)}</h1>
-          {destino.proyecto && <Link className="text-sm text-acento underline" href={`/proyectos/${destino.proyecto}`}>{tr("volverVideo")}</Link>}
-          <Detalle key={JSON.stringify(seleccion)} {...seleccion} cerrar={editando ? () => editar(null) : undefined} creado={() => void recargar()} />
-        </div>
-      ) : children}
+      {formulario ?? children}
       {error && <Aviso tipo="error">{error}</Aviso>}
       {datos && !!datos.corridas.length && <div className="mt-6 space-y-3">
         {barra}
-        <Resultados corridas={visibles ?? []} trabajos={datos.trabajos} cambio={() => void recargar()} editar={c => editar({ id: c.workflow, desde: c.id })} />
+        <Resultados corridas={visibles ?? []} trabajos={datos.trabajos} cambio={() => void recargar()} editar={editar} />
       </div>}
     </DestinoCtx.Provider>
   );
@@ -686,12 +692,70 @@ function Detalle({ id, desde, objetivo, cerrar, creado }: Seleccion & { cerrar?:
   );
 }
 
-function Resultados({ corridas, trabajos, cambio, editar }: { corridas: CorridaV[]; trabajos: TrabajoV[]; cambio: () => void; editar: (c: CorridaV) => void }) {
+export function TarjetaCorrida({ c, t, cambio, editar }: { c: CorridaV; t?: TrabajoV; cambio: () => void; editar: (c: CorridaV) => void }) {
   const tr = useTranslations("escenas.workflows");
   const fr = useFraseServidor();
   const etapaSimple = useEtapaSimple();
   const textoEspera = useTextoEspera();
   const motorVivo = useMotorVivo();
+  const sinPermiso = !c.cancelada && /falta tu permiso para instalar/i.test(c.error ?? "");
+  return (
+    <article key={c.id} className="tarjeta space-y-2 p-3">
+      <p className="text-sm font-medium">{c.titulo}</p>
+      {t ? (
+        <div className="space-y-1">
+          <p className="text-xs">{t.estado === "pendiente" ? textoEspera(motorVivo) : etapaSimple(t.etapa, t.estado) || tr("trabajando")}</p>
+          <Barra valor={t.progreso} etiqueta={tr("avanceDe", { titulo: c.titulo })} />
+          <button className="boton text-xs" onClick={async () => { if (confirm(tr("confirmarCancelar"))) { await postJson(`/api/trabajos/${t.id}`, { accion: "cancelar" }).catch(() => {}); cambio(); } }}>{tr("cancelar")}</button>
+        </div>
+      ) : c.estado !== "hecha" ? (
+        <div className="space-y-2">
+          {c.cancelada ? (
+            <Aviso tipo="info">{tr("cancelaste")}</Aviso>
+          ) : (
+            <Aviso tipo="error">{c.estado === "preparada" ? tr("secorto") : fr(c.error?.split("\n")[0] ?? "", true) || tr("noCreo")}</Aviso>
+          )}
+          {c.trabajo && !sinPermiso && <Reintentar trabajo={c.trabajo} cambio={cambio} />}
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className="boton text-xs" onClick={() => editar(c)}>{sinPermiso ? tr("revisarPermiso") : tr("editar")}</button>
+            <Eliminar corrida={c} cambio={cambio} />
+          </div>
+        </div>
+      ) : (
+        <div className="space-y-2">
+          {c.salidas.map((s) => {
+            const src = archivo(`workflows/${c.id}/${s.archivo}`);
+            return (
+              <div key={s.archivo} className="space-y-1">
+                {s.tipo === "imagen" ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={src} alt="" className="max-h-64 w-full rounded object-contain" />
+                ) : s.tipo === "video" ? (
+                  <video src={src} controls className="max-h-64 w-full rounded" />
+                ) : s.tipo === "audio" ? (
+                  <audio src={src} controls className="w-full" />
+                ) : null}
+                <div className="flex flex-wrap items-center gap-3">
+                  <a className="text-xs text-acento underline" href={archivo(`workflows/${c.id}/${s.archivo}`, true)}>{tr("descargar")}</a>
+                  {(s.tipo === "imagen" || s.tipo === "video") && <UsarEnVideo corrida={c.id} archivo={s.archivo} />}
+                  {/\.glb$/i.test(s.archivo) && <ModeloLigero origen={src} />}
+                </div>
+              </div>
+            );
+          })}
+          <div className="flex flex-wrap items-center gap-2 border-t border-white/10 pt-2">
+            <button type="button" className="boton text-xs" onClick={() => editar(c)} title={tr("editarTitulo")}>{tr("editar")}</button>
+            <Eliminar corrida={c} cambio={cambio} />
+            {c.segundos !== undefined && <span className="ml-auto text-xs text-tenue">{tr("tardo", { tiempo: c.segundos >= 60 ? tr("minutos", { n: Math.round(c.segundos / 60) }) : tr("segundos", { n: c.segundos }) })}</span>}
+          </div>
+        </div>
+      )}
+    </article>
+  );
+}
+
+function Resultados({ corridas, trabajos, cambio, editar }: { corridas: CorridaV[]; trabajos: TrabajoV[]; cambio: () => void; editar: (c: CorridaV) => void }) {
+  const tr = useTranslations("escenas.workflows");
   // Una corrida «preparada» sin trabajo en marcha pero con uno cortado (se apagó la PC…) también se ve: se puede reintentar.
   const [limite, ampliar] = useState(12);
   const historial = corridas.filter((c) => c.estado !== "preparada" || trabajos.some((t) => t.corrida === c.id) || c.trabajo);
@@ -701,63 +765,7 @@ function Resultados({ corridas, trabajos, cambio, editar }: { corridas: CorridaV
     <section className="space-y-3">
       <h2 className="text-lg font-semibold">{tr("loQueCreas")}</h2>
       <div className="rejilla-tarjetas gap-3">
-        {visibles.map((c) => {
-          const t = trabajos.find((x) => x.corrida === c.id);
-          const sinPermiso = !c.cancelada && /falta tu permiso para instalar/i.test(c.error ?? "");
-          return (
-            <article key={c.id} className="tarjeta space-y-2 p-3">
-              <p className="text-sm font-medium">{c.titulo}</p>
-              {t ? (
-                <div className="space-y-1">
-                  <p className="text-xs">{t.estado === "pendiente" ? textoEspera(motorVivo) : etapaSimple(t.etapa, t.estado) || tr("trabajando")}</p>
-                  <Barra valor={t.progreso} etiqueta={tr("avanceDe", { titulo: c.titulo })} />
-                  <button className="boton text-xs" onClick={async () => { if (confirm(tr("confirmarCancelar"))) { await postJson(`/api/trabajos/${t.id}`, { accion: "cancelar" }).catch(() => {}); cambio(); } }}>{tr("cancelar")}</button>
-                </div>
-              ) : c.estado !== "hecha" ? (
-                <div className="space-y-2">
-                  {c.cancelada ? (
-                    <Aviso tipo="info">{tr("cancelaste")}</Aviso>
-                  ) : (
-                    <Aviso tipo="error">{c.estado === "preparada" ? tr("secorto") : fr(c.error?.split("\n")[0] ?? "", true) || tr("noCreo")}</Aviso>
-                  )}
-                  {c.trabajo && !sinPermiso && <Reintentar trabajo={c.trabajo} cambio={cambio} />}
-                  <div className="flex flex-wrap gap-2">
-                    <button type="button" className="boton text-xs" onClick={() => editar(c)}>{sinPermiso ? tr("revisarPermiso") : tr("editar")}</button>
-                    <Eliminar corrida={c} cambio={cambio} />
-                  </div>
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  {c.salidas.slice(0, 4).map((s) => {
-                    const src = archivo(`workflows/${c.id}/${s.archivo}`);
-                    return (
-                      <div key={s.archivo} className="space-y-1">
-                        {s.tipo === "imagen" ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img src={src} alt="" className="max-h-64 w-full rounded object-contain" />
-                        ) : s.tipo === "video" ? (
-                          <video src={src} controls className="max-h-64 w-full rounded" />
-                        ) : s.tipo === "audio" ? (
-                          <audio src={src} controls className="w-full" />
-                        ) : null}
-                        <div className="flex flex-wrap items-center gap-3">
-                          <a className="text-xs text-acento underline" href={archivo(`workflows/${c.id}/${s.archivo}`, true)}>{tr("descargar")}</a>
-                          {(s.tipo === "imagen" || s.tipo === "video") && <UsarEnVideo corrida={c.id} archivo={s.archivo} />}
-                          {/\.glb$/i.test(s.archivo) && <ModeloLigero origen={src} />}
-                        </div>
-                      </div>
-                    );
-                  })}
-                  <div className="flex flex-wrap items-center gap-2 border-t border-white/10 pt-2">
-                    <button type="button" className="boton text-xs" onClick={() => editar(c)} title={tr("editarTitulo")}>{tr("editar")}</button>
-                    <Eliminar corrida={c} cambio={cambio} />
-                    {c.segundos !== undefined && <span className="ml-auto text-xs text-tenue">{tr("tardo", { tiempo: c.segundos >= 60 ? tr("minutos", { n: Math.round(c.segundos / 60) }) : tr("segundos", { n: c.segundos }) })}</span>}
-                  </div>
-                </div>
-              )}
-            </article>
-          );
-        })}
+        {visibles.map(c => <TarjetaCorrida key={c.id} c={c} t={trabajos.find(x => x.corrida === c.id)} cambio={cambio} editar={editar} />)}
       </div>
       {historial.length > limite && <button type="button" className="boton" onClick={() => ampliar(limite + 12)}>{tr("verMas", { n: historial.length - limite })}</button>}
     </section>
@@ -765,7 +773,7 @@ function Resultados({ corridas, trabajos, cambio, editar }: { corridas: CorridaV
 }
 
 /** Borra un resultado de la lista (y su archivo). Lo que ya se puso en un video sigue en el video. */
-function Eliminar({ corrida: c, cambio }: { corrida: CorridaV; cambio: () => void }) {
+export function Eliminar({ corrida: c, cambio }: { corrida: CorridaV; cambio: () => void }) {
   const tr = useTranslations("escenas.workflows");
   const [borrando, setBorrando] = useState(false);
   const [error, setError] = useState<string | null>(null);
