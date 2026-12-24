@@ -1456,10 +1456,13 @@ pega una dirección y Geeper arma una web parecida con los datos del negocio, ab
   sus fondos, espacios, tamaños de letra, columnas, tarjetas y botones; letras cambiadas por las parecidas de
   Geeper; fondo leído de la foto) va a `diseno.json` con `proyecto: {}` y el editor la abre como inicial. Además se
   arma la web guiada parecida (estilo, color principal y secciones) por si vuelve al paso a paso.
-- **Respeto:** siempre en sala limpia (sólo lo que ve un visitante). Textos sólo si la persona marca «Es mi web»;
-  si no, sus datos y «Escribe aquí…» (la revisión pide cambiarlos). Las fotos siempre quedan de ejemplo y los
-  enlaces nunca llevan a la original. Direcciones locales o privadas se rechazan (`asegurarPublica`), también
-  tras una redirección.
+- Con «Es mi web» y permiso para copiar la página, `src/servicios/webs/propia.ts` recorre la página pública
+  en tres anchos y reconstruye sus elementos con los estilos calculados. Guarda imágenes, fuentes WOFF y
+  modelos GLB o glTF completos en el proyecto. El ZIP incluye el visor local cuando hay modelos.
+  No se importan scripts, sesiones ni formularios. Las escenas sin modelo disponible quedan como imágenes
+  cuando el navegador puede capturarlas. Cada importación crea una copia independiente.
+- Al copiar solo el estilo se usan los datos del negocio, textos de ejemplo y fotos de muestra.
+  Se rechazan las direcciones privadas y locales en ambas modalidades.
 - **Esquema:** `web.json` suma `origen` opcional (url, título, propia, fecha); la captura queda en `referencia/`.
 
 **Por qué.** El dueño pidió que Sites y todo lo de webs se apoye en el replicador para poder partir de webs
@@ -1738,7 +1741,59 @@ haber **clientes**: negocios aparte a los que se les hace el marketing, no produ
 - **Lo que sigue siendo de todos:** la fila de la tarjeta, las publicaciones que fallaron, las cuentas sin marca, y los
   selectores para elegir una imagen o un avatar.
 
-## 94. Receta «super hot» para OnlyFans escrita como prompts del código (2026-12-19)
+## 94. Las reglas de interfaz se comprueban solas (2026-12-24, skills de Emil Kowalski)
+
+**Decisión:** lo que se puede comprobar sin IA no depende de que alguien se acuerde de correr una skill.
+
+- **En las pruebas:** `tests/movimiento.test.ts` falla con `transition: all`, `ease-in`, `scale(0)`, `100vh` sin alternativa
+  o animar medidas y posiciones. Las excepciones van con nombre y motivo en la misma prueba.
+- **En lo que Geeper crea:** las webs y las invitaciones usan la misma curva de entrada, y las webs sólo se levantan con ratón.
+- **En ShadyAI:** toda tarea lleva `INTERFAZ` (`src/servicios/shady/texto.ts`), en cualquier repo y con cualquier modelo.
+- **Lo que pide criterio** (si algo debe animarse, si se siente bien) sigue en las skills: `/ask-emil` dice cuál.
+
+## 95. Webs que no parecen hechas por IA (2026-12-24, Taste Skill de Leonxlnx)
+
+**Decisión:** de `Leonxlnx/taste-skill` (MIT) se usan sus reglas, llevadas al español y a lo que Geeper ya hace. Su código no entra.
+
+- **Webs nuevas:** sin brillo de fondo ni puntito sobre el título; la ciudad va en la frase de la portada; los tres puntos de
+  partida salen como lista y no como tres tarjetas; el botón del menú es corto y cabe en una fila en el teléfono. El CSS nuevo
+  también llega a las webs guiadas que ya existían cuando se vuelven a armar; sus textos no cambian.
+- **«Antes de publicar»** avisa de portadas largas, botones de más de cuatro palabras y frases hechas
+  (`src/lib/webs/claridad.ts`). Son avisos: no frenan la descarga.
+- **La IA del diseñador** y **ShadyAI** (`DISENO` en `texto.ts`) reciben las mismas reglas en cada pedido.
+- **Para revisar una página:** `mirar-web <index.html>` (herramienta de la PC, sin tarjeta) saca capturas de 1440 a 320 px y lista defectos.
+
+**Lo que no se usa:** su kit completo (122 MB, con un hook que corre al final de cada turno), sus fotos y fuentes, y sus
+generadores de portadas: sólo entienden inglés y alemán y arman HTML que el editor de Geeper no sabe abrir. El estilo «Cálido»
+(crema con letra de revista) también es de los que señala la skill; no se cambió.
+
+## 96. «Esta PC» trabaja con cualquier modelo (2026-12-24)
+
+**Decisión:** en ShadyAI, «Esta PC» ya no exige Claude. ChatGPT, Nemotron y los modelos locales trabajan con Codex, con red y
+escribiendo sólo en `CARPETAS_PC` (`src/servicios/shady/pc.ts`): donde se instala y se configura, y `~/dev`.
+
+- **Fuera quedan** las claves (`~/.ssh`, `~/.config`), `~/Geeper`, los datos de ShadyAI, `~/.claude` y el sistema: Codex no
+  pregunta, así que el límite es fijo. Si un programa se configura en `~/.config`, le da el comando al dueño. Leer sí puede.
+- **No se da la carpeta entera:** con un enlace dentro (`~/.aws`, que pone Docker en WSL) Codex no arranca.
+- Claude Code sigue igual, con sus permisos en automático.
+
+## 97. El tablero mueve los PR: arrastrar es aprobar (2026-12-24)
+
+**Decisión:** el dueño pide con un botón, prueba todo con otro e integra todo con otro, y puede mover un PR a mano. Las columnas
+son los pasos de §91 (`src/servicios/shady/flujo-prs.ts`) y todo entra en una sola fila (`scripts/shady/lote-prs.ts`), de a uno.
+
+- **Arrastrar** un PR a la columna siguiente aprueba ese paso: a «Plan listo», lo revisa; a «En trabajo», lo revisa, hace lo que
+  falta y lo sube a su rama; de «Listo» a «Integrando», lo integra. No se puede saltar a integrar algo que no está listo.
+  Cada tarjeta tiene también un botón con el paso siguiente (teléfono y teclado).
+- **«Probar y terminar todo»** e **«Integrar todo»** hacen lo mismo con los PR que se ven con los filtros, con una confirmación.
+  No repiten lo que ya está listo ni lo que no conviene integrar.
+- **Volver atrás:** entre pedir la integración y el merge pasa siempre la espera de las pruebas (`GRACIA`, 1,5 min): ahí se cancela.
+- **Si al integrar uno choca o falla una prueba,** la IA lo arregla y vuelve a «Listo»: nada nuevo entra sin otro «sí».
+- **Sin pruebas en GitHub** (Delfín): entran con lo revisado en la PC; la confirmación lo dice.
+- **Se detiene solo** tras tres fallos seguidos o con menos de 20 GB libres. Si ShadyAI se apaga, sigue donde iba.
+- **Del más nuevo al más viejo:** si un PR ya trae lo de otro anterior, GitHub cierra ese otro.
+- La rama `integracion/*` de Geeper no se toca: cada subida ahí publica una versión.
+## 98. Receta «super hot» para OnlyFans escrita como prompts del código (2026-12-19)
 
 - Se añadió la sección 2.9 de `docs/PLAN-HIPERREAL.md`: paso a paso con los prompts listos (retrato base, kit de
   poses en tres niveles, imagen a video hablada y sin voz, post-proceso en CPU y cumplimiento por plataforma).

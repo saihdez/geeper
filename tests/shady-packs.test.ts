@@ -19,11 +19,11 @@ describe("packs de ShadyAI", () => {
 
   it("ofrece las guías originales con sus propios comandos en un equipo nuevo", () => {
     const datos = estadoPacks(dir);
-    expect(datos.skills).toHaveLength(176);
+    expect(datos.skills).toHaveLength(177);
     expect(datos.conectores).toHaveLength(7);
     expect(menuPacks(datos)).toEqual([]);
     const ids = datos.skills.filter((s) => s.origen).map((s) => s.nombre);
-    expect(ids).toHaveLength(118);
+    expect(ids).toHaveLength(124);
     cambiarPacks({ accion: "instalar", ids }, dir);
     for (const nombre of ids) {
       expect(skillDelMensaje(`/${nombre} ayuda`)?.nombre).toBe(nombre);

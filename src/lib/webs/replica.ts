@@ -7,9 +7,8 @@
  * - **Web guiada**: estilo (claro, oscuro o cálido), color principal y secciones del catálogo que se
  *   parecen a las de la original, por si vuelve al modo paso a paso.
  *
- * Textos y fotos: sólo se copian si la persona dice que la web es suya. Si no, quedan los datos de su
- * negocio y textos «Escribe aquí…», que la revisión pide cambiar antes de publicar; las fotos siempre
- * quedan de ejemplo y los enlaces nunca llevan a la original. Puro: se prueba sin disco ni navegador.
+ * Este conversor de estilos usa fotos de ejemplo. El importador de páginas propias conserva los
+ * recursos en servicios/webs/propia.ts. La versión guiada también usa el análisis de este archivo.
  */
 import { unzlibSync } from "fflate";
 import { z } from "zod";
@@ -37,6 +36,7 @@ export const NodoCaptura = z.object({
   font: z.string().optional().catch(undefined),
   display: z.string().optional().catch(undefined),
   id: z.string().optional().catch(undefined),
+  role: z.string().optional().catch(undefined),
 });
 export type NodoCaptura = z.infer<typeof NodoCaptura>;
 
@@ -173,7 +173,7 @@ export function fondoDeFoto(png: Uint8Array): string | null {
 
 // ── Letras ──────────────────────────────────────────────────────────────────────────────────────
 
-const SERIF = /georgia|times|serif|garamond|lora|merriweather|playfair|baskerville|cormorant|crimson|caslon|didot|bodoni|libre|fraunces|domine/i;
+const SERIF = /georgia|times|(?<!sans-)serif|garamond|lora|merriweather|playfair|baskerville|cormorant|crimson|caslon|didot|bodoni|libre|fraunces|domine/i;
 const ALTA = /bebas|anton|oswald|league gothic|impact|condensed|archivo black|druk/i;
 
 /** La familia de Geeper más parecida a una de la original (por nombre o por su tipo de letra). */
@@ -234,8 +234,8 @@ export function analizar(c: Captura, o: { fondo?: string | null; familias: reado
   const familias = (c.design.fonts ?? []).map((f) => f.value);
   const serif = SERIF.test(familias.join(" "));
   const tema: IdTema = luz(fondo) < 0.2 ? "nocturno" : (r - b > 8 && luz(fondo) < 0.97) || serif ? "calido" : "limpio";
-  const radio = (c.design.radii ?? []).find((x) => (px(x.value) ?? 0) > 0 && (px(x.value) ?? 0) < 60)?.value ?? null;
-  const sombra = (c.design.shadows ?? [])[0]?.value ?? null;
+  const radio = (c.design.radii ?? []).find(x => /^\d+(?:\.\d+)?px$/.test(x.value) && parseFloat(x.value) > 0 && parseFloat(x.value) < 60)?.value ?? null;
+  const sombra = c.design.shadows?.find(x => /^[rgba()px\d.,\s-]+$/.test(x.value))?.value ?? null;
   const anchos = (c.design.max_widths ?? []).map((m) => px(m.value)).filter((n): n is number => !!n && n >= 600 && n <= 2000);
   return {
     titulo: tituloLimpio(c.title),
@@ -243,7 +243,7 @@ export function analizar(c: Captura, o: { fondo?: string | null; familias: reado
     tinta,
     acento,
     tema,
-    letras: { texto: familiaParecida(familias[0], o.familias, false), titulos: familiaParecida(familias[1] ?? familias[0], o.familias, true) },
+    letras: { texto: familiaParecida(familias.find(f => !/mono|code/i.test(f)) ?? familias[0], o.familias, false), titulos: familiaParecida(familias[1] ?? familias[0], o.familias, true) },
     radio,
     sombra,
     anchoContenido: anchos[0] ?? null,
@@ -260,6 +260,7 @@ export interface Franja {
   y: number;
   h: number;
   pad: number[];
+  movil?: number[];
   porFila: number;
   fondo?: string;
   hojas: NodoCaptura[];
@@ -267,27 +268,75 @@ export interface Franja {
 
 function medidasDe(c: Captura) {
   const ancho = c.layouts[0]?.page_w || Math.max(0, ...c.outline.map((n) => n.box.w));
-  const medidas = (c.layouts[0]?.blocks ?? []).map((b) => ({ tag: b.tag, y: b.y, h: b.h, pad: b.pad, porFila: Math.max(1, b.per_row), fondo: b.background }));
+  const bloques = c.layouts[0]?.blocks ?? [];
+  const interiores = bloques.filter(b => /^(section|article)$/.test(b.tag) && b.w >= ancho * .55);
+  const dividida = interiores.length > 0 && bloques.some(b => b.tag === "main");
+  const medidas = bloques.filter(b => !dividida || (b.tag !== "main" && (!b.w || b.w >= ancho * .55)))
+    .map((b) => ({ tag: b.tag, y: b.y, h: b.h, pad: b.pad, porFila: Math.max(1, b.per_row), fondo: b.background }));
+  // Conserva las partes de main sin sección propia (por ejemplo, una portada suelta).
+  if (dividida) {
+    for (const main of bloques.filter(b => b.tag === "main")) {
+      let inicio = main.y;
+      const fin = main.y + main.h;
+      const hueco = (hasta: number) => {
+        if (hasta > inicio) medidas.push({ tag: "main", y: inicio, h: hasta - inicio, pad: [], porFila: 1, fondo: main.background });
+      };
+      for (const seccion of interiores.filter(b => b.y >= main.y && b.y < fin).sort((a,b) => a.y - b.y)) {
+        hueco(seccion.y);
+        inicio = Math.max(inicio, seccion.y + seccion.h);
+      }
+      hueco(fin);
+    }
+  }
   // Landmarks anchos que Craft no midió como bloque (suele pasar con el pie).
   for (const n of c.outline) {
     if (!MARCOS.has(n.tag) || n.tag === "div" || n.box.w < ancho * 0.85 || n.box.h < 8) continue;
     const pisa = medidas.some((m) => n.box.y < m.y + m.h - 4 && n.box.y + n.box.h > m.y + 4);
-    if (!pisa) medidas.push({ tag: n.tag, y: n.box.y, h: n.box.h, pad: [], porFila: 1, fondo: n.background });
+    if (!pisa || (n.tag === "header" && n.depth <= 2 && !medidas.some(m => m.tag === "header"))) medidas.push({ tag: n.tag, y: n.box.y, h: n.box.h, pad: [], porFila: 1, fondo: n.background });
   }
-  medidas.sort((a, b) => a.y - b.y);
-  return medidas;
+  // Un artículo o encabezado interior forma parte de su sección. Un menú flotante
+  // puede aparecer a mitad de página porque Craft mide después de desplazarse.
+  const grupos = medidas.filter(m => !interiores.some(s => s.y <= m.y && s.h > m.h && s.y + s.h >= m.y + m.h &&
+    !(m.tag === "header" && c.outline.some(n => n.tag === "header" && n.depth <= 2 && n.box.w >= ancho * .85 && n.box.h === m.h))));
+  const orden = (m: typeof medidas[number]) => m.tag === "header" ? -1 : m.y;
+  return grupos.sort((a,b) => orden(a) - orden(b) || b.h - a.h);
 }
 
 /** Las franjas de la página (las que midió Craft Anything más encabezado y pie si faltan), con sus piezas. */
 export function franjas(c: Captura): Franja[] {
   const medidas = medidasDe(c);
-  const hojas = c.outline.filter((n) => HOJAS.has(n.tag) && (n.text?.trim() || n.tag === "img" || n.tag === "picture" || n.tag === "video") && n.box.w > 0 && n.box.h > 0);
   const out: Franja[] = medidas.map((m) => ({ ...m, hojas: [] as NodoCaptura[] }));
-  for (const h of hojas) {
+  const movil = c.layouts.find(l => l.width > 0 && l.width <= 600);
+  const ancho = c.layouts[0]?.page_w || 1440;
+  for (const [i, fr] of out.entries()) {
+    const orden = out.slice(0, i).filter(b => b.tag === fr.tag).length;
+    fr.movil = movil?.blocks.filter(b => b.tag === fr.tag && b.w >= movil.page_w * .55)[orden]?.pad;
+  }
+  const padres: { nodo: NodoCaptura; franja?: Franja }[] = [];
+  let omitir = Infinity;
+  for (const [i, h] of c.outline.entries()) {
+    if (h.depth > omitir) continue;
+    omitir = Infinity;
+    while (padres.length && padres.at(-1)!.nodo.depth >= h.depth) padres.pop();
+    if (MARCOS.has(h.tag)) {
+      const aviso = h.role === "dialog" || h.role === "alertdialog" ||
+        (/^(section|aside|div)$/.test(h.tag) && h.box.h < 520 && /cookies?|consentimiento/i.test(h.id || h.text || c.outline[i+1]?.text || "")) ||
+        (h.tag === "nav" && h.box.w < 90 && h.box.h > 200) ||
+        (h.role === "group" && /activar sonido|enable sound/i.test(h.text ?? ""));
+      if (aviso) { omitir = h.depth; continue; }
+      const franja = out.find(m => m.tag === h.tag && Math.abs(m.y - h.box.y) < 5 && Math.abs(m.h - h.box.h) < 6)
+        ?? (h.tag === "header" && h.depth <= 2 && h.box.w >= ancho * .85 ? out.find(m => m.tag === "header") : undefined);
+      padres.push({ nodo: h, franja });
+      continue;
+    }
+    if (!HOJAS.has(h.tag) || !h.box.w || !h.box.h || (!h.text?.trim() && !/^(img|picture|video)$/.test(h.tag))) continue;
+    if (/^(saltar al contenido|skip to (main )?content)$/i.test(h.text?.trim() ?? "")) continue;
+    if (h.tag === "img" && (h.box.w > ancho * 1.01 || h.box.w < 24)) continue;
     const centro = h.box.y + h.box.h / 2;
-    const f = out.find((m) => centro >= m.y && centro < m.y + m.h);
+    const f = padres.findLast(p => p.franja)?.franja ?? out.find((m) => centro >= m.y && centro < m.y + m.h);
     // Un enlace dentro de un párrafo ya va en su texto: no se repite.
-    if (f && !f.hojas.some((o) => o.tag !== "a" && o.text && h.text && o.text.includes(h.text) && o.box.y <= h.box.y && o.box.y + o.box.h >= h.box.y + h.box.h)) f.hojas.push(h);
+    if (f && !f.hojas.some((o) => o.box.x <= h.box.x && o.box.x + o.box.w >= h.box.x + h.box.w && o.box.y <= h.box.y && o.box.y + o.box.h >= h.box.y + h.box.h &&
+      ((o.text && h.text && o.text.includes(h.text)) || (o.tag === "picture" && h.tag === "img")))) f.hojas.push(h);
   }
   return out.filter((f) => f.hojas.length > 0);
 }
@@ -326,21 +375,69 @@ const fuenteDe = (n: NodoCaptura) => {
 };
 /** Tamaño que se achica en el teléfono: el de la original en pantalla grande. */
 const tamFluido = (tam: number) => (tam >= 24 ? `clamp(${Math.max(20, Math.round(tam * 0.55))}px, ${(tam / 14.4).toFixed(2)}vw, ${tam}px)` : `${tam}px`);
-const color = (h: string | undefined) => (h && HEX.test(h) ? h : undefined);
+const color = (h: string | undefined) => (h && /^#[a-f0-9]{6}(?:[a-f0-9]{2})?$/i.test(h) ? h : undefined);
 
 export interface Replica { html: string; css: string; analisis: Analisis }
 
 type Pieza = (n: NodoCaptura, enColumna: boolean) => string;
 
+/** Separa sólo donde hay aire entre cajas. Así un título de ancho completo
+ * no convierte las dos columnas de abajo en una, ni cada sangría en otra. */
+function agrupar(hojas: NodoCaptura[], eje: "x" | "y") {
+  const grupos: { inicio: number; fin: number; nodos: NodoCaptura[] }[] = [];
+  for (const n of [...hojas].sort((a,b) => a.box[eje] - b.box[eje])) {
+    const inicio = n.box[eje];
+    const fin = inicio + n.box[eje === "x" ? "w" : "h"];
+    const previo = grupos.at(-1);
+    if (previo && inicio < previo.fin + (eje === "y" ? 14 : -2)) {
+      previo.fin = Math.max(previo.fin, fin);
+      previo.nodos.push(n);
+    } else grupos.push({ inicio, fin, nodos: [n] });
+  }
+  return grupos;
+}
+
+function filasMedidas(fr: Franja, pieza: Pieza, ancho: number) {
+  const margen = fr.pad[3] ?? fr.pad[1] ?? 24;
+  const anchoUtil = Math.max(1, ancho - margen - (fr.pad[1] ?? 24));
+  const porcentaje = (n: number) => Math.max(0, Math.min(100, n * 100 / anchoUtil)).toFixed(2) + "%";
+  const espacio = (n: number) => `clamp(0px,${(Math.max(0,n) * 100 / ancho).toFixed(2)}vw,${Math.max(0,n)}px)`;
+  let previo = fr.y + (fr.pad[0] ?? 0);
+  const filas = agrupar(fr.hojas, "y").map(fila => {
+    const salto = espacio(Math.min(240, fila.inicio - previo));
+    previo = fila.fin;
+    const columnas = agrupar(fila.nodos, "x");
+    let derecha = margen;
+    const contenido = columnas.map(col => {
+      const sangria = porcentaje(col.inicio - derecha);
+      derecha = col.fin;
+      const anchoCol = Math.max(1, col.fin - col.inicio);
+      let fondo = fila.inicio;
+      const piezas = col.nodos.sort((a,b) => a.box.y - b.box.y).map(n => {
+        const arriba = espacio(n.box.y - fondo);
+        fondo = n.box.y + n.box.h;
+        const limite = Math.ceil(100 * n.box.w / anchoCol);
+        const centrado = n.tag === "h1" && n.box.w > anchoUtil * .9 && col.nodos.some(o => o !== n && o.box.y < n.box.y + n.box.h);
+        return `<div class="r-pieza" style="${centrado ? "text-align:center;" : ""}margin-top:${arriba};max-width:${limite}%">${pieza(n,true)}</div>`;
+      });
+      const orden = Math.round(col.nodos[0]!.box.y - fila.inicio);
+      return `<div class="r-col" style="--orden:${orden};margin-left:${sangria};width:${porcentaje(anchoCol)}">${piezas.join("")}</div>`;
+    });
+    return `<div class="r-linea" style="padding-top:${salto}">${contenido.join("")}</div>`;
+  });
+  return `<div class="r-filas">${filas.join("")}</div>`;
+}
+
 function encabezado(hojas: NodoCaptura[], pieza: Pieza, fr: Franja, a: Analisis, o: Opciones): string {
   // Marca a la izquierda, enlaces a la derecha, como casi todos los encabezados.
-  const marca = hojas.find((n) => n.tag !== "a" || n.box.x < 400);
+  const marca = hojas.find(n => n.tag === "img" && n.box.x < 400) ?? hojas.find((n) => n.tag !== "a" || n.box.x < 400);
   const resto = hojas.filter((n) => n !== marca);
   // El color de la marca: el suyo o, si no se sabe, el que contraste con el fondo de la franja.
   const fondoFranja = fr.fondo && HEX.test(fr.fondo) ? fr.fondo : a.fondo;
-  const tintaMarca = color(marca?.color) ?? (luz(fondoFranja) > 0.4 ? "#111418" : "#ffffff");
+  const tintaMarca = (marca?.tag === "img" ? undefined : color(marca?.color)) ?? (luz(fondoFranja) > 0.4 ? "#111418" : "#ffffff");
   const nombre = `<strong style="font-size:${Math.max(18, marca && marca.tag !== "img" ? fuenteDe(marca).tam : 20)}px;color:${tintaMarca}">${esc(o.propia && marca && marca.tag !== "img" ? (marca.text ?? "").trim() : o.negocio.nombre)}</strong>`;
-  return `<div class="r-fila">${nombre}<nav class="r-enlaces">${resto.map((n) => pieza(n, false)).join("")}</nav></div>`;
+  const menu = resto.length ? `<details class="r-menu"><summary>${o.negocio.idioma === "en" ? "Menu" : "Menú"}</summary></details>` : "";
+  return `<div class="r-fila" style="--fondo-menu:${fondoFranja}">${nombre}${menu}<nav class="r-enlaces">${resto.map((n) => pieza(n, false)).join("")}</nav></div>`;
 }
 
 function columnas(hojas: NodoCaptura[], pieza: Pieza, css: string[]): string {
@@ -390,14 +487,20 @@ function estilosReplica(c: Captura, lista: Franja[], a: Analisis) {
     `.r-franja h1,.r-franja h2,.r-franja h3,.r-franja h4{font-family:"${a.letras.titulos}",serif;margin:0 0 .6em;line-height:1.15}`,
     `.r-franja p{margin:0 0 1em}`,
     `.r-dentro{max-width:${ancho}px;margin-inline:auto}`,
+    ".r-linea{display:flex;align-items:flex-start}.r-col{min-width:0;display:flow-root}.r-pieza{display:flow-root}",
+    ".r-filas h1{text-wrap:balance}.r-filas a{overflow-wrap:anywhere}.r-menu{display:none}.r-fila{padding-inline:3%}",
+    "@media(max-width:1000px){.r-fila .r-menu{display:block;cursor:pointer}.r-menu:not([open])+.r-enlaces{display:none}.r-fila .r-enlaces{width:100%;padding:16px;background:var(--fondo-menu);border-radius:12px}}",
+    ".r-filas :is(h1,h2,h3,h4,p){margin:0;line-height:1.28;overflow-wrap:break-word}.r-filas :is(h1,h2,h3){line-height:1.03;letter-spacing:-.035em}",
+    ".r-filas .r-boton{margin:0;max-width:100%;padding:8px 10px}.r-filas a{display:inline-block;max-width:100%}",
+    "@media(max-width:760px){.r-linea{display:grid;gap:20px;padding-top:18px!important}.r-col{width:100%!important;margin:0!important;order:var(--orden)}.r-pieza{max-width:100%!important;margin-top:0!important}.r-pieza+.r-pieza{margin-top:12px!important}.r-enlaces{gap:10px 16px}.r-filas h1{text-align:left}.r-franja h1{font-size:clamp(2rem,13vw,3.5rem)!important}}",
     `.r-columnas{display:grid;gap:24px;grid-template-columns:repeat(auto-fit,minmax(min(15rem,100%),1fr));align-items:start}`,
-    `.r-fila{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px}`,
+    `.r-fila{min-height:72px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px}`,
     `.r-enlaces{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center}`,
     `.r-foto{width:100%;height:auto;object-fit:cover;border-radius:${radio};display:block}`,
     `.r-boton{display:inline-block;text-decoration:none;font-weight:600;padding:12px 24px;border-radius:${radio};margin:4px 8px 4px 0}`,
   ];
   const tarjetaFondo = hexes(c.design.backgrounds).find((h) => h !== a.fondo && (c.design.backgrounds ?? []).some((b) => b.value.toLowerCase() === h && b.count >= 2) && Math.abs(luz(h) - luz(a.fondo)) < 0.5);
-  if (tarjetaFondo || a.sombra) css.push(`.r-tarjeta{background:${tarjetaFondo ?? a.fondo};border-radius:${radio};padding:24px${a.sombra ? `;box-shadow:${a.sombra}` : ""}}`);
+  if (tarjetaFondo || a.sombra) css.push(`.r-tarjeta{background:${tarjetaFondo && saturacion(tarjetaFondo)<.35 ? tarjetaFondo : a.fondo};border-radius:${radio};padding:24px${a.sombra ? `;box-shadow:${a.sombra}` : ""}}`);
 
   return css;
 }
@@ -423,7 +526,7 @@ export function replica(c: Captura, o: Opciones): Replica {
       const fondo = color(n.background);
       if (fondo) {
         const texto = o.propia ? t : boton;
-        return `<a class="r-boton" href="${esc(contacto?.href ?? "#")}" rel="noopener" style="background:${fondo};color:${c2 ?? "#ffffff"}">${esc(texto)}</a>`;
+        return `<a class="r-boton" href="${esc(contacto?.href ?? "#")}" rel="noopener" style="background:${fondo};color:${c2 ?? "#ffffff"};font-size:${f.tam}px;font-weight:${f.peso}">${esc(texto)}</a>`;
       }
       return `<a href="#" style="color:${c2 ?? "inherit"};text-decoration:none;font-size:${f.tam}px">${esc(t)}</a>`;
     }
@@ -439,12 +542,19 @@ export function replica(c: Captura, o: Opciones): Replica {
     const [arriba = 48, der = 24, abajo = arriba, izq = der] = fr.pad.length ? fr.pad : [fr.tag === "header" || fr.tag === "footer" ? 20 : 56, 24];
     const clase = `r-b${i}`;
     css.push(`.${clase}{${fr.fondo && HEX.test(fr.fondo) ? `background:${fr.fondo};` : ""}padding:${Math.round(arriba)}px clamp(16px,${(Math.max(der, izq) / 14.4).toFixed(2)}vw,${Math.round(Math.max(der, izq))}px) ${Math.round(abajo)}px}`);
+    if (fr.movil?.length === 4) css.push(`@media(max-width:760px){.${clase}{padding:${fr.movil.map(v => Math.min(120,Math.max(0,Math.round(v)))+"px").join(" ")}}}`);
     const hojas = [...fr.hojas].sort((x, y) => x.box.y - y.box.y || x.box.x - y.box.x);
     let cuerpo: string;
     const esEncabezado = fr.tag === "header" || fr.tag === "nav" || (i === 0 && fr.h < 140);
     if (esEncabezado) {
+      const siguiente = lista[i + 1];
+      if (fr.tag === "header" && siguiente && fr.y + fr.h > siguiente.y && siguiente.hojas.every(n => n.box.y >= siguiente.y + fr.h)) {
+        css.push(`.${clase}{position:absolute;inset:0 0 auto;z-index:2}`);
+      }
       cuerpo = encabezado(hojas, pieza, fr, a, o);
-    } else if (fr.porFila >= 2) {
+    } else if (hojas.length > 18 || (fr.tag !== "footer" && c.layouts[0]?.blocks.some(b => b.tag === "main"))) {
+      cuerpo = filasMedidas(fr, pieza, c.layouts[0]?.page_w || 1440);
+    } else if (fr.porFila >= 2 && fr.tag !== "footer") {
       cuerpo = columnas(hojas, pieza, css);
     } else {
       cuerpo = textoConFotos(hojas, pieza, c);

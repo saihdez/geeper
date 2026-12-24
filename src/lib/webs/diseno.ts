@@ -14,7 +14,9 @@ import { PINTORES, type Ctx } from "./secciones";
 import { seccionNueva } from "./textos";
 
 export const MAX_HTML = 2_000_000;
-export const MAX_CSS = 1_000_000;
+// Al guardar, GrapesJS expande los selectores compartidos de las réplicas.
+// El límite conjunto de proyecto, HTML y CSS sigue siendo MAX_PROYECTO.
+export const MAX_CSS = 3_000_000;
 /** El proyecto del editor (componentes, estilos, páginas). Sólo lo lee el editor. */
 export const MAX_PROYECTO = 8_000_000;
 
@@ -28,7 +30,7 @@ export type Diseno = z.infer<typeof Diseno>;
 /** Dirección de los medios mientras se edita: el editor los pide a Geeper. */
 export const prefijoMedios = (id: string) => `/api/webs/${id}/medios/`;
 
-const NOMBRE_MEDIO = /^[\w-]+\.(webp|png|jpg|jpeg|svg|gif)$/i;
+const NOMBRE_MEDIO = /^[\w-]+\.(webp|png|jpg|jpeg|svg|gif|avif)$/i;
 export const nombreMedioValido = (n: string) => NOMBRE_MEDIO.test(n);
 
 /** Lo que llega del editor, tal como se publica: medios relativos y sin código que se ejecute. */
@@ -46,7 +48,7 @@ export function limpiarDiseno(d: Diseno, id: string): Diseno {
   return { proyecto: d.proyecto, html, css };
 }
 
-const MEDIO_EN_TEXTO = /medios\/([\w-]+\.(?:webp|png|jpg|jpeg|svg|gif))/gi;
+const MEDIO_EN_TEXTO = /medios\/([\w-]+\.(?:webp|png|jpg|jpeg|svg|gif|avif|glb|gltf|woff2?))/gi;
 
 /** Cambia cada `medios/<nombre>` por lo que diga `medio` (data: en la vista previa, ruta al publicar). */
 export function conMedios(texto: string, medio: Ctx["medio"]): string {
@@ -59,11 +61,26 @@ export function familiasUsadas(css: string, disponibles: readonly string[]): str
   return disponibles.filter((f) => nombrado.includes(f.toLowerCase()));
 }
 
+// Sólo las interacciones del menú generado. Nunca se ejecuta código de la web importada.
+const MENU_IMPORTADO = `
+document.querySelectorAll('.gw0 button[aria-controls^="gw-"]').forEach(function(b){
+  var panel=document.getElementById(b.getAttribute('aria-controls'));
+  if(!panel)return;
+  function abrir(si){
+    b.setAttribute('aria-expanded',String(si));
+    panel.toggleAttribute('data-gw-abierto',si);
+  }
+  b.addEventListener('click',function(){abrir(!panel.hasAttribute('data-gw-abierto'))});
+  panel.addEventListener('click',function(){abrir(false)});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')abrir(false)});
+});`;
+
 /** Las piezas del sitio con el cuerpo del diseño y, encima de su CSS, la hoja del estilo elegido. */
 export function piezasDiseno(web: Web, d: Pick<Diseno, "html" | "css">, medio: Ctx["medio"], disponibles: readonly string[] = []): Piezas {
   const base = compilar(web, medio);
   return {
     ...base,
+    script: base.script + (d.html.includes('aria-controls="gw-') ? MENU_IMPORTADO : ""),
     cuerpo: conMedios(d.html, medio),
     estilos: `${base.estilos}\n/* Diseño a mano */\n${conMedios(d.css, medio)}`,
     familias: [...new Set([...base.familias, ...familiasUsadas(d.css, disponibles)])],

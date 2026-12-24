@@ -46,6 +46,26 @@ function Elegido({ m, par, idioma }: { m: Modelo3d; par: Modelo3d | undefined; i
   );
 }
 
+function Miniaturas({ modelos, elegido, elegir }: { modelos: Modelo3d[]; elegido: string | undefined; elegir: (token: string) => void }) {
+  const t = useTranslations("media.modelos3d");
+  return (
+    <ul className="rejilla-mini gap-2" aria-label={t("titulo")}>
+      {modelos.map((m) => (
+        <li key={m.token}>
+          <button type="button" onClick={() => elegir(m.token)} aria-pressed={m.token === elegido} title={m.nombre}
+            className={`block w-full overflow-hidden rounded-[10px] border bg-fondo text-left ${m.token === elegido ? "border-sky-400 ring-2 ring-sky-400" : "border-borde hover:border-white/40"}`}>
+            <span className="grid aspect-square place-items-center">
+              {/* eslint-disable-next-line @next/next/no-img-element -- miniatura local */}
+              {m.miniatura ? <img src={urlImagen(m.token, true)} alt="" loading="lazy" className="size-full object-cover" /> : <span className="text-3xl" aria-hidden="true">🧊</span>}
+            </span>
+            <span className="block truncate px-2 py-1 text-xs">{m.nombre}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function Modelos3d() {
   const t = useTranslations("media.modelos3d");
   const idioma = useLocale();
@@ -108,20 +128,7 @@ export function Modelos3d() {
       {barra}
       {vacio}
       {(visibles.length > 1 || (visibles.length === 1 && visibles[0] !== elegido)) && (
-        <ul className="rejilla-mini gap-2" aria-label={t("titulo")}>
-          {visibles.map((m) => (
-            <li key={m.token}>
-              <button type="button" onClick={() => elegir(m.token)} aria-pressed={m.token === elegido?.token} title={m.nombre}
-                className={`block w-full overflow-hidden rounded-[10px] border bg-fondo text-left ${m.token === elegido?.token ? "border-sky-400 ring-2 ring-sky-400" : "border-borde hover:border-white/40"}`}>
-                <span className="grid aspect-square place-items-center">
-                  {/* eslint-disable-next-line @next/next/no-img-element -- miniatura local */}
-                  {m.miniatura ? <img src={urlImagen(m.token, true)} alt="" loading="lazy" className="size-full object-cover" /> : <span className="text-3xl" aria-hidden="true">🧊</span>}
-                </span>
-                <span className="block truncate px-2 py-1 text-xs">{m.nombre}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
+        <Miniaturas modelos={visibles} elegido={elegido?.token} elegir={elegir} />
       )}
     </section>
   );

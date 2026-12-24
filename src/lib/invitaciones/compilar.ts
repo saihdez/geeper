@@ -218,7 +218,7 @@ form .boton{width:100%;margin-top:18px}
 .musica[hidden]{display:none}
 .musica svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .musica[aria-pressed=false]{opacity:.7}.musica[aria-pressed=false]::after{content:"";position:absolute;width:30px;height:2px;background:currentColor;transform:rotate(-45deg)}
-.aparece{opacity:0;transform:translateY(26px);transition:opacity .6s ease-out,transform .6s ease-out}.aparece.visible{opacity:1;transform:none}
+.aparece{opacity:0;transform:translateY(26px);transition:opacity .6s cubic-bezier(.23,1,.32,1),transform .6s cubic-bezier(.23,1,.32,1)}.aparece.visible{opacity:1;transform:none}
 canvas.confeti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:20}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media (prefers-reduced-motion:reduce){.abierto .desliza span{animation:none}}

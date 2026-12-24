@@ -1,0 +1,239 @@
+import type { Page } from "playwright-core";
+import { asegurarPublica } from "@/lib/anuncios/marca";
+import { esc } from "@/lib/invitaciones/compilar";
+import { rutaChrome } from "@/lib/navegador";
+import { Diseno } from "@/lib/webs/diseno";
+import { RecursosWeb } from "./medios";
+
+const propiedades = ("display visibility pointer-events clip-path position top right bottom left z-index box-sizing width height min-width min-height max-width max-height aspect-ratio " +
+  "margin-top margin-right margin-bottom margin-left padding-top padding-right padding-bottom padding-left overflow-x overflow-y " +
+  "flex-direction flex-wrap flex-grow flex-shrink flex-basis justify-content justify-items justify-self align-items align-self align-content order row-gap column-gap " +
+  "grid-template-columns grid-template-rows grid-auto-flow grid-column-start grid-column-end grid-row-start grid-row-end " +
+  "color font-family font-size font-weight font-style writing-mode line-height letter-spacing text-align text-transform text-decoration-line white-space " +
+  "list-style-type vertical-align background-color background-image background-size background-position background-repeat " +
+  "border-top border-right border-bottom border-left border-radius box-shadow object-fit object-position opacity transform").split(" ");
+
+// Se ejecuta en la pestaña aislada. Conserva el árbol visible y las medidas, nunca el HTML, los scripts o los formularios originales.
+function observar({ props, primera }: { props: string[]; primera: boolean }) {
+  type Elemento = Element & { computedStyleMap?: () => { get: (p: string) => unknown } };
+  const elementos = Array.from(document.querySelectorAll("body,body *"));
+  // Los carruseles y menús cambian la cantidad y el orden de nodos al redimensionar.
+  const indices = new Map<Element, number>();
+  for (const [i, e] of elementos.entries()) {
+    if (primera) e.setAttribute("data-geeper-pieza", String(i));
+    indices.set(e, Number(e.getAttribute("data-geeper-pieza") ?? (1000000 + i)));
+  }
+  const fuentes: { familia: string; peso: string; estilo: string; url: string }[] = [];
+  for (const hoja of document.styleSheets) {
+    try {
+      for (const regla of hoja.cssRules) if (regla instanceof CSSFontFaceRule) {
+        const s = regla.style;
+        const src = /url\(["']?([^"')]+)/.exec(s.getPropertyValue("src"))?.[1];
+        if (src) fuentes.push({ familia: s.fontFamily, peso: s.fontWeight, estilo: s.fontStyle, url: new URL(src, hoja.href || location.href).href });
+      }
+    } catch { /* Las hojas de otro origen pueden ser opacas. */ }
+  }
+  const omitidos = new Set<Element>();
+  const nodos = [];
+  for (const [e, i] of indices) {
+    const tag = !e.childNodes.length && getComputedStyle(e).maskImage !== "none" ? "svg" : e.localName;
+    const c = getComputedStyle(e);
+    if ((e.parentElement && omitidos.has(e.parentElement)) || /^(script|style|noscript|link|template|iframe|object|embed|input|textarea|select|audio|source|track|meta)$/.test(tag)
+        || e.matches('[role="dialog"],[role="alertdialog"],dialog') || (c.position === "fixed" && /cookie|consent/i.test(e.id + " " + e.className))) {
+      omitidos.add(e);
+      continue;
+    }
+    const visual = /^(svg|canvas|video|model-viewer)$/.test(tag);
+    if (visual) omitidos.add(e);
+    const r = e.getBoundingClientRect();
+    const mapa = (e as Elemento).computedStyleMap?.();
+    const estilos: Record<string, string> = {};
+    for (const p of props) {
+      const relativo = /^(width|height|max-|min-|top$|left$|right$|bottom$|margin-|padding-|grid-template|flex-basis|aspect-ratio)/.test(p);
+      const valor = relativo && mapa ? String(mapa.get(p)) : c.getPropertyValue(p);
+      if (valor && valor !== "undefined") estilos[p] = valor;
+    }
+    if (visual) {
+      if (estilos.width === "auto" && r.width) estilos.width = r.width + "px";
+      if (estilos.height === "auto" && r.height) estilos.height = r.height + "px";
+    }
+    const hijos = visual ? [] : Array.from(e.childNodes).map(n => n.nodeType === 3 ? n.textContent ?? "" : indices.get(n as Element) ?? -1);
+    const src = e instanceof HTMLImageElement ? e.currentSrc || e.src : e instanceof HTMLVideoElement ? e.poster : e.getAttribute("src") || "";
+    nodos.push({ i, tag, hijos, estilos, src: src && URL.canParse(src, document.baseURI) ? new URL(src, document.baseURI).href : "", alt: e.getAttribute("alt") || "",
+      controles: e.getAttribute("aria-controls") || "", titulo: e.getAttribute("aria-label") || "",
+      href: e instanceof HTMLAnchorElement ? e.href : "", id: e.id, visible: r.width > 0 && r.height > 0 });
+  }
+  return { nodos, fuentes };
+}
+
+type Lectura = ReturnType<typeof observar>;
+type Nodo = Lectura["nodos"][number];
+const etiquetas = new Set("main article section header footer aside div span p b i u em strong small blockquote figcaption figure nav h1 h2 h3 h4 h5 h6 a img picture br hr ul ol li dl dt dd address time button details summary table tbody thead tr th td pre code label sup sub".split(" "));
+const seguro = (v: string) => !/[;{}<>\\@]|url\s*\(|image-set\s*\(|expression\s*\(/i.test(v);
+const clase = (i: number) => "gw" + i;
+
+function armar(pc: Lectura, tableta: Lectura, movil: Lectura, archivos: RecursosWeb, fotos: Map<number, string>, url: string) {
+  const mapa = new Map(pc.nodos.map(n => [n.i, n]));
+  const tab = new Map(tableta.nodos.map(n => [n.i, n]));
+  const tel = new Map(movil.nodos.map(n => [n.i, n]));
+  const usados = new Set<string>();
+  const modelos = [...new Set(archivos.modelos.values())];
+  const visor = (src: string, atributo: string, poster?: string) => {
+    usados.add(src);
+    return `<model-viewer ${atributo} src="${src}" camera-controls auto-rotate loading="lazy"${poster ? ' poster="' + poster + '"' : ""}></model-viewer>`;
+  };
+  const estilos = (n: Nodo) => {
+    const reglas: Record<string, string> = {};
+    for (const p of propiedades) {
+      let v = n.estilos[p];
+      if (!v) continue;
+      if (p === "background-image") {
+        const urls: string[] = [];
+        v = v.replace(/url\(["']?([^"')]+)["']?\)/g, (_, u) => {
+          const local = archivos.archivo(u);
+          if (!local) return "none";
+          return "%%" + (urls.push(local) - 1) + "%%";
+        });
+        if (!seguro(v)) continue;
+        v = v.replace(/%%(\d+)%%/g, (_, i) => urls[i] ? 'url("' + urls[i] + '")' : "none");
+      } else if (!seguro(v)) continue;
+      reglas[p] = v;
+    }
+    return reglas;
+  };
+  // Agrupa reglas iguales para que una lista larga de tarjetas siga siendo editable.
+  const escritorio = new Map<string, string[]>(), intermedio = new Map<string, string[]>(), celular = new Map<string, string[]>();
+  function agregar(destino: Map<string, string[]>, selector: string, reglas: Record<string, string>) {
+    const texto = Object.entries(reglas).map(([k,v]) => k + ":" + v).join(";");
+    if (!texto) return;
+    if (!destino.has(texto)) destino.set(texto, []);
+    destino.get(texto)!.push(selector);
+  }
+  const visitados = new Set<number>();
+  function pintar(i: number): string {
+    const n = mapa.get(i);
+    if (!n || visitados.has(i)) return "";
+    visitados.add(i);
+    const m = tel.get(i);
+    const par = m?.tag === n.tag && m.id === n.id ? m : undefined;
+    const t = tab.get(i);
+    const mediano = t?.tag === n.tag && t.id === n.id ? t : undefined;
+    if ([n, par, mediano].every(x => !x || x.estilos.display === "none")) return "";
+    const reglas = estilos(n);
+    if (n.tag === "svg") reglas["background-color"] = "transparent";
+    const selector = "." + clase(i);
+    agregar(escritorio, selector, reglas);
+    for (const [otro, destino] of [[par, celular], [mediano, intermedio]] as const) {
+      if (otro) agregar(destino, selector, Object.fromEntries(Object.entries(estilos(otro)).filter(([k,v]) => reglas[k] !== v && !(k === "background-color" && n.tag === "svg"))));
+    }
+    const id = /^[a-zA-Z][\w-]{0,100}$/.test(n.id) ? ' id="gw-' + n.id + '"' : "";
+    const control = n.tag === "button" && /^[a-zA-Z][\w-]{0,100}$/.test(n.controles) ? ' aria-controls="gw-' + n.controles + '" aria-expanded="false"' : "";
+    const attr = 'class="' + clase(i) + '"' + id + control + (n.titulo ? ' aria-label="' + esc(n.titulo) + '"' : "");
+    const foto = archivos.archivo(n.src) || fotos.get(i);
+    if (n.tag === "model-viewer" || n.tag === "canvas") {
+      const modelo = archivos.modelos.get(n.src) ?? (modelos.length === 1 && !usados.size && !pc.nodos.some(x => x.tag === "model-viewer") ? modelos[0] : undefined);
+      if (modelo) return visor(modelo, attr, foto);
+    }
+    if (/^(img|video|svg|canvas|model-viewer)$/.test(n.tag)) {
+      if (!foto) return `<span ${attr}>${esc(n.alt)}</span>`;
+      const otra = par && par.src !== n.src ? archivos.archivo(par.src) : undefined;
+      const img = `<img ${attr} src="${foto}" alt="${esc(n.alt)}">`;
+      return otra ? `<picture><source media="(max-width:760px)" srcset="${otra}">${img}</picture>` : img;
+    }
+    const tag = etiquetas.has(n.tag) ? n.tag : "div";
+    if (tag === "br" || tag === "hr") return "<" + tag + ">";
+    let href = "";
+    if (tag === "a" && /^(https?:|mailto:|tel:)/i.test(n.href)) {
+      const enlace = n.href.startsWith(url.split("#")[0] + "#") ? "#gw-" + n.href.split("#")[1] : n.href;
+      href = ' rel="noopener noreferrer" href="' + esc(enlace) + '"';
+    }
+    return `<${tag} ${attr}${href}>${n.hijos.map(h => typeof h === "string" ? esc(h) : pintar(h)).join("")}</${tag}>`;
+  }
+  let html = pintar(0);
+  for (const mod of modelos) if (!usados.has(mod)) html += visor(mod, 'style="display:block;width:100%;height:60vh"');
+  const hoja = (reglas: Map<string, string[]>) => Array.from(reglas, ([t, s]) => s.join(",") + "{" + t + "}").join("\n");
+  const tipos = new Set<string>();
+  for (const f of [...pc.fuentes, ...movil.fuentes]) {
+    const local = archivos.archivo(f.url, true);
+    if (local && [f.familia, f.peso, f.estilo].every(seguro))
+      tipos.add(`@font-face{font-family:${f.familia};src:url("${local}");font-weight:${f.peso || "normal"};font-style:${f.estilo || "normal"};font-display:swap}`);
+  }
+  const css = [...tipos, "body{margin:0}.gw0 [data-gw-abierto]{visibility:visible!important;pointer-events:auto!important;opacity:1!important}.gw0 [data-gw-abierto] *{visibility:visible!important;pointer-events:auto!important}", hoja(escritorio), "@media(min-width:761px) and (max-width:1100px){" + hoja(intermedio) + "}", "@media(max-width:760px){" + hoja(celular) + "}"].join("\n");
+  if (!html || visitados.size < 2) throw new Error("La web no mostró contenido.");
+  const resultado = Diseno.safeParse({ proyecto: {}, html, css });
+  if (!resultado.success) throw new Error("La página es demasiado grande para el editor. Prueba con una página más pequeña del sitio.");
+  return resultado.data;
+}
+
+async function medir(page: Page, ancho: number) {
+  await page.setViewportSize({ width: ancho, height: 900 });
+  await page.evaluate(async () => {
+    for (const img of document.images) img.loading = "eager";
+    for (let y = 0; y < Math.min(60_000, document.documentElement.scrollHeight); y += 750) {
+      window.scrollTo({ top: y, behavior: "instant" });
+      await new Promise(r => setTimeout(r, 90));
+    }
+    window.scrollTo({ top: 0, behavior: "instant" });
+    await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1800))]);
+  });
+  await page.waitForTimeout(650);
+  return page.evaluate(observar, { props: propiedades, primera: ancho === 1440 });
+}
+
+export async function copiarPropia(url: string, carpeta: string) {
+  const { chromium } = await import("playwright-core");
+  const navegador = await chromium.launch({ executablePath: rutaChrome() });
+  const reloj = setTimeout(() => void navegador.close().catch(() => {}), 95_000);
+  try {
+    const page = await navegador.newPage({ viewport: { width: 1440, height: 900 }, serviceWorkers: "block", reducedMotion: "reduce", acceptDownloads: false });
+    const recursos = new RecursosWeb();
+    const pendientes: Promise<void>[] = [];
+    await page.context().routeWebSocket("**/*", socket => socket.close());
+    await page.context().route("**/*", async route => {
+      try {
+        const req = route.request();
+        if (req.method() !== "GET" || req.resourceType() === "media" || (req.isNavigationRequest() && req.frame() !== page.mainFrame())) return await route.abort();
+        const destino = new URL(req.url());
+        if (process.env.GEEPER_REPLICAR_LOCAL !== "1") await asegurarPublica(destino);
+        else if (!/^https?:$/.test(destino.protocol)) return await route.abort();
+        // No dejar que el navegador siga redirecciones fuera de la comprobación.
+        const respuesta = await route.fetch({ maxRedirects: 0, timeout: 15000 });
+        try {
+          if (respuesta.status() >= 300 && respuesta.status() < 400) return await route.abort();
+          await route.fulfill({ response: respuesta });
+        } finally { await respuesta.dispose(); }
+      } catch { await route.abort().catch(() => {}); }
+    });
+    page.on("response", r => pendientes.push(recursos.recibir(r).catch(() => {})));
+    const respuesta = await page.goto(url, { waitUntil: "domcontentloaded", timeout: 30000 });
+    if (!respuesta?.ok()) throw new Error("No se pudo leer el contenido de la web.");
+    const pc = await medir(page, 1440);
+    // Un visor puede posponer la petición hasta el primer clic. Lee sólo sus modelos
+    // declarados, con las mismas restricciones de red que el resto de la página.
+    await Promise.all(pendientes);
+    const modelos = pc.nodos.filter(n => n.tag === "model-viewer" && recursos.falta(n.src)).map(n => n.src);
+    if (modelos.length) await page.evaluate(async urls => {
+      for (const u of urls) {
+        await fetch(u, { credentials: "omit", signal: AbortSignal.timeout(8000) }).then(r => r.arrayBuffer()).catch(() => {});
+      }
+    }, [...new Set(modelos)].slice(0, 24));
+    const fotos = new Map<number, string>();
+
+    for (const n of pc.nodos) {
+      if (!n.visible || !(/^(svg|canvas|video|model-viewer)$/.test(n.tag) || (n.tag === "img" && !recursos.archivo(n.src)))) continue;
+      const b = await page.locator(`[data-geeper-pieza="${n.i}"]`).first().screenshot({ omitBackground: true, timeout: 1600 }).catch(() => null);
+      const nombre = b && recursos.foto(b);
+      if (nombre) fotos.set(n.i, nombre);
+    }
+    const tableta = await medir(page, 820);
+    const movil = await medir(page, 390);
+    await Promise.all(pendientes);
+    recursos.prepararModelos();
+    const diseno = armar(pc, tableta, movil, recursos, fotos, page.url());
+    await recursos.escribir(carpeta);
+    return diseno;
+  } finally {
+    clearTimeout(reloj);
+    await navegador.close();
+  }
+}

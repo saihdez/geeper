@@ -9,6 +9,7 @@ calidad. Corre en una sola PC con GPU, US$0 al mes, sin nube. Ver `docs/PRODUCTO
 ## Trabajo, campañas y recuperación
 
 - **Inicio** muestra todas las herramientas de Crear, Editar y Publicar. Puedes buscarlas por nombre o entrar directamente a Biblioteca, Apps y ShadyAI. Si tienes varias marcas, pulsa el nombre junto a **Mi negocio** para elegir otra sin salir de Inicio. Pulsa **Mi negocio** para editar tus marcas o agregar una.
+- En **Mi negocio → Identidades**, pulsa **Marca** o **Colores** para plegar cada sección. **Ocultar editor** conserva lo escrito mientras sigues en esa identidad. Para retirarla, elige **⋯ → Eliminar identidad** y confirma. Puedes recuperarla en **Papelera de identidades**. Los proyectos y marcas que ya la usan conservan su diseño.
 - En **Trabajos**, el avance es el promedio de la cola activa. Cambia cuando entran o salen tareas.
 - En **Anuncios → Aprueba la semana**, revisa la entrega, la cuenta y su privacidad. La barra semanal cuenta las publicaciones confirmadas. Cada combinación de entrega y cuenta admite un único envío.
 - Retira una aprobación anterior para confirmar de nuevo si cambiaste la cuenta, el video o la privacidad. En el asistente, la confirmación aparece cuando el video ya está preparado.

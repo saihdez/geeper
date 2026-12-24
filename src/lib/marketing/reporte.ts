@@ -165,14 +165,8 @@ function mejoresPublicaciones(publicadas: FilaPublicacionReporte[]) {
     .map((p) => ({ id: p.id, titulo: p.titulo, red: p.red, vistas: p.vistas ?? 0, meGusta: p.meGusta ?? 0, url: p.urlExterna?.startsWith("https://") ? p.urlExterna : null, proyectoId: p.proyectoId }));
 }
 
-export function armarReporte(op: {
-  negocioId: string;
-  marketing: MarketingNegocio;
-  campanas: FilaCampanaReporte[];
-  publicaciones: FilaPublicacionReporte[];
-  mes: string;
-}): Reporte {
-  const { negocioId, marketing: m, mes } = op;
+/** Lo del negocio que salió, falló o está previsto ese mes, y a qué campaña corresponde lo publicado. */
+function publicacionesDelMes({ negocioId, marketing: m, mes, ...op }: Parameters<typeof armarReporte>[0]) {
   const { delNegocio, porPublicacion, porProyecto, previstas } = indexarCampanas(op.campanas, negocioId);
   const porCampana = new Map<string, FilaPublicacionReporte[]>();
   const cuentas = new Set(m.cuentas);
@@ -190,6 +184,18 @@ export function armarReporte(op: {
       porCampana.set(origen.campana, grupo);
     }
   }
+  return { delNegocio, delMes, porCampana };
+}
+
+export function armarReporte(op: {
+  negocioId: string;
+  marketing: MarketingNegocio;
+  campanas: FilaCampanaReporte[];
+  publicaciones: FilaPublicacionReporte[];
+  mes: string;
+}): Reporte {
+  const { marketing: m, mes } = op;
+  const { delNegocio, delMes, porCampana } = publicacionesDelMes(op);
   const publicadas = delMes.filter((p) => p.estado === "publicada");
   const cifras = vacias();
   const porRed = new Map<string, { publicadas: number; vistas: number | null }>();

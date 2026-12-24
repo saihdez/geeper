@@ -302,7 +302,7 @@ function FilaNuevo({ m, ocupado, hacer, tx, idioma }: { m: ModeloNuevo; ocupado:
       </div>
       {m.accion === "bajando" && (
         <div className="mt-1 h-1 overflow-hidden rounded-full bg-[rgb(var(--tinta)/.1)]" role="progressbar" aria-label={m.nombre} aria-valuenow={Math.round((m.avance ?? 0) * 100)} aria-valuemin={0} aria-valuemax={100}>
-          <div className="h-full bg-[var(--color-acento)] transition-[width] duration-500" style={{ width: `${Math.round((m.avance ?? 0) * 100)}%` }} />
+          <div className="h-full w-full origin-left bg-[var(--color-acento)] transition-transform duration-300 ease-out motion-reduce:transition-none" style={{ transform: `scaleX(${m.avance ?? 0})` }} />
         </div>
       )}
       {m.error && <p role="alert" className="mt-1 text-xs text-red-400">{m.error}</p>}

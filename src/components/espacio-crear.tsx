@@ -151,15 +151,9 @@ export function EspacioCrear() {
   return (
     <div className="max-md:mb-10">
       {estudio.listo && <AvisoEstudio e={estudio.datos} />}
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="titulo-pagina">{t("titulo")}</h1>
-          <p>{t("subtitulo")}</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Link href="/videos" className="boton">{t("misVideos")}</Link>
-          <Link href="/trabajos" className="boton">{t("revisarTrabajos")}</Link>
-        </div>
+      <header>
+        <h1 className="titulo-pagina">{t("titulo")}</h1>
+        <p>{t("subtitulo")}</p>
       </header>
       {aviso && (
         <p role={aviso.tipo === "error" ? "alert" : "status"}

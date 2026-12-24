@@ -656,7 +656,10 @@
       "contacto": "It's missing how people can reach you: add your WhatsApp, email or website.",
       "relleno": "There are still sample texts or photos («Write here…», «Your price»). Change them in the designer before publishing.",
       "sinPuntos": "«{nombre}» has no items and won't show up on the website.",
-      "revisar": "Check the texts in «{nombre}»: they're a starting point."
+      "revisar": "Check the texts in «{nombre}»: they're a starting point.",
+      "portadaLarga": "The cover has a lot of text. Keep one idea in the title and one sentence below: it should be clear in three seconds.",
+      "botonLargo": "The button «{frase}» is long. Two to four words are easier to understand, for example «Book a visit».",
+      "fraseHecha": "In «{nombre}», «{frase}» could be about any business. Swap it for a fact of yours: what you do, who it's for or since when."
     },
     "volverSecciones": "Back to the sections",
     "lista": "It's ready to publish.",

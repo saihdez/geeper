@@ -198,6 +198,31 @@ describe("piloto", () => {
     expect(f.map((x) => x.estado)).toEqual(["aprobada", "fallo"]);
     expect(f[0]!.titulo).toBe("T");
   });
+
+  it("devuelve a revisión lo que no puede salir y ofrece sólo las cuentas libres", () => {
+    const cuenta = (id: string) => ({ id, red: "instagram", usuario: id, alias: null, estado: "conectada" });
+    const semana = (mas: Partial<Parameters<typeof armarSemana>[0]>, plan: unknown = datos) => armarSemana({
+      campanas: [{ id: "camp1", nombre: "Diciembre", estado: "lista", datos: plan }, { id: "vieja", nombre: "Vieja", estado: "archivada", datos }, { id: "rota", nombre: "Rota", estado: "lista", datos: 1 }],
+      renders: new Map([["pr1", "r1"]]), ocupados: new Set(), proyectos: new Set(["pr1"]), publicaciones: new Map(),
+      archivos: new Map([["r1", { ruta: "pan/final.mp4", version: 3 }]]), cuentas: [cuenta("a"), cuenta("b")],
+      cuentasDeNegocio: new Map([["n1", ["a", "b"]]]), desde: "2026-12-17", hasta: "2026-12-17", ahora: hoy, ...mas,
+    });
+    expect(semana({ usados: new Set(["r1:a"]) })).toMatchObject([{ estado: "listo", error: "", cuentaId: "b", cuentas: [{ id: "b" }], archivo: "pan/final.mp4", version: 3, revocable: false }]);
+    expect(semana({ usados: new Set(["r1:a", "r1:b"]) })).toMatchObject([{ estado: "revisar", error: expect.stringContaining("Crea otra entrega"), cuentaId: null, cuentas: [] }]);
+    // Sin cuentas conectadas no hay nada repetido que avisar.
+    expect(semana({ usados: new Set(), cuentas: [] })).toMatchObject([{ estado: "listo", error: "" }]);
+    expect(semana({ revision: {}, usados: new Set(["r1:a"]) })).toMatchObject([{ estado: "revisar", error: "Revisa el negocio y activa el piloto antes de aprobar.", cuentas: [{ id: "a" }, { id: "b" }] }]);
+    const [bloqueada] = semana({ revision: {}, habilitados: new Set(["n1"]) });
+    expect(bloqueada!.estado).toBe("revisar");
+    expect(bloqueada!.error).not.toBe("");
+
+    const { sello } = semana({})[0]!.cuentas[0]!;
+    const aprobado = structuredClone(datos);
+    aprobado.calendario[0]!.aprobada = { cuentaId: "a", renderId: "r1", titulo: "T", descripcion: "D", en: hoy.toISOString(), sello };
+    expect(semana({ opciones: new Map() }, aprobado)).toMatchObject([{ estado: "aprobada", titulo: "T", cuentaId: "a", revocable: true }]);
+    aprobado.calendario[0]!.nota = "Otra";
+    expect(semana({ opciones: new Map() }, aprobado)).toMatchObject([{ estado: "fallo", error: expect.stringContaining("Retira la aprobación") }]);
+  });
 });
 
 describe("reporte de un negocio", () => {

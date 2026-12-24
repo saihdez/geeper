@@ -1,16 +1,17 @@
 /** Operaciones de la sección Anuncios sobre la base y los proyectos de Geeper. */
 import { conservarDecisiones } from "../marketing/autorizacion";
 import { leerNegocios } from "@/lib/perfil-disco";
-import { conReintentos, leerProyecto, guardarProyecto } from "@/lib/almacen";
+import { conReintentos, guardarProyecto } from "@/lib/almacen";
 import { db } from "@/lib/db";
+import { identidadesEliminadas } from "@/lib/eliminar-identidad";
 import { aplicarEdicion } from "@/lib/ediciones";
-import { Formato, type Plataforma, type Proyecto } from "@/lib/esquema";
-import { DatosPlantilla } from "@/lib/plantillas";
+import { Formato, type Plataforma } from "@/lib/esquema";
 import { versionDeProyecto } from "@/lib/render";
 import { crearProyecto } from "../servicios";
 import { ubicacion } from "@/lib/anuncios/catalogo";
 import { DatosCampana, EstadoCampana, type Concepto } from "@/lib/anuncios/esquema";
-import { revisar, type InfoProyecto, type ReglaQcV } from "@/lib/anuncios/revision";
+import { revisar } from "@/lib/anuncios/revision";
+import { infoProyectos } from "./info-proyectos";
 import { crearVariante, crearVarianteDeGancho } from "./variantes";
 import { problemasDeFila, variableDePrueba } from "@/lib/anuncios/tabla";
 import { imagenDeCampana } from "@/lib/anuncios/rutas-campana";
@@ -23,62 +24,11 @@ import { aplicarPropuesta } from "@/lib/anuncios/propuesta";
 import { aprendizajeDesdeLaBase } from "@/lib/estadisticas/vista";
 import { leerFichaEnCache } from "@/lib/consola-dimerso/contenido-cliente";
 
+export { infoProyectos };
+
 export async function leerCampana(id: string) {
   const fila = await db.campana.findUniqueOrThrow({ where: { id } });
   return { fila, datos: DatosCampana.parse(fila.datos) };
-}
-
-function sinteticosDe(p: Proyecto): string[] {
-  const out = new Set<string>();
-  for (const a of Object.values(p.assets)) {
-    if (a.source === "wan") out.add("planos de video (Wan)");
-    else if (a.source === "tts") out.add("voz sintética");
-    else if (a.source === "mpt") out.add(a.tipo === "audio" ? "voz sintética (Kokoro)" : "imágenes (MPT)");
-  }
-  return [...out];
-}
-
-/** Lo que la revisión necesita de cada proyecto vinculado. Un proyecto borrado simplemente no aparece. */
-export async function infoProyectos(ids: string[], cliente: Pick<typeof db, "proyecto" | "plantilla"> = db, renderId?: string | string[]): Promise<Record<string, InfoProyecto>> {
-  const unicos = [...new Set(ids.filter(Boolean))];
-  if (!unicos.length) return {};
-  const filas = await cliente.proyecto.findMany({
-    where: { estado: { not: "papelera" }, id: { in: unicos } },
-    include: {
-      renders: { where: renderId ? { id: Array.isArray(renderId) ? { in: renderId } : renderId } : undefined, orderBy: { creado: "desc" } },
-      trabajos: { where: { estado: { in: ["pendiente", "corriendo"] } }, select: { id: true } },
-    },
-  });
-  const slugs = [...new Set(filas.map((f) => f.plantilla))];
-  const plantillas = await cliente.plantilla.findMany({ where: { slug: { in: slugs } } });
-  const cta = new Map(plantillas.map((pl) => [pl.slug, DatosPlantilla.safeParse(pl.datos).data?.cta ?? ""]));
-  const out: Record<string, InfoProyecto> = {};
-  for (const f of filas) {
-    let p: Proyecto | null = null;
-    try {
-      p = await leerProyecto(f.slug);
-    } catch {
-      p = null; // geeper.json ilegible: la revisión lo verá como «sin datos», no se adivina.
-    }
-    const render = f.renders.find((r) => r.versionNumero === f.versionActual) ?? null;
-    const informe = render?.informeQc as { reglas?: ReglaQcV[] } | null | undefined;
-    out[f.id] = {
-      id: f.id,
-      slug: f.slug,
-      nombre: f.nombre,
-      formato: Formato.catch("9:16").parse(f.formato),
-      estado: f.estado,
-      versionActual: f.versionActual,
-      plataformas: p?.plataformas ?? [],
-      comercial: p?.comercial ?? false,
-      sinteticos: p ? sinteticosDe(p) : [],
-      textosEnPantalla: p?.textos.map((t) => t.texto) ?? [],
-      ctaPlantilla: p?.cta ?? cta.get(f.plantilla) ?? "",
-      render: render ? { estado: render.estado, duracion: render.duracion, reglas: informe?.reglas ?? [] } : null,
-      ocupado: f.trabajos.length > 0,
-    };
-  }
-  return out;
 }
 
 export async function revisionDe(datos: DatosCampana) {
@@ -147,7 +97,7 @@ export async function generarVideo(campanaId: string, conceptoId: string) {
   }
   const guion = c.guion.trim();
   if (guion.length < 20) throw new Error("Escribe el guion (lo que se dice) antes de generar el video");
-  const plantilla = datos.brief.plantilla || (await db.plantilla.findFirst({ orderBy: { creado: "asc" } }))?.slug;
+  const plantilla = datos.brief.plantilla || (await db.plantilla.findFirst({ where: { slug: { notIn: await identidadesEliminadas() } }, orderBy: { creado: "asc" } }))?.slug;
   if (!plantilla) throw new Error("No hay plantillas: crea una en Plantillas");
   const u = ubicacion(c.principal);
   const p = await crearProyecto({

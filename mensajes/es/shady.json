@@ -79,13 +79,20 @@
       },
       "columnas": {
         "issue": "Issues abiertos",
-        "borrador": "PR en borrador",
-        "revision": "PR abiertos",
-        "fusionado": "PR integrados",
+        "revisar": "Sin revisar",
+        "plan": "Plan listo",
+        "cola": "En fila",
+        "trabajo": "En trabajo",
+        "listo": "Listos para integrar",
+        "integrando": "Integrando",
+        "atencion": "Necesitan atención",
+        "fusionado": "Integrados",
         "cerrado": "Cerrados"
       },
       "nada": "Nada por aquí",
-      "verMas": "Ver más ({n})"
+      "verMas": "Ver más ({n})",
+      "arrastra": "Arrastra un PR a la columna siguiente para aprobar ese paso. Al integrar, tienes más de un minuto para cancelar.",
+      "borrador": "Borrador"
     }
   },
   "espera": {
@@ -633,6 +640,10 @@
         "titulo": "Seguridad",
         "motivo": "La mejor es claude-security: busca fallos de verdad en el código y en cada cambio. web-security-review es una lista para tener a mano; agent-security-hardening, una guía para agentes de IA."
       },
+      "rediseno": {
+        "titulo": "Que no parezca hecho por IA",
+        "motivo": "La mejor es design-taste-frontend: propone direcciones distintas y revisa la página en varias pantallas. unslop sirve para limpiar una pantalla que ya existe."
+      },
       "idea": {
         "titulo": "¿Vale la pena construirlo?",
         "motivo": "La mejor es founder-board: un directorio de tres expertos vota la idea y se conecta con el resto de las skills de negocio. product-lens hace algo parecido para una función de una app."
@@ -1001,5 +1012,58 @@
     "descartarPregunta": "Se borra la copia de trabajo y lo que no se haya subido. El PR sigue en GitHub.",
     "descartarSi": "Sí, dejarlo",
     "no": "No"
+  },
+  "lote": {
+    "terminar": {
+      "boton": "Probar y terminar todo ({n})",
+      "titulo": "¿Probar y terminar {n, plural, one {# PR} other {# PR}}?",
+      "que": "La IA revisa cada PR, hace lo que le falta, corre las pruebas del repo y sube los cambios a ese PR. No integra nada: al final ves cuáles quedaron listos.",
+      "gasto": "Va de a uno, usa tu cuenta de IA y puede tardar horas. Para hacer menos, elige antes un producto o busca por título.",
+      "si": "Sí, probar y terminar"
+    },
+    "integrar": {
+      "boton": "Integrar todo ({n})",
+      "titulo": "¿Integrar {n, plural, one {# PR listo} other {# PR listos}}?",
+      "que": "Entran uno tras otro, cuando pasan sus pruebas en GitHub. Si uno choca o falla, la IA lo arregla y queda listo para la próxima vez.",
+      "gasto": "Los que no tienen pruebas en GitHub entran con lo que se revisó en esta PC.",
+      "si": "Sí, integrar todo"
+    },
+    "notas": {
+      "booka": "Al integrar en Booka, puede publicarse en producción por su cuenta.",
+      "geeper": "Al integrar en Geeper, se actualiza la web de Geeper."
+    },
+    "no": "No",
+    "sola": "Puedes salir de aquí: sigue solo.",
+    "detener": "Detener",
+    "corte": {
+      "terminado": "Terminé con todos.",
+      "detenido": "Lo detuviste. Lo ya hecho queda hecho.",
+      "fallos": "Me detuve: fallaron varios seguidos. Revisa tu cuenta de IA y la conexión, y vuelve a empezar.",
+      "disco": "Me detuve: queda poco espacio en el disco. Integra o descarta algunos PR y vuelve a empezar."
+    },
+    "faltaron": "Quedaron {n} sin hacer.",
+    "como": {
+      "noConviene": "No conviene integrar",
+      "fallo": "No se pudo"
+    },
+    "avisos": "Ver los avisos",
+    "mover": {
+      "terminar": "Probar y terminar",
+      "integrar": "Integrar",
+      "quitar": "Quitar de la fila",
+      "cancelar": "Cancelar"
+    },
+    "va": {
+      "planear": "Revisando",
+      "terminar": "Probando y terminando",
+      "integrar": "Integrando"
+    },
+    "avance": "{que} {cual} · {n} de {total}",
+    "freno": {
+      "titulo": "ShadyAI se tiene que actualizar y esto sigue trabajando:",
+      "que": "Puedes esperar a que termine o detenerlo. Lo que ya hizo queda guardado y después puedes pedirle que siga.",
+      "boton": "Detenerlo, actualizar y seguir",
+      "espera": "Actualizando ShadyAI…"
+    }
   }
 }

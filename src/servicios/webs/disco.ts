@@ -13,7 +13,7 @@ import { dirDatos } from "@/lib/rutas";
 import { aplicar, type Accion } from "@/lib/webs/acciones";
 import { temaDe, temaRecomendado } from "@/lib/webs/catalogo";
 import { compilar, documento } from "@/lib/webs/compilar";
-import { bloquesCatalogo, Diseno, limpiarDiseno, MAX_PROYECTO, nombreMedioValido, piezasDiseno, prefijoMedios } from "@/lib/webs/diseno";
+import { bloquesCatalogo, conMedios, Diseno, limpiarDiseno, MAX_PROYECTO, nombreMedioValido, piezasDiseno, prefijoMedios } from "@/lib/webs/diseno";
 import type { Recursos } from "@/lib/webs/disenador-ia";
 import { hojaEstilos } from "@/lib/webs/estilos-css";
 import { conEstilo, IdObjetivo, NegocioWeb, SLUG, VERSION, Web, type IdEstiloWeb, type Seccion } from "@/lib/webs/esquema";
@@ -29,10 +29,16 @@ import { capturarWeb, compararConOriginal, type Parecido } from "@/lib/craft-rep
 import { objetivoDe, presetDe } from "../shady/sites";
 import { Captura, fondoDeFoto, replica, seccionesParecidas, tituloLimpio } from "@/lib/webs/replica";
 import { anotarNegocio } from "@/lib/pertenencia";
+import { copiarPropia } from "./propia";
+import { formatos } from "./medios";
+
+export async function visorWeb() {
+  return fs.readFile(path.join(process.cwd(), "node_modules/@google/model-viewer/dist/model-viewer-umd.min.js"), "utf8");
+}
 
 const MAX_HISTORIAL = 20;
 const MAX_LOGO = 5 * 1024 ** 2;
-export const MIME: Record<string, string> = { ".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".svg": "image/svg+xml", ".gif": "image/gif" };
+export const MIME: Record<string, string> = { ".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".svg": "image/svg+xml", ".gif": "image/gif", ".avif": "image/avif" };
 
 export const dirWebs = () => path.join(dirDatos(), "webs");
 export function dirWeb(id: string): string {
@@ -63,7 +69,7 @@ async function mediosDataUrl(id: string): Promise<Map<string, string>> {
   const dir = path.join(dirWeb(id), "medios");
   const out = new Map<string, string>();
   for (const n of await fs.readdir(dir).catch(() => [] as string[])) {
-    const mime = MIME[path.extname(n).toLowerCase()];
+    const mime = MIME[path.extname(n).toLowerCase()] ?? formatos[path.extname(n).toLowerCase()];
     if (mime) out.set(n, `data:${mime};base64,${(await fs.readFile(path.join(dir, n))).toString("base64")}`);
   }
   return out;
@@ -92,6 +98,7 @@ export async function vistaPrevia(id: string, tema?: IdEstiloWeb): Promise<strin
   const diseno = web.libre ? await leerDiseno(id) : null;
   const piezas = diseno ? piezasDiseno(web, diseno, medio, FAMILIAS_LOCALES) : compilar(web, medio);
   const { css, archivos } = fuentesParaProyecto(piezas.familias);
+  if (piezas.cuerpo.includes("<model-viewer ")) piezas.script += "\n;" + await visorWeb() + "\n";
   return documento(web, piezas, { letrasCss: await letrasIncrustadas(css, archivos) });
 }
 
@@ -109,12 +116,23 @@ export async function construirSitio(web: Web): Promise<void> {
   const diseno = web.libre ? await leerDiseno(web.id) : null;
   const piezas = diseno ? piezasDiseno(web, diseno, medio, FAMILIAS_LOCALES) : compilar(web, medio);
   const letras = fuentesParaProyecto(piezas.familias);
+  // file:// no permite que el visor pida un GLB vecino. Incrústalo también en el HTML del ZIP.
+  if (piezas.cuerpo.includes("<model-viewer ")) {
+    piezas.script += "\n;" + await visorWeb() + "\n";
+    for (const n of usados) if (/\.gl(?:b|tf)$/.test(n)) {
+      const b = await fs.readFile(path.join(medios, n));
+      piezas.cuerpo = piezas.cuerpo.replaceAll("medios/" + n, "data:" + formatos[path.extname(n)] + ";base64," + b.toString("base64"));
+    }
+  }
   const archivos: Record<string, Uint8Array> = {
     "index.html": Buffer.from(documento(web, piezas)),
     // fuentes-letra.ts nombra las letras para Hyperframes; aquí cuelgan junto a la hoja.
     "estilos.css": Buffer.from(`${letras.css.split("\n").filter((r) => !r.includes("italic")).join("\n").replaceAll(`${FUENTES_EN_PROYECTO}/`, "fuentes/").replaceAll("font-display: block", "font-display: swap")}\n${piezas.estilos}`),
     "web.js": Buffer.from(piezas.script),
   };
+  if (piezas.cuerpo.includes("<model-viewer ")) {
+    archivos["licencia-model-viewer.txt"] = await fs.readFile(path.join(process.cwd(), "node_modules/@google/model-viewer/LICENSE"));
+  }
   for (const [destino, origen] of Object.entries(letras.archivos)) {
     if (!destino.includes("italic")) archivos[destino.replace(`${FUENTES_EN_PROYECTO}/`, "fuentes/")] = await fs.readFile(origen);
   }
@@ -295,7 +313,26 @@ export async function leerDiseno(id: string): Promise<Diseno | null> {
   const crudo = await fs.readFile(archivoDiseno(id), "utf8").catch(() => null);
   if (!crudo) return null;
   const d = Diseno.safeParse(JSON.parse(crudo));
-  return d.success ? d.data : null;
+  if (!d.success) return null;
+  const { proyecto, html, css } = d.data;
+  // Reconstruir en memoria solo la cuadrícula antigua intacta. Nunca escribir al abrir.
+  if (!Object.keys(proyecto).length && html.startsWith('<section class="r-franja r-b0"><div class="r-dentro"><div class="r-columnas">') &&
+      css.includes(".r-columnas{display:grid;gap:24px;grid-template-columns:repeat(auto-fit") && !css.includes(".r-linea{")) {
+    try {
+      const web = await leerWeb(id);
+      if (web.libre && web.origen && web.actualizada === web.origen.fecha) {
+        const captura = Captura.parse(JSON.parse(await fs.readFile(path.join(dirReferencia(id), "capture.json"), "utf8")));
+        const r = replica(captura, {
+          propia: web.origen.propia, negocio: web.negocio, objetivo: web.objetivo,
+          familias: FAMILIAS_LOCALES, fondo: /^body\{background:(#[a-f0-9]{6});/i.exec(css)?.[1],
+        });
+        if (r.html.includes('class="r-filas"')) return { proyecto, html: r.html, css: r.css };
+      }
+    } catch {
+      // Una referencia incompleta no debe impedir abrir la copia guardada.
+    }
+  }
+  return d.data;
 }
 
 /** Lo que necesita el editor para abrir: su proyecto guardado o, la primera vez, la web guiada en HTML. */
@@ -310,7 +347,7 @@ export async function abrirDiseno(id: string) {
     plantillas: listaPlantillas(web).map((p) => ({ ...p, ...armarPlantilla(p.id, web, medio, fotos) })),
     proyecto: diseno && Object.keys(diseno.proyecto).length ? diseno.proyecto : null,
     // Sin proyecto del editor: la réplica de otra web (sólo HTML y CSS) o, la primera vez, la web guiada.
-    inicial: diseno ? (Object.keys(diseno.proyecto).length ? null : `${diseno.html}<style>${diseno.css}</style>`) : compilar(web, medio).cuerpo,
+    inicial: diseno ? (Object.keys(diseno.proyecto).length ? null : conMedios(`${diseno.html}<style>${diseno.css}</style>`, medio)) : compilar(web, medio).cuerpo,
     bloques: bloquesCatalogo(web, medio),
     familias: FAMILIAS_LOCALES,
   };
@@ -371,11 +408,11 @@ export async function listarMedios(id: string): Promise<string[]> {
 }
 
 export async function leerMedio(id: string, nombre: string): Promise<{ datos: Buffer; mime: string }> {
-  if (!nombreMedioValido(nombre)) throw new Error("No encontramos esa imagen.");
+  if (!nombreMedioValido(nombre) && !/^web-[a-f0-9]{24}\.(glb|gltf|woff2?)$/.test(nombre)) throw new Error("No encontramos esa imagen.");
   const datos = await fs.readFile(path.join(dirWeb(id), "medios", nombre)).catch(() => {
     throw new Error("No encontramos esa imagen.");
   });
-  return { datos, mime: MIME[path.extname(nombre).toLowerCase()]! };
+  return { datos, mime: MIME[path.extname(nombre).toLowerCase()] ?? formatos[path.extname(nombre).toLowerCase()]! };
 }
 
 /** Guarda una imagen subida desde el editor con un nombre seguro que no pisa otra. */
@@ -400,7 +437,7 @@ export async function vistaPlantilla(id: string, plantilla: string): Promise<str
   const web = await leerWeb(id);
   const medios = await mediosDataUrl(id);
   const medio = (n: string) => medios.get(n) ?? null;
-  const fotos = [...medios.keys()].filter((n) => n !== web.negocio.logo).sort().map((n) => medios.get(n)!);
+  const fotos = [...medios.keys()].filter((n) => n !== web.negocio.logo && nombreMedioValido(n)).sort().map((n) => medios.get(n)!);
   const piezas = piezasDiseno(web, armarPlantilla(plantilla as IdPlantilla, web, medio, fotos), medio, FAMILIAS_LOCALES);
   const { css, archivos } = fuentesParaProyecto(piezas.familias);
   return documento(web, piezas, { letrasCss: await letrasIncrustadas(css, archivos) });
@@ -416,7 +453,7 @@ export async function quedaRelleno(id: string): Promise<boolean> {
 
 export const DesdeOtraWeb = z.object({
   url: z.string().trim().min(4, "Pega la dirección de la web.").max(2000).transform((u) => (/^https?:\/\//i.test(u) ? u : `https://${u}`)),
-  /** La web es de la persona: se copian sus textos. */
+  /** La web es de la persona: se importan los textos y recursos visibles. */
   propia: z.boolean().default(false),
   /** Nombre del negocio; si falta, el título de la web (si es suya) o «Mi web». */
   nombre: z.string().trim().max(80).optional(),
@@ -446,13 +483,16 @@ export async function crearWebDesdeOtra(entrada: DesdeOtraWeb): Promise<Web> {
     const base = nombre.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 50);
     const id = `${base || "web"}-${randomBytes(3).toString("hex")}`;
     const r = replica(captura, { propia: e.propia, negocio, objetivo, familias: FAMILIAS_LOCALES, fondo: foto ? fondoDeFoto(foto) : null });
+    const medios = path.join(tmp, "medios");
+    const diseno = e.propia ? await copiarPropia(cap.url, medios) : { proyecto: {}, html: r.html, css: r.css };
     await fs.mkdir(dirWeb(id), { recursive: true });
+    if (e.propia) await fs.rename(medios, path.join(dirWeb(id), "medios"));
     await fs.mkdir(dirReferencia(id), { recursive: true });
     anotarNegocio(`webs:${id}`);
     for (const n of await fs.readdir(tmp)) {
       if (n === "capture.json" || FOTOS_REFERENCIA.test(n)) await fs.copyFile(path.join(tmp, n), path.join(dirReferencia(id), n));
     }
-    await escribirAtomico(archivoDiseno(id), JSON.stringify({ proyecto: {}, html: r.html, css: r.css } satisfies Diseno));
+    await escribirAtomico(archivoDiseno(id), JSON.stringify(diseno));
     return guardar({
       version: VERSION,
       id,

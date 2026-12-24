@@ -24,12 +24,12 @@ function franjaOscura(t: Tema): string {
   return `--fondo:${fondo};--superficie:${mezclar(fondo, tinta, 0.07)};--tinta:${tinta};--tenue:${mezclar(tinta, fondo, 0.25)};--borde:${mezclar(fondo, tinta, 0.18)};--acento:${luz};--sobre-acento:${legibleSobre(luz)};--enlace:${luz};--luz:${luz}`;
 }
 
-/** Las secciones que pinta Geeper: letra grande, mucho aire y fondos que se alternan. */
+/** Las secciones que pinta Geeper: letra grande, mucho aire y fondos que se alternan. Sin brillos ni adornos: el color va en lo que se toca. */
 function hojaSecciones(t: Tema): string {
   const peso = t.propio?.peso ?? 700;
   return `.sec{--carta:var(--superficie);background:var(--fondo);color:var(--tinta);padding-block:clamp(4.5rem,10vw,8.5rem);scroll-margin-top:4rem}
 .sec.f-alterna{--carta:var(--fondo);background:var(--superficie)}
-.sec.f-oscura{${franjaOscura(t)};background:radial-gradient(closest-side at 50% 50%,color-mix(in srgb,var(--luz) 13%,transparent),transparent),var(--fondo)}
+.sec.f-oscura{${franjaOscura(t)};background:var(--fondo)}
 .sec .ancho,.menu .ancho,.pie .ancho{width:min(74rem,100% - 2.5rem)}
 .sec h1,.sec h2,.sec .fila-muestra h3{font-weight:${peso};letter-spacing:-.03em;text-wrap:balance}
 .sec h1{font-size:clamp(2.6rem,6.6vw,5.5rem);line-height:1.02}
@@ -39,17 +39,16 @@ function hojaSecciones(t: Tema): string {
 .sec p{text-wrap:pretty}
 .sec .bajada{color:var(--tenue);font-size:clamp(1.08rem,1.5vw,1.25rem);max-width:42rem;margin:1.25rem 0 0}
 .cab{max-width:48rem;margin-bottom:clamp(2.5rem,5vw,4.25rem)}
-.sec .ojo{display:flex;align-items:center;gap:.6rem;color:var(--tenue);font-size:.9rem;font-weight:500;margin:0 0 1.1rem;border:0}
-.sec .ojo::before{content:"";flex:none;width:.5rem;height:.5rem;border-radius:50%;background:var(--luz)}
+.sec .ojo{color:var(--tenue);font-size:.9rem;font-weight:500;margin:0 0 1.1rem;border:0}
 .boton.hueco{background:none;color:var(--tinta);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--tinta) 45%,transparent)}
 .botones{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:2.25rem}
 .foto img{width:100%;height:auto;max-height:46rem;object-fit:contain}
-.sec.portada{padding-block:clamp(4rem,9vw,8rem);background:radial-gradient(52rem 30rem at 82% -8%,color-mix(in srgb,var(--luz) 20%,transparent),transparent 70%),var(--fondo)}
+.sec.portada{padding-block:clamp(4rem,9vw,8rem)}
 .con-telon{position:relative;isolation:isolate;min-height:min(86vh,54rem);display:grid;align-items:center}
 .con-telon::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,color-mix(in srgb,var(--fondo) 70%,transparent),transparent 75%),linear-gradient(transparent 55%,var(--fondo))}
 .telon{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover}
 .portada-centrada .dicho{text-align:center;max-width:60rem;margin-inline:auto}
-.portada-centrada .ojo,.portada-centrada .botones{justify-content:center}
+.portada-centrada .botones{justify-content:center}
 .portada-centrada .bajada{margin-inline:auto}
 .portada-centrada .foto{width:min(62rem,100%);margin:clamp(2.5rem,5vw,4rem) auto 0}
 .portada-lateral h1{max-width:15ch}.portada-lateral h1.largo{max-width:24ch}
@@ -133,9 +132,9 @@ h3{font-size:1.15rem;font-weight:600;margin-bottom:.35rem}
 ul{list-style:none}
 .ancho{width:min(68rem,100% - 2.5rem);margin-inline:auto}
 section{padding-block:clamp(3.5rem,9vw,7rem)}
-.boton{display:inline-block;background:var(--acento);color:var(--sobre-acento);font-weight:600;text-decoration:none;padding:.85rem 1.6rem;border-radius:var(--radio);transition:transform .15s ease-out}
+.boton{display:inline-block;background:var(--acento);color:var(--sobre-acento);font-weight:600;text-decoration:none;padding:.85rem 1.6rem;border-radius:var(--radio);transition:transform .15s cubic-bezier(.23,1,.32,1)}
 .boton.chico{padding:.5rem 1rem;font-size:.95rem}
-@media(hover:hover){.boton:hover{transform:translateY(-2px)}}
+@media(hover:hover) and (pointer:fine){.boton:hover{transform:translateY(-2px)}}
 .boton:active{transform:scale(.98)}
 .menu{position:sticky;top:0;z-index:10;background:var(--fondo);border-bottom:1px solid var(--borde)}
 .fila{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;padding-block:.75rem}
@@ -173,8 +172,8 @@ details p{margin-top:.5rem}
 .objeto h2{margin:0}
 .objeto img{width:min(30rem,100%);max-height:60vh;object-fit:contain}
 .js .objeto.gira{height:300vh;padding:0}
-.js .objeto.gira .fijo{position:sticky;top:0;height:100vh}
-.js.mueve .aparece{opacity:0;transform:translateY(1.25rem);transition:opacity .5s ease-out,transform .5s ease-out}
+.js .objeto.gira .fijo{position:sticky;top:0;height:100vh;height:100svh}
+.js.mueve .aparece{opacity:0;transform:translateY(1.25rem);transition:opacity .5s cubic-bezier(.23,1,.32,1),transform .5s cubic-bezier(.23,1,.32,1)}
 .js.mueve .aparece.visto{opacity:1;transform:none}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.js.mueve .aparece{opacity:1;transform:none;transition:none}.boton{transition:none}}
 ${hojaSecciones(t)}`;

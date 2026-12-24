@@ -4,7 +4,7 @@ import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { evaluarPruebas, planSinCambios, type PrTarea } from "../src/servicios/shady/prs";
+import { evaluarPruebas, planSinCambios, type LotePrs, type PrTarea } from "../src/servicios/shady/prs";
 
 describe("las pruebas de GitHub", () => {
   const OBLIGATORIAS = ["production-migration/applied", "Lint, typecheck (src + tests), unit, contract, integration, security", "E2E smoke (Chromium)", "Schema matches migration history"];
@@ -149,5 +149,36 @@ echo "{\\"type\\":\\"result\\",\\"subtype\\":\\"success\\",\\"result\\":\\"$r\\"
     await vi.waitFor(() => expect(git(repo, "worktree", "list").split("\n")).toHaveLength(1));
     await vi.waitFor(() => expect(git(repo, "for-each-ref", "refs/shady", "refs/heads/shady")).toBe(""));
     expect(git(repo, "status", "--porcelain", "-b")).toBe("## main");
+  }, 60_000);
+
+  it("con un botón se termina todo sin integrar y con otro se integra lo que quedó listo", async () => {
+    const repo = path.join(casa, "dev", "dimerso", "products", "delfin");
+    git(remoto, "update-ref", "refs/heads/mejora", git(repo, "rev-parse", "mejora"));
+    writeFileSync(path.join(casa, "gh.log"), "");
+    ponerPr({});
+    const lote = () => vi.waitFor(async () => {
+      const { lote: l } = (await llamar("GET", "/prs/lote")).cuerpo as unknown as { lote: LotePrs };
+      if (l.estado === "trabajando") throw new Error(JSON.stringify(l));
+      return l;
+    }, { timeout: 25_000, interval: 100 });
+    const prs = [{ producto: "delfin", numero: 7 }];
+    expect((await llamar("POST", "/prs/lote", { prs, modo: "terminar" })).estado).toBe(202);
+    // Pedirlo otra vez no lo repite, y lo que está en la fila se puede quitar.
+    await llamar("POST", "/prs/lote", { prs: [...prs, { producto: "delfin", numero: 8 }], modo: "terminar" });
+    const { cuerpo } = await llamar("POST", "/prs/lote/quitar", { producto: "delfin", numero: 8 });
+    expect(cuerpo).toMatchObject({ lote: { estado: "trabajando", actual: { numero: 7 }, pendientes: [] } });
+    expect((await llamar("GET", "/estado")).cuerpo).toMatchObject({ trabajando: true });
+    expect(await lote()).toMatchObject({ estado: "terminado", resultados: [{ numero: 7, como: "listo" }] });
+    expect(git(remoto, "show", "mejora:nuevo.txt")).toBe("hecho");
+    expect(registro()).not.toMatch(/pr (ready|merge)/);
+
+    expect((await llamar("POST", "/prs/lote", { prs, modo: "integrar" })).estado).toBe(202);
+    expect(await lote()).toMatchObject({ estado: "terminado", resultados: [{ numero: 7, como: "integrado" }] });
+    expect(registro()).toContain("pr merge 7");
+
+    // Ya cerrado en GitHub: se dice y no cuenta como fallo.
+    ponerPr({ state: "MERGED" });
+    await llamar("POST", "/prs/lote", { prs, modo: "terminar" });
+    expect((await lote()).resultados).toEqual([{ producto: "delfin", numero: 7, como: "fallo", nota: "Ese PR ya está cerrado." }]);
   }, 60_000);
 });

@@ -79,13 +79,20 @@
       },
       "columnas": {
         "issue": "Open issues",
-        "borrador": "Draft PRs",
-        "revision": "Open PRs",
-        "fusionado": "Merged PRs",
+        "revisar": "Not reviewed",
+        "plan": "Plan ready",
+        "cola": "In line",
+        "trabajo": "In progress",
+        "listo": "Ready to merge",
+        "integrando": "Merging",
+        "atencion": "Need attention",
+        "fusionado": "Merged",
         "cerrado": "Closed"
       },
       "nada": "Nothing here",
-      "verMas": "Show more ({n})"
+      "verMas": "Show more ({n})",
+      "arrastra": "Drag a PR to the next column to approve that step. When merging, you have over a minute to cancel.",
+      "borrador": "Draft"
     }
   },
   "espera": {
@@ -633,6 +640,10 @@
         "titulo": "Security",
         "motivo": "The best is claude-security: it really finds flaws in the code and in each change. web-security-review is a checklist; agent-security-hardening, a guide for AI agents."
       },
+      "rediseno": {
+        "titulo": "Not looking AI-made",
+        "motivo": "The best is design-taste-frontend: it suggests different directions and checks the page on several screens. unslop is for cleaning up a screen you already have."
+      },
       "idea": {
         "titulo": "Is it worth building?",
         "motivo": "The best is founder-board: a board of three experts votes on the idea and it connects with the rest of the business skills. product-lens does something similar for one app feature."
@@ -1001,5 +1012,58 @@
     "descartarPregunta": "This deletes the working copy and anything not pushed. The PR stays on GitHub.",
     "descartarSi": "Yes, stop",
     "no": "No"
+  },
+  "lote": {
+    "terminar": {
+      "boton": "Test and finish all ({n})",
+      "titulo": "Test and finish {n, plural, one {# PR} other {# PRs}}?",
+      "que": "The AI reviews each PR, does what's missing, runs the repo's tests and uploads the changes to that PR. It merges nothing: at the end you see which ones are ready.",
+      "gasto": "It goes one at a time, uses your AI account and can take hours. To do fewer, pick a product or search by title first.",
+      "si": "Yes, test and finish"
+    },
+    "integrar": {
+      "boton": "Merge all ({n})",
+      "titulo": "Merge {n, plural, one {# ready PR} other {# ready PRs}}?",
+      "que": "They go in one after another, once their GitHub checks pass. If one conflicts or fails, the AI fixes it and it's ready for next time.",
+      "gasto": "The ones without checks on GitHub go in with what was reviewed on this PC.",
+      "si": "Yes, merge all"
+    },
+    "notas": {
+      "booka": "Merging into Booka may publish to production on its own.",
+      "geeper": "Merging into Geeper updates the Geeper website."
+    },
+    "no": "No",
+    "sola": "You can leave this page: it keeps going.",
+    "detener": "Stop",
+    "corte": {
+      "terminado": "All done.",
+      "detenido": "You stopped it. What was already done stays done.",
+      "fallos": "I stopped: several failed in a row. Check your AI account and connection, then start again.",
+      "disco": "I stopped: disk space is low. Merge or discard some PRs, then start again."
+    },
+    "faltaron": "{n} left to do.",
+    "como": {
+      "noConviene": "Shouldn't be merged",
+      "fallo": "Couldn't do it"
+    },
+    "avisos": "See the notices",
+    "mover": {
+      "terminar": "Test and finish",
+      "integrar": "Merge",
+      "quitar": "Remove from line",
+      "cancelar": "Cancel"
+    },
+    "va": {
+      "planear": "Reviewing",
+      "terminar": "Testing and finishing",
+      "integrar": "Merging"
+    },
+    "avance": "{que} {cual} · {n} of {total}",
+    "freno": {
+      "titulo": "ShadyAI needs to update and this is still working:",
+      "que": "You can wait for it to finish or stop it. What it already did is saved, and you can ask it to continue later.",
+      "boton": "Stop it, update and continue",
+      "espera": "Updating ShadyAI…"
+    }
   }
 }

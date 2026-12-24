@@ -23,6 +23,17 @@ type Modo = "propia" | "cliente";
 /** Cuál de los productos de Dimerso es esta marca, por su nombre. */
 const productoDe = (n: Negocio | null | undefined) => (Object.keys(PRODUCTOS_DIMERSO) as ProductoDimerso[]).find((p) => p === llano(n?.nombre ?? ""));
 
+/** Lo que falta decidir, en el orden en que aparece en la pantalla. */
+function loQueFalta(t: ReturnType<typeof useTranslations<"anuncios.plantillas">>, p: { modo: Modo; negocio?: string; destino: string; confirmo: boolean; plataformas: string[] }) {
+  const faltan: string[] = [];
+  if (p.modo === "cliente" && !p.negocio) faltan.push(t("faltaNombre"));
+  if (!p.destino) faltan.push(t("faltaEnlace"));
+  else if (!/^https?:\/\/\S+\.\S+/.test(p.destino)) faltan.push(t("faltaEnlaceCompleto"));
+  if (!p.confirmo) faltan.push(t("faltaConfirmar"));
+  if (!p.plataformas.length) faltan.push(t("faltaPlataforma"));
+  return faltan;
+}
+
 export function PlantillasCampana() {
   const t = useTranslations("anuncios.plantillas");
   const cat = useCatalogoAnuncios();
@@ -79,13 +90,7 @@ export function PlantillasCampana() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [producto, modo, cliente?.id, negocio, plataformas, calendarioId, inicio, destino, oferta, confirmo]);
 
-  // Lo que falta decidir, en el orden en que aparece arriba.
-  const faltan: string[] = [];
-  if (modo === "cliente" && !negocio.trim()) faltan.push(t("faltaNombre"));
-  if (!destino.trim()) faltan.push(t("faltaEnlace"));
-  else if (!/^https?:\/\/\S+\.\S+/.test(destino.trim())) faltan.push(t("faltaEnlaceCompleto"));
-  if (!confirmo) faltan.push(t("faltaConfirmar"));
-  if (!plataformas.length) faltan.push(t("faltaPlataforma"));
+  const faltan = loQueFalta(t, pedido);
 
   const alternar = (u: string) =>
     setPlataformas((p) => (p.includes(u) ? p.filter((x) => x !== u) : p.length >= MAX_PLATAFORMAS ? p : [...p, u]));

@@ -1,0 +1,107 @@
+import { createHash } from "node:crypto";
+import fs from "node:fs/promises";
+import path from "node:path";
+import type { Response } from "playwright-core";
+
+export const formatos: Record<string, string> = {
+  ".avif": "image/avif", ".glb": "model/gltf-binary", ".gltf": "model/gltf+json",
+  ".woff2": "font/woff2", ".woff": "font/woff",
+};
+const limite = 48 * 1024 ** 2;
+const total = 128 * 1024 ** 2;
+
+function formato(b: Buffer) {
+  if (b.subarray(0, 8).equals(Buffer.from("89504e470d0a1a0a", "hex"))) return "png";
+  if (b[0] === 255 && b[1] === 216 && b[2] === 255) return "jpg";
+  const marca = b.toString("latin1", 0, 12);
+  if (/^GIF8[79]a/.test(marca)) return "gif";
+  if (marca.startsWith("RIFF") && marca.endsWith("WEBP")) return "webp";
+  if (marca.endsWith("ftypavif") || marca.endsWith("ftypavis")) return "avif";
+  if (marca.startsWith("wOF2")) return "woff2";
+  if (marca.startsWith("wOFF")) return "woff";
+  return "";
+}
+
+/** Sólo recursos ya recibidos por el visitante. Nunca seguimos URI de un modelo en el servidor. */
+export class RecursosWeb {
+  private datos = new Map<string, Buffer>();
+  private salida = new Map<string, Buffer>();
+  private bytes = 0;
+  readonly modelos = new Map<string, string>();
+
+  falta(url: string) {
+    return /^https?:/.test(url) && !this.datos.has(url);
+  }
+
+  async recibir(r: Response) {
+    const tipo = r.headers()["content-type"] ?? "";
+    if (!r.ok() || this.datos.has(r.url()) || this.bytes >= total || Number(r.headers()["content-length"]) > limite) return;
+    if (!/^(image|font|model)\//.test(tipo) && !/\.(glb|gltf|bin|woff2?)(\?|$)/i.test(r.url()) && !tipo.includes("octet-stream")) return;
+    const b = await r.body();
+    if (b.length > limite || this.bytes + b.length > total) return;
+    this.bytes += b.length;
+    this.datos.set(r.url(), b);
+    for (let req = r.request().redirectedFrom(); req; req = req.redirectedFrom()) this.datos.set(req.url(), b);
+  }
+
+  private guardar(b: Buffer, ext: string) {
+    const nombre = "web-" + createHash("sha256").update(b).digest("hex").slice(0, 24) + "." + ext;
+    this.salida.set(nombre, b);
+    return "medios/" + nombre;
+  }
+
+  archivo(url: string, fuente = false) {
+    const b = this.datos.get(url) ?? (url.length < 12_000_000 && /^data:image\/[^;,]+;base64,/i.test(url)
+      ? Buffer.from(url.slice(url.indexOf(",") + 1), "base64") : undefined);
+    if (!b) return;
+    const ext = formato(b);
+    if (ext && fuente === ext.startsWith("woff")) return this.guardar(b, ext);
+  }
+
+  foto(b: Buffer) {
+    if (this.bytes + b.length > total) return;
+    this.bytes += b.length;
+    return this.guardar(b, "png");
+  }
+
+  prepararModelos() {
+    for (const [url, b] of this.datos) {
+      const binario = b.toString("ascii", 0, 4) === "glTF";
+      if (!binario && !/\.gltf(\?|$)/i.test(url) && !/^\s*\{/.test(b.toString("utf8", 0, 24))) continue;
+      try {
+        if (binario && (b.readUInt32LE(4) !== 2 || b.readUInt32LE(8) !== b.length || b.toString("ascii", 16, 20) !== "JSON")) continue;
+        const json = JSON.parse(binario ? b.toString("utf8", 20, 20 + b.readUInt32LE(12)) : b.toString("utf8"));
+        if (json.asset?.version !== "2.0" || !json.scenes?.length) continue;
+        // Incrusta texturas y buffers para que el visor funcione también desde el ZIP sin red.
+        let bytes = b.length;
+        let modificado = false;
+        for (const parte of [...(json.buffers ?? []), ...(json.images ?? [])]) {
+          if (!parte.uri || /^data:(image\/(png|jpeg|webp)|application\/(octet-stream|gltf-buffer));base64,/i.test(parte.uri)) continue;
+          const dato = this.datos.get(new URL(parte.uri, url).href);
+          if (!dato || (bytes += dato.length) > limite) throw new Error("Recurso 3D incompleto");
+          const ext = formato(dato);
+          const mime = ext ? "image/" + (ext === "jpg" ? "jpeg" : ext) : "application/octet-stream";
+          parte.uri = "data:" + mime + ";base64," + dato.toString("base64");
+          modificado = true;
+        }
+        let listo = b;
+        if (modificado) {
+          const texto = Buffer.from(JSON.stringify(json));
+          if (binario) {
+            const cabecera = Buffer.from(b.subarray(0, 20));
+            const relleno = Buffer.alloc((4 - texto.length % 4) % 4, 32);
+            listo = Buffer.concat([cabecera, texto, relleno, b.subarray(20 + b.readUInt32LE(12))]);
+            listo.writeUInt32LE(listo.length, 8);
+            listo.writeUInt32LE(texto.length + relleno.length, 12);
+          } else listo = texto;
+        }
+        this.modelos.set(url, this.guardar(listo, binario ? "glb" : "gltf"));
+      } catch { /* La escena dibujada se conserva como imagen si falta una dependencia. */ }
+    }
+  }
+
+  async escribir(dir: string) {
+    await fs.mkdir(dir, { recursive: true });
+    for (const [nombre, datos] of this.salida) await fs.writeFile(path.join(dir, nombre), datos);
+  }
+}

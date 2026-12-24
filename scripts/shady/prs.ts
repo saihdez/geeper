@@ -37,6 +37,7 @@ async function exigir(cwd: string, cmd: "git" | "gh", args: string[], error: str
   return r.stdout.trim();
 }
 
+export const PR_CERRADO = "Ese PR ya está cerrado.";
 const ACCESO = "No pude leer el PR en GitHub. Revisa la conexión y tu sesión de GitHub.";
 export async function leerPr(cwd: string, pr: Pick<PrTarea, "producto" | "numero">): Promise<DatosPr> {
   return datosPr.parse(JSON.parse(await exigir(cwd, "gh", ["pr", "view", String(pr.numero), "-R", REPOS[pr.producto], "--json", CAMPOS_PR], ACCESO)));
@@ -53,7 +54,7 @@ export async function copiaDelPr(raiz: string, id: string, rama: string, worktre
   const remoto = await exigir(raiz, "git", ["remote", "get-url", "--push", "origin"], "No pude comprobar el repositorio.");
   if (destinoGithub(remoto)?.toLowerCase() !== REPOS[pr.producto].toLowerCase()) throw new Freno("La carpeta de este producto no corresponde a su repo de GitHub.");
   const d = await leerPr(raiz, pr);
-  if (d.state !== "OPEN") throw new Freno("Ese PR ya está cerrado.");
+  if (d.state !== "OPEN") throw new Freno(PR_CERRADO);
   if (d.isCrossRepository) throw new Freno("Ese PR viene de una copia ajena del repo: revísalo en GitHub.");
   if (["main", "master"].includes(d.headRefName)) throw new Freno("Ese PR sale de la rama principal: revísalo en GitHub.");
   await traer(raiz, id, d.headRefName, d.baseRefName);

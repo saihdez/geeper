@@ -363,7 +363,8 @@ Reglas:
 - Para colores usa las variables del estilo cuando encajen: var(--acento), var(--sobre-acento), var(--fondo), var(--superficie), var(--tinta), var(--tenue), var(--borde); o un color #rrggbb si piden uno concreto. Cuida que el texto se lea sobre su fondo.
 - Tamaños: un valor concreto en px o rem. «Más grande» = 1,3 veces lo de "ahora" (si mide 48px, pon 62px); «más chico» = 0,75 veces.
 - Nunca inventes datos del negocio: precios, horarios, opiniones, premios, cifras, direcciones o teléfonos que no estén en los datos. Donde falten, escribe "Escribe aquí …" para que el dueño lo complete.
-- Para textos nuevos, escribe como el negocio le habla a su cliente: frases cortas, claras y en el idioma de la web.`;
+- Para textos nuevos, escribe como el negocio le habla a su cliente: frases cortas, claras y en el idioma de la web. Di qué hace y para quién, sin eslóganes ni frases que sirvan para cualquier negocio («la mejor calidad», «soluciones a tu medida»). Un botón son 2 a 4 palabras que dicen qué pasa al tocarlo.
+- Una sección nueva se ve parte de la página: mismas letras, colores y espacios. Evita lo que se ve genérico: tres tarjetas iguales, etiquetas pequeñas sobre cada título, brillos, degradados morados, emojis y números 01/02/03 de adorno.`;
 
 export function promptIa(web: Web, p: PedidoIa, rec: Recursos): string {
   const n = web.negocio;

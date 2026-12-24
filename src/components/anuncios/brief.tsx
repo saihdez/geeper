@@ -23,12 +23,13 @@ const REDES: { id: (typeof UBICACIONES)[number]["red"]; nombre: string }[] = [
 ];
 
 export function PestanaBrief({ ctx }: { ctx: Ctx }) {
+  const tIdentidad = useTranslations("editor.plantillas");
   const t = useTranslations("anuncios.brief");
   const QUE = useQue();
   const cat = useCatalogoAnuncios();
   const objetivoSimple = useObjetivoSimple();
   const b = ctx.datos.brief;
-  const { datos: pl } = useSondeo<{ plantillas: { slug: string; nombre: string }[] }>("/api/plantillas", 60000);
+  const { datos: pl } = useSondeo<{ plantillas: { slug: string; nombre: string }[]; papelera?: { slug: string; nombre: string }[] }>("/api/plantillas", 60000);
   const set = <K extends keyof Brief>(k: K, v: Brief[K]) => ctx.cambiar((d) => ({ ...d, brief: { ...d.brief, [k]: v } }));
   const alternarUbicacion = (id: string) =>
     set("ubicaciones", (b.ubicaciones.includes(id as never) ? b.ubicaciones.filter((u) => u !== id) : [...b.ubicaciones, id]) as Brief["ubicaciones"]);
@@ -123,6 +124,9 @@ export function PestanaBrief({ ctx }: { ctx: Ctx }) {
         <Campo etiqueta={t("estiloVideos")} que={QUE.plantilla}>
           <select className="campo" value={b.plantilla} onChange={(e) => set("plantilla", e.target.value)}>
             <option value="">{t("primeraDisponible")}</option>
+            {pl?.papelera?.filter(x => x.slug === b.plantilla).map(x => (
+              <option key={x.slug} value={x.slug} disabled>{tIdentidad("enPapelera", { nombre: x.nombre })}</option>
+            ))}
             {pl?.plantillas.map((p) => <option key={p.slug} value={p.slug}>{p.nombre}</option>)}
           </select>
         </Campo>

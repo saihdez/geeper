@@ -62,9 +62,17 @@ case "$*" in *espera-inicial*)
 esac
 echo '{"type":"result","subtype":"success","result":"listo"}'
 `, { mode: 0o755 });
+  // Codex de mentira: guarda con qué lo llaman y desde dónde.
+  const codex = path.join(casa, "codex-falso");
+  writeFileSync(codex, `#!/bin/sh
+case "$*" in *exec*) pwd > "$HOME/codex-llamada"; printf "%s\\n" "$@" >> "$HOME/codex-llamada"; cat >> "$HOME/codex-llamada";; esac
+echo '{"type":"thread.started","thread_id":"hilo-1"}'
+echo '{"type":"item.completed","item":{"type":"agent_message","text":"instalado"}}'
+echo '{"type":"turn.completed","usage":{"input_tokens":1,"output_tokens":1}}'
+`, { mode: 0o755 });
   hijo = spawn(path.join(process.cwd(), "node_modules", ".bin", "tsx"), ["scripts/shady/servidor.ts"], {
     cwd: process.cwd(),
-    env: { ...process.env, GEEPER_CLAUDE: claude, ARCHIFY_MAPA: mapa, HOME: casa, GEEPER_CONFIG: path.join(casa, ".config", "geeper"), SHADY_PUERTO: String(puerto), GEEPER_ESCRITORIO: "1" },
+    env: { ...process.env, GEEPER_CLAUDE: claude, GEEPER_CHATGPT: codex, ARCHIFY_MAPA: mapa, HOME: casa, GEEPER_CONFIG: path.join(casa, ".config", "geeper"), SHADY_PUERTO: String(puerto), GEEPER_ESCRITORIO: "1" },
     stdio: ["ignore", "pipe", "pipe"],
   });
   await new Promise<void>((ok, mal) => {
@@ -198,6 +206,27 @@ it("recibe instrucciones mientras trabaja y las procesa en orden en la misma tar
     expect(eventos.map(e => e.texto).filter(m => m.startsWith("Tú: ")).slice(-2))
       .toEqual(["Tú: segunda instrucción", "Tú: tercera instrucción"]);
   }, { timeout: 5000 });
+});
+
+it("«Esta PC» también trabaja con ChatGPT: escribe donde se instala, con red, y se puede cambiar de modelo", async () => {
+  for (const c of [".ssh", ".config", ".local/bin"]) mkdirSync(path.join(casa, c), { recursive: true });
+  const listo = (id: string) => vi.waitFor(async () => expect((await llamar("GET", "/tareas/" + id)).cuerpo).toMatchObject({ estado: "lista" }), { timeout: 5000 });
+  const datos = { modo: "cambiar", repo: "esta-pc", modelo: "chatgpt:auto", pedido: "instala algo" };
+  const inicio = await llamar("POST", "/pc/tareas", datos);
+  expect(inicio.estado).toBe(202);
+  const { id } = inicio.cuerpo as { id: string };
+  await listo(id);
+  const llamada = readFileSync(path.join(casa, "codex-llamada"), "utf8");
+  expect(llamada.split("\n")[0]).toBe(path.join(casa, ".local", "share", "shady", "pc"));
+  expect(llamada).toContain("sandbox_workspace_write.network_access=true");
+  const raices = JSON.parse(/writable_roots=(.*)/.exec(llamada)![1]!) as string[];
+  expect(raices).toContain(path.join(casa, ".local/bin"));
+  for (const c of ["", ".ssh", ".config", ".local", ".local/share"]) expect(raices).not.toContain(path.join(casa, c));
+  expect(llamada).toContain("Pedido: instala algo");
+  expect((await llamar("POST", "/pc/tareas", { ...datos, tarea: id, modelo: "auto", cambiarModelo: true, pedido: "sigue con Claude" })).estado).toBe(202);
+  await listo(id);
+  expect((await llamar("POST", "/pc/tareas", { ...datos, tarea: id, cambiarModelo: true, pedido: "vuelve a ChatGPT" })).estado).toBe(202);
+  await listo(id);
 });
 
 it("detener cancela los mensajes pendientes sin ejecutarlos", async () => {

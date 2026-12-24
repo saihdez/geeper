@@ -136,7 +136,7 @@ export function DisenadorWeb({ id }: { id: string }) {
           traitManager: { appendTo: ajustes.current! },
           deviceManager: { devices: DISPOSITIVOS.map((d) => ({ ...d })) },
           assetManager: { upload: `/api/webs/${id}/medios`, uploadName: "archivos", multiUpload: true, autoAdd: true },
-          canvas: { styles: [`/api/webs/${id}/hoja`] },
+          canvas: { styles: [`/api/webs/${id}/hoja`], scripts: datos.web.origen?.propia ? [`/api/webs/${id}/visor`] : [] },
           parser: { optionsHtml: { allowScripts: false } },
           plugins: [
             (ed) => lectorCss(ed, {}),
