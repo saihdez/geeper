@@ -181,3 +181,26 @@ describe("plantillas de página completa y cuenta regresiva", () => {
     expect(ids).toContain("geeper-cuenta");
   });
 });
+
+it("recupera la cuadrícula antigua en memoria y respeta los diseños editados", async () => {
+  const web = await crearWeb({ negocio: NEGOCIO, objetivo: "escriban" });
+  const carpeta = dirWeb(web.id);
+  const origen = { url: "https://example.org", titulo: "Taller", propia: true, fecha: web.actualizada };
+  await fs.writeFile(path.join(carpeta, "web.json"), JSON.stringify({ ...web, libre: true, origen }));
+  await fs.mkdir(path.join(carpeta, "referencia"));
+  await fs.writeFile(path.join(carpeta, "referencia", "capture.json"), JSON.stringify({
+    layouts: [{ width: 1440, page_w: 1440, blocks: [{ tag: "main", y: 0, h: 500, w: 1440 }] }],
+    outline: [{ tag: "h1", text: "Título recuperado", depth: 2, box: { x: 80, y: 120, w: 800, h: 90 } }],
+  }));
+  const archivo = path.join(carpeta, "diseno.json");
+  const viejo = {
+    proyecto: {},
+    html: '<section class="r-franja r-b0"><div class="r-dentro"><div class="r-columnas">Anterior</div></div></section>',
+    css: "body{background:#050b1c;}.r-columnas{display:grid;gap:24px;grid-template-columns:repeat(auto-fit,1fr)}",
+  };
+  await fs.writeFile(archivo, JSON.stringify(viejo));
+  expect(await vistaPrevia(web.id)).toContain("Título recuperado");
+  expect(await fs.readFile(archivo, "utf8")).toBe(JSON.stringify(viejo));
+  await fs.writeFile(archivo, JSON.stringify({ ...viejo, proyecto: { pages: [] } }));
+  expect(await vistaPrevia(web.id)).toContain("Anterior");
+});

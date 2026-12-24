@@ -166,3 +166,58 @@ describe("replica: la web guiada que se le parece", () => {
     expect(s.find((x) => x.tipo === "portada")!.datos.titulo).toBe("Pan recién horneado cada mañana");
   });
 });
+
+describe("réplicas de páginas con secciones anidadas", () => {
+  const secciones = [
+    { tag: "section", y: 0, w: 1440, h: 800, pad: [80,60,40,60], per_row: 1 },
+    { tag: "section", y: 800, w: 1440, h: 800, pad: [60,60,40,60], per_row: 2 },
+  ];
+  const pagina = Captura.parse({
+    layouts: [
+      { width: 1440, page_w: 1440, blocks: [{ tag: "main", y: 0, w: 1440, h: 1600, per_row: 2 }, ...secciones] },
+      { width: 390, page_w: 390, blocks: secciones.map(b => ({ ...b, w: 390, pad: [48,30,32,30] })) },
+    ],
+    design: { radii: [{ value: "50%", count: 33 }, { value: "16px", count: 5 }], backgrounds: [{ value: "#46d39a", count: 6 }] },
+    outline: [
+      nodo("a", 2, [10,850,140,35], { text: "Saltar al contenido" }),
+      nodo("header", 2, [0,900,1440,68]), nodo("a", 3, [50,920,120,32], { text: "Estudio" }),
+      nodo("main", 2, [0,0,1440,1600]),
+      nodo("section", 3, [0,0,1440,800]),
+      nodo("p", 4, [970,160,400,96], { text: "A la derecha" }),
+      nodo("a", 4, [60,175,230,40], { text: "Productos", background: "#eef2fa14" }),
+      nodo("h1", 4, [60,500,1320,176], { text: "Un negocio", font: "88px 300" }),
+      nodo("section", 3, [0,800,1440,800]),
+      nodo("h2", 4, [60,890,630,180], { text: "Soluciones" }),
+      nodo("p", 4, [60,1200,420,60], { text: "Primera parte" }),
+      nodo("p", 4, [700,1200,400,60], { text: "Segunda parte" }),
+      nodo("section", 2, [20,900,430,180]),
+      nodo("h2", 3, [40,940,350,30], { text: "Cookies de analítica" }),
+      nodo("button", 3, [60,990,90,35], { text: "Aceptar" }),
+    ],
+  });
+  it("separa el encabezado flotante, descarta la capa de cookies y no confunde el contenedor con una fila", () => {
+    const f = franjas(pagina);
+    expect(f.map(x => x.tag)).toEqual(["header", "section", "section"]);
+    expect(f.map(x => x.hojas.map(n => n.text))).toEqual([["Estudio"], ["A la derecha", "Productos", "Un negocio"], ["Soluciones", "Primera parte", "Segunda parte"]]);
+  });
+  it("mantiene la portada que está directamente en main antes de las secciones", () => {
+    const c = Captura.parse({
+      layouts: [{ width: 1440, page_w: 1440, blocks: [{ tag: "main", y: 0, w: 1440, h: 1600 }, secciones[1]] }],
+      outline: [
+        nodo("main", 2, [0,0,1440,1600]),
+        nodo("h1", 3, [60,100,900,100], { text: "Portada" }),
+        nodo("section", 3, [0,800,1440,800]),
+        nodo("p", 4, [60,900,600,80], { text: "Detalles" }),
+      ],
+    });
+    expect(franjas(c).map(f => f.hojas[0]?.text)).toEqual(["Portada", "Detalles"]);
+  });
+  it("conserva las filas, transparencias y espaciado móvil sin convertir todo en tarjetas", () => {
+    const r = replica(pagina, { propia: true, negocio, objetivo: "escriban", familias: FAMILIAS, fondo: "#050b1c" });
+    expect(r.html).not.toMatch(/r-tarjeta|Saltar al contenido|Cookies de analítica/);
+    expect(r.html).toContain("#eef2fa14");
+    expect(r.css).not.toContain("border-radius:50%");
+    expect(r.css).toContain("48px 30px 32px 30px");
+    expect(r.html).toContain('class="r-filas"');
+  });
+});

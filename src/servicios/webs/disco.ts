@@ -295,7 +295,26 @@ export async function leerDiseno(id: string): Promise<Diseno | null> {
   const crudo = await fs.readFile(archivoDiseno(id), "utf8").catch(() => null);
   if (!crudo) return null;
   const d = Diseno.safeParse(JSON.parse(crudo));
-  return d.success ? d.data : null;
+  if (!d.success) return null;
+  const { proyecto, html, css } = d.data;
+  // Reconstruir en memoria solo la cuadrícula antigua intacta. Nunca escribir al abrir.
+  if (!Object.keys(proyecto).length && html.startsWith('<section class="r-franja r-b0"><div class="r-dentro"><div class="r-columnas">') &&
+      css.includes(".r-columnas{display:grid;gap:24px;grid-template-columns:repeat(auto-fit") && !css.includes(".r-linea{")) {
+    try {
+      const web = await leerWeb(id);
+      if (web.libre && web.origen && web.actualizada === web.origen.fecha) {
+        const captura = Captura.parse(JSON.parse(await fs.readFile(path.join(dirReferencia(id), "capture.json"), "utf8")));
+        const r = replica(captura, {
+          propia: web.origen.propia, negocio: web.negocio, objetivo: web.objetivo,
+          familias: FAMILIAS_LOCALES, fondo: /^body\{background:(#[a-f0-9]{6});/i.exec(css)?.[1],
+        });
+        if (r.html.includes('class="r-filas"')) return { proyecto, html: r.html, css: r.css };
+      }
+    } catch {
+      // Una referencia incompleta no debe impedir abrir la copia guardada.
+    }
+  }
+  return d.data;
 }
 
 /** Lo que necesita el editor para abrir: su proyecto guardado o, la primera vez, la web guiada en HTML. */
