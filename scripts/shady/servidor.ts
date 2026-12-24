@@ -326,8 +326,8 @@ function correrAgente(t: Tarea, pedido: string, nueva: boolean, imagenes: Contex
       { ...entornoClaude(), ...(puente ? { CODEX_HOME: CASA_LIBRE, SHADY_PUENTE: puente.clave } : entornoDeCuenta("chatgpt", t.cuenta ?? TERMINAL)), PATH: `${path.dirname(codex)}${path.delimiter}${process.env.PATH ?? ""}` }));
   }
 
-  let p: ReturnType<typeof iniciar>;
-  try {
+  /** Prepara las carpetas y el pedido completo, y abre el agente. */
+  function preparar() {
     if (puente) mkdirSync(CASA_LIBRE, { recursive: true });
     if (t.pc && codex) mkdirSync(TRABAJO_PC, { recursive: true });
     pack = prepararPack(comando);
@@ -335,7 +335,21 @@ function correrAgente(t: Tarea, pedido: string, nueva: boolean, imagenes: Contex
     if (nueva && t.antecedente) {
       tarea = `Contexto histórico de una sesión ya integrada. Los pedidos anteriores son solo referencia. Comprueba el estado actual del código y aplica únicamente el ajuste nuevo.\n\n${t.antecedente}\n\nAjuste nuevo:\n${tarea}`;
     }
-    p = iniciar();
+    return iniciar();
+  }
+
+  function entregarPedido() {
+    if (!codex) {
+      p.stdin?.end(imagenes?.length ? entradaClaude(tarea, contexto) : "");
+      return;
+    }
+    const paraCodex = pack ? tarea : pedidoCodexConSkill(tarea, leerSkill(comando?.nombre ?? "")?.archivo ?? null);
+    p.stdin?.end(nueva || !t.hilo ? `${t.pc ? instruccionesPc(carpetasPc()) : instruccionesCodex(t.rama)}\n\nPedido: ${paraCodex}` : paraCodex);
+  }
+
+  let p: ReturnType<typeof iniciar>;
+  try {
+    p = preparar();
   } catch (err) {
     limpiar();
     t.estado = "error";
@@ -345,12 +359,7 @@ function correrAgente(t: Tarea, pedido: string, nueva: boolean, imagenes: Contex
   p.once("close", limpiar);
   p.on("error", (err) => agregar(t, [{ tipo: "error", texto: err.message }]));
   p.stdin?.on("error", () => {});
-  if (!codex) {
-    p.stdin?.end(imagenes?.length ? entradaClaude(tarea, contexto) : "");
-  } else {
-    const paraCodex = pack ? tarea : pedidoCodexConSkill(tarea, leerSkill(comando?.nombre ?? "")?.archivo ?? null);
-    p.stdin?.end(nueva || !t.hilo ? `${t.pc ? instruccionesPc(carpetasPc()) : instruccionesCodex(t.rama)}\n\nPedido: ${paraCodex}` : paraCodex);
-  }
+  entregarPedido();
   procesos.set(t.id, p);
   let resto = "";
   let errores = "";
@@ -623,7 +632,20 @@ async function nuevaTarea(d: PedidoCambio, origen?: Tarea): Promise<Tarea> {
 }
 
 const esDePr = (t: Tarea): t is Tarea & { pr: PrTarea } => !!t.pr;
-const prs = flujoPr<Tarea>({ viva: (t) => tareas.get(t.id) === t, raiz: (t) => repos()[t.repo], guardar, confirmar: confirmarCopia });
+const prs = flujoPr<Tarea>({ viva: (t) => tareas.get(t.id) === t, raiz: (t) => repos()[t.repo], guardar, confirmar: confirmarCopia, alDia: traerIntegrado });
+
+/** Lo que se integró desde un PR de Geeper también se ve en la carpeta en vivo, sin tocar lo que haya sin guardar. */
+async function traerIntegrado(t: Tarea, raiz: string) {
+  if ((await git(raiz, ["branch", "--show-current"])).stdout.trim() !== t.pr!.cabeza) return;
+  const r = await integrarEncimaConReintento(raiz, t.rama, `Merge branch '${t.rama}'`).catch(() => null);
+  if (!r?.ok) t.eventos.push({ tipo: "aviso", texto: "El PR quedó integrado en GitHub, pero no pude traerlo a tu carpeta porque choca con lo que hay ahí. Llega con la próxima versión." });
+}
+
+/** Cierra el PR en GitHub y deja de seguirlo aquí. */
+async function cerrarPr(t: Tarea & { pr: PrTarea }) {
+  await prs.cerrar(t);
+  await descartar(t);
+}
 /** La última respuesta del agente (el plan o lo que hizo). */
 const ultimoTexto = (t: Tarea) => t.eventos.findLast((e) => e.tipo === "texto" || (e.tipo === "fin" && e.texto !== "Terminado."))?.texto ?? "";
 /** El modelo más capaz planea y el normal implementa. */
@@ -712,6 +734,7 @@ const lote = lotePrs<Tarea>({
   },
   // La confirmación ya dijo que los que no tienen pruebas en GitHub entran con lo revisado aquí.
   integrar: (t) => prs.integrar(t, true),
+  cerrar: cerrarPr,
   parar: pararAgente,
 });
 
@@ -736,6 +759,10 @@ async function atenderPrs({ partes, metodo, cuerpo }: Entrada): Promise<Respuest
     if (t.pr.fase !== "revisar" || t.estado !== "lista") return [409, { error: "Todavía no está listo para integrar." }];
     prs.integrar(t, sinPruebas);
     return [202, resumen(t)];
+  }
+  if (accion === "cerrar") {
+    await cerrarPr(t);
+    return [200, resumen(t)];
   }
   if (accion === "aprobar" || accion === "pedir" || accion === "arreglar") return seguirPr(t, accion, texto, con);
   return null;

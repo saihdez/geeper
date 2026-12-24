@@ -1792,8 +1792,23 @@ son los pasos de §91 (`src/servicios/shady/flujo-prs.ts`) y todo entra en una s
 - **Sin pruebas en GitHub** (Delfín): entran con lo revisado en la PC; la confirmación lo dice.
 - **Se detiene solo** tras tres fallos seguidos o con menos de 20 GB libres. Si ShadyAI se apaga, sigue donde iba.
 - **Del más nuevo al más viejo:** si un PR ya trae lo de otro anterior, GitHub cierra ese otro.
-- La rama `integracion/*` de Geeper no se toca: cada subida ahí publica una versión.
-## 98. Receta «super hot» para OnlyFans escrita como prompts del código (2026-12-19)
+- La rama `integracion/*` de Geeper sólo se sube al integrar (§98): cada subida ahí publica una versión.
+
+## 98. Los PR se terminan enteros desde Geeper, y el calendario junta código y video (2026-12-24)
+
+**Decisión:** el plan de un PR no le deja pasos al dueño. Lo que falte lo hace la IA al aprobarse; lo que no conviene se cierra.
+
+- **PR de la rama de versiones de Geeper** (`publicaAlSubir`): los cambios, junto con lo ya guardado en esa rama en la PC, esperan en la
+  copia aparte (`porSubir`). Se suben con «Integrar», que avisa que publica una versión, pasada la espera de 1,5 min en que se puede
+  cancelar. Esa subida lleva `GEEPER_RELEASE=1`: es la autorización que pide `docs/EN-VIVO.md`. Ya integrado, se trae a la carpeta en vivo.
+- **Cerrar:** un PR con plan «NO CONVIENE INTEGRAR» se cierra en GitHub con su botón o con «Integrar todo», que dice cuáles. La rama
+  queda en GitHub, así que se puede volver a abrir.
+- **La descripción del PR** la corrige la IA (`<descripcion-pr>`); la cambia ShadyAI.
+- **Tareas programadas** es el calendario de todo (`src/servicios/shady/calendario.ts`): tareas y PR de ShadyAI, trabajos de video,
+  campañas y publicaciones, y las tareas programadas. Usa las rutas de cada parte; no guarda nada propio. Lo que falló hace más de
+  siete días ya no pide atención. Aprobar una publicación sigue en «Aprueba la semana», donde se ve el video.
+
+## 99. Receta «super hot» para OnlyFans escrita como prompts del código (2026-12-19)
 
 - Se añadió la sección 2.9 de `docs/PLAN-HIPERREAL.md`: paso a paso con los prompts listos (retrato base, kit de
   poses en tres niveles, imagen a video hablada y sin voz, post-proceso en CPU y cumplimiento por plataforma).

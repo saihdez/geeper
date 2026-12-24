@@ -137,6 +137,12 @@ function NuevaPlantilla({ plantillas, alCrear, alCerrar }: { plantillas: FilaPla
   );
 }
 
+/**
+ * En la web los negocios viven en el navegador y no se sabe de cuál es cada estilo: se muestran todos.
+ * El de una marca borrada sólo sigue aquí si algún video lo usa.
+ */
+const esSuelta = (p: FilaPlantilla) => ES_WEB || (!p.negocio && !(p.slug.startsWith(`${ESTILO_NEGOCIO}-`) && !p.usos));
+
 /** Las identidades que no son de ninguna marca: para una serie, un canal o varias marcas a la vez. La de cada marca se cambia en ella. */
 export function Plantillas({ abrirNueva = false, abrirEstilo }: { abrirNueva?: boolean; abrirEstilo?: string }) {
   const t = useTranslations("editor.plantillas");
@@ -154,9 +160,8 @@ export function Plantillas({ abrirNueva = false, abrirEstilo }: { abrirNueva?: b
   // «Color y portada» y el editor no se abren a la vez: el editor guarda la plantilla entera desde su copia.
   const [color, setColor] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  // En la web los negocios viven en el navegador y no se sabe de cuál es cada estilo: se muestran todos.
-  // El de una marca borrada sólo sigue aquí si algún video lo usa.
-  const sueltos = datos?.plantillas.filter((p) => ES_WEB || (!p.negocio && !(p.slug.startsWith(`${ESTILO_NEGOCIO}-`) && !p.usos)));
+  const sueltos = datos?.plantillas.filter(esSuelta);
+  const falla = error ?? errorCarga;
   const listo = !!datos;
   useEffect(() => {
     if (listo && window.location.hash === "#estilos") document.getElementById("estilos")?.scrollIntoView();
@@ -206,6 +211,60 @@ export function Plantillas({ abrirNueva = false, abrirEstilo }: { abrirNueva?: b
     }
   }
 
+  function confirmarEliminar(p: FilaPlantilla) {
+    return (
+      <div className="space-y-2 border-t border-borde pt-3 text-sm" onKeyDown={e => { if (e.key === "Escape" && !ocupado) setEliminar(null); }}>
+        <p className="font-semibold">{t("confirmarEliminar", { nombre: fr(p.nombre) })}</p>
+        <p className="text-tenue">{t("efectoEliminar")}</p>
+        {abierta === p.slug && <p className="text-naranja">{t("perderCambios")}</p>}
+        <div className="flex flex-wrap gap-2">
+          <button type="button" autoFocus className="boton" disabled={ocupado} onClick={() => setEliminar(null)}>{t("cancelar")}</button>
+          <button type="button" className="boton boton-peligro" disabled={ocupado} onClick={() => void mover(p.slug, false)}>{t("eliminar")}</button>
+        </div>
+      </div>
+    );
+  }
+
+  function nombrarCopia(copia: { base: string; nombre: string }) {
+    return (
+      <form className="flex flex-wrap items-end gap-2 border-t border-borde pt-4" onSubmit={(e) => { e.preventDefault(); void duplicar(); }}>
+        <label className="min-w-0 flex-1">
+          <span className="etiqueta">{t("nombreCopia")}</span>
+          <input autoFocus className="campo" value={copia.nombre} maxLength={80} onChange={(e) => setCopia({ ...copia, nombre: e.target.value })} />
+        </label>
+        <button type="submit" className="boton boton-primario" disabled={ocupado || !copia.nombre.trim()}>{ocupado ? t("creando") : t("crearCopiaForm")}</button>
+        <button type="button" className="boton" onClick={() => setCopia(null)}>{t("cancelar")}</button>
+        {!copia.nombre.trim() && <p className="w-full text-xs text-tenue">{t("escribeNombre")}</p>}
+      </form>
+    );
+  }
+
+  function tarjeta(p: FilaPlantilla) {
+    return (
+      <div key={p.slug} id={`plantilla-${p.slug}`} className="tarjeta space-y-4 p-3">
+        <Resumen p={p} laUsan={lista?.negocios.filter((n) => n.identidad === p.slug).map((n) => n.nombre) ?? []}
+          abierta={abierta === p.slug && oculta !== p.slug}
+          alEditar={() => {
+            setColor(null);
+            setOculta(abierta === p.slug && oculta !== p.slug ? p.slug : null);
+            setAbierta(p.slug);
+          }}
+          alDuplicar={() => setCopia({ base: p.slug, nombre: nombreCopia(p.nombre, t("sufijoCopia")) })}
+          alColor={() => { setAbierta(null); setColor(color === p.slug ? null : p.slug); }}
+          alEliminar={() => { setError(null); setEliminar(p.slug); }} />
+        {eliminar === p.slug && confirmarEliminar(p)}
+        {copia?.base === p.slug && nombrarCopia(copia)}
+        {abierta === p.slug && <div hidden={oculta === p.slug}><EditorPlantilla fila={p} alGuardar={() => void recargar()} alCerrar={() => setAbierta(null)} /></div>}
+        {color === p.slug && (
+          <div className="space-y-3 border-t border-borde pt-4">
+            <AparienciaPlantilla slug={p.slug} alCambiar={() => void recargar()} />
+            <button type="button" className="boton" onClick={() => setColor(null)}>{t("cerrar")}</button>
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <section id="estilos" className="scroll-mt-20 space-y-3">
       <EncabezadoSeccion titulo={t("titulo")} texto={t("intro")}>
@@ -215,53 +274,11 @@ export function Plantillas({ abrirNueva = false, abrirEstilo }: { abrirNueva?: b
         <NuevaPlantilla plantillas={datos.plantillas} alCerrar={() => setNueva(false)}
           alCrear={async (slug) => { setNueva(false); await recargar(); setAbierta(slug); setTimeout(() => document.getElementById(`plantilla-${slug}`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 300); }} />
       )}
-      {(error ?? errorCarga) && <Aviso tipo="error">{error ?? errorCarga}</Aviso>}
+      {falla && <Aviso tipo="error">{falla}</Aviso>}
       {!datos && !errorCarga && <Cargando>{t("cargando")}</Cargando>}
       {sueltos?.length === 0 && <p className="text-sm text-tenue">{t("vacio")}</p>}
       <div className="space-y-2">
-      {sueltos?.map((p) => (
-        <div key={p.slug} id={`plantilla-${p.slug}`} className="tarjeta space-y-4 p-3">
-          <Resumen p={p} laUsan={lista?.negocios.filter((n) => n.identidad === p.slug).map((n) => n.nombre) ?? []}
-            abierta={abierta === p.slug && oculta !== p.slug}
-            alEditar={() => {
-              setColor(null);
-              setOculta(abierta === p.slug && oculta !== p.slug ? p.slug : null);
-              setAbierta(p.slug);
-            }}
-            alDuplicar={() => setCopia({ base: p.slug, nombre: nombreCopia(p.nombre, t("sufijoCopia")) })}
-            alColor={() => { setAbierta(null); setColor(color === p.slug ? null : p.slug); }}
-            alEliminar={() => { setError(null); setEliminar(p.slug); }} />
-          {eliminar === p.slug && (
-            <div className="space-y-2 border-t border-borde pt-3 text-sm" onKeyDown={e => { if (e.key === "Escape" && !ocupado) setEliminar(null); }}>
-              <p className="font-semibold">{t("confirmarEliminar", { nombre: fr(p.nombre) })}</p>
-              <p className="text-tenue">{t("efectoEliminar")}</p>
-              {abierta === p.slug && <p className="text-naranja">{t("perderCambios")}</p>}
-              <div className="flex flex-wrap gap-2">
-                <button type="button" autoFocus className="boton" disabled={ocupado} onClick={() => setEliminar(null)}>{t("cancelar")}</button>
-                <button type="button" className="boton boton-peligro" disabled={ocupado} onClick={() => void mover(p.slug, false)}>{t("eliminar")}</button>
-              </div>
-            </div>
-          )}
-          {copia?.base === p.slug && (
-            <form className="flex flex-wrap items-end gap-2 border-t border-borde pt-4" onSubmit={(e) => { e.preventDefault(); void duplicar(); }}>
-              <label className="min-w-0 flex-1">
-                <span className="etiqueta">{t("nombreCopia")}</span>
-                <input autoFocus className="campo" value={copia.nombre} maxLength={80} onChange={(e) => setCopia({ ...copia, nombre: e.target.value })} />
-              </label>
-              <button type="submit" className="boton boton-primario" disabled={ocupado || !copia.nombre.trim()}>{ocupado ? t("creando") : t("crearCopiaForm")}</button>
-              <button type="button" className="boton" onClick={() => setCopia(null)}>{t("cancelar")}</button>
-              {!copia.nombre.trim() && <p className="w-full text-xs text-tenue">{t("escribeNombre")}</p>}
-            </form>
-          )}
-          {abierta === p.slug && <div hidden={oculta === p.slug}><EditorPlantilla fila={p} alGuardar={() => void recargar()} alCerrar={() => setAbierta(null)} /></div>}
-          {color === p.slug && (
-            <div className="space-y-3 border-t border-borde pt-4">
-              <AparienciaPlantilla slug={p.slug} alCambiar={() => void recargar()} />
-              <button type="button" className="boton" onClick={() => setColor(null)}>{t("cerrar")}</button>
-            </div>
-          )}
-        </div>
-      ))}
+      {sueltos?.map(tarjeta)}
       </div>
       {papelera.length > 0 && (
         <details className="tarjeta p-3">

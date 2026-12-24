@@ -1,6 +1,7 @@
 /**
  * La fila de PR del tablero, de a uno (docs/DECISIONES.md §97). La llenan los botones «para todos» y arrastrar un PR a
- * otra columna. «Terminar» revisa, hace lo que falta y lo sube a la rama del PR, sin integrar; «integrar» sólo lo listo.
+ * otra columna. «Terminar» revisa, hace lo que falta y lo sube a la rama del PR, sin integrar; «integrar», sólo lo listo;
+ * «cerrar», sólo lo que el plan dice que no conviene.
  */
 import { existsSync, mkdirSync, readFileSync, statfsSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -23,6 +24,7 @@ export function lotePrs<T extends TareaPr>(d: {
   abrir: (pr: PrDeLote) => Promise<ConPr<T>>;
   seguir: (t: ConPr<T>, que: "aprobar" | "arreglar", con: ConQuien) => Promise<void>;
   integrar: (t: ConPr<T>) => void;
+  cerrar: (t: ConPr<T>) => Promise<void>;
   parar: (t: ConPr<T>) => void;
 }) {
   let lote: LotePrs | null = existsSync(d.archivo) ? JSON.parse(readFileSync(d.archivo, "utf8")) as LotePrs : null;
@@ -31,7 +33,7 @@ export function lotePrs<T extends TareaPr>(d: {
 
   /** Lo que sigue para este PR sin preguntar, según lo que se pidió; `null` si ya le toca a la persona. */
   function paso({ modo, con }: PrDeLote, t: ConPr<T>, m: MomentoPr, primero: boolean): (() => Promise<void>) | null {
-    if (modo === "planear") return null;
+    if (modo === "planear" || modo === "cerrar") return null;
     if (modo === "integrar") {
       if ((m === "listo" || m === "sinPruebas") && primero) return async () => d.integrar(t);
       // Chocó o falló una prueba: la IA lo arregla y queda listo para la próxima vez, sin integrar algo que nadie vio.
@@ -51,6 +53,10 @@ export function lotePrs<T extends TareaPr>(d: {
       let pasos = 0, integrando = 0, trabajo = false;
       while (l.estado === "trabajando") {
         const m = momentoPr(t);
+        if (pr.modo === "cerrar" && m === "aprobar" && planNoConviene(t.pr.plan!)) {
+          await d.cerrar(t);
+          return { como: "cerrado" };
+        }
         if (SOLO_PR.includes(m)) {
           trabajo = true;
           if (m === "integrando" && Date.now() - (integrando ||= Date.now()) > ESPERA_INTEGRAR) return { como: m };
@@ -59,8 +65,6 @@ export function lotePrs<T extends TareaPr>(d: {
         }
         const seguir = pasos < MAX_PASOS ? paso(pr, t, m, pasos === 0) : null;
         if (!seguir) return { como: m === "aprobar" && planNoConviene(t.pr.plan!) ? "noConviene" : m, nota: t.pr.problema, fallo: m === "cortada" && trabajo };
-        // El candado de la PC no deja subir ahí: cada subida arma una versión.
-        if (pr.modo === "terminar" && t.pr.producto === "geeper" && t.pr.cabeza.startsWith("integracion/")) return { como: m, nota: "Esta rama publica versiones de Geeper: sus cambios se hacen y se suben a mano." };
         pasos++;
         await seguir();
       }

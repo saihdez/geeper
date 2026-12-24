@@ -91,7 +91,11 @@ const MOMENTOS: [string, Tarea["estado"], Partial<PrTarea>, Producto?][] = [
 
 describe("lo que se ve", () => {
   it.each(MOMENTOS)("%s", async (_nombre, estado, pr, producto) => {
-    expect(await abrir(tarea(estado, pr), producto)).toMatchSnapshot();
+    expect(await abrir(tarea(estado, { ...pr, producto: producto ?? "geeper" }), producto)).toMatchSnapshot();
+  });
+  it("si no conviene integrarlo, lo primero es cerrarlo", async () => {
+    const html = await abrir(tarea("lista", { fase: "plan", plan: "NO CONVIENE INTEGRAR" }));
+    expect(html).toMatch(/boton-primario[^>]*>Cerrar el PR<.*>Hacerlo de todas formas</);
   });
 
   it("sin empezar, cargando y con un fallo al leer", async () => {

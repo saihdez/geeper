@@ -221,3 +221,118 @@ describe("réplicas de páginas con secciones anidadas", () => {
     expect(r.html).toContain('class="r-filas"');
   });
 });
+
+describe("réplica (caracterización)", () => {
+  const opciones = { negocio, objetivo: "escriban" as const, familias: FAMILIAS };
+  const bloque = (tag: string, y: number, h: number, mas = {}) => ({ tag, y, h, w: 1440, pad: [], per_row: 1, ...mas });
+  const pagina = (blocks: object[], outline: object[]) => Captura.parse({ layouts: [{ width: 1440, page_w: 1440, blocks }], outline });
+
+  it.each([true, false])("la página de prueba completa (propia=%s)", (propia) => {
+    const r = replica(captura, { ...opciones, propia });
+    expect(r.html).toMatchSnapshot();
+    expect(r.css).toMatchSnapshot();
+  });
+
+  it("sin nada que copiar deja una portada de partida", () => {
+    const r = replica(pagina([], []), { ...opciones, propia: true });
+    expect(r.html).toContain("<h1>Pan de Ana</h1>");
+    expect(r.css).toContain(".r-b0{padding:80px 24px}");
+  });
+
+  it("foto al lado del texto, a la izquierda o a la derecha, y texto centrado", () => {
+    const r = replica(pagina([bloque("section", 200, 300, { background: "#112233" }), bloque("section", 500, 300), bloque("footer", 800, 200)], [
+      nodo("h2", 3, [700, 220, 500, 40], { text: "Derecha" }), nodo("img", 3, [100, 220, 400, 200]),
+      nodo("h2", 3, [100, 520, 300, 40], { text: "Izquierda" }), nodo("picture", 3, [700, 520, 400, 200]), nodo("img", 4, [700, 520, 400, 200]),
+      nodo("h3", 3, [570, 820, 300, 40], { text: "Centro" }),
+    ]), { ...opciones, propia: true });
+    expect(r.html).toMatchSnapshot();
+    expect(r.css).toMatchSnapshot();
+  });
+
+  it("el encabezado va encima de la portada sólo si nada de ella queda debajo", () => {
+    const con = (y: number) => replica(pagina([bloque("header", 0, 80), bloque("section", 0, 600)], [
+      nodo("header", 1, [0, 0, 1440, 80]), nodo("a", 2, [40, 20, 80, 20], { text: "Marca" }),
+      nodo("section", 1, [0, 0, 1440, 600]), nodo("h1", 2, [40, y, 600, 60], { text: "Portada" }),
+    ]), { ...opciones, propia: true }).css;
+    expect(con(200)).toContain("position:absolute");
+    expect(con(40)).not.toContain("position:absolute");
+  });
+
+  it("omite avisos, menús flotantes, imágenes diminutas o enormes y lo ya dicho por su párrafo", () => {
+    const f = franjas(pagina([bloque("section", 0, 900)], [
+      nodo("section", 1, [0, 0, 1440, 900]),
+      nodo("div", 2, [0, 0, 400, 100], { role: "dialog" }), nodo("p", 3, [10, 10, 100, 20], { text: "Diálogo" }),
+      nodo("div", 2, [0, 0, 400, 100], { role: "alertdialog" }), nodo("p", 3, [10, 10, 100, 20], { text: "Alerta" }),
+      nodo("div", 2, [0, 0, 400, 100], { id: "cookie-bar" }), nodo("p", 3, [10, 10, 100, 20], { text: "Aviso" }),
+      nodo("nav", 2, [0, 0, 60, 400]), nodo("a", 3, [5, 10, 50, 20], { text: "Lateral" }),
+      nodo("div", 2, [0, 0, 400, 100], { role: "group", text: "Activar sonido" }), nodo("button", 3, [10, 10, 100, 20], { text: "Sonido" }),
+      nodo("img", 2, [0, 0, 1600, 300]), nodo("img", 2, [0, 0, 20, 20]), nodo("img", 2, [40, 40, 300, 200]),
+      nodo("p", 2, [40, 300, 600, 60], { text: "Lee la guía completa" }), nodo("a", 3, [80, 310, 60, 20], { text: "guía" }),
+      nodo("a", 2, [40, 400, 60, 20], { text: "guía" }), nodo("p", 2, [40, 500, 60, 20]), nodo("p", 2, [40, 500, 0, 20], { text: "Nada" }),
+      nodo("p", 2, [40, 2000, 60, 20], { text: "Heredada" }),
+    ]));
+    expect(f).toHaveLength(1);
+    expect(f[0]!.hojas.map((n) => n.text ?? n.tag)).toEqual(["img", "Lee la guía completa", "guía", "Heredada"]);
+  });
+
+  it("reparte main en huecos entre secciones y suma los marcos anchos sin medir", () => {
+    const f = franjas(pagina([bloque("main", 100, 1000, { background: "#eeeeee" }), bloque("section", 300, 200), bloque("section", 700, 200)], [
+      nodo("nav", 5, [0, 0, 1440, 60]), nodo("a", 6, [40, 20, 80, 20], { text: "Menú" }),
+      ...[150, 350, 550, 750, 950].map((y) => nodo("p", 3, [40, y, 500, 20], { text: `y${y}` })),
+      nodo("footer", 2, [0, 1100, 1440, 80]), nodo("p", 3, [40, 1120, 500, 20], { text: "Pie" }),
+    ]));
+    expect(f.map((x) => [x.tag, x.y, x.h, x.fondo, x.hojas.length])).toMatchInlineSnapshot(`
+      [
+        [
+          "nav",
+          0,
+          60,
+          undefined,
+          1,
+        ],
+        [
+          "main",
+          100,
+          200,
+          "#eeeeee",
+          1,
+        ],
+        [
+          "section",
+          300,
+          200,
+          undefined,
+          1,
+        ],
+        [
+          "main",
+          500,
+          200,
+          "#eeeeee",
+          1,
+        ],
+        [
+          "section",
+          700,
+          200,
+          undefined,
+          1,
+        ],
+        [
+          "main",
+          900,
+          200,
+          "#eeeeee",
+          1,
+        ],
+        [
+          "footer",
+          1100,
+          80,
+          undefined,
+          1,
+        ],
+      ]
+    `);
+  });
+});
