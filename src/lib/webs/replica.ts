@@ -7,9 +7,8 @@
  * - **Web guiada**: estilo (claro, oscuro o cálido), color principal y secciones del catálogo que se
  *   parecen a las de la original, por si vuelve al modo paso a paso.
  *
- * Textos y fotos: sólo se copian si la persona dice que la web es suya. Si no, quedan los datos de su
- * negocio y textos «Escribe aquí…», que la revisión pide cambiar antes de publicar; las fotos siempre
- * quedan de ejemplo y los enlaces nunca llevan a la original. Puro: se prueba sin disco ni navegador.
+ * Este conversor de estilos usa fotos de ejemplo. El importador de páginas propias conserva los
+ * recursos en servicios/webs/propia.ts. La versión guiada también usa el análisis de este archivo.
  */
 import { unzlibSync } from "fflate";
 import { z } from "zod";

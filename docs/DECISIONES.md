@@ -1456,10 +1456,13 @@ pega una dirección y Geeper arma una web parecida con los datos del negocio, ab
   sus fondos, espacios, tamaños de letra, columnas, tarjetas y botones; letras cambiadas por las parecidas de
   Geeper; fondo leído de la foto) va a `diseno.json` con `proyecto: {}` y el editor la abre como inicial. Además se
   arma la web guiada parecida (estilo, color principal y secciones) por si vuelve al paso a paso.
-- **Respeto:** siempre en sala limpia (sólo lo que ve un visitante). Textos sólo si la persona marca «Es mi web»;
-  si no, sus datos y «Escribe aquí…» (la revisión pide cambiarlos). Las fotos siempre quedan de ejemplo y los
-  enlaces nunca llevan a la original. Direcciones locales o privadas se rechazan (`asegurarPublica`), también
-  tras una redirección.
+- Con «Es mi web» y permiso para copiar la página, `src/servicios/webs/propia.ts` recorre la página pública
+  en tres anchos y reconstruye sus elementos con los estilos calculados. Guarda imágenes, fuentes WOFF y
+  modelos GLB o glTF completos en el proyecto. El ZIP incluye el visor local cuando hay modelos.
+  No se importan scripts, sesiones ni formularios. Las escenas sin modelo disponible quedan como imágenes
+  cuando el navegador puede capturarlas. Cada importación crea una copia independiente.
+- Al copiar solo el estilo se usan los datos del negocio, textos de ejemplo y fotos de muestra.
+  Se rechazan las direcciones privadas y locales en ambas modalidades.
 - **Esquema:** `web.json` suma `origen` opcional (url, título, propia, fecha); la captura queda en `referencia/`.
 
 **Por qué.** El dueño pidió que Sites y todo lo de webs se apoye en el replicador para poder partir de webs

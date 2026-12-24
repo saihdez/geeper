@@ -76,7 +76,7 @@ export function PartirDeOtraWeb() {
           </label>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs text-tenue" aria-live="polite">{ocupado ? t("mirando") : t("respeto")}</p>
-            <button type="submit" className="boton boton-primario" disabled={ocupado || !url.trim()}>{ocupado ? t("copiando") : t("copiar")}</button>
+            <button type="submit" className="boton boton-primario" disabled={ocupado || !url.trim()}>{ocupado ? t("copiando") : t(propia ? "importar" : "copiar")}</button>
           </div>
           {fallo && <Aviso tipo="error">{fallo}</Aviso>}
         </>
