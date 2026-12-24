@@ -24,7 +24,7 @@ describe("opciones de «Música y voz»", () => {
     expect(VOCES.find((v) => v.id === "voxcpm:mi-voz")).toMatchObject({ nombre: "Mi voz", detalle: "Tu voz", tarjeta: true });
     expect(opcionesDeVoz([{ id: "mi-voz", nombre: "Mi voz" }], { voxcpm: false }).some((v) => v.motor === "voxcpm")).toBe(false);
     const grupos = gruposDeVoces(VOCES);
-    expect(grupos[0]).toMatchObject({ clave: "rapidas", idioma: "es" });
+    expect(grupos.slice(0, 2)).toMatchObject([{ clave: "estudio", idioma: "es" }, { clave: "rapidas", idioma: "es" }]);
     expect(grupos.flatMap((g) => g.voces)).toHaveLength(VOCES.length);
   });
 

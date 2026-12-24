@@ -15,7 +15,7 @@ import { estiloEnIngles } from "../musica-ia";
 import { quitarFondo } from "@/lib/quitar-fondo";
 import { sintetizarVoxcpm } from "@/lib/voces";
 import { sintetizarEstudio } from "@/lib/voces-estudio";
-import { sintetizar } from "@/lib/voz";
+import { sintetizarLatina } from "@/lib/voz-latina";
 import { generarAudio, generarImagenes, generarPlano, instalacionWan2gp, type Avance } from "@/lib/wan2gp";
 import { ajustesDelPlan, motorDelPlan, Plan, VOZ_KOKORO } from "./catalogo";
 import { dirMotor, ES_TOKEN, guardarMedio, leerMedio, nuevoToken, rutaArchivo } from "./medios";
@@ -30,7 +30,7 @@ export interface Motores {
   imagenes: typeof generarImagenes;
   plano: typeof generarPlano;
   audio?: typeof generarAudio;
-  voz?: typeof sintetizar;
+  voz?: typeof sintetizarLatina;
   /** Voces de estudio (Wan2GP) y voces guardadas (VoxCPM2): las dos usan la tarjeta. */
   estudio?: typeof sintetizarEstudio;
   voxcpm?: typeof sintetizarVoxcpm;
@@ -47,7 +47,7 @@ async function generarSonido(ctx: ContextoArtcraft, plan: Extract<Plan, { clase:
     ctx.log(`Voz: ${motorDelPlan(plan)} (${voz}, velocidad ${velocidad}). Texto: ${plan.prompt}`);
     if (plan.motorVoz === "wan2gp") await (motores.estudio ?? sintetizarEstudio)(ctx, plan.prompt, voz, velocidad, plan.idioma ?? "es", wav);
     else if (plan.motorVoz === "voxcpm") await (motores.voxcpm ?? sintetizarVoxcpm)(ctx, plan.prompt, voz, velocidad, wav);
-    else await (motores.voz ?? sintetizar)(plan.prompt, voz, velocidad, wav, ctx.log);
+    else await (motores.voz ?? sintetizarLatina)(plan.prompt, voz, velocidad, wav, ctx.log);
     return wav;
   }
   if (plan.descripcion) {

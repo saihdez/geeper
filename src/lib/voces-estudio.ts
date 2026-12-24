@@ -110,7 +110,9 @@ export function ajustesVozEstudio(v: string, texto: string, idioma: string, semi
   const m = MOTORES_ESTUDIO[motor];
   const base = { model_type: m.modelType, prompt: texto.trim(), seed: semilla };
   if (motor === "zonos3") {
-    return { ...base, audio_prompt_type: "", custom_settings: { voice: voz, language: IDIOMA_ZONOS[idioma] ?? "en_us", speaking_rate: "auto" } };
+    // De fábrica corta a los 60 s: un texto largo pide más (el tope del modelo es 600).
+    const segundos = Math.min(600, Math.max(60, Math.ceil(base.prompt.length / 8)));
+    return { ...base, duration_seconds: segundos, audio_prompt_type: "", custom_settings: { voice: voz, language: IDIOMA_ZONOS[idioma] ?? "en_us", speaking_rate: "auto" } };
   }
   if (!referencia) throw new Error(`${m.nombre} necesita la muestra de la voz`);
   const clon = { audio_prompt_type: "A", audio_guide: referencia.audio };

@@ -34,7 +34,9 @@ const VELOCIDADES = [
   { valor: 1.15, id: "rapido" },
 ] as const;
 
-const VOZ_POR_DEFECTO = "kokoro:ef_dora";
+/** Con qué voz abre: la de estudio, más natural; sin el programa que la hace, la rápida. */
+const VOZ_ESTUDIO = "wan2gp:zonos3:Ximena_es_F_1";
+const VOZ_RAPIDA = "kokoro:ef_dora";
 
 const largo = (ms: number | null) => (ms ? `${Math.floor(ms / 60_000)}:${String(Math.round((ms % 60_000) / 1000)).padStart(2, "0")}` : null);
 
@@ -48,7 +50,7 @@ export function CrearAudio() {
   const [conLetra, setConLetra] = useState(false);
   const [letra, setLetra] = useState("");
   const [segundos, setSegundos] = useState<number>(SEGUNDOS_MUSICA.porDefecto);
-  const [voz, setVoz] = useState(VOZ_POR_DEFECTO);
+  const [voz, setVoz] = useState("");
   const [velocidad, setVelocidad] = useState(1);
   const [ajustes, setAjustes] = useState(false);
   const [tusVoces, setTusVoces] = useState(false);
@@ -60,8 +62,9 @@ export function CrearAudio() {
   const grupos = useGruposDeVoces(datos?.voces);
   const duracion = (s: number) => (s < 60 ? t("duracionSegundos", { n: s }) : s % 60 === 0 ? t("duracionMinutos", { n: s / 60 }) : t("duracionMixta", { m: Math.floor(s / 60), s: s % 60 }));
 
-  // Si la voz elegida se quitó (o es de las tuyas y no están instaladas), vuelve a la de siempre.
-  const vozElegida = datos?.voces.find((v) => v.id === voz) ?? datos?.voces.find((v) => v.id === VOZ_POR_DEFECTO);
+  // Sin elegir todavía, o si la elegida se quitó: la de partida.
+  const vozPartida = datos?.musica.lista ? VOZ_ESTUDIO : VOZ_RAPIDA;
+  const vozElegida = datos?.voces.find((v) => v.id === voz) ?? datos?.voces.find((v) => v.id === vozPartida);
   const puedeMusica = datos?.musica.lista ?? true;
   const vacio = modo === "voz" ? !texto.trim() : !texto.trim() && !(conLetra && letra.trim()) && !animo;
   const bloqueado = modo === "musica" ? !puedeMusica : !!vozElegida && vozElegida.motor === "kokoro" && datos?.vozRapida === false;
@@ -73,7 +76,7 @@ export function CrearAudio() {
     setAviso(null);
     const clave = crypto.randomUUID();
     const cuerpo = modo === "voz"
-      ? { modo, texto, voz: vozElegida?.id ?? voz, velocidad, clave }
+      ? { modo, texto, voz: vozElegida?.id ?? VOZ_RAPIDA, velocidad, clave }
       : { modo, descripcion: texto, animo, letra: conLetra ? letra : "", segundos, clave };
     try {
       await pedir("/api/audio", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(cuerpo) });

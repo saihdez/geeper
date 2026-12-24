@@ -455,7 +455,7 @@
   "sistemaSinLugarInstalarWorkflowsDisco": "There is not enough room on disk {d} to install workflows (ComfyUI): about {falta} needs to be freed. You need {nec} and {libre} are free (we always keep {margen} in reserve so your computer does not freeze). You can delete what you no longer use in System → \"Free up space\".",
   "sistemaSinLugarInstalarWan": "There is not enough room on the disk to install the engine that animates videos (Wan2GP): about {falta} needs to be freed. You need {nec} and {libre} are free (we always keep {margen} in reserve so your computer does not freeze). You can delete what you no longer use in System → \"Free up space\".",
   "sistemaSinLugarInstalarWanDisco": "There is not enough room on disk {d} to install the engine that animates videos (Wan2GP): about {falta} needs to be freed. You need {nec} and {libre} are free (we always keep {margen} in reserve so your computer does not freeze). You can delete what you no longer use in System → \"Free up space\".",
-  "sistemaKokoroDora": "Woman · the usual one",
+  "sistemaKokoroDora": "Woman",
   "sistemaKokoroGrave": "Man, deep voice",
   "sistemaKokoroMujerEn": "Woman · US English",
   "sistemaKokoroHombreEn": "Man · US English",

@@ -12,15 +12,17 @@ import { useMuestrasEstudio } from "./use-muestras-estudio";
 export interface GrupoVoces { clave: "rapidas" | "estudio" | "tuyas"; idioma?: string; titulo: string; voces: OpcionVoz[] }
 
 /**
- * Las voces agrupadas para el selector: las rápidas de cada idioma, las de estudio y las tuyas. Cada grupo
+ * Las voces agrupadas para el selector: en cada idioma, las de estudio y las rápidas; al final, las tuyas. Cada grupo
  * trae su `clave` (y el `idioma` de sus voces) y la pantalla pone el título en el idioma de la interfaz.
  */
 export function gruposDeVoces(voces: OpcionVoz[]): { clave: "rapidas" | "estudio" | "tuyas"; idioma?: string; voces: OpcionVoz[] }[] {
   const grupos: { clave: "rapidas" | "estudio" | "tuyas"; idioma?: string; voces: OpcionVoz[] }[] = [];
   const poner = (clave: "rapidas" | "estudio" | "tuyas", lista: OpcionVoz[], idioma?: string) => lista.length && grupos.push({ clave, idioma, voces: lista });
   const idiomas = [...new Set(voces.map((v) => v.idioma))];
-  for (const i of idiomas) poner("rapidas", voces.filter((v) => v.motor === "kokoro" && v.idioma === i), i);
-  for (const i of idiomas) poner("estudio", voces.filter((v) => v.motor === "wan2gp" && v.idioma === i), i);
+  for (const i of idiomas) {
+    poner("estudio", voces.filter((v) => v.motor === "wan2gp" && v.idioma === i), i);
+    poner("rapidas", voces.filter((v) => v.motor === "kokoro" && v.idioma === i), i);
+  }
   poner("tuyas", voces.filter((v) => v.motor === "voxcpm"));
   return grupos;
 }
@@ -34,8 +36,8 @@ export function useGruposDeVoces(voces: OpcionVoz[] = []): GrupoVoces[] {
   }));
 }
 
-/** Una sola voz suena a la vez: pedir otra (o la misma) calla la anterior. */
-export function useMuestras() {
+/** Una sola voz suena a la vez: pedir otra (o la misma) calla la anterior. `latina`: las rápidas como en «Música y voz». */
+export function useMuestras(latina = false) {
   const [activa, setActiva] = useState<{ id: string; suena: boolean } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const audio = useRef<HTMLAudioElement | null>(null);
@@ -58,7 +60,7 @@ export function useMuestras() {
     setActiva({ id: v.id, suena: false });
     try {
       const ruta = v.motor === "kokoro"
-        ? (await pedir<{ ruta: string }>(`/api/voces/muestra?kokoro=${encodeURIComponent(v.id.slice("kokoro:".length))}`)).ruta
+        ? (await pedir<{ ruta: string }>(`/api/voces/muestra?kokoro=${encodeURIComponent(v.id.slice("kokoro:".length))}${latina ? "&latina" : ""}`)).ruta
         : v.muestra;
       // Mientras se preparaba, se pidió otra o se cerró la lista.
       if (!ruta || pedida.current !== v.id) return;
@@ -142,7 +144,7 @@ export function SelectorVoz({ grupos, elegida, elegir, etiqueta, alCrearMuestras
   const [abierto, setAbierto] = useState(false);
   // Hacia donde haya más lugar, y con su propia barra si no cabe.
   const [lugar, setLugar] = useState({ arriba: false, alto: 400 });
-  const muestras = useMuestras();
+  const muestras = useMuestras(true);
   const caja = useRef<HTMLDivElement>(null);
   const boton = useRef<HTMLButtonElement>(null);
   const lista = useRef<HTMLDivElement>(null);

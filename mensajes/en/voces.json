@@ -219,7 +219,7 @@
       "rapido": "Faster"
     },
     "grupoRapidas": "{idioma} · quick (no graphics card)",
-    "grupoEstudio": "{idioma} · studio (uses the graphics card)",
+    "grupoEstudio": "{idioma} · studio, the most natural (uses the graphics card)",
     "grupoTuyas": "Your voices (uses the graphics card)",
     "idiomas": {
       "es": "Spanish",

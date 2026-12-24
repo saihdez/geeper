@@ -20,6 +20,7 @@ import { ESCRITORIO, pythonDeVenv } from "./plataforma";
 import { correr } from "./proceso";
 import { dirDatos, ESTUDIO, FFMPEG, RAIZ_REPO } from "./rutas";
 import { sintetizar } from "./voz";
+import { sintetizarLatina } from "./voz-latina";
 
 export const PYTHON_VOXCPM = process.env.GEEPER_VOXCPM_PYTHON ?? pythonDeVenv(path.join(ESTUDIO, "venvs", "voxcpm"));
 /** Pesos de VoxCPM2 bajados por el instalador de la app (instalar-voxcpm.ts), con su revisión fijada. */
@@ -131,14 +132,15 @@ export async function borrarVoz(id: string): Promise<void> {
   await fs.rename(path.join(dirVoces(), id), path.join(papelera, `${id}-${Date.now()}`));
 }
 
-/** Muestra de una voz de Kokoro (se genera una vez, en CPU). Devuelve la ruta absoluta. */
-export async function muestraKokoro(voz: string): Promise<string> {
+/** Muestra de una voz de Kokoro (se genera una vez, en CPU). `latina`: como suena en «Música y voz». Devuelve la ruta absoluta. */
+export async function muestraKokoro(voz: string, latina = false): Promise<string> {
   const idioma = IDIOMA_DE_LETRA[voz.charAt(0)] ?? "";
   if (!KOKORO[idioma]?.some((k) => k.voz === voz)) throw new Error("Voz de Kokoro desconocida");
-  const ruta = path.join(dirVoces(), "_kokoro", `${voz}.wav`);
+  const ruta = path.join(dirVoces(), "_kokoro", `${voz}${latina && idioma === "es" ? "-latina" : ""}.wav`);
   if (existsSync(ruta)) return ruta;
   await fs.mkdir(path.dirname(ruta), { recursive: true });
-  await sintetizar(MUESTRAS[idioma] ?? TEXTO_MUESTRA, voz, 0.9, `${ruta}.tmp.wav`, () => {});
+  const texto = MUESTRAS[idioma] ?? TEXTO_MUESTRA;
+  await (latina ? sintetizarLatina(texto, voz, 1, `${ruta}.tmp.wav`, () => {}) : sintetizar(texto, voz, 0.9, `${ruta}.tmp.wav`, () => {}));
   await fs.rename(`${ruta}.tmp.wav`, ruta);
   return ruta;
 }

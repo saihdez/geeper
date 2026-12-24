@@ -32,6 +32,8 @@ describe("voces de estudio", () => {
   it("ZONOS3: voz lista, idioma para leer números y fechas", () => {
     const a = ajustesVozEstudio("zonos3:Ximena_es_F_1", " Hola. ", "es", 5);
     expect(a).toMatchObject({ model_type: "zonos3_mini", prompt: "Hola.", seed: 5, audio_prompt_type: "", custom_settings: { voice: "Ximena_es_F_1", language: "es" } });
+    expect(a.duration_seconds).toBe(60);
+    expect(ajustesVozEstudio("zonos3:Ximena_es_F_1", "a".repeat(3000), "es", 5).duration_seconds).toBe(375);
   });
 
   it("los que clonan llevan la muestra de la voz (y Qwen3-TTS, lo que dice la muestra)", () => {
