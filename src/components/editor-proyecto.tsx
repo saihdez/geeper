@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { PreguntaAlTerminar } from "./dialogo-opinion";
 import { Plegado, SoloAvanzado } from "./solo-avanzado";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -722,6 +723,7 @@ function EncabezadoEditor({ c }: { c: CtxEditor }) {
               onClick={() => volverA(deshacer.numero, te("confirmarDeshacer", { nota: notaActual, n: deshacer.numero }))}>{te("deshacerBtn")}</button>
           )}
           <a className="boton" href="#historial">{te("historial")}</a>
+          {p && <Link className="boton" href={`/proyectos/${c.id}/filmcraft`} title={te("vOtroEditorDet")}>{te("abrirFilmcraft")}</Link>}
           {fila.estado === "entregado" && render && !renderAlDia
             ? <span className="inline-block rounded-full bg-amber-800 px-2 py-0.5 text-xs font-medium text-amber-100">{te("conCambiosSinExportar")}</span>
             : <Estado valor={fila.estado} />}

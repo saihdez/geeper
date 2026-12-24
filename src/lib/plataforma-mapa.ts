@@ -85,7 +85,7 @@ export const DENTRO_DEL_VIDEO: HerramientaVideo[] = [
   { id: "rehacer", nombre: "Rehacer la toma", que: "Cambiar a la persona o la toma de una escena con IA.", cuando: "Si una toma grabada salió mal.", tarjeta: "sí", palabras: "rehacer toma cambiar persona reshoot" },
   { id: "portada", nombre: "Portada del video", que: "Elegir o crear la imagen de portada (miniatura).", cuando: "Antes de publicar.", tarjeta: "al crear", palabras: "portada miniatura thumbnail" },
   { id: "traducir", nombre: "Versión en otro idioma", que: "Crea una copia traducida, con voz y subtítulos en otro idioma.", cuando: "Para llegar a otro público.", tarjeta: "sí", palabras: "traducir idioma ingles doblaje otro idioma" },
-  { id: "otroEditor", nombre: "Terminar en otro editor", que: "Exporta el proyecto para seguir en Premiere, Resolve o FilmCraft.", cuando: "Si quieres terminarlo a mano en un editor de video.", tarjeta: "no", palabras: "premiere resolve davinci otio exportar editor" },
+  { id: "otroEditor", nombre: "Editar a mano en FilmCraft", que: "«Abrir en FilmCraft», arriba en la página del video: lo abre ya cargado en una línea de tiempo. También da el paquete para Resolve.", cuando: "Si quieres terminarlo a mano en un editor de video.", tarjeta: "no", palabras: "premiere resolve davinci otio exportar editor" },
   { id: "publicar", nombre: "Publicar", que: "Sube el video a tus redes con título, descripción y créditos.", cuando: "Al final, con las cuentas ya conectadas.", tarjeta: "no", palabras: "publicar subir youtube tiktok instagram redes" },
 ];
 

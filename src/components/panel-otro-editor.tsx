@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { QUE_NO_LLEGA_FILMCRAFT } from "@/lib/que-no-llega";
 import { ruta } from "@/lib/web";
 
-/** «Terminar en otro editor»: abre el proyecto en FilmCraft (la de Media), ya cargado. */
+/** «Editar a mano en FilmCraft»: abre el proyecto en FilmCraft (la de Media), ya cargado. */
 export function PanelOtroEditor({ proyectoId, version }: { proyectoId: string; version: number }) {
   const t = useTranslations("editor.panelOtroEditor");
   return (

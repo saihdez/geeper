@@ -69,7 +69,7 @@ Tarjeta: «no» no la usa; «al crear», sólo al crear algo con IA; «sí», la
 | Rehacer la toma | en el video | Cambiar a la persona o la toma de una escena con IA. | Si una toma grabada salió mal. | sí |
 | Portada del video | en el video | Elegir o crear la imagen de portada (miniatura). | Antes de publicar. | al crear |
 | Versión en otro idioma | en el video | Crea una copia traducida, con voz y subtítulos en otro idioma. | Para llegar a otro público. | sí |
-| Terminar en otro editor | en el video | Exporta el proyecto para seguir en Premiere, Resolve o FilmCraft. | Si quieres terminarlo a mano en un editor de video. | no |
+| Editar a mano en FilmCraft | en el video | «Abrir en FilmCraft», arriba en la página del video: lo abre ya cargado en una línea de tiempo. También da el paquete para Resolve. | Si quieres terminarlo a mano en un editor de video. | no |
 | Publicar | en el video | Sube el video a tus redes con título, descripción y créditos. | Al final, con las cuentas ya conectadas. | no |
 
 ## Apps de Media

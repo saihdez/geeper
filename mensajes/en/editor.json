@@ -41,7 +41,7 @@
     "pie": "Is that what you meant to say? If not, change what is heard or the texts. Nothing changes by itself here."
   },
   "panelOtroEditor": {
-    "titulo": "Finish in another editor",
+    "titulo": "Edit by hand in FilmCraft",
     "intro": "To fine-tune the video by hand in <b>FilmCraft</b>, the video editor in Media: it opens right here with everything separate and in place (scenes, voice, music, sound effects, presenter, texts, each subtitle, the brand and the end card). If it isn't installed, it installs in one step.",
     "abrir": "Open in FilmCraft",
     "usaVersion": "It uses the current version (v{version}), even if it isn't rendered.",
@@ -1027,8 +1027,9 @@
     "vPortadaDet": "The picture before you press play",
     "vIdioma": "Another language",
     "vIdiomaDet": "A copy with voice and subtitles in another language",
-    "vOtroEditor": "Finish in another editor",
-    "vOtroEditorDet": "To keep going in another editing program",
+    "abrirFilmcraft": "Open in FilmCraft",
+    "vOtroEditor": "Edit by hand in FilmCraft",
+    "vOtroEditorDet": "The video on a timeline, to cut and move everything by hand",
     "vHistorial": "History",
     "vHistorialDet": "All the versions; you can go back to any",
     "volverEsta": "Go back to this one",

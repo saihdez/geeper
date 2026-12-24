@@ -41,7 +41,7 @@
     "pie": "¿Es lo que querías decir? Si no, cambia lo que se oye o los textos. Aquí no se cambia nada solo."
   },
   "panelOtroEditor": {
-    "titulo": "Terminar en otro editor",
+    "titulo": "Editar a mano en FilmCraft",
     "intro": "Para retocar el video a mano en <b>FilmCraft</b>, el editor de video de Media: se abre aquí mismo con cada cosa por separado y en su lugar (escenas, voz, música, efectos de sonido, presentador, textos, cada subtítulo, la marca y la tarjeta final). Si no está instalado, se instala en un paso.",
     "abrir": "Abrir en FilmCraft",
     "usaVersion": "Usa la versión actual (v{version}), aunque no esté renderizada.",
@@ -1027,8 +1027,9 @@
     "vPortadaDet": "La imagen antes de darle a reproducir",
     "vIdioma": "Otro idioma",
     "vIdiomaDet": "Una copia con voz y subtítulos en otro idioma",
-    "vOtroEditor": "Terminar en otro editor",
-    "vOtroEditorDet": "Para seguir en otro programa de edición",
+    "abrirFilmcraft": "Abrir en FilmCraft",
+    "vOtroEditor": "Editar a mano en FilmCraft",
+    "vOtroEditorDet": "El video en una línea de tiempo, para cortar y mover todo a mano",
     "vHistorial": "Historial",
     "vHistorialDet": "Todas las versiones; puedes volver a cualquiera",
     "volverEsta": "Volver a esta",
