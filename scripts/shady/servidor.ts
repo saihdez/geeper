@@ -43,7 +43,7 @@ import { atenderPublicacion } from "./rutas-publicar";
 import { integrarEncima } from "./integrar";
 import { lotePrs } from "./lote-prs";
 import { copiaDelPr, flujoPr, leerPr, olvidar, refBasePr } from "./prs";
-import { PedidoAccionPr, PedidoPr, pedidoAjustePlan, pedidoPlan, type ConQuien, type PrTarea } from "../../src/servicios/shady/prs";
+import { PedidoAccionPr, PedidoPr, pedidoAjustePlan, pedidoPlan, SIN_GIT_ADD, type ConQuien, type PrTarea } from "../../src/servicios/shady/prs";
 import { conReposPropios, elegidoParaMapas, impedimentoGit, impedimentoTarea, reposParaMapas } from "./repos";
 import { iniciarArreglo, siguienteLote, type ArregloMapa } from "./arreglo-mapa";
 import { comprobarCopia, actualizarMapaTrasIntegrar, atenderMapas, servirPaginaMapa, servirVisorArchify, vigilarMapas } from "./mapas";
@@ -855,7 +855,7 @@ async function integrarEncimaConReintento(raiz: string, rama: string, mensaje: s
 }
 
 /** Lo que se le pide al agente cuando su rama choca con cambios nuevos del repo. */
-const RESOLVER = (rama: string) => `Mientras trabajabas, ${rama} recibió otros cambios y ahora chocan con los tuyos: ya empecé a mezclar ${rama} en tu copia y quedaron conflictos (git status los muestra). Resuélvelos conservando lo que ya está en ${rama} y sumando lo tuyo; si los dos hacen lo mismo, quédate con lo de ${rama} y agrega sólo lo que falte. Comprueba que compile (pnpm typecheck si existe) y termina el merge con git commit --no-edit. No cambies nada más.`;
+const RESOLVER = (rama: string) => `Mientras trabajabas, ${rama} recibió otros cambios y ahora chocan con los tuyos: ya empecé a mezclar ${rama} en tu copia y quedaron conflictos (git status los muestra). Resuélvelos conservando lo que ya está en ${rama} y sumando lo tuyo; si los dos hacen lo mismo, quédate con lo de ${rama} y agrega sólo lo que falte. Comprueba que compile (pnpm typecheck si existe). No cambies nada más. ${SIN_GIT_ADD}`;
 
 /** Los hooks pueden imprimir código o secretos. Muestra la causa sin volcar su salida. */
 function motivoCommit(salida: string): string {
@@ -874,6 +874,8 @@ async function confirmarCopia(t: Tarea, mensaje: string) {
   if (sucio.codigo !== 0) throw new ErrorPedido("No pude revisar la copia de la tarea.");
   // Un merge resuelto puede no dejar diferencias y aun así falta cerrarlo.
   if (sucio.stdout.trim() || (await git(t.worktree, ["rev-parse", "-q", "--verify", "MERGE_HEAD"])).codigo === 0) {
+    const abiertos = (await git(t.worktree, ["diff", "--name-only", "--diff-filter=U", "-z"])).stdout.split("\0").filter(Boolean);
+    if (abiertos.some((f) => existsSync(path.join(t.worktree, f)) && /^(<{7}|>{7}) /m.test(readFileSync(path.join(t.worktree, f), "utf8")))) throw new ErrorPedido("Quedaron choques sin resolver. Pídele a la IA que los termine y vuelve a integrar.");
     const agregar = await git(t.worktree, ["add", "-A"]);
     if (agregar.codigo !== 0) throw new ErrorPedido("No pude preparar los cambios de la tarea. La copia sigue disponible.");
     // El pedido puede empezar en mayúscula, incluir adjuntos o contener datos privados.
