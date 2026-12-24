@@ -5,7 +5,7 @@ import path from "node:path";
 import { ffmpeg } from "@/lib/media";
 import type { RecursosWeb } from "./medios";
 
-export type Movimiento = { src: string; tipo: "lienzo" | "demo" | "video"; bucle: boolean; auto: boolean; recorrido?: number };
+export type Movimiento = { src: string; movil?: string; tipo: "lienzo" | "demo" | "video"; bucle: boolean; auto: boolean; recorrido?: number };
 const limite = 48 * 1024 * 1024;
 
 /** Solo la pista de imagen del archivo servido a la página. Sin listas de reproducción ni referencias de red. */
@@ -35,11 +35,11 @@ export async function cargarVideos(page: Page, urls: string[]) {
 
 /** En WebGL con renderizado por software, captureStream omite cuadros. Avanza
  * el reloj de la escena a pasos de 1/30 s y lee cada cuadro tras el render. */
-async function grabarFondo(page: Page, recursos: RecursosWeb) {
-  const fondo = page.locator("canvas[data-engine][data-geeper-pieza]").first();
+export async function grabarFondo(page: Page, recursos: RecursosWeb) {
+  const fondo = page.locator("canvas[data-engine]").first();
   if (!await fondo.isVisible()) return;
   const r = await fondo.boundingBox();
-  if (!r || r.width < 1250 || r.height < 760) return;
+  if (!r || r.width < (page.viewportSize()?.width ?? 1440)*.86 || r.height < 760) return;
   const i = Number(await fondo.getAttribute("data-geeper-pieza"));
   await page.waitForTimeout(2100);
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(),"geeper-fondo-"));
@@ -151,13 +151,14 @@ export async function grabarLienzos(page: Page, recursos: RecursosWeb, portada: 
 }
 
 /** Demos temporizadas de producto. Graba exclusivamente la región de demostración pública. */
-export async function grabarDemo(page: Page, recursos: RecursosWeb) {
-  const demo = page.locator('[aria-label^="Demo " i][data-geeper-pieza]').first();
+export async function grabarDemo(page: Page, recursos: RecursosWeb, indice?: number) {
+  const demo = page.locator('[aria-label^="Demo " i]').first();
   if (!await demo.isVisible() || !await demo.locator('button[aria-label*="paus" i]').count()) return;
   if (await demo.locator('input[type=password],textarea,video,iframe').count()) return;
   if (await demo.locator('input:not([type=hidden])').evaluateAll(inputs => inputs.some(e => (e as HTMLInputElement).value))) return;
-  const i = Number(await demo.getAttribute("data-geeper-pieza"));
-  await demo.scrollIntoViewIfNeeded({timeout:2000});
+  const i = indice ?? Number(await demo.getAttribute("data-geeper-pieza"));
+  await demo.evaluate(e=>e.scrollIntoView({block:"center",behavior:"instant"}));
+  await page.waitForTimeout(350);
   const r = await demo.boundingBox();
   if (!r || r.width < 300 || r.height < 100 || r.width*r.height > 1800000) return;
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(),"geeper-demo-web-"));

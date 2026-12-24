@@ -3,14 +3,14 @@ import { asegurarPublica } from "@/lib/anuncios/marca";
 import { esc } from "@/lib/invitaciones/compilar";
 import { rutaChrome } from "@/lib/navegador";
 import { Diseno } from "@/lib/webs/diseno";
-import { cargarVideos, grabarDemo, grabarLienzos, leerPestanas, type Movimiento } from "./movimiento";
+import { cargarVideos, grabarDemo, grabarFondo, grabarLienzos, leerPestanas, type Movimiento } from "./movimiento";
 import { RecursosWeb } from "./medios";
 
 const propiedades = ("display visibility pointer-events clip-path position top right bottom left z-index box-sizing width height min-width min-height max-width max-height aspect-ratio " +
   "margin-top margin-right margin-bottom margin-left padding-top padding-right padding-bottom padding-left overflow-x overflow-y " +
   "flex-direction flex-wrap flex-grow flex-shrink flex-basis justify-content justify-items justify-self align-items align-self align-content order row-gap column-gap " +
   "grid-template-columns grid-template-rows grid-auto-flow grid-column-start grid-column-end grid-row-start grid-row-end " +
-  "color font-family font-size font-weight font-style writing-mode line-height letter-spacing text-align text-transform text-decoration-line white-space " +
+  "color font-family font-size font-weight font-style writing-mode text-wrap-style font-kerning font-feature-settings line-height letter-spacing text-align text-transform text-decoration-line white-space " +
   "list-style-type vertical-align background-color background-image background-size background-position background-repeat " +
   "border-top border-right border-bottom border-left border-radius column-count column-width break-inside text-shadow text-overflow overflow-wrap -webkit-line-clamp -webkit-box-orient box-shadow object-fit object-position opacity transform transform-origin transition-duration transition-property transition-delay transition-timing-function").split(" ");
 
@@ -125,7 +125,8 @@ async function observar({ props, primera }: { props: string[]; primera: boolean 
       controles: e.getAttribute("aria-controls") || "", titulo: e.getAttribute("aria-label") || "",
       href: e instanceof HTMLAnchorElement ? e.href : "", id: e.id, visible: r.width > 0 && r.height > 0 });
   }
-  return { nodos, fuentes };
+  const raiz = getComputedStyle(document.documentElement);
+  return { nodos, fuentes, canal: raiz.scrollbarGutter, fino: raiz.scrollbarWidth === "thin" };
 }
 
 type Lectura = Awaited<ReturnType<typeof observar>>;
@@ -232,7 +233,7 @@ function armar(pc: Lectura, tableta: Lectura, movil: Lectura, archivos: Recursos
     const control = n.tag === "button" && /^[a-zA-Z][\w-]{0,100}$/.test(n.controles) ? ' aria-controls="gw-' + n.controles + '" aria-expanded="false"' : "";
     const attr = 'class="' + clase(i) + '"' + id + control + (botones.get(i) ?? "") + (n.titulo ? ' aria-label="' + esc(n.titulo) + '"' : "");
     const foto = archivos.archivo(n.src) || fotos.get(i);
-    if (n.tag === "model-viewer" || n.tag === "canvas") {
+    if (n.tag === "model-viewer" || (n.tag === "canvas" && !movimiento.has(i))) {
       const modelo = archivos.modelos.get(n.src) ?? (modelos.length === 1 && !usados.size && !pc.nodos.some(x => x.tag === "model-viewer") ? modelos[0] : undefined);
       if (modelo) return visor(modelo, attr, foto);
     }
@@ -242,8 +243,9 @@ function armar(pc: Lectura, tableta: Lectura, movil: Lectura, archivos: Recursos
       const auto = clip.auto ? " autoplay" : "";
       const bucle = clip.bucle ? " loop" : "";
       const recorrido = clip.recorrido ? ' data-gw-recorrido="' + clip.recorrido + '"' : "";
-      const pelicula = `<video src="${clip.src}" muted playsinline preload="metadata"${recorrido}${poster}${auto}${bucle}`;
-      if (clip.tipo === "demo") return `<div ${attr}>${pelicula} controls class="gw-demo" aria-label="${esc(n.titulo)}"></video><div class="gw-alterna">${n.hijos.map(h => typeof h === "string" ? esc(h) : pintar(h)).join("")}</div></div>`;
+      const vertical = clip.movil ? ' data-gw-movil="' + clip.movil + '"' : "";
+      const pelicula = `<video src="${clip.src}"${vertical} muted playsinline preload="metadata"${recorrido}${poster}${auto}${bucle}`;
+      if (clip.tipo === "demo") return `<div ${attr}>${pelicula} class="gw-demo" role="button" tabindex="0" aria-label="${esc(n.titulo)}"></video><div class="gw-alterna">${n.hijos.map(h => typeof h === "string" ? esc(h) : pintar(h)).join("")}</div></div>`;
       return `${pelicula} ${attr} ${clip.tipo === "lienzo" ? 'data-gw-fondo="" aria-hidden="true"' : 'controls'}></video>`;
     }
     if (/^(img|video|svg|canvas|model-viewer)$/.test(n.tag)) {
@@ -262,7 +264,12 @@ function armar(pc: Lectura, tableta: Lectura, movil: Lectura, archivos: Recursos
     return `<${tag} ${attr}${href}>${n.hijos.map(h => typeof h === "string" ? esc(h) : pintar(h)).join("")}</${tag}>`;
   }
   let html = pintar(0);
-  for (const mod of modelos) if (!usados.has(mod)) html += visor(mod, 'style="display:block;width:100%;height:60vh"');
+  // Las mallas de una escena WebGL ya aparecen en el lienzo. Conserva los
+  // archivos en el ZIP sin añadir visores de cada pieza debajo del pie de página.
+  const escena = pc.nodos.some(n => n.tag === "canvas" && n.visible);
+  for (const mod of modelos) if (!usados.has(mod)) {
+    html += escena ? `<span hidden data-gw-modelo="${mod}"></span>` : visor(mod, 'style="display:block;width:100%;height:60vh"');
+  }
   const hoja = (reglas: Map<string, string[]>) => Array.from(reglas, ([t, s]) => s.join(",") + "{" + t + "}").join("\n");
   const tipos = new Set<string>();
   for (const f of [...pc.fuentes, ...movil.fuentes]) {
@@ -270,9 +277,9 @@ function armar(pc: Lectura, tableta: Lectura, movil: Lectura, archivos: Recursos
     if (local && [f.familia, f.peso, f.estilo].every(seguro))
       tipos.add(`@font-face{font-family:${f.familia};src:url("${local}");font-weight:${f.peso || "normal"};font-style:${f.estilo || "normal"};font-display:swap}`);
   }
-  const css = [...tipos, "body{margin:0}.gw0 [data-gw-abierto]{visibility:visible!important;pointer-events:auto!important;opacity:1!important}.gw0 [data-gw-abierto] *{visibility:visible!important;pointer-events:auto!important}", hoja(escritorio), "@media(min-width:761px) and (max-width:1100px){" + hoja(intermedio) + "}", "@media(max-width:760px){" + hoja(celular) + "}"].join("\n");
+  const css = [...tipos, ...(pc.canal === "stable" ? [pc.fino ? "html{scrollbar-gutter:stable;scrollbar-width:thin}" : "html{scrollbar-gutter:stable}"] : []), "body{margin:0}.gw0 [data-gw-abierto]{visibility:visible!important;pointer-events:auto!important;opacity:1!important}.gw0 [data-gw-abierto] *{visibility:visible!important;pointer-events:auto!important}", hoja(escritorio), "@media(min-width:761px) and (max-width:1100px){" + hoja(intermedio) + "}", "@media(max-width:760px){" + hoja(celular) + "}"].join("\n");
   const efectos = "\n@media(prefers-reduced-motion:no-preference){" + secuencias.join("\n") + "}" +
-    ".gw0 video[data-gw-fondo]{object-fit:cover;pointer-events:none}.gw0 .gw-demo{width:100%;height:auto;display:block;grid-column:1/-1}.gw0 .gw-alterna{display:none}" +
+    ".gw0 video[data-gw-fondo]{object-fit:cover;pointer-events:none}.gw0 .gw-demo{cursor:pointer;width:100%;height:auto;display:block;grid-column:1/-1}.gw0 .gw-alterna{display:none}" +
     "@media(prefers-reduced-motion:reduce){.gw0 .gw-demo{display:none}.gw0 .gw-alterna{display:contents}}";
   if (!html || visitados.size < 2) throw new Error("La web no mostró contenido.");
   const resultado = Diseno.safeParse({ proyecto: {}, html, css: css + efectos });
@@ -363,7 +370,8 @@ export async function copiarPropia(url: string, carpeta: string, sesion?: Sesion
     if (await page.locator('input[type="password"]').count()) throw new Error("No se importan páginas de acceso.");
     const pc = await medir(page, 1440, secundaria);
     const movimiento = await grabarLienzos(page,recursos,!secundaria).catch(() => new Map<number,Movimiento>());
-    const demo = await grabarDemo(page,recursos).catch(() => null);
+    const regionDemo = pc.nodos.find(n => /^Demo /i.test(n.titulo) && n.visible);
+    const demo = regionDemo && await grabarDemo(page,recursos,regionDemo.i).catch(() => null);
     if (demo) movimiento.set(demo.i,demo.movimiento);
     if (sesion?.portada) await leerMenus(page, sesion.menus);
     // Un visor puede posponer la petición hasta el primer clic. Lee sólo sus modelos
@@ -386,6 +394,16 @@ export async function copiarPropia(url: string, carpeta: string, sesion?: Sesion
     const pestanas = await leerPestanas(page);
     const tableta = await medir(page, 820, secundaria);
     const movil = await medir(page, 390, secundaria);
+    // Un vídeo horizontal recortado pierde elementos que el original recoloca en móvil.
+    for (const clip of movimiento.values()) {
+      if (clip.tipo === "demo") {
+        const vertical = await grabarDemo(page,recursos,demo?.i).catch(()=>null);
+        if (vertical) clip.movil = vertical.movimiento.src;
+      } else if (clip.recorrido && !secundaria) {
+        const vertical = await grabarFondo(page,recursos).catch(()=>null);
+        if (vertical?.movimiento.recorrido) clip.movil = vertical.movimiento.src;
+      }
+    }
     await Promise.all(pendientes);
     const videos = [...pc.nodos,...tableta.nodos,...movil.nodos].filter(n => n.video);
     const fuentes = [...new Set([...videos.flatMap(n => n.video!.urls), ...pestanas.flatMap(p=>p.urls)])];

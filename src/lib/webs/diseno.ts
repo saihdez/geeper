@@ -89,7 +89,25 @@ const VIDEO_IMPORTADO = `
   var reducir=matchMedia('(prefers-reduced-motion: reduce)');
   document.querySelectorAll('.gw0 video').forEach(function(v){
     v.muted=true;
+    if(v.dataset.gwMovil){
+      var horizontal=v.getAttribute('src');
+      var movil=matchMedia('(max-width:760px)');
+      function adaptar(){
+        var fuente=movil.matches?v.dataset.gwMovil:horizontal;
+        if(v.getAttribute('src')!==fuente)v.src=fuente;
+      }
+      adaptar();
+      movil.addEventListener('change',adaptar);
+    }
     if(reducir.matches && v.autoplay){v.autoplay=false;v.pause()}
+    if(v.classList.contains('gw-demo')){
+      function alternar(){if(v.paused)v.play().catch(function(){});else v.pause()}
+      v.addEventListener('click',alternar);
+      v.addEventListener('keydown',function(e){if(e.key===' '||e.key==='Enter'){e.preventDefault();alternar()}});
+      v.addEventListener('play',function(){v.setAttribute('aria-pressed','true')});
+      v.addEventListener('pause',function(){v.setAttribute('aria-pressed','false')});
+      return;
+    }
     var inicio=Number(v.dataset.gwRecorrido);
     if(inicio && !reducir.matches){
       var pendiente=false;

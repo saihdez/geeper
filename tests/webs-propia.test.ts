@@ -40,6 +40,13 @@ it.skipIf(!rutaChrome())("importa fotos, fondos, secciones y un glTF con buffer 
   vi.stubEnv("GEEPER_REPLICAR_LOCAL", "1");
   const clip = path.join(tmp, "clip.mp4");
   const server = http.createServer((req,res) => {
+    if (req.url === "/escena") {
+      res.writeHead(200, { "content-type": "text/html" }).end(`
+        <style>html{scrollbar-gutter:stable;scrollbar-width:thin}h1{text-wrap:balance}</style>
+        <h1>Escena</h1><canvas width="100" height="60"></canvas><footer>Fin</footer>
+        <script>fetch('/otro.glb');fetch('/modelo.gltf');fetch('/vertices.bin')</script>`);
+      return;
+    }
     if (req.url === "/clip.mp4") {
       res.writeHead(200, { "content-type": "video/mp4" });
       void fs.readFile(clip).then(b => res.end(b));
@@ -65,6 +72,11 @@ it.skipIf(!rutaChrome())("importa fotos, fondos, secciones y un glTF con buffer 
     if (!dir || typeof dir === "string") throw Error();
     const w = await crearWeb({ negocio: { nombre: "Taller", preset: "generico", idioma: "es" }, objetivo: "escriban" });
     const d = await copiarPropia("http://127.0.0.1:" + dir.port + "/", path.join(dirWeb(w.id), "medios"));
+    const escena = await copiarPropia("http://127.0.0.1:" + dir.port + "/escena", path.join(tmp, "escena"));
+    expect(escena.html).toContain('data-gw-modelo="medios/');
+    expect(escena.html).not.toContain("<model-viewer");
+    expect(escena.css).toContain("scrollbar-width:thin");
+    expect(escena.css).toContain("text-wrap-style:balance");
     server.close();
     expect(d.html.match(/<section /g)).toHaveLength(2);
     expect(d.html).toContain('href="#gw-fin"');
