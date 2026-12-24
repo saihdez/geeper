@@ -84,3 +84,14 @@ export function pedidoDe(descripcion: string, idioma = "es"): PedidoWeb {
 
 export const rutaEditor = (id: string, nueva = false) => `/webs/${id}/disenar${nueva ? "?plantillas=1" : ""}`;
 export const rutaPagina = (id: string) => `/webs/${id}`;
+
+/** Sólo una dirección por sí sola activa la importación. Una descripción puede mencionar otras webs. */
+export function enlaceSite(texto: string) {
+  const valor = texto.trim();
+  if (!valor || /\s/.test(valor) || valor.length > 2000) return null;
+  try {
+    const u = new URL(/^https?:\/\//i.test(valor) ? valor : "https://" + valor);
+    if (u.username || u.password || !/^[\w.-]+\.[a-z]{2,}$/i.test(u.hostname)) return null;
+    return u;
+  } catch { return null; }
+}

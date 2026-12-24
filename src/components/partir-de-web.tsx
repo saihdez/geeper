@@ -14,13 +14,14 @@ import { Aviso, pedir, useSondeo } from "./comun";
 
 const mensaje = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
-export function PartirDeOtraWeb() {
+export function PartirDeOtraWeb({ enlace, alOcupar }: { enlace?: string; alOcupar?: (valor: boolean) => void } = {}) {
   const t = useTranslations("shadySites.replicar");
   const idioma = useLocale();
   const router = useRouter();
   const id = useId();
   const { datos } = useSondeo<{ disponible: boolean }>("/api/webs/replicar", 600_000);
-  const [url, setUrl] = useState("");
+  const [direccion, setUrl] = useState("");
+  const url = enlace ?? direccion;
   const [nombre, setNombre] = useState("");
   const [propia, setPropia] = useState(false);
   const [ocupado, setOcupado] = useState(false);
@@ -32,6 +33,7 @@ export function PartirDeOtraWeb() {
     e.preventDefault();
     if (ocupado || !url.trim()) return;
     setOcupado(true);
+    alOcupar?.(true);
     setFallo(null);
     try {
       setAvance(null);
@@ -51,22 +53,23 @@ export function PartirDeOtraWeb() {
     } catch (err) {
       setFallo(mensaje(err));
       setOcupado(false);
+      alOcupar?.(false);
     }
   }
 
   return (
-    <form onSubmit={partir} className="tarjeta space-y-3 p-3 sm:p-4" aria-busy={ocupado}>
-      <div className="space-y-1">
+    <form onSubmit={partir} id={enlace ? "sites-accion" : undefined} className={enlace ? "space-y-3" : "tarjeta space-y-3 p-3 sm:p-4"} aria-busy={ocupado}>
+      {!enlace && <div className="space-y-1">
         <h3 className="text-sm font-medium">{t("titulo")}</h3>
         <p className="text-xs text-tenue">{t("ayuda")}</p>
-      </div>
+      </div>}
       {datos && !datos.disponible ? (
         <Aviso tipo="info">
           {t("falta")} <Link href="/media/craft-anything" className="underline">{t("instalar")}</Link>
         </Aviso>
       ) : (
         <>
-          <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,14rem)]">
+          {!enlace && <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,14rem)]">
             <div className="min-w-0 space-y-1">
               <label htmlFor={`${id}-url`} className="text-xs text-tenue">{t("direccion")}</label>
               <input id={`${id}-url`} className="campo" type="url" inputMode="url" autoComplete="url" placeholder="https://…" maxLength={2000}
@@ -76,16 +79,20 @@ export function PartirDeOtraWeb() {
               <label htmlFor={`${id}-nombre`} className="text-xs text-tenue">{t("nombre")}</label>
               <input id={`${id}-nombre`} className="campo" maxLength={80} value={nombre} disabled={ocupado} onChange={(e) => setNombre(e.target.value)} />
             </div>
-          </div>
+          </div>}
+          {enlace && <details className="text-xs text-tenue">
+            <summary className="cursor-pointer">{t("nombre")}</summary>
+            <input aria-label={t("nombre")} className="campo mt-2" maxLength={80} value={nombre} disabled={ocupado} onChange={e=>setNombre(e.target.value)} />
+          </details>}
           <label className="flex items-start gap-2 text-sm">
             <input type="checkbox" className="mt-1" checked={propia} disabled={ocupado} onChange={(e) => setPropia(e.target.checked)} />
             <span>
               {t("propia")}
-              <span className="block text-xs text-tenue">{t("propiaAyuda")}</span>
+              {(!enlace || propia) && <span className="block text-xs text-tenue">{t("propiaAyuda")}</span>}
             </span>
           </label>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs text-tenue" aria-live="polite">{ocupado ? t("mirando") : t("respeto")}</p>
+            <p className="text-xs text-tenue" aria-live="polite">{ocupado ? t("mirando") : t(enlace && !propia ? "soloEstilo" : "respeto")}</p>
             <button type="submit" className="boton boton-primario" disabled={ocupado || !url.trim()}>{ocupado ? t("copiando") : t(propia ? "importar" : "copiar")}</button>
           </div>
           {ocupado && propia && <div className="space-y-1 text-xs text-tenue" aria-live="polite">

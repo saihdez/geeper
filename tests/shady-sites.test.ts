@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { NuevaWeb } from "@/servicios/webs/disco";
-import { nombreDe, objetivoDe, pedidoDe, presetDe, rutaEditor } from "@/servicios/shady/sites";
+import { enlaceSite, nombreDe, objetivoDe, pedidoDe, presetDe, rutaEditor } from "@/servicios/shady/sites";
 import es from "../mensajes/es/shady-sites.json";
 import en from "../mensajes/en/shady-sites.json";
 import { IDEAS } from "@/servicios/shady/sites";
@@ -56,4 +56,11 @@ describe("páginas de producto desde Sites", () => {
     expect(d.html).toContain("&lt;script&gt;");
     expect(pedidoDe("Un sitio de fotografía de delfines").producto).toBeUndefined();
   });
+});
+
+it("Sites distingue un enlace independiente de una idea con una referencia", () => {
+  expect(enlaceSite(" farol.cr/producto ")?.href).toBe("https://farol.cr/producto");
+  expect(enlaceSite("https://www.dimerso.com/es?q=1#inicio")?.href).toBe("https://www.dimerso.com/es?q=1#inicio");
+  for (const texto of ["", "Mi negocio", "Crea una web como https://farol.cr", "correo@ejemplo.com", "javascript:alert(1)"])
+    expect(enlaceSite(texto)).toBeNull();
 });
