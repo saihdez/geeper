@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { useAngosta } from "../ventanas";
 import { useTranslations } from "next-intl";
 import { useFraseAnuncios } from "@/i18n/anuncios";
 import type { PerfilMarca } from "@/lib/anuncios/marca";
@@ -16,6 +17,7 @@ export function MarcaDesdeWeb({ ctx }: { ctx: Ctx }) {
   const t = useTranslations("anuncios.marca");
   const fr = useFraseAnuncios();
   const b = ctx.datos.brief;
+  const angosta = useAngosta();
   const [url, setUrl] = useState(b.destino);
   const [perfil, setPerfil] = useState<PerfilMarca | null>(null);
   const [leyendo, setLeyendo] = useState(false);
@@ -106,8 +108,8 @@ export function MarcaDesdeWeb({ ctx }: { ctx: Ctx }) {
       {error && <Aviso tipo="error">{error}</Aviso>}
       {perfil && o && (
         <div className="grid gap-4 lg:grid-cols-2">
-          <div className="space-y-3 text-sm">
-            <h4 className="font-semibold">{t("observado")} <span className="font-normal text-tenue">· {perfil.fecha}</span></h4>
+          <details className="space-y-3 text-sm" open={!angosta}>
+            <summary className="cursor-pointer font-semibold">{t("observado")} <span className="font-normal text-tenue">· {perfil.fecha}</span></summary>
             <dl className="space-y-1.5">
               {[[t("campoTitulo"), o.titulo], [t("campoSitio"), o.sitio], [t("campoDescripcion"), o.descripcion], [t("campoTitular"), o.h1]].filter(([, v]) => v).map(([k, v]) => (
                 <div key={k}><dt className="text-xs text-tenue">{k}</dt><dd>{v}</dd></div>
@@ -135,7 +137,7 @@ export function MarcaDesdeWeb({ ctx }: { ctx: Ctx }) {
               </div>
             )}
             {perfil.avisos.map((a) => <Aviso key={a} tipo="info">{fr(a)}</Aviso>)}
-          </div>
+          </details>
 
           <div className="space-y-3">
             <h4 className="text-sm font-semibold">{t("propuesta")}</h4>

@@ -1,5 +1,6 @@
 {
   "antes": {
+    "partes": {"resultado": "Resultado", "numeros": "Números", "costos": "Costos", "precio": "Precio", "junta": "Junta", "panel": "Compradores"},
     "lineaNombre": "{titulo}: nombre {n}",
     "lineaCosto": "{titulo}: costo {n}",
     "quitarLinea": "Quitar {nombre}",
@@ -143,7 +144,9 @@
     "despues": "Todo se puede cambiar después."
   },
   "plantillas": {
+    "consejos": "Consejos para cada una",
     "pasos": {
+      "crear": "Crear",
       "producto": "Producto y cliente",
       "enlace": "Enlace y fecha",
       "confirma": "Confirmar"
@@ -509,6 +512,7 @@
     "escribirla": "Escribirla yo"
   },
   "conceptos": {
+    "partes": {"guion": "Guion","mias": "Mis ideas", "idea": "Idea", "competencia": "Competencia"},
     "copia": "{nombre} (copia)",
     "ideaN": "Idea {n}",
     "sinIdeas": "Todavía no tienes ideas",
@@ -689,6 +693,7 @@
     "invalida": "Los datos guardados no pasan el esquema actual."
   },
   "brief": {
+    "tuOferta": "Tu oferta",
     "marcaYNotas": "Marca y notas",
     "secciones": "Partes de los datos de la campaña",
     "sinDatos": "No encontré datos guardados de un negocio con el nombre de esta marca. Se llenan en «Mi negocio».",
@@ -821,6 +826,8 @@
     "nuevo": "Nuevo anuncio"
   },
   "exportar": {
+    "verTexto": "Ver el texto",
+    "notas": "Más detalles",
     "errorHttp": "Error {n}",
     "titulo": "Cómo publicar tus anuncios",
     "paso1": "Descarga el video de cada idea desde su proyecto («Abrir el video» en Ideas → Descargar).",
@@ -857,6 +864,9 @@
   },
   "prueba": {
     "pasos": {
+      "lectura": "Quién ganó",
+      "resultados": "Resultados",
+      "gente": "Cuánta gente",
       "etiqueta": "Pasos de la comparación",
       "ideas": "Ideas",
       "gana": "Cómo gana",
@@ -1006,6 +1016,7 @@
     "escribeUno": "Escribe al menos un cambio en una fila."
   },
   "revision": {
+    "partes": {"falta": "Lo que falta", "texto": "Texto", "video": "Video", "lugares": "Lugares"},
     "aparece": "La revisión aparece cuando tengas ideas y sus videos.",
     "irIdeas": "Ir a Ideas",
     "soloPendiente": "Sólo lo pendiente",
@@ -1037,7 +1048,6 @@
     "editarIdea": "Editar idea",
     "revisar": "Revisar",
     "ver": "Ver",
-    "masAbajo": "…y {n} más abajo, en el detalle de cada idea.",
     "paraRevisar": "Para revisar tú en la plataforma de anuncios",
     "noVeCuenta": "Geeper no puede ver tu cuenta. Cuando subas los videos, revisa esto y márcalo en el detalle de cada idea.",
     "pendientes": "{n, plural, one {# pendiente} other {# pendientes}}"

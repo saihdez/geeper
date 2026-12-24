@@ -217,10 +217,12 @@ export function Campana({ id }: { id: string }) {
 
   function cabeceraCampana() {
     return (
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-        <Link href="/anuncios" className="text-sm text-tenue hover:text-white">{t("volver")}</Link>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 lg:gap-x-4 lg:gap-y-3">
+        <Link href="/anuncios" className="text-sm text-tenue hover:text-white max-sm:p-1" aria-label={t("volver")}>
+          <span className="sm:hidden" aria-hidden>←</span><span className="max-sm:hidden">{t("volver")}</span>
+        </Link>
         <input
-          className="min-w-0 flex-1 basis-full rounded-md border border-transparent bg-transparent px-1 text-xl font-bold tracking-tight hover:border-borde focus:border-borde focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-acento sm:basis-auto"
+          className="min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-1 text-xl font-bold tracking-tight hover:border-borde focus:border-borde focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-acento"
           defaultValue={campana.nombre}
           aria-label={t("nombreCampana")}
           maxLength={120}
@@ -229,19 +231,23 @@ export function Campana({ id }: { id: string }) {
             if (n && n !== campana.nombre) void guardarAhora({ nombre: n });
           }}
         />
+        {/* En el teléfono «⋯» queda junto al nombre y todo esto baja a la segunda línea. */}
+        <div className="flex flex-wrap items-center gap-2 max-sm:order-2 sm:contents">
         <select className="campo !w-auto" value={campana.estado} aria-label={t("estadoCampana")} onChange={(e) => void guardarAhora({ estado: e.target.value })}>
           {ESTADOS_CAMPANA.map((e) => <option key={e} value={e}>{t(`estados.${e}`)}</option>)}
         </select>
         <IndicadorGuardado estado={guardado} />
         <EnvioConsola guardados={guardados} guardar={guardarAhora} />
         <TraerLoReal ctx={ctx} />
-        <details className="relative">
+        </div>
+        <details className="relative max-sm:order-1">
           <summary className="boton cursor-pointer list-none" aria-label={t("masAcciones")}>⋯</summary>
           <div className="absolute right-0 z-20 mt-1 w-48 rounded-lg border border-borde bg-panel p-1 shadow-xl">
             <button className="w-full rounded-md px-3 py-2 text-left text-sm hover:bg-[#232a38]" onClick={() => void duplicar()}>{t("duplicar")}</button>
             <button className="w-full rounded-md px-3 py-2 text-left text-sm text-red-300 hover:bg-[#3b1219]" onClick={() => void borrar()}>{t("borrar")}</button>
           </div>
         </details>
+        <span className="basis-full max-sm:order-1 sm:hidden" aria-hidden />
       </div>
     );
   }
@@ -250,14 +256,14 @@ export function Campana({ id }: { id: string }) {
     return (
       !avanzado && (
         <nav aria-label={t("pasosCampana")}>
-          <ol className="grid gap-2 sm:grid-cols-4">
+          <ol className="grid grid-cols-4 gap-1 sm:gap-2">
             {PASOS_CAMPANA.map((p, i) => {
               const actual = p.id === pasoActual.id;
               const hecho = i < PASOS_CAMPANA.indexOf(pasoActual);
               return (
                 <li key={p.id}>
                   <button type="button" aria-current={actual ? "step" : undefined} onClick={() => setPestana(p.pestanas[0]!)}
-                    className={`flex w-full items-center gap-2 rounded-lg border border-borde px-3 py-2 text-left text-sm ${actual ? CLASE_PASO.actual : hecho ? CLASE_PASO.hecho : CLASE_PASO.pendiente}`}>
+                    className={`flex w-full items-center gap-2 rounded-lg border border-borde px-3 py-2 text-left text-sm max-sm:h-full max-sm:flex-col max-sm:gap-1 max-sm:px-1 max-sm:text-center max-sm:text-xs ${actual ? CLASE_PASO.actual : hecho ? CLASE_PASO.hecho : CLASE_PASO.pendiente}`}>
                     <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs ${actual ? CIRCULO_PASO.actual : hecho ? CIRCULO_PASO.hecho : CIRCULO_PASO.pendiente}`}>{hecho ? "✓" : i + 1}</span>
                     {t(`pasos.${p.id}`)}
                   </button>
@@ -291,7 +297,7 @@ export function Campana({ id }: { id: string }) {
             </button>
           ))}
         </nav>
-        <div className="pb-2"><Contadores r={revision.resumen} compacto /></div>
+        <div className="pb-2 max-lg:hidden"><Contadores r={revision.resumen} compacto /></div>
       </div>
     );
   }
@@ -311,7 +317,7 @@ export function Campana({ id }: { id: string }) {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2 lg:space-y-3">
       {cabeceraCampana()}
 
       {pasosCampana()}

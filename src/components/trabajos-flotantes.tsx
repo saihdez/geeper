@@ -107,13 +107,14 @@ function PanelFlotante() {
   const titulo = activos.length ? tr("titulo", { n: activos.length }) : tr("terminadas");
 
   return (
-    <aside aria-label={tr("aria")} className="trabajos-flotantes fixed bottom-4 right-4 z-40 w-[min(22rem,calc(100vw-2rem))] rounded-xl border border-borde bg-panel/90 shadow-2xl backdrop-blur">
+    <aside aria-label={tr("aria")} className="trabajos-flotantes fixed bottom-2 right-4 z-40 w-[min(22rem,calc(100vw-2rem))] md:bottom-4 rounded-xl border border-borde bg-panel/90 shadow-2xl backdrop-blur">
       <button type="button" className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm" aria-expanded={abierto} onClick={() => cambiar(!abierto)}>
         {activos.length > 0 && <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-sky-400" aria-hidden />}
         <span className="font-medium">{titulo}</span>
         <span className="ml-auto text-xs text-tenue">{abierto ? tr("achicar") : tr("ver")}</span>
       </button>
-      {activos.length > 0 && <div className="px-3 pb-3"><AvanceCola trabajos={activos} /></div>}
+      {/* En el teléfono, achicado es una sola línea: tapa lo menos posible. */}
+      {activos.length > 0 && <div className={`px-3 pb-3 ${abierto ? "" : "max-md:hidden"}`}><AvanceCola trabajos={activos} /></div>}
       {abierto && (
         <div className="border-t border-borde px-3">
           {datos && !datos.workerVivo && activos.length > 0 && (

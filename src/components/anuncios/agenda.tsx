@@ -252,7 +252,7 @@ function CeldaDia({ d, lista, vista, hoy, diaLargo, delMes, abrir, ir }: { d: st
   const t = useTranslations("anuncios.agenda");
   const tope = vista === "mes" && lista.length > POR_DIA_EN_EL_MES + 1 ? POR_DIA_EN_EL_MES : lista.length;
   return (
-    <div className={`min-w-0 border-r border-borde p-1 last:border-r-0 ${vista === "mes" ? "min-h-24" : "min-h-72"} ${delMes ? "" : "opacity-45"}`}>
+    <div className={`min-w-0 border-r border-borde p-1 last:border-r-0 ${vista === "mes" ? "min-h-[5.5rem]" : "min-h-72"} ${delMes ? "" : "opacity-45"}`}>
       <p className={`mb-1 inline-flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-xs tabular-nums ${d === hoy ? "bg-[var(--color-acento)] font-semibold text-white" : ""}`}>
         <span className="sr-only">{diaLargo.format(utc(d))}</span>
         <span aria-hidden>{Number(d.slice(8))}</span>

@@ -10,6 +10,7 @@ import { calcularVeredicto, tasaDeCompra } from "@/lib/anuncios/prelanzamiento/v
 import { AVISO_DESPERTANDO, Aviso, pedir, postJson } from "../comun";
 import type { Ctx } from "./campana";
 import { Campo, Seccion } from "./ui";
+import { Secciones, useAngosta, usePaginado } from "../ventanas";
 
 /** Lo escrito en el formulario: todo como texto, para poder escribir «6,» sin que se borre. */
 interface Borrador {
@@ -55,7 +56,7 @@ function Lineas({ titulo, ayuda, valor, onCambio, ejemplo }: { titulo: string; a
   return (
     <div>
       <div className="etiqueta">{titulo}</div>
-      <p className="mb-1 text-xs text-tenue">{ayuda}</p>
+      <p className="mb-1 text-xs text-tenue max-sm:hidden">{ayuda}</p>
       <div className="space-y-1.5">
         {valor.map((l, i) => (
           <div key={i} className="flex gap-2">
@@ -152,10 +153,11 @@ function Economia({ e, que }: { e: NonNullable<Estado["resultado"]["economia"]>;
   const t = useTranslations("anuncios.antes");
   const fr = useFraseAnuncios();
   const idioma = useLocale();
+  const angosta = useAngosta();
   const loc = idioma === "es" ? "es-MX" : idioma;
   return (
-    <div className="space-y-3 border-t border-borde pt-3">
-      <dl className="grid gap-2 text-sm sm:grid-cols-3">
+    <div className="tarjeta space-y-3 p-3 lg:p-4">
+      <dl className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-3">
         <div><dt className="text-tenue">{t("e.cadaVentaDeja")}</dt><dd className="text-lg font-semibold">{dinero(e.contribucion, 2)}</dd></div>
         <div><dt className="text-tenue">{t("e.paraNoPerder")}</dt><dd className="text-lg font-semibold">{e.equilibrioPorDia === null ? t("e.nuncaAlcanza") : Math.ceil(e.equilibrioPorDia).toLocaleString(loc)}</dd></div>
         <div><dt className="text-tenue">{t("e.gananciaConTodo")}</dt><dd className="text-lg font-semibold">{e.margenAlPlan === null ? "—" : `${Math.round(e.margenAlPlan * 100)} %`}</dd></div>
@@ -164,9 +166,9 @@ function Economia({ e, que }: { e: NonNullable<Estado["resultado"]["economia"]>;
         <div><dt className="text-tenue">{t("e.recuperas")}</dt><dd className="text-lg font-semibold">{e.mesRecuperacion ? t("e.enElMes", { n: e.mesRecuperacion }) : t("e.noPrimerAnio")}</dd></div>
       </dl>
       {e.alertas.length > 0 && <Aviso tipo="alerta"><ul className="list-disc pl-4">{e.alertas.map((a, i) => <li key={i}>{fr(a)}</li>)}</ul></Aviso>}
-      <div className="overflow-x-auto">
+      <details className="overflow-x-auto" open={!angosta}>
+        <summary className="cursor-pointer text-sm text-tenue">{t("e.siSalePeor")}</summary>
         <table className="w-full text-left text-sm">
-          <caption className="mb-1 text-left text-tenue">{t("e.siSalePeor")}</caption>
           <thead className="text-tenue"><tr><th className="py-1 pr-3 font-normal">{t("e.caso")}</th><th className="py-1 pr-3 text-right font-normal">{t("e.gananciaVenta")}</th><th className="py-1 pr-3 text-right font-normal">{t("e.noPerderDia")}</th><th className="py-1 text-right font-normal">{t("e.primerAnioCorto")}</th></tr></thead>
           <tbody>
             {que.map((s) => (
@@ -179,7 +181,7 @@ function Economia({ e, que }: { e: NonNullable<Estado["resultado"]["economia"]>;
             ))}
           </tbody>
         </table>
-      </div>
+      </details>
     </div>
   );
 }
@@ -210,6 +212,7 @@ function Junta({ estado, sinIdea }: { estado: Estado; sinIdea: boolean }) {
   const { ocupado, preguntarIa, guardado } = estado;
   const t = useTranslations("anuncios.antes");
   const cat = useCatalogoAnuncios();
+  const memos = usePaginado(guardado?.junta?.memos ?? [], [3, 1]);
   return (
     <Seccion titulo={t("s3.titulo")} descripcion={t("s3.descripcion")}>
       <div className="flex flex-wrap items-center gap-3">
@@ -217,7 +220,7 @@ function Junta({ estado, sinIdea }: { estado: Estado; sinIdea: boolean }) {
         {ocupado === "junta" && <span className="text-xs text-tenue" role="status">{AVISO_DESPERTANDO}</span>}
         {sinIdea && <span className="text-xs text-tenue">{t("primeroNegocio")}</span>}
       </div>
-      {guardado?.junta?.memos.map((memo) => (
+      {memos.pagina.map((memo) => (
         <article key={memo.lente} className="rounded-lg border border-borde bg-fondo p-3 text-sm">
           <h4 className="flex flex-wrap items-baseline justify-between gap-2 font-semibold"><span>{cat.lente(memo.lente)}</span><span className="text-tenue">{memo.puntaje}/10 · {memo.voto === "si" ? t("s3.si") : memo.voto === "no" ? t("s3.no") : t("s3.siCondicion")}</span></h4>
           {memo.riesgos.length > 0 && <><p className="mt-2 text-tenue">{t("s3.matarlo")}</p><ul className="list-disc pl-5">{memo.riesgos.map((r, i) => <li key={i}>{r}</li>)}</ul></>}
@@ -225,6 +228,7 @@ function Junta({ estado, sinIdea }: { estado: Estado; sinIdea: boolean }) {
           {memo.preguntas.length > 0 && <><p className="mt-2 text-tenue">{t("s3.preguntaria")}</p><ul className="list-disc pl-5">{memo.preguntas.map((r, i) => <li key={i}>{r}</li>)}</ul></>}
         </article>
       ))}
+      {memos.botones}
     </Seccion>
   );
 }
@@ -233,6 +237,7 @@ function PanelCompradores({ estado, sinIdea }: { estado: Estado; sinIdea: boolea
   const { ocupado, preguntarIa, compradores, minCompra, setMinCompra } = estado;
   const t = useTranslations("anuncios.antes");
   const tasa = tasaDeCompra(compradores);
+  const lista = usePaginado(compradores, [6, 3]);
   return (
     <Seccion titulo={t("s4.titulo")} descripcion={t("s4.descripcion")}>
       <div className="flex flex-wrap items-center gap-3">
@@ -246,7 +251,7 @@ function PanelCompradores({ estado, sinIdea }: { estado: Estado; sinIdea: boolea
       {tasa !== null && <p className="text-sm"><strong>{t("s4.compran", { n: compradores.filter((c) => c.decision === "compra").length, total: compradores.length, pct: Math.round(tasa * 100) })}</strong></p>}
       {compradores.length > 0 && (
         <ul className="space-y-1.5 text-sm">
-          {compradores.map((c, i) => (
+          {lista.pagina.map((c, i) => (
             <li key={i} className="rounded-lg border border-borde bg-fondo p-2">
               <span className={c.decision === "compra" ? "text-emerald-300" : "text-red-300"}>{c.decision === "compra" ? t("s4.compra") : t("s4.noCompra")}</span> · <span className="text-tenue">{c.perfil}</span>
               <p>«{c.razon}»</p>
@@ -254,6 +259,7 @@ function PanelCompradores({ estado, sinIdea }: { estado: Estado; sinIdea: boolea
           ))}
         </ul>
       )}
+      {lista.botones}
     </Seccion>
   );
 }
@@ -272,7 +278,12 @@ export function PestanaPrelanzamiento({ ctx }: { ctx: Ctx }) {
   const set = (p: Partial<Borrador>) => setBorrador({ ...borrador, ...p });
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
+      {error && <Aviso tipo="error">{error}</Aviso>}
+
+      <Secciones grupo="antes" etiqueta={t("antesGastar")} items={[
+        { id: "resultado", titulo: t("partes.resultado"), contenido: (
+          <>
       <div className={`rounded-xl border p-4 ${COLOR_VEREDICTO[resultado.veredicto]}`} role="status">
         <p className="text-xs font-semibold text-tenue">{t("antesGastar")}</p>
         <h2 className="text-xl font-bold">{cat.veredicto(resultado.veredicto)}</h2>
@@ -286,27 +297,31 @@ export function PestanaPrelanzamiento({ ctx }: { ctx: Ctx }) {
         {resultado.veredicto === "listo" && compradores.length === 0 && <p className="mt-2 text-sm text-amber-300">{t("salenPeroPanel")}</p>}
         <p className="mt-2 text-xs text-tenue">{t("veredictoNota")}</p>
       </div>
-
-      {error && <Aviso tipo="error">{error}</Aviso>}
-
-      <Seccion titulo={t("s1.titulo")} descripcion={t("s1.descripcion")}>
-        <div className="grid gap-3 sm:grid-cols-4">
+            {e && <Economia e={e} que={que} />}
+          </>
+        ) },
+        { id: "numeros", titulo: t("partes.numeros"), contenido: (
+      <Seccion titulo={t("s1.titulo")} descripcion={<span className="max-sm:hidden">{t("s1.descripcion")}</span>}>
+        <div className="grid grid-cols-2 items-end gap-3 sm:grid-cols-4">
           <Campo etiqueta={t("queVendesUno")} que={t("queVendesUnoAyuda")}><input className="campo" value={borrador.unidad} maxLength={40} onChange={(ev) => set({ unidad: ev.target.value })} /></Campo>
           <Campo etiqueta={t("precioVenta")}><input className="campo" inputMode="decimal" value={borrador.precio} placeholder="$" onChange={(ev) => set({ precio: ev.target.value })} /></Campo>
           <Campo etiqueta={t("ventasDia")} que={t("ventasDiaAyuda")}><input className="campo" inputMode="decimal" value={borrador.planPorDia} onChange={(ev) => set({ planPorDia: ev.target.value })} /></Campo>
           <Campo etiqueta={t("maximoDia")} ayuda={t("opcional")}><input className="campo" inputMode="decimal" value={borrador.capacidadPorDia} onChange={(ev) => set({ capacidadPorDia: ev.target.value })} /></Campo>
         </div>
         <Lineas titulo={t("costoVenta.titulo")} ayuda={t("costoVenta.ayuda")} valor={borrador.variables} onCambio={(v) => set({ variables: v })} ejemplo={t("costoVenta.ejemplo")} />
+        {borrador.precio.trim() !== "" && !numeros && <Aviso tipo="alerta">{t("faltaAlgo")}</Aviso>}
+      </Seccion>
+        ) },
+        { id: "costos", titulo: t("partes.costos"), contenido: (
+      <Seccion titulo={t("partes.costos")}>
         <Lineas titulo={t("fijos.titulo")} ayuda={t("fijos.ayuda")} valor={borrador.fijos} onCambio={(v) => set({ fijos: v })} ejemplo={t("fijos.ejemplo")} />
         <Lineas titulo={t("arranque.titulo")} ayuda={t("arranque.ayuda")} valor={borrador.arranque} onCambio={(v) => set({ arranque: v })} ejemplo={t("arranque.ejemplo")} />
-        {borrador.precio.trim() !== "" && !numeros && <Aviso tipo="alerta">{t("faltaAlgo")}</Aviso>}
-
-        {e && <Economia e={e} que={que} />}
       </Seccion>
-
-      <Encuesta estado={estado} />
-      <Junta estado={estado} sinIdea={sinIdea} />
-      <PanelCompradores estado={estado} sinIdea={sinIdea} />
+        ) },
+        { id: "precio", titulo: t("partes.precio"), contenido: <Encuesta estado={estado} /> },
+        { id: "junta", titulo: t("partes.junta"), contenido: <Junta estado={estado} sinIdea={sinIdea} /> },
+        { id: "panel", titulo: t("partes.panel"), contenido: <PanelCompradores estado={estado} sinIdea={sinIdea} /> },
+      ]} />
     </div>
   );
 }

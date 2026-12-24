@@ -3,10 +3,12 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Aviso } from "../comun";
 import type { Ctx } from "./campana";
+import { useAngosta } from "../ventanas";
 import { ruta } from "@/lib/web";
 
 export function PestanaExportar({ ctx, guardar }: { ctx: Ctx; guardar: () => Promise<void> }) {
   const t = useTranslations("anuncios.exportar");
+  const angosta = useAngosta();
   const [md, setMd] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copiado, setCopiado] = useState(false);
@@ -40,7 +42,7 @@ export function PestanaExportar({ ctx, guardar }: { ctx: Ctx; guardar: () => Pro
 
   return (
     <div className="space-y-4">
-      <div className="tarjeta flex flex-wrap items-center justify-between gap-3 p-4">
+      <div className="tarjeta flex flex-wrap items-center justify-between gap-3 p-3 lg:p-4">
         <div className="">
           <h3 className="font-semibold">{t("titulo")}</h3>
           <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-slate-300">
@@ -49,10 +51,13 @@ export function PestanaExportar({ ctx, guardar }: { ctx: Ctx; guardar: () => Pro
             <li>{t("paso3")}</li>
             <li>{t("paso4")}</li>
           </ol>
-          <p className="mt-2 text-xs text-tenue">{t("notaArchivos")}</p>
-          <p className="mt-1 text-xs text-tenue">{t("notaCliente")}</p>
+          <details className="mt-2 text-xs text-tenue">
+            <summary className="cursor-pointer">{t("notas")}</summary>
+            <p className="mt-1">{t("notaArchivos")}</p>
+            <p className="mt-1">{t("notaCliente")}</p>
+          </details>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
           <button className="boton" onClick={() => void copiar()} disabled={!md}>{copiado ? t("copiado") : t("copiar")}</button>
           <a className="boton" href={ruta(`/api/anuncios/${ctx.id}/exportar?formato=md`)}>{t("descargarMd")}</a>
           <a className="boton boton-primario" href={ruta(`/api/anuncios/${ctx.id}/exportar?formato=csv`)}>{t("descargarCsv")}</a>
@@ -60,7 +65,10 @@ export function PestanaExportar({ ctx, guardar }: { ctx: Ctx; guardar: () => Pro
         </div>
       </div>
       {error && <Aviso tipo="error">{error}</Aviso>}
-      <pre className="tarjeta max-h-[70vh] overflow-auto whitespace-pre-wrap p-4 font-mono text-xs leading-relaxed text-slate-300">{md ?? t("armando")}</pre>
+      <details open={!angosta}>
+        <summary className="cursor-pointer text-sm text-tenue lg:hidden">{t("verTexto")}</summary>
+        <pre className="tarjeta max-h-64 overflow-auto whitespace-pre-wrap p-3 font-mono text-xs leading-relaxed text-slate-300 lg:max-h-[28vh]">{md ?? t("armando")}</pre>
+      </details>
     </div>
   );
 }

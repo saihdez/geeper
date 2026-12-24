@@ -81,8 +81,8 @@ export function SiguientePaso({ ctx, paso }: { ctx: Ctx; paso: Paso }) {
   const t = useTranslations("anuncios.guia");
   const fr = useFraseAnuncios();
   return (
-    <section className={`rounded-xl border p-4 ${paso.listo ? "border-emerald-800 bg-emerald-950/25" : "border-cyan-900 bg-cyan-950/25"}`} aria-labelledby="siguiente-paso">
-      <ol className="mb-3 flex flex-wrap gap-x-1 gap-y-1 text-xs" aria-label={t("etapasLabel")}>
+    <section className={`rounded-xl border p-2.5 lg:p-3 ${paso.listo ? "border-emerald-800 bg-emerald-950/25" : "border-cyan-900 bg-cyan-950/25"}`} aria-labelledby="siguiente-paso">
+      <ol className="mb-2 flex flex-wrap gap-x-1 gap-y-1 text-xs max-sm:hidden" aria-label={t("etapasLabel")}>
         {ETAPAS.map((etapa, i) => {
           const n = i + 1;
           const estado = n < paso.etapa ? "hecha" : n === paso.etapa ? "actual" : "pendiente";
@@ -99,9 +99,12 @@ export function SiguientePaso({ ctx, paso }: { ctx: Ctx; paso: Paso }) {
       </ol>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-semibold text-acento">{t("siguientePaso")}</p>
-          <h2 id="siguiente-paso" className="text-lg font-semibold">{fr(paso.titulo)}</h2>
-          <p className="text-sm text-slate-300">{fr(paso.detalle)}</p>
+          <p className="text-xs font-semibold text-acento">
+            {t("siguientePaso")}
+            <span className="text-tenue sm:hidden"> · {paso.etapa}/{ETAPAS.length} {t(`etapas.${ETAPA_ID[paso.etapa - 1]!}`)}</span>
+          </p>
+          <h2 id="siguiente-paso" className="font-semibold lg:text-lg">{fr(paso.titulo)}</h2>
+          <p className="text-sm text-slate-300 max-sm:hidden">{fr(paso.detalle)}</p>
         </div>
         {paso.accion === "ideas" ? (
           <div className="flex flex-wrap items-start gap-2">

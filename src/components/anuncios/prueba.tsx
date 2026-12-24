@@ -9,7 +9,7 @@ import { Aviso, numero as cifra } from "../comun";
 import type { Ctx } from "./campana";
 import { useQue } from "./textos";
 import { Ayuda, Campo, Chip, Seccion, useNombreResultado } from "./ui";
-import { Secciones } from "../ventanas";
+import { Secciones, useAngosta } from "../ventanas";
 
 /** El valor que se guarda es el texto en español; «id» es su clave en los mensajes. */
 const METRICAS = [
@@ -46,6 +46,7 @@ export function PestanaPrueba({ ctx }: { ctx: Ctx }) {
   const cat = useCatalogoAnuncios();
   const fr = useFraseAnuncios();
   const p = ctx.datos.prueba;
+  const angosta = useAngosta();
   const conceptos = ctx.datos.conceptos;
   const set = <K extends keyof Prueba>(k: K, v: Prueba[K]) => ctx.cambiar((d) => ({ ...d, prueba: { ...d.prueba, [k]: v } }));
   const m = tamanoMuestra({ tasaBase: p.tasaBase, efectoMinimo: p.efectoMinimo, alfa: p.alfa, potencia: p.potencia, tratamientos: p.tratamientos.length || 1, volumenDiario: p.volumenDiario });
@@ -65,11 +66,45 @@ export function PestanaPrueba({ ctx }: { ctx: Ctx }) {
     );
   }
 
+  const lateral = (
+      <div className="space-y-4 lg:sticky lg:top-4 lg:self-start">
+        <section className="tarjeta p-4" aria-live="polite">
+          <h3 className="font-semibold">{t("cuantaGente")}</h3>
+          {m.ok ? (
+            <div className="mt-3 space-y-3">
+              <div>
+                <p className="text-3xl font-bold tabular-nums">{miles(m.porVariante)}</p>
+                <p className="text-sm text-tenue">{t("personasPorAnuncio", { total: miles(m.total) })}</p>
+              </div>
+              <p className="text-sm">{m.dias != null ? t.rich("dejala", { dias: Math.max(7, m.dias), minimo: m.dias < 7 ? "si" : "no", b: (c) => <b className="tabular-nums">{c}</b> }) : <span className="text-tenue">{t("dinosPersonas")}</span>}</p>
+              <p className="text-xs text-tenue">{t("hoyDebería", { hoy: cifra(m.p1 * 100, 2), meta: cifra(m.p2 * 100, 2) })}</p>
+              {m.avisos.filter((a) => !a.startsWith("Menos de una semana")).map((a) => <Aviso key={a} tipo="alerta">{fr(a)}</Aviso>)}
+            </div>
+          ) : (
+            <p className="mt-2 text-sm text-tenue">{t("completaPaso3")}</p>
+          )}
+        </section>
+        <section className="tarjeta p-4">
+          <details open={!angosta}>
+          <summary className="cursor-pointer font-semibold">{t("justa.titulo")}</summary>
+          <ul className="mt-2 space-y-1.5 text-sm text-slate-300">
+            {(["r1", "r2", "r3", "r4"] as const).map((r) => <li key={r} className="flex gap-2"><span aria-hidden className="text-acento">•</span>{t(`justa.${r}`)}</li>)}
+          </ul>
+          {p.control && p.tratamientos.length > 0 && (
+            <p className="mt-3 text-sm text-tenue">
+              {t.rich("comparas", { base: nombre(p.control) ?? "", otras: p.tratamientos.map((x) => nombre(x)).filter(Boolean).join(", "), variable: cat.variable(p.variable).toLocaleLowerCase(), b: (c) => <b className="text-white">{c}</b> })}
+            </p>
+          )}
+          </details>
+        </section>
+      </div>
+  );
+
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_22rem]">
       {/* min-w-0: sin esto la tabla de resultados ensancha la columna en el celular. */}
       <div className="min-w-0">
-        <Secciones grupo="prueba" etiqueta={t("pasos.etiqueta")} pasoAPaso items={[
+        <Secciones grupo="prueba" etiqueta={t("pasos.etiqueta")} items={[
           { id: "ideas", titulo: t("pasos.ideas"), aviso: noListos.length > 0, contenido: (
         <Seccion titulo={t("p1.titulo")} descripcion={t("p1.descripcion")}>
           <Campo etiqueta={t("ideaBase")}>
@@ -117,7 +152,7 @@ export function PestanaPrueba({ ctx }: { ctx: Ctx }) {
           ) },
           { id: "tiempo", titulo: t("pasos.tiempo"), contenido: (
         <Seccion titulo={t("p3.titulo")} descripcion={t("p3.descripcion")}>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-2 items-end gap-3">
             <Campo etiqueta={t("deCada100")} que={QUE.tasaBase}>
               <input className="campo tabular-nums" inputMode="decimal" defaultValue={p.tasaBase ?? ""} onChange={(e) => set("tasaBase", numero(e.target.value))} placeholder={t("ejemploTasa")} />
             </Campo>
@@ -127,12 +162,12 @@ export function PestanaPrueba({ ctx }: { ctx: Ctx }) {
           </div>
           <div>
             <span className="etiqueta">{t("queMejora")} <Ayuda texto={QUE.efecto} de={t("mejoraMinimaCorta")} /></span>
-            <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label={t("mejoraMinima")}>
+            <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label={t("mejoraMinima")}>
               {MEJORAS.map((x) => (
                 <button key={x.v} type="button" role="radio" aria-checked={p.efectoMinimo === x.v} onClick={() => set("efectoMinimo", x.v)}
-                  className={`rounded-lg border p-3 text-left text-sm ${p.efectoMinimo === x.v ? "border-cyan-500 bg-cyan-950/50" : "border-borde bg-fondo hover:border-slate-500"}`}>
+                  className={`rounded-lg border p-2 text-left text-sm sm:p-3 ${p.efectoMinimo === x.v ? "border-cyan-500 bg-cyan-950/50" : "border-borde bg-fondo hover:border-slate-500"}`}>
                   <span className="block font-medium">{t(`mejoras.${x.id}.titulo`)}</span>
-                  <span className="block text-xs text-tenue">{t(`mejoras.${x.id}.detalle`)}</span>
+                  <span className="block text-xs text-tenue max-sm:hidden">{t(`mejoras.${x.id}.detalle`)}</span>
                 </button>
               ))}
             </div>
@@ -173,39 +208,14 @@ export function PestanaPrueba({ ctx }: { ctx: Ctx }) {
           </details>
         </Seccion>
           ) },
-          { id: "resultados", titulo: t("resultados"), contenido: <Resultados ctx={ctx} planeada={m.ok ? m.porVariante : null} /> },
+          angosta && { id: "gente", titulo: t("pasos.gente"), contenido: lateral },
+          { id: "resultados", titulo: t("pasos.resultados"), contenido: <Resultados ctx={ctx} planeada={m.ok ? m.porVariante : null} ver={angosta ? "datos" : "todo"} /> },
+          // En el teléfono, lo que dicen los números va aparte de donde se escriben.
+          angosta && { id: "lectura", titulo: t("pasos.lectura"), contenido: <Resultados ctx={ctx} planeada={m.ok ? m.porVariante : null} ver="lectura" /> },
         ]} />
       </div>
 
-      <div className="space-y-4 lg:sticky lg:top-4 lg:self-start">
-        <section className="tarjeta p-4" aria-live="polite">
-          <h3 className="font-semibold">{t("cuantaGente")}</h3>
-          {m.ok ? (
-            <div className="mt-3 space-y-3">
-              <div>
-                <p className="text-3xl font-bold tabular-nums">{miles(m.porVariante)}</p>
-                <p className="text-sm text-tenue">{t("personasPorAnuncio", { total: miles(m.total) })}</p>
-              </div>
-              <p className="text-sm">{m.dias != null ? t.rich("dejala", { dias: Math.max(7, m.dias), minimo: m.dias < 7 ? "si" : "no", b: (c) => <b className="tabular-nums">{c}</b> }) : <span className="text-tenue">{t("dinosPersonas")}</span>}</p>
-              <p className="text-xs text-tenue">{t("hoyDebería", { hoy: cifra(m.p1 * 100, 2), meta: cifra(m.p2 * 100, 2) })}</p>
-              {m.avisos.filter((a) => !a.startsWith("Menos de una semana")).map((a) => <Aviso key={a} tipo="alerta">{fr(a)}</Aviso>)}
-            </div>
-          ) : (
-            <p className="mt-2 text-sm text-tenue">{t("completaPaso3")}</p>
-          )}
-        </section>
-        <section className="tarjeta p-4">
-          <h3 className="font-semibold">{t("justa.titulo")}</h3>
-          <ul className="mt-2 space-y-1.5 text-sm text-slate-300">
-            {(["r1", "r2", "r3", "r4"] as const).map((r) => <li key={r} className="flex gap-2"><span aria-hidden className="text-acento">•</span>{t(`justa.${r}`)}</li>)}
-          </ul>
-          {p.control && p.tratamientos.length > 0 && (
-            <p className="mt-3 text-sm text-tenue">
-              {t.rich("comparas", { base: nombre(p.control) ?? "", otras: p.tratamientos.map((x) => nombre(x)).filter(Boolean).join(", "), variable: cat.variable(p.variable).toLocaleLowerCase(), b: (c) => <b className="text-white">{c}</b> })}
-            </p>
-          )}
-        </section>
-      </div>
+      {!angosta && lateral}
     </div>
   );
 }
@@ -219,7 +229,7 @@ const COLOR_VEREDICTO: Record<Veredicto, string> = {
   invalido: "border-red-800 bg-red-950/40",
 };
 
-function Resultados({ ctx, planeada }: { ctx: Ctx; planeada: number | null }) {
+function Resultados({ ctx, planeada, ver }: { ctx: Ctx; planeada: number | null; ver: "todo" | "datos" | "lectura" }) {
   const t = useTranslations("anuncios.prueba");
   const fr = useFraseAnuncios();
   const QUE = useQue();
@@ -243,10 +253,11 @@ function Resultados({ ctx, planeada }: { ctx: Ctx; planeada: number | null }) {
   }
   const l = leerPrueba({ control: p.control, tratamientos: p.tratamientos, resultados: p.resultados, alfa: p.alfa, planeada, guardarrailes: p.guardarrailesOk, nombres });
   return (
-    <Seccion titulo={t("p4.titulo")} descripcion={t("p4.descripcion")}>
-      <div className="grid gap-3 sm:grid-cols-2">
+    <Seccion titulo={t("p4.titulo")} descripcion={<span className="max-sm:hidden">{t("p4.descripcion")}</span>}>
+      {ver !== "lectura" && <><div className="grid grid-cols-2 items-end gap-3 lg:grid-cols-[1fr_1fr_1.5fr]">
         <Campo etiqueta={t("empezo")}><input type="date" className="campo" value={p.inicio} onChange={(e) => set("inicio", e.target.value)} /></Campo>
         <Campo etiqueta={t("termino")}><input type="date" className="campo" value={p.fin} onChange={(e) => set("fin", e.target.value)} /></Campo>
+        <div className="max-lg:col-span-2">
         <Campo etiqueta={t("cuantoGastaste")} que={QUE.gasto}>
           <div className="flex gap-2">
             <input className="campo tabular-nums" inputMode="decimal" defaultValue={p.gasto ?? ""} onChange={(e) => set("gasto", gasto(e.target.value))} placeholder={t("ejemploGasto")} aria-label={t("gasto")} />
@@ -255,6 +266,7 @@ function Resultados({ ctx, planeada }: { ctx: Ctx; planeada: number | null }) {
             </select>
           </div>
         </Campo>
+        </div>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[28rem] text-sm">
@@ -282,7 +294,8 @@ function Resultados({ ctx, planeada }: { ctx: Ctx; planeada: number | null }) {
           </tbody>
         </table>
       </div>
-      <div>
+      </>}
+      {ver !== "datos" && <><div className="flex flex-wrap items-center gap-x-3">
         <span className="etiqueta">{t("seMantuvo", { que: p.guardarrailes || t("loQueNoPodia") })}</span>
         <div className="inline-flex overflow-hidden rounded-lg border border-borde" role="radiogroup" aria-label={t("loQueNoPodia")}>
           {(["pass", "fail", "unknown"] as const).map((o) => (
@@ -294,14 +307,14 @@ function Resultados({ ctx, planeada }: { ctx: Ctx; planeada: number | null }) {
         </div>
       </div>
       <div className="space-y-2" aria-live="polite">
-        <p className="rounded-lg border border-cyan-900 bg-cyan-950/30 p-3 font-medium">{fr(l.decision)}</p>
+        <p className="rounded-lg border border-cyan-900 bg-cyan-950/30 p-2 text-sm font-medium lg:p-3">{fr(l.decision)}</p>
         {l.comparaciones.map((c) => <p key={c.tratamiento} className={`rounded-lg border p-2.5 text-sm ${COLOR_VEREDICTO[c.veredicto]}`}>{fr(c.texto)}</p>)}
         {l.avisos.map((a) => <Aviso key={a} tipo="alerta">{fr(a)}</Aviso>)}
         <details className="text-xs text-tenue">
           <summary className="cursor-pointer">{t("comoSeCalcula")}</summary>
           <p className="mt-1">{t("calculo", { alfa: cifra(l.alfaCorregido * 100, 2) })}</p>
         </details>
-      </div>
+      </div></>}
     </Seccion>
   );
 }

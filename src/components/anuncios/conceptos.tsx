@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
+import { Secciones, useAngosta, usePaginado } from "../ventanas";
 import { useTranslations } from "next-intl";
 import { MARCOS, ubicacion } from "@/lib/anuncios/catalogo";
 import { useCatalogoAnuncios, type IdMarco } from "@/i18n/anuncios";
@@ -23,7 +24,9 @@ function nuevo(nombre: string, principal: ConceptoT["principal"]): ConceptoT {
 export function PestanaConceptos({ ctx }: { ctx: Ctx }) {
   const t = useTranslations("anuncios.conceptos");
   const { datos } = ctx;
+  const angosta = useAngosta();
   const activo = datos.conceptos.find((c) => c.id === ctx.conceptoActivo) ?? datos.conceptos[0] ?? null;
+  const { pagina, botones } = usePaginado(datos.conceptos, 4);
 
   function agregar(base?: ConceptoT) {
     const principal = datos.brief.ubicaciones[0] ?? "youtube-shorts";
@@ -34,56 +37,97 @@ export function PestanaConceptos({ ctx }: { ctx: Ctx }) {
     ctx.setConceptoActivo(c.id);
   }
 
+  const competencia = { id: "espia", titulo: t("partes.competencia"), contenido: <Espia ctx={ctx} abierto /> };
+
   if (!datos.conceptos.length) {
     return (
-      <div className="mx-auto max-w-xl space-y-4">
-        <div className="tarjeta space-y-4 p-8 text-center">
-          <h2 className="text-lg font-semibold">{t("sinIdeas")}</h2>
-          <p className="text-sm text-tenue">
-            {t("sinIdeasDetalle")}
-          </p>
-          <div className="mx-auto max-w-sm space-y-2 text-left">
-            <BotonIdeas ctx={ctx} primario ancho texto={t("proponme3")} />
-            <button className="boton w-full justify-center" onClick={() => agregar()}>{t("escribirYo")}</button>
+      <Secciones grupo="ideas" etiqueta={t("ideas")} items={[
+        { id: "mias", titulo: t("partes.mias"), contenido: (
+          <div className="tarjeta mx-auto max-w-xl space-y-4 p-4 text-center sm:p-8">
+            <h2 className="text-lg font-semibold">{t("sinIdeas")}</h2>
+            <p className="text-sm text-tenue">
+              {t("sinIdeasDetalle")}
+            </p>
+            <div className="mx-auto max-w-sm space-y-2 text-left">
+              <BotonIdeas ctx={ctx} primario ancho texto={t("proponme3")} />
+              <button className="boton w-full justify-center" onClick={() => agregar()}>{t("escribirYo")}</button>
+            </div>
           </div>
-        </div>
-        <Espia ctx={ctx} />
-      </div>
+        ) },
+        competencia,
+      ]} />
+    );
+  }
+
+  const nuevas = (
+    <>
+      <button className="boton w-full justify-center" onClick={() => agregar()} disabled={datos.conceptos.length >= 30}>{t("escribirIdea")}</button>
+      <BotonIdeas ctx={ctx} ancho texto={t("proponmeMas")} />
+    </>
+  );
+
+  // En el teléfono la lista es un desplegable y la idea se edita por partes.
+  if (angosta) {
+    return (
+      <Secciones grupo="ideas" etiqueta={t("ideas")} items={[
+        { id: "mias", titulo: t("partes.idea"), contenido: activo && (
+          <>
+            <select className="campo" value={activo.id} aria-label={t("ideas")} onChange={(e) => ctx.setConceptoActivo(e.target.value)}>
+              {datos.conceptos.map((c) => <option key={c.id} value={c.id}>{c.nombre} · {c.proyectoId ? t("conVideo") : t("sinVideo")}</option>)}
+            </select>
+            {/* El aviso de «propónme» necesita todo el ancho. */}
+            <div className="grid grid-cols-2 items-start gap-2 [&>*:has(p)]:col-span-2 [&_.boton]:text-xs!">{nuevas}</div>
+            <Editor key={activo.id} ctx={ctx} c={activo} duplicar={() => agregar(activo)} parte="idea" />
+          </>
+        ) },
+        { id: "guion", titulo: t("partes.guion"), contenido: activo && <Editor key={activo.id} ctx={ctx} c={activo} duplicar={() => agregar(activo)} parte="guion" /> },
+        { id: "video", titulo: t("video"), contenido: activo && (
+          <>
+            <VideoDelConcepto key={activo.id} ctx={ctx} c={activo} />
+            <HazlaToda ctx={ctx} />
+          </>
+        ) },
+        competencia,
+      ]} />
     );
   }
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[17rem_1fr]">
-      <aside className="space-y-2">
-        <ul className="space-y-2" aria-label={t("ideas")}>
-          {datos.conceptos.map((c) => {
-            const r = ctx.revision.conceptos.find((x) => x.conceptoId === c.id);
-            const sel = activo?.id === c.id;
-            return (
-              <li key={c.id}>
-                <button
-                  onClick={() => ctx.setConceptoActivo(c.id)}
-                  aria-current={sel}
-                  className={`w-full rounded-lg border p-3 text-left transition-colors ${sel ? "border-cyan-700 bg-cyan-950/30" : "border-borde bg-panel hover:border-slate-600"}`}
-                >
-                  <p className="truncate font-medium">{c.nombre}</p>
-                  <p className="mt-0.5 line-clamp-2 text-xs text-tenue">{c.gancho || t("faltaGancho")}</p>
-                  <div className="mt-2 flex items-center justify-between gap-2">
-                    {r && <Contadores r={r.resumen} compacto />}
-                    <span className={`text-xs ${c.proyectoId ? "text-emerald-300" : "text-tenue"}`}>{c.proyectoId ? t("conVideo") : t("sinVideo")}</span>
-                  </div>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-        <button className="boton w-full justify-center" onClick={() => agregar()} disabled={datos.conceptos.length >= 30}>{t("escribirIdea")}</button>
-        <BotonIdeas ctx={ctx} ancho texto={t("proponmeMas")} />
-        <HazlaToda ctx={ctx} />
-      </aside>
-      {activo && <Editor key={activo.id} ctx={ctx} c={activo} duplicar={() => agregar(activo)} />}
-      <div className="lg:col-span-2"><Espia ctx={ctx} /></div>
-    </div>
+    <Secciones grupo="ideas" etiqueta={t("ideas")} items={[
+      { id: "mias", titulo: t("partes.mias"), contenido: (
+        <div className="grid gap-4 lg:grid-cols-[17rem_1fr]">
+          <aside className="space-y-2">
+            <ul className="space-y-2" aria-label={t("ideas")}>
+              {pagina.map((c) => {
+                const r = ctx.revision.conceptos.find((x) => x.conceptoId === c.id);
+                const sel = activo?.id === c.id;
+                return (
+                  <li key={c.id}>
+                    <button
+                      onClick={() => ctx.setConceptoActivo(c.id)}
+                      aria-current={sel}
+                      className={`w-full rounded-lg border p-3 text-left transition-colors ${sel ? "border-cyan-700 bg-cyan-950/30" : "border-borde bg-panel hover:border-slate-600"}`}
+                    >
+                      <p className="truncate font-medium">{c.nombre}</p>
+                      <p className="mt-0.5 line-clamp-1 text-xs text-tenue">{c.gancho || t("faltaGancho")}</p>
+                      <div className="mt-2 flex items-center justify-between gap-2">
+                        {r && <Contadores r={r.resumen} compacto />}
+                        <span className={`text-xs ${c.proyectoId ? "text-emerald-300" : "text-tenue"}`}>{c.proyectoId ? t("conVideo") : t("sinVideo")}</span>
+                      </div>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+            {botones}
+            {nuevas}
+            <HazlaToda ctx={ctx} />
+          </aside>
+          {activo && <Editor key={activo.id} ctx={ctx} c={activo} duplicar={() => agregar(activo)} parte="todo" />}
+        </div>
+      ) },
+      competencia,
+    ]} />
   );
 }
 
@@ -122,7 +166,7 @@ function HazlaToda({ ctx }: { ctx: Ctx }) {
   );
 }
 
-function Editor({ ctx, c, duplicar }: { ctx: Ctx; c: ConceptoT; duplicar: () => void }) {
+function Editor({ ctx, c, duplicar, parte }: { ctx: Ctx; c: ConceptoT; duplicar: () => void; parte: "todo" | "idea" | "guion" }) {
   const t = useTranslations("anuncios.conceptos");
   const QUE = useQue();
   const cat = useCatalogoAnuncios();
@@ -157,38 +201,41 @@ function Editor({ ctx, c, duplicar }: { ctx: Ctx; c: ConceptoT; duplicar: () => 
     set("ubicaciones", lista.length === ubisBrief.length ? [] : lista);
   };
 
+  const idea = parte !== "guion";
+  const guion = parte !== "idea";
+
   return (
-    <div className="space-y-4">
-      <div className="tarjeta flex flex-wrap items-center gap-3 p-4">
-        <input className="campo min-w-0 flex-1 basis-full text-base font-semibold sm:basis-auto" value={c.nombre} maxLength={80} onChange={(e) => set("nombre", e.target.value || t("sinNombre"))} aria-label={t("nombreIdea")} />
-        {rc && <button className="text-left" onClick={() => ctx.irA("revision", c.id)} title={t("verRevision")}><Contadores r={rc.resumen} compacto /></button>}
+    <div className="space-y-3">
+      {idea && <div className="tarjeta flex flex-wrap items-center gap-2 p-3">
+        <input className="campo !w-auto min-w-0 flex-1 text-base font-semibold" value={c.nombre} maxLength={80} onChange={(e) => set("nombre", e.target.value || t("sinNombre"))} aria-label={t("nombreIdea")} />
+        {rc && <button className="text-left max-sm:hidden" onClick={() => ctx.irA("revision", c.id)} title={t("verRevision")}><Contadores r={rc.resumen} compacto /></button>}
         <button className="boton" onClick={duplicar} title={t("copiarTitulo")}>{t("copiar")}</button>
         <button className="boton boton-peligro" onClick={quitar}>{t("borrar")}</button>
-      </div>
-      {borradorIa && <Aviso tipo="info">{t("borradorAsistente")}</Aviso>}
+      </div>}
+      {idea && borradorIa && <Aviso tipo="info">{t("borradorAsistente")}</Aviso>}
 
-      <div className="grid gap-4 xl:grid-cols-[1fr_20rem]">
-        <div className="space-y-4">
-          <section className="tarjeta space-y-4 p-4">
-            <Campo etiqueta={t("comoEmpieza")} que={QUE.gancho} contador={{ n: c.gancho.length, max: 200 }}>
+      <div className={parte === "todo" ? "grid gap-4 xl:grid-cols-[1fr_20rem]" : undefined}>
+        <div className="space-y-3">
+          <section className="tarjeta space-y-3 p-3 lg:p-4">
+            {idea && <Campo etiqueta={t("comoEmpieza")} que={QUE.gancho} contador={{ n: c.gancho.length, max: 200 }}>
               <input className="campo text-base" value={c.gancho} maxLength={200} onChange={(e) => set("gancho", e.target.value)} placeholder={t("ganchoEjemplo")} />
-            </Campo>
-            <div>
+            </Campo>}
+            {guion && <div>
               <div className="etiqueta flex flex-wrap items-baseline justify-between gap-2">
                 <span><label htmlFor={`guion-${c.id}`}>{t("loQueDice")}</label><Ayuda texto={QUE.guion} de={t("guion")} /></span>
                 <span className="tabular-nums">{t("palabras", { n: palabras, s: Math.round(segundos) })}</span>
               </div>
               <textarea
                 id={`guion-${c.id}`}
-                className="campo min-h-44 text-base leading-relaxed"
+                className="campo min-h-40 text-base leading-relaxed lg:min-h-28"
                 value={c.guion}
                 maxLength={4000}
                 onChange={(e) => set("guion", e.target.value)}
                 placeholder={t("guionEjemplo")}
               />
               {palabras > 0 && segundos > 45 && <p className="mt-1 text-xs text-amber-300">{t("muyLargo")}</p>}
-            </div>
-            <div className="grid gap-3 sm:grid-cols-2">
+            </div>}
+            {idea && <div className="grid grid-cols-2 items-end gap-3">
               <Campo etiqueta={t("queLePides")} que={QUE.cta}>
                 <input className="campo" value={c.cta} maxLength={120} onChange={(e) => set("cta", e.target.value)} placeholder={t("ctaEjemplo")} />
               </Campo>
@@ -197,10 +244,10 @@ function Editor({ ctx, c, duplicar }: { ctx: Ctx; c: ConceptoT; duplicar: () => 
                   {(ubisBrief.includes(c.principal) ? ubisBrief : [c.principal, ...ubisBrief]).map((u) => <option key={u} value={u}>{cat.ubicacion(u)} · {ubicacion(u)?.formato}</option>)}
                 </select>
               </Campo>
-            </div>
+            </div>}
           </section>
 
-          <details className="tarjeta group p-4">
+          {guion && <details className="tarjeta group p-3">
             <summary className="cursor-pointer select-none font-semibold">
               {t("masDetalle")} <span className="font-normal text-tenue">{t("masDetalleNota")}</span>
             </summary>
@@ -260,12 +307,12 @@ function Editor({ ctx, c, duplicar }: { ctx: Ctx; c: ConceptoT; duplicar: () => 
                 </div>
               </div>
             </div>
-          </details>
+          </details>}
         </div>
 
-        <div className="space-y-4">
+        {parte === "todo" && <div className="space-y-4">
           <VideoDelConcepto ctx={ctx} c={c} />
-        </div>
+        </div>}
       </div>
     </div>
   );

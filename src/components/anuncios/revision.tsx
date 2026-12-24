@@ -10,6 +10,9 @@ import { useCatalogoAnuncios, useFraseAnuncios } from "@/i18n/anuncios";
 import type { Ctx } from "./campana";
 import { useQue } from "./textos";
 import { BarraResumen, Contadores, Resultado, hoy, useNombreResultado } from "./ui";
+import { mostrarLugar, Secciones, useAngosta, usePaginado } from "../ventanas";
+
+type Parte = "texto" | "video" | "lugares";
 
 const pendiente = (c: Chequeo) => c.estado === "fail" || c.estado === "unknown";
 
@@ -26,35 +29,42 @@ export function PestanaRevision({ ctx }: { ctx: Ctx }) {
       </div>
     );
   }
-  const orden = ctx.conceptoActivo ? [...revision.conceptos].sort((a, b) => Number(b.conceptoId === ctx.conceptoActivo) - Number(a.conceptoId === ctx.conceptoActivo)) : revision.conceptos;
-  return (
-    <div className="space-y-4">
-      <div className="tarjeta flex flex-wrap items-center justify-between gap-3 p-4">
-        <div className="min-w-0 flex-1 space-y-2">
-          <p className="text-sm">{QUE.revision}</p>
-          <BarraResumen r={revision.resumen} />
-        </div>
+  const rc = revision.conceptos.find((x) => x.conceptoId === ctx.conceptoActivo) ?? revision.conceptos[0]!;
+  const porIdea = (parte: Parte) => (
+    <>
+      <div className="flex flex-wrap items-center gap-2">
+        <select className="campo !w-auto min-w-0 flex-1" value={rc.conceptoId} aria-label={t("detalle")} onChange={(e) => ctx.setConceptoActivo(e.target.value)}>
+          {revision.conceptos.map((x) => <option key={x.conceptoId} value={x.conceptoId}>{x.nombre}</option>)}
+        </select>
+        {/* En el teléfono la cabecera de la tarjeta repetiría el nombre: sólo queda su botón. */}
+        <button type="button" className="boton sm:hidden!" onClick={() => ctx.irA("conceptos", rc.conceptoId)}>{t("editar")}</button>
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={soloPendiente} onChange={(e) => setSoloPendiente(e.target.checked)} />
           {t("soloPendiente")}
         </label>
       </div>
-      <LoQueFalta ctx={ctx} />
-      <h3 className="pt-2 text-sm font-semibold text-tenue">{t("detalle")}</h3>
-      {orden.map((rc) => (
-        <details key={rc.conceptoId} open={rc.conceptoId === ctx.conceptoActivo} className="group">
-          <summary className="tarjeta flex cursor-pointer list-none items-center justify-between gap-3 p-3 group-open:rounded-b-none">
-            <span className="flex items-center gap-2 font-medium"><span className="text-tenue transition-transform group-open:rotate-90" aria-hidden>›</span>{rc.nombre}</span>
-            <Contadores r={rc.resumen} compacto />
-          </summary>
-          <TarjetaConcepto ctx={ctx} rc={rc} soloPendiente={soloPendiente} />
-        </details>
-      ))}
-    </div>
+      <TarjetaConcepto key={rc.conceptoId} ctx={ctx} rc={rc} parte={parte} soloPendiente={soloPendiente} />
+    </>
+  );
+  return (
+    <Secciones grupo="revision" etiqueta={t("detalle")} items={[
+      { id: "falta", titulo: t("partes.falta"), contenido: (
+        <>
+          <div className="tarjeta space-y-2 p-2 lg:p-4">
+            <p className="text-sm max-sm:hidden">{QUE.revision}</p>
+            <BarraResumen r={revision.resumen} />
+          </div>
+          <LoQueFalta ctx={ctx} />
+        </>
+      ) },
+      { id: "texto", titulo: t("partes.texto"), contenido: porIdea("texto") },
+      { id: "video", titulo: t("partes.video"), contenido: porIdea("video") },
+      { id: "lugares", titulo: t("partes.lugares"), contenido: porIdea("lugares") },
+    ]} />
   );
 }
 
-function TarjetaConcepto({ ctx, rc, soloPendiente }: { ctx: Ctx; rc: RevisionConcepto; soloPendiente: boolean }) {
+function TarjetaConcepto({ ctx, rc, parte, soloPendiente }: { ctx: Ctx; rc: RevisionConcepto; parte: Parte; soloPendiente: boolean }) {
   const t = useTranslations("anuncios.revision");
   const cat = useCatalogoAnuncios();
   const fr = useFraseAnuncios();
@@ -88,12 +98,13 @@ function TarjetaConcepto({ ctx, rc, soloPendiente }: { ctx: Ctx; rc: RevisionCon
   const filtrar = (cs: Chequeo[]) => (soloPendiente ? cs.filter(pendiente) : cs);
   const idsUbi = rc.ubicaciones[0]?.chequeos.map((c) => ({ id: c.id, nombre: c.nombre })) ?? [];
   const filasUbi = soloPendiente ? idsUbi.filter((f) => rc.ubicaciones.some((u) => u.chequeos.some((c) => c.id === f.id && pendiente(c)))) : idsUbi;
+  const filas = usePaginado(filasUbi, [12, 6]);
   const sel = celda ? rc.ubicaciones.find((u) => u.ubicacion.id === celda.u)?.chequeos.find((c) => c.id === celda.ch) : undefined;
   const selUbi = celda ? rc.ubicaciones.find((u) => u.ubicacion.id === celda.u)?.ubicacion : undefined;
 
   return (
     <section className="tarjeta overflow-hidden" aria-labelledby={`rev-${rc.conceptoId}`}>
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-borde p-4">
+      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-borde p-3 max-sm:hidden lg:p-4">
         <div className="min-w-0">
           <h3 id={`rev-${rc.conceptoId}`} className="font-semibold">{rc.nombre}</h3>
           <p className="text-xs text-tenue">
@@ -106,17 +117,15 @@ function TarjetaConcepto({ ctx, rc, soloPendiente }: { ctx: Ctx; rc: RevisionCon
           <button className="boton" onClick={() => ctx.irA("conceptos", rc.conceptoId)}>{t("editar")}</button>
         </div>
       </header>
-      <div className="grid gap-0 lg:grid-cols-2">
-        <Lista titulo={t("copy")} chequeos={filtrar(rc.copy)} />
-        <Lista titulo={t("video")} chequeos={filtrar(rc.video)} arreglar={arreglar} trabajando={trabajando} ctx={ctx} />
-      </div>
+      {parte === "texto" && <Lista titulo={t("copy")} chequeos={filtrar(rc.copy)} />}
+      {parte === "video" && <Lista titulo={t("video")} chequeos={filtrar(rc.video)} arreglar={arreglar} trabajando={trabajando} ctx={ctx} />}
       {aviso && <div className="px-4 pb-3"><Aviso tipo={aviso.tipo}>{aviso.texto}</Aviso></div>}
 
-      {rc.ubicaciones.length > 0 && filasUbi.length > 0 && (
-        <div className="border-t border-borde p-4">
-          <h4 className="mb-2 text-sm font-semibold">{t("porUbicacion")}</h4>
+      {parte === "lugares" && rc.ubicaciones.length > 0 && filasUbi.length > 0 && (
+        <div className="p-3 lg:p-4">
+          <h4 className="mb-2 text-sm font-semibold max-sm:hidden">{t("porUbicacion")}</h4>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[36rem] border-separate border-spacing-0 text-sm">
+            <table className="w-full border-separate sm:min-w-[36rem] border-spacing-0 text-sm max-sm:text-xs">
               <thead>
                 <tr>
                   <th className="sticky left-0 bg-panel py-1.5 pr-3 text-left font-normal text-tenue">{t("chequeo")}</th>
@@ -128,7 +137,7 @@ function TarjetaConcepto({ ctx, rc, soloPendiente }: { ctx: Ctx; rc: RevisionCon
                 </tr>
               </thead>
               <tbody>
-                {filasUbi.map((f) => (
+                {filas.pagina.map((f) => (
                   <tr key={f.id}>
                     <th scope="row" className="sticky left-0 border-t border-borde bg-panel py-1.5 pr-3 text-left font-normal">{fr(f.nombre.replace(/ \(categoría.*\)$/, ""))}</th>
                     {rc.ubicaciones.map((u) => {
@@ -153,6 +162,7 @@ function TarjetaConcepto({ ctx, rc, soloPendiente }: { ctx: Ctx; rc: RevisionCon
               </tbody>
             </table>
           </div>
+          <div className="mt-2">{filas.botones}</div>
           <p className="mt-2 text-xs text-tenue">{t("tocaCelda")}</p>
           {sel && selUbi && (
             <Detalle key={`${celda!.u}:${celda!.ch}`} ctx={ctx} ch={sel} titulo={`${fr(sel.nombre)} · ${cat.ubicacion(selUbi.id)}`} arreglar={arreglar} trabajando={trabajando} />
@@ -166,14 +176,15 @@ function TarjetaConcepto({ ctx, rc, soloPendiente }: { ctx: Ctx; rc: RevisionCon
 function Lista({ titulo, chequeos, arreglar, trabajando, ctx }: { titulo: string; chequeos: Chequeo[]; arreglar?: (c: Chequeo) => void; trabajando?: boolean; ctx?: Ctx }) {
   const t = useTranslations("anuncios.revision");
   const fr = useFraseAnuncios();
+  const { pagina, botones } = usePaginado(chequeos, [ctx ? 3 : 5, 2]);
   return (
-    <div className="p-4 lg:border-r lg:border-borde lg:last:border-r-0">
+    <div className="p-3 lg:p-4">
       <h4 className="mb-2 text-sm font-semibold">{titulo}</h4>
       {chequeos.length === 0 ? (
         <p className="text-sm text-tenue">{t("nadaPendiente")}</p>
       ) : (
         <ul className="space-y-2.5">
-          {chequeos.map((c) => (
+          {pagina.map((c) => (
             <li key={c.id} className="flex gap-2.5">
               <Resultado valor={c.estado} corto />
               <div className="min-w-0 text-sm">
@@ -191,6 +202,7 @@ function Lista({ titulo, chequeos, arreglar, trabajando, ctx }: { titulo: string
           ))}
         </ul>
       )}
+      <div className="mt-3">{botones}</div>
     </div>
   );
 }
@@ -273,6 +285,7 @@ interface Pendiente {
   donde: string;
   ch: Chequeo;
   orden: number;
+  parte: Parte;
 }
 
 /** Todo lo pendiente de la campaña en una lista corta y ordenada: primero lo que falla, luego lo que falta saber. */
@@ -282,53 +295,58 @@ function LoQueFalta({ ctx }: { ctx: Ctx }) {
   const fr = useFraseAnuncios();
   const items: Pendiente[] = [];
   for (const rc of ctx.revision.conceptos) {
-    const add = (ch: Chequeo, donde: string) => {
+    const add = (ch: Chequeo, parte: Parte, donde = "") => {
       if (!pendiente(ch)) return;
       const orden = ch.estado === "fail" ? (ch.arreglo ? 0 : 1) : ch.clave ? 3 : 2;
-      items.push({ clave: `${rc.conceptoId}:${donde}:${ch.id}`, concepto: rc.conceptoId, idea: rc.nombre, donde, ch, orden });
+      items.push({ clave: `${rc.conceptoId}:${donde}:${ch.id}`, concepto: rc.conceptoId, idea: rc.nombre, donde, ch, orden, parte });
     };
-    for (const ch of rc.copy) add(ch, "");
+    for (const ch of rc.copy) add(ch, "texto");
     // Sin video, todo lo demás depende de hacerlo: se muestra una sola tarea en vez de diez «sin saber».
     if (!rc.proyecto) {
       const v = rc.video.find((x) => x.id === "vinculado");
-      if (v) add(v, "");
+      if (v) add(v, "video");
       continue;
     }
-    for (const ch of rc.video) add(ch, "");
-    for (const u of rc.ubicaciones) for (const ch of u.chequeos) add(ch, cat.ubicacion(u.ubicacion.id));
+    for (const ch of rc.video) add(ch, "video");
+    for (const u of rc.ubicaciones) for (const ch of u.chequeos) add(ch, "lugares", cat.ubicacion(u.ubicacion.id));
   }
   items.sort((a, b) => a.orden - b.orden);
-  if (!items.length) {
-    return <Aviso tipo="ok">{t("nadaFalta")}</Aviso>;
-  }
   // Las verificaciones manuales iguales (p. ej. «vista previa» en 4 lugares) se agrupan en una sola línea.
   const manuales = items.filter((i) => i.orden === 3);
   const resto = items.filter((i) => i.orden < 3);
+  const { pagina, botones } = usePaginado(resto, [4, 2]);
+  const angosta = useAngosta();
+  if (!items.length) {
+    return <Aviso tipo="ok">{t("nadaFalta")}</Aviso>;
+  }
   const grupos = new Map<string, Pendiente[]>();
   for (const m of manuales) grupos.set(m.ch.nombre, [...(grupos.get(m.ch.nombre) ?? []), m]);
-  const visibles = resto.slice(0, 8);
   return (
-    <section className="tarjeta p-4" aria-labelledby="lo-que-falta">
+    <section className="tarjeta p-3 lg:p-4" aria-labelledby="lo-que-falta">
       <h3 id="lo-que-falta" className="font-semibold">{t("loQueFalta")}</h3>
       <ol className="mt-3 space-y-2">
-        {visibles.map((i, n) => (
+        {pagina.map((i) => (
           <li key={i.clave} className="flex flex-wrap items-start gap-3 rounded-lg border border-borde bg-fondo p-3 sm:flex-nowrap">
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-800 text-xs font-bold tabular-nums">{n + 1}</span>
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-800 text-xs font-bold tabular-nums">{resto.indexOf(i) + 1}</span>
             <div className="min-w-0 flex-1 basis-48 text-sm">
               <p><span className="font-medium">{fr(i.ch.nombre)}</span> <span className="text-tenue">· {i.idea}{i.donde ? ` · ${i.donde}` : ""}</span></p>
               <p className="text-slate-300">{fr(i.ch.accion ?? i.ch.evidencia)}</p>
             </div>
             <Resultado valor={i.ch.estado} corto />
-            <button className="boton ml-9 shrink-0 sm:ml-0" onClick={() => ctx.irA(i.ch.id === "vinculado" || i.ch.id === "cta" || i.ch.id === "distinto" || i.ch.id === "afirmaciones" || i.ch.id === "pruebas" ? "conceptos" : "revision", i.concepto)}>
+            <button className="boton ml-9 shrink-0 max-sm:py-1! max-sm:text-xs! sm:ml-0" onClick={() => {
+              const enIdeas = ["vinculado", "cta", "distinto", "afirmaciones", "pruebas"].includes(i.ch.id);
+              ctx.irA(enIdeas ? "conceptos" : "revision", i.concepto);
+              if (!enIdeas) mostrarLugar(`#revision-${i.parte}`);
+            }}>
               {i.ch.id === "vinculado" ? t("hacerVideo") : ["cta", "distinto"].includes(i.ch.id) ? t("editarIdea") : ["afirmaciones", "pruebas"].includes(i.ch.id) ? t("revisar") : t("ver")}
             </button>
           </li>
         ))}
-        {resto.length > visibles.length && <li className="text-sm text-tenue">{t("masAbajo", { n: resto.length - visibles.length })}</li>}
       </ol>
+      <div className="mt-2">{botones}</div>
       {grupos.size > 0 && (
-        <div className="mt-4 rounded-lg border border-borde p-3">
-          <p className="text-sm font-medium">{t("paraRevisar")}</p>
+        <details className="mt-3 rounded-lg border border-borde p-3" open={!angosta}>
+          <summary className="cursor-pointer text-sm font-medium">{t("paraRevisar")}</summary>
           <p className="mt-0.5 text-xs text-tenue">{t("noVeCuenta")}</p>
           <ul className="mt-2 space-y-1 text-sm">
             {[...grupos.entries()].map(([nombre, xs]) => (
@@ -338,7 +356,7 @@ function LoQueFalta({ ctx }: { ctx: Ctx }) {
               </li>
             ))}
           </ul>
-        </div>
+        </details>
       )}
     </section>
   );

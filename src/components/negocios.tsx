@@ -72,11 +72,11 @@ export function Negocios({ nuevoEstilo, abrirEstilo }: { nuevoEstilo?: boolean; 
   const clientes = (n: Negocio) => lista && debajo(t("clientesDe", { nombre: n.nombre }), clientesDe(lista, n.id), (c) => marca(c));
 
   return (
-    <section className="space-y-8">
+    <section className="space-y-4 lg:space-y-8">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1 basis-60">
           <h1 className="titulo-pagina">{t("titulo")}</h1>
-          <p>{t("intro")}</p>
+          <p className="max-sm:hidden">{t("intro")}</p>
         </div>
         <button type="button" className="boton boton-primario" onClick={() => setEditando("nuevo")}>{t("agregarOtro")}</button>
       </header>

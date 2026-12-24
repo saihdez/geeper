@@ -13,7 +13,7 @@ import { Campo, Chip, Seccion, nuevoId } from "./ui";
 import { ES_WEB } from "@/lib/web";
 import { datosDeCampana } from "../usar-datos";
 import { ElegirNegocio } from "./elegir-negocio";
-import { Secciones } from "../ventanas";
+import { Secciones, usePaginado } from "../ventanas";
 
 const REDES: { id: (typeof UBICACIONES)[number]["red"]; nombre: string }[] = [
   { id: "youtube", nombre: "YouTube" },
@@ -41,6 +41,8 @@ export function PestanaBrief({ ctx }: { ctx: Ctx }) {
   const setAf = (i: number, cambio: Partial<Brief["afirmaciones"][number]>) =>
     set("afirmaciones", afs.map((a, j) => (j === i ? { ...a, ...cambio, ...(cambio.texto !== undefined && cambio.texto !== a.texto ? { consulta: null } : {}) } : a)));
 
+  const datosDichos = usePaginado(afs, [2, 2]);
+
   const [aviso, setAviso] = useState<string | null>(null);
   // Sólo rellena huecos y suma datos sin aprobar: no pisa lo escrito.
   async function traer() {
@@ -56,29 +58,36 @@ export function PestanaBrief({ ctx }: { ctx: Ctx }) {
   }
 
   return (
-    <div className="space-y-4">
-      <ElegirNegocio ctx={ctx} />
-      {!b.productoDimerso && !b.negocioId && !ES_WEB && (
-        <div className="flex flex-wrap items-center gap-3">
-          <button type="button" className="boton" onClick={() => void traer()}>{t("traerDatos")}</button>
-          {aviso && <p className="text-sm text-tenue" role="status">{aviso}</p>}
-        </div>
-      )}
       <Secciones grupo="brief" etiqueta={t("secciones")} items={[
-        { id: "vendes", titulo: t("vendes.titulo"), aviso: !b.producto.trim() || !b.oferta.trim(), contenido: (
+        { id: "vendes", titulo: t("vendes.titulo"), aviso: !b.producto.trim(), contenido: (
       <Seccion titulo={t("vendes.titulo")} descripcion={t("vendes.descripcion")}>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <ElegirNegocio ctx={ctx} />
+        {!b.productoDimerso && !b.negocioId && !ES_WEB && (
+          <div className="flex flex-wrap items-center gap-3">
+            <button type="button" className="boton" onClick={() => void traer()}>{t("traerDatos")}</button>
+            {aviso && <p className="text-sm text-tenue" role="status">{aviso}</p>}
+          </div>
+        )}
+        <div className="grid grid-cols-2 items-end gap-3 xl:grid-cols-3">
           <Campo etiqueta={t("marca")}><input className="campo" value={b.marca} maxLength={120} onChange={(e) => set("marca", e.target.value)} /></Campo>
           <Campo etiqueta={t("queVendes")}><input className="campo" value={b.producto} maxLength={200} onChange={(e) => set("producto", e.target.value)} /></Campo>
-          <Campo etiqueta={t("queLograr")} que={QUE.objetivo}>
-            <select className="campo" value={b.objetivo} onChange={(e) => set("objetivo", e.target.value as Brief["objetivo"])}>
-              {Object.keys(OBJETIVOS).map((k) => <option key={k} value={k}>{objetivoSimple(k as keyof typeof OBJETIVOS).titulo}</option>)}
-            </select>
-          </Campo>
+          <div className="max-xl:col-span-2">
           <Campo etiqueta={t("productoDimerso")} que={QUE.productoDimerso}>
             <select className="campo" value={b.productoDimerso ?? ""} onChange={(e) => set("productoDimerso", ProductoDimerso.safeParse(e.target.value).data ?? null)}>
               {Object.keys(PRODUCTOS_DIMERSO).map((k) => <option key={k} value={k}>{cat.producto(k as keyof typeof PRODUCTOS_DIMERSO)}</option>)}
               <option value="">{t("otroNinguno")}</option>
+            </select>
+          </Campo>
+          </div>
+        </div>
+      </Seccion>
+        ) },
+        { id: "oferta", titulo: t("tuOferta"), aviso: !b.oferta.trim(), contenido: (
+      <Seccion titulo={t("tuOferta")}>
+        <div className="grid grid-cols-2 items-end gap-3">
+          <Campo etiqueta={t("queLograr")} que={QUE.objetivo}>
+            <select className="campo" value={b.objetivo} onChange={(e) => set("objetivo", e.target.value as Brief["objetivo"])}>
+              {Object.keys(OBJETIVOS).map((k) => <option key={k} value={k}>{objetivoSimple(k as keyof typeof OBJETIVOS).titulo}</option>)}
             </select>
           </Campo>
           <Campo etiqueta={t("botonAnuncio")} que={QUE.boton}>
@@ -112,10 +121,10 @@ export function PestanaBrief({ ctx }: { ctx: Ctx }) {
         ) },
         { id: "donde", titulo: t("donde.titulo"), aviso: b.ubicaciones.length === 0, contenido: (
       <Seccion titulo={t("donde.titulo")} descripcion={t("donde.descripcion")}>
-        <div className="space-y-3">
+        <div className="space-y-2 sm:space-y-3">
           {REDES.map((r) => (
-            <div key={r.id} className="flex flex-wrap items-center gap-2">
-              <span className="w-20 shrink-0 text-sm text-tenue">{r.nombre}</span>
+            <div key={r.id} className="flex flex-wrap items-center gap-1 max-sm:[&>button]:px-1.5 max-sm:[&>button]:py-1 max-sm:[&>button]:text-xs sm:gap-2">
+              <span className="w-16 shrink-0 text-sm text-tenue sm:w-20">{r.nombre}</span>
               {UBICACIONES.filter((u) => u.red === r.id).map((u) => (
                 <Chip key={u.id} activo={b.ubicaciones.includes(u.id as never)} onClick={() => alternarUbicacion(u.id)}>
                   {cat.ubicacion(u.id).replace(`${r.nombre} `, "")}
@@ -141,27 +150,31 @@ export function PestanaBrief({ ctx }: { ctx: Ctx }) {
           <>
       <Seccion
         titulo={t("datos.titulo")}
-        descripcion={t("datos.descripcion")}
-        accion={<button className="boton shrink-0" onClick={() => set("afirmaciones", [...afs, { id: nuevoId("af"), texto: "", prueba: "", aprobada: false }])}>{t("datos.mas")}</button>}
+        descripcion={<span className="max-sm:hidden">{t("datos.descripcion")}</span>}
+        accion={<button className="boton shrink-0" onClick={() => {
+          set("afirmaciones", [...afs, { id: nuevoId("af"), texto: "", prueba: "", aprobada: false }]);
+          datosDichos.irA(Number.MAX_SAFE_INTEGER); // a la última página, donde quedó el nuevo
+        }}>{t("datos.mas")}</button>}
       >
         {afs.length === 0 && <p className="text-sm text-tenue">{t("datos.ninguno")} <span className="text-slate-300">{QUE.afirmaciones}</span></p>}
-        <ul className="space-y-3">
-          {afs.map((a, i) => (
-            <li key={a.id} className={`rounded-lg border p-3 ${a.aprobada ? "border-emerald-800/70 bg-emerald-950/20" : "border-borde bg-fondo"}`}>
+        <ul className="space-y-2 sm:space-y-3">
+          {datosDichos.pagina.map((a) => { const i = afs.indexOf(a); return (
+            <li key={a.id} className={`rounded-lg border p-2 max-sm:text-xs max-sm:[&_.campo]:py-1.5! sm:p-3 ${a.aprobada ? "border-emerald-800/70 bg-emerald-950/20" : "border-borde bg-fondo"}`}>
               <div className="flex gap-2">
                 <input className="campo" placeholder={t("datos.datoEjemplo")} value={a.texto} maxLength={500} onChange={(e) => setAf(i, { texto: e.target.value })} aria-label={t("datos.afirmacion")} />
                 <button className="boton shrink-0" aria-label={t("datos.quitar")} onClick={() => set("afirmaciones", afs.filter((_, j) => j !== i))}>✕</button>
               </div>
               <input className="campo mt-2" placeholder={t("datos.pruebaEjemplo")} value={a.prueba} maxLength={500} onChange={(e) => setAf(i, { prueba: e.target.value })} aria-label={t("datos.prueba")} />
-              <label className="mt-2 flex items-center gap-2 text-sm">
+              <label className="mt-2 flex items-center gap-2 text-sm max-sm:mt-1 max-sm:text-xs">
                 <input type="checkbox" checked={a.aprobada} disabled={(!a.prueba.trim() || negada(a)) && !a.aprobada} onChange={(e) => setAf(i, { aprobada: e.target.checked })} />
                 {t("datos.aprobado")}
                 {!a.prueba.trim() && <span className="text-xs text-tenue">{t("datos.primeroPrueba")}</span>}
               </label>
               <PreguntarAlProducto ctx={ctx} afirmacion={a} conectada={conectada} />
             </li>
-          ))}
+          ); })}
         </ul>
+        {datosDichos.botones}
       </Seccion>
             <SeccionProductoReal ctx={ctx} />
           </>
@@ -170,12 +183,11 @@ export function PestanaBrief({ ctx }: { ctx: Ctx }) {
           <>
             <MarcaDesdeWeb ctx={ctx} />
             <Seccion titulo={t("notas.titulo")}>
-          <textarea className="campo min-h-20" value={b.notas} maxLength={2000} onChange={(e) => set("notas", e.target.value)} placeholder={t("notas.ejemplo")} aria-label={t("notas.titulo")} />
+          <textarea className="campo min-h-16" value={b.notas} maxLength={2000} onChange={(e) => set("notas", e.target.value)} placeholder={t("notas.ejemplo")} aria-label={t("notas.titulo")} />
         </Seccion>
           </>
         ) },
       ]} />
-    </div>
   );
 }
 

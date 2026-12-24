@@ -17,7 +17,7 @@ import { llano } from "@/lib/memoria";
 import { negocioActivo, type Negocio } from "@/lib/negocios";
 import { valoresPara } from "@/lib/presets";
 import { Chip, hoy, Seccion } from "./ui";
-import { Secciones } from "../ventanas";
+import { Secciones, useAngosta } from "../ventanas";
 
 type Modo = "propia" | "cliente";
 
@@ -40,6 +40,7 @@ export function PlantillasCampana() {
   const cat = useCatalogoAnuncios();
   const fr = useFraseAnuncios();
   const router = useRouter();
+  const angosta = useAngosta();
   const inicial = recomendado("booka", "propia");
   const [producto, setProducto] = useState<ProductoDimerso>("booka");
   const [modo, setModo] = useState<Modo>("propia");
@@ -181,18 +182,21 @@ export function PlantillasCampana() {
         </div>
         ) },
         { id: "ajustes", titulo: t("ajustes"), contenido: (
-          <div className="tarjeta p-4">
-        <div className="space-y-4">
+          <div className="tarjeta p-3 lg:p-4">
+        <div className="space-y-3 lg:space-y-4">
           <div>
             <p className="etiqueta">{t("plataformas", { max: MAX_PLATAFORMAS })}</p>
-            <div className="flex flex-wrap gap-2" role="group" aria-label={t("plataformasLabel")}>
+            <div className="flex flex-wrap gap-1.5 max-sm:[&>button]:py-1 max-sm:[&>button]:text-xs" role="group" aria-label={t("plataformasLabel")}>
               {PERFILES.map((p) => (
                 <Chip key={p.ubicacion} activo={plataformas.includes(p.ubicacion)} onClick={() => alternar(p.ubicacion)}>{cat.ubicacion(p.ubicacion)}</Chip>
               ))}
             </div>
-            <ul className="mt-2 space-y-1 text-sm text-tenue">
-              {plataformas.map((u) => <li key={u}><strong className="text-slate-200">{cat.ubicacion(u)}:</strong> {fr(PERFILES.find((p) => p.ubicacion === u)?.consejos[0] ?? "")}</li>)}
-            </ul>
+            <details className="mt-2 text-sm text-tenue" open={!angosta}>
+              <summary className="cursor-pointer">{t("consejos")}</summary>
+              <ul className="mt-1 space-y-1">
+                {plataformas.map((u) => <li key={u}><strong className="text-slate-200">{cat.ubicacion(u)}:</strong> {fr(PERFILES.find((p) => p.ubicacion === u)?.consejos[0] ?? "")}</li>)}
+              </ul>
+            </details>
           </div>
           <div>
             <p className="etiqueta">{t("calendario")}</p>
@@ -201,7 +205,7 @@ export function PlantillasCampana() {
                 <button key={c.id} type="button" onClick={() => setCalendarioId(c.id)} aria-pressed={calendarioId === c.id}
                   className={`rounded-lg border p-3 text-left text-sm transition-colors ${calendarioId === c.id ? "border-cyan-600 bg-cyan-950/50" : "border-borde bg-fondo hover:border-cyan-800"}`}>
                   <span className="block font-semibold">{fr(c.nombre)}</span>
-                  <span className="mt-1 block text-tenue">{fr(c.que)}</span>
+                  <span className={`mt-1 block text-tenue ${calendarioId === c.id ? "" : "max-sm:hidden"}`}>{fr(c.que)}</span>
                 </button>
               ))}
             </div>
@@ -213,6 +217,8 @@ export function PlantillasCampana() {
         </div>
           </div>
         ) },
+        // En el teléfono el resumen y «Crear» son el último paso.
+        angosta && { id: "crear", titulo: t("pasos.crear"), contenido: resumenCampana() },
       ]} />
     );
   }
@@ -242,18 +248,18 @@ export function PlantillasCampana() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3 lg:space-y-5">
       <div>
         <Link href="/anuncios" className="text-sm text-tenue hover:text-white">{t("volver")}</Link>
         <h1 className="titulo-pagina mt-1">{t("titulo")}</h1>
-        <p className="mt-1 max-w-2xl text-sm text-tenue">
+        <p className="mt-1 max-w-2xl text-sm text-tenue max-sm:hidden">
           {t("intro")}
         </p>
       </div>
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+      <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:gap-6">
         {preguntasCampana()}
-        {resumenCampana()}
+        {!angosta && resumenCampana()}
       </div>
     </div>
   );
