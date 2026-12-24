@@ -32,7 +32,7 @@ function sistemaRepos(leer: Record<string, string>): string {
 }
 
 /** Una respuesta con un modelo concreto (no «auto»). */
-async function responderCon(motor: string, d: PedidoCharla, sistema: string, prompt: string): Promise<{ texto: string; motor: string }> {
+async function responderCon(motor: string, d: PedidoCharla, sistema: string, prompt: string, signal?: AbortSignal): Promise<{ texto: string; motor: string }> {
   const { claude, chatgpt } = rutaDe(motor, { ollama: "" });
   if (claude) {
     // Claude puede buscar y leer (sólo leer) en los repos: responde con el código real, no de memoria.
@@ -53,8 +53,9 @@ async function responderCon(motor: string, d: PedidoCharla, sistema: string, pro
   if (!modelo && !llamaDisponible()) throw new ErrorPedido("No hay IA local en esta computadora (llama.cpp) ni conexión con Nemotron.");
   const candado = await reservarParaCharla();
   try {
+    signal?.throwIfAborted();
     const extra = contextoLocal(d.mensajes.at(-1)?.texto ?? "");
-    const texto = await preguntarLlama([sistema, extra, prompt].filter(Boolean).join("\n\n"), { timeout: modelo === DEEPSEEK_LIBRE ? ESPERA_DEEPSEEK : 300_000, modelo, json: false });
+    const texto = await preguntarLlama([sistema, extra, prompt].filter(Boolean).join("\n\n"), { timeout: modelo === DEEPSEEK_LIBRE ? ESPERA_DEEPSEEK : 300_000, modelo, json: false, signal });
     if (!texto) throw new ErrorPedido("La IA de esta computadora no respondió. Prueba otra vez; si la charla ya es larga, empieza una charla nueva.");
     return { texto, motor: modelo ? motor : "local" };
   } finally {
@@ -81,23 +82,25 @@ export function guardarRendimiento() {
 }
 
 /** Responde con un modelo y anota cómo le fue (tiempo, fallo o negativa). */
-async function medir(motor: string, clave: string, d: PedidoCharla, sistema: string, prompt: string) {
+async function medir(motor: string, clave: string, d: PedidoCharla, sistema: string, prompt: string, signal?: AbortSignal) {
   const inicio = Date.now();
   try {
-    const r = await responderCon(motor, d, sistema, prompt);
+    const r = await responderCon(motor, d, sistema, prompt, signal);
     const negativa = esNegativa(r.texto);
     const id = randomUUID();
     registrar(rendimiento, { motor: r.motor, clave, resultado: negativa ? "negativa" : "ok", ms: Date.now() - inicio, id });
     guardarRendimiento();
     return { ...r, negativa, rid: negativa ? undefined : id };
   } catch (e) {
+    if (signal?.aborted) throw e; // lo dejó la persona: no es un fallo del modelo
     registrar(rendimiento, { motor, clave, resultado: "fallo" });
     guardarRendimiento();
     throw e;
   }
 }
 
-export async function charlar(d: PedidoCharla): Promise<{ texto: string; motor: string; razon?: string; rid?: string }> {
+/** `signal`: quien preguntó ya no espera (canceló o cerró). La respuesta local se corta y suelta la tarjeta. */
+export async function charlar(d: PedidoCharla, signal?: AbortSignal): Promise<{ texto: string; motor: string; razon?: string; rid?: string }> {
   // Aunque la ventana ya recorta, la charla que llega se vuelve a ajustar para que quepa en el modelo.
   const mensajes = recortarCharla(d.mensajes).mensajes;
   const armado = promptCharla(mensajes);
@@ -112,13 +115,13 @@ export async function charlar(d: PedidoCharla): Promise<{ texto: string; motor: 
   const clave = `${c.nivel}:${c.tipo}`;
   if (d.motor !== "auto" && d.motor !== AUTO_SIN_CENSURA) {
     try {
-      const { texto, motor, rid } = await medir(d.motor, clave, d, sistema, prompt);
+      const { texto, motor, rid } = await medir(d.motor, clave, d, sistema, prompt, signal);
       return { texto, motor, rid };
     } catch (e) {
       if (!esSinUso(e instanceof Error ? e.message : String(e))) throw e;
       const otro = await relevo(d.motor, d.evitar).catch(() => null);
       if (!otro) throw e;
-      const { texto, motor, rid } = await medir(otro.motor, clave, { ...d, nivel: undefined, rapido: undefined }, sistema, prompt);
+      const { texto, motor, rid } = await medir(otro.motor, clave, { ...d, nivel: undefined, rapido: undefined }, sistema, prompt, signal);
       return { texto, motor, rid, razon: `Se agotó la cuota. Respondió ${otro.nombre}.` };
     }
   }
@@ -141,12 +144,13 @@ export async function charlar(d: PedidoCharla): Promise<{ texto: string; motor: 
       try {
         // El nivel que eligió la persona sólo vale para Claude y ChatGPT; a los demás no se les pasa.
         const pedido = motor.startsWith("claude:") || motor.startsWith("chatgpt:") ? d : { ...d, nivel: undefined };
-        const r = await medir(motor, clave, pedido, sistema, prompt);
+        const r = await medir(motor, clave, pedido, sistema, prompt, signal);
         // Si se negó y hay otro, se le pregunta al siguiente; si todos se niegan, se muestra la primera negativa.
         if (r.negativa && i < ruta.length - 1) { negada ??= r; continue; }
         nota[1] = razonDe(c, i);
         return { texto: r.texto, motor: r.motor, rid: r.rid, razon: [...nota, negada ? "el anterior se negó" : null].filter(Boolean).join(" · ") };
       } catch (e) {
+        if (signal?.aborted) throw e;
         ultimo = e;
         if (!sinCensura && esSinUso(e instanceof Error ? e.message : String(e))) {
           const otro = await relevo(motor, d.evitar).catch(() => null);

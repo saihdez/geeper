@@ -127,7 +127,8 @@ async function pasarAlServicio(req: Request, ruta: string): Promise<Response> {
     if (/^prs\/lote\/(cuantos|seguir)$/.test(ruta) && (await viejoYOcupado(65))) return json({ error: SIN_ACTUALIZAR }, 409);
   }
   const otraVez = (method: string) => pedirAShady(`/${ruta}${consulta}`, { method, body: method === "POST" ? cuerpo : undefined });
-  let r = await pedirAShady(`/${ruta}${consulta}`, { method: req.method, body: cuerpo });
+  // Si la persona cancela o cierra, la charla se corta y suelta la tarjeta.
+  let r = await pedirAShady(`/${ruta}${consulta}`, { method: req.method, body: cuerpo, ...(ruta === "charla" ? { signal: req.signal } : {}) });
   if (ruta === "estado" && r.ok) return await estadoActualizado(r);
   if (r.status === 404 && ruta === "repos/pendientes" && req.method === "GET") {
     if (!(await ponerAlDia())) return json({ error: "Cuando terminen las tareas activas, vuelve a abrir ShadyAI para revisar los cambios pendientes." }, 409);

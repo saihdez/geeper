@@ -310,8 +310,14 @@ button.pastilla-sutil:focus-visible { outline: 2px solid var(--color-acento); ou
 @keyframes asistente-entra { from { transform: translateX(1.5rem); opacity: 0; } }
 @media (min-width: 1100px) { html[data-asistente] :is(.trabajos-flotantes, .aviso-version) { right: calc(var(--ancho-asistente) + 1rem); } }
 /* Las pantallas entran justas: sin este espacio, el aviso de tareas taparía lo último y no habría cómo llegar. */
-body:has(.trabajos-flotantes) #contenido { padding-bottom: 6.5rem; }
-@media (max-width: 767.98px) { body:has(.trabajos-flotantes) #contenido { padding-bottom: 4rem; } }
+body:has(.trabajos-flotantes):not(:has(.shady-app)) #contenido { padding-bottom: 6.5rem; }
+@media (max-width: 767.98px) { body:has(.trabajos-flotantes):not(:has(.shady-app)) #contenido { padding-bottom: 4rem; } }
+/* ShadyAI ya mide el alto justo: el espacio va por dentro, para que la página no baje de más. */
+body:has(.trabajos-flotantes) .shady-columna { padding-bottom: 3.5rem; }
+@media (min-width: 768px) { body:has(.trabajos-flotantes) .shady-columna { padding-bottom: 6rem; } }
+/* Una tarea es angosta: con ancho de sobra, el aviso queda a su lado y no tapa nada. */
+@media (min-width: 104rem) { html:not([data-asistente]) body .shady-columna[data-angosta] { padding-bottom: 1rem; } }
+@media (min-width: 130rem) { html body .shady-columna[data-angosta][data-angosta] { padding-bottom: 1rem; } }
 /* Aviso de versión nueva (aviso-version.tsx): entra desde arriba, bajo la cabecera. */
 @media (prefers-reduced-motion: no-preference) { .aviso-version { animation: aviso-version-entra .22s var(--ease-out); } }
 @keyframes aviso-version-entra { from { transform: translateY(-.75rem); opacity: 0; } }

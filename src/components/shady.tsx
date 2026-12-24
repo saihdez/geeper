@@ -610,7 +610,7 @@ export function Shady() {
         </div>
         <BarraShady vista={vista} ir={ir} repos={estado?.repos ?? []} historial={historial} proyectos={proyectos.proyectos} />
       </aside>
-      <div className="flex min-w-0 flex-1 flex-col gap-3 px-4 py-4 sm:px-6">
+      <div data-angosta={vista.tipo === "tarea" || undefined} className="shady-columna flex min-w-0 flex-1 flex-col gap-3 px-4 py-4 sm:px-6">
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2">
             <span className="md:hidden"><button type="button" className="boton px-3 py-1.5 text-sm" onClick={() => setBarraTel(true)}>{t("historial")}</button></span>

@@ -94,9 +94,10 @@ export class ShadyApagado extends Error {
 }
 
 /** Pasa un pedido al servicio. Lanza ShadyApagado si no contesta. */
-export async function pedirAShady(ruta: string, init: { method: string; body?: string }): Promise<Response> {
+export async function pedirAShady(ruta: string, init: { method: string; body?: string; signal?: AbortSignal }): Promise<Response> {
   const clave = await claveShady();
   if (!clave) throw new ShadyApagado();
+  const conTope = (ms: number) => AbortSignal.any([AbortSignal.timeout(ms), ...(init.signal ? [init.signal] : [])]);
   try {
     const url = `${await urlShady()}${ruta}`;
     const headers = { "content-type": "application/json", "x-shady-token": clave };
@@ -105,12 +106,12 @@ export async function pedirAShady(ruta: string, init: { method: string; body?: s
       try { largo = JSON.parse(init.body)?.motor === DEEPSEEK_LIBRE; } catch { /* El servicio valida el cuerpo. */ }
     }
     const r = largo ? await postLargo(url, {
-      method: "POST", body: init.body!, headers, signal: AbortSignal.timeout(ESPERA_DEEPSEEK + 60_000),
+      method: "POST", body: init.body!, headers, signal: conTope(ESPERA_DEEPSEEK + 60_000),
     }) : await fetch(url, {
       method: init.method,
       body: init.body,
       headers,
-      signal: AbortSignal.timeout(init.method === "POST" ? 360_000 : 30_000),
+      signal: conTope(init.method === "POST" ? 360_000 : 30_000),
     });
     // La clave cambió (se borró el archivo): se vuelve a leer la próxima vez.
     if (r.status === 401) claveGuardada = null;

@@ -1109,7 +1109,7 @@ function autorizado(req: http.IncomingMessage): boolean {
 
 type Respuesta = [number, unknown];
 /** Lo que se sabe de un pedido ya leído: lo atiende la primera ruta que lo reconoce y, si ninguna, responde `null`. */
-interface Entrada { url: URL; partes: string[]; metodo: string; cuerpo: () => Promise<unknown> }
+interface Entrada { url: URL; partes: string[]; metodo: string; cuerpo: () => Promise<unknown>; signal: AbortSignal }
 
 async function atenderEstado(): Promise<Respuesta> {
   const [claude, chatgpt, locales, conCodex] = await Promise.all([modelosClaude(), modelosChatgpt(), modelosLocales(), haySuscripcionChatgpt()]);
@@ -1132,10 +1132,10 @@ async function atenderVoto(cuerpo: () => Promise<unknown>): Promise<Respuesta> {
   return [200, { ok: true }];
 }
 
-async function atenderCharla(cuerpo: () => Promise<unknown>): Promise<Respuesta> {
+async function atenderCharla({ cuerpo, signal }: Entrada): Promise<Respuesta> {
   const pedido = PedidoCharla.parse(await cuerpo());
   try {
-    return [200, await charlar(pedido)];
+    return [200, await charlar(pedido, signal)];
   } catch (e) {
     // «Contexto excedido» de cualquier modelo llega como una frase que dice qué hacer, no como JSON crudo.
     if (e instanceof Error && errorLegible(e.message) === TEXTO_ERROR_CONTEXTO) throw new ErrorPedido(TEXTO_ERROR_CONTEXTO);
@@ -1182,7 +1182,7 @@ async function atenderGeneral(entrada: Entrada): Promise<Respuesta | null> {
   if (ajustes) return ajustes;
   if (metodo === "GET" && ruta === "/estado") return atenderEstado();
   if (metodo === "POST" && ruta === "/charla/voto") return atenderVoto(cuerpo);
-  if (metodo === "POST" && ruta === "/charla") return atenderCharla(cuerpo);
+  if (metodo === "POST" && ruta === "/charla") return atenderCharla(entrada);
   if (ruta.startsWith("/catalogo")) return atenderCatalogo(metodo, ruta, cuerpo);
   return atenderRepos(entrada);
 }
@@ -1346,7 +1346,9 @@ async function atenderTareas({ url, partes, metodo, cuerpo }: Entrada): Promise<
 async function atender(req: http.IncomingMessage, res: http.ServerResponse): Promise<Respuesta | null> {
   const url = new URL(req.url ?? "/", "http://x");
   const metodo = req.method ?? "GET";
-  const pedido: Entrada = { url, partes: url.pathname.split("/").filter(Boolean), metodo, cuerpo: () => leerCuerpo(req) };
+  const cierre = new AbortController();
+  res.once("close", () => { if (!res.writableEnded) cierre.abort(); });
+  const pedido: Entrada = { url, partes: url.pathname.split("/").filter(Boolean), metodo, cuerpo: () => leerCuerpo(req), signal: cierre.signal };
   const general = await atenderGeneral(pedido);
   if (general) return general;
   if (servirVisorArchify(req, res)) return null;
