@@ -77,6 +77,26 @@ export function BotonNueva({ etiqueta, alPulsar }: { etiqueta: string; alPulsar:
   );
 }
 
+/** Lo que se ve en las dos pestañas del panel antes de escribir: una pregunta, lo que haya para hacer ya y unas ideas. */
+export function Bienvenida({ titulo, nota, ideas, alElegir, disabled, children }: {
+  titulo: string; nota?: string; ideas: string[]; alElegir: (idea: string) => void; disabled?: boolean; children?: React.ReactNode;
+}) {
+  return (
+    <div className="my-auto space-y-4 py-4">
+      <div className="space-y-1 text-center">
+        <p className="text-base font-medium text-balance wrap-break-word">{titulo}</p>
+        {nota && <p className="text-xs text-tenue text-balance">{nota}</p>}
+      </div>
+      {children}
+      {ideas.length > 0 && (
+        <ul className="space-y-2">
+          {ideas.map((x) => <li key={x}><button type="button" className="opcion w-full" disabled={disabled} onClick={() => alElegir(x)}>{x}</button></li>)}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 /** `lugarBotones`: la fila de las pestañas del panel, donde van sus botones. */
 export function ShadyFlotante({ ruta, pagina, visible, lugarBotones }: { ruta: string; pagina: string; visible: boolean; lugarBotones: HTMLElement | null }) {
   const t = useTranslations("shady.flotante");
@@ -427,23 +447,12 @@ export function ShadyFlotante({ ruta, pagina, visible, lugarBotones }: { ruta: s
     );
   }
 
-  /** Sin nada escrito todavía: qué puede hacer y unas ideas que quedan en la barra para cambiarlas o enviarlas. */
+  /** Las ideas quedan en la barra, para cambiarlas o enviarlas. */
   function bienvenida() {
-    const ideas = hace ? [] : t.raw(proyecto ? "ideasVideo" : "ideas") as string[];
     return (
-      <div className="my-auto space-y-4 py-4">
-        <div className="space-y-1 text-center">
-          <p className="text-base font-medium text-balance">{t(hace ? "introCambiar" : "intro")}</p>
-          <p className="text-xs text-tenue text-balance">{t(hace ? "introCambiarNota" : "introNota")}</p>
-        </div>
-        {ideas.length > 0 && (
-          <ul className="space-y-2">
-            {ideas.map((x) => (
-              <li key={x}><button type="button" className="opcion w-full" onClick={() => { setTexto(x); document.getElementById(idTexto)?.focus(); }}>{x}</button></li>
-            ))}
-          </ul>
-        )}
-      </div>
+      <Bienvenida titulo={t(hace ? "introCambiar" : "intro")} nota={t(hace ? "introCambiarNota" : "introNota")}
+        ideas={hace ? [] : t.raw(proyecto ? "ideasVideo" : "ideas") as string[]}
+        alElegir={(x) => { setTexto(x); document.getElementById(idTexto)?.focus(); }} />
     );
   }
 

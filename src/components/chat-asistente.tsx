@@ -8,7 +8,7 @@
  */
 import { SelectorModelo } from "@/components/selector-modelo";
 import { Compositor } from "@/components/shady";
-import { BotonNueva, ShadyFlotante } from "@/components/shady-flotante";
+import { Bienvenida, BotonNueva, ShadyFlotante } from "@/components/shady-flotante";
 import { mostrarLugar } from "@/components/ventanas";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -287,13 +287,13 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes, 
   /** El saludo depende de la página: no se guarda, se calcula con lo que ya se sabe. */
   const saludo: Mensaje = proyectoId
     ? {
-        id: 0, de: "asistente", sugerencias: SUGERENCIAS_PROYECTO, acciones: recs.slice(0, 3).map((x) => `rec:${x.id}`),
+        id: 0, de: "asistente", acciones: recs.slice(0, 3).map((x) => `rec:${x.id}`),
         texto: !informe ? t("revisando")
           : recs.length ? t("saludoProyectoRecs", { nombre: informe.proyecto.nombre })
           : t("saludoProyecto"),
       }
     : {
-        id: 0, de: "asistente", sugerencias: SUGERENCIAS_INICIO, texto: t("saludoPagina", { pagina }),
+        id: 0, de: "asistente", texto: t("saludoPagina"),
         enlaces: pendiente && ruta !== "/negocios" ? [{ texto: t("completarPaso", { paso: pendiente.paso, nombre: pendiente.nombre }), href: pendiente.href }] : undefined,
       };
 
@@ -451,9 +451,21 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes, 
     );
   }
 
-  function mensajesActuales() {
+  /** El saludo, mientras no se dijo nada en esta página. */
+  function bienvenida() {
     return (
-      [saludo, ...mensajes].map((m) => (
+      <Bienvenida titulo={saludo.texto} nota={proyectoId && !informe ? undefined : t("saludoNota")} disabled={pensando}
+        ideas={proyectoId ? SUGERENCIAS_PROYECTO : SUGERENCIAS_INICIO} alElegir={(x) => void enviar(x)}>
+        {recs.length > 0 && botones(saludo.acciones!)}
+        {saludo.enlaces?.map((e) => <button key={e.href} type="button" className="mx-auto block text-sm text-enlace" onClick={() => router.push(e.href)}>{e.texto}</button>)}
+      </Bienvenida>
+    );
+  }
+
+  function mensajesActuales() {
+    // Al empezar a conversar, del saludo quedan las mejoras del video: se hacen de a una.
+    return (
+      [...(recs.length ? [saludo] : []), ...mensajes].map((m) => (
       <div key={m.id} className={m.de === "persona" ? "flex justify-end" : ""}>
       <div className={`max-w-[92%] rounded-lg px-3 py-2 text-sm ${m.de === "persona" ? "bg-sky-800 text-white" : m.error ? "border border-red-800 bg-red-950/50" : "bg-white/5"}`}>
         <p className="whitespace-pre-wrap wrap-break-word">{m.texto}</p>
@@ -499,14 +511,14 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes, 
     <>
       <h2 className="sr-only">{t("titulo")}</h2>
       {abierto && lugarBotones && createPortal(<BotonNueva etiqueta={t("empezarDeNuevo")} alPulsar={reiniciar} />, lugarBotones)}
-      <div className="flex-1 space-y-3 overflow-y-auto px-4 py-3" aria-live="polite">
+      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-3" aria-live="polite">
         {antes.map((m) => (
               <div key={m.id} className={`opacity-60 ${m.de === "persona" ? "flex justify-end" : ""}`}>
                 <p className={`max-w-[92%] whitespace-pre-wrap wrap-break-word rounded-lg px-3 py-2 text-sm ${m.de === "persona" ? "bg-sky-900 text-white" : "bg-white/5"}`}>{m.texto}</p>
               </div>
             ))}
             {antes.length > 0 && <p className="border-t border-borde pt-2 text-center text-xs text-tenue">{t("ahoraEn", { pagina })}</p>}
-            {mensajesActuales()}
+            {mensajes.length || pensando ? mensajesActuales() : bienvenida()}
         {planSugerido()}
         {pensando && <p className="text-sm text-tenue" role="status">{t("pensando")}</p>}
         <div ref={final} />
@@ -514,7 +526,7 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes, 
       <div className="shrink-0 border-t border-borde">
         <Compositor enPanel id={idTexto} max={500} etiqueta={t("escribe")} placeholder={t("placeholder")} texto={texto} cambiar={setTexto}
           enviar={() => void enviar(texto)} puedeEnviar={!!texto.trim()} ocupado={pensando}
-          izquierda={<SelectorModelo tarea="asistente" pastilla />} />
+          izquierda={null} derecha={<SelectorModelo tarea="asistente" pastilla />} />
       </div>
     </>
   );
