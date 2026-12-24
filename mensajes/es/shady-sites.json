@@ -19,7 +19,9 @@
     "evento": "Evento",
     "tienda": "Tienda",
     "servicios": "Servicios",
-    "lanzamiento": "Lanzamiento"
+    "lanzamiento": "Lanzamiento",
+    "delfin": "Delfín AI",
+    "booka": "Booka"
   },
   "idea": {
     "cafe": "Una página para mi café, con el menú, fotos del lugar y cómo llegar.",
@@ -27,7 +29,9 @@
     "evento": "Una página para mi evento, con cuenta regresiva, programa, lugar y confirmar asistencia.",
     "tienda": "Una página para vender mi producto, con sus beneficios, fotos y el botón de compra.",
     "servicios": "Una página para mis servicios, con lo que hago, cómo trabajo, preguntas y contacto.",
-    "lanzamiento": "Una página de «muy pronto» con cuenta regresiva y un aviso para enterarse del lanzamiento."
+    "lanzamiento": "Una página de «muy pronto» con cuenta regresiva y un aviso para enterarse del lanzamiento.",
+    "delfin": "Crea una web para Delfín AI con estilo oscuro como Dimerso, demo de WhatsApp y botón “Solicitar una demo”.",
+    "booka": "Crea una web para Booka con estilo claro como Farol, una agenda interactiva y botón “Conocer Booka”."
   },
   "replicar": {
     "titulo": "¿Te gusta otra web? Parte de ella",
@@ -36,9 +40,9 @@
     "nombre": "Nombre de tu negocio (opcional)",
     "propia": "Es mi web",
     "propiaAyuda": "Marca esta opción si la web es tuya o tienes permiso para copiarla. Incluye textos, imágenes, fondos, fuentes y modelos 3D disponibles.",
-    "respeto": "Se importa la página de esta dirección. Las escenas sin modelo descargable y los videos se guardan como imágenes. Sin permiso, solo se copia el estilo.",
-    "importar": "Importar página",
-    "mirando": "Mirando la web en computadora y en teléfono… puede tardar un minuto.",
+    "respeto": "Con permiso, se copian las páginas públicas enlazadas de este sitio. Las páginas de acceso y las operaciones privadas quedan fuera.",
+    "importar": "Importar sitio",
+    "mirando": "Leyendo el sitio en computadora, tableta y teléfono. Puede tardar varios minutos.",
     "copiar": "Copiar su estilo",
     "copiando": "Copiando…",
     "falta": "Para partir de otra web hace falta la app Craft Anything.",
@@ -52,6 +56,7 @@
     "enComputadora": "en computadora",
     "enTelefono": "en el teléfono",
     "seParece": "Se parece un {pct} % {donde}",
-    "sinComparar": "No se pudo comparar: vuelve a intentarlo."
+    "sinComparar": "No se pudo comparar: vuelve a intentarlo.",
+    "avance": "{leidas} páginas copiadas de {total} destinos · {omitidas} omitidos"
   }
 }

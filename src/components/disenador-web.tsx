@@ -26,6 +26,7 @@ interface Abrir {
   bloques: Bloque[];
   familias: string[];
   plantillas: PlantillaLista[];
+  paginas: { archivo: string; ruta: string }[];
 }
 
 interface PlantillaLista {
@@ -70,6 +71,8 @@ export function DisenadorWeb({ id }: { id: string }) {
   const [estado, setEstado] = useState<Estado>("cargando");
   const [falla, setFalla] = useState<string | null>(null);
   const [izquierda, setIzquierda] = useState<"plantillas" | "agregar" | "capas">("agregar");
+  const [paginas, setPaginas] = useState<Abrir["paginas"]>([]);
+  const [vista, setVista] = useState("index.html");
   const [plantillas, setPlantillas] = useState<PlantillaLista[]>([]);
   const [derecha, setDerecha] = useState<"estilo" | "ajustes" | "web">("estilo");
   const [dispositivo, setDispositivo] = useState<IdDispositivo>("computadora");
@@ -118,6 +121,7 @@ export function DisenadorWeb({ id }: { id: string }) {
         if (cancelado || !lienzo.current) return;
         setWeb(datos.web);
         setPlantillas(datos.plantillas);
+        setPaginas(datos.paginas ?? []);
         if (new URLSearchParams(location.search).has("plantillas")) setIzquierda("plantillas");
         editor = grapesjs.init({
           container: lienzo.current,
@@ -316,7 +320,12 @@ export function DisenadorWeb({ id }: { id: string }) {
         <span className="ml-auto text-xs text-tenue" role="status">
           {t(`estado.${estado}`)}
         </span>
-        <button type="button" className="boton" onClick={async () => { await guardarYa.current(); window.open(`/api/webs/${id}/vista`, "_blank", "noopener"); }}>{t("verComoQueda")}</button>
+        {paginas.length > 1 && (
+          <select className="campo max-w-52 text-sm" aria-label={t("vistaInterna")} value={vista} onChange={e => setVista(e.target.value)}>
+            {paginas.map(p => <option key={p.archivo} value={p.archivo}>{p.archivo === "index.html" ? t("portadaSitio") : p.ruta}</option>)}
+          </select>
+        )}
+        <button type="button" className="boton" onClick={async () => { await guardarYa.current(); window.open(`/api/webs/${id}/vista?pagina=${vista}`, "_blank", "noopener"); }}>{t("verComoQueda")}</button>
         <button type="button" className="boton boton-primario" onClick={() => void irA(`/webs/${id}?paso=3`)}>{t("listoPublicar")}</button>
       </div>
       {falla && <Aviso tipo="error">{falla}</Aviso>}

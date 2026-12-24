@@ -70,7 +70,14 @@ document.querySelectorAll('.gw0 button[aria-controls^="gw-"]').forEach(function(
     b.setAttribute('aria-expanded',String(si));
     panel.toggleAttribute('data-gw-abierto',si);
   }
-  b.addEventListener('click',function(){abrir(!panel.hasAttribute('data-gw-abierto'))});
+  b.addEventListener('click',function(e){
+    e.stopPropagation();
+    var mostrar=!panel.hasAttribute('data-gw-abierto');
+    document.dispatchEvent(new Event('gw-cerrar'));
+    abrir(mostrar);
+  });
+  document.addEventListener('gw-cerrar',function(){abrir(false)});
+  document.addEventListener('click',function(e){if(!panel.contains(e.target))abrir(false)});
   panel.addEventListener('click',function(){abrir(false)});
   document.addEventListener('keydown',function(e){if(e.key==='Escape')abrir(false)});
 });`;

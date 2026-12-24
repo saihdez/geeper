@@ -1461,6 +1461,13 @@ pega una dirección y Geeper arma una web parecida con los datos del negocio, ab
   modelos GLB o glTF completos en el proyecto. El ZIP incluye el visor local cuando hay modelos.
   No se importan scripts, sesiones ni formularios. Las escenas sin modelo disponible quedan como imágenes
   cuando el navegador puede capturarlas. Cada importación crea una copia independiente.
+- El recorrido de `src/servicios/webs/sitio.ts` sigue los enlaces públicos del mismo sitio, incluidos los
+  menús desplegables. Guarda las páginas internas en `paginas/` y reescribe sus enlaces para el ZIP y
+  la vista previa. La portada sigue siendo el diseño editable. Las rutas privadas, las que no se pudieron
+  importar y los subdominios se desactivan. Se procesan hasta 250 páginas con tres pestañas a la vez.
+- Sites reconoce pedidos de Booka y Delfín AI y abre un diseño inicial editable con una demostración de
+  datos ficticios. Las referencias de estilo, el color hexadecimal, el título, el botón y el correo del
+  pedido ajustan el diseño. Las demás descripciones siguen usando el flujo guiado.
 - Al copiar solo el estilo se usan los datos del negocio, textos de ejemplo y fotos de muestra.
   Se rechazan las direcciones privadas y locales en ambas modalidades.
 - **Esquema:** `web.json` suma `origen` opcional (url, título, propia, fecha); la captura queda en `referencia/`.

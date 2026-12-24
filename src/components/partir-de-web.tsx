@@ -26,17 +26,27 @@ export function PartirDeOtraWeb() {
   const [ocupado, setOcupado] = useState(false);
   const [fallo, setFallo] = useState<string | null>(null);
 
+  const [avance, setAvance] = useState<{leidas:number; encontradas:number; omitidas:number} | null>(null);
+
   async function partir(e: React.FormEvent) {
     e.preventDefault();
     if (ocupado || !url.trim()) return;
     setOcupado(true);
     setFallo(null);
     try {
-      const r = await pedir<{ id: string }>("/api/webs/replicar", {
+      setAvance(null);
+      const r = await pedir<{ id?: string; tarea?: string }>("/api/webs/replicar", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ url: url.trim(), propia, idioma, ...(nombre.trim() ? { nombre: nombre.trim() } : {}) }),
+        body: JSON.stringify({ url: url.trim(), propia, idioma, enSegundoPlano: propia, ...(nombre.trim() ? { nombre: nombre.trim() } : {}) }),
       });
+      while (r.tarea && !r.id) {
+        await new Promise(resolve => setTimeout(resolve, 1800));
+        const estado = await pedir<{id?:string; fallo?:string; leidas:number; encontradas:number; omitidas:number}>(`/api/webs/replicar?tarea=${r.tarea}`, {cache:"no-store"});
+        if (estado.fallo) throw new Error(estado.fallo);
+        setAvance(estado);
+        r.id = estado.id;
+      }
       router.push(`/webs/${r.id}/disenar`);
     } catch (err) {
       setFallo(mensaje(err));
@@ -78,6 +88,10 @@ export function PartirDeOtraWeb() {
             <p className="text-xs text-tenue" aria-live="polite">{ocupado ? t("mirando") : t("respeto")}</p>
             <button type="submit" className="boton boton-primario" disabled={ocupado || !url.trim()}>{ocupado ? t("copiando") : t(propia ? "importar" : "copiar")}</button>
           </div>
+          {ocupado && propia && <div className="space-y-1 text-xs text-tenue" aria-live="polite">
+            <progress className="w-full" aria-label={t("copiando")} max={avance?.encontradas || 1} value={avance?.encontradas ? avance.leidas + avance.omitidas : undefined} />
+            {!!avance?.encontradas && <p>{t("avance", {leidas: avance.leidas, total: avance.encontradas, omitidas: avance.omitidas})}</p>}
+          </div>}
           {fallo && <Aviso tipo="error">{fallo}</Aviso>}
         </>
       )}

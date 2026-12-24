@@ -3,13 +3,14 @@
  * para qué es y tipo de negocio). Todo puro y sin IA: la IA entra después, cuando la persona la pide en el
  * editor («Pídeselo a la IA»). Se prueba sin disco ni red.
  */
+import type { Producto } from "@/lib/webs/productos";
 import type { IdPreset } from "@/lib/perfil";
 import type { IdObjetivo } from "@/lib/webs/esquema";
 
 export const MAX_DESCRIPCION = 400;
 
 /** Ideas para empezar: cada una llena la barra con una descripción de ejemplo (clave de texto en `shadySites.ideas`). */
-export const IDEAS = ["cafe", "portafolio", "evento", "tienda", "servicios", "lanzamiento"] as const;
+export const IDEAS = ["delfin", "booka", "cafe", "portafolio", "evento", "tienda", "servicios", "lanzamiento"] as const;
 export type Idea = (typeof IDEAS)[number];
 
 const sinTildes = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -53,7 +54,16 @@ export function nombreDe(descripcion: string, vacio = "Mi web"): string {
   return trozo.charAt(0).toUpperCase() + trozo.slice(1);
 }
 
+function productoDe(texto: string): Producto | undefined {
+  const d = sinTildes(texto);
+  const marca = d.match(/\b(booka|delfin)\b/)?.[1];
+  if (!marca || /\b(?:como|similar a|al estilo de) (?:booka|delfin)\b/.test(d) && !/\bpara (?:booka|delfin)\b/.test(d)) return;
+  if (marca === "delfin" && /\b(animal|cetaceo|acuario|marino|fauna)\b/.test(d)) return;
+  return marca === "booka" ? "booka" : "delfin";
+}
+
 export interface PedidoWeb {
+  producto?: Producto;
   negocio: { nombre: string; preset: IdPreset; descripcion?: string; idioma: string };
   objetivo: IdObjetivo;
 }
@@ -62,6 +72,10 @@ export interface PedidoWeb {
 export function pedidoDe(descripcion: string, idioma = "es"): PedidoWeb {
   const d = descripcion.trim().replace(/\s+/g, " ");
   if (!d) throw new Error(idioma === "en" ? "Describe the website you want." : "Cuéntame cómo quieres tu web.");
+  const producto = productoDe(d);
+  if (producto) return {
+    producto, negocio: { nombre: producto === "booka" ? "Booka" : "Delfín AI", preset: "tecnologia", descripcion: d.slice(0,MAX_DESCRIPCION), idioma: "es" }, objetivo: "escriban",
+  };
   return {
     negocio: { nombre: nombreDe(d, idioma === "en" ? "My website" : "Mi web"), preset: presetDe(d), descripcion: d.slice(0, MAX_DESCRIPCION), idioma },
     objetivo: objetivoDe(d),

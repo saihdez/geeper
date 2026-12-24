@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
   return manejar(async () => {
     const tema = IdEstiloWeb.safeParse(new URL(req.url).searchParams.get("tema"));
-    const html = await vistaPrevia((await ctx.params).id, tema.success ? tema.data : undefined);
+    const html = await vistaPrevia((await ctx.params).id, tema.success ? tema.data : undefined, new URL(req.url).searchParams.get("pagina") ?? "index.html");
     return new Response(html, {
       headers: {
         "content-type": "text/html; charset=utf-8",

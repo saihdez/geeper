@@ -1,4 +1,4 @@
-import type { Page } from "playwright-core";
+import type { Browser, Page } from "playwright-core";
 import { asegurarPublica } from "@/lib/anuncios/marca";
 import { esc } from "@/lib/invitaciones/compilar";
 import { rutaChrome } from "@/lib/navegador";
@@ -11,10 +11,10 @@ const propiedades = ("display visibility pointer-events clip-path position top r
   "grid-template-columns grid-template-rows grid-auto-flow grid-column-start grid-column-end grid-row-start grid-row-end " +
   "color font-family font-size font-weight font-style writing-mode line-height letter-spacing text-align text-transform text-decoration-line white-space " +
   "list-style-type vertical-align background-color background-image background-size background-position background-repeat " +
-  "border-top border-right border-bottom border-left border-radius box-shadow object-fit object-position opacity transform").split(" ");
+  "border-top border-right border-bottom border-left border-radius column-count column-width break-inside text-shadow text-overflow overflow-wrap -webkit-line-clamp -webkit-box-orient box-shadow object-fit object-position opacity transform").split(" ");
 
 // Se ejecuta en la pestaña aislada. Conserva el árbol visible y las medidas, nunca el HTML, los scripts o los formularios originales.
-function observar({ props, primera }: { props: string[]; primera: boolean }) {
+async function observar({ props, primera }: { props: string[]; primera: boolean }) {
   type Elemento = Element & { computedStyleMap?: () => { get: (p: string) => unknown } };
   const elementos = Array.from(document.querySelectorAll("body,body *"));
   // Los carruseles y menús cambian la cantidad y el orden de nodos al redimensionar.
@@ -35,7 +35,10 @@ function observar({ props, primera }: { props: string[]; primera: boolean }) {
   }
   const omitidos = new Set<Element>();
   const nodos = [];
+  const rutas = new Map<Element, string>();
   for (const [e, i] of indices) {
+    const ruta = e.parentElement && e !== document.body ? rutas.get(e.parentElement) + "/" + Array.prototype.indexOf.call(e.parentElement.children, e) : "0";
+    rutas.set(e, ruta);
     const tag = !e.childNodes.length && getComputedStyle(e).maskImage !== "none" ? "svg" : e.localName;
     const c = getComputedStyle(e);
     if ((e.parentElement && omitidos.has(e.parentElement)) || /^(script|style|noscript|link|template|iframe|object|embed|input|textarea|select|audio|source|track|meta)$/.test(tag)
@@ -53,20 +56,50 @@ function observar({ props, primera }: { props: string[]; primera: boolean }) {
       const valor = relativo && mapa ? String(mapa.get(p)) : c.getPropertyValue(p);
       if (valor && valor !== "undefined") estilos[p] = valor;
     }
+    // Chromium expone flow-root al consultar un -webkit-box con líneas limitadas.
+    if (c.webkitLineClamp !== "none" && c.webkitBoxOrient === "vertical") estilos.display = "-webkit-box";
     if (visual) {
       if (estilos.width === "auto" && r.width) estilos.width = r.width + "px";
       if (estilos.height === "auto" && r.height) estilos.height = r.height + "px";
     }
     const hijos = visual ? [] : Array.from(e.childNodes).map(n => n.nodeType === 3 ? n.textContent ?? "" : indices.get(n as Element) ?? -1);
     const src = e instanceof HTMLImageElement ? e.currentSrc || e.src : e instanceof HTMLVideoElement ? e.poster : e.getAttribute("src") || "";
-    nodos.push({ i, tag, hijos, estilos, src: src && URL.canParse(src, document.baseURI) ? new URL(src, document.baseURI).href : "", alt: e.getAttribute("alt") || "",
+    // Los marcadores generados ocupan una celda real de la cuadrícula.
+    const adornos = [];
+    for (const lado of ["before", "after"]) {
+      const a = getComputedStyle(e, "::" + lado);
+      if (a.content === "none" || a.content === "normal" || a.display === "none") continue;
+      const valores: Record<string,string> = {};
+      for (const p of ["content","display","position","top","right","bottom","left","width","height","margin","border","border-radius","color","background-color","transform","opacity","z-index","box-shadow","font-size"]) valores[p] = a.getPropertyValue(p);
+      adornos.push({ lado, valores });
+    }
+    let icono = "";
+    if (e instanceof SVGSVGElement && r.width && r.height && r.width * r.height < 160000) {
+      const copia = e.cloneNode(true) as SVGSVGElement;
+      copia.setAttribute("width", String(r.width * 2));
+      copia.setAttribute("height", String(r.height * 2));
+      copia.style.color = c.color;
+      copia.style.fill = c.fill;
+      copia.style.stroke = c.stroke;
+      const img = new Image();
+      img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(copia));
+      try {
+        await img.decode();
+        const lienzo = document.createElement("canvas");
+        lienzo.width = Math.ceil(r.width * 2);
+        lienzo.height = Math.ceil(r.height * 2);
+        lienzo.getContext("2d")!.drawImage(img, 0, 0);
+        icono = lienzo.toDataURL();
+      } catch { /* Se intenta con la captura de pantalla. */ }
+    }
+    nodos.push({ i, ruta, marca: e.getAttribute("class") || "", adornos, tag, hijos, estilos, src: icono || ( src && URL.canParse(src, document.baseURI) ? new URL(src, document.baseURI).href : ""), alt: e.getAttribute("alt") || "",
       controles: e.getAttribute("aria-controls") || "", titulo: e.getAttribute("aria-label") || "",
       href: e instanceof HTMLAnchorElement ? e.href : "", id: e.id, visible: r.width > 0 && r.height > 0 });
   }
   return { nodos, fuentes };
 }
 
-type Lectura = ReturnType<typeof observar>;
+type Lectura = Awaited<ReturnType<typeof observar>>;
 type Nodo = Lectura["nodos"][number];
 const etiquetas = new Set("main article section header footer aside div span p b i u em strong small blockquote figcaption figure nav h1 h2 h3 h4 h5 h6 a img picture br hr ul ol li dl dt dd address time button details summary table tbody thead tr th td pre code label sup sub".split(" "));
 const seguro = (v: string) => !/[;{}<>\\@]|url\s*\(|image-set\s*\(|expression\s*\(/i.test(v);
@@ -74,8 +107,19 @@ const clase = (i: number) => "gw" + i;
 
 function armar(pc: Lectura, tableta: Lectura, movil: Lectura, archivos: RecursosWeb, fotos: Map<number, string>, url: string) {
   const mapa = new Map(pc.nodos.map(n => [n.i, n]));
-  const tab = new Map(tableta.nodos.map(n => [n.i, n]));
-  const tel = new Map(movil.nodos.map(n => [n.i, n]));
+  // Un componente que se vuelve a montar al cambiar el ancho pierde su identificador.
+  function correspondencia(lectura: Lectura) {
+    const indices = new Map(lectura.nodos.map(n => [n.i,n]));
+    const rutas = new Map(lectura.nodos.map(n => [n.ruta,n]));
+    const marcas = new Map<string,Nodo | null>();
+    for (const n of lectura.nodos) if (n.marca) marcas.set(n.marca, marcas.has(n.marca) ? null : n);
+    return (n: Nodo) => {
+      const otro = indices.get(n.i) ?? marcas.get(n.marca) ?? rutas.get(n.ruta);
+      return otro?.tag === n.tag ? otro : undefined;
+    };
+  }
+  const movilDe = correspondencia(movil);
+  const tabletaDe = correspondencia(tableta);
   const usados = new Set<string>();
   const modelos = [...new Set(archivos.modelos.values())];
   const visor = (src: string, atributo: string, poster?: string) => {
@@ -114,15 +158,18 @@ function armar(pc: Lectura, tableta: Lectura, movil: Lectura, archivos: Recursos
     const n = mapa.get(i);
     if (!n || visitados.has(i)) return "";
     visitados.add(i);
-    const m = tel.get(i);
-    const par = m?.tag === n.tag && m.id === n.id ? m : undefined;
-    const t = tab.get(i);
-    const mediano = t?.tag === n.tag && t.id === n.id ? t : undefined;
+    const par = movilDe(n);
+    const mediano = tabletaDe(n);
     if ([n, par, mediano].every(x => !x || x.estilos.display === "none")) return "";
     const reglas = estilos(n);
     if (n.tag === "svg") reglas["background-color"] = "transparent";
     const selector = "." + clase(i);
     agregar(escritorio, selector, reglas);
+    for (const a of n.adornos) {
+      if (a.lado !== "before" && a.lado !== "after") continue;
+      const estilo = Object.fromEntries(Object.entries(a.valores).filter(([k,v]) => /^[a-z-]+$/.test(k) && seguro(v)));
+      if (estilo.content) agregar(escritorio, selector + "::" + a.lado, estilo);
+    }
     for (const [otro, destino] of [[par, celular], [mediano, intermedio]] as const) {
       if (otro) agregar(destino, selector, Object.fromEntries(Object.entries(estilos(otro)).filter(([k,v]) => reglas[k] !== v && !(k === "background-color" && n.tag === "svg"))));
     }
@@ -165,27 +212,57 @@ function armar(pc: Lectura, tableta: Lectura, movil: Lectura, archivos: Recursos
   return resultado.data;
 }
 
-async function medir(page: Page, ancho: number) {
+async function medir(page: Page, ancho: number, rapida: boolean) {
   await page.setViewportSize({ width: ancho, height: 900 });
-  await page.evaluate(async () => {
+  await page.evaluate(async corta => {
     for (const img of document.images) img.loading = "eager";
     for (let y = 0; y < Math.min(60_000, document.documentElement.scrollHeight); y += 750) {
       window.scrollTo({ top: y, behavior: "instant" });
-      await new Promise(r => setTimeout(r, 90));
+      await new Promise(r => setTimeout(r, corta ? 18 : 90));
     }
     window.scrollTo({ top: 0, behavior: "instant" });
     await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1800))]);
-  });
-  await page.waitForTimeout(650);
+  }, rapida);
+  await page.waitForTimeout(rapida ? 190 : 650);
   return page.evaluate(observar, { props: propiedades, primera: ancho === 1440 });
 }
 
-export async function copiarPropia(url: string, carpeta: string) {
+export interface SesionSitio {
+  navegador: Browser;
+  cache: Map<string, { body: Buffer; contentType: string }>;
+  portada: boolean;
+  menus: Map<string,string>;
+}
+
+async function leerMenus(page: Page, menus: Map<string,string>) {
+  for (const boton of await page.locator("header button[aria-controls]").all()) {
+    if (!await boton.isVisible()) continue;
+    const id = await boton.getAttribute("aria-controls");
+    if (!id || !/^[a-zA-Z][\w-]{0,100}$/.test(id)) continue;
+    await boton.hover({timeout: 1200}).catch(() => {});
+    if (await boton.evaluate(e => e.matches('nav button[type="button"][aria-expanded="false"]') && !e.closest("form"))) {
+      await boton.click({timeout: 1300}).catch(() => {});
+    }
+    await page.waitForTimeout(300);
+    const lista = await page.evaluate(clave => Array.from(document.getElementById(clave)?.querySelectorAll("a[href]") ?? [], a => ({
+      url: (a as HTMLAnchorElement).href, texto: (a as HTMLElement).innerText.split("\n")[0]?.trim()
+    })), id);
+    const links = lista.filter(a => a.texto && /^https?:/.test(a.url)).map(a => `<a href="${esc(a.url)}">${esc(a.texto!)}</a>`).join("");
+    if (links) menus.set("gw-" + id, links);
+    await page.keyboard.press("Escape");
+  }
+  await page.mouse.move(0, 0);
+}
+
+export async function copiarPropia(url: string, carpeta: string, sesion?: SesionSitio) {
   const { chromium } = await import("playwright-core");
-  const navegador = await chromium.launch({ executablePath: rutaChrome() });
-  const reloj = setTimeout(() => void navegador.close().catch(() => {}), 95_000);
+  const navegador = sesion?.navegador ?? await chromium.launch({ executablePath: rutaChrome() });
+  let pagina: Page | undefined;
+  const secundaria = !!sesion && !sesion.portada;
+  const reloj = setTimeout(() => void pagina?.close().catch(() => {}), 95_000);
   try {
     const page = await navegador.newPage({ viewport: { width: 1440, height: 900 }, serviceWorkers: "block", reducedMotion: "reduce", acceptDownloads: false });
+    pagina = page;
     const recursos = new RecursosWeb();
     const pendientes: Promise<void>[] = [];
     await page.context().routeWebSocket("**/*", socket => socket.close());
@@ -193,6 +270,8 @@ export async function copiarPropia(url: string, carpeta: string) {
       try {
         const req = route.request();
         if (req.method() !== "GET" || req.resourceType() === "media" || (req.isNavigationRequest() && req.frame() !== page.mainFrame())) return await route.abort();
+        const enCache = sesion?.cache.get(req.url());
+        if (enCache) return await route.fulfill({ ...enCache, headers: { "access-control-allow-origin": "*" } });
         const destino = new URL(req.url());
         if (process.env.GEEPER_REPLICAR_LOCAL !== "1") await asegurarPublica(destino);
         else if (!/^https?:$/.test(destino.protocol)) return await route.abort();
@@ -200,6 +279,10 @@ export async function copiarPropia(url: string, carpeta: string) {
         const respuesta = await route.fetch({ maxRedirects: 0, timeout: 15000 });
         try {
           if (respuesta.status() >= 300 && respuesta.status() < 400) return await route.abort();
+          if (sesion && respuesta.status() === 200 && sesion.cache.size < 300 && ["script","stylesheet","image","font"].includes(req.resourceType())) {
+            const body = await respuesta.body();
+            if (body.length < 900000) sesion.cache.set(req.url(), { body, contentType: respuesta.headers()["content-type"] ?? "application/octet-stream" });
+          }
           await route.fulfill({ response: respuesta });
         } finally { await respuesta.dispose(); }
       } catch { await route.abort().catch(() => {}); }
@@ -207,7 +290,11 @@ export async function copiarPropia(url: string, carpeta: string) {
     page.on("response", r => pendientes.push(recursos.recibir(r).catch(() => {})));
     const respuesta = await page.goto(url, { waitUntil: "domcontentloaded", timeout: 30000 });
     if (!respuesta?.ok()) throw new Error("No se pudo leer el contenido de la web.");
-    const pc = await medir(page, 1440);
+    if (!secundaria) await page.waitForLoadState("networkidle", {timeout: 3500}).catch(() => {});
+    if (secundaria) await page.waitForTimeout(350);
+    if (await page.locator('input[type="password"]').count()) throw new Error("No se importan páginas de acceso.");
+    const pc = await medir(page, 1440, secundaria);
+    if (sesion?.portada) await leerMenus(page, sesion.menus);
     // Un visor puede posponer la petición hasta el primer clic. Lee sólo sus modelos
     // declarados, con las mismas restricciones de red que el resto de la página.
     await Promise.all(pendientes);
@@ -220,13 +307,13 @@ export async function copiarPropia(url: string, carpeta: string) {
     const fotos = new Map<number, string>();
 
     for (const n of pc.nodos) {
-      if (!n.visible || !(/^(svg|canvas|video|model-viewer)$/.test(n.tag) || (n.tag === "img" && !recursos.archivo(n.src)))) continue;
+      if (!n.visible || n.src.startsWith("data:image/png;") || !(/^(svg|canvas|video|model-viewer)$/.test(n.tag) || (n.tag === "img" && !recursos.archivo(n.src)))) continue;
       const b = await page.locator(`[data-geeper-pieza="${n.i}"]`).first().screenshot({ omitBackground: true, timeout: 1600 }).catch(() => null);
       const nombre = b && recursos.foto(b);
       if (nombre) fotos.set(n.i, nombre);
     }
-    const tableta = await medir(page, 820);
-    const movil = await medir(page, 390);
+    const tableta = await medir(page, 820, secundaria);
+    const movil = await medir(page, 390, secundaria);
     await Promise.all(pendientes);
     recursos.prepararModelos();
     const diseno = armar(pc, tableta, movil, recursos, fotos, page.url());
@@ -234,6 +321,7 @@ export async function copiarPropia(url: string, carpeta: string) {
     return diseno;
   } finally {
     clearTimeout(reloj);
-    await navegador.close();
+    if (sesion) await pagina?.close().catch(() => {});
+    else await navegador.close();
   }
 }

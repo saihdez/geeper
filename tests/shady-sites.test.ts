@@ -32,3 +32,28 @@ describe("sites: de la descripción a una web", () => {
     for (const i of IDEAS) for (const m of [es, en]) { expect(m.idea[i]).toBeTruthy(); expect(m.ideaNombre[i]).toBeTruthy(); }
   });
 });
+
+describe("páginas de producto desde Sites", () => {
+  it("distingue el nombre de la referencia y respeta los ajustes del prompt", async () => {
+    const { paginaProducto } = await import("@/lib/webs/productos");
+    const pedido = pedidoDe('Una web como Farol para Booka con título "Reserva tu cita" y botón "Conocer Booka" en #fab911');
+    expect(pedido.producto).toBe("booka");
+    expect(pedido.negocio.nombre).toBe("Booka");
+    const d = paginaProducto(pedido.producto!,pedido.negocio.descripcion!);
+    expect(d.html).toContain("<h1>Reserva tu cita</h1>");
+    expect(d.html).toContain(">Conocer Booka</a>");
+    expect(d.css).toContain("#fab911");
+    expect(d.html.match(/<section/g)).toHaveLength(8);
+    expect(d.html).not.toContain("Una web como Farol");
+  });
+  it("conserva el contenido del asistente y escapa los textos del usuario", async () => {
+    const { paginaProducto } = await import("@/lib/webs/productos");
+    const pedido = pedidoDe('Crea un sitio para Delfín AI como Dimerso con titular “<script>”');
+    expect(pedido.producto).toBe("delfin");
+    const d = paginaProducto(pedido.producto!,pedido.negocio.descripcion!);
+    expect(d.html).toContain("WhatsApp");
+    expect(d.html).not.toContain("<script>");
+    expect(d.html).toContain("&lt;script&gt;");
+    expect(pedidoDe("Un sitio de fotografía de delfines").producto).toBeUndefined();
+  });
+});

@@ -29,7 +29,8 @@ import { capturarWeb, compararConOriginal, type Parecido } from "@/lib/craft-rep
 import { objetivoDe, presetDe } from "../shady/sites";
 import { Captura, fondoDeFoto, replica, seccionesParecidas, tituloLimpio } from "@/lib/webs/replica";
 import { anotarNegocio } from "@/lib/pertenencia";
-import { copiarPropia } from "./propia";
+import { paginaProducto } from "@/lib/webs/productos";
+import { copiarSitio, paginaValida, type ProgresoSitio } from "./sitio";
 import { formatos } from "./medios";
 
 export async function visorWeb() {
@@ -65,10 +66,11 @@ export async function listarWebs() {
 // ── Compilar ─────────────────────────────────────────────────────────────────────────────────────
 
 /** Los medios de la web como `data:`, para la vista previa de una sola página. */
-async function mediosDataUrl(id: string): Promise<Map<string, string>> {
+async function mediosDataUrl(id: string, contenido?: string): Promise<Map<string, string>> {
   const dir = path.join(dirWeb(id), "medios");
   const out = new Map<string, string>();
   for (const n of await fs.readdir(dir).catch(() => [] as string[])) {
+    if (contenido && !contenido.includes("medios/" + n)) continue;
     const mime = MIME[path.extname(n).toLowerCase()] ?? formatos[path.extname(n).toLowerCase()];
     if (mime) out.set(n, `data:${mime};base64,${(await fs.readFile(path.join(dir, n))).toString("base64")}`);
   }
@@ -90,16 +92,24 @@ async function letrasIncrustadas(css: string, archivos: Record<string, string>):
 }
 
 /** La página en un solo archivo, como se verá. `tema` permite mirar un estilo sin elegirlo. */
-export async function vistaPrevia(id: string, tema?: IdEstiloWeb): Promise<string> {
+export async function vistaPrevia(id: string, tema?: IdEstiloWeb, pagina = "index.html"): Promise<string> {
+  if (!paginaValida.test(pagina)) throw new Error("Página desconocida.");
   let web = await leerWeb(id);
   if (tema) web = conEstilo(web, tema);
-  const medios = await mediosDataUrl(id);
+  const diseno = web.libre ? pagina === "index.html" ? await leerDiseno(id) : await leerPagina(id, pagina) : null;
+  const medios = await mediosDataUrl(id, diseno ? diseno.html + diseno.css : undefined);
   const medio = (n: string) => medios.get(n) ?? null;
-  const diseno = web.libre ? await leerDiseno(id) : null;
   const piezas = diseno ? piezasDiseno(web, diseno, medio, FAMILIAS_LOCALES) : compilar(web, medio);
   const { css, archivos } = fuentesParaProyecto(piezas.familias);
+  piezas.cuerpo = piezas.cuerpo.replace(/ href="((?:index|pagina-\d+)\.html)(?=[#"])/g, ' href="?pagina=$1');
   if (piezas.cuerpo.includes("<model-viewer ")) piezas.script += "\n;" + await visorWeb() + "\n";
   return documento(web, piezas, { letrasCss: await letrasIncrustadas(css, archivos) });
+}
+
+async function leerPagina(id: string, pagina: string) {
+  if (!paginaValida.test(pagina)) throw new Error("Página desconocida.");
+  const archivo = path.join(dirWeb(id), "paginas", pagina + ".json");
+  return Diseno.parse(JSON.parse(await fs.readFile(archivo, "utf8")));
 }
 
 /** Escribe `sitio/` y `sitio.zip`: lo que se descarga y se publica. No depende de nada de fuera. */
@@ -136,6 +146,24 @@ export async function construirSitio(web: Web): Promise<void> {
   for (const [destino, origen] of Object.entries(letras.archivos)) {
     if (!destino.includes("italic")) archivos[destino.replace(`${FUENTES_EN_PROYECTO}/`, "fuentes/")] = await fs.readFile(origen);
   }
+  if (web.libre) {
+    const rutas = await fs.readdir(path.join(dir,"paginas")).catch(() => [] as string[]);
+    for (const nombre of rutas) {
+      const pagina = nombre.replace(/\.json$/, "");
+      if (!paginaValida.test(pagina) || pagina === "index.html") continue;
+      const secundaria = await leerPagina(web.id, pagina);
+      const p = piezasDiseno(web, secundaria, medio, FAMILIAS_LOCALES);
+      if (p.cuerpo.includes("<model-viewer ")) {
+        p.script += "\n;" + await visorWeb() + "\n";
+        archivos["licencia-model-viewer.txt"] ??= await fs.readFile(path.join(process.cwd(), "node_modules/@google/model-viewer/LICENSE"));
+        for (const n of usados) if (/\.gl(?:b|tf)$/.test(n) && p.cuerpo.includes("medios/"+n)) {
+          const b = await fs.readFile(path.join(medios,n));
+          p.cuerpo = p.cuerpo.replaceAll("medios/"+n, "data:" + formatos[path.extname(n)] + ";base64," + b.toString("base64"));
+        }
+      }
+      archivos[pagina] = Buffer.from(documento(web,p,{letrasCss:""}));
+    }
+  }
   for (const n of usados) archivos[`medios/${n}`] = await fs.readFile(path.join(medios, n));
 
   const nuevo = path.join(dir, `.sitio-${randomBytes(4).toString("hex")}`);
@@ -158,6 +186,7 @@ async function guardar(web: Web): Promise<Web> {
 // ── Crear, cambiar, deshacer ─────────────────────────────────────────────────────────────────────
 
 export const NuevaWeb = z.object({
+  producto: z.enum(["delfin","booka"]).optional(),
   negocio: NegocioWeb.omit({ logo: true }),
   objetivo: IdObjetivo,
   /** Logo del negocio, relativo a la carpeta de datos (o absoluto dentro de ella). */
@@ -227,9 +256,12 @@ export type LeerPagina = (url: string, destino: string) => Promise<ContenidoWeb>
 /** `leer`: cómo se lee la página de la marca (contenido-web.ts); sin él no se abre internet. */
 export async function crearWeb(entrada: NuevaWeb, leer?: LeerPagina): Promise<Web> {
   const e = NuevaWeb.parse(entrada);
+  const producto = e.producto && paginaProducto(e.producto, e.negocio.descripcion ?? "");
+  if (producto) e.negocio = { ...e.negocio, nombre: producto.nombre, descripcion: producto.descripcion };
   const base = e.negocio.nombre.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 50);
   const id = `${base || "web"}-${randomBytes(3).toString("hex")}`;
   await fs.mkdir(dirWeb(id), { recursive: true });
+  if (producto) await escribirAtomico(archivoDiseno(id), JSON.stringify(Diseno.parse(producto)));
   // Con la opción de escribir otro negocio no hay marca: queda en el que está en uso.
   anotarNegocio(`webs:${id}`, e.marca);
   const partida = e.marca ? await partidaDeMarca(e.marca).catch((x: unknown) => (console.error(x), null)) : null;
@@ -239,6 +271,7 @@ export async function crearWeb(entrada: NuevaWeb, leer?: LeerPagina): Promise<We
     id,
     negocio,
     objetivo: e.objetivo,
+    ...(producto ? { elegido:true, libre:true } : {}),
     estilo: { tema: temaRecomendado(negocio.preset), movimiento: "suave", ...(partida ? { marca: partida.aspecto, conMarca: true } : {}) },
     secciones: partida ? await seccionesDeMarca(id, partida, seccionesIniciales(negocio, e.objetivo), leer) : seccionesIniciales(negocio, e.objetivo),
     actualizada: "",
@@ -341,9 +374,15 @@ export async function abrirDiseno(id: string) {
   const hay = new Set(await fs.readdir(path.join(dirWeb(id), "medios")).catch(() => [] as string[]));
   const medio = (n: string) => (hay.has(n) ? `${prefijoMedios(id)}${n}` : null);
   const diseno = web.libre ? await leerDiseno(id) : null;
+  const rutas = await fs.readFile(path.join(dirWeb(id),"paginas","rutas.json"), "utf8").catch(() => "{}");
+  const paginas = Object.entries(JSON.parse(rutas) as Record<string,string>)
+    .filter(([,archivo]) => paginaValida.test(archivo))
+    .map(([url,archivo]) => ({ archivo, ruta: new URL(url).pathname }))
+    .sort((a,b) => a.ruta.localeCompare(b.ruta));
   const fotos = [...hay].filter((n) => n !== web.negocio.logo && nombreMedioValido(n)).sort().map((n) => `${prefijoMedios(id)}${n}`);
   return {
     web,
+    paginas,
     plantillas: listaPlantillas(web).map((p) => ({ ...p, ...armarPlantilla(p.id, web, medio, fotos) })),
     proyecto: diseno && Object.keys(diseno.proyecto).length ? diseno.proyecto : null,
     // Sin proyecto del editor: la réplica de otra web (sólo HTML y CSS) o, la primera vez, la web guiada.
@@ -468,7 +507,7 @@ const FOTOS_REFERENCIA = /^(screenshot|noise)-\d{3,4}\.png$/;
  * Captura la web con Craft Anything y crea una web de Geeper que se le parece: la réplica abierta en el
  * editor a mano y, por detrás, la versión guiada. La captura queda en `referencia/` para comparar después.
  */
-export async function crearWebDesdeOtra(entrada: DesdeOtraWeb): Promise<Web> {
+export async function crearWebDesdeOtra(entrada: DesdeOtraWeb, progreso?: (p: ProgresoSitio) => void): Promise<Web> {
   const e = DesdeOtraWeb.parse(entrada);
   const tmp = path.join(dirWebs(), `.captura-${randomBytes(4).toString("hex")}`);
   try {
@@ -484,9 +523,12 @@ export async function crearWebDesdeOtra(entrada: DesdeOtraWeb): Promise<Web> {
     const id = `${base || "web"}-${randomBytes(3).toString("hex")}`;
     const r = replica(captura, { propia: e.propia, negocio, objetivo, familias: FAMILIAS_LOCALES, fondo: foto ? fondoDeFoto(foto) : null });
     const medios = path.join(tmp, "medios");
-    const diseno = e.propia ? await copiarPropia(cap.url, medios) : { proyecto: {}, html: r.html, css: r.css };
+    const diseno = e.propia ? await copiarSitio(cap.url, tmp, progreso) : { proyecto: {}, html: r.html, css: r.css };
     await fs.mkdir(dirWeb(id), { recursive: true });
-    if (e.propia) await fs.rename(medios, path.join(dirWeb(id), "medios"));
+    if (e.propia) {
+      await fs.rename(medios, path.join(dirWeb(id), "medios"));
+      await fs.rename(path.join(tmp,"paginas"),path.join(dirWeb(id),"paginas"));
+    }
     await fs.mkdir(dirReferencia(id), { recursive: true });
     anotarNegocio(`webs:${id}`);
     for (const n of await fs.readdir(tmp)) {
