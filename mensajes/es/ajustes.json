@@ -345,6 +345,7 @@
     }
   },
   "cuentasIa": {
+    "cerrar": "Cerrar",
     "cuentas": "Cuentas",
     "cuentasDe": "Cuentas · {n} de {total}",
     "sinPagina": "{nombre} no dio la página para entrar. Prueba otra vez.",
@@ -362,6 +363,25 @@
     "pegaCodigo": "Pega aquí el código que te dio",
     "listo": "Listo",
     "tardan": "Los modelos nuevos pueden tardar hasta un minuto en aparecer en la lista.",
+    "estaPc": "Esta PC",
+    "estaPcDetalle": "Los modelos que corren en tu computadora. Son gratis y no tienen tope.",
+    "usoModelos": {
+      "titulo": "Lo que usaste desde Geeper",
+      "periodo": "Período",
+      "hoy": "Hoy",
+      "semana": "7 días",
+      "mes": "30 días",
+      "nada": "Sin uso en este período.",
+      "pedidos": "{n, plural, one {# pedido} other {# pedidos}}",
+      "tokens": "{n} tokens",
+      "fallos": "{n, plural, one {# no respondió} other {# no respondieron}}",
+      "nota": {
+        "claude": "Cada tarea de ShadyAI cuenta como un pedido. Lo que usas fuera de Geeper sólo se ve en las barras de arriba.",
+        "chatgpt": "Cada tarea de ShadyAI cuenta como un pedido. Lo que usas fuera de Geeper sólo se ve en las barras de arriba.",
+        "nvidia": "NVIDIA no informa cuánto llevas ni cuánto te queda: esto lo cuenta Geeper. No incluye lo que uses fuera de aquí.",
+        "pc": "Cada tarea de ShadyAI cuenta como un pedido."
+      }
+    },
     "viendo": "Viendo cuánto queda…",
     "sinCupo": "Sin uso disponible en las cuentas conectadas",
     "conCupo": "Cuentas con uso disponible: {n} de {total}",

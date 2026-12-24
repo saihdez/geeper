@@ -11,6 +11,7 @@ import { limitesAgotados, usoTotal } from "@/lib/uso-total";
 import { pedir, postJson } from "./comun";
 import { PasosClaveNvidia, useClaveNemotron } from "./clave-nemotron";
 import { componiendo } from "@/lib/teclado";
+import { UsoModelos, useUsoModelos } from "./uso-modelos";
 
 interface UnaCuenta { id: string; nombre: string | null; terminal: boolean; sesion: boolean; correo: string | null }
 interface EstadoCuenta {
@@ -32,7 +33,9 @@ export function CuentasIa({ alConectar, sutil }: { alConectar?: () => void; suti
       <button type="button" data-accion="cuentas" className={sutil ? "pastilla-sutil" : "boton px-3 py-1.5 text-sm"} aria-expanded={abierta} onClick={() => setAbierta((a) => !a)}>
         {conectadas !== null ? t("cuentasDe", conectadas) : t("cuentas")}
       </button>
-      <div className={`${abierta ? "" : "hidden "}tarjeta absolute right-0 ${sutil ? "bottom-full mb-2" : "top-full mt-2"} z-30 w-[min(24rem,calc(100vw-2rem))] p-3 text-sm shadow-xl`}>
+      {/* En el teléfono va fijo sobre la pantalla: pegado al botón se salía por la izquierda. */}
+      <div className={`${abierta ? "" : "hidden "}tarjeta absolute right-0 ${sutil ? "bottom-full mb-2" : "top-full mt-2"} z-30 max-h-[min(44rem,calc(100dvh-10rem))] w-96 overflow-y-auto overscroll-y-contain p-3 text-sm shadow-xl max-sm:fixed max-sm:inset-x-4 max-sm:top-auto max-sm:bottom-4 max-sm:z-50 max-sm:mb-0 max-sm:mt-0 max-sm:max-h-[calc(100dvh-6rem)] max-sm:w-auto`}>
+        <span className="float-right ml-2 sm:hidden"><button type="button" className="boton px-3 py-1 text-xs" onClick={() => setAbierta(false)}>{t("cerrar")}</button></span>
         <PanelCuentas alConectar={alConectar} alContar={setConectadas} conUso={abierta} />
       </div>
     </div>
@@ -47,7 +50,8 @@ export function PanelCuentas({ alConectar, alContar, conUso = true }: { alConect
   const [codigo, setCodigo] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [esperando, setEsperando] = useState<"claude" | "chatgpt" | null>(null);
-  const [servicio, setServicio] = useState<"claude" | "chatgpt" | "nemotron">("claude");
+  const [servicio, setServicio] = useState<"claude" | "chatgpt" | "nemotron" | "pc">("claude");
+  const usoModelos = useUsoModelos(conUso);
 
   const cargar = useCallback(() => pedir<Cuentas>("/api/cuentas-ia").then(setCuentas, () => {}), []);
   useEffect(() => void cargar(), [cargar]);
@@ -180,13 +184,13 @@ export function PanelCuentas({ alConectar, alContar, conUso = true }: { alConect
 
   function pestanas() {
     return (
-      <div role="tablist" aria-label={t("servicios")} className="grid grid-cols-3 gap-1 rounded-xl bg-[rgb(var(--tinta)/.05)] p-1">
-        {(["claude", "chatgpt", "nemotron"] as const).map((s) => {
-          const n = s === "nemotron" ? (nemotron.estado?.configurada ? 1 : 0) : deServicio(s).filter((x) => x.sesion).length;
+      <div role="tablist" aria-label={t("servicios")} className="grid grid-cols-4 gap-1 rounded-xl bg-[rgb(var(--tinta)/.05)] p-1">
+        {(["claude", "chatgpt", "nemotron", "pc"] as const).map((s) => {
+          const n = s === "pc" ? 0 : s === "nemotron" ? (nemotron.estado?.configurada ? 1 : 0) : deServicio(s).filter((x) => x.sesion).length;
           return (
             <button key={s} type="button" role="tab" id={`servicio-${s}`} aria-selected={servicio === s} aria-controls="panel-servicio" onClick={() => setServicio(s)}
-              className={`flex items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs ${servicio === s ? "bg-[rgb(var(--tinta)/.14)] font-medium" : "text-tenue"}`}>
-              {s === "nemotron" ? t("nemotron.nombre") : NOMBRE[s]}
+              className={`flex items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs max-sm:gap-1 max-sm:px-0.5 max-sm:text-[11px] ${servicio === s ? "bg-[rgb(var(--tinta)/.14)] font-medium" : "text-tenue"}`}>
+              {s === "pc" ? t("estaPc") : s === "nemotron" ? t("nemotron.nombre") : NOMBRE[s]}
               {n > 0 && <span className="tabular-nums text-verde">{n}</span>}
             </button>
           );
@@ -200,8 +204,9 @@ export function PanelCuentas({ alConectar, alContar, conUso = true }: { alConect
       <p className="text-xs text-tenue">{t("intro")}</p>
       {/* Una pestaña por servicio, con cuántas cuentas tiene conectadas. */}
       {pestanas()}
-      <div id="panel-servicio" role="tabpanel" aria-labelledby={`servicio-${servicio}`}>
-        {servicio === "nemotron" ? <FilaNemotron n={nemotron} /> : panelServicio(servicio, cuentas[servicio])}
+      <div id="panel-servicio" role="tabpanel" aria-labelledby={`servicio-${servicio}`} className="space-y-3">
+        {servicio === "pc" ? <p className="text-xs text-tenue">{t("estaPcDetalle")}</p> : servicio === "nemotron" ? <FilaNemotron n={nemotron} /> : panelServicio(servicio, cuentas[servicio])}
+        <UsoModelos lugar={servicio === "nemotron" ? "nvidia" : servicio} uso={usoModelos} />
       </div>
       {error && <p className="text-xs text-naranja">{error}</p>}
       <p className="text-xs text-tenue">{t("tardan")}</p>

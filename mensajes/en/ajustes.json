@@ -345,6 +345,7 @@
     }
   },
   "cuentasIa": {
+    "cerrar": "Close",
     "cuentas": "Accounts",
     "cuentasDe": "Accounts · {n} of {total}",
     "sinPagina": "{nombre} did not give a sign-in page. Try again.",
@@ -362,6 +363,25 @@
     "pegaCodigo": "Paste the code you were given here",
     "listo": "Done",
     "tardan": "New models can take up to a minute to appear in the list.",
+    "estaPc": "This PC",
+    "estaPcDetalle": "The models that run on your computer. They're free and have no cap.",
+    "usoModelos": {
+      "titulo": "What you used from Geeper",
+      "periodo": "Period",
+      "hoy": "Today",
+      "semana": "7 days",
+      "mes": "30 days",
+      "nada": "No use in this period.",
+      "pedidos": "{n, plural, one {# request} other {# requests}}",
+      "tokens": "{n} tokens",
+      "fallos": "{n, plural, one {# got no answer} other {# got no answer}}",
+      "nota": {
+        "claude": "Each ShadyAI task counts as one request. What you use outside Geeper only shows in the bars above.",
+        "chatgpt": "Each ShadyAI task counts as one request. What you use outside Geeper only shows in the bars above.",
+        "nvidia": "NVIDIA doesn't report how much you've used or have left: Geeper counts this. It doesn't include use outside of here.",
+        "pc": "Each ShadyAI task counts as one request."
+      }
+    },
     "viendo": "Checking how much is left…",
     "sinCupo": "All connected accounts have reached their limits",
     "conCupo": "Accounts with usage remaining: {n} of {total}",

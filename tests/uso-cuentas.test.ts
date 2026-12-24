@@ -19,6 +19,20 @@ describe("uso de las cuentas", () => {
     ]);
   });
 
+  it("lee el formato con el tiempo transcurrido en medio, y uno que no dice cuándo se reinicia", () => {
+    const texto = [
+      "Current session: 65% used · 2h 5m of 5h · resets Dec 24, 8:10pm (America/Guatemala)",
+      "Current week (all models): 51% used · day 4 of 7 · resets Dec 27, 8pm (America/Guatemala)",
+      "Current week (Fable): 0% used",
+      "Last 24h · 2416 requests · 60 sessions",
+    ].join("\n");
+    expect(limitesDeClaude(texto)).toEqual([
+      { nombre: "Sesión (5 h)", usado: 65, reinicia: "Dec 24, 8:10pm" },
+      { nombre: "Semana (todos los modelos)", usado: 51, reinicia: "Dec 27, 8pm" },
+      { nombre: "Semana (Fable)", usado: 0, reinicia: null },
+    ]);
+  });
+
   it("lee los límites de Codex", () => {
     const r = limitesDeCodex({
       primary: { usedPercent: 32, windowDurationMins: 300, resetsAt: 1797423487 },

@@ -19,6 +19,7 @@
  * Traído de la rama feat/stack-llm-local (8d8cbfe y d2bc173) sin las trazas de OpenTelemetry, que esa
  * rama trae aparte (decisión 6.3 #5 de la auditoría: sólo el cliente).
  */
+import { anotarUso } from "./uso-modelos";
 import { preguntarChatgpt } from "./chatgpt-texto";
 import { preguntarClaude } from "./claude-texto";
 import { z } from "zod";
@@ -306,6 +307,7 @@ export async function pedirJson<T>(modelo: string, prompt: string, esquema: z.Zo
     op.avisar?.(AVISO_DESPERTANDO);
     const r = await (op.ejecutar ?? ejecutorDocker)(JSON.stringify(cuerpoOllama(modelo, prompt, esquema, op)), timeoutMs, op.signal);
     const respuesta = leerRespuestaOllama(r, modelo);
+    anotarUso("pc", `ollama:${modelo}`, { tokens: (respuesta.prompt_eval_count ?? 0) + (respuesta.eval_count ?? 0) });
     const { crudo, datos } = validarRespuestaOllama(respuesta, esquema);
     return { datos, crudo, modelo, duracionMs: Date.now() - inicio, tokensEntrada: respuesta.prompt_eval_count, tokensSalida: respuesta.eval_count };
   } finally {

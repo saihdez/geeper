@@ -11,6 +11,7 @@
  * Son de prueba gratis de NVIDIA (sin costo, con límite de uso que NVIDIA no publica): si se agota, el
  * error lo dice y se puede volver a un modelo de la PC. El texto y la imagen de la escena salen de la PC.
  */
+import { anotarUso, tokensDeChat } from "./uso-modelos";
 import fs from "node:fs/promises";
 import type { Formato } from "@/lib/esquema";
 import { claveNvidia } from "./nemotron";
@@ -102,6 +103,7 @@ async function pedir(url: string, cuerpo: unknown, signal?: AbortSignal): Promis
     signal: signal ? AbortSignal.any([signal, tiempo]) : tiempo,
   });
   const texto = await r.text();
+  anotarUso("nvidia", url === URL_COSMOS ? "Cosmos3 Nano" : "FLUX 3 Klein", { fallo: !r.ok });
   if (!r.ok) throw new Error(errorNube(r.status, texto));
   return JSON.parse(texto) as Record<string, unknown>;
 }
@@ -185,8 +187,12 @@ export async function verImagenNube(ruta: string, signal?: AbortSignal): Promise
       body: JSON.stringify(cuerpoVer(base64, mime)),
       signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(45_000)]) : AbortSignal.timeout(45_000),
     });
-    if (!r.ok) return null;
+    if (!r.ok) {
+      anotarUso("nvidia", MODELO_OMNI, { fallo: true });
+      return null;
+    }
     const j = (await r.json()) as { choices?: { message?: { content?: unknown } }[] };
+    anotarUso("nvidia", MODELO_OMNI, { tokens: tokensDeChat(j) });
     return leerVisto(j.choices?.[0]?.message?.content);
   } catch (e) {
     if (signal?.aborted) throw e;

@@ -7,6 +7,7 @@ import { conHarness } from "./deepseek-harness";
  *
  * `GEEPER_BASALT=0` lo apaga; `GEEPER_BASALT=siempre` lo usa también en los pedidos cortos.
  */
+import { anotarUso, tokensDeChat } from "./uso-modelos";
 import { execFile, spawn, type ChildProcess } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import os from "node:os";
@@ -148,6 +149,7 @@ export async function preguntarBasalt(prompt: string, op: OpcionesBasalt): Promi
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       const d = (await r.json()) as { choices?: { message?: { content?: string } }[] };
       const texto = d.choices?.[0]?.message?.content ?? "";
+      anotarUso("pc", "basalt:qwen4", { tokens: tokensDeChat(d) });
       if (!texto.trim()) throw new Error("respuesta vacía");
       return texto;
     });

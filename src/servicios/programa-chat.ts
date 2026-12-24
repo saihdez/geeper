@@ -4,6 +4,8 @@
  * herramientas MCP de esa app abierta.
  * No tiene acceso a la computadora: ni terminal ni archivos fuera de la carpeta de programas.
  */
+import { sinLecturasDeCache, tokensDeResultado } from "./shady/tokens";
+import { anotarUso } from "./uso-modelos";
 import { programaInstalado } from "@/lib/instalar-programa";
 import { type ChildProcess, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
@@ -151,6 +153,12 @@ export interface PedidoEnCurso {
   quien: string;
 }
 
+/** Anota lo que gastó el pedido, cuando el programa lo informa al terminar. */
+function contar(lugar: "claude" | "chatgpt", modelo: string, linea: string) {
+  const tokens = tokensDeResultado(linea, lugar === "claude");
+  if (tokens) anotarUso(lugar, modelo, { tokens: sinLecturasDeCache(tokens) });
+}
+
 /** Corre un pedido en Claude Code o, si se eligió ChatGPT (`chatgpt:<modelo>`), en Codex. */
 export function pedirAlPrograma(a: AppCraft, pedido: string, sesion: string, nueva: boolean, modelo = "auto"): PedidoEnCurso {
   const abierto = abiertos.get(a.app);
@@ -170,7 +178,7 @@ export function pedirAlPrograma(a: AppCraft, pedido: string, sesion: string, nue
     stdio: ["ignore", "pipe", "pipe"],
     windowsHide: true,
   });
-  return { proceso, leer: leerEventoClaude, quien: "Claude Code" };
+  return { proceso, leer: (l) => { contar("claude", modelo, l); return leerEventoClaude(l); }, quien: "Claude Code" };
 }
 
 function pedirConCodex(a: AppCraft, abierto: Abierto, pedido: string, sesion: string, nueva: boolean, modelo: string): PedidoEnCurso {
@@ -186,6 +194,7 @@ function pedirConCodex(a: AppCraft, abierto: Abierto, pedido: string, sesion: st
   proceso.stdin?.on("error", () => {});
   proceso.stdin?.end(hilo ? pedido : `${instrucciones(a.nombre, carpetaProgramas(), guiaDe(a.app, { pedido, max: 8000 }), otrasOpciones(pedido, a.app))}\n\nPedido de la persona: ${pedido}`);
   const leer = (linea: string) => {
+    contar("chatgpt", modelo, linea);
     const r = leerEventoCodex(linea);
     if (r.hilo) hilos.set(sesion, r.hilo);
     return r.eventos;

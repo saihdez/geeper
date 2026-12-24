@@ -12,6 +12,7 @@ import { conHarness } from "./deepseek-harness";
  * null = no se usó o falló: quien llama sigue con lo de siempre. `GEEPER_MAGNITUDE=0` lo apaga;
  * `GEEPER_MAGNITUDE_URL` apunta a otro servicio; `GEEPER_MAGNITUDE_MODELO` fija el modelo de «automático».
  */
+import { anotarUso, tokensDeChat } from "./uso-modelos";
 import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import os from "node:os";
@@ -279,6 +280,7 @@ export async function preguntarMagnitude(prompt: string, op: OpcionesMagnitude):
       if (!r.ok) throw new Error(`HTTP ${r.status}: ${(await r.text()).slice(0, 200)}`);
       const d = (await r.json()) as { choices?: { message?: { content?: string } }[] };
       const texto = d.choices?.[0]?.message?.content ?? "";
+      anotarUso("pc", `${PREFIJO_MAGNITUDE}${modelo}`, { tokens: tokensDeChat(d) });
       if (!texto.trim()) throw new Error("respuesta vacía");
       return texto;
     });

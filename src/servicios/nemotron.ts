@@ -9,6 +9,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { anotarUso, tokensDeChat } from "./uso-modelos";
 import { escribirPrivado, leerPrivado, noExiste } from "./redes/archivo-privado";
 import { dirConfig } from "./redes/config";
 
@@ -103,12 +104,17 @@ export async function preguntarNemotron(prompt: string, nivel: NivelNube, op: Op
     });
   } catch (e) {
     if (op.signal?.aborted) throw e;
+    anotarUso("nvidia", m.id, { fallo: true });
     throw new ErrorNube(limite.aborted ? "NVIDIA tardó demasiado" : "no hay conexión con NVIDIA");
   }
-  if (!r.ok) throw new ErrorNube(motivoHttp(r.status));
+  if (!r.ok) {
+    anotarUso("nvidia", m.id, { fallo: true });
+    throw new ErrorNube(motivoHttp(r.status));
+  }
   const datos = (await r.json().catch(() => null)) as { choices?: { message?: { content?: string | null }; finish_reason?: string }[] } | null;
   const eleccion = datos?.choices?.[0];
   const texto = eleccion?.message?.content?.trim();
+  anotarUso("nvidia", m.id, { tokens: tokensDeChat(datos), fallo: !texto });
   if (!texto) throw new ErrorNube(eleccion?.finish_reason === "length" ? "la respuesta de NVIDIA se cortó" : "NVIDIA respondió vacío");
   return texto;
 }

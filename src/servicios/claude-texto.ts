@@ -5,6 +5,8 @@
  * lo elige en el selector. `GEEPER_CLAUDE=0` lo apaga.
  */
 import { entradaClaude, opcionesClaude, type Contexto } from "./shady/contexto";
+import { sinLecturasDeCache, tokensDeUso } from "./shady/tokens";
+import { anotarUso } from "./uso-modelos";
 import { execFile } from "node:child_process";
 import { conCuentas, entornoDeCuenta, leerLista, visibles } from "./cuentas-lista";
 import { versionesClaude } from "./claude-version";
@@ -128,7 +130,9 @@ export async function preguntarClaude(
   }));
   // Con imágenes, Claude emite un evento por línea y cierra con el resultado.
   const resultado = op.imagenes?.length ? salida.trim().split("\n").at(-1)! : salida;
-  const d = JSON.parse(resultado) as { result?: string; is_error?: boolean };
+  const d = JSON.parse(resultado) as { result?: string; is_error?: boolean; usage?: unknown };
+  const tokens = tokensDeUso(d.usage, true);
+  anotarUso("claude", modelo, { tokens: tokens && sinLecturasDeCache(tokens), fallo: d.is_error });
   if (d.is_error || !d.result?.trim()) throw new Error((d.result || "respuesta vacía").slice(0, 200));
   return d.result;
 }

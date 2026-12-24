@@ -1813,6 +1813,8 @@ son los pasos de §91 (`src/servicios/shady/flujo-prs.ts`) y todo entra en una s
   tablero la pausa, espera la versión nueva y la sigue.
 - **Cerrar funciona aunque ShadyAI corra una versión anterior** (2026-12-24): con una fila larga no queda libre para actualizarse en horas. Geeper
   cierra el PR en GitHub y le pide que lo deje de seguir (`cerrar-pr.ts`, la misma pieza que usa el servicio), sin detener lo que trabaja.
+- **El uso de cada modelo lo cuenta Geeper** (2026-12-24, «Cuentas»): NVIDIA y los modelos de esta PC no lo informan. Se anotan modelo, tokens y hora
+  en `uso-modelos/<mes>.jsonl` de la configuración, nunca el pedido ni la respuesta; las tareas de ShadyAI se suman de sus propios archivos.
 
 ## 98. Los PR se terminan enteros desde Geeper, y el calendario junta código y video (2026-12-24)
 

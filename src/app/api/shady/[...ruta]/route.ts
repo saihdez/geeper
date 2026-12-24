@@ -82,10 +82,10 @@ const rutaNueva = (ruta: string) => ruta === "harness" || ruta === "packs" || ru
 
 const SIN_ACTUALIZAR = "ShadyAI se tiene que actualizar para esto y ahora hay una tarea trabajando. Cuando termine, vuelve a intentarlo.";
 
-/** Un servicio de una versión anterior que sigue trabajando y no se puede poner al día ahora. */
-async function viejoYOcupado(): Promise<boolean> {
+/** Un servicio anterior a la versión `desde` (la que aprendió lo que se pide) que sigue trabajando y no se puede poner al día ahora. */
+async function viejoYOcupado(desde = VERSION_SHADY): Promise<boolean> {
   const r = await pedirAShady("/estado", { method: "GET" });
-  return r.ok && (((await r.json()) as DatosEstado).version ?? 1) < VERSION_SHADY && !(await ponerAlDia());
+  return r.ok && (((await r.json()) as DatosEstado).version ?? 1) < desde && !(await ponerAlDia());
 }
 
 type TareaDePr = { id: string; estado: string; pr?: PrTarea };
@@ -96,7 +96,7 @@ type TareaDePr = { id: string; estado: string; pr?: PrTarea };
 async function cerrarSinServicio(ruta: string, cuerpo: string | undefined): Promise<Response | null> {
   const id = /^prs\/([a-z0-9]+)\/cerrar$/.exec(ruta)?.[1];
   const lote = !id && ruta === "prs/lote" ? PedidoLote.safeParse(JSON.parse(cuerpo || "{}")).data : undefined;
-  if (process.platform === "win32" || (!id && lote?.modo !== "cerrar") || !(await viejoYOcupado())) return null;
+  if (process.platform === "win32" || (!id && lote?.modo !== "cerrar") || !(await viejoYOcupado(63))) return null;
   const lista = await pedirAShady("/tareas", { method: "GET" });
   if (!lista.ok) return respuestaJson(lista);
   const { tareas } = (await lista.json()) as { tareas: TareaDePr[] };
@@ -121,7 +121,7 @@ async function pasarAlServicio(req: Request, ruta: string): Promise<Response> {
     const cerrado = await cerrarSinServicio(ruta, cuerpo);
     if (cerrado) return cerrado;
     // Un servicio de antes las tomaría por un pedido de PR mal escrito.
-    if (/^prs\/lote\/(cuantos|seguir)$/.test(ruta) && (await viejoYOcupado())) return json({ error: SIN_ACTUALIZAR }, 409);
+    if (/^prs\/lote\/(cuantos|seguir)$/.test(ruta) && (await viejoYOcupado(65))) return json({ error: SIN_ACTUALIZAR }, 409);
   }
   const otraVez = (method: string) => pedirAShady(`/${ruta}${consulta}`, { method, body: method === "POST" ? cuerpo : undefined });
   let r = await pedirAShady(`/${ruta}${consulta}`, { method: req.method, body: cuerpo });
