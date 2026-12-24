@@ -6,7 +6,8 @@ import path from "node:path";
 // ni de los medios editables. Incluye los cinco GLB para funcionar en file://.
 const FIRMA = "4feb563a77bf85b6f45e49f90281c60d86cdf74cc4f571df1bfed0de8905fc9a";
 
-const HALLAZGOS = "d465b53cde9a0cc6eb3e39a7ac7c1cc2fbdc2a9097eb28c5a99df021385cb69f";
+const OCEANO = "a2c9efe4b930e1682a72b9c5a8df24e9ee915e273554e68cbcc3376f194c574e";
+const HALLAZGOS = "d317316d9ab3122136120dbc90ff344fecf36159a92252dda1506ee47ecebe45";
 
 async function motor(archivo = "motor.js", firma = FIRMA) {
   const js = await readFile(path.join(process.cwd(), ".archify", "dimerso-escena", archivo), "utf8").catch(() => "");
@@ -33,11 +34,16 @@ export function pieDimerso(cuerpo: string) {
     (cuerpo.includes("data-gw-idioma=") || cuerpo.includes('href="mailto:hola@dimerso.com"'));
 }
 
+export const esOceanoInterior = (cuerpo: string) => cuerpo.includes('id="gw-ocean-title"');
+export const leerOceanoInterior = () => motor("oceano.js", OCEANO);
 export const leerHallazgos = () => motor("hallazgos.js", HALLAZGOS);
 
 export async function incluirOceano(p: { cuerpo: string; script: string }) {
   if (!p.cuerpo.includes("data-gw-oceano")) {
-    if (pieDimerso(p.cuerpo)) p.script += "\n;" + await leerHallazgos();
+    if (pieDimerso(p.cuerpo)) {
+      if (esOceanoInterior(p.cuerpo)) p.script += "\n;" + await leerOceanoInterior();
+      p.script += "\n;" + await leerHallazgos();
+    }
     return;
   }
   const [js, mar] = await Promise.all([motor(), leerHallazgos()]);
@@ -65,7 +71,10 @@ const escena = GeeperDive.createDiveScene(canvas, {
   onCreature: id => mar?.discover(id),
   onHoverCreature: sobre => { if (!animal && mar) stage.style.cursor = sobre ? "pointer" : ""; },
   onDropped: () => hero.nextElementSibling?.scrollIntoView({behavior:"smooth"}),
-  onHoverMark: activo => { hero.style.cursor = activo ? "pointer" : "auto"; },
+  onHoverMark: activo => {
+    hero.style.cursor = activo ? "pointer" : "auto";
+    hero.dispatchEvent(new CustomEvent("gw-marca", {detail:activo}));
+  },
 });
 const movil = matchMedia("(max-width:640px), (max-aspect-ratio:4/5)");
 const agarre = document.createElement("div");

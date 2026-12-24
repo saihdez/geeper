@@ -42,7 +42,7 @@ it.skipIf(!rutaChrome())("importa fotos, fondos, secciones y un glTF con buffer 
   const server = http.createServer((req,res) => {
     if (req.url === "/escena") {
       res.writeHead(200, { "content-type": "text/html" }).end(`
-        <style>html{scrollbar-gutter:stable;scrollbar-width:thin}h1{text-wrap:balance}</style>
+        <style>html{scrollbar-gutter:stable;scrollbar-width:thin}h1{text-wrap:balance;text-decoration:underline 1px #ff8a3d;text-underline-offset:6px}</style>
         <h1>Escena</h1><canvas width="100" height="60"></canvas><footer>Fin</footer>
         <script>fetch('/otro.glb');fetch('/modelo.gltf');fetch('/vertices.bin')</script>`);
       return;
@@ -82,6 +82,9 @@ it.skipIf(!rutaChrome())("importa fotos, fondos, secciones y un glTF con buffer 
     expect(escena.html).not.toContain("<model-viewer");
     expect(escena.css).toContain("scrollbar-width:thin");
     expect(escena.css).toContain("text-wrap-style:balance");
+    expect(escena.css).toContain("text-decoration-color:rgb(255, 138, 61)");
+    expect(escena.css).toContain("text-decoration-thickness:1px");
+    expect(escena.css).toContain("text-underline-offset:6px");
     server.close();
     expect(d.html.match(/<section /g)).toHaveLength(2);
     expect(d.html).toContain('href="#gw-fin"');

@@ -1,4 +1,4 @@
-import { incluirOceano, leerHallazgos, pieDimerso } from "./oceano";
+import { esOceanoInterior, incluirOceano, leerHallazgos, leerOceanoInterior, pieDimerso } from "./oceano";
 /**
  * Disco de las webs: `<GEEPER_DATA>/webs/<id>/` con `web.json`, `historial/`, `medios/`, `sitio/`
  * (compilado) y `sitio.zip`. Sin base de datos ni tarjeta. Sólo servidor.
@@ -92,6 +92,22 @@ async function letrasIncrustadas(css: string, archivos: Record<string, string>):
   return hechas.join("\n");
 }
 
+// Sólo se transfiere la intención pública de cada ruta. Ningún parámetro libre
+// de la URL de origen se copia al HTML de la réplica.
+async function intencionesDimerso(id: string) {
+  const archivo = path.join(dirWeb(id), "paginas", "rutas.json");
+  const rutas = await fs.readFile(archivo, "utf8").then(t => JSON.parse(t) as Record<string, string>).catch(() => ({}));
+  const mapa = new Map<string, string>();
+  for (const [url, pagina] of Object.entries(rutas)) {
+    const tema = /^https:\/\/(?:www\.)?dimerso\.com\/(?:es|en)\/contact\?intent=(plan|ai|orders|customers|invoicing|custom)$/.exec(url)?.[1];
+    if (tema && typeof pagina === "string") mapa.set(pagina, tema);
+  }
+  return (p: { cuerpo: string }, pagina: string) => {
+    const tema = mapa.get(pagina);
+    if (tema) p.cuerpo = p.cuerpo.replace('id="gw-dimerso-contact-form"', 'id="gw-dimerso-contact-form" data-gw-intent="' + tema + '"');
+  };
+}
+
 /** La página en un solo archivo, como se verá. `tema` permite mirar un estilo sin elegirlo. */
 export async function vistaPrevia(id: string, tema?: IdEstiloWeb, pagina = "index.html"): Promise<string> {
   if (!paginaValida.test(pagina)) throw new Error("Página desconocida.");
@@ -101,6 +117,7 @@ export async function vistaPrevia(id: string, tema?: IdEstiloWeb, pagina = "inde
   const medios = await mediosDataUrl(id, diseno ? diseno.html + diseno.css : undefined);
   const medio = (n: string) => medios.get(n) ?? null;
   const piezas = diseno ? piezasDiseno(web, diseno, medio, FAMILIAS_LOCALES) : compilar(web, medio);
+  if (piezas.cuerpo.includes("gw-dimerso-contact-form")) (await intencionesDimerso(id))(piezas, pagina);
   await incluirOceano(piezas);
   const { css, archivos } = fuentesParaProyecto(piezas.familias);
   piezas.cuerpo = piezas.cuerpo.replace(/ href="((?:index|pagina-\d+)\.html)(?=[#"])/g, ' href="?pagina=$1');
@@ -150,14 +167,20 @@ export async function construirSitio(web: Web): Promise<void> {
     if (!destino.includes("italic")) archivos[destino.replace(`${FUENTES_EN_PROYECTO}/`, "fuentes/")] = await fs.readFile(origen);
   }
   if (web.libre) {
+    const marcarContacto = await intencionesDimerso(web.id);
     const rutas = await fs.readdir(path.join(dir,"paginas")).catch(() => [] as string[]);
     for (const nombre of rutas) {
       const pagina = nombre.replace(/\.json$/, "");
       if (!paginaValida.test(pagina) || pagina === "index.html") continue;
       const secundaria = await leerPagina(web.id, pagina);
       const p = piezasDiseno(web, secundaria, medio, FAMILIAS_LOCALES);
+      marcarContacto(p, pagina);
       // Todas las páginas interiores comparten las fotos y el código del arrecife.
       if (!p.cuerpo.includes("data-gw-oceano") && pieDimerso(p.cuerpo)) {
+        if (esOceanoInterior(p.cuerpo)) {
+          archivos["oceano.js"] ??= Buffer.from(await leerOceanoInterior());
+          if (archivos["oceano.js"].length) p.cuerpo += '\n<script src="oceano.js"></script>';
+        }
         archivos["hallazgos.js"] ??= Buffer.from(await leerHallazgos());
         if (archivos["hallazgos.js"].length) p.cuerpo += '\n<script src="hallazgos.js"></script>';
       } else await incluirOceano(p);

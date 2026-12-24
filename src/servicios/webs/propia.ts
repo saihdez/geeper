@@ -15,6 +15,8 @@ const propiedades = ("display visibility pointer-events clip-path position top r
   "list-style-type vertical-align background-color background-image background-size background-position background-repeat " +
   "border-top border-right border-bottom border-left border-radius column-count column-width break-inside text-shadow text-overflow overflow-wrap -webkit-line-clamp -webkit-box-orient box-shadow object-fit object-position opacity transform transform-origin transition-duration transition-property transition-delay transition-timing-function").split(" ");
 
+const propiedadesSalida = [...propiedades, "cursor", "text-decoration-color", "text-decoration-style", "text-decoration-thickness", "text-underline-offset", "text-decoration-skip-ink"];
+
 // Se ejecuta en la pestaña aislada. Conserva el árbol visible y las medidas, nunca el HTML, los scripts o los formularios originales.
 async function observar({ props, primera }: { props: string[]; primera: boolean }) {
   type Elemento = Element & { computedStyleMap?: () => { get: (p: string) => unknown } };
@@ -59,6 +61,12 @@ async function observar({ props, primera }: { props: string[]; primera: boolean 
       const valor = relativo && mapa && p !== "grid-template-areas" ? String(mapa.get(p)) : c.getPropertyValue(p);
       if (valor && valor !== "undefined") estilos[p] = valor;
     }
+    if (c.textDecorationLine !== "none") {
+      for (const p of ["text-decoration-color", "text-decoration-style", "text-decoration-thickness", "text-underline-offset", "text-decoration-skip-ink"]) {
+        estilos[p] = c.getPropertyValue(p);
+      }
+    }
+    if (c.cursor === "pointer") estilos.cursor = "pointer";
     // Tras el barrido de carga diferida, una cabecera que se esconde al bajar
     // puede seguir desplazada fuera de la pantalla aunque ya estemos arriba.
     if (tag === "header" && c.position === "fixed" && r.height && r.bottom <= 1 && e.querySelector("nav")) {
@@ -79,6 +87,9 @@ async function observar({ props, primera }: { props: string[]; primera: boolean 
       if (a.content === "none" || a.content === "normal" || a.display === "none") continue;
       const valores: Record<string,string> = {};
       for (const p of ["content","display","position","top","right","bottom","left","width","height","margin","border","border-radius","color","background-color","background-image","transform","opacity","z-index","box-shadow","font-size","line-height","font-weight"]) valores[p] = a.getPropertyValue(p);
+      if (a.position === "absolute" && a.left === "0px" && a.right === "0px" && Math.abs(parseFloat(a.width) - r.width) < 1) {
+        valores.width = "100%";
+      }
       adornos.push({ lado, valores });
     }
     let icono = "";
@@ -160,7 +171,7 @@ function armar(pc: Lectura, tableta: Lectura, movil: Lectura, archivos: Recursos
   };
   const estilos = (n: Nodo) => {
     const reglas: Record<string, string> = {};
-    for (const p of propiedades) {
+    for (const p of propiedadesSalida) {
       let v = n.estilos[p];
       if (!v) continue;
       if (p === "background-image") {

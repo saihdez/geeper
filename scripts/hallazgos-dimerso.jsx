@@ -1,3 +1,7 @@
+import { secciones } from "./secciones-dimerso";
+import { interiores } from "./interiores-dimerso";
+import { dia, precios, fondoInterior } from "./precios-dimerso";
+import { accionesDimerso, estilosAcciones } from "./acciones-dimerso";
 import { createRoot } from "react-dom/client";
 import { NextIntlClientProvider } from "next-intl";
 import DepthRail from "@/components/dive/DepthRail";
@@ -14,7 +18,7 @@ export function iniciar(css) {
   const idioma = footer?.dataset.gwIdioma || (footer?.textContent.includes("Bitácora") ? "es" :
     footer?.textContent.includes("Field log") ? "en" : document.documentElement.lang.startsWith("en") ? "en" : "es");
   const estilo = document.createElement("style");
-  estilo.textContent = css + `
+  estilo.textContent = css + estilosAcciones + `
     [data-gw-mar] {
       display:contents; --accent:#62a9f2; --signal-on-depth:#7db9f5; --focus:#7db9f5;
       --font-mono:"IBM Plex Mono",monospace; --font-display:"Funnel Display",sans-serif;
@@ -25,13 +29,21 @@ export function iniciar(css) {
       --border-on-depth:rgba(214,226,255,.12); --radius-xs:6px; --ease-quiet:ease;
       --ease-out:cubic-bezier(.2,.8,.2,1); font:16px/1.5 var(--font-sans);
     }
-    :where([data-gw-mar]) button {font:inherit}
+    [data-gw-mar],#gw-header {--header-height:76px; --text-on-depth:#edf0f6; --page-gutter:30px}
+    @media(min-width:768px){[data-gw-mar],#gw-header {--page-gutter:60px}}
+    @media(min-width:1600px){[data-gw-mar],#gw-header {--page-gutter:90px}}
+    :where([data-gw-mar]) :is(dd,dt,dl,fieldset,p,ul,li,legend) {margin:0;padding:0}
+    :where([data-gw-mar]) :is(button,input) {font:inherit;color:inherit}
+    [data-gw-mar] .visually-hidden {position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+    html:has(#gw-mxd-page-content),body:has(#gw-mxd-page-content),#gw-mxd-page-content {overflow-x:clip}
+    #gw-mxd-page-content section::before,#gw-mxd-page-content section::after {max-width:100%}
     [data-gw-mar] button:focus-visible {outline:2px solid var(--focus)}
     [data-gw-mar] aside {text-align:left}
     [data-gw-mar] svg {display:block}
     [data-gw-mar] a {text-decoration:none}
   `;
   document.head.append(estilo);
+  accionesDimerso(idioma);
   function montar(elemento, anterior) {
     const host = document.createElement("div");
     host.dataset.gwMar = "";
@@ -43,6 +55,11 @@ export function iniciar(css) {
       </NextIntlClientProvider>
     );
   }
+  interiores(idioma === "es" ? es : en, idioma);
+  fondoInterior();
+  precios(idioma, montar);
+  dia(idioma, montar);
+  secciones(idioma, montar);
   montar(<Discoveries />);
   const stage = document.querySelector('[data-gw-dive="stage"]');
   const rail = stage?.querySelector("nav[aria-label='Profundidad'], nav[aria-label='Depth']");
