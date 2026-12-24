@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { GrupoVentanas, Secciones, usePaginado, ventanasDe } from "@/components/ventanas";
+import { GrupoVentanas, PartesAngosta, Secciones, usePaginado, ventanasDe } from "@/components/ventanas";
 
 describe("ventanas", () => {
   it("muestra sólo la elegida y no monta las perezosas hasta abrirlas", () => {
@@ -52,5 +52,15 @@ describe("ventanas", () => {
     expect(larga).not.toContain("1,2,3,4");
     expect(larga.match(/<button/g)).toHaveLength(2);
     expect(renderToStaticMarkup(createElement(Lista, { n: 3 }))).not.toContain("<button");
+  });
+
+  it("las partes del teléfono están todas en la PC: sólo se ocultan en pantallas angostas", () => {
+    const html = renderToStaticMarkup(createElement(PartesAngosta, {
+      grupo: "g", etiqueta: "Partes", items: [{ id: "a", titulo: "A", contenido: "ADENTRO-A" }, { id: "b", titulo: "B", contenido: "ADENTRO-B" }],
+    }));
+    expect(html).not.toContain('hidden=""');
+    expect(html).toMatch(/data-ventana="g:b" class="[^"]*max-lg:hidden/);
+    // Con «!»: .segmentado está fuera de las capas y le gana a una utilidad común.
+    expect(html).toMatch(/role="tablist"[^>]*class="segmentado lg:hidden!"/);
   });
 });

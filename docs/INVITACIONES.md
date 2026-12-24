@@ -161,7 +161,7 @@ mensaje por defecto, etiqueta de pases. Español primero; el catálogo deja luga
 
 ### Tema a medida (hecho el 2026-11-27)
 
-Sección «Diseño» del formulario: la persona escribe una idea («un bosque encantado con luciérnagas») y toca
+Sección «Tema» del formulario: la persona escribe una idea («un bosque encantado con luciérnagas») y toca
 **Diseñar mi tema**. La IA local (`pedirJson`, con la tarjeta tomada un momento) elige, **sólo de listas
 cerradas**, los 8 colores, una letra de títulos y una de texto (Google Fonts OFL), el adorno SVG de los
 separadores y las esquinas, la animación del fondo (luciérnagas, estrellas, pétalos, hojas, nieve,

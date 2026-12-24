@@ -12,6 +12,7 @@
   "vista": {
     "secciones": {
       "etiqueta": "Invitation sections",
+      "ver": "View",
       "ajustar": "Adjust",
       "compartir": "Share",
       "qr": "QR code",
@@ -257,7 +258,7 @@
     "vistaAyuda": "Tap the seal to open it. The photo and your audio show up once it's created.",
     "armando": "Building the preview…",
     "actualizarVista": "Refresh preview",
-    "verComoQueda": "See how it looks",
+    "verComoQueda": "See<largo> how it looks</largo>",
     "creando": "Creating…",
     "guardarCambios": "Save changes",
     "crear": "Create invitation",
@@ -289,7 +290,8 @@
       "evento": "Event",
       "lugar": "Place",
       "programa": "Schedule",
-      "diseno": "Design",
+      "diseno": "Theme",
+      "estilo": "Style",
       "fotoMusica": "Photo and music",
       "textos": "Texts",
       "detalles": "Details",
@@ -298,9 +300,11 @@
     "faltaAlgo": "Something is missing",
     "yaListo": "This is already set up. Change it only if you want to.",
     "atras": "Back",
-    "siguiente": "Next: {seccion}"
+    "parteFoto": "Photo",
+    "siguiente": "Next<largo>: {seccion}</largo>"
   },
   "aMano": {
+    "comoSeHace": "How it works",
     "confirmarOriginal": "Go back to the texts Geeper wrote? All your manual fixes are removed and every part is shown again.",
     "cargando": "Loading…",
     "tituloMarco": "Fix the texts of the invitation for {nombres}",
@@ -345,6 +349,11 @@
     "respuestas": "Answers from «{referencia}». Fix what's marked below and tap «Create invitation»."
   },
   "imagenes": {
+    "modos": {
+      "etiqueta": "What to do",
+      "elegir": "Choose ({n})",
+      "crear": "Ask for more"
+    },
     "enFila": "In line: waiting its turn for the video card…",
     "trabajando": "Working…",
     "puedesSeguir": "You can keep using Geeper; it shows up here when it's done.",
@@ -447,7 +456,7 @@
     "efecto": {
       "titulo": "🦋 Envelope-opening effect, your way",
       "intro": "Describe what you want to fly out of the envelope (realistic monarch butterflies, paper lanterns, golden feathers…). Geeper draws 4 figures, removes their background and they fly out of the envelope when the seal is tapped. It takes 1 to 3 minutes.",
-      "yaUsa": "Your invitation already uses your effect: «{descripcion}». To go back to one from the list, change it in «Adjust → Change details → Design».",
+      "yaUsa": "Your invitation already uses your effect: «{descripcion}». To go back to one from the list, change it in «Adjust → Change details → Style».",
       "describe": "Describe the effect",
       "ejemplo": "For example: realistic monarch butterflies",
       "comoSeMueve": "How it moves",
@@ -585,6 +594,7 @@
   },
   "elegirFoto": {
     "paso1": "1. Choose the place",
+    "otroLugar": "Choose another place",
     "paso2": "2. Choose the photo",
     "buscando": "Looking for photos…",
     "sinFotos": "This place has no photos: choose another.",
@@ -624,6 +634,8 @@
     "enlace": "Your website or social profile"
   },
   "webNueva": {
+    "pestanaNegocio": "Business",
+    "pestanaContacto": "Contact",
     "cargando": "Loading…",
     "volver": "← Websites",
     "titulo": "What is your website for?",
@@ -1122,6 +1134,7 @@
     "piezaNueva": "a new piece"
   },
   "cronograma": {
+    "masDe": "More about “{titulo}”",
     "explica": "What happens at each time: your guests see it as a timeline in the invitation.",
     "hora": "Time",
     "titulo": "What happens",

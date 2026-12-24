@@ -33,7 +33,7 @@ describe("Formulario de invitación", () => {
     // Por secciones: se abre la primera donde falta algo y las demás quedan a un toque.
     expect(html).toMatch(/id="inv-tab-evento"[^>]*aria-selected="true"/);
     expect(html.match(/aria-label="Falta un dato"/g)).toHaveLength(3);
-    expect(html.match(/role="tabpanel"[^>]*class="hidden"/g)).toHaveLength(7);
+    expect(html.match(/role="tabpanel"[^>]*class="hidden"/g)).toHaveLength(8);
   });
 
   it("si al cliente sólo le faltó el WhatsApp, se abre en Confirmación y lo dice", () => {

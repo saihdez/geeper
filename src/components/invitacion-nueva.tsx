@@ -10,7 +10,7 @@ export function NuevaInvitacion() {
   const t = useTranslations("invitaciones.nueva");
   const [cliente, setCliente] = useState(useSearchParams().get("como") === "cliente");
   return (
-    <div className="space-y-5">
+    <div className="space-y-3 lg:space-y-5">
       <div className="segmentado" role="group" aria-label={t("quien")}>
         <button type="button" className="segmento" aria-pressed={!cliente} onClick={() => setCliente(false)}>{t("yo")}</button>
         <button type="button" className="segmento" aria-pressed={cliente} onClick={() => setCliente(true)}>{t("cliente")}</button>

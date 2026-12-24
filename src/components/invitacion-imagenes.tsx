@@ -108,7 +108,7 @@ function EditorFoto({ src, alUsar, alCancelar, ocupado }: { src: string; alUsar:
       <p className="text-sm font-medium">{t("editor.titulo")}</p>
       <div
         ref={marco}
-        className="relative mx-auto aspect-[3/2] w-full max-w-md cursor-grab touch-none overflow-hidden rounded-lg bg-black active:cursor-grabbing"
+        className="relative mx-auto aspect-[3/2] w-full max-w-sm cursor-grab touch-none overflow-hidden rounded-lg bg-black active:cursor-grabbing"
         onPointerDown={(e) => { arrastre.current = { px: e.clientX, py: e.clientY, x: a.x, y: a.y }; (e.target as HTMLElement).setPointerCapture?.(e.pointerId); }}
         onPointerMove={mover}
         onPointerUp={() => { arrastre.current = null; }}
@@ -118,7 +118,7 @@ function EditorFoto({ src, alUsar, alCancelar, ocupado }: { src: string; alUsar:
           style={{ objectPosition: `${a.x}% ${a.y}%`, transform: `scale(${a.zoom})`, transformOrigin: `${a.x}% ${a.y}%`, filter: `brightness(${1 + a.brillo}) contrast(${a.contraste}) saturate(${a.color})` }} />
       </div>
       <p className="text-center text-xs text-tenue">{t("editor.arrastra")}</p>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-2 gap-3">
         <Deslizador etiqueta={t("editor.acercar")} valor={a.zoom} min={1} max={3} paso={0.05} alCambiar={(zoom) => cambiar({ zoom })} texto={`${Math.round(a.zoom * 100)} %`} />
         <Deslizador etiqueta={t("editor.luz")} valor={a.brillo} min={-0.5} max={0.5} paso={0.02} alCambiar={(brillo) => cambiar({ brillo })} texto={a.brillo > 0 ? t("editor.masClara") : a.brillo < 0 ? t("editor.masOscura") : t("editor.igual")} />
         <Deslizador etiqueta={t("editor.contraste")} valor={a.contraste} min={0.5} max={1.6} paso={0.02} alCambiar={(contraste) => cambiar({ contraste })} texto={a.contraste > 1 ? t("editor.masMarcado") : a.contraste < 1 ? t("editor.masSuave") : t("editor.igual")} />
@@ -250,6 +250,17 @@ export function PanelQr({ inv, alCambiar }: { inv: Invitacion; alCambiar: (aviso
   );
 }
 
+/** Pedir otras o elegir entre las que ya hay: una cosa a la vez. */
+function CrearOElegir({ modo, cambiar, n }: { modo: "crear" | "elegir"; cambiar: (m: "crear" | "elegir") => void; n: number }) {
+  const t = useTranslations("invitaciones.imagenes.modos");
+  return (
+    <div className="segmentado" role="group" aria-label={t("etiqueta")}>
+      <button type="button" className="segmento" aria-pressed={modo === "elegir"} onClick={() => cambiar("elegir")}>{t("elegir", { n })}</button>
+      <button type="button" className="segmento" aria-pressed={modo === "crear"} onClick={() => cambiar("crear")}>{t("crear")}</button>
+    </div>
+  );
+}
+
 /** Foto del sobre creada con IA (Z-Image): se describe y se elige entre 4. */
 export function PanelFoto({ inv, alCambiar, inicial = "" }: { inv: Invitacion; alCambiar: (avisos: string[]) => void; inicial?: string }) {
   const t = useTranslations("invitaciones.imagenes");
@@ -264,6 +275,10 @@ export function PanelFoto({ inv, alCambiar, inicial = "" }: { inv: Invitacion; a
   /** Qué foto se está ajustando: una propuesta, la actual («actual») o ninguna. */
   const [ajustando, setAjustando] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
+  const fotos = datos?.fotos ?? [];
+  const { pagina, botones } = usePaginado(fotos, 4);
+  const [parte, setParte] = useState<"crear" | "elegir" | null>(null);
+  const modo = !fotos.length ? "crear" : (parte ?? (inicial ? "crear" : "elegir"));
 
   async function usarAjustada(a: Ajustes) {
     setGuardando(true);
@@ -305,16 +320,17 @@ export function PanelFoto({ inv, alCambiar, inicial = "" }: { inv: Invitacion; a
 
   return (
     <section id="foto-ia" className={`tarjeta space-y-3 p-4 ${inicial ? "ring-2 ring-cyan-600" : ""}`}>
-      <h2 className="font-medium">{t("foto.titulo")}</h2>
-      <p className="text-sm text-tenue">{t("foto.intro")}</p>
-      {trabajo ? <Progreso t={trabajo} /> : (
+      <h2 className="font-medium max-lg:hidden">{t("foto.titulo")}</h2>
+      {!ajustando && <p className={`text-sm text-tenue ${modo === "elegir" ? "max-lg:hidden" : ""}`}>{t("foto.intro")}</p>}
+      {fotos.length > 0 && !ajustando && <CrearOElegir modo={modo} cambiar={setParte} n={fotos.length} />}
+      {trabajo ? <Progreso t={trabajo} /> : modo === "crear" && !ajustando && (
         <>
           <textarea aria-label={t("foto.describe")} className="campo min-h-20" maxLength={400} value={descripcion} onChange={(e) => setDescripcion(e.target.value)}
             placeholder={inv.tema ? t("ejemploTema", { idea: inv.tema.idea || inv.tema.nombre }) : t("foto.ejemplo")} />
           <AvisoTarjeta g={guarde}>{t("foto.tarjeta")}</AvisoTarjeta>
           <SelectorModelo tarea="invitacion-foto" />
           <button type="button" className="boton boton-primario" disabled={ocupado || faltan.length > 0} aria-describedby={faltan.length ? guarde.idFalta : undefined} onClick={crear}>
-            {datos?.fotos.length ? t("foto.otras") : t("foto.crear")}
+            {fotos.length ? t("foto.otras") : t("foto.crear")}
           </button>
           <LineaFalta id={guarde.idFalta} faltan={faltan} />
           <p className="text-xs text-tenue">{t("foto.vacio")}</p>
@@ -329,11 +345,11 @@ export function PanelFoto({ inv, alCambiar, inicial = "" }: { inv: Invitacion; a
       {inv.foto && !ajustando && (
         <button type="button" className="boton" onClick={() => setAjustando("actual")}>{t("foto.ajustarActual")}</button>
       )}
-      {!!datos?.fotos.length && (
-        <ul className="grid grid-cols-2 gap-3">
-          {datos.fotos.map((f) => (
+      {modo === "elegir" && !ajustando && (
+        <ul className="grid gap-3 sm:grid-cols-2">
+          {pagina.map((f) => (
             <li key={f} className="space-y-1.5">
-              <img src={propuesta(inv.slug, f)} alt={t("foto.propuesta")} className="aspect-[3/2] w-full rounded-lg object-cover" loading="lazy" />
+              <img src={propuesta(inv.slug, f)} alt={t("foto.propuesta")} className="aspect-[5/2] w-full sm:aspect-[3/2] rounded-lg object-cover" loading="lazy" />
               <div className="flex gap-1.5">
                 <button type="button" className="boton flex-1" onClick={() => usar(f)}>{t("foto.usarEsta")}</button>
                 <button type="button" className="boton" onClick={() => setAjustando(f)}>{t("foto.ajustar")}</button>
@@ -343,7 +359,8 @@ export function PanelFoto({ inv, alCambiar, inicial = "" }: { inv: Invitacion; a
           ))}
         </ul>
       )}
-      {(datos?.fotos.length ?? 0) > 1 && (
+      {modo === "elegir" && !ajustando && botones}
+      {modo === "elegir" && !ajustando && fotos.length > 1 && (
         <button type="button" className="text-xs text-tenue underline" onClick={() => void descartar(`/api/invitaciones/${inv.slug}/imagenes?que=foto`, t("foto.confirmarDescartarTodas")).then(() => { setAjustando(null); return recargar(); })}>{t("descartarTodas")}</button>
       )}
     </section>
@@ -358,7 +375,7 @@ export function PanelFondo({ inv, alCambiar }: { inv: Invitacion; alCambiar: (av
   const t = useTranslations("invitaciones.imagenes");
   const { datos, enCurso, recargar } = useImagenes(inv.slug);
   const [descripcion, setDescripcion] = useState("");
-  const [modo, setModo] = useState<"foto" | "ia">("foto");
+  const [modo, setModo] = useState<"foto" | "ia" | "elegir">("foto");
   const [foto, setFoto] = useState<string | null>(null);
   const guarde = useGuardeAntes();
   const faltan = faltanConGuardar(guarde);
@@ -367,6 +384,7 @@ export function PanelFondo({ inv, alCambiar }: { inv: Invitacion; alCambiar: (av
   const trabajo = enCurso.find((t) => t.que === "fondo");
   const ultimo = datos?.trabajos.find((t) => t.que === "fondo");
   const fondos = datos?.fondos ?? [];
+  const { pagina, botones } = usePaginado(fondos, [4, 2]);
 
   async function crear() {
     setOcupado(true);
@@ -396,29 +414,29 @@ export function PanelFondo({ inv, alCambiar }: { inv: Invitacion; alCambiar: (av
 
   return (
     <section id="fondo-ia" className="tarjeta space-y-3 p-4">
-      <h2 className="font-medium">{t("fondo.titulo")}</h2>
-      <p className="text-sm text-tenue">
-        {t("fondo.intro")}
-      </p>
+      <h2 className="font-medium max-lg:hidden">{t("fondo.titulo")}</h2>
+      {!inv.fondo && <p className="text-sm text-tenue max-lg:hidden">{t("fondo.intro")}</p>}
       <div className="flex flex-wrap gap-1" role="group" aria-label={t("fondo.deDonde")}>
-        {(["foto", "ia"] as const).map((id) => (
+        {(["foto", "ia", ...(fondos.length ? ["elegir" as const] : [])] as const).map((id) => (
           <button key={id} type="button" aria-pressed={modo === id} onClick={() => setModo(id)}
             className={`rounded-full border px-3 py-1 text-sm ${modo === id ? "border-acento bg-acento/10" : "border-borde hover:border-acento/60"}`}>
-            {t(`fondo.modo.${id}`)}
+            {id === "elegir" ? t("modos.elegir", { n: fondos.length }) : t(`fondo.modo.${id}`)}
           </button>
         ))}
       </div>
       {modo === "foto" && (
         <div className="space-y-2">
-          <p className="text-xs text-tenue">{t("fondo.fotosAyuda")}</p>
+          <p className="text-xs text-tenue max-lg:hidden">{t("fondo.fotosAyuda")}</p>
           <ElegirFoto valor={foto} cambiar={setFoto} vertical />
-          <button type="button" className="boton boton-primario" disabled={ocupado || !foto} onClick={() => foto && void poner({ fotoLugar: foto })}>
-            {ocupado ? t("fondo.poniendo") : t("fondo.usarFoto")}
-          </button>
+          {foto && (
+            <button type="button" className="boton boton-primario" disabled={ocupado} onClick={() => void poner({ fotoLugar: foto })}>
+              {ocupado ? t("fondo.poniendo") : t("fondo.usarFoto")}
+            </button>
+          )}
         </div>
       )}
       {modo === "ia" && <p className="text-xs text-tenue">{t("fondo.iaAyuda")}</p>}
-      {modo === "foto" ? null : trabajo ? <Progreso t={trabajo} /> : (
+      {modo === "foto" ? null : trabajo ? <Progreso t={trabajo} /> : modo === "ia" && (
         <>
           <textarea aria-label={t("fondo.describe")} className="campo min-h-20" maxLength={400} value={descripcion} onChange={(e) => setDescripcion(e.target.value)}
             placeholder={inv.tema?.idea ? t("ejemploTema", { idea: inv.tema.idea }) : t("fondo.ejemplo")} />
@@ -435,13 +453,13 @@ export function PanelFondo({ inv, alCambiar }: { inv: Invitacion; alCambiar: (av
       {falla && <Aviso tipo="error">{falla}</Aviso>}
       {inv.fondo && (
         <div className="flex flex-wrap items-center gap-2 text-sm">
-          <span>{t("fondo.yaUsa")}</span>
+          <span className="max-sm:hidden">{t("fondo.yaUsa")}</span>
           <button type="button" className="boton" disabled={ocupado} onClick={() => void poner({ quitar: "fondo" })}>{t("fondo.volver")}</button>
         </div>
       )}
-      {modo === "ia" && fondos.length > 0 && (
+      {modo === "elegir" && (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {fondos.map((f) => (
+          {pagina.map((f) => (
             <li key={f} className="space-y-1.5">
               <img src={propuesta(inv.slug, f)} alt={t("fondo.propuesto")} className="aspect-[9/16] w-full rounded-lg object-cover" loading="lazy" />
               <div className="flex gap-1.5">
@@ -452,7 +470,8 @@ export function PanelFondo({ inv, alCambiar }: { inv: Invitacion; alCambiar: (av
           ))}
         </ul>
       )}
-      {modo === "ia" && fondos.length > 1 && (
+      {modo === "elegir" && botones}
+      {modo === "elegir" && fondos.length > 1 && (
         <button type="button" className="text-xs text-tenue underline" onClick={() => void descartar(`/api/invitaciones/${inv.slug}/imagenes?que=fondo`, t("fondo.confirmarDescartarTodos")).then(() => recargar())}>{t("descartarTodos")}</button>
       )}
     </section>
@@ -474,6 +493,8 @@ export function PanelEfecto({ inv, alCambiar }: { inv: Invitacion; alCambiar: (a
   const ultimo = datos?.trabajos.find((t) => t.que === "efecto");
   const figuras = datos?.efectos ?? [];
   const { pagina, botones } = usePaginado(figuras, 4);
+  const [parte, setParte] = useState<"crear" | "elegir" | null>(null);
+  const modo = !figuras.length ? "crear" : (parte ?? "elegir");
   // Por defecto, las 4 más nuevas (una tanda).
   const marcadas = elegidas ?? figuras.slice(0, 4);
   const mov: Movimiento = movimiento === "auto" ? movimientoDe(descripcion) : movimiento;
@@ -509,14 +530,15 @@ export function PanelEfecto({ inv, alCambiar }: { inv: Invitacion; alCambiar: (a
 
   return (
     <section id="efecto-ia" className="tarjeta space-y-3 p-4">
-      <h2 className="font-medium">{t("efecto.titulo")}</h2>
-      <p className="text-sm text-tenue">
+      <h2 className="font-medium max-lg:hidden">{t("efecto.titulo")}</h2>
+      <p className={`text-sm text-tenue ${modo === "elegir" ? "max-lg:hidden" : ""}`}>
         {t("efecto.intro")}
       </p>
       {inv.efectoSobre === "propio" && inv.efectoPropio && (
         <p className="text-sm">{t("efecto.yaUsa", { descripcion: inv.efectoPropio.descripcion })}</p>
       )}
-      {trabajo ? <Progreso t={trabajo} /> : (
+      {figuras.length > 0 && <CrearOElegir modo={modo} cambiar={setParte} n={figuras.length} />}
+      {trabajo ? <Progreso t={trabajo} /> : modo === "crear" && (
         <>
           <textarea aria-label={t("efecto.describe")} className="campo min-h-16" maxLength={300} value={descripcion} onChange={(e) => setDescripcion(e.target.value)}
             placeholder={t("efecto.ejemplo")} />
@@ -537,10 +559,10 @@ export function PanelEfecto({ inv, alCambiar }: { inv: Invitacion; alCambiar: (a
       )}
       {!trabajo && <Falla t={ultimo} />}
       {falla && <Aviso tipo="error">{falla}</Aviso>}
-      {figuras.length > 0 && (
+      {modo === "elegir" && (
         <>
           <p className="text-xs text-tenue">{t("efecto.tocaFiguras")}</p>
-          <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4">
+          <ul className="grid grid-cols-4 gap-3">
             {pagina.map((f) => {
               const si = marcadas.includes(f);
               return (

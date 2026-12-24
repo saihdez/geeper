@@ -12,7 +12,7 @@ import { FormularioDeInvitacion, FormulariosPendientes } from "./invitacion-form
 import { MusicaVistaPrevia } from "./musica-vista-previa";
 import { PanelNetlify } from "./invitacion-netlify";
 import { PanelAvnac } from "./invitacion-avnac";
-import { Secciones } from "./ventanas";
+import { Secciones, useAngosta } from "./ventanas";
 import { PanelEfecto, PanelFondo, PanelFoto, PanelQr } from "./invitacion-imagenes";
 
 interface Resumen {
@@ -86,6 +86,7 @@ export function VistaInvitacion({ slug }: { slug: string }) {
   const [ocupado, setOcupado] = useState(false);
   const [falla, setFalla] = useState<string | null>(null);
   const [resubir, setResubir] = useState(false);
+  const angosta = useAngosta();
   const inv = datos?.invitacion;
   if (error) return <Aviso tipo="error">{error}</Aviso>;
   if (!inv) return <p className="text-sm text-tenue">{t("cargando")}</p>;
@@ -115,18 +116,23 @@ export function VistaInvitacion({ slug }: { slug: string }) {
     router.push("/invitaciones");
   }
 
+  // En la PC va siempre al lado; en el teléfono, en su propia sección.
+  const vista = (
+    <div className="mx-auto lg:sticky lg:top-20 lg:self-start">
+      <div className="mx-auto h-[clamp(26rem,calc(100dvh_-_20.5rem),50rem)] w-[410px] max-w-full rounded-3xl border-4 border-neutral-800 bg-black shadow-2xl lg:h-[clamp(560px,calc(100dvh_-_9rem),800px)] lg:rounded-[2.6rem] lg:border-[10px]">
+        <iframe title={t("tituloVista", { nombres: inv.nombres })} src={archivo(slug, "index.html", v)} className="h-full w-full rounded-[1.25rem] bg-white lg:rounded-[2rem]"
+          sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms allow-downloads" />
+      </div>
+      <p className="mt-2 text-center text-xs text-tenue">{t("asiSeVe")}</p>
+      <MusicaVistaPrevia />
+    </div>
+  );
+
   return (
     <div className="grid gap-8 lg:grid-cols-[auto_minmax(0,1fr)]">
-      <div className="mx-auto max-lg:order-last lg:sticky lg:top-20 lg:self-start">
-        <div className="max-w-full rounded-[2.6rem] border-[10px] border-neutral-800 bg-black shadow-2xl" style={{ width: 410, height: "clamp(560px, calc(100dvh - 9rem), 800px)" }}>
-          <iframe title={t("tituloVista", { nombres: inv.nombres })} src={archivo(slug, "index.html", v)} className="h-full w-full rounded-[2rem] bg-white"
-            sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms allow-downloads" />
-        </div>
-        <p className="mt-2 text-center text-xs text-tenue">{t("asiSeVe")}</p>
-        <MusicaVistaPrevia />
-      </div>
+      {!angosta && vista}
 
-      <div className="space-y-5">
+      <div className="min-w-0 space-y-3 lg:space-y-5">
         <div>
           <Link href="/invitaciones" className="text-xs text-tenue hover:text-white">{t("volver")}</Link>
           <h1 className="titulo-pagina">{inv.nombres}</h1>
@@ -139,10 +145,11 @@ export function VistaInvitacion({ slug }: { slug: string }) {
           <a className="boton" href={archivo(slug, "index.html", v)} target="_blank" rel="noopener">{t("abrirPestana")}</a>
         </div>
 
-        <Secciones grupo="invitacion" etiqueta={t("secciones.etiqueta")} porDefecto={params.get("foto") ? "foto" : "ajustar"} items={[
+        <Secciones grupo="invitacion" etiqueta={t("secciones.etiqueta")} porDefecto={params.get("foto") ? "foto" : angosta ? "ver" : "ajustar"} items={[
+          angosta && { id: "ver", titulo: t("secciones.ver"), contenido: vista },
           { id: "ajustar", titulo: t("secciones.ajustar"), contenido: (
             <section className="tarjeta space-y-3 p-4">
-          <h2 className="font-medium">{t("ajustar")}</h2>
+          <h2 className="font-medium max-lg:hidden">{t("ajustar")}</h2>
           <div className="flex flex-wrap gap-2">
             <Link className="boton" href={`/invitaciones/${slug}/editar`}>{t("cambiarDatos")}</Link>
             <Link className="boton" href={`/invitaciones/${slug}/a-mano`}>{t("corregirTextos")}</Link>
@@ -156,7 +163,7 @@ export function VistaInvitacion({ slug }: { slug: string }) {
           ) },
           { id: "compartir", titulo: t("secciones.compartir"), contenido: (
             <section className="tarjeta space-y-3 p-4">
-          <h2 className="font-medium">{t("compartir")}</h2>
+          <h2 className="font-medium max-lg:hidden">{t("compartir")}</h2>
           <p className="text-sm text-tenue">{t("compartirIntro")} {t("privacidad")}</p>
           <PanelNetlify inv={inv} alPublicar={(a) => { setAvisos(a); setResubir(false); void recargar(); }} />
           <details className="rounded-lg border border-white/10 p-3 text-sm">
@@ -210,7 +217,7 @@ export function EditarInvitacion({ slug }: { slug: string }) {
   if (error) return <Aviso tipo="error">{error}</Aviso>;
   if (!datos) return <p className="text-sm text-tenue">{t("cargando")}</p>;
   return (
-    <div className="space-y-5">
+    <div className="space-y-3 lg:space-y-5">
       <Link href={`/invitaciones/${slug}`} className="text-xs text-tenue hover:text-white">{t("volver")}</Link>
       <h1 className="titulo-pagina">{t("titulo")}</h1>
       <FormInvitacion key={datos.invitacion.actualizada} inicial={datos.invitacion} />

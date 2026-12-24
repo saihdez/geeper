@@ -1942,7 +1942,10 @@ terminar. Los efectos de sonido hacen lo mismo. El editor de ComfyUI abierto a m
 - **Todo queda montado:** cambiar de sección no borra lo escrito ni un archivo elegido.
 - **La sección queda en la dirección** (`#invitacion-foto`): al recargar se vuelve a ella. Un enlace a un id de adentro (`/sistema#wan2gp`) abre su sección.
 - **Un punto naranja** marca la sección donde falta algo o hay algo en marcha.
-- **Medida:** 1440×900. En el teléfono algunas secciones todavía piden bajar.
+- **Medida:** 1440×900 en la PC y 390×844 en el teléfono.
+- **Lo que en la PC cabe y en el teléfono no** va con `PartesAngosta` (mismo archivo): en la PC se ve todo junto y por debajo de 1024 px, de a una
+  parte. `usePaginado` acepta `[enLaPC, enElTeléfono]`. Las pestañas del teléfono van en una sola línea que se corre con el dedo.
+- **Ocultar un `.boton`, `.segmentado` o `.campo`:** con `!` (`max-sm:hidden!`). Están fuera de las capas de CSS y le ganan a la clase sola.
 
 ## 107. Los ajustes de una voz de estudio van dentro de su nombre (2026-12-24)
 

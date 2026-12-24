@@ -92,6 +92,16 @@ body { background: var(--color-fondo); color: var(--color-texto); overflow-wrap:
   border-radius: 8px; font-size: .875rem; font-weight: 500; color: var(--color-texto); transition: background-color .15s var(--ease-out), color .15s ease; }
 .segmento:is([aria-selected="true"], [aria-pressed="true"], [aria-checked="true"], [aria-current="page"]) { background: var(--color-segmento); color: var(--color-texto); box-shadow: 0 1px 3px rgb(0 0 0 / .35); }
 @media (hover: hover) and (pointer: fine) { .segmento:not([aria-selected="true"], [aria-pressed="true"], [aria-checked="true"], [aria-current="page"]):hover { background: rgb(var(--tinta) / .06); } }
+/* En pantallas angostas las pestañas van en una sola línea que se corre con el dedo, y los encabezados ocupan menos:
+   así entra más de cada pantalla sin bajar. */
+@media (max-width: 1023.98px) {
+  .segmentado[role="tablist"] { display: flex; width: fit-content; max-width: 100%; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+  .segmentado[role="tablist"] > * { flex-shrink: 0; }
+}
+@media (max-width: 767.98px) {
+  .titulo-pagina { font-size: 1.5rem; }
+  .bajada-pagina, .titulo-pagina + p { margin-top: .125rem; font-size: .8125rem; line-height: 1.35; }
+}
 .campo { width: 100%; background: var(--color-panel); border: 1px solid var(--color-campo-borde); border-radius: var(--radius-control); padding: .55rem .75rem; font-size: .9rem; }
 /* Con el dedo, menos de 16 px hace que el iPhone acerque la página al escribir y no la devuelva. */
 @media (pointer: coarse) { input, textarea, select, .campo { font-size: 16px; } }
