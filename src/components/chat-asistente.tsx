@@ -289,7 +289,7 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes, 
     ? {
         id: 0, de: "asistente", acciones: recs.slice(0, 3).map((x) => `rec:${x.id}`),
         texto: !informe ? t("revisando")
-          : recs.length ? t("saludoProyectoRecs", { nombre: informe.proyecto.nombre })
+          : recs.length ? t("saludoProyectoRecs")
           : t("saludoProyecto"),
       }
     : {
@@ -418,14 +418,14 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes, 
   /** Un botón por acción ofrecida; una recomendación muestra también sus opciones. */
   function botones(ids: string[]) {
     return (
-      <div className="mt-2 space-y-1.5">
+      <div className="mt-2 space-y-2">
         {ids.map((id) => {
           const r = recPorId.get(id);
           const a = porId.get(id);
           if (!r && !a) return null;
           if (r) {
             return (
-              <div key={id} className="rounded border border-borde bg-black/20 p-2">
+              <div key={id} className="rounded-xl border border-borde bg-black/20 p-3">
                 <p className="text-sm font-medium">{fr(r.titulo)}{r.efecto && <span className="ml-1 text-xs text-emerald-300">{fr(r.efecto)}</span>}</p>
                 <p className="mt-0.5 text-xs text-tenue">{fr(r.porque)}</p>
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -441,7 +441,7 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes, 
           }
           return (
             <button key={id} type="button" disabled={a!.deshabilitada || haciendo} onClick={() => void conEspera(() => ejecutar(id))}
-              className="block w-full rounded border border-borde bg-black/20 px-2 py-1.5 text-left text-sm hover:bg-sky-900/40 disabled:opacity-50">
+              className="block w-full rounded-xl border border-borde bg-black/20 px-3 py-2 text-left text-sm hover:bg-sky-900/40 disabled:opacity-50">
               {a!.titulo}
               {a!.detalle && <span className="block text-xs text-tenue">{a!.detalle}</span>}
             </button>
@@ -454,8 +454,8 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes, 
   /** El saludo, mientras no se dijo nada en esta página. */
   function bienvenida() {
     return (
-      <Bienvenida titulo={saludo.texto} nota={proyectoId && !informe ? undefined : t("saludoNota")} disabled={pensando}
-        ideas={proyectoId ? SUGERENCIAS_PROYECTO : SUGERENCIAS_INICIO} alElegir={(x) => void enviar(x)}>
+      <Bienvenida titulo={saludo.texto} nota={proyectoId && !informe ? undefined : t(recs.length ? "saludoOtraCosa" : "saludoNota")} disabled={pensando}
+        ideas={recs.length ? [] : proyectoId ? SUGERENCIAS_PROYECTO : SUGERENCIAS_INICIO} alElegir={(x) => void enviar(x)}>
         {recs.length > 0 && botones(saludo.acciones!)}
         {saludo.enlaces?.map((e) => <button key={e.href} type="button" className="mx-auto block text-sm text-enlace" onClick={() => router.push(e.href)}>{e.texto}</button>)}
       </Bienvenida>
