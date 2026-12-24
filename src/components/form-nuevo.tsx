@@ -40,6 +40,12 @@ export function faltaNuevo(o: { temas: number; necesitaGpu: boolean; aceptoGpu: 
   return falta;
 }
 
+/** La identidad elegida; si ya no existe, la de partida o la primera que no es de una marca. */
+function plantillaDisponible(plantillas: Plantilla[] | undefined, elegida: string): string {
+  if (!plantillas || plantillas.some((p) => p.slug === elegida)) return elegida;
+  return plantillas.find((p) => p.slug === ESTILO_INICIAL)?.slug ?? plantillas.find((p) => !p.negocio)?.slug ?? "";
+}
+
 export function FormNuevo() {
   const router = useRouter();
   const t = useTranslations("nuevo");
@@ -57,9 +63,7 @@ export function FormNuevo() {
   const [verTabla, setVerTabla] = useState(false);
   const [formato, setFormato] = useState("9:16");
   const [plantillaElegida, setPlantilla] = useState(ESTILO_INICIAL);
-  const plantilla = datos && !datos.plantillas.some((p) => p.slug === plantillaElegida)
-    ? datos.plantillas.find(p => p.slug === ESTILO_INICIAL)?.slug ?? datos.plantillas.find(p => !p.negocio)?.slug ?? ""
-    : plantillaElegida;
+  const plantilla = plantillaDisponible(datos?.plantillas, plantillaElegida);
   const [mptTaskId, setMpt] = useState("");
   const [rehacerVoz, setRehacerVoz] = useState(true);
   const guarde = useGuardeAntes();
@@ -292,11 +296,9 @@ export function FormNuevo() {
     );
   }
 
-  return (
-    <form onSubmit={enviar} className="space-y-5">
-      {entradaTemas()}
-      {masOpciones()}
-      {!importa && (
+  function opcionesGuion() {
+    return (
+      !importa && (
         <div className="space-y-2">
           <UsarDatos para="guion" plantilla={plantilla} usar={usarDatos} alCambiar={setUsarDatos} />
           {/* En modo avanzado, los modelos de cada paso se eligen juntos en «Personalizar el setup». */}
@@ -304,13 +306,12 @@ export function FormNuevo() {
           {!avanzado && <SelectorModelo tarea="imagen-video" etiqueta={t("modeloImagenes")} />}
           {!avanzado && !avatar && <SelectorVozNuevo idioma={idiomaVoz} valor={voz} alCambiar={setVoz} />}
         </div>
-      )}
-      {necesitaGpu && (
-        <AvisoTarjeta g={guarde}>
-          {t("avisoGpu")}
-        </AvisoTarjeta>
-      )}
-      {error && <Aviso tipo="error">{error}</Aviso>}
+      )
+    );
+  }
+
+  function botonEnviar() {
+    return (
       <div className="space-y-1">
         {!plantilla && <a href={ruta("/negocios#estilos")} className="text-enlace underline">{t("creaTuyo")}</a>}
         <button className="boton boton-primario" disabled={enviando || !plantilla || faltan.length > 0} aria-describedby={faltan.length ? guarde.idFalta : undefined}>
@@ -318,6 +319,21 @@ export function FormNuevo() {
         </button>
         <LineaFalta id={guarde.idFalta} faltan={faltan} />
       </div>
+    );
+  }
+
+  return (
+    <form onSubmit={enviar} className="space-y-5">
+      {entradaTemas()}
+      {masOpciones()}
+      {opcionesGuion()}
+      {necesitaGpu && (
+        <AvisoTarjeta g={guarde}>
+          {t("avisoGpu")}
+        </AvisoTarjeta>
+      )}
+      {error && <Aviso tipo="error">{error}</Aviso>}
+      {botonEnviar()}
     </form>
   );
 }

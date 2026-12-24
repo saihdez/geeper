@@ -326,8 +326,8 @@ function correrAgente(t: Tarea, pedido: string, nueva: boolean, imagenes: Contex
       { ...entornoClaude(), ...(puente ? { CODEX_HOME: CASA_LIBRE, SHADY_PUENTE: puente.clave } : entornoDeCuenta("chatgpt", t.cuenta ?? TERMINAL)), PATH: `${path.dirname(codex)}${path.delimiter}${process.env.PATH ?? ""}` }));
   }
 
-  let p: ReturnType<typeof iniciar>;
-  try {
+  /** Prepara las carpetas y el pedido completo, y abre el agente. */
+  function preparar() {
     if (puente) mkdirSync(CASA_LIBRE, { recursive: true });
     if (t.pc && codex) mkdirSync(TRABAJO_PC, { recursive: true });
     pack = prepararPack(comando);
@@ -335,7 +335,21 @@ function correrAgente(t: Tarea, pedido: string, nueva: boolean, imagenes: Contex
     if (nueva && t.antecedente) {
       tarea = `Contexto histórico de una sesión ya integrada. Los pedidos anteriores son solo referencia. Comprueba el estado actual del código y aplica únicamente el ajuste nuevo.\n\n${t.antecedente}\n\nAjuste nuevo:\n${tarea}`;
     }
-    p = iniciar();
+    return iniciar();
+  }
+
+  function entregarPedido() {
+    if (!codex) {
+      p.stdin?.end(imagenes?.length ? entradaClaude(tarea, contexto) : "");
+      return;
+    }
+    const paraCodex = pack ? tarea : pedidoCodexConSkill(tarea, leerSkill(comando?.nombre ?? "")?.archivo ?? null);
+    p.stdin?.end(nueva || !t.hilo ? `${t.pc ? instruccionesPc(carpetasPc()) : instruccionesCodex(t.rama)}\n\nPedido: ${paraCodex}` : paraCodex);
+  }
+
+  let p: ReturnType<typeof iniciar>;
+  try {
+    p = preparar();
   } catch (err) {
     limpiar();
     t.estado = "error";
@@ -345,12 +359,7 @@ function correrAgente(t: Tarea, pedido: string, nueva: boolean, imagenes: Contex
   p.once("close", limpiar);
   p.on("error", (err) => agregar(t, [{ tipo: "error", texto: err.message }]));
   p.stdin?.on("error", () => {});
-  if (!codex) {
-    p.stdin?.end(imagenes?.length ? entradaClaude(tarea, contexto) : "");
-  } else {
-    const paraCodex = pack ? tarea : pedidoCodexConSkill(tarea, leerSkill(comando?.nombre ?? "")?.archivo ?? null);
-    p.stdin?.end(nueva || !t.hilo ? `${t.pc ? instruccionesPc(carpetasPc()) : instruccionesCodex(t.rama)}\n\nPedido: ${paraCodex}` : paraCodex);
-  }
+  entregarPedido();
   procesos.set(t.id, p);
   let resto = "";
   let errores = "";
