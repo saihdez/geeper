@@ -987,7 +987,9 @@
     "yoTambien": "Yo también lo quiero"
   },
   "selectorNegocio": {
-    "trabajandoCon": "Trabajando con"
+    "trabajandoCon": "Trabajando con",
+    "cambiar": "Cambiar de negocio",
+    "error": "No se pudo cambiar de negocio. Inténtalo de nuevo."
   },
   "dialogoOpinion": {
     "titulo": "Cuéntanos",

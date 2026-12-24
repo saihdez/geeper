@@ -1,5 +1,5 @@
 /**
- * Comprueba que Inicio admite interacción y conserva el filtro con el recargador de Next conectado.
+ * Comprueba que Inicio conserva el filtro al cambiar de negocio con el recargador de Next conectado.
  * Uso con Geeper en vivo abierto: pnpm tsx scripts/ui/recargas.ts
  */
 import { chromium } from "playwright-core";
@@ -15,12 +15,25 @@ async function comprobar() {
     let cargas = 0;
     let desfase = false;
     let errores = 0;
+    const lista = { activo: "empresa", negocios: [
+      { id: "empresa", nombre: "Tienda Central", enlace: "-" },
+      { id: "producto", empresa: "empresa", nombre: "Café Brisa", enlace: "-" },
+    ] };
     pagina.on("pageerror", () => errores++);
     // Sólo la interfaz y su conexión de desarrollo. No consulta proyectos ni activa servicios.
     await pagina.route("**/*", (r) => {
       const pedido = r.request();
       const url = new URL(pedido.url());
-      if (url.origin !== base.origin || pedido.method() !== "GET") return r.abort();
+      if (url.origin !== base.origin) return r.abort();
+      // Los cambios se quedan en esta prueba. Ninguna escritura llega a Geeper.
+      if (url.pathname === "/api/negocios" && pedido.method() === "POST") {
+        const { accion, id } = pedido.postDataJSON();
+        if (accion !== "activar" || !lista.negocios.some((n) => n.id === id)) return r.abort();
+        lista.activo = id;
+        return r.fulfill({ json: { lista } });
+      }
+      if (pedido.method() !== "GET") return r.abort();
+      if (url.pathname === "/api/negocios") return r.fulfill({ json: { lista } });
       if (url.pathname === "/api/fuentes/css") return r.fulfill({ contentType: "text/css", body: "" });
       if (url.pathname === "/api/eventos") return r.fulfill({ status: 204 });
       if (url.pathname === "/api/sistema/motor") return r.fulfill({ json: { vivo: true } });
@@ -40,8 +53,19 @@ async function comprobar() {
     ]);
     const filtro = pagina.locator('main input[type="search"]');
     const tarjetas = pagina.locator("main section li:visible");
+    const inicio = pagina.locator("main #negocio-inicio");
+    const panel = pagina.locator("#negocio-en-uso");
     try {
       await filtro.fill("workflows");
+      for (const [selector, id] of [[inicio, "producto"], [panel, "empresa"]] as const) {
+        await selector.selectOption(id);
+        await pagina.waitForFunction((valor) =>
+          ["#negocio-inicio", "#negocio-en-uso"].every((s) => {
+            const campo = document.querySelector<HTMLSelectElement>(s);
+            return campo && !campo.disabled && campo.value === valor;
+          }), id);
+        if (lista.activo !== id || pagina.url() !== base.href) throw new Error("No se cambió el negocio en Inicio.");
+      }
       await pagina.waitForTimeout(5_000);
       if (await filtro.inputValue() !== "workflows" || await tarjetas.count() !== 1) throw new Error("Se perdió la búsqueda.");
       await filtro.clear();

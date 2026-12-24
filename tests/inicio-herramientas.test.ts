@@ -13,7 +13,7 @@ import { ListaNegocios, SIN_NEGOCIOS } from "@/lib/negocios";
 import en from "../mensajes/en.json";
 import es from "../mensajes/es.json";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => "/" }));
 const negocios = vi.hoisted(() => vi.fn<() => { lista: ListaNegocios | null; error: string | null }>());
 vi.mock("@/components/use-negocios", () => ({ useNegocios: () => negocios() ?? { lista: null, error: null } }));
 
@@ -25,19 +25,27 @@ const paginaExiste = (ruta: string) => {
 };
 
 describe("herramientas de la portada", () => {
-  it("Mi negocio abre la gestión y muestra la marca activa, aunque sea un producto o la única marca", () => {
-    const empresa = { id: "empresa", nombre: "Tienda Central", enlace: "-" };
+  const empresa = { id: "empresa", nombre: "Tienda Central", enlace: "-" };
+
+  it("permite cambiar de empresa o producto en Inicio junto al enlace de gestión", () => {
     const producto = { id: "producto", empresa: empresa.id, nombre: "Café Brisa", enlace: "-" };
-    for (const [lista, nombre] of [
-      [{ activo: producto.id, negocios: [empresa, producto] }, producto.nombre],
-      [{ activo: empresa.id, negocios: [empresa] }, empresa.nombre],
-    ] as const) {
-      negocios.mockReturnValueOnce({ lista: ListaNegocios.parse(lista), error: null });
-      const html = renderToStaticMarkup(createElement(EspacioCrear));
-      const enlace = html.match(/<a [^>]*href="\/negocios"[^>]*>([\s\S]*?)<\/a>/)?.[1];
-      expect(enlace).toContain("Mi negocio");
-      expect(enlace).toContain(nombre);
-    }
+    const lista = ListaNegocios.parse({ activo: producto.id, negocios: [empresa, producto] });
+    negocios.mockReturnValueOnce({ lista, error: null });
+    const html = renderToStaticMarkup(createElement(EspacioCrear));
+    const enlace = html.match(/<a [^>]*href="\/negocios"[^>]*>([\s\S]*?)<\/a>/)?.[1];
+    expect(enlace).toContain("Mi negocio");
+    expect(enlace).not.toContain("<select");
+    const selector = html.match(/<select [^>]*aria-label="Cambiar de negocio"[^>]*>([\s\S]*?)<\/select>/)?.[1];
+    expect(selector).toContain('value="empresa">Tienda Central');
+    expect(selector).toMatch(/<option [^>]*value="producto"[^>]*selected=""[^>]*>[^<]*Café Brisa/);
+  });
+
+  it("muestra el nombre de la única marca sin ofrecer un selector vacío", () => {
+    const lista = ListaNegocios.parse({ activo: empresa.id, negocios: [empresa] });
+    negocios.mockReturnValueOnce({ lista, error: null });
+    const html = renderToStaticMarkup(createElement(EspacioCrear));
+    expect(html).toContain("Tienda Central");
+    expect(html).not.toContain('aria-label="Cambiar de negocio"');
   });
 
   it("permite agregar la primera marca y conserva el acceso si falla la carga", () => {

@@ -6,7 +6,7 @@ El cambio integra las correcciones de los diez bloques de trabajo de la [auditor
 
 - **Trabajos y panel flotante**. La barra muestra el progreso medio de los trabajos en ejecución y pendientes, con el mismo peso para cada uno. Al cambiar la cola también puede bajar el porcentaje. Los trabajos pausados, fallidos e históricos quedan fuera. En la prueba, una tarea al 80 % y otra pendiente dieron un 40 %.
 - **Anuncios → Aprueba la semana**. Se cuentan únicamente fechas confirmadas como publicadas entre las fechas externas visibles. Una confirmada entre dos dio un 50 %. Los borradores, los envíos en proceso y las cancelaciones conservan su estado.
-- **Inicio** muestra todas las herramientas desde el primer momento. Junto al buscador están Mi negocio, Biblioteca, Apps y ShadyAI. Mi negocio muestra la marca activa incluso con el menú lateral plegado. El menú abre los tres grupos de forma predeterminada y permite plegarlos a mano.
+- **Inicio** muestra todas las herramientas desde el primer momento. Junto al buscador están Mi negocio, Biblioteca, Apps y ShadyAI. El nombre de la marca activa queda visible incluso con el menú lateral plegado. Si tienes varias marcas, pulsa el nombre para cambiar de negocio sin perder la búsqueda.
 
 [Ver Trabajos en escritorio](avance-trabajos.png) · [Ver la semana en teléfono](avance-semana.png)
 
@@ -43,7 +43,7 @@ node scripts/comprobar-salida.mjs
 - El servidor declaró 9.395 dependencias de archivo únicas, 572,0 MB. La salida web incluyó 610 archivos, 155,6 MB. La comprobación de nombres de archivos privados no encontró coincidencias en esas salidas. Estos tamaños son previos a la compresión.
 - Chrome abrió Inicio, Trabajos, Semana, Editor, Mis videos y Biblioteca a 1440 × 1000 y 390 × 844. Las doce vistas respondieron con HTTP 200, sin excepciones de página ni desbordamiento horizontal del documento. El reencuadre automático por caras quedó sin validar porque al entorno temporal le faltaba el intérprete de Python de Clips.
 - Tras ajustar la navegación, las 22 herramientas y el menú completo cupieron en una pantalla de [2416 × 1087](inicio-escritorio.png) y de 1440 × 1000. En [teléfono](inicio-telefono.png) se recorre la lista con desplazamiento vertical. Se probaron siete anchos, la búsqueda y el regreso a Inicio desde Biblioteca, Apps, ShadyAI, Invitaciones, Ángulos y Resultados. Se usaron datos de prueba y un servicio local de ShadyAI sin cuentas.
-- Se probó Mi negocio con cero, una y varias marcas. Al activar un producto y volver a Inicio, el botón y el menú lateral mostraron el mismo nombre. También se verificó que los nombres largos caben en una pantalla de 320 píxeles de ancho.
+- Se probó Mi negocio con cero, una y varias marcas. Al alternar entre empresa y producto desde Inicio y el menú lateral, ambos selectores y el perfil coincidieron. La búsqueda se mantuvo y la selección persistió al volver a abrir la página. Ante un fallo simulado de guardado se conservó la marca anterior. La prueba `pnpm tsx scripts/ui/recargas.ts` comprueba los dos selectores con marcas ficticias sin escribir en Geeper.
 - Chrome guardó 608 archivos en caché y abrió Inicio, Nuevo, Proyecto, Trabajos y Semana con el servidor estático apagado. El motor de la PC sigue haciendo falta para ejecutar trabajos.
 - El contrato actual de autorización se prueba en [integracion-piloto.test.ts](../../tests/integracion-piloto.test.ts). El archivo `sondas.mjs` de la auditoría corresponde a la versión anterior y envía aprobaciones sin los datos de revisión ahora obligatorios.
 

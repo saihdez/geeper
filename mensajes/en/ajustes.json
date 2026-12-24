@@ -987,7 +987,9 @@
     "yoTambien": "I want it too"
   },
   "selectorNegocio": {
-    "trabajandoCon": "Working with"
+    "trabajandoCon": "Working with",
+    "cambiar": "Switch business",
+    "error": "Couldn’t switch businesses. Try again."
   },
   "dialogoOpinion": {
     "titulo": "Tell us",

@@ -11,6 +11,7 @@ import { dondeAbrir } from "./abrir-apps";
 import { AvisoEstudio, useEstudio } from "./aviso-estudio";
 import { pedir, useSondeo } from "./comun";
 import { Icono as IconoSeccion } from "./iconos-secciones";
+import { CambiarNegocio } from "./selector-negocio";
 import { useNegocios } from "./use-negocios";
 import { useNombreEnMenu, useTextoDestino } from "@/i18n/destinos";
 import { destinosDe } from "@/lib/destinos";
@@ -27,10 +28,23 @@ function AccesoNegocio() {
   const { lista, error } = useNegocios();
   const activo = lista && !error ? negocioActivo(lista) : null;
   const estado = error ? t("inicio.negocioNoDisponible") : lista ? t("ajustes.negocios.agregarUno") : t("comun.cargando");
-  return (
-    <Link href="/negocios" className="boton min-w-0 max-sm:w-full sm:max-w-sm">
+  const titulo = (
+    <>
       <IconoSeccion ruta="/negocios" className="size-5 text-enlace" />
       <span className="shrink-0">{t("destinos.negocio.titulo")}</span>
+    </>
+  );
+  if (lista && activo && lista.negocios.length > 1) {
+    return (
+      <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-2 max-sm:w-full">
+        <Link href="/negocios" className="boton">{titulo}</Link>
+        <CambiarNegocio lista={lista} enPortada />
+      </div>
+    );
+  }
+  return (
+    <Link href="/negocios" className="boton min-w-0 max-sm:w-full sm:max-w-sm">
+      {titulo}
       <span className="ml-1 min-w-0 border-l border-borde pl-3 text-left [overflow-wrap:anywhere]" aria-live="polite">
         {activo ? (
           <>
