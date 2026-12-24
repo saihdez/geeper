@@ -72,6 +72,7 @@
   "seInstaloPeroNoRespondeMira": "It was installed but it does not respond; check the log.",
   "eseWorkflowNoEstaEnEsta": "That workflow is not in this version of ComfyUI.",
   "comfyuiSeCerroEnMedioDel": "ComfyUI closed in the middle of the work (no memory maybe?). Check the log.",
+  "computadoraSinMemoriaRam": "The computer ran out of RAM and the job was closed. Close programs or tabs you aren't using and try again.",
   "elWorkflowTerminoPeroNoDejo": "The workflow finished but did not leave any file.",
   "escenaInconsistenteEnLaPosicion": "Inconsistent scene at position {i}",
   "formatoNoAdmitidoUsaPngJpg": "Not supported format ({extensin}). Use PNG, JPG, WebP, SVG or an .ai, .pdf or .eps logo.",

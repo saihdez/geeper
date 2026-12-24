@@ -62,7 +62,7 @@ export async function pausarParaWan(log?: (l: string) => void): Promise<string[]
     if (s?.codigo === 0 && !pausados.includes(c)) pausados.push(c);
   }
   await escribirNota(pausados).catch(() => {});
-  if (pausados.length) log?.(`Pausado ${pausados.join(" y ")} de MoneyPrinterTurbo para dejarle la memoria a Wan2GP (vuelven solos al terminar).`);
+  if (pausados.length) log?.(`Pausado ${pausados.join(" y ")} de MoneyPrinterTurbo para dejarle la memoria a este trabajo (vuelven solos al terminar).`);
   return pausados;
 }
 

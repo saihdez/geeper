@@ -12,7 +12,7 @@ import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { z } from "zod";
 import {
-  aFormatoApi, aplicarCambios, arrancarComfyui, COMFYUI_DIR, conSemillasNuevas, dirResultados, estadoModelos, leerCatalogo, leerWorkflowJson, modelosDeWorkflow, PUERTO_TRABAJOS, salidasDeHistorial, textosDeWorkflow,
+  aFormatoApi, aplicarCambios, arrancarComfyui, COMFYUI_DIR, conSemillasNuevas, dirResultados, estadoModelos, exigirComfyuiVivo, leerCatalogo, leerWorkflowJson, modelosDeWorkflow, PUERTO_TRABAJOS, salidasDeHistorial, textosDeWorkflow,
   type ModeloWorkflow, type Workflow,
 } from "./comfyui";
 import { tomarGpu } from "./gpu";
@@ -340,9 +340,10 @@ async function esperarHistorial(ctx: ContextoWorkflow, srv: Awaited<ReturnType<t
   let historial: unknown = null;
   while (!historial) {
     if (ctx.signal?.aborted) throw new Error("Cancelado");
-    if (srv.hijo.exitCode !== null) throw new Error("ComfyUI se cerró en medio del trabajo (¿sin memoria?). Mira el registro.");
+    exigirComfyuiVivo(srv.hijo);
     await new Promise((ok) => setTimeout(ok, 2000));
-    const h = (await (await fetch(`${srv.url}/history/${promptId}`)).json().catch(() => ({}))) as HistorialComfy;
+    // Si se cerró, la conexión falla antes de saberse: la vuelta siguiente dice por qué.
+    const h = (await fetch(`${srv.url}/history/${promptId}`).then((r) => r.json()).catch(() => ({}))) as HistorialComfy;
     const e = h[promptId];
     const fallo = errorDeHistorial(e);
     if (fallo) throw new Error(fallo);

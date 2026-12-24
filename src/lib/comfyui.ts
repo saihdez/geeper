@@ -17,11 +17,13 @@ import { spawn, type ChildProcess } from "node:child_process";
 import { randomInt } from "node:crypto";
 import { existsSync } from "node:fs";
 import fs from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import { argsAtencionComfyui, atencionInstalada, elegirAtencion } from "./atencion";
 import { comandoGpuSolo } from "./gpu-solo";
 import COMPLEMENTOS from "./complementos-recetas.json";
 import { bajarHub, dirHub, HUB_COMMIT, resolverArchivo, traducirReceta, unirHub } from "./hub-comfy";
+import { pausarParaWan, reanudarLuego } from "./liberar-mpt";
 import { pythonDeVenv } from "./plataforma";
 import { correr, matarArbol, patronComando } from "./proceso";
 import { anotarProceso } from "./procesos-largos";
@@ -547,8 +549,25 @@ export interface Servidor {
   detener: () => Promise<void>;
 }
 
-/** Arranca `main.py` en 127.0.0.1 y espera a que responda. Con gpu-solo pausa la IA de MPT mientras vive. */
 /**
+ * Cuánta RAM deja libre ComfyUI (función pura). De fábrica suelta sus modelos con ~2 GB libres; en Linux, earlyoom
+ * cierra el programa más grande antes, al bajar del 10 %, y el trabajo moría a la mitad. Con esto suelta antes.
+ */
+export function argsMemoriaComfyui(totalBytes = os.totalmem(), plataforma = process.platform): string[] {
+  if (plataforma !== "linux") return [];
+  return ["--cache-ram", String(Math.min(12, Math.max(4, Math.round((totalBytes / 1024 ** 3) * 0.3))))];
+}
+
+/** Si ComfyUI ya no está, lo dice en palabras simples: una señal de afuera es casi siempre falta de memoria RAM. */
+export function exigirComfyuiVivo(hijo: Pick<ChildProcess, "exitCode" | "signalCode">): void {
+  if (hijo.signalCode || [137, 143].includes(hijo.exitCode ?? 0)) throw new Error("La computadora se quedó sin memoria RAM y el trabajo se cerró. Cierra programas o pestañas que no uses y vuelve a intentar.");
+  if (hijo.exitCode !== null) throw new Error("ComfyUI se cerró en medio del trabajo (¿sin memoria?). Mira el registro.");
+}
+
+/**
+ * Arranca `main.py` en 127.0.0.1 y espera a que responda. La IA de MPT (~10 GB de RAM) queda pausada mientras vive:
+ * con gpu-solo o, donde no está (la app y Geeper en vivo), con liberar-mpt.ts. Quien llama ya tiene la tarjeta.
+ *
  * `nodos`: argumentos de nodos extra (argsNodos de nodos-comfy.ts). Por defecto no carga ninguno:
  * el código de la comunidad sólo corre cuando el workflow lo pide y la persona lo permitió.
  */
@@ -557,13 +576,19 @@ export async function arrancarComfyui(op: { puerto: number; gpuSolo?: boolean; a
   const python = op.python ?? COMFYUI_PYTHON;
   const falta = faltaBase(dir, python);
   if (falta) throw new Error(falta);
-  const args = [path.join(dir, "main.py"), "--listen", "127.0.0.1", "--port", String(op.puerto), "--disable-auto-launch", "--output-directory", path.join(dir, "output"), ...argsAtencionComfyui(elegirAtencion(atencionInstalada(python))), ...(op.nodos ?? ["--disable-all-custom-nodes"])];
+  const args = [path.join(dir, "main.py"), "--listen", "127.0.0.1", "--port", String(op.puerto), "--disable-auto-launch", "--output-directory", path.join(dir, "output"), ...argsAtencionComfyui(elegirAtencion(atencionInstalada(python))), ...argsMemoriaComfyui(), ...(op.nodos ?? ["--disable-all-custom-nodes"])];
   const conGpuSolo = op.gpuSolo ?? existsSync(GPU_SOLO_BIN);
+  // `gpuSolo: false` es el editor abierto a mano: ése no pausa nada.
+  const pausarMpt = !conGpuSolo && op.gpuSolo === undefined;
+  if (pausarMpt) await pausarParaWan(op.log).catch(() => []);
   const c = conGpuSolo ? comandoGpuSolo(python, args) : { cmd: python, args };
   const hijo = spawn(c.cmd, c.args, { cwd: dir, env: { ...process.env, PYTHONUNBUFFERED: "1", PYTHONIOENCODING: "utf-8", PYTHONUTF8: "1" }, detached: process.platform !== "win32", windowsHide: true });
   // «close»: el hijo salió y nadie más (un Python que siguiera vivo) tiene abierta su salida.
   let salio = false;
-  hijo.once("close", () => (salio = true));
+  hijo.once("close", () => {
+    salio = true;
+    if (pausarMpt) reanudarLuego();
+  });
   anotarProceso(hijo, "ComfyUI");
   let salida = "";
   // Con gpu-solo, el plazo de arranque cuenta desde que tiene la tarjeta («gpu-solo: pausados»), no desde

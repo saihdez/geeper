@@ -18,6 +18,7 @@ import { describirAsset } from "@/lib/almacen";
 import { aplicarEdicion, registrarAsset } from "@/lib/ediciones";
 import type { Proyecto } from "@/lib/esquema";
 import { tomarGpu } from "@/lib/gpu";
+import { pausarParaWan, reanudarLuego } from "@/lib/liberar-mpt";
 import type { Contexto } from "@/lib/pasos";
 import { pythonDeVenv } from "@/lib/plataforma";
 import { correr } from "@/lib/proceso";
@@ -130,10 +131,12 @@ const correrMoss: CorrerMoss = async (pedido, ctx) => {
     return correr(GPU_SOLO_BIN, [PYTHON_MOSS, "-I", script], { entrada: pedido, timeout: 1_800_000, signal: ctx.signal, permitirFallo: true, env });
   }
   const candado = await tomarGpu("efecto de sonido", { esperar: true, signal: ctx.signal });
+  await pausarParaWan(ctx.log).catch(() => []);
   try {
     return await correr(PYTHON_MOSS, ["-I", script], { entrada: pedido, timeout: 1_800_000, signal: ctx.signal, permitirFallo: true, env });
   } finally {
     candado?.liberar();
+    reanudarLuego();
   }
 };
 

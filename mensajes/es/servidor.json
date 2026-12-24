@@ -72,6 +72,7 @@
   "seInstaloPeroNoRespondeMira": "Se instaló pero no responde; mira el registro.",
   "eseWorkflowNoEstaEnEsta": "Ese workflow no está en esta versión de ComfyUI.",
   "comfyuiSeCerroEnMedioDel": "ComfyUI se cerró en medio del trabajo (¿sin memoria?). Mira el registro.",
+  "computadoraSinMemoriaRam": "La computadora se quedó sin memoria RAM y el trabajo se cerró. Cierra programas o pestañas que no uses y vuelve a intentar.",
   "elWorkflowTerminoPeroNoDejo": "El workflow terminó pero no dejó ningún archivo.",
   "escenaInconsistenteEnLaPosicion": "Escena inconsistente en la posición {i}",
   "formatoNoAdmitidoUsaPngJpg": "Formato no admitido ({extensin}). Usa PNG, JPG, WebP, SVG o un logo .ai, .pdf o .eps.",
