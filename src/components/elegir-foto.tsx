@@ -10,13 +10,13 @@ import { type FotoPh } from "@/lib/polyhaven-catalogo";
  * Elegir una foto real de Poly Haven: primero el lugar (sólo los que traen fotos), después una de las fotos
  * tomadas ahí. `valor` es «<lugar>/<foto>». `vertical` recorta las miniaturas como quedará en un teléfono.
  */
-export function ElegirFoto({ valor, cambiar, vertical = false }: { valor: string | null; cambiar: (id: string) => void; vertical?: boolean }) {
+export function ElegirFoto({ valor, cambiar, vertical = false, enFila = false }: { valor: string | null; cambiar: (id: string) => void; vertical?: boolean; /** En la PC, una sola fila de miniaturas. */ enFila?: boolean }) {
   const t = useTranslations("invitaciones.elegirFoto");
   const [lugar, setLugar] = useState<string | null>(valor?.split("/")[0] ?? null);
   const [porLugar, setPorLugar] = useState<Record<string, FotoPh[]>>({});
   const [error, setError] = useState<{ lugar: string; texto: string } | null>(null);
   const fotos = lugar ? (porLugar[lugar] ?? null) : null;
-  const { pagina, botones } = usePaginado(fotos ?? [], vertical ? [6, 3] : [8, 4], lugar ?? "");
+  const { pagina, botones } = usePaginado(fotos ?? [], vertical ? [enFila ? 10 : 6, 3] : [enFila ? 6 : 8, 4], lugar ?? "");
   const fallo = lugar && error?.lugar === lugar ? error.texto : null;
 
   useEffect(() => {
@@ -33,7 +33,7 @@ export function ElegirFoto({ valor, cambiar, vertical = false }: { valor: string
       {/* Con el lugar elegido sólo se ven sus fotos; queda montado para volver a donde se estaba. */}
       <div className={lugar ? "hidden" : "space-y-1"}>
         <p className="text-sm">{t("paso1")}</p>
-        <ElegirLugar valor={lugar} cambiar={setLugar} conFotos />
+        <ElegirLugar valor={lugar} cambiar={setLugar} conFotos enFila={enFila} />
       </div>
       {lugar && (
         <div className="space-y-1">
@@ -45,12 +45,12 @@ export function ElegirFoto({ valor, cambiar, vertical = false }: { valor: string
           {!fotos && !fallo && <p className="text-xs text-tenue" aria-live="polite">{t("buscando")}</p>}
           {fotos && !fotos.length && <p className="text-xs text-tenue">{t("sinFotos")}</p>}
           {fotos && fotos.length > 0 && (
-            <div className={`grid gap-2 ${vertical ? "grid-cols-3 sm:grid-cols-4 lg:grid-cols-6" : "grid-cols-2 sm:grid-cols-3 lg:grid-cols-4"}`}>
+            <div className={`grid gap-2 ${vertical ? `grid-cols-3 sm:grid-cols-4 ${enFila ? "lg:grid-cols-10" : "lg:grid-cols-6"}` : `grid-cols-2 sm:grid-cols-3 ${enFila ? "lg:grid-cols-6" : "lg:grid-cols-4"}`}`}>
               {pagina.map((f) => (
                 <button key={f.id} type="button" aria-pressed={valor === f.id} aria-label={t("foto", { nombre: f.id.split("/")[1] ?? "" })} onClick={() => cambiar(f.id)}
                   className={`overflow-hidden rounded-lg border ${valor === f.id ? "border-acento ring-2 ring-acento" : "border-borde hover:border-acento/60"}`}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={f.miniatura} alt="" loading="lazy" className={`w-full bg-black/30 object-cover ${vertical ? "aspect-[9/16]" : "aspect-[3/2]"}`} />
+                  <img src={f.miniatura} alt="" loading="lazy" className={`w-full bg-black/30 object-cover ${vertical ? (enFila ? "aspect-[3/4]" : "aspect-[9/16]") : `aspect-[3/2] ${enFila ? "max-sm:aspect-[2/1]" : ""}`}`} />
                 </button>
               ))}
             </div>

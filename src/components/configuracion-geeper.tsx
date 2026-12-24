@@ -74,7 +74,7 @@ export function ConfiguracionGeeper({ inicial }: { inicial?: string }) {
   const { datos, recargar } = useSondeo<FilaApp[]>("/api/media", Infinity, undefined, { recordar: true });
   const [revisando, setRevisando] = useState(false);
 
-  const { pagina, botones } = usePaginado(elegibles, [5, 4]);
+  const { pagina, botones } = usePaginado(elegibles, [8, 5]);
 
   const apps = (datos ?? []).map((a) => ({ ...a, nombre: sinCraft(a.nombre) }));
   const comprobado = datos?.find((a) => a.comprobado)?.comprobado ?? null;
@@ -152,7 +152,7 @@ export function ConfiguracionGeeper({ inicial }: { inicial?: string }) {
           <Caja titulo={t("queModelo")}>
             {pagina.map(([tarea]) => (
               <Fila key={tarea} titulo={queHace(tarea)}>
-                <SelectorModelo tarea={tarea} etiqueta={t("modelo")} className="max-w-full sm:max-w-sm" />
+                <SelectorModelo tarea={tarea} etiqueta={t("modelo")} pastilla className="max-w-full" />
               </Fila>
             ))}
           </Caja>
@@ -176,7 +176,7 @@ export function ConfiguracionGeeper({ inicial }: { inicial?: string }) {
     <div className="space-y-3 lg:space-y-4">
       <div>
         <h1 className="titulo-pagina">{t("titulo")}</h1>
-        <p className="mt-1 max-w-3xl text-sm text-tenue max-sm:hidden">
+        <p className="mt-1 max-w-none! text-sm text-tenue max-sm:hidden">
           {t("intro")}
         </p>
       </div>

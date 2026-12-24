@@ -285,7 +285,7 @@ function ElegirObjeto({ e, poner }: { e: Estado3d; poner: (x: Partial<Estado3d>)
             <button key={o.id} type="button" aria-pressed={sel} onClick={() => poner({ objeto: o.id })}
               className={`overflow-hidden rounded-lg border text-left transition-colors ${sel ? "border-acento ring-2 ring-acento" : "border-borde hover:border-acento/60"}`}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`/api/escenas-3d/previa/objeto-${o.id}`} alt="" className="aspect-[4/3] w-full sm:aspect-square bg-black/20 object-cover" loading="lazy" />
+              <img src={`/api/escenas-3d/previa/objeto-${o.id}`} alt="" className="aspect-video w-full bg-black/20 object-cover sm:aspect-[4/3]" loading="lazy" />
               <span className="block p-2">
                 <span className="block text-sm font-medium">{o.titulo}</span>
               </span>
@@ -294,14 +294,14 @@ function ElegirObjeto({ e, poner }: { e: Estado3d; poner: (x: Partial<Estado3d>)
         })}
       </div>
       {botones}
-      <p className="text-xs text-tenue">{actual.texto}</p>
       <div className="flex items-center gap-3">
         {previa && !fallo && (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={previa} alt={tr("formaAlt", { objeto: actual.titulo.toLocaleLowerCase() })} onError={() => setFallo(true)}
-            className="h-20 w-20 shrink-0 rounded border border-borde bg-white object-contain lg:h-28 lg:w-28" />
+            className="h-20 w-20 shrink-0 rounded border border-borde bg-white object-contain" />
         )}
         <p className="text-xs text-tenue">
+          <span className="block">{actual.texto}</span>
           {fallo ? tr("previaFallo") : tr("previaExplica")}
         </p>
       </div>
@@ -569,7 +569,7 @@ function Galeria({ e, poner, cat, entendido, setEntendido, conIa }: Ajustes3d & 
   const { pagina, botones } = usePaginado(PLANTILLAS_3D, GALERIA_3D);
   return (
     <Paso n={1} titulo={tr("paso1")}>
-      <div className="rejilla-miniaturas gap-3 max-sm:grid-cols-2! max-sm:gap-2">
+      <div className="rejilla-miniaturas gap-3 max-sm:grid-cols-2! max-sm:gap-2 xl:grid-cols-7!">
         {pagina.map((id) => {
           const p = cat.plantilla(id);
           const sel = e.plantilla === id;
@@ -791,7 +791,7 @@ function FondoEscena({ e, poner, cat, fondoSubido, vistaFondo, elegirFondo }: Aj
     <div className="space-y-2">
       <p className="text-sm">{tr("queDetras")}</p>
       <Opciones valor={e.fondo_salida} opciones={cat.fondosSalida} cambiar={(v) => poner({ fondo_salida: v })} columnas={2} />
-      {e.fondo_salida === "lugar" && <ElegirLugar valor={e.lugar} cambiar={(id) => poner({ lugar: id })} />}
+      {e.fondo_salida === "lugar" && <ElegirLugar enFila valor={e.lugar} cambiar={(id) => poner({ lugar: id })} />}
       {e.fondo_salida === "foto" && (
         <div className="flex flex-wrap gap-1" role="group" aria-label={tr("deDondeFoto")}>
           {([["subir", tr("fotoTuya")], ["lugar", tr("fotoLugar")]] as const).map(([id, titulo]) => (
@@ -802,7 +802,7 @@ function FondoEscena({ e, poner, cat, fondoSubido, vistaFondo, elegirFondo }: Aj
           ))}
         </div>
       )}
-      {e.fondo_salida === "foto" && e.modoFoto === "lugar" && <ElegirFoto valor={e.foto_lugar} cambiar={(id) => poner({ foto_lugar: id })} vertical={e.formato === "9:16"} />}
+      {e.fondo_salida === "foto" && e.modoFoto === "lugar" && <ElegirFoto enFila valor={e.foto_lugar} cambiar={(id) => poner({ foto_lugar: id })} vertical={e.formato === "9:16"} />}
       {e.fondo_salida === "foto" && e.modoFoto === "subir" && (
         <div className="flex flex-wrap items-center gap-3">
           {vistaFondo && (
@@ -1162,7 +1162,7 @@ export function PaginaEscenas3d({ forma }: { forma?: string } = {}) {
     <section className="space-y-3">
       <header className="space-y-1">
         <h1 className="titulo-pagina">{tr("titulo")}</h1>
-        <p className="text-sm text-tenue max-lg:hidden lg:max-w-none">{tr("intro")}</p>
+        <p className="text-sm text-tenue max-lg:hidden lg:max-w-none!">{tr("intro")}</p>
         <EnlaceWorkflows categoria="3D" />
       </header>
       {error && <Aviso tipo="error">{error}</Aviso>}

@@ -50,7 +50,7 @@ export function LiberarEspacio({ angosto = false }: { angosto?: boolean }) {
     return () => clearTimeout(t);
   }, [cargar]);
 
-  const { pagina, botones } = usePaginado(QUE_LIBERAR, [angosto ? 3 : 5, 3]);
+  const { pagina, botones } = usePaginado(QUE_LIBERAR, angosto ? [3, 2] : [5, 3]);
   const videos = usePaginado(datos?.proyectos ?? [], 5);
 
   async function borrar(que: QueLiberar) {

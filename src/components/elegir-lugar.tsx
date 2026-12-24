@@ -9,7 +9,7 @@ import { GRUPOS_LUGAR, type GrupoLugar, type RecursoPh } from "@/lib/polyhaven-c
  * Elegir un lugar en 360° de Poly Haven: grupos arriba y las miniaturas del grupo abajo. Con `conFotos`,
  * sólo los lugares que traen fotos (para `ElegirFoto`) y sin la nota de la descarga del lugar.
  */
-export function ElegirLugar({ valor, cambiar, conFotos = false }: { valor: string | null; cambiar: (id: string) => void; conFotos?: boolean }) {
+export function ElegirLugar({ valor, cambiar, conFotos = false, enFila = false }: { valor: string | null; cambiar: (id: string) => void; conFotos?: boolean; /** Una sola fila: seis en la PC y tres en el teléfono. */ enFila?: boolean }) {
   const t = useTranslations("invitaciones.elegirLugar");
   const [grupo, setGrupo] = useState<GrupoLugar>("estudio");
   const [porGrupo, setPorGrupo] = useState<Partial<Record<GrupoLugar, RecursoPh[]>>>({});
@@ -27,7 +27,7 @@ export function ElegirLugar({ valor, cambiar, conFotos = false }: { valor: strin
     return () => { vivo = false; };
   }, [grupo, porGrupo, conFotos]);
 
-  const { pagina, botones } = usePaginado(lugares ?? [], [8, 4], grupo);
+  const { pagina, botones } = usePaginado(lugares ?? [], enFila ? [6, 3] : [8, 4], grupo);
 
   return (
     <div className="space-y-2">
@@ -42,7 +42,7 @@ export function ElegirLugar({ valor, cambiar, conFotos = false }: { valor: strin
       {fallo && <Aviso tipo="error">{fallo}</Aviso>}
       {!lugares && !fallo && <p className="text-xs text-tenue" aria-live="polite">{t("buscando")}</p>}
       {lugares && (
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div className={`grid gap-2 sm:grid-cols-4 ${enFila ? "grid-cols-3 lg:grid-cols-6" : "grid-cols-2"}`}>
           {pagina.map((l) => (
             <button key={l.id} type="button" aria-pressed={valor === l.id} onClick={() => { setElegido(l); cambiar(l.id); }}
               className={`overflow-hidden rounded-lg border text-left ${valor === l.id ? "border-acento ring-2 ring-acento" : "border-borde hover:border-acento/60"}`}>
@@ -57,8 +57,7 @@ export function ElegirLugar({ valor, cambiar, conFotos = false }: { valor: strin
       {lugares && !lugares.length && <p className="text-xs text-tenue">{conFotos ? t("sinLugaresFotos") : t("sinLugares")}</p>}
       {!conFotos && (
         <p className="text-xs text-tenue">
-          {elegido && valor === elegido.id ? <>{elegido.autores.length ? t("elegisteDe", { nombre: elegido.nombre, autores: elegido.autores.join(", ") }) : t("elegiste", { nombre: elegido.nombre })} </> : null}
-          {t("primeraVez")} {t("credito")}
+          {elegido && valor === elegido.id ? <>{elegido.autores.length ? t("elegisteDe", { nombre: elegido.nombre, autores: elegido.autores.join(", ") }) : t("elegiste", { nombre: elegido.nombre })}</> : t("primeraVez")} {t("credito")}
         </p>
       )}
     </div>
