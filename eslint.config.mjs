@@ -5,7 +5,8 @@ const config = [
   ...next,
   ...nextTs,
   {
-    ignores: [".next/**", ".next-escritorio/**", ".next-web/**", "escritorio-app/**", "dist-escritorio/**", "node_modules/**", "src/generated/**", "next-env.d.ts", "py/**", ".claude/**", "packages/*/dist/**"],
+    // Paquetes minificados de Hairline generados por scripts/dibujos-web.ts.
+    ignores: ["public/dibujos/*.js", ".next/**", ".next-escritorio/**", ".next-web/**", "escritorio-app/**", "dist-escritorio/**", "node_modules/**", "src/generated/**", "next-env.d.ts", "py/**", ".claude/**", "packages/*/dist/**"],
   },
   {
     rules: {

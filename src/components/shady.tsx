@@ -394,7 +394,7 @@ export function Compositor({ contextoIA, enPanel, max, id, texto, cambiar, envia
           {izquierda}
           {!(enPanel && derecha) && <span className="flex-1" />}
           {/* En el panel el modelo se achica antes que pasar a otra línea. */}
-          {enPanel && derecha ? <span className="flex min-w-0 flex-1 basis-16 justify-end [&>*]:min-w-0 [&_.pastilla]:max-w-full!">{derecha}</span> : derecha}
+          {enPanel && derecha ? <span className="flex min-w-0 flex-1 basis-16 justify-end [&>*]:min-w-0 [&_.pastilla]:max-w-full! [&_.pastilla>.text-tenue]:min-w-0 [&_.pastilla>.text-tenue]:shrink-[99] [&_.pastilla>.text-tenue]:truncate">{derecha}</span> : derecha}
           {medidor}
           <BotonDictar {...voz.boton} forma="redondo" disabled={mejorando || ocupado} />
           {conversarPorVoz}
