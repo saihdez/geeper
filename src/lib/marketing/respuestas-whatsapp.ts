@@ -41,7 +41,7 @@ export function respuestasWhatsapp(negocio: Pick<Negocio, "nombre" | "enlace" | 
       : "El precio depende de lo que necesites. Cuéntame qué buscas y te lo confirmo enseguida." },
     ...productos.map((p): RespuestaWhatsapp => ({
       tipo: "producto", de: p.nombre, atajo: libre(p.nombre),
-      texto: [`*${p.nombre}*${p.que ? `: ${frase(p.que)}` : ""}`, p.precio ? `Precio: ${p.precio}` : "", p.enlace, "¿Te lo aparto o tienes alguna duda?"].filter(Boolean).join("\n"),
+      texto: [`*${p.nombre}*${p.que ? `: ${frase(p.que)}` : ""}`, p.precio ? `Precio: ${p.precio}` : "", p.enlace, "¿Te cuento más o tienes alguna duda?"].filter(Boolean).join("\n"),
     })),
     ...(negocio.ciudad ? [{ tipo: "ubicacion", atajo: "/donde", texto: `Estamos en ${negocio.ciudad}. ¿Te mando la ubicación exacta?` } as const] : []),
     { tipo: "persona", atajo: "/persona", texto: "Eso prefiero confirmarlo antes de decirte algo que no es. Lo reviso y te respondo por aquí." },

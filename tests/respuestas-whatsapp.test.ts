@@ -15,7 +15,7 @@ it("sólo da los precios guardados y nunca repite un atajo", () => {
   const atajos = r.map((x) => x.atajo);
   expect(new Set(atajos).size).toBe(atajos.length);
   expect(atajos).toContain("/precios2");
-  expect(r.find((x) => x.atajo === "/pandemasamadre")!.texto).toBe("*Pan de masa madre*: Hecho cada mañana.\nPrecio: ₡3 500\n¿Te lo aparto o tienes alguna duda?");
+  expect(r.find((x) => x.atajo === "/pandemasamadre")!.texto).toBe("*Pan de masa madre*: Hecho cada mañana.\nPrecio: ₡3 500\n¿Te cuento más o tienes alguna duda?");
 });
 
 it("sin precios ni ciudad no inventa nada", () => {

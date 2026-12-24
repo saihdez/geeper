@@ -265,11 +265,18 @@ async function dePerfil(p: DatosPerfil, red: string): Promise<Hallado> {
 
 // ---------- ideas con IA ----------
 
-const texto = z.string().trim().max(400);
+/** Un campo que falta o viene mal queda vacío y se descarta solo: no tira las demás ideas (ni manda a la tarjeta). */
+const texto = z.string().trim().catch("");
 export const RespuestaDiagnostico = z.object({
   reescrituras: z.array(z.object({ antes: texto, despues: texto, porque: texto })).default([]),
   videos: z.array(z.object({ titulo: texto, gancho: texto, porque: texto })).default([]),
 });
+
+/** El «(3×)» que se le agrega a cada título para la IA no es parte del título. */
+const sinVeces = (t: string) => t.replace(/ \([\d.]+×\)$/, "");
+/** Promesas de resultado dichas con palabras («triplica», «tres veces mejor»). */
+const PROMESA = /\b(duplic|triplic|multiplic|garantiz|double|triple|guarante)\p{L}*|\bveces (m[aá]s|mejor)|\btimes (more|better)|\bun solo clic|\bone click/iu;
+const LARGO = 220;
 
 const cifras = (t: string) => t.match(/\d+(?:[.,]\d+)*/g) ?? [];
 
@@ -277,10 +284,12 @@ const cifras = (t: string) => t.match(/\d+(?:[.,]\d+)*/g) ?? [];
 export function filtrarIdeas(r: Ideas, textos: string[], sabido = ""): Ideas {
   const todo = textos.join("\n");
   const dadas = new Set(cifras(`${todo}\n${sabido}`));
-  const limpio = (t: string) => t.length > 0 && cifras(t).every((c) => dadas.has(c));
+  const limpio = (t: string) => t.length > 0 && t.length <= LARGO && cifras(t).every((c) => dadas.has(c)) && !(PROMESA.test(t) && !PROMESA.test(todo));
+  const razon = (t: string) => (limpio(t) ? t : "");
   return {
-    reescrituras: r.reescrituras.filter((x) => x.antes && todo.includes(x.antes) && x.despues !== x.antes && limpio(x.despues)).slice(0, 4),
-    videos: r.videos.filter((x) => limpio(x.titulo) && limpio(x.gancho)).slice(0, 5),
+    reescrituras: r.reescrituras.map((x) => ({ ...x, antes: sinVeces(x.antes), porque: razon(x.porque) }))
+      .filter((x) => x.antes && x.antes.length <= LARGO && todo.includes(x.antes) && x.despues !== x.antes && limpio(x.despues)).slice(0, 4),
+    videos: r.videos.filter((x) => limpio(x.titulo) && limpio(x.gancho)).map((x) => ({ ...x, porque: razon(x.porque) })).slice(0, 5),
   };
 }
 
@@ -296,6 +305,9 @@ export function promptDiagnostico(d: Diagnostico, idioma: string, contexto?: Con
     "- reescrituras: hasta 4. «antes» es una copia exacta de un texto de los datos (sin el «×»); «despues» dice qué consigue el cliente.",
     "- videos: 5. «titulo» de hasta 60 caracteres; «gancho» es la primera frase que se dice, sin saludar; «porque», una frase corta.",
     "- No inventes cifras, precios, premios, clientes ni resultados. Si falta un dato, escribe la frase sin él.",
+    "- No prometas resultados («triplica», «en un clic», «profesional sin esfuerzo»): di de qué trata y qué aprende la persona.",
+    ...(idioma === "en" ? ["- Write every «despues», «titulo», «gancho» and «porque» in English, even if the data is in another language."] : []),
+    "- Un tema concreto por video, sacado de los datos. Revisa la ortografía.",
     ...lineasNegocio(contexto),
   ].join("\n");
 }
@@ -304,7 +316,7 @@ export async function idearDiagnostico(id: string, idioma: string, { contexto, .
   const d = await leerDiagnostico(id);
   if (d.estado !== "listo") throw new Error("Espera a que termine la revisión.");
   const { datos } = await pedirJson(MODELO_GANCHOS, promptDiagnostico(d, idioma, contexto), RespuestaDiagnostico, { tarea: "proponer mejoras", nube: "rapido", eleccion: "ideas-tema", ...op });
-  const ideas = filtrarIdeas(datos, d.textos.map((t) => t.replace(/ \([\d.]+×\)$/, "")), lineasNegocio(contexto).join("\n"));
+  const ideas = filtrarIdeas(datos, d.textos.map(sinVeces), lineasNegocio(contexto).join("\n"));
   if (!ideas.reescrituras.length && !ideas.videos.length) throw new Error("No salieron ideas que sirvan: prueba otra vez.");
   const nuevo = { ...d, ideas };
   await guardar(nuevo);

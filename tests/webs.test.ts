@@ -37,6 +37,13 @@ describe("webs", () => {
     const archivos = unzipSync(await zipVigente(web.id));
     expect(strFromU8(archivos["index.html"]!)).toContain("La Espiga");
   });
+  it("el movimiento elegido llega a la página publicada", async () => {
+    const web = await nueva();
+    const pagina = (movimiento: "ninguno" | "suave" | "profundo") => { const w = aplicar(web, { accion: "movimiento", movimiento }); return documento(w, compilar(w)); };
+    expect(pagina("profundo")).toContain('"js","mueve","hondo"');
+    expect(pagina("suave")).not.toContain('"hondo"');
+    expect(pagina("ninguno")).not.toContain('"mueve"');
+  });
   it("exporta datos estructurados válidos sin abrir etiquetas ni incluir contactos privados", async () => {
     const web = await nueva();
     web.negocio.nombre = "Café </script><script>1</script>";

@@ -201,7 +201,7 @@ export function ResultadoDiagnostico({ d, anterior, ocupado, recargar, borrar, o
           )}
           {!!d.hecha?.length && <p className="text-sm text-tenue">{t("hecha", { lista: d.hecha.join(", ") })}</p>}
           <div className="flex flex-wrap gap-2">
-            {pagina && <Link href={`/webs/nueva?de=${encodeURIComponent(d.enlace)}`} className="boton boton-primario">{t("acciones.web")}</Link>}
+            {pagina && <Link href={`/webs?de=${encodeURIComponent(d.enlace)}`} className="boton boton-primario">{t("acciones.web")}</Link>}
             {!!arreglar.length && <span title={t("acciones.copiarAyuda")}><Copiar texto={resumen}>{t("acciones.copiar")}</Copiar></span>}
             {botones}
           </div>

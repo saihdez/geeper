@@ -3,7 +3,7 @@ import { conVeces, leerCurva, normalDelCanal, revisarCanal, type VideoCrudo } fr
 import { cadenaDe, revisarPerfil } from "@/lib/diagnostico/perfil";
 import { AREAS, calificar, claveDe, costoAMano, cuentasTienda, porArreglar, tipoDeEnlace, type Revision } from "@/lib/diagnostico/tipos";
 import { enlaceDeProducto, huellaDe, revisarWeb, type HechosWeb } from "@/lib/diagnostico/web";
-import { filtrarIdeas } from "@/servicios/diagnostico";
+import { filtrarIdeas, RespuestaDiagnostico } from "@/servicios/diagnostico";
 import en from "../mensajes/en/diagnostico.json";
 import es from "../mensajes/es/diagnostico.json";
 
@@ -149,6 +149,16 @@ it("de la IA no pasa una cifra que nadie dio ni la mejora de un texto que no exi
   }, ["Bienvenidos a la tienda"]);
   expect(r.reescrituras.map((x) => x.despues)).toEqual(["Tu pastel, listo mañana"]);
   expect(r.videos.map((x) => x.titulo)).toEqual(["El error del pastel"]);
+});
+
+it("una idea mal formada no tira las demás, y las promesas con palabras tampoco pasan", () => {
+  const crudo = RespuestaDiagnostico.parse({
+    reescrituras: [{ antes: "Making of (3×)", despues: "Cómo se hizo", porque: "Lo triplica" }, { antes: "Making of", despuer: "Mal escrito" }],
+    videos: [{ titulo: "El truco que triplica tus animaciones", gancho: "Mira", porque: "" }, { titulo: "Luces", gancho: "Un ajuste las hace tres veces mejores", porque: "" }, { titulo: "Cómo iluminar una escena", gancho: "Tu escena se ve plana por esto", porque: "x".repeat(900) }],
+  });
+  const r = filtrarIdeas(crudo, ["Making of"]);
+  expect(r.reescrituras).toEqual([{ antes: "Making of", despues: "Cómo se hizo", porque: "" }]);
+  expect(r.videos).toEqual([{ titulo: "Cómo iluminar una escena", gancho: "Tu escena se ve plana por esto", porque: "" }]);
 });
 
 it("cada revisión y cada área tienen su explicación, en los dos idiomas", () => {
