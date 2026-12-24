@@ -9,10 +9,13 @@ import { CrearEscena3d } from "@/components/escenas-3d";
 import { appCraft } from "@/lib/craft-web";
 import { destinosDe } from "@/lib/destinos";
 import { GRUPOS_HERRAMIENTAS, HERRAMIENTAS, herramientasDe } from "@/lib/herramientas-inicio";
+import { ListaNegocios, SIN_NEGOCIOS } from "@/lib/negocios";
 import en from "../mensajes/en.json";
 import es from "../mensajes/es.json";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+const negocios = vi.hoisted(() => vi.fn<() => { lista: ListaNegocios | null; error: string | null }>());
+vi.mock("@/components/use-negocios", () => ({ useNegocios: () => negocios() ?? { lista: null, error: null } }));
 
 const paginaExiste = (ruta: string) => {
   const limpia = ruta.split("?")[0]!;
@@ -22,6 +25,32 @@ const paginaExiste = (ruta: string) => {
 };
 
 describe("herramientas de la portada", () => {
+  it("Mi negocio abre la gestión y muestra la marca activa, aunque sea un producto o la única marca", () => {
+    const empresa = { id: "empresa", nombre: "Tienda Central", enlace: "-" };
+    const producto = { id: "producto", empresa: empresa.id, nombre: "Café Brisa", enlace: "-" };
+    for (const [lista, nombre] of [
+      [{ activo: producto.id, negocios: [empresa, producto] }, producto.nombre],
+      [{ activo: empresa.id, negocios: [empresa] }, empresa.nombre],
+    ] as const) {
+      negocios.mockReturnValueOnce({ lista: ListaNegocios.parse(lista), error: null });
+      const html = renderToStaticMarkup(createElement(EspacioCrear));
+      const enlace = html.match(/<a [^>]*href="\/negocios"[^>]*>([\s\S]*?)<\/a>/)?.[1];
+      expect(enlace).toContain("Mi negocio");
+      expect(enlace).toContain(nombre);
+    }
+  });
+
+  it("permite agregar la primera marca y conserva el acceso si falla la carga", () => {
+    negocios.mockReturnValueOnce({ lista: SIN_NEGOCIOS, error: null });
+    const vacio = renderToStaticMarkup(createElement(EspacioCrear));
+    expect(vacio).toContain('href="/negocios"');
+    expect(vacio).toContain("Agregar una marca");
+    negocios.mockReturnValueOnce({ lista: null, error: "sin red" });
+    const error = renderToStaticMarkup(createElement(EspacioCrear));
+    expect(error).toContain('href="/negocios"');
+    expect(error).toContain("No disponible");
+  });
+
   it("muestra todas las herramientas desde el primer momento, sin tener que desplegarlas", () => {
     const html = renderToStaticMarkup(createElement(EspacioCrear));
     for (const h of HERRAMIENTAS) {

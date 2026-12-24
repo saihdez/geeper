@@ -11,14 +11,37 @@ import { dondeAbrir } from "./abrir-apps";
 import { AvisoEstudio, useEstudio } from "./aviso-estudio";
 import { pedir, useSondeo } from "./comun";
 import { Icono as IconoSeccion } from "./iconos-secciones";
+import { useNegocios } from "./use-negocios";
 import { useNombreEnMenu, useTextoDestino } from "@/i18n/destinos";
 import { destinosDe } from "@/lib/destinos";
 import { GRUPOS_HERRAMIENTAS, herramientasDe, type Herramienta } from "@/lib/herramientas-inicio";
+import { negocioActivo } from "@/lib/negocios";
 
 interface FilaMedia { app: string; nombre: string; instalada: string | null }
 
 const NOMBRE_PROGRAMA: Record<string, string> = { artcraft: "ArtCraft", avnac: "Avnac Studio" };
 const ACCESOS = destinosDe("inicio").filter((d) => d.id !== "inicio");
+
+function AccesoNegocio() {
+  const t = useTranslations();
+  const { lista, error } = useNegocios();
+  const activo = lista && !error ? negocioActivo(lista) : null;
+  const estado = error ? t("inicio.negocioNoDisponible") : lista ? t("ajustes.negocios.agregarUno") : t("comun.cargando");
+  return (
+    <Link href="/negocios" className="boton min-w-0 max-sm:w-full sm:max-w-sm">
+      <IconoSeccion ruta="/negocios" className="size-5 text-enlace" />
+      <span className="shrink-0">{t("destinos.negocio.titulo")}</span>
+      <span className="ml-1 min-w-0 border-l border-borde pl-3 text-left [overflow-wrap:anywhere]" aria-live="polite">
+        {activo ? (
+          <>
+            <span className="sr-only">{t("ajustes.selectorNegocio.trabajandoCon")} </span>
+            <bdi className="font-semibold text-enlace">{activo.nombre}</bdi>
+          </>
+        ) : <span className="text-tenue">{estado}</span>}
+      </span>
+    </Link>
+  );
+}
 
 /** El programa que falta instalar para usar la herramienta: `null` si está lista (o si todavía no se sabe). */
 export function faltaInstalar(h: Herramienta, media: FilaMedia[] | null): string | null {
@@ -130,7 +153,8 @@ export function EspacioCrear() {
           {aviso.texto}
         </p>
       )}
-      <div className="mt-4 flex flex-wrap items-center gap-3">
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <AccesoNegocio />
         <div className="flex w-full gap-2 sm:w-auto">
           {ACCESOS.map((d) => (
             <Link key={d.id} href={d.ruta} className="boton max-sm:flex-1 max-sm:flex-col max-sm:px-1!">
