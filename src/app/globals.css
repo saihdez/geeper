@@ -1,5 +1,4 @@
 @import "tailwindcss";
-@import "./tema-claro.css";
 
 @theme {
   /* Paleta oscura al estilo de Apple: fondo casi negro, grupos en gris, separadores finos y un solo azul de acción. */

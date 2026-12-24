@@ -1,8 +1,10 @@
 "use client";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { useEtapaSimple, useExplicarError, useNombreTipo } from "@/i18n/textos";
+import { AvanceCola } from "./avance-cola";
 import { useSondeo } from "./comun";
 import { AvisarFallo } from "./dialogo-opinion";
 
@@ -73,6 +75,11 @@ function Fila({ t, ahora }: { t: Trabajo; ahora: number }) {
  * un aviso de trabajos (WEB-13) y, sin canal, cada 2 s mientras hay tareas y cada 10 s si no.
  */
 export function TrabajosFlotantes() {
+  const ruta = usePathname();
+  return ruta === "/trabajos" ? null : <PanelFlotante />;
+}
+
+function PanelFlotante() {
   const tr = useTranslations("flotantes");
   // WEB-13: pide al llegar un aviso de trabajos; sin canal, cada 2 s con tareas y cada 10 s sin ellas.
   // useSondeo ya no pide con la pestaña oculta y se pone al día al volver.
@@ -97,8 +104,6 @@ export function TrabajosFlotantes() {
   const lista = datos?.trabajos ?? [];
   if (!lista.length) return null;
   const activos = lista.filter(enCurso);
-  const corriendo = activos.filter((t) => t.estado === "corriendo");
-  const promedio = corriendo.length ? corriendo.reduce((s, t) => s + Math.min(1, Math.max(0, t.progreso)), 0) / corriendo.length : 0;
   const titulo = activos.length ? tr("titulo", { n: activos.length }) : tr("terminadas");
 
   return (
@@ -106,12 +111,9 @@ export function TrabajosFlotantes() {
       <button type="button" className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm" aria-expanded={abierto} onClick={() => cambiar(!abierto)}>
         {activos.length > 0 && <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-sky-400" aria-hidden />}
         <span className="font-medium">{titulo}</span>
-        {!abierto && corriendo.length > 0 && <span className="text-xs tabular-nums text-tenue">{Math.round(promedio * 100)}%</span>}
         <span className="ml-auto text-xs text-tenue">{abierto ? tr("achicar") : tr("ver")}</span>
       </button>
-      {!abierto && corriendo.length > 0 && (
-        <div className="mx-3 mb-2 h-1 overflow-hidden rounded bg-slate-800"><div className="h-full w-full origin-left bg-sky-500 transition-transform duration-300 ease-out motion-reduce:transition-none" style={{ transform: `scaleX(${Math.min(1, Math.max(0.02, promedio))})` }} /></div>
-      )}
+      {activos.length > 0 && <div className="px-3 pb-3"><AvanceCola trabajos={activos} /></div>}
       {abierto && (
         <div className="border-t border-borde px-3">
           {datos && !datos.workerVivo && activos.length > 0 && (

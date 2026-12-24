@@ -2,6 +2,8 @@
 
 **23 de diciembre de 2026 · Revisión `941b713d` · Rama `integracion/sesiones-2026-11-19`**
 
+> **Actualización del 24 de diciembre** · Consulta la [integración y las pruebas posteriores](auditoria-2026-12/INTEGRACION.md). Este documento, las sondas y el CSV inicial conservan la evaluación de la versión anterior.
+
 ## Decisión de producto
 
 **Usaría Geeper como estudio local con supervisión. Mantendría la publicación automática en pausa hasta cerrar las incidencias de aprobación, cuenta y calendario.** También verificaría una restauración completa antes de confiarle la única copia de un proyecto de cliente. Estas son recomendaciones de la auditoría. La configuración del estudio sigue igual.

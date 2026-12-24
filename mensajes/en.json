@@ -212,6 +212,11 @@
   "inicio": {
     "titulo": "What will you create today?",
     "subtitulo": "Start with an idea. Pick a tool and Geeper does the rest.",
+    "buscarHerramienta": "Find a tool",
+    "masHerramientas": "Show {n} more",
+    "menosHerramientas": "Show fewer",
+    "sinHerramientas": "No tools match.",
+    "revisarTrabajos": "View jobs",
     "misVideos": "My videos",
     "nuevo": "New",
     "beta": "Beta",
@@ -831,6 +836,7 @@
     "tusVideos": "Your videos from folders"
   },
   "trabajos": {
+    "promedio": "Average · {n} running · {espera} waiting",
     "tipos": {
       "mpt": {
         "generar": "Making the new video"
@@ -1059,7 +1065,7 @@
     "terminado": "Done",
     "cancelado": "Canceled",
     "trabajando": "Working…",
-    "titulo": "{n, plural, one {1 task in progress} other {# tasks in progress}}",
+    "titulo": "{n, plural, one {1 active task} other {# active tasks}}",
     "terminadas": "Finished tasks",
     "aria": "Tasks in progress",
     "achicar": "▾ shrink",

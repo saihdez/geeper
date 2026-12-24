@@ -46,6 +46,7 @@ export function imagenesFaltantes(pedidas: number, recibidas: number): string | 
 }
 
 export interface DatosImport {
+  anuncio?: unknown[];
   proyectoId: string;
   slug: string;
   nombre: string;
@@ -265,6 +266,7 @@ export async function importarMpt(ctx: Contexto, d: DatosImport): Promise<{ vers
     fps: 30,
     // La voz elegida en «Nuevo»: el trabajo «voz.regenerar» que sigue la pone en todo el guion.
     voz: pedido.voz ? { ...d.plantilla.datos.voz, ...pedido.voz } : { ...d.plantilla.datos.voz },
+    ...(d.anuncio ? { comercial: true, plataformas: [...new Set(d.anuncio)] } : {}),
     guion: { texto: script.script },
     mostrar: d.plantilla.datos.mostrar,
     assets,

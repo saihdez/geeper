@@ -170,7 +170,16 @@ export function useAvancePlan(alDelegar: (a: "shady") => void) {
           guardarPlan((p = cambiarPaso(p, i, { estado: "haciendo" })));
           let r: ResultadoMano;
           try {
-            r = await pedirPaso(p.id, i, paso, p.proyecto);
+            let envio = paso;
+            if (paso.mano === "video.publicar") {
+              const revision = await postJson<{ pregunta: string; confirmacion: string }>("/api/asistente/manos", {
+                accion: "revisarEnvio", datos: paso.datos, proyecto: p.proyecto,
+              });
+              if (!seguir()) return;
+              if (!confirm(revision.pregunta)) return guardarPlan({ ...p, estado: "cancelado" });
+              envio = { ...paso, datos: { ...paso.datos, confirmacion: revision.confirmacion } };
+            }
+            r = await pedirPaso(p.id, i, envio, p.proyecto);
           } catch (e) {
             const actualizado = leer();
             if (actualizado?.id === p.id) guardarPlan({ ...cambiarPaso(actualizado, i, { estado: "error", error: e instanceof Error ? e.message : String(e) }), estado: "error" });
@@ -230,7 +239,7 @@ export function TarjetaPlan({ id, proyectoAbierto }: { id: string; proyectoAbier
   function hacer() {
     const p = leer();
     if (!p || p.id !== id) return;
-    for (const paso of p.pasos) if (paso.aparte && !confirm(paso.aparte)) return guardarPlan({ ...p, estado: "cancelado" });
+    for (const paso of p.pasos) if (paso.mano !== "video.publicar" && paso.aparte && !confirm(paso.aparte)) return guardarPlan({ ...p, estado: "cancelado" });
     guardarPlan({ ...p, proyecto: p.proyecto ?? proyectoAbierto, estado: "corriendo" });
   }
 

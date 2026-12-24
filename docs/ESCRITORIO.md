@@ -130,19 +130,26 @@ desarrollo de Linux). El flujo corre a mano, con una etiqueta `v*` o al subir un
 
 ## Límites conocidos
 
-- **Columnas nuevas en tablas existentes:** `esquema.sql` sólo crea lo que falta (tablas e índices). Si
-  un cambio del esquema agrega una columna, hace falta adoptar migraciones de Prisma antes de publicar
-  esa versión.
+- Las columnas opcionales se agregan desde `src/lib/db.ts` al abrir la base. Los cambios de tipo, eliminaciones y transformaciones de datos necesitan una migración específica.
 - **Docker / MoneyPrinterTurbo** no se instalan en los equipos (decisión del 2026-11-20): generar videos
   nuevos con MPT y la IA local (títulos, ganchos, ideas) se hacen en el PC del estudio. Sin Docker, Geeper
   funciona para editar, renderizar, voz, clips, portadas, Media y anuncios.
 - **Transcripción en Windows** va por CPU (whisper `medium`, el binario oficial sin CUDA): más lenta que
   en el estudio, pero sin depender del driver.
-- **Actualización automática:** Windows, macOS y AppImage de Linux (ver «Instalar»). El `.deb` no se
-  actualiza solo: ahí se instala la versión nueva encima.
+- **Actualización**. Windows, macOS y AppImage admiten actualizar al cerrar si lo permite el canal. El paquete `.deb` requiere la acción explícita «Actualizar» y la autorización de Linux.
 - **ffmpeg de Linux** viene de las compilaciones de BtbN, que borra las viejas: si la descarga da 404, hay que
   fijar otra en `escritorio/recursos.json` (url, carpeta y sha256). Linux por ahora sólo x64 (no arm64) y las
   pruebas reales (arranque en una distribución limpia, NVENC) las hace el dueño.
-- **Columnas nuevas + actualización sola:** con las actualizaciones automáticas, un cambio del esquema
-  que agregue una columna llega solo a todas las PCs. Antes de integrar uno así, hay que adoptar
-  migraciones (ver el primer punto).
+## Compatibilidad y datos
+
+| Entorno | Entrega y actualización | Comprobación pendiente en el equipo de destino |
+| --- | --- | --- |
+| Windows x64 | NSIS y canal de actualizaciones de la aplicación | Instalación limpia y actualización con datos, rutas con espacios, transcripción por CPU y NVENC cuando esté disponible |
+| macOS Apple Silicon | DMG para instalar y ZIP para actualizar desde Aplicaciones | Permisos, sustitución al cerrar, exportación y reapertura |
+| Linux x64 | AppImage con canal propio o paquete DEB con confirmación | FUSE, actualización aceptada y cancelada, reapertura tras reiniciar |
+| Linux o WSL en desarrollo | Código fuente, Next y proceso de trabajos | Validación local por CPU. Una prueba con Node no acredita un instalador |
+| Navegador y teléfono | Sitio estático conectado al motor de la PC | Reconectar con la PC y verificar que la cola no se duplique |
+
+En una base existente, `completarColumnas` agrega dos campos de proyecto (`negocioId` y `productoNegocio`) y cinco de publicación (los dos anteriores, `campanaId`, `entradaId` y `prevista`). Son opcionales. Los registros anteriores se conservan con las columnas nuevas vacías. La lectura mantiene las asociaciones antiguas que pueda identificar. Las autorizaciones anteriores sin constancia de cuenta y opciones necesitan una revisión nueva.
+
+La prueba `pnpm exec vitest run tests/migracion-campanas.test.ts` construye una base anterior ficticia, aplica la actualización dos veces y comprueba que permanecen versión y publicación. Se incluye en la matriz de escritorio antes del armado. Para validar el instalador, usa un perfil de prueba con una copia de la base y sus carpetas, actualiza, abre dos veces, comprueba historial y restaura una copia en un perfil distinto. Documenta el sistema, la versión y el resultado antes de declarar el soporte verificado.

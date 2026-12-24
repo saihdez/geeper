@@ -6,7 +6,7 @@ const falla = { activa: true };
 
 vi.mock("@/lib/db", () => {
   const tirar = () => (falla.activa ? Promise.reject(errorPrisma()) : Promise.resolve(null));
-  return { db: { trabajo: { findMany: tirar, findUnique: tirar }, sistema: { findUnique: tirar } } };
+  return { db: { $transaction: (consultas: Promise<unknown>[]) => Promise.all(consultas), trabajo: { findMany: tirar, findUnique: tirar }, sistema: { findUnique: tirar } } };
 });
 vi.mock("@/lib/vista", () => ({ vistaProyecto: () => (falla.activa ? Promise.reject(errorPrisma()) : Promise.resolve(null)) }));
 vi.mock("@/servicios/doctor", () => ({ diagnosticar: () => Promise.reject(new Error("falló en /home/alguien/geeper-data/x.json")) }));

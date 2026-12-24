@@ -212,6 +212,11 @@
   "inicio": {
     "titulo": "¿Qué vas a crear hoy?",
     "subtitulo": "Empieza con una idea. Elige una herramienta y Geeper hace el resto.",
+    "buscarHerramienta": "Buscar una herramienta",
+    "masHerramientas": "Ver {n} más",
+    "menosHerramientas": "Mostrar menos",
+    "sinHerramientas": "Ninguna herramienta coincide.",
+    "revisarTrabajos": "Revisar trabajos",
     "misVideos": "Mis videos",
     "nuevo": "Nuevo",
     "beta": "Beta",
@@ -831,6 +836,7 @@
     "tusVideos": "Tus videos desde carpetas"
   },
   "trabajos": {
+    "promedio": "Promedio · {n} en marcha · {espera} en espera",
     "tipos": {
       "mpt": {
         "generar": "Haciendo el video nuevo"
@@ -1059,7 +1065,7 @@
     "terminado": "Terminado",
     "cancelado": "Cancelado",
     "trabajando": "Trabajando…",
-    "titulo": "{n, plural, one {1 tarea en curso} other {# tareas en curso}}",
+    "titulo": "{n, plural, one {1 tarea activa} other {# tareas activas}}",
     "terminadas": "Tareas terminadas",
     "aria": "Tareas en curso",
     "achicar": "▾ achicar",

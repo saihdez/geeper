@@ -21,7 +21,9 @@ import { POST as crearJuego } from "@/app/api/juegos/route";
 import { POST as instalarWeb } from "@/app/api/media/[app]/route";
 import { POST as escritorio } from "@/app/api/media/[app]/escritorio/route";
 import { POST as musicaIa } from "@/app/api/proyectos/[id]/musica-ia/route";
-import { POST as publicar } from "@/app/api/proyectos/[id]/publicar/route";
+import { publicarRender } from "@/servicios/publicar-render";
+import { vistaCuenta } from "@/servicios/marketing/autorizacion";
+import { sha256Texto, jsonEstable } from "@/lib/archivos";
 import { POST as render } from "@/app/api/proyectos/[id]/render/route";
 import { POST as traducir } from "@/app/api/proyectos/[id]/traducir/route";
 import { POST as voz } from "@/app/api/proyectos/[id]/voz/route";
@@ -40,9 +42,8 @@ import { armarPaso, limpiarDatos, manoPorId, type Catalogo, type Datos, type Man
 import { ESTILO_INICIAL } from "@/lib/presets";
 import { interpretarDescripcion, Pedido3d } from "@/servicios/escenas3d";
 import { obtenerRed } from "@/servicios/redes";
-import { privacidadEfectiva, type OpcionesPublicar } from "@/servicios/redes/opciones";
+import { leerOpciones, type OpcionesPublicar } from "@/servicios/redes/opciones";
 import { opcionesDeCuentas } from "@/servicios/redes/opciones-cuenta";
-import type { Privacidad } from "@/servicios/redes/tipos";
 import { disponible } from "@/servicios/redes/config";
 import { cargarAppsPuente } from "@/servicios/redes/puente";
 import { REDES_IDS } from "@/servicios/redes/tipos";
@@ -93,17 +94,16 @@ export async function catalogoManos(): Promise<Catalogo> {
   for (const a of APPS_CRAFT) if (!apps.has(a.app)) apps.set(a.app, a.nombre);
   apps.set(ARTCRAFT.id, ARTCRAFT.nombre);
   apps.set(AVNAC.id, AVNAC.nombre);
-  const filas = await db.cuenta.findMany({ where: { estado: "conectada" }, orderBy: { creado: "asc" }, select: { id: true, red: true, alias: true, usuario: true } }).catch(() => []);
-  const cuentas = new Map<string, { nombre: string; privacidad: string }>();
+  const filas = await db.cuenta.findMany({ where: { estado: "conectada" }, orderBy: { creado: "asc" }, select: { id: true, externoId: true, red: true, alias: true, usuario: true } }).catch(() => []);
+  const cuentas: Catalogo["cuentas"] = [];
   const publica = await opcionesDeCuentas(filas.map((c) => c.id)).catch(() => new Map<string, OpcionesPublicar>());
   for (const c of filas) {
-    if (cuentas.has(c.red)) continue;
-    let red = c.red;
-    let admitidas: Privacidad[] = [];
-    try { const r = obtenerRed(c.red); red = r.nombre; admitidas = r.privacidades; } catch { /* red sin módulo: se muestra su id */ }
-    cuentas.set(c.red, { nombre: `${red} (${c.alias ?? c.usuario})`, privacidad: privacidadEfectiva({ privacidad: publica.get(c.id)?.privacidad ?? null }, admitidas) });
+    const mismaRed = filas.filter((x) => x.red === c.red).length > 1;
+    const nombre = c.alias && mismaRed ? `${c.alias} · ${c.usuario}` : c.alias || c.usuario;
+    const red = obtenerRed(c.red);
+    cuentas.push({ id: c.id, red: c.red, nombre: `${red.nombre} (${nombre})`, ...vistaCuenta(c, publica.get(c.id) ?? leerOpciones({})) });
   }
-  return { apps: [...apps].map(([id, nombre]) => ({ id, nombre })), cuentas: [...cuentas].map(([red, x]) => ({ red, ...x })), opciones: await opcionesDelServidor() };
+  return { apps: [...apps].map(([id, nombre]) => ({ id, nombre })), cuentas, opciones: await opcionesDelServidor() };
 }
 
 const nombreApp = (id: string, c: Catalogo) => c.apps.find((a) => a.id === id)?.nombre ?? id;
@@ -148,18 +148,37 @@ const videoVoz: Hacer = async ({ p }) => {
   return { texto: "Estoy rehaciendo la voz y después armo el video de nuevo.", ...enVideo(p), ...ESPERAR };
 };
 
+/** Se pide al llegar al paso, incluso si antes hubo que crear o renderizar el video. */
+async function envioActual(d: Datos, p: string, c: Catalogo) {
+  const proy = await db.proyecto.findUnique({ where: { id: p }, select: { nombre: true, versionActual: true, estado: true } });
+  if (!proy || proy.estado === "papelera") throw new Error("Ese video ya no existe.");
+  const render = await db.render.findFirst({
+    where: { proyectoId: p, estado: "aprobado", versionNumero: proy.versionActual },
+    orderBy: [{ creado: "desc" }, { id: "desc" }], select: { id: true },
+  });
+  if (!render) throw new Error("Este video todavía no tiene una versión final aprobada. Pídeme «termina el video» y después lo publico.");
+  const cuenta = c.cuentas.find((x) => x.id && x.id === d.red);
+  if (!cuenta?.id || !cuenta.huella) throw new Error("Elige una cuenta conectada para publicar.");
+  const destino = { cuentaId: cuenta.id, titulo: proy.nombre.slice(0, 100) || "Video", descripcion: "", privacidad: d.privacidad ?? cuenta.privacidad };
+  const pedido = { renderId: render.id, destinos: [destino] };
+  const confirmacion = sha256Texto(jsonEstable({ p, version: proy.versionActual, pedido, huella: cuenta.huella }));
+  const aviso = manoPorId("video.publicar")!.aparte!(d, c);
+  const pregunta = [`«${destino.titulo}» · versión ${proy.versionActual} · entrega ${render.id.slice(-8)}`, cuenta.pie, aviso].filter(Boolean).join("\n");
+  return { pedido, confirmacion, pregunta, nombre: cuenta.nombre, huellaCuenta: cuenta.huella };
+}
+
+export async function revisarEnvio(datos: Datos, proyecto: string) {
+  const c = await catalogoManos();
+  const d = validarPaso(manoPorId("video.publicar")!, datos, c, {});
+  const { pregunta, confirmacion } = await envioActual(d, proyecto, c);
+  return { pregunta, confirmacion };
+}
+
 const videoPublicar: Hacer = async ({ d, p, c }) => {
-  const proy = await db.proyecto.findUnique({ where: { id: p }, select: { nombre: true } });
-  if (!proy) throw new Error("Ese video ya no existe.");
-  const renderOk = await db.render.findFirst({ where: { proyectoId: p, estado: "aprobado" }, orderBy: { creado: "desc" }, select: { id: true } });
-  if (!renderOk) throw new Error("Este video todavía no tiene una versión final aprobada. Pídeme «termina el video» y después lo publico.");
-  const cuenta = await db.cuenta.findFirst({ where: { red: d.red, estado: "conectada" }, orderBy: { creado: "asc" }, select: { id: true } });
-  if (!cuenta) throw new Error("No hay una cuenta conectada en esa red. Conéctala en «Cuentas».");
-  await llamar(publicar, `/api/proyectos/${p}/publicar`, {
-    renderId: renderOk.id,
-    destinos: [{ cuentaId: cuenta.id, titulo: proy.nombre.slice(0, 100) || "Video", descripcion: "", privacidad: d.privacidad ?? c.cuentas.find((x) => x.red === d.red)?.privacidad ?? "privado" }],
-  }, { id: p });
-  return { texto: `Lo estoy subiendo a ${c.cuentas.find((x) => x.red === d.red)?.nombre ?? d.red}. Verás cómo va en «Resultados».`, href: "/resultados", proyecto: p };
+  const actual = await envioActual(d, p, c);
+  if (d.confirmacion !== actual.confirmacion) throw new Error("Revisa y confirma la entrega, la cuenta y la privacidad antes de enviar.");
+  await publicarRender(p, actual.pedido, { huellaCuenta: actual.huellaCuenta });
+  return { texto: `Lo estoy subiendo a ${actual.nombre}. Verás cómo va en «Resultados».`, href: "/resultados", proyecto: p };
 };
 
 const clipsBuscar: Hacer = async ({ d }) => {
@@ -381,6 +400,7 @@ export async function hacerMano(id: string, datosPedidos: Datos, proyecto: strin
   if (!m) throw new Error("No sé hacer eso todavía.");
   const c = await catalogoManos();
   const d = validarPaso(m, datosPedidos, c, archivos);
+  if (id === "video.publicar") d.confirmacion = datosPedidos.confirmacion ?? "";
   if (m.usaProyecto && !proyecto) throw new Error("Primero abre el video (o pídeme que cree uno) y vuelve a pedírmelo.");
   const hacer = HACEDORES[m.id];
   if (!hacer) throw new Error("No sé hacer eso todavía.");

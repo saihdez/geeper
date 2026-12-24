@@ -121,7 +121,10 @@
       "aprobado": "aprobado",
       "rechazado": "descartado"
     },
-    "confirmarEliminar": "¿Eliminar «{nombre}»?\n\nSale de la lista con sus versiones y renders. Su carpeta no se borra: pasa a la papelera de Geeper (carpeta «papelera» de los datos), de donde se puede recuperar a mano.",
+    "papelera": "Papelera ({n})",
+    "restaurar": "Restaurar",
+    "restaurado": "Recuperaste «{nombre}» con su historial.",
+    "confirmarEliminar": "¿Mover «{nombre}» a la papelera? Podrás restaurar el video, sus versiones y resultados desde Mis videos. Las publicaciones en redes seguirán visibles.",
     "eliminado": "«{nombre}» se eliminó. Su carpeta quedó en la papelera de Geeper.",
     "titulo": "Mis videos",
     "nuevo": "Nuevo video",

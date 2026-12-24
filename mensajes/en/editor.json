@@ -121,7 +121,10 @@
       "aprobado": "approved",
       "rechazado": "discarded"
     },
-    "confirmarEliminar": "Delete \"{nombre}\"?\n\nIt leaves the list with its versions and renders. Its folder isn't erased: it goes to Geeper's trash (the \"papelera\" folder in your data), where you can recover it by hand.",
+    "papelera": "Trash ({n})",
+    "restaurar": "Restore",
+    "restaurado": "Restored “{nombre}” with its history.",
+    "confirmarEliminar": "Move “{nombre}” to the trash? You can restore the video, versions and results from My videos. Social posts will stay online.",
     "eliminado": "\"{nombre}\" was deleted. Its folder is in Geeper's trash.",
     "titulo": "My videos",
     "nuevo": "New video",

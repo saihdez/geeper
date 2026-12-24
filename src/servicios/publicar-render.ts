@@ -18,6 +18,7 @@ import { vinculosDesdeLaBase } from "@/lib/consola-dimerso/producto";
 import { conPie, esBorradorDeGeeper, leerOpciones, OpcionesPublicar } from "./redes/opciones";
 import { opcionesDeCuentas, revisarOpciones } from "./redes/opciones-cuenta";
 import { cargarAppsPuente } from "./redes/puente";
+import { validarPublicacion, vistaFecha, vistaCuenta, verificarAntesDeSubir, type Despacho } from "./marketing/autorizacion";
 import type { Privacidad } from "./redes/tipos";
 
 const DestinoPublicar = z.object({
@@ -60,6 +61,7 @@ export async function publicarBorrador(id: string) {
         // Condicionado y primero: dos clics no lo suben dos veces.
         const r = await tx.publicacion.updateMany({ where: { id, estado: "borrador", trabajoId: null, idExterno: null }, data: { estado: "pendiente", privacidad: "publico", error: null } });
         if (r.count !== 1) throw new Error("Ese borrador ya se publicó o se descartó.");
+        await verificarAntesDeSubir(tx, pub);
         const guardadas = await tx.sistema.findUnique({ where: { clave: claveBorrador(id) } });
         const opciones = leerOpciones(guardadas ? JSON.parse(guardadas.valor) : {});
         const trabajo = await tx.trabajo.create({ data: trabajoDeSubida(pub.proyectoId, { publicacionId: id, opciones }) });
@@ -82,9 +84,11 @@ export async function descartarBorrador(id: string) {
   return db.publicacion.findUniqueOrThrow({ where: { id } });
 }
 
-export async function publicarRender(id: string, entrada: unknown) {
+export async function publicarRender(id: string, entrada: unknown, origen?: Despacho | { huellaCuenta: string }) {
   const pedido = PedidoPublicar.parse(entrada);
   const { renderId, destinos } = pedido;
+  const despacho = origen && "aprobada" in origen ? origen : undefined;
+  if (origen && destinos.length !== 1) throw new Error("Confirma una cuenta por envío.");
   const productoDimerso = pedido.productoDimerso !== undefined ? pedido.productoDimerso : ((await vinculosDesdeLaBase()).get(id)?.producto ?? null);
   if (new Set(destinos.map((d) => d.cuentaId)).size !== destinos.length) throw new Error("Hay una cuenta repetida en los destinos");
 
@@ -105,7 +109,6 @@ export async function publicarRender(id: string, entrada: unknown) {
 
   const cuentas = await db.cuenta.findMany({ where: { id: { in: destinos.map((d) => d.cuentaId) } } });
   if (cuentas.some((c) => c.red === "tiktok")) await cargarAppsPuente();
-  const deCuenta = await opcionesDeCuentas(cuentas.map((c) => c.id));
   for (const d of destinos) {
     const c = cuentas.find((x) => x.id === d.cuentaId);
     if (!c) throw new Error(`No existe la cuenta ${d.cuentaId}`);
@@ -141,10 +144,21 @@ export async function publicarRender(id: string, entrada: unknown) {
 
   async function crearPublicaciones(tx: Prisma.TransactionClient) {
     const out = [];
+    const deCuenta = await opcionesDeCuentas(cuentas.map((c) => c.id), tx);
     for (const d of destinos) {
+      const { proyecto, cuenta, datos, e } = await validarPublicacion(tx, id, renderId, d.cuentaId, despacho);
       const opciones = d.opciones ?? deCuenta.get(d.cuentaId)!;
+      if (origen && "huellaCuenta" in origen && origen.huellaCuenta !== vistaCuenta(cuenta, opciones).huella) throw new Error("Cambió la cuenta o la privacidad. Confirma otra vez.");
+      if (despacho && datos && e) {
+        const vista = vistaFecha(despacho.campanaId, datos, e, renderId, cuenta, opciones);
+        const a = despacho.aprobada;
+        if (vista.sello !== a.sello || d.privacidad !== vista.privacidad || d.titulo !== a.titulo || d.descripcion !== a.descripcion || d.opciones) {
+          throw new Error("Cambió el contenido o la privacidad. Vuelve a aprobar la fecha.");
+        }
+      }
       const previa = await tx.publicacion.findUnique({ where: { renderId_cuentaId: { renderId, cuentaId: d.cuentaId } } });
       if (previa) {
+        if (despacho || previa.entradaId) throw new Error("Esta entrega ya tiene publicación. Revisa el calendario.");
         const trabajo = previa.trabajoId ? await tx.trabajo.findUnique({ where: { id: previa.trabajoId }, select: { estado: true, payload: true } }) : null;
         const activo = !!trabajo && ACTIVOS.includes(trabajo.estado);
         // Si ya se llamó a publicar (Instagram) o hay algo publicado, sólo se retoma con «Reintentar»:
@@ -161,6 +175,11 @@ export async function publicarRender(id: string, entrada: unknown) {
         data: {
           ...(enGeeper ? { estado: "borrador" } : {}),
           proyectoId: id,
+          negocioId: datos?.brief.negocioId ?? proyecto.negocioId,
+          productoNegocio: datos?.conceptos.find((c) => c.id === e?.conceptoId)?.productoNegocio ?? datos?.brief.productoNegocio ?? proyecto.productoNegocio,
+          campanaId: despacho?.campanaId,
+          entradaId: despacho?.entradaId,
+          prevista: despacho?.aprobada.instante ? new Date(despacho.aprobada.instante) : null,
           renderId,
           cuentaId: d.cuentaId,
           titulo: d.titulo,
@@ -170,6 +189,10 @@ export async function publicarRender(id: string, entrada: unknown) {
           productoDimerso,
         },
       });
+      if (despacho && datos && e) {
+        e.publicacionId = pub.id;
+        await tx.campana.update({ where: { id: despacho.campanaId }, data: { datos } });
+      }
       if (enGeeper) {
         await tx.sistema.create({ data: { clave: claveBorrador(pub.id), valor: JSON.stringify(opciones) } });
         out.push(pub);

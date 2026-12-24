@@ -8,7 +8,7 @@ import { rutaChrome } from "@/lib/navegador";
 import { aplicar } from "@/lib/webs/acciones";
 import { compilar, documento } from "@/lib/webs/compilar";
 import { contactos } from "@/lib/webs/contacto";
-import { borrarWeb, cambiarWeb, construirSitio, crearWeb, deshacerWeb, dirWeb, leerWeb, listarWebs, vistaPrevia } from "@/servicios/webs/disco";
+import { zipVigente, borrarWeb, cambiarWeb, construirSitio, crearWeb, deshacerWeb, dirWeb, leerWeb, listarWebs, vistaPrevia } from "@/servicios/webs/disco";
 import type { Web } from "@/lib/webs/esquema";
 import { migrar } from "@/lib/webs/migrar";
 import { pendientes } from "@/lib/webs/revisar";
@@ -31,6 +31,12 @@ afterAll(async () => {
 const nueva = () => crearWeb({ negocio: NEGOCIO, objetivo: "escriban" });
 
 describe("webs", () => {
+  it("descargar reconstruye el diseño vigente aunque el ZIP en disco se haya quedado atrás", async () => {
+    const web = await nueva();
+    await fs.writeFile(path.join(dirWeb(web.id), "sitio.zip"), "anterior");
+    const archivos = unzipSync(await zipVigente(web.id));
+    expect(strFromU8(archivos["index.html"]!)).toContain("La Espiga");
+  });
   it("exporta datos estructurados válidos sin abrir etiquetas ni incluir contactos privados", async () => {
     const web = await nueva();
     web.negocio.nombre = "Café </script><script>1</script>";

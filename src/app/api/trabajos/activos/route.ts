@@ -17,7 +17,6 @@ export async function GET() {
       db.trabajo.findMany({
         where: { OR: [{ estado: { in: ["pendiente", "corriendo"] } }, { terminado: { gte: new Date(ahora - RECIENTE_MS) } }] },
         orderBy: { creado: "asc" },
-        take: 30,
         select: { id: true, tipo: true, estado: true, etapa: true, progreso: true, error: true, creado: true, iniciado: true, terminado: true, proyecto: { select: { id: true, nombre: true } } },
       }),
       db.sistema.findUnique({ where: { clave: "worker.latido" } }),

@@ -6,6 +6,14 @@ El estudio de video local de Dimerso: de un tema a un short terminado, **editabl
 calidad. Corre en una sola PC con GPU, US$0 al mes, sin nube. Ver `docs/PRODUCTO.md` (qué es y hacia dónde va),
 `docs/DECISIONES.md` (lo que cambió y por qué) y `MODELOS.md` (licencias).
 
+## Trabajo, campañas y recuperación
+
+- Inicio permite buscar por nombre y mostrar más herramientas en cada grupo. En **Trabajos**, el avance es el promedio de la cola activa. Cambia cuando entran o salen tareas.
+- En **Anuncios → Aprueba la semana**, revisa la entrega, la cuenta y su privacidad. La barra semanal cuenta las publicaciones confirmadas. Cada combinación de entrega y cuenta admite un único envío.
+- Retira una aprobación anterior para confirmar de nuevo si cambiaste la cuenta, el video o la privacidad. En el asistente, la confirmación aparece cuando el video ya está preparado.
+- En **Mis videos → Papelera** se restauran los proyectos archivados con su historial. Los archivos antiguos que ya habían perdido las filas de SQLite requieren una copia previa.
+- El [manual de escritorio](docs/ESCRITORIO.md#compatibilidad-y-datos) describe las columnas opcionales y la comprobación de actualización. Para verificar las dos salidas en la misma copia, ejecuta primero `pnpm web:armar`, después `pnpm build` y finalmente `node scripts/comprobar-salida.mjs`. Ambas compilaciones usan `.next` durante el proceso.
+
 ## Qué hace
 
 1. **Fábrica:** un tema (o un lote, uno por línea) → MoneyPrinterTurbo genera guion, voz e imágenes
@@ -196,7 +204,7 @@ proyecto Hyperframes compilado; se abre con `npx hyperframes@0.9.27 preview buil
 - La vista «En vivo» es la composición sin renderizar (player oficial de Hyperframes): el QC y la descarga son del render.
 - Corregir un subtítulo se pierde si después se regenera la voz con otras palabras.
 - El worker no recarga código en caliente: tras cambiar código, reinicia `dev:up`.
-- M5 (plano Wan) no está hecho; era opcional.
+- La animación de planos con Wan2GP es opcional. Requiere instalar el motor, disponer de sus modelos y contar con recursos compatibles. Sistema muestra su estado.
 
 ## Lo que Geeper envía («Cuéntanos»)
 

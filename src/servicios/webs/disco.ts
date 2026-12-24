@@ -232,6 +232,16 @@ function enFila<T>(id: string, fn: () => Promise<T>): Promise<T> {
   return turno;
 }
 
+/** El ZIP en disco es una caché, no una autorización de entrega. Volver a compilar desde
+ * la revisión guardada incluye el diseño libre y los medios incluso tras un fallo de disco. */
+export function zipVigente(id: string): Promise<Buffer> {
+  return enFila(id, async () => {
+    const web = await leerWeb(id);
+    await construirSitio(web);
+    return fs.readFile(path.join(dirWeb(id), "sitio.zip"));
+  });
+}
+
 const dirHistorial = (id: string) => path.join(dirWeb(id), "historial");
 const copiasDe = async (id: string) => (await fs.readdir(dirHistorial(id)).catch(() => [] as string[])).filter((n) => n.endsWith(".json")).sort();
 

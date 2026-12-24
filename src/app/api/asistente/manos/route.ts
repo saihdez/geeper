@@ -1,6 +1,6 @@
 import { json, manejar } from "@/lib/http";
 import { armarPaso, entenderPedido, manoPorId, PedidoManos } from "@/lib/manos";
-import { catalogoManos, hacerMano } from "../manos-servidor";
+import { catalogoManos, hacerMano, revisarEnvio } from "../manos-servidor";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +23,7 @@ export async function POST(req: Request) {
   return manejar(async () => {
     const { pedido, archivos } = await leerPedido(req);
     const d = PedidoManos.parse(pedido);
+    if (d.accion === "revisarEnvio") return json(await revisarEnvio(d.datos, d.proyecto));
     if (d.accion === "hacer") return json(await hacerMano(d.mano, d.datos, d.proyecto ?? null, archivos));
     const c = await catalogoManos();
     if (d.accion === "armar") {

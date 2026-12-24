@@ -1,0 +1,52 @@
+name: Integración de Geeper
+
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches: ["main", "integracion/**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: integracion-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  aplicacion:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      GEEPER_NUBE: "0"
+      GEEPER_FFMPEG: /usr/bin/ffmpeg
+      GEEPER_FFPROBE: /usr/bin/ffprobe
+      CUDA_VISIBLE_DEVICES: ""
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Preparar la base y el usuario de pruebas
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          echo "GEEPER_DB=$RUNNER_TEMP/datos/geeper.db" >> "$GITHUB_ENV"
+          echo "GEEPER_DATA=$RUNNER_TEMP/datos" >> "$GITHUB_ENV"
+          echo "GEEPER_CONFIG=$RUNNER_TEMP/config" >> "$GITHUB_ENV"
+          echo "GPU_LOCK=$RUNNER_TEMP/prueba.lock" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/datos"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec prisma generate
+      - run: pnpm exec prisma db push
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - name: Probar los contratos entre campañas, tareas y publicaciones
+        run: pnpm exec vitest run tests/integracion-piloto.test.ts tests/trabajos-anteriores.test.ts tests/migracion-campanas.test.ts tests/biblioteca-integral.test.ts
+      - run: pnpm test --maxWorkers=3
+      # La exportación también usa .next durante la compilación. El servidor se genera al final.
+      - run: pnpm web:armar
+      - run: pnpm build
+      - run: node scripts/comprobar-salida.mjs

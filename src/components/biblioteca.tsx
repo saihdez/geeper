@@ -62,7 +62,7 @@ function Tarjeta({ e, categoria, pie }: { e: ElementoBiblioteca; categoria?: str
         </div>
         <div className="space-y-0.5 p-3">
           <p className="line-clamp-2 text-sm font-medium [overflow-wrap:anywhere]">{e.titulo}</p>
-          <p className="text-xs text-tenue">{[categoria, e.detalle, fecha(e.fecha, idioma)].filter(Boolean).join(" · ")}</p>
+          <p className="text-xs text-tenue">{[categoria, e.negocio, e.detalle, fecha(e.fecha, idioma)].filter(Boolean).join(" · ")}</p>
         </div>
       </a>
       {e.reproducir?.tipo === "audio" && <audio src={e.reproducir.url} controls preload="none" className="w-full px-3 pb-3" />}
@@ -107,7 +107,7 @@ function useCarpetas() {
 /** Lo que se muestra en esta vista, ya filtrado por la búsqueda. */
 function elementosVisibles(elementos: ElementoBiblioteca[], { categoria, enCarpeta, busqueda }: Vista, carpetas: Carpeta[]) {
   const q = sinAcentos(busqueda.trim());
-  const coincide = (e: ElementoBiblioteca) => !q || sinAcentos(`${e.titulo} ${e.detalle ?? ""}`).includes(q);
+  const coincide = (e: ElementoBiblioteca) => !q || sinAcentos(`${e.titulo} ${e.detalle ?? ""} ${e.negocio ?? ""}`).includes(q);
   if (enCarpeta) {
     const sueltos = enCarpeta === "ninguna";
     const dentro = new Set(sueltos ? carpetas.flatMap((c) => c.medios) : (carpetas.find((c) => c.token === enCarpeta)?.medios ?? []));
@@ -281,7 +281,9 @@ export function Biblioteca() {
   const { carpetas, fallo, organizar } = useCarpetas();
 
   const vista = useMemo<Vista>(() => ({ categoria, enCarpeta, busqueda }), [categoria, enCarpeta, busqueda]);
-  const elementos = useMemo(() => datos?.elementos ?? [], [datos]);
+  const [negocio, elegirNegocio] = useState(() => "");
+  const negocios = useMemo(() => new Map((datos?.elementos ?? []).flatMap((e) => e.negocioId ? [[e.negocioId, e.negocio ?? e.negocioId] as const] : [])), [datos]);
+  const elementos = useMemo(() => (datos?.elementos ?? []).filter((e) => !negocio || e.negocioId === negocio), [datos, negocio]);
   const visibles = useMemo(() => elementosVisibles(elementos, vista, carpetas), [elementos, vista, carpetas]);
   const resumenes = useMemo(() => resumirCategorias(elementos), [elementos]);
   const resumenDe = (id: Categoria) => resumenes.get(id) ?? { n: 0 };
@@ -329,6 +331,12 @@ export function Biblioteca() {
 
       {cabecera()}
       {fallo && <Aviso tipo="error">{fallo}</Aviso>}
+      {negocios.size > 0 && (
+        <select className="campo w-full sm:max-w-xs" aria-label={t("todosNegocios")} value={negocio} onChange={(e) => { elegirNegocio(e.target.value); setCuantos(TANDA); }}>
+          <option value="">{t("todosNegocios")}</option>
+          {[...negocios].map(([id, nombre]) => <option key={id} value={id}>{nombre}</option>)}
+        </select>
+      )}
       <input type="search" value={busqueda} onChange={(e) => buscar(e.target.value)} placeholder={textoBuscar} aria-label={textoBuscar} className="campo w-full text-base sm:max-w-md sm:text-sm" />
       {error && <Aviso tipo="error">{t("noPudeLeer", { error })}</Aviso>}
       {datos && datos.fallaron.length > 0 && <Aviso tipo="alerta">{t("parteNoLeida")}</Aviso>}

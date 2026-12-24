@@ -3,6 +3,7 @@
  * `negocios.json` porque su esquema descarta las claves que no conoce: una app anterior los borraría al
  * guardar. Sólo servidor.
  */
+import { leerMarketing } from "./marketing/disco";
 import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -87,11 +88,12 @@ export function contextoNegocio(negocio: Pick<Negocio, "id" | "nombre"> | null, 
 /** Si tiene página o no, para que un texto no mande a una que no existe. */
 function conPagina(c: ContextoNegocio | null, negocio: Pick<Negocio, "id" | "nombre">): ContextoNegocio | null {
   const p = memoriaDe(negocio.id).pagina;
-  if (!p) return c;
-  const tiene = p.situacion !== "no_tiene" && p.url;
+  const publicada = leerMarketing(negocio.id).web.url;
+  if (!p && !publicada) return c;
+  const tiene = publicada || (p?.situacion !== "no_tiene" && p?.url);
   return {
     nombre: negocio.nombre,
-    datos: { ...c?.datos, pagina_web: tiene ? p.url : "Todavía no tiene página propia" },
+    datos: { ...c?.datos, pagina_web: tiene ? tiene : "Todavía no tiene página propia" },
     regla: [c?.regla, tiene ? "Si mencionas su página, es la de «pagina_web»." : "No digas que tiene página web ni inventes una dirección."].filter(Boolean).join(" "),
     nunca: c?.nunca ?? [],
   };

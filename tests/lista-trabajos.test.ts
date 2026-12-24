@@ -2,7 +2,15 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { avanceTrabajos } from "@/lib/avance-trabajos";
 import { agruparTrabajos, cercaDelFinal, MAX_TERMINADOS } from "@/components/lista-trabajos";
+
+it("promedia sólo la cola activa y evita anunciar el fin antes de guardar", () => {
+  const tareas = ["corriendo", "pendiente", "hecho", "pausado", "fallido"].map((estado, i) => ({ estado, progreso: [0.8, 0, 1, 0.4, 0][i]! }));
+  expect(avanceTrabajos(tareas)).toEqual({ ejecutando: 1, pendientes: 1, total: 2, porcentaje: 40 });
+  expect(avanceTrabajos([{ estado: "corriendo", progreso: 1 }]).porcentaje).toBe(99);
+  expect(avanceTrabajos([]).total).toBe(0);
+});
 
 describe("Trabajos agrupado (UX-41)", () => {
   it("en curso, esperando, en pausa, necesitan atención y terminados, sin perder ninguno y en el mismo orden", () => {

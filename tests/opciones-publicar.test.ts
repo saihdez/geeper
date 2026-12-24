@@ -56,7 +56,7 @@ describe("por cuenta y por video", () => {
     await (await import("@/lib/db")).prepararDb();
     cuenta = await import("@/servicios/redes/opciones-cuenta");
     ruta = await import("@/app/api/proyectos/[id]/publicar/route");
-    await db.proyecto.create({ data: { id: "p1", slug: "p1", nombre: "Proyecto", tema: "t", formato: "16:9", plantilla: "x" } });
+    await db.proyecto.create({ data: { id: "p1", slug: "p1", versionActual: 1, nombre: "Proyecto", tema: "t", formato: "16:9", plantilla: "x" } });
     await db.render.create({ data: { id: "r1", proyectoId: "p1", versionNumero: 1, perfil: "youtube-16x9", ruta: "renders/v1.mp4", estado: "aprobado" } });
     for (const c of ["c1", "c2"]) await db.cuenta.create({ data: { id: c, red: "youtube", externoId: c, usuario: `@${c}`, estado: "conectada" } });
   }, 60_000);
@@ -89,6 +89,7 @@ describe("por cuenta y por video", () => {
   it("Instagram en borrador no encola nada hasta «Publicar», y dos clics no lo suben dos veces", async () => {
     const acciones = await import("@/app/api/publicaciones/[id]/route");
     const accion = (id: string, a: string) => acciones.POST(new Request("http://x", { method: "POST", body: JSON.stringify({ accion: a }) }), { params: Promise.resolve({ id }) });
+    await db.proyecto.update({ where: { id: "p1" }, data: { versionActual: 2 } });
     await db.render.create({ data: { id: "r2", proyectoId: "p1", versionNumero: 2, perfil: "shorts-9x16", ruta: "renders/v2.mp4", estado: "aprobado" } });
     await db.cuenta.create({ data: { id: "ig", red: "instagram", externoId: "ig", usuario: "ig", estado: "conectada" } });
     const antes = await db.trabajo.count();

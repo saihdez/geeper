@@ -50,7 +50,7 @@ const VIDEO = ["renderizado", "aprobado", "rechazado"] as const;
 
 export function ListaProyectos() {
   const tr = useTranslations("editor.listaProyectos");
-  const { datos, error } = useSondeo<{ proyectos: Fila[] }>("/api/proyectos", 3000, ["proyecto", "trabajos"], { recordar: true });
+  const { datos, error, recargar } = useSondeo<{ proyectos: Fila[]; papelera?: Pick<Fila, "id" | "nombre">[] }>("/api/proyectos", 3000, ["proyecto", "trabajos"], { recordar: true });
   // Los eliminados se quitan al instante (el sondeo los saca en la próxima vuelta).
   const [eliminados, setEliminados] = useState<string[]>([]);
   const [borrando, setBorrando] = useState<string | null>(null);
@@ -90,7 +90,7 @@ export function ListaProyectos() {
   const encimaListo = semana.listo && estudio.listo && (!cargando || sinPerfilRecordado !== null);
   const lista = encimaListo ? proyectos : undefined;
   // Instalación nueva (sin videos ni perfil): sólo se pide «Tu negocio», en la misma portada.
-  if (sinPerfil && proyectos && proyectos.length === 0) {
+  if (sinPerfil && proyectos && proyectos.length === 0 && !datos?.papelera?.length && !eliminados.length) {
     return (
       <section>
         <PrimerArranque alGuardar={guardar} alSaltar={() => guardar(perfilGenerico())} />
@@ -179,6 +179,24 @@ export function ListaProyectos() {
         <h1 className="titulo-pagina">{tr("titulo")}</h1>
         <Link href="/nuevo" className="boton boton-primario">{tr("nuevo")}</Link>
       </div>
+      {!!datos?.papelera?.length && (
+        <details className="tarjeta mb-4 p-3">
+          <summary className="cursor-pointer text-sm font-medium">{tr("papelera", { n: datos.papelera.length })}</summary>
+          {datos.papelera.map(p => <div key={p.id} className="mt-2 flex items-center justify-between gap-2">
+            <span className="truncate">{p.nombre}</span>
+            <button className="boton" disabled={!!borrando} onClick={async () => {
+              setBorrando(p.id);
+              try {
+                await pedir(`/api/proyectos/${p.id}`, { method: "PATCH", body: JSON.stringify({ accion: "restaurar" }) });
+                setEliminados(ids => ids.filter(x => x !== p.id));
+                setAviso(tr("restaurado", { nombre: p.nombre }));
+                recargar();
+              } catch (e) { setAviso((e as Error).message); }
+              finally { setBorrando(null); }
+            }}>{tr("restaurar")}</button>
+          </div>)}
+        </details>
+      )}
       {completarPerfil()}
       {lista && encimaListo && <TuSemana datos={semana.datos} recargar={semana.recargar} />}
       {error && (

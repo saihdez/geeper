@@ -79,6 +79,7 @@ async function avatares(): Promise<MedioGeeper[]> {
 
 async function videos(): Promise<MedioGeeper[]> {
   const proyectos = await db.proyecto.findMany({
+    where: { estado: { not: "papelera" } },
     orderBy: { creado: "desc" },
     take: 100,
     select: { slug: true, nombre: true, tema: true, renders: { where: { estado: { not: "rechazado" } }, orderBy: { creado: "desc" }, take: 1, select: { ruta: true, creado: true } } },

@@ -1,4 +1,5 @@
 /** Operaciones de la sección Anuncios sobre la base y los proyectos de Geeper. */
+import { conservarDecisiones } from "../marketing/autorizacion";
 import { leerNegocios } from "@/lib/perfil-disco";
 import { conReintentos, leerProyecto, guardarProyecto } from "@/lib/almacen";
 import { db } from "@/lib/db";
@@ -38,18 +39,18 @@ function sinteticosDe(p: Proyecto): string[] {
 }
 
 /** Lo que la revisión necesita de cada proyecto vinculado. Un proyecto borrado simplemente no aparece. */
-export async function infoProyectos(ids: string[]): Promise<Record<string, InfoProyecto>> {
+export async function infoProyectos(ids: string[], cliente: Pick<typeof db, "proyecto" | "plantilla"> = db, renderId?: string | string[]): Promise<Record<string, InfoProyecto>> {
   const unicos = [...new Set(ids.filter(Boolean))];
   if (!unicos.length) return {};
-  const filas = await db.proyecto.findMany({
-    where: { id: { in: unicos } },
+  const filas = await cliente.proyecto.findMany({
+    where: { estado: { not: "papelera" }, id: { in: unicos } },
     include: {
-      renders: { orderBy: { creado: "desc" }, take: 5 },
+      renders: { where: renderId ? { id: Array.isArray(renderId) ? { in: renderId } : renderId } : undefined, orderBy: { creado: "desc" } },
       trabajos: { where: { estado: { in: ["pendiente", "corriendo"] } }, select: { id: true } },
     },
   });
   const slugs = [...new Set(filas.map((f) => f.plantilla))];
-  const plantillas = await db.plantilla.findMany({ where: { slug: { in: slugs } } });
+  const plantillas = await cliente.plantilla.findMany({ where: { slug: { in: slugs } } });
   const cta = new Map(plantillas.map((pl) => [pl.slug, DatosPlantilla.safeParse(pl.datos).data?.cta ?? ""]));
   const out: Record<string, InfoProyecto> = {};
   for (const f of filas) {
@@ -93,8 +94,18 @@ export async function guardarDatos(id: string, cuerpo: { nombre?: string; estado
     data.nombre = n;
   }
   if (cuerpo.estado !== undefined) data.estado = EstadoCampana.parse(cuerpo.estado);
-  if (cuerpo.datos !== undefined) data.datos = DatosCampana.parse(cuerpo.datos) as object;
-  return db.campana.update({ where: { id }, data });
+  return conReintentos(() => db.$transaction(async (tx) => {
+    await tx.$executeRaw`UPDATE "Campana" SET "id" = "id" WHERE "id" = ${id}`;
+    const fila = await tx.campana.findUniqueOrThrow({ where: { id } });
+    if (cuerpo.datos !== undefined || data.estado === "archivada") {
+      const actual = DatosCampana.parse(fila.datos);
+      const siguiente = DatosCampana.parse(cuerpo.datos ?? fila.datos);
+      conservarDecisiones(actual, siguiente);
+      if (data.estado === "archivada") for (const e of siguiente.calendario) if (!e.publicacionId) e.aprobada = null;
+      data.datos = siguiente;
+    }
+    return tx.campana.update({ where: { id }, data });
+  }, { maxWait: 30_000, timeout: 30_000 }));
 }
 
 /**
@@ -140,6 +151,10 @@ export async function generarVideo(campanaId: string, conceptoId: string) {
   if (!plantilla) throw new Error("No hay plantillas: crea una en Plantillas");
   const u = ubicacion(c.principal);
   const p = await crearProyecto({
+    anuncio: (c.ubicaciones.length ? c.ubicaciones : datos.brief.ubicaciones)
+      .map((id) => ubicacion(id)?.plataforma).filter((x): x is Plataforma => Boolean(x)),
+    negocioId: datos.brief.negocioId,
+    productoNegocio: c.productoNegocio ?? datos.brief.productoNegocio,
     tema: c.gancho.trim() || c.nombre,
     nombre: `${fila.nombre} · ${c.nombre}`,
     formato: u?.formato ?? "9:16",
@@ -147,7 +162,7 @@ export async function generarVideo(campanaId: string, conceptoId: string) {
     guion,
   });
   c.proyectoId = p.id;
-  await db.campana.update({ where: { id: campanaId }, data: { datos: DatosCampana.parse(datos) as object } });
+  await guardarDatos(campanaId, { datos });
   return p;
 }
 
@@ -156,7 +171,7 @@ export async function vincular(campanaId: string, conceptoId: string, proyectoId
   const c = concepto(datos, conceptoId);
   if (proyectoId && !(await db.proyecto.findUnique({ where: { id: proyectoId } }))) throw new Error("No existe ese proyecto");
   c.proyectoId = proyectoId;
-  await db.campana.update({ where: { id: campanaId }, data: { datos: DatosCampana.parse(datos) as object } });
+  await guardarDatos(campanaId, { datos });
 }
 
 /**
@@ -215,7 +230,7 @@ export async function varianteDeGancho(campanaId: string, conceptoId: string, ga
     datos.prueba.tratamientos = [nuevo.id];
     datos.prueba.variable = "gancho";
   }
-  await db.campana.update({ where: { id: campanaId }, data: { datos: DatosCampana.parse(datos) as object } });
+  await guardarDatos(campanaId, { datos });
   return { proyecto: { id: p.id }, concepto: nuevo.id };
 }
 
@@ -234,7 +249,7 @@ export async function variantesDeTabla(campanaId: string, conceptoId: string) {
   if (!pendientes.length) throw new Error("No hay filas nuevas en la tabla");
   if (datos.conceptos.length + pendientes.length > 30) throw new Error(`La campaña admite 30 conceptos; con estas filas serían ${datos.conceptos.length + pendientes.length}. Borra algunos o usa menos filas.`);
   const creados: string[] = [];
-  const guardar = () => db.campana.update({ where: { id: campanaId }, data: { datos: DatosCampana.parse(datos) as object } });
+  const guardar = () => guardarDatos(campanaId, { datos });
   function nuevoConcepto(f: (typeof pendientes)[number], nombre: string, proyectoId: string): Concepto {
     const g = f.gancho.replace(/\s+/g, " ").trim();
     const cambios = [g && `gancho «${g}»`, f.texto && `texto «${f.texto}»`, f.imagen && "otra imagen de inicio", f.cta && `botón «${f.cta}»`].filter(Boolean).join(", ");
@@ -303,6 +318,6 @@ export async function proponerIdeas(campanaId: string, usarDatos = true) {
     if (quedan.length) c.hipotesis = avisoNoDice(quedan);
   }
   const { datos: nuevos, cambios } = aplicarPropuesta(datos, propuesta);
-  await db.campana.update({ where: { id: campanaId }, data: { datos: nuevos as object } });
+  await guardarDatos(campanaId, { datos: nuevos });
   return { nuevas: nuevos.conceptos.slice(datos.conceptos.length).map((c) => c.id), cambios, basadoEn: aprendizaje?.basadoEn ?? 0 };
 }

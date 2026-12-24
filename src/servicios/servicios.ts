@@ -39,6 +39,9 @@ export function slugDe(texto: string): string {
 }
 
 export interface NuevoProyecto {
+  anuncio?: import("@/lib/esquema").Plataforma[];
+  negocioId?: string | null;
+  productoNegocio?: string | null;
   tema: string;
   nombre?: string;
   formato: Formato;
@@ -66,6 +69,7 @@ export interface NuevoProyecto {
 async function crearFila(n: NuevoProyecto) {
   const plantilla = await db.plantilla.findUnique({ where: { slug: n.plantilla } });
   if (!plantilla) throw new Error(`No existe la plantilla «${n.plantilla}»`);
+  const negocioId = n.negocioId !== undefined ? n.negocioId : (await (await import("@/lib/estilo-negocio")).negocioDeEstilo(n.plantilla))?.id;
   const slug = slugDe(n.nombre ?? n.tema);
   await crearCarpetas(slug);
   return db.proyecto.create({
@@ -75,6 +79,7 @@ async function crearFila(n: NuevoProyecto) {
       tema: n.tema,
       formato: n.formato,
       plantilla: n.plantilla,
+      negocioId, productoNegocio: n.productoNegocio,
       loteId: n.loteId,
       orden: n.orden ?? 0,
       estado: "generando",
@@ -103,7 +108,7 @@ export async function crearProyecto(n: NuevoProyecto, op: { yaComprobado?: boole
   // El modelo de imagen elegido queda fijado al crear (cambiarlo después no cambia este video).
   if (anima) await guardarEstiloGeneracion(p.slug, n.estilo!, n.setup, await imagenElegida("imagen-video"));
   if (n.cta?.trim() || voz) await guardarPedido(p.slug, { ...(n.cta?.trim() ? { cta: n.cta.trim() } : {}), ...(voz ? { voz } : {}) });
-  await encolar(p.id, "mpt.generar", n.guion?.trim() ? { cadena, guion: n.guion.trim() } : { cadena, ...(n.datosNegocio ? { datosNegocio: n.datosNegocio } : {}) });
+  await encolar(p.id, "mpt.generar", n.guion?.trim() ? { cadena, guion: n.guion.trim(), ...(n.anuncio ? { anuncio: n.anuncio } : {}) } : { cadena, ...(n.datosNegocio ? { datosNegocio: n.datosNegocio } : {}) });
   return p;
 }
 

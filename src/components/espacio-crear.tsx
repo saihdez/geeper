@@ -11,7 +11,7 @@ import { useState } from "react";
 import { dondeAbrir } from "./abrir-apps";
 import { AvisoEstudio, useEstudio } from "./aviso-estudio";
 import { pedir, useSondeo } from "./comun";
-import { useNombreEnMenu } from "@/i18n/destinos";
+import { useNombreEnMenu, useTextoDestino } from "@/i18n/destinos";
 import { GRUPOS_HERRAMIENTAS, herramientasDe, type Herramienta } from "@/lib/herramientas-inicio";
 
 interface FilaMedia { app: string; nombre: string; instalada: string | null }
@@ -80,6 +80,14 @@ export function EspacioCrear() {
   const router = useRouter();
   const t = useTranslations("inicio");
   const tGrupo = useTranslations("grupos");
+  const [busqueda, buscar] = useState("");
+  const [abiertos, ampliar] = useState<Record<string, boolean>>({});
+  const texto = useTextoDestino();
+  const normalizar = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  const q = normalizar(busqueda);
+  const grupos = GRUPOS_HERRAMIENTAS.map((id) => ({
+    id, titulo: tGrupo(id), herramientas: herramientasDe(id).filter((h) => !q || normalizar(Object.values(texto(h)).join(" ")).includes(q)),
+  })).filter((g) => g.herramientas.length);
 
   async function abrir(h: Herramienta) {
     const e = h.escritorio!;
@@ -109,7 +117,10 @@ export function EspacioCrear() {
           <h1 className="titulo-pagina">{t("titulo")}</h1>
           <p>{t("subtitulo")}</p>
         </div>
-        <Link href="/videos" className="boton">{t("misVideos")}</Link>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/videos" className="boton">{t("misVideos")}</Link>
+          <Link href="/trabajos" className="boton">{t("revisarTrabajos")}</Link>
+        </div>
       </header>
       {aviso && (
         <p role={aviso.tipo === "error" ? "alert" : "status"}
@@ -117,11 +128,13 @@ export function EspacioCrear() {
           {aviso.texto}
         </p>
       )}
-      {GRUPOS_HERRAMIENTAS.map((id) => ({ id, titulo: tGrupo(id) })).map((g, i) => (
+      <input className="campo mt-5 w-full max-w-lg" type="search" aria-label={t("buscarHerramienta")} placeholder={t("buscarHerramienta")} value={busqueda} onChange={(e) => buscar(e.target.value)} />
+      {!grupos.length && <p className="mt-4 text-tenue" role="status">{t("sinHerramientas")}</p>}
+      {grupos.map((g, i) => (
         <section key={g.id} aria-labelledby={`herramientas-${g.id}`} className={i > 0 ? "mt-10" : "mt-8"}>
           <h2 id={`herramientas-${g.id}`} className="mb-3 text-xl font-semibold tracking-[-.01em]">{g.titulo}</h2>
-          <ul className="rejilla-tarjetas gap-3">
-            {herramientasDe(g.id).map((h) => {
+          <ul id={`lista-${g.id}`} className="rejilla-tarjetas gap-3">
+            {g.herramientas.slice(0, q || abiertos[g.id] ? undefined : 3).map((h) => {
               const falta = faltaInstalar(h, media);
               return (
                 <li key={h.id}>
@@ -138,6 +151,12 @@ export function EspacioCrear() {
               );
             })}
           </ul>
+          {!q && g.herramientas.length > 3 && (
+            <button type="button" className="boton mt-3" aria-controls={`lista-${g.id}`} aria-expanded={!!abiertos[g.id]}
+              onClick={() => ampliar((a) => ({ ...a, [g.id]: !a[g.id] }))}>
+              {abiertos[g.id] ? t("menosHerramientas") : t("masHerramientas", { n: g.herramientas.length - 3 })}
+            </button>
+          )}
         </section>
       ))}
     </div>

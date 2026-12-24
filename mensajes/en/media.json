@@ -214,6 +214,7 @@
     "seguirDesdeEsta": "Continue from this one"
   },
   "biblioteca": {
+    "todosNegocios": "All businesses",
     "titulo": "Library",
     "texto": "Everything you made with Geeper, by type. Choose a category to see what is there and make more.",
     "todasCategorias": "All categories",

@@ -107,7 +107,7 @@ async function mptGenerar(t: Trabajo, h: Herramientas): Promise<Salida> {
     const e = await estadoTarea(taskId);
     if (e.estado === "completa") {
       h.log(`La tarea MPT ${taskId} ya había terminado: no se vuelve a generar`);
-      return { resultado: { taskId, retomada: true }, siguiente: siguienteDe(t.payload, { taskId }) };
+      return { resultado: { taskId, retomada: true }, siguiente: siguienteDe(t.payload, { taskId, ...(Array.isArray(t.payload.anuncio) ? { anuncio: t.payload.anuncio } : {}) }) };
     }
     if (e.estado === "fallida" || e.estado === "perdida") {
       h.log(`La tarea MPT anterior ${taskId} quedó ${e.estado}: se pide una nueva`);
@@ -200,7 +200,7 @@ async function mptGenerar(t: Trabajo, h: Herramientas): Promise<Salida> {
   } finally {
     liberarTarjeta();
   }
-  return { resultado: { taskId }, siguiente: siguienteDe(t.payload, { taskId }) };
+  return { resultado: { taskId }, siguiente: siguienteDe(t.payload, { taskId, ...(Array.isArray(t.payload.anuncio) ? { anuncio: t.payload.anuncio } : {}) }) };
 }
 
 async function proyectoImportar(t: Trabajo, h: Herramientas): Promise<Salida> {
@@ -209,6 +209,7 @@ async function proyectoImportar(t: Trabajo, h: Herramientas): Promise<Salida> {
   const plantilla = await obtenerPlantilla(proyecto.plantilla);
   await h.etapa("Copiando la tarea de MPT y alineando la voz (whisper, CPU)", 0.1);
   const r = await importarMpt(h, {
+    anuncio: Array.isArray(t.payload.anuncio) ? t.payload.anuncio : undefined,
     proyectoId: proyecto.id,
     slug: proyecto.slug,
     nombre: proyecto.nombre,

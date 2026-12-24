@@ -41,7 +41,8 @@ describe("montado en el editor (UX-16)", () => {
   const editor = fs.readFileSync(path.join(process.cwd(), "src", "components", "editor-proyecto.tsx"), "utf8");
 
   it("el aviso va arriba del panel de revisión, antes del informe", () => {
-    const panel = editor.slice(editor.indexOf('{te("listoPublicar")}</h3>'));
+    const panel = editor.slice(editor.indexOf('{te(renderAlDia ? "listoPublicar" : "hayCambiosSinCrear")}</h3>'));
+    expect(panel).toContain("{renderAlDia && <InformeQc");
     expect(panel.indexOf("<AvisoRevisionVieja")).toBeGreaterThan(-1);
     expect(panel.indexOf("<AvisoRevisionVieja")).toBeLessThan(panel.indexOf("<InformeQc"));
     expect(panel).toMatch(/<AvisoRevisionVieja versionRevisada=\{render\.versionNumero\}[^]*?alCrear=\{\(\) => void renderizar\(\)\}/);

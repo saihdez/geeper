@@ -55,6 +55,7 @@ export async function POST(req: Request) {
       datos = DatosCampana.parse(origen.datos);
       // La copia no hereda videos ni revisiones manuales: son de la campaña original.
       datos.conceptos = datos.conceptos.map((c) => ({ ...c, proyectoId: null }));
+      datos.calendario = datos.calendario.map((e) => ({ ...e, aprobada: null, publicacionId: null, hecho: false, error: "" }));
       datos.manuales = {};
     }
     const c = await db.campana.create({ data: { nombre: d.nombre, datos: datos as object } });

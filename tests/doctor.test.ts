@@ -87,3 +87,12 @@ it("distingue contenedores activos y ausentes, y avisa si queda poca memoria", a
   expect(controles.find(c => c.nombre === "Contenedores de Farol")?.detalle).toMatch(/^1 corriendo/);
   expect(controles.find(c => c.nombre === "GPU")).toMatchObject({ ok: true, aviso: true, detalle: "Tarjeta: 5000 MiB libres de 8000 (60 °C)" });
 });
+
+it("un motor bajo demanda detenido no pide reparación, pero una caída se distingue", async () => {
+  correr.mockResolvedValueOnce({ codigo: 0, stdout: "mpt-ollama\texited\tExited (0)\nmpt-image-server\texited\tExited (1)\nsupabase_db\texited\tExited (0)", stderr: "" });
+  const controles = await diagnosticar();
+  expect(correr.mock.calls[0]).toEqual(expect.arrayContaining(["docker", expect.arrayContaining(["ps", "-a"])]));
+  expect(controles.find((c) => c.nombre === "Contenedor mpt-ollama")).toMatchObject({ ok: true, aviso: true, reparo: undefined });
+  expect(controles.find((c) => c.nombre === "Contenedor mpt-image-server")).toMatchObject({ ok: false, reparo: "contenedores-mpt" });
+  expect(controles.find((c) => c.nombre === "Contenedores de Farol")?.detalle).toMatch(/^0 corriendo/);
+});

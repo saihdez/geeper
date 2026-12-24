@@ -133,7 +133,7 @@ export function Barra({ donde = null }: { donde?: string | null }) {
           <Link href="/" className="panel-marca">
             Geeper
             {/* Cuál Geeper es (Windows, Linux, Mac o En vivo): con varios en la misma PC se distinguen. */}
-            {donde && <span className="ml-1.5 rounded bg-[rgb(var(--tinta)/.08)] px-1.5 py-0.5 align-middle text-[11px] font-medium text-tenue">{donde}</span>}
+            {donde && <span className="ml-1.5 rounded bg-[rgb(var(--tinta)/.08)] max-[430px]:sr-only px-1.5 py-0.5 align-middle text-[11px] font-medium text-tenue">{donde}</span>}
           </Link>
           {/* En pantallas anchas el buscador va en el encabezado (cabecera.tsx), salvo en una app a pantalla completa. */}
           {(!ancha || ruta.startsWith("/media/")) && <Paleta claseBoton="panel-lupa" />}

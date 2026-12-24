@@ -82,7 +82,7 @@ beforeAll(async () => {
   redes.usarRed("youtube", falsa);
   salida.usarMedidor(async () => ({ ip: "203.0.113.7", pais: "AR", fuente: "prueba", medido: new Date().toISOString() }));
 
-  await db.proyecto.create({ data: { id: "p1", slug: "p1", nombre: "Proyecto", tema: "t", formato: "9:16", plantilla: "x" } });
+  await db.proyecto.create({ data: { id: "p1", slug: "p1", versionActual: 1, nombre: "Proyecto", tema: "t", formato: "9:16", plantilla: "x" } });
   fs.mkdirSync(path.join(dir, "p1", "renders"), { recursive: true });
   fs.writeFileSync(path.join(dir, "p1", "renders", "v1.mp4"), Buffer.alloc(TAM, 7));
   await db.render.create({ data: { id: "r1", proyectoId: "p1", versionNumero: 1, perfil: "shorts-9x16", ruta: "renders/v1.mp4", estado: "aprobado" } });

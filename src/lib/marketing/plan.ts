@@ -15,14 +15,13 @@ import { aplicarNegocio, destinoDe, ubicacionesDe } from "./campana";
 import type { MarketingNegocio, MetricaMeta, Producto } from "./esquema";
 
 export const SEMANAS_DEL_MES = 4;
-const MAX_IDEAS = 6;
-const MAX_REDES = 4;
+const MAX_IDEAS = 30;
 
 const idDe = (base: string, i: number) => `c-${base.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 28) || "idea"}-${i}`.slice(0, 40);
 
 /** Los días de la semana (0 = lunes) en que caen n publicaciones, repartidas. */
 export function diasDeLaSemana(n: number): number[] {
-  const k = Math.max(0, Math.min(7, n));
+  const k = Math.max(0, Math.min(28, Math.floor(n)));
   return Array.from({ length: k }, (_, i) => Math.floor((i * 7) / k));
 }
 
@@ -57,7 +56,8 @@ export function campanaDelMes(negocio: Negocio, m: MarketingNegocio, pedido: Ped
   if (m.productoDimerso) {
     const r = recomendado(m.productoDimerso, "propia");
     if (!destino && !r.destino) throw new Error("Falta a dónde llevar a la gente: pon el enlace del negocio o su web.");
-    const ubic = ubicacionesDe(negocio, m).filter((u) => perfil(u)).slice(0, MAX_REDES);
+    const ubic = ubicacionesDe(negocio, m).filter((u) => perfil(u));
+    if (ubic.length > 4) throw new Error("El lanzamiento admite hasta cuatro ubicaciones. Elige cuáles incluir.");
     const plan = construirCampana({
       producto: m.productoDimerso,
       modo: "propia",
@@ -71,18 +71,21 @@ export function campanaDelMes(negocio: Negocio, m: MarketingNegocio, pedido: Ped
     return { nombre: `${negocio.nombre} · ${mes}`, datos: DatosCampana.parse(datos) };
   }
 
+  if (productos.length > MAX_IDEAS) throw new Error("Una campaña admite hasta 30 productos. Selecciona los activos para este mes.");
   const temas: { nombre: string; guion: string; promesa: string; producto: Producto | null }[] = productos.length
-    ? productos.slice(0, MAX_IDEAS).map((p) => ({ nombre: p.nombre, guion: guionDe(p, negocio), promesa: p.que, producto: p }))
+    ? productos.map((p) => ({ nombre: p.nombre, guion: guionDe(p, negocio), promesa: p.que, producto: p }))
     : m.plan.pilares.slice(0, MAX_IDEAS).map((pilar) => ({ nombre: pilar, guion: "", promesa: "", producto: null }));
   if (!temas.length) throw new Error("Agrega lo que vende el negocio (o sus temas) antes de armar la campaña del mes.");
-  if (!destino) throw new Error("Falta a dónde llevar a la gente: pon el enlace del negocio o su web.");
-  const ubic = ubicacionesDe(negocio, m).slice(0, MAX_REDES);
+  if (!destino && temas.some(t => !destinoDe(negocio, m, t.producto))) throw new Error("Falta a dónde llevar a la gente: pon el enlace del negocio o su web.");
+  const ubic = [...new Set(ubicacionesDe(negocio, m))];
   if (!ubic.length) throw new Error("Elige en qué redes publica el negocio.");
 
   const conceptos = temas.map((t, i) =>
     Concepto.parse({
       id: idDe(t.nombre, i + 1),
       nombre: t.nombre.slice(0, 80),
+      productoNegocio: t.producto?.id,
+      destinoProducto: t.producto?.enlace || undefined,
       promesa: t.promesa.slice(0, 300),
       cta: `Conoce ${t.producto?.nombre ?? negocio.nombre}`.slice(0, 120),
       guion: t.guion.slice(0, 4000),
@@ -103,18 +106,25 @@ export function campanaDelMes(negocio: Negocio, m: MarketingNegocio, pedido: Ped
         // Cada red recorre todos los temas aunque coincidan el número de redes y el de temas.
         const c = conceptos[(inicio + semana * dias.length + turno) % conceptos.length]!;
         n++;
+        // Distribuir las publicaciones del mismo día sin repetir hora ni cambiar de fecha.
+        const veces = dias.filter(x => x === dia).length;
+        const posicion = turno - dias.indexOf(dia);
+        const hh = (Number(hora.slice(0, 2)) + Math.floor(posicion * 24 / veces)) % 24;
         calendario.push(
           EntradaCalendario.parse({
             id: `e-${String(n).padStart(3, "0")}`,
             conceptoId: c.id,
             ubicacion: u,
             fecha: sumarDias(lunes, semana * 7 + dia),
-            hora,
+            hora: String(hh).padStart(2, "0") + hora.slice(2),
             nota: [c.promesa, c.cta].filter(Boolean).join("\n\n").slice(0, 600),
           }),
         );
       }
     }
+  }
+  if (productos.length && new Set(calendario.map((e) => e.conceptoId)).size < productos.length) {
+    throw new Error("No hay fechas para todos los productos. Aumenta las publicaciones por semana o selecciona menos productos.");
   }
   if (calendario.length > 300) throw new Error("Son demasiadas publicaciones para un mes: baja cuántas por semana.");
   const base = DatosCampana.parse({ conceptos, calendario });

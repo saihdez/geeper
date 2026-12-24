@@ -1,3 +1,4 @@
+import { enPapelera } from "@/lib/eliminar-proyecto";
 import { z } from "zod";
 import { VozPedida } from "@/lib/pedido-video";
 import { CuerpoAvatar } from "@/servicios/actuar";
@@ -19,11 +20,12 @@ const TANDA = 400;
 
 function tandaDeProyectos(desde: number) {
   return db.proyecto.findMany({
+    where: { estado: { not: "papelera" } },
     orderBy: [{ creado: "desc" }, { id: "asc" }],
     skip: desde,
     take: TANDA,
     select: {
-      id: true, slug: true, nombre: true, tema: true, formato: true, plantilla: true, estado: true, versionActual: true, creado: true,
+      id: true, slug: true, negocioId: true, productoNegocio: true, nombre: true, tema: true, formato: true, plantilla: true, estado: true, versionActual: true, creado: true,
       renders: { orderBy: { creado: "desc" }, take: 1, select: { estado: true, ruta: true, creado: true } },
       trabajos: { orderBy: { creado: "desc" }, take: 1, select: { tipo: true, estado: true, etapa: true, progreso: true } },
       lote: { select: { nombre: true } },
@@ -44,10 +46,11 @@ export async function GET() {
   }
   // Con dos negocios o más, la lista dice de cuál es cada video (por su estilo).
   const lista = leerNegocios().negocios;
-  if (lista.length < 2) return json({ proyectos });
+  const papelera = await enPapelera();
+  if (lista.length < 2) return json({ proyectos, papelera });
   const dueno = await duenoEstilo();
   const nombres = new Map(lista.map((n) => [slugEstilo(n.id, dueno), n.nombre]));
-  return json({ proyectos: proyectos.map((p) => ({ ...p, negocio: nombres.get(p.plantilla) })) });
+  return json({ papelera, proyectos: proyectos.map((p) => ({ ...p, negocio: p.negocioId ? lista.find(n => n.id === p.negocioId)?.nombre : nombres.get(p.plantilla) })) });
 }
 
 const Fila = z.object({

@@ -27,7 +27,7 @@ async function crear(id: string) {
 }
 
 describe("eliminar un proyecto", () => {
-  it("su carpeta pasa a la papelera (no se borra) y la fila sale con sus trabajos y versiones", async () => {
+  it("restaurar desde la papelera conserva carpeta, versiones y trabajos", async () => {
     await crear("borrame");
     await db.trabajo.create({ data: { proyectoId: "borrame", tipo: "render.entregar", motor: "render", estado: "hecho", payload: {} } });
     const r = await m.eliminarProyecto("borrame");
@@ -35,8 +35,11 @@ describe("eliminar un proyecto", () => {
     expect(fs.existsSync(dirProyecto("borrame"))).toBe(false);
     expect(r.papelera!.startsWith(m.dirPapelera())).toBe(true);
     expect(fs.readFileSync(path.join(r.papelera!, "geeper.json"), "utf8")).toBe("{}");
-    expect(await db.proyecto.findUnique({ where: { id: "borrame" } })).toBeNull();
-    expect(await db.trabajo.count({ where: { proyectoId: "borrame" } })).toBe(0);
+    expect(await m.enPapelera()).toContainEqual({ id: "borrame", nombre: "Proyecto borrame" });
+    await m.restaurarProyecto("borrame");
+    expect(fs.readFileSync(path.join(dirProyecto("borrame"), "geeper.json"), "utf8")).toBe("{}");
+    expect((await db.proyecto.findUniqueOrThrow({ where: { id: "borrame" } })).estado).toBe("borrador");
+    expect(await db.trabajo.count({ where: { proyectoId: "borrame" } })).toBe(1);
   });
 
   it("no se puede con un trabajo en la fila o corriendo; el proyecto queda igual", async () => {
@@ -45,6 +48,13 @@ describe("eliminar un proyecto", () => {
     await expect(m.eliminarProyecto("ocupado")).rejects.toThrow(/trabajo en curso/);
     expect(fs.existsSync(dirProyecto("ocupado"))).toBe(true);
     expect(await db.proyecto.findUnique({ where: { id: "ocupado" } })).not.toBeNull();
+  });
+
+  it("un trabajo pausado protege la carpeta hasta que se cancele", async () => {
+    await crear("pausa");
+    await db.trabajo.create({ data: { proyectoId: "pausa", tipo: "render.entregar", motor: "render", estado: "pausado", payload: {} } });
+    await expect(m.eliminarProyecto("pausa")).rejects.toThrow(/trabajo/);
+    expect(fs.existsSync(dirProyecto("pausa"))).toBe(true);
   });
 
   it("sin carpeta igual se elimina de la lista; uno que no existe da un mensaje claro", async () => {

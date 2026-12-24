@@ -54,6 +54,22 @@ describe("enlaces con marcas", () => {
 });
 
 describe("plan del mes", () => {
+  it("40 turnos distintos en una red conservan la página y el producto de cada idea", () => {
+    const m = marketing();
+    m.plan.ubicaciones = ["instagram-reels"];
+    m.plan.porSemana = 10;
+    m.catalogo[1]!.activo = true;
+    m.catalogo[1]!.enlace = "https://sol.example/queque";
+    const d = campanaDelMes(negocio, m, { inicio: "2026-12-21" }).datos;
+    expect(d.calendario).toHaveLength(40);
+    expect(new Set(d.calendario.map((e) => e.fecha + e.hora)).size).toBe(40);
+    for (const e of d.calendario) {
+      const c = d.conceptos.find((x) => x.id === e.conceptoId)!;
+      const producto = m.catalogo.find((x) => x.id === c.productoNegocio)!;
+      expect(textoDePublicacion(d, e, "mes", "instagram").descripcion).toContain(producto.enlace);
+    }
+  });
+
   it("reparte las publicaciones en la semana", () => {
     expect(diasDeLaSemana(3)).toEqual([0, 2, 4]);
     expect(diasDeLaSemana(7)).toEqual([0, 1, 2, 3, 4, 5, 6]);
@@ -127,6 +143,16 @@ describe("piloto", () => {
     ],
   });
 
+  it("la revisión interna, incluso la de un plan antiguo, queda fuera de la semana", () => {
+    const plan = structuredClone(datos);
+    plan.calendario = [plan.calendario[0]!, plan.calendario[1]!];
+    plan.calendario[0]!.nota = "Revisión: Revisar qué funcionó";
+    plan.calendario[1]!.interna = true;
+    expect(armarSemana({ campanas: [{ id: "c", estado: "activa", nombre: "Mes", datos: plan }],
+      renders: new Map(), ocupados: new Set(), proyectos: new Set(), publicaciones: new Map(), cuentas: [],
+      cuentasDeNegocio: new Map(), desde: "2026-12-01", hasta: "2026-12-31", ahora: hoy })).toEqual([]);
+  });
+
   it("arma el texto con el enlace marcado", () => {
     const e = datos.calendario[0]!;
     const t = textoDePublicacion(datos, e, "camp1", "instagram");
@@ -138,7 +164,7 @@ describe("piloto", () => {
     expect(conNota.descripcion).toContain("utm_content=c1");
   });
 
-  it("dice qué está listo para aprobar y prefiere las cuentas del negocio", () => {
+  it("dice qué está listo para aprobar y limita la selección a las cuentas del negocio", () => {
     const fechas = armarSemana({
       campanas: [{ id: "camp1", nombre: "Diciembre", estado: "lista", datos }],
       renders: new Map([["pr1", "r1"]]),
@@ -157,7 +183,7 @@ describe("piloto", () => {
     });
     expect(fechas.map((f) => [f.entradaId, f.estado])).toEqual([["e2", "pasada"], ["e1", "listo"], ["e3", "listo"]]);
     expect(fechas[1]!.cuentaId).toBe("cu-ig");
-    expect(fechas[1]!.cuentas.map((c) => c.id)).toEqual(["cu-ig", "cu-otra"]);
+    expect(fechas[1]!.cuentas.map((c) => c.id)).toEqual(["cu-ig"]);
   });
 
   it("marca la que falló y la que ya se aprobó", () => {
@@ -191,6 +217,12 @@ describe("reporte de un negocio", () => {
   const pub = (id: string, extra: object) => ({
     id, proyectoId: "pr1", cuentaId: "cu-x", titulo: id, estado: "publicada", publicadaEn: new Date("2026-12-10T20:00:00"), programada: null,
     urlExterna: "https://instagram.com/p/1", vistas: null, meGusta: null, comentarios: null, compartidos: null, red: "instagram", ...extra,
+  });
+
+  it("atribuye el fallo al intento sin fecha y conserva el negocio original aunque cambie la cuenta", () => {
+    const fallo = pub("sin-fecha", { negocioId: "n1", estado: "fallida", proyectoId: "suelto", publicadaEn: null,
+      creado: new Date("2026-11-30T12:00:00"), actualizado: new Date("2026-12-01T12:00:00") });
+    expect(armarReporte({ negocioId: "n1", marketing: marketing(), campanas: [], publicaciones: [fallo], mes: "2026-12" }).fallidas).toBe(1);
   });
 
   it("distingue vistas desconocidas, interacciones y ceros medidos", () => {
