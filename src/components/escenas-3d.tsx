@@ -307,6 +307,13 @@ function ElegirObjeto({ e, poner }: { e: Estado3d; poner: (x: Partial<Estado3d>)
   );
 }
 
+type Descrita3d = Omit<Estado3d, "paleta" | "formato" | "duracion" | "calidad" | "colores_logo" | "datos" | "salida" | "fondo_salida" | "lugar" | "modoFoto" | "foto_lugar" | "superficie" | "adornos" | "acabado" | "ambiente" | "escenario" | "puntos" | "capas" | "corte"> & { datos: { etiqueta: string; valor: number }[]; explicacion: string; origen: string };
+
+/** Lo que armó la descripción, como ajustes del formulario. Sin cifras no toca las filas que ya hay (función pura). */
+export function ajustesDescritos({ datos, ...resto }: Descrita3d): Partial<Estado3d> & { explicacion: string } {
+  return { ...resto, ...(datos.length ? { datos: datos.map((d) => ({ etiqueta: d.etiqueta, valor: String(d.valor) })) } : {}), paleta: null };
+}
+
 /** «Descríbelo y lo armo»: el modelo local elige la plantilla y los ajustes; la persona los revisa abajo. */
 function Describir({ conIa, aplicar }: { conIa: boolean; aplicar: (s: Partial<Estado3d> & { explicacion: string }) => void }) {
   const tr = useTranslations("escenas.escenas3d");
@@ -319,9 +326,7 @@ function Describir({ conIa, aplicar }: { conIa: boolean; aplicar: (s: Partial<Es
     setError(null);
     setPensando(true);
     try {
-      const s = await postJson<Omit<Estado3d, "paleta" | "formato" | "duracion" | "calidad" | "colores_logo" | "datos" | "salida" | "fondo_salida" | "lugar" | "modoFoto" | "foto_lugar" | "superficie" | "adornos" | "acabado" | "ambiente" | "escenario" | "puntos" | "capas" | "corte"> & { datos: { etiqueta: string; valor: number }[]; explicacion: string; origen: string }>("/api/escenas-3d/describir", { texto });
-      const datos = s.datos.length ? s.datos.map((d) => ({ etiqueta: d.etiqueta, valor: String(d.valor) })) : undefined;
-      aplicar({ ...s, datos, paleta: null });
+      aplicar(ajustesDescritos(await postJson<Descrita3d>("/api/escenas-3d/describir", { texto })));
     } catch (e) {
       setError((e as Error).message);
     } finally {
