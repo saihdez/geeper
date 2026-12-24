@@ -22,6 +22,19 @@ for (const id of ["dolphin", "humpback", "sailfish", "hammerhead", "olive-ridley
   fotos[id] = "data:image/webp;base64," + foto.toString("base64");
 }
 
+// Servicios utiliza el modelo procedural de services/sub y la marca de dive/scene/mark.ts.
+const sub = await build({
+  entryPoints: [path.join(raiz, "components/other-pages/services/sub/createSubScene.ts")],
+  alias: { "@/components/homes/home-software-development-company/dive/scene/mark": path.join(raiz, "mark.ts") },
+  bundle: true, minify: true, platform: "browser", format: "iife", globalName: "GeeperSub",
+  banner: { js: "/*! " + await readFile("node_modules/three/LICENSE", "utf8") + " */" },
+  target: "es2020", legalComments: "inline", write: false,
+});
+const submarino = sub.outputFiles[0].text;
+if (/<\/script/i.test(submarino)) throw new Error("Submarino incompatible");
+await writeFile(path.join(raiz, "submarino.js"), submarino);
+console.error("SHA-256 submarino.js", createHash("sha256").update(submarino).digest("hex"));
+
 // La escena de /ocean sólo se carga en esa página, no en cada pestaña.
 const escena = await build({
   entryPoints: [path.join(raiz, "components/other-pages/ocean/scene/createOceanScene.ts")],
@@ -79,6 +92,12 @@ const salida = await build({
           .replace(/"(ocean-[a-z-]+-title|about-[a-z-]+)"/g, '"gw-$1"'),
         loader: "tsx",
       }));
+      b.onLoad({ filter: /Submersible\.tsx$/ }, async a => {
+        const src = await readFile(a.path, "utf8");
+        const carga = 'import("./sub/createSubScene")';
+        if (!src.includes(carga)) throw new Error("Revisar la carga del submarino");
+        return { contents: src.replace(carga, "Promise.resolve(globalThis.GeeperSub)"), loader: "tsx" };
+      });
       b.onLoad({ filter: /ContactStage\.tsx$/ }, async a => ({
         contents: (await readFile(a.path, "utf8"))
           .replace('import("./scene/createContactScene")', 'Promise.resolve(globalThis.GeeperCielo)')

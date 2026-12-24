@@ -65,7 +65,11 @@ export const estilosAcciones = `
     background:rgba(5,11,28,.78);box-shadow:0 10px 30px rgba(5,11,28,.08);
     backdrop-filter:blur(16px) saturate(1.2)
   }
-  #gw-header[data-gw-oculta]:not(:focus-within,:has([aria-expanded=true])) {transform:translateY(-100%)}
+  /* El estilo de respaldo de la captura fija transform:none!important. */
+  @media(prefers-reduced-motion:no-preference) {
+    #gw-header {transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+  }
+  #gw-header[data-gw-oculta]:not(:focus-within,:has([aria-expanded=true])) {transform:translateY(-100%)!important}
   #gw-header nav a:is(:hover,:focus-visible) {color:#edf0f6}
   a[data-gw-boya] > span:last-child, a[data-gw-chat] {
     text-decoration:underline 1px rgba(255,138,61,.7);text-underline-offset:.4em;

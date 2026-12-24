@@ -1,3 +1,4 @@
+import Submersible from "@/components/other-pages/services/Submersible";
 import Reveal from "@/components/other-pages/services/Reveal";
 import Descent from "@/components/other-pages/services/Descent";
 import Kit from "@/components/other-pages/services/Kit";
@@ -38,7 +39,14 @@ function servicios(idioma, montar) {
   localizar("cases", grupo.querySelector("#gw-both-sides a[href*='pagina-']"));
   localizar(c.closing.ctaHref.slice(1), cierre.querySelector("a[href*='pagina-']"));
   asociar("/img/evidence/hortiluma/panorama-tienda.webp", cierre.querySelector("figure img"));
-  montar(<Reveal>
+  // La captura anterior dejó un vídeo de todo el lienzo fijo encima de la página.
+  // Retirarlo sólo si tenemos la escena verificada que lo sustituye.
+  const captura = grupo.nextElementSibling;
+  if (globalThis.GeeperSub && captura?.matches("video[data-gw-fondo]")) {
+    captura.pause();
+    captura.remove();
+  }
+  montar(<><Reveal>
     <DivePlan intro={c.intro} plan={c.plan} situations={c.situations} />
     <Descent content={c.situations} materials={c.materials.materials} localePrefix={prefix} />
     <Kit content={c.materials} situations={c.situations.items} />
@@ -46,7 +54,7 @@ function servicios(idioma, montar) {
     <Points id="start" content={c.start} localePrefix={prefix} />
     <SafetyStop content={c.closing} localePrefix={prefix} />
     <Debrief content={c.faq} />
-  </Reveal>, grupo);
+  </Reveal>{globalThis.GeeperSub && <Submersible />}</>, grupo);
 }
 
 export function secciones(idioma, montar) {

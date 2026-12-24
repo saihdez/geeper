@@ -48,6 +48,10 @@ export function iniciar(css) {
     [data-gw-mar] button:focus-visible {outline:2px solid var(--focus)}
     [data-gw-mar] {--dur-quick:160ms; --dur-base:300ms; --signal:#7db9f5; --font-hand:Caveat; color:var(--text-on-depth)}
     :where([data-gw-mar]) :is(h1,h2,h3,figure,blockquote,ol){margin:0;padding:0}
+    /* Dejar libre el ancho del casco en la columna única del descenso. */
+    @media(max-width:1023.98px) {
+      [data-sub-descent][data-sub="live"] {--pad:calc(20px + clamp(54px,16vw,96px))}
+    }
     [data-gw-mar] aside {text-align:left}
     [data-gw-mar] svg {display:block}
   `;

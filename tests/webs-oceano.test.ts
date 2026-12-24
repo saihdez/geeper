@@ -164,3 +164,36 @@ it.skipIf(!rutaChrome() || !existsSync(".archify/dimerso-escena/hallazgos.js"))(
     await browser.close();
   }
 }, 20000);
+
+it.skipIf(!rutaChrome() || !existsSync(".archify/dimerso-escena/submarino.js"))("Servicios sustituye el vídeo por un submarino que sigue las seis paradas", async () => {
+  const p = {
+    cuerpo: `<main id="gw-mxd-page-content"><div><section><h1 id="gw-services-title"></h1></section>
+      <section id="gw-talk"></section><section id="gw-debrief"></section></div>
+      <video data-gw-fondo></video></main><footer id="gw-mxd-footer" data-gw-idioma="es"></footer>`,
+    script: "",
+  };
+  await incluirOceano(p);
+  const { chromium } = await import("playwright-core");
+  const browser = await chromium.launch({ executablePath: rutaChrome() });
+  try {
+    const page = await browser.newPage({ offline: true, viewport: { width: 390, height: 800 } });
+    page.setDefaultTimeout(12000);
+    await page.setContent(`<!doctype html><style>*{box-sizing:border-box;margin:0;padding:0}</style>${p.cuerpo}<script>${p.script}</script>`);
+    expect(await page.locator("video[data-gw-fondo]").count()).toBe(0);
+    const paradas = page.locator("[data-stop]");
+    await paradas.first().waitFor();
+    expect(await paradas.count()).toBe(6);
+    if (!await page.evaluate(() => !!document.createElement("canvas").getContext("webgl2"))) return;
+    await page.locator("main canvas[data-ready]").waitFor();
+    for (const i of [0, 5, 2]) {
+      await paradas.nth(i).evaluate(el => el.scrollIntoView({ behavior: "instant", block: "center" }));
+      await page.waitForFunction(n => document.querySelectorAll("[data-stop]").item(n).hasAttribute("data-active"), i);
+    }
+    await page.locator("[data-sub-kit]").evaluate(el => el.scrollIntoView({ behavior: "instant", block: "center" }));
+    await page.locator("[data-sub-kit][data-sub-lit]").waitFor();
+    await page.locator("#debrief").evaluate(el => el.scrollIntoView({ behavior: "instant" }));
+    await page.locator("main canvas[data-away]").waitFor({ state: "attached" });
+  } finally {
+    await browser.close();
+  }
+}, 45000);
