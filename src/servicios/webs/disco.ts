@@ -381,7 +381,7 @@ export async function crearWeb(entrada: NuevaWeb, leer?: LeerPagina, propietario
     negocio,
     objetivo: e.objetivo,
     ...(producto ? { elegido:true, libre:true } : {}),
-    estilo: { tema: temaRecomendado(negocio.preset), movimiento: "suave", ...(partida ? { marca: partida.aspecto, conMarca: true } : {}) },
+    estilo: { tema: temaRecomendado(negocio.preset), movimiento: "vivo", ...(partida ? { marca: partida.aspecto, conMarca: true } : {}) },
     secciones: partida ? await seccionesDeMarca(id, partida, seccionesIniciales(negocio, e.objetivo), leer) : seccionesIniciales(negocio, e.objetivo),
     actualizada: "",
   });

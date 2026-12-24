@@ -7,6 +7,8 @@ import { abrirDiseno, cambiarWeb, crearDesdeBase, crearWeb, deshacerWeb, dirWeb,
 import { bloquesCatalogo, conMedios, familiasUsadas, limpiarDiseno, prefijoMedios } from "@/lib/webs/diseno";
 import { pendientes } from "@/lib/webs/revisar";
 
+/** «Con vida» separa el título en palabras: aquí se lee corrido. */
+const sinPalabras = (html: string) => html.replace(/<span class="palabra"[^>]*>([^<]*)<\/span>/g, "$1");
 const NEGOCIO = { nombre: "Taller <Sol>", preset: "generico" as const, idioma: "es", ciudad: "Cartago", whatsapp: "8888 8888" };
 // 1×1 PNG.
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=", "base64");
@@ -85,7 +87,7 @@ describe("diseño a mano: en disco", () => {
 
     const zip = await zipDe(web.id);
     const html = strFromU8(zip["index.html"]!);
-    expect(html).toContain("Hecho a mano");
+    expect(sinPalabras(html)).toContain("Hecho a mano");
     expect(html).toContain(`src="medios/${foto}"`);
     expect(html).not.toContain("<main>"); // la web guiada ya no está
     expect(zip[`medios/${foto}`]).toBeTruthy();
@@ -100,12 +102,12 @@ describe("diseño a mano: en disco", () => {
 
     // Cambiar el estilo desde el diseñador mantiene el diseño.
     await cambiarWeb(web.id, { accion: "estilo", tema: "nocturno" });
-    expect(strFromU8((await zipDe(web.id))["index.html"]!)).toContain("Hecho a mano");
+    expect(sinPalabras(strFromU8((await zipDe(web.id))["index.html"]!))).toContain("Hecho a mano");
     expect(await hojaEditor(web.id)).toContain("#0c0e13");
 
     await volverAlGuiado(web.id);
     expect((await leerWeb(web.id)).libre).toBe(false);
-    expect(strFromU8((await zipDe(web.id))["index.html"]!)).not.toContain("Hecho a mano");
+    expect(sinPalabras(strFromU8((await zipDe(web.id))["index.html"]!))).not.toContain("Hecho a mano");
     expect(await fs.readdir(path.join(dirWeb(web.id), "disenos-anteriores"))).toHaveLength(1);
 
     // «Deshacer» puede traer un web.json con libre: true sin diseño: sale la web guiada, no un error.
@@ -199,7 +201,7 @@ it("recupera la cuadrícula antigua en memoria y respeta los diseños editados",
     css: "body{background:#050b1c;}.r-columnas{display:grid;gap:24px;grid-template-columns:repeat(auto-fit,1fr)}",
   };
   await fs.writeFile(archivo, JSON.stringify(viejo));
-  expect(await vistaPrevia(web.id)).toContain("Título recuperado");
+  expect(sinPalabras(await vistaPrevia(web.id))).toContain("Título recuperado");
   expect(await fs.readFile(archivo, "utf8")).toBe(JSON.stringify(viejo));
   await fs.writeFile(archivo, JSON.stringify({ ...viejo, proyecto: { pages: [] } }));
   expect(await vistaPrevia(web.id)).toContain("Anterior");

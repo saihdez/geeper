@@ -118,6 +118,8 @@ export const PERMITIDO_CLAUDE = [
   "Bash(ls:*)", "Bash(wc:*)", "Bash(node:*)", "Bash(python3:*)", "Bash(uv run:*)",
   // El mapa de código (Archify): sólo lee el repo; «Arreglar todo» lo usa para ver la lista y comprobar al final.
   "Bash(archify-mapa:*)",
+  // Componentes de React Bits del catálogo de esta PC: busca y copia al repo, sin red ni paquetes nuevos.
+  "Bash(bits:*)",
 ];
 
 const AHORRO = "Busca primero, lee por rangos y filtra salidas largas. Agrupa consultas y pruebas. Si falta contexto, pide sólo el fragmento omitido. Evita releer archivos y repetir planes.";
@@ -126,7 +128,7 @@ export const NANO = "Escribe el código mínimo que cumple lo pedido: reusa lo q
 /** Interfaz: lo esencial de las skills de Emil Kowalski (MIT). `tests/movimiento.test.ts` lo exige en Geeper. */
 export const INTERFAZ = "Si tocas interfaz: no animes lo que se usa cien veces al día ni lo que se hace con el teclado; ease-out con curva marcada y menos de 300 ms; sólo transform y opacity, nunca «transition: all», ease-in ni scale(0); respuesta al apretar (:active), :hover que mueve sólo con ratón, prefers-reduced-motion, 100dvh en vez de 100vh, y que aguante textos largos, vacíos y 390 px de ancho.";
 /** Diseño y textos: lo esencial de Taste Skill (Leonxlnx, MIT), para que nada parezca hecho por IA. */
-export const DISENO = "Si diseñas una pantalla o una web: respeta la identidad que ya tiene; que en tres segundos se entienda qué es y qué hacer; sin brillos, degradados morados, etiquetas sobre cada título, tríos de tarjetas iguales ni números de adorno; textos concretos en palabras simples, botones de 2 a 4 palabras que digan qué hacen, y nunca datos, cifras ni opiniones inventadas.";
+export const DISENO = "Si diseñas una pantalla o una web: respeta la identidad que ya tiene; que en tres segundos se entienda qué es y qué hacer; sin brillos, degradados morados, etiquetas sobre cada título, tríos de tarjetas iguales ni números de adorno; textos concretos en palabras simples, botones de 2 a 4 palabras que digan qué hacen, y nunca datos, cifras ni opiniones inventadas. Si piden un efecto llamativo en un repo con React y existe el comando «bits», mira ahí antes de escribirlo («bits buscar» en inglés, «bits poner Nombre»): uno por página y nunca en pantallas de trabajo diario.";
 const SOLO = "Trabaja sin subagentes salvo que te lo pidan.";
 
 export function instruccionesClaude(ultracode = false): string {

@@ -1,6 +1,7 @@
 /** La hoja de estilos y el poco JavaScript del sitio. Sin dependencias, sin CDN, sin rastreadores. */
 import { aHex, contraste, leerColor, ajustarHasta } from "../colores-marca";
 import { esOscuro, legibleSobre, mezclar } from "./aspecto";
+import { CSS_EFECTOS } from "./efectos";
 import type { Tema } from "./catalogo";
 
 const BLANCO = { r: 255, g: 255, b: 255 };
@@ -178,7 +179,7 @@ details p{margin-top:.5rem}
 @supports(animation-timeline:view()){@media(prefers-reduced-motion:no-preference){.js.hondo .aparece{opacity:1;transform:none;transition:none;transform-origin:50% 100%;animation:llega linear both;animation-timeline:view();animation-range:entry 0% entry 90%}.js.hondo section:first-of-type .aparece{animation:none}}}
 @keyframes llega{from{opacity:.2;transform:perspective(60rem) translateY(3rem) translateZ(-14rem) rotateX(14deg)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.js.mueve .aparece{opacity:1;transform:none;transition:none}.boton{transition:none}}
-${hojaSecciones(t)}`;
+${hojaSecciones(t)}${CSS_EFECTOS}`;
 }
 
 /** Todo es un extra: sin JavaScript la página se lee entera. */

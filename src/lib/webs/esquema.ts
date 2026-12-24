@@ -95,7 +95,7 @@ export const Web = z.object({
   objetivo: IdObjetivo,
   estilo: z.object({
     tema: IdTema,
-    movimiento: z.enum(["suave", "profundo", "ninguno"]).default("suave"),
+    movimiento: z.enum(["suave", "vivo", "profundo", "ninguno"]).default("suave"),
     /** Cómo se ve la marca, copiado al crear la web; se usa mientras `conMarca`. */
     marca: Aspecto.optional(),
     conMarca: z.boolean().optional(),

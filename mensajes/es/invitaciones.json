@@ -680,6 +680,7 @@
     "movimientos": {
       "ninguno": "Ninguno",
       "suave": "Suave",
+      "vivo": "Con vida",
       "profundo": "Con profundidad"
     },
     "telefono": "Teléfono",
@@ -835,9 +836,10 @@
     "movimientos": {
       "ninguno": "Ninguno",
       "suave": "Suave",
+      "vivo": "Con vida",
       "profundo": "Con profundidad"
     },
-    "movimientoAyuda": "«Suave»: las secciones aparecen poco a poco. «Con profundidad»: llegan desde el fondo mientras bajas; en los navegadores que no pueden, queda el suave. Se apaga solo para quien pidió menos movimiento en su equipo.",
+    "movimientoAyuda": "«Suave»: las secciones aparecen poco a poco. «Con vida»: el título entra palabra por palabra y lo demás, uno tras otro. «Con profundidad»: llegan desde el fondo mientras bajas; en los navegadores que no pueden, queda el suave. Se apaga solo para quien pidió menos movimiento en su equipo.",
     "guiado": "Modo guiado",
     "guiadoAyuda": "Vuelve a las secciones con «Otra versión» y «Cambiar texto». Este diseño queda guardado aparte.",
     "volverGuiado": "Volver al modo guiado",

@@ -1976,3 +1976,16 @@ terminar. Los efectos de sonido hacen lo mismo. El editor de ComfyUI abierto a m
 - Para que ShadyAI sepa hacer algo más, se suma una mano: el panel, el asistente y la IA la toman solos.
 - **Una tarea que dejó un plan se ejecuta**, no se integra: en el panel, «Ejecutar en Geeper» se lo pasa al modelo
   elegido para hacer cosas (o Claude o ChatGPT si hay sesión), que lo vuelve pasos. «Integrar» queda sólo si cambió código.
+
+## 112. Webs «Con vida» y piezas con movimiento (2026-12-24, ideas de React Bits)
+
+**Decisión:** de `DavidHDev/react-bits` se toman ideas, no código. Su licencia (MIT + Commons Clause) deja usar los componentes dentro de un
+producto, pero no redistribuirlos, ni en paquete ni portados; este repo es público y arma webs para otras personas.
+
+- **«Con vida»** es el movimiento de las webs nuevas: el título entra palabra por palabra, las listas en cascada y las preguntas se abren suave.
+  Las que ya existían siguen con el suyo; se cambia en «Movimiento al bajar». Todo es CSS; las palabras se separan al armar la página.
+- **«Con movimiento»** en «Diseñar a mano» (`src/lib/webs/efectos.ts`): cinta de palabras, título que cambia, números que suben, fotos que se
+  deslizan, tarjetas que se apilan y portada con puntos. «Pídeselo a la IA» también las usa. Cada página lleva sólo el código de las suyas.
+- **Límites:** nada de WebGL ni bibliotecas nuevas. La cinta tiene pausa, las palabras paran en la última y los puntos no gastan en reposo. Con
+  «Ninguno», sin JavaScript o con movimiento reducido, todo queda quieto y a la vista (`tests/webs-efectos.test.ts`).
+- **En otros repos con React** sí se instalan los componentes: comando `bits` de la PC, que ShadyAI también puede usar. En Geeper se niega.

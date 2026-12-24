@@ -680,6 +680,7 @@
     "movimientos": {
       "ninguno": "None",
       "suave": "Soft",
+      "vivo": "Lively",
       "profundo": "With depth"
     },
     "telefono": "Phone",
@@ -835,9 +836,10 @@
     "movimientos": {
       "ninguno": "None",
       "suave": "Soft",
+      "vivo": "Lively",
       "profundo": "With depth"
     },
-    "movimientoAyuda": "“Soft”: sections fade in. “With depth”: they come forward as you scroll; browsers that can't do it use the soft one. It turns off for anyone who asked for less motion on their device.",
+    "movimientoAyuda": "“Soft”: sections fade in. “Lively”: the title comes in word by word and the rest one after another. “With depth”: they come forward as you scroll; browsers that can't do it use the soft one. It turns off for anyone who asked for less motion on their device.",
     "guiado": "Guided mode",
     "guiadoAyuda": "Go back to the sections with «Another version» and «Change text». This design is kept separately.",
     "volverGuiado": "Go back to guided mode",

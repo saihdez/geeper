@@ -8,7 +8,7 @@ const seccion = z.string().max(80);
 
 export const Accion = z.discriminatedUnion("accion", [
   z.object({ accion: z.literal("estilo"), tema: IdEstiloWeb }),
-  z.object({ accion: z.literal("movimiento"), movimiento: z.enum(["suave", "profundo", "ninguno"]) }),
+  z.object({ accion: z.literal("movimiento"), movimiento: z.enum(["suave", "vivo", "profundo", "ninguno"]) }),
   z.object({ accion: z.literal("variante"), seccion }),
   z.object({ accion: z.literal("textos"), seccion, datos: Datos.omit({ imagenes: true, telon: true }) }),
   z.object({ accion: z.literal("mover"), seccion, hacia: z.enum(["arriba", "abajo"]) }),

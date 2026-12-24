@@ -5,6 +5,7 @@
 import { esc } from "../invitaciones/compilar";
 import { CATALOGO, temaDe } from "./catalogo";
 import type { IdTipo, Seccion, Web } from "./esquema";
+import { tituloPorPalabras } from "./efectos";
 import { hojaEstilos, SCRIPT } from "./estilos-css";
 import { PINTORES, type Ctx } from "./secciones";
 
@@ -74,7 +75,7 @@ export function documento(web: Web, p: Piezas, incrustar?: { letrasCss: string }
     description: descripcion.slice(0, 160),
     inLanguage: idioma,
   }).replaceAll("<", "\\u003c");
-  const marca = { suave: `"js","mueve"`, profundo: `"js","mueve","hondo"`, ninguno: `"js"` }[web.estilo.movimiento];
+  const marca = { suave: `"js","mueve"`, vivo: `"js","mueve","vivo"`, profundo: `"js","mueve","hondo"`, ninguno: `"js"` }[web.estilo.movimiento];
   return `<!doctype html>
 <html lang="${esc(idioma)}">
 <head>
@@ -87,7 +88,7 @@ export function documento(web: Web, p: Piezas, incrustar?: { letrasCss: string }
 ${incrustar ? `<style>${incrustar.letrasCss}\n${p.estilos}</style>` : `<link rel="stylesheet" href="estilos.css">`}
 </head>
 <body>
-${p.cuerpo}
+${web.estilo.movimiento === "vivo" ? tituloPorPalabras(p.cuerpo) : p.cuerpo}
 ${incrustar ? `<script>${p.script}</script>` : `<script src="web.js"></script>`}
 </body>
 </html>

@@ -7,6 +7,7 @@ import { z } from "zod";
 import { esc } from "../invitaciones/compilar";
 import { CATALOGO } from "./catalogo";
 import { compilar, enlacesMenu, type Piezas } from "./compilar";
+import { bloquesConMovimiento, scriptEfectos } from "./efectos";
 import { TIPOS_SECCION, type Web } from "./esquema";
 import { contactoDe, contactos } from "./contacto";
 import { CSS_CUENTA, cuentaRegresiva, fechaDePartida } from "./plantillas";
@@ -192,7 +193,7 @@ export function piezasDiseno(web: Web, d: Pick<Diseno, "html" | "css">, medio: C
   const base = compilar(web, medio);
   return {
     ...base,
-    script: base.script + (d.html.includes("data-gw-cabecera") ? CABECERA_IMPORTADA : "") + (d.html.includes('aria-controls="gw-') ? MENU_IMPORTADO : "") + (d.html.includes("<video ") || d.html.includes("data-gw-video=") ? VIDEO_IMPORTADO : ""),
+    script: base.script + (d.html.includes("data-gw-cabecera") ? CABECERA_IMPORTADA : "") + (d.html.includes('aria-controls="gw-') ? MENU_IMPORTADO : "") + (d.html.includes("<video ") || d.html.includes("data-gw-video=") ? VIDEO_IMPORTADO : "") + scriptEfectos(d.html),
     cuerpo: conMedios(d.html, medio),
     estilos: `${base.estilos}\n/* Diseño a mano */\n${conMedios(d.css, medio)}`,
     familias: [...new Set([...base.familias, ...familiasUsadas(d.css, disponibles)])],
@@ -263,5 +264,5 @@ export function bloquesCatalogo(web: Web, medio: Ctx["medio"]): Bloque[] {
       if (html) out.push({ id: `geeper-${tipo}-${variante}`, nombre: info.variantes.length > 1 ? `${info.nombre} (${variante})` : info.nombre, categoria: "Secciones de tu web", html });
     }
   }
-  return [...out, ...bloquesBasicos(web)];
+  return [...out, ...bloquesConMovimiento(web, esc), ...bloquesBasicos(web)];
 }

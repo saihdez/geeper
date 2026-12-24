@@ -288,7 +288,7 @@ export function DisenadorWeb({ id }: { id: string }) {
             <section className="space-y-2">
               <h2 className="font-medium">{t("movimiento")}</h2>
               <div className="segmentado" role="group" aria-label={t("movimiento")}>
-                {(["ninguno", "suave", "profundo"] as const).map((m) => (
+                {(["ninguno", "suave", "vivo", "profundo"] as const).map((m) => (
                   <button key={m} type="button" className="segmento" aria-pressed={web.estilo.movimiento === m} onClick={() => void cambiarWeb({ accion: "movimiento", movimiento: m })}>{t(`movimientos.${m}`)}</button>
                 ))}
               </div>

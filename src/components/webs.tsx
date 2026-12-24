@@ -359,7 +359,7 @@ export function VistaWeb({ id }: { id: string }) {
             <div className="space-y-1">
               <span className="etiqueta">{t("movimiento")}</span>
               <div className="segmentado" role="group" aria-label={t("movimiento")}>
-                {(["ninguno", "suave", "profundo"] as const).map((m) => (
+                {(["ninguno", "suave", "vivo", "profundo"] as const).map((m) => (
                   <button key={m} type="button" className="segmento" disabled={ocupado} aria-pressed={web.estilo.movimiento === m} onClick={() => void hacer({ accion: "movimiento", movimiento: m })}>{t(`movimientos.${m}`)}</button>
                 ))}
               </div>

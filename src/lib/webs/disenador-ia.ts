@@ -89,7 +89,7 @@ export type Cambio = { descripcion: string } & (
   | { tipo: "enlace"; id: string; href: string }
   | { tipo: "imagen"; id: string; src: string }
   | { tipo: "pagina"; pagina: string }
-  | { tipo: "estiloWeb"; tema?: (typeof TEMAS)[number]; movimiento?: "suave" | "profundo" | "ninguno" }
+  | { tipo: "estiloWeb"; tema?: (typeof TEMAS)[number]; movimiento?: Web["estilo"]["movimiento"] }
 );
 
 /** Lo que la IA puede usar, además de las piezas de la página. */
@@ -186,7 +186,7 @@ function normalizarCambio(crudo: RespuestaIa["cambios"][number], texto?: string)
     pantalla: pantallaValida(pantallaPedida),
     donde: SINONIMOS_DONDE[sinTildes(crudo.donde)],
     tema: SINONIMOS_TEMA[sinTildes(crudo.tema)],
-    movimiento: (["suave", "profundo", "ninguno"] as const).find((m) => m === sinTildes(crudo.movimiento)) ?? (/^(no|sin|nada|off)/.test(sinTildes(crudo.movimiento)) ? "ninguno" : sinTildes(crudo.movimiento) ? "suave" : undefined),
+    movimiento: (["suave", "vivo", "profundo", "ninguno"] as const).find((m) => m === sinTildes(crudo.movimiento)) ?? (/^(no|sin|nada|off)/.test(sinTildes(crudo.movimiento)) ? "ninguno" : sinTildes(crudo.movimiento) ? "suave" : undefined),
   };
 }
 
@@ -227,7 +227,7 @@ function revisarPagina(c: Propuesta, rec: Recursos, texto?: string): Cambio | nu
     case "estiloWeb":
       if (c.tema && texto !== undefined && !PIDE_ESTILO_WEB.test(texto)) break;
       if (c.tema || c.movimiento) {
-        return { tipo: "estiloWeb", ...(c.tema ? { tema: c.tema } : {}), ...(c.movimiento ? { movimiento: c.movimiento } : {}), descripcion: c.tema ? "Cambié el estilo de toda la web." : c.movimiento === "profundo" ? "Las secciones llegan desde el fondo al bajar." : c.movimiento === "suave" ? "Las secciones aparecen con suavidad al bajar." : "Quité el movimiento al bajar." };
+        return { tipo: "estiloWeb", ...(c.tema ? { tema: c.tema } : {}), ...(c.movimiento ? { movimiento: c.movimiento } : {}), descripcion: c.tema ? "Cambié el estilo de toda la web." : c.movimiento === "profundo" ? "Las secciones llegan desde el fondo al bajar." : c.movimiento === "vivo" ? "La portada entra palabra por palabra y lo demás, uno tras otro." : c.movimiento === "suave" ? "Las secciones aparecen con suavidad al bajar." : "Quité el movimiento al bajar." };
       }
       break;
   }
@@ -352,7 +352,7 @@ Cada cambio tiene "tipo" y sus datos. Los "id" son los de la lista de piezas; nu
 - {"tipo":"enlace","id","href"}: a dónde lleva un botón o enlace (https://, mailto:, tel:, #seccion; WhatsApp: https://wa.me/<número sin +>).
 - {"tipo":"imagen","id","src"}: pone una de las fotos del negocio (sólo esas direcciones).
 - {"tipo":"pagina","pagina"}: cambia TODA la página por una página lista. Sólo si piden una página entera nueva.
-- {"tipo":"estiloWeb","tema"} con tema "limpio" (claro), "nocturno" (oscuro) o "calido" (crema, letra de revista); o {"tipo":"estiloWeb","movimiento":"suave"|"profundo"|"ninguno"}.
+- {"tipo":"estiloWeb","tema"} con tema "limpio" (claro), "nocturno" (oscuro) o "calido" (crema, letra de revista); o {"tipo":"estiloWeb","movimiento":"suave"|"vivo"|"profundo"|"ninguno"} ("vivo" = con más vida o animación).
 Reglas:
 - Haz exactamente lo que piden, nada más. Si hay una pieza ELEGIDA y el pedido no nombra otra, el cambio es sobre ella (o sobre la sección que la contiene si piden algo de la sección).
 - El fondo, los espacios y el alto son de la SECCIÓN (section, header o footer; la portada es la section con clase "portada"), no de su título. Si cambias el fondo, cambia también el color de sus textos para que se lean (sobre var(--acento) va var(--sobre-acento)).
@@ -364,7 +364,8 @@ Reglas:
 - Tamaños: un valor concreto en px o rem. «Más grande» = 1,3 veces lo de "ahora" (si mide 48px, pon 62px); «más chico» = 0,75 veces.
 - Nunca inventes datos del negocio: precios, horarios, opiniones, premios, cifras, direcciones o teléfonos que no estén en los datos. Donde falten, escribe "Escribe aquí …" para que el dueño lo complete.
 - Para textos nuevos, escribe como el negocio le habla a su cliente: frases cortas, claras y en el idioma de la web. Di qué hace y para quién, sin eslóganes ni frases que sirvan para cualquier negocio («la mejor calidad», «soluciones a tu medida»). Un botón son 2 a 4 palabras que dicen qué pasa al tocarlo.
-- Una sección nueva se ve parte de la página: mismas letras, colores y espacios. Evita lo que se ve genérico: tres tarjetas iguales, etiquetas pequeñas sobre cada título, brillos, degradados morados, emojis y números 01/02/03 de adorno.`;
+- Una sección nueva se ve parte de la página: mismas letras, colores y espacios. Evita lo que se ve genérico: tres tarjetas iguales, etiquetas pequeñas sobre cada título, brillos, degradados morados, emojis y números 01/02/03 de adorno.
+- Las piezas «Con movimiento» van sólo si piden animación o algo que se mueva, y una sola por página. «Números que suben» necesita cifras que te haya dado el dueño.`;
 
 export function promptIa(web: Web, p: PedidoIa, rec: Recursos): string {
   const n = web.negocio;
