@@ -78,6 +78,12 @@ export async function slugDeNegocio(id: string): Promise<string> {
   return slugEstilo(id, await duenoEstilo());
 }
 
+/** Estilo → negocio: de quién es un video de antes de guardar su negocio. */
+export async function negocioPorEstilo(): Promise<Map<string, string>> {
+  const dueno = await duenoEstilo();
+  return new Map(leerNegocios().negocios.map((n) => [slugEstilo(n.id, dueno), n.id]));
+}
+
 /** El slug del negocio en uso (lo que traen puesto los formularios). undefined sin negocios. */
 export async function slugEnUso(): Promise<string | undefined> {
   const activo = negocioActivo(leerNegocios());

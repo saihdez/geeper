@@ -5,7 +5,6 @@
  * piloto. Se guarda solo (PUT /api/negocios/marketing), en `<datos>/marketing/<id>.json`.
  */
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { UBICACIONES } from "@/lib/anuncios/catalogo";
@@ -20,6 +19,7 @@ import {
   type Producto,
 } from "@/lib/marketing/esquema";
 import type { Negocio } from "@/lib/negocios";
+import { useNegocioPedido } from "./de-negocio";
 import { useCatalogoAnuncios } from "@/i18n/anuncios";
 import { Aviso, Cargando, pedir, postJson, useSondeo } from "./comun";
 import { Campo, Seccion } from "./anuncios/ui";
@@ -35,9 +35,9 @@ const idNuevo = (prefijo: string) => `${prefijo}-${Math.random().toString(36).sl
 type Guardado = "guardado" | "guardando" | "pendiente" | "error";
 
 export function PaginaMarketing() {
-  const q = useSearchParams();
-  const id = q.get("negocio");
+  const { id, listo } = useNegocioPedido();
   const t = useTranslations("ajustes.marketing");
+  if (!listo) return <Cargando>{t("cargando")}</Cargando>;
   if (!id) return <Aviso tipo="error">{t("sinNegocio")}</Aviso>;
   return <MarketingDe key={id} id={id} />;
 }

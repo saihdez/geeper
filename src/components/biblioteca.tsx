@@ -10,6 +10,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import type { Categoria, ElementoBiblioteca } from "@/servicios/biblioteca";
 import { Aviso, postJson, useSondeo } from "./comun";
+import { AsignarNegocio, useDeNegocio } from "./de-negocio";
 import { CabeceraEstudio } from "./estudio-comun";
 
 interface CategoriaV {
@@ -234,7 +235,7 @@ function SinResultados({ vista, actual }: { vista: Vista; actual: CategoriaV | u
   );
 }
 
-function ListaElementos({ visibles, cuantos, verMas, nombreDe, carpetas, mover }: {
+function ListaElementos({ visibles, cuantos, verMas, nombreDe, carpetas, mover, alAsignar }: {
   visibles: ElementoBiblioteca[];
   cuantos: number;
   verMas: () => void;
@@ -242,11 +243,18 @@ function ListaElementos({ visibles, cuantos, verMas, nombreDe, carpetas, mover }
   nombreDe: (id: Categoria) => string | undefined;
   carpetas: Carpeta[];
   mover: (medio: string, carpeta: string | null) => void;
+  /** Con esto, cada tarjeta deja decir de qué marca es. */
+  alAsignar?: () => Promise<unknown>;
 }) {
   const t = useTranslations("media.biblioteca");
   const pie = (e: ElementoBiblioteca) => {
     const medio = medioDe(e);
-    return carpetas.length > 0 && medio ? <MoverA medio={medio} carpetas={carpetas} mover={mover} /> : undefined;
+    return (
+      <>
+        {carpetas.length > 0 && medio && <MoverA medio={medio} carpetas={carpetas} mover={mover} />}
+        {alAsignar && <AsignarNegocio clave={e.clave} negocioId={e.negocioId} alCambiar={alAsignar} />}
+      </>
+    );
   };
   return (
     <>
@@ -269,7 +277,7 @@ const traducir = (categorias: CategoriaV[], t: Traducir): CategoriaV[] =>
 export function Biblioteca() {
   const t = useTranslations("media.biblioteca");
   const idioma = useLocale();
-  const { datos, error } = useSondeo<Datos>("/api/biblioteca/todo", 30_000, undefined, { recordar: true });
+  const { datos, error, recargar } = useSondeo<Datos>("/api/biblioteca/todo", 30_000, undefined, { recordar: true });
   // La categoría vive en la dirección («?c=avatares»): se puede enlazar y volver atrás.
   const params = useSearchParams();
   const router = useRouter();
@@ -281,15 +289,14 @@ export function Biblioteca() {
   const { carpetas, fallo, organizar } = useCarpetas();
 
   const vista = useMemo<Vista>(() => ({ categoria, enCarpeta, busqueda }), [categoria, enCarpeta, busqueda]);
-  const [negocio, elegirNegocio] = useState(() => "");
-  const negocios = useMemo(() => new Map((datos?.elementos ?? []).flatMap((e) => e.negocioId ? [[e.negocioId, e.negocio ?? e.negocioId] as const] : [])), [datos]);
-  const elementos = useMemo(() => (datos?.elementos ?? []).filter((e) => !negocio || e.negocioId === negocio), [datos, negocio]);
-  const visibles = useMemo(() => elementosVisibles(elementos, vista, carpetas), [elementos, vista, carpetas]);
-  const resumenes = useMemo(() => resumirCategorias(elementos), [elementos]);
+  const { visibles: suyos, barra, vacio, abierto } = useDeNegocio(datos?.elementos);
+  const elementos = suyos ?? [];
+  const visibles = elementosVisibles(elementos, vista, carpetas);
+  const resumenes = resumirCategorias(elementos);
   const resumenDe = (id: Categoria) => resumenes.get(id) ?? { n: 0 };
   const categorias = traducir(datos?.categorias ?? [], t);
   const actual = categorias.find((c) => c.id === categoria);
-  const cargando = !datos && !error;
+  const cargando = !suyos && !error;
 
   function buscar(texto: string) {
     setCuantos(TANDA);
@@ -318,7 +325,7 @@ export function Biblioteca() {
     }
     if (visibles.length === 0) return <SinResultados vista={vista} actual={actual} />;
     return (
-      <ListaElementos visibles={visibles} cuantos={cuantos} verMas={() => setCuantos((n) => n + TANDA)} carpetas={carpetas}
+      <ListaElementos visibles={visibles} cuantos={cuantos} verMas={() => setCuantos((n) => n + TANDA)} carpetas={carpetas} alAsignar={abierto ? recargar : undefined}
         nombreDe={(id) => (categoria === "menu" ? categorias.find((c) => c.id === id)?.titulo : undefined)}
         mover={(medio, carpeta) => void organizar({ accion: "mover", medio, carpeta })} />
     );
@@ -331,13 +338,11 @@ export function Biblioteca() {
 
       {cabecera()}
       {fallo && <Aviso tipo="error">{fallo}</Aviso>}
-      {negocios.size > 0 && (
-        <select className="campo w-full sm:max-w-xs" aria-label={t("todosNegocios")} value={negocio} onChange={(e) => { elegirNegocio(e.target.value); setCuantos(TANDA); }}>
-          <option value="">{t("todosNegocios")}</option>
-          {[...negocios].map(([id, nombre]) => <option key={id} value={id}>{nombre}</option>)}
-        </select>
-      )}
-      <input type="search" value={busqueda} onChange={(e) => buscar(e.target.value)} placeholder={textoBuscar} aria-label={textoBuscar} className="campo w-full text-base sm:max-w-md sm:text-sm" />
+      <div className="flex flex-wrap items-center gap-3">
+        {barra}
+        <input type="search" value={busqueda} onChange={(e) => buscar(e.target.value)} placeholder={textoBuscar} aria-label={textoBuscar} className="campo w-full text-base sm:max-w-md sm:text-sm" />
+      </div>
+      {vacio}
       {error && <Aviso tipo="error">{t("noPudeLeer", { error })}</Aviso>}
       {datos && datos.fallaron.length > 0 && <Aviso tipo="alerta">{t("parteNoLeida")}</Aviso>}
 

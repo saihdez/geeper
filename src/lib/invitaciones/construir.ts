@@ -29,6 +29,7 @@ import { abrirAvnac } from "../avnac";
 import { SISTEMA } from "../plataforma";
 import { spawn } from "node:child_process";
 import type { Donde } from "../ventana-integrada";
+import { anotarNegocio } from "../pertenencia";
 
 export const ARCHIVOS_PUBLICOS = ["index.html", "invitacion.ics", "portada-og.jpg", "qr.svg", "qr.png", "invitacion.zip"] as const;
 export const EXT_FOTO = new Set([".jpg", ".jpeg", ".png", ".webp", ".heic", ".avif"]);
@@ -218,8 +219,10 @@ export async function guardarInvitacion(entrada: unknown, subidas: Subidas, slug
       filter: (src) => path.relative(original, src) !== "publicar",
     });
     const resultado = await prepararEdicion(dir, e, id, previa, subidas, extra);
-    if (!previa) await fs.rename(dir, original);
-    else await aplicarEdicionPreparada(original, dir, previa.actualizada);
+    if (!previa) {
+      await fs.rename(dir, original);
+      anotarNegocio(`invitaciones:${id}`);
+    } else await aplicarEdicionPreparada(original, dir, previa.actualizada);
     return resultado;
   } finally {
     await fs.rm(dir, { recursive: true, force: true }).catch(() => {});

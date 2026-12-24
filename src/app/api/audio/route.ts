@@ -4,6 +4,7 @@ import { ANIMOS } from "@/lib/animos-musica";
 import { disponibles } from "@/servicios/artcraft-motor/catalogo";
 import { listarMedios } from "@/servicios/artcraft-motor/medios";
 import { cancelarTrabajo, encolarPlan, listarTrabajos } from "@/servicios/artcraft-motor/trabajos";
+import { negocioDeMedios } from "@/servicios/biblioteca";
 import { opcionesDeVoz, PedidoAudio, planDeAudio } from "@/servicios/audio-estudio";
 import { enIdioma, json, manejar } from "@/lib/http";
 import { enIdiomaDatos } from "@/lib/frases-datos";
@@ -38,6 +39,7 @@ export async function GET() {
   return manejar(async () => {
     const [lista, medios, trabajos] = await Promise.all([voces(), listarMedios(), listarTrabajos()]);
     const ahora = Date.now();
+    const suyos = await negocioDeMedios(medios);
     return json({
       musica: { lista: !revisarWan2gp().falta, modeloBajado: disponibles().musica === true },
       vozRapida: existsSync(PYTHON_VOZ),
@@ -53,7 +55,7 @@ export async function GET() {
         .filter((m) => m.clase === "audio" && !m.interno && !m.quitado)
         .sort((a, b) => b.creado.localeCompare(a.creado))
         .slice(0, MAX_AUDIOS)
-        .map((m) => ({ token: m.token, nombre: m.nombre ?? m.prompt ?? "Audio", prompt: m.prompt ?? "", motor: m.motor ?? "", creado: m.creado, milisegundos: m.milisegundos ?? null, origen: m.origen })),
+        .map((m) => ({ token: m.token, negocioId: suyos.get(m.token) ?? null, nombre: m.nombre ?? m.prompt ?? "Audio", prompt: m.prompt ?? "", motor: m.motor ?? "", creado: m.creado, milisegundos: m.milisegundos ?? null, origen: m.origen })),
     });
   });
 }

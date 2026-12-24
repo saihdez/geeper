@@ -8,11 +8,12 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useId, useRef, useState } from "react";
 import { Aviso, Barra, pedir, useSondeo } from "./comun";
+import { useDeNegocio } from "./de-negocio";
 import type { ModoFoto3d } from "@/lib/foto3d-catalogo";
 import { haceCuanto } from "@/lib/formato";
 
 export interface ImagenBiblioteca { token: string; nombre: string; ancho: number | null; alto: number | null; creado: string; origen: string; motor: string | null }
-export interface TrabajoEstudio { id: string; estado: string; etapa: string; progreso: number; error: string | null; creado: string; origen: string[]; que: string; medios: string[]; modo?: ModoFoto3d }
+export interface TrabajoEstudio { id: string; estado: string; etapa: string; progreso: number; error: string | null; creado: string; origen: string[]; que: string; medios: string[]; modo?: ModoFoto3d; negocioId?: string | null }
 export interface Listo { fondo: boolean; fondoModeloBajado: boolean; wan2gp: boolean; retoque: boolean; imagen: boolean; foto3d: { comfyui: boolean; porBajar: Record<ModoFoto3d, number> } }
 
 export const urlImagen = (token: string, miniatura = false) => `/api/biblioteca/${token}${miniatura ? "?miniatura" : ""}`;
@@ -155,12 +156,15 @@ export function ResultadosEstudio({ trabajos, recargar, vacio, acciones, resulta
       setFallo((e as Error).message);
     }
   }
-  const visibles = trabajos.filter((t) => t.estado !== "cancelado");
+  const hechos = trabajos.filter((t) => t.estado !== "cancelado");
+  const { visibles = [], barra, vacio: nadaSuyo } = useDeNegocio(hechos);
   return (
     <div className="space-y-3">
       <h2 className="titulo-grupo">{tx("loQueHiciste")}</h2>
       {fallo && <Aviso tipo="error">{fallo}</Aviso>}
-      {visibles.length === 0 && <p className="text-sm text-tenue">{vacio}</p>}
+      {hechos.length === 0 && <p className="text-sm text-tenue">{vacio}</p>}
+      {barra}
+      {nadaSuyo}
       <ul className="space-y-3">
         {visibles.map((t) => (
           <li key={t.id} className="space-y-3 rounded-[var(--radius-tarjeta)] border border-white/[.06] bg-panel p-3">

@@ -3,18 +3,29 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { familias, negocioActivo, type ListaNegocios } from "@/lib/negocios";
+import { clientesDe, familias, negocioActivo, type ListaNegocios, type Negocio } from "@/lib/negocios";
 import { cambiarNegociosCliente } from "@/lib/perfil-cliente";
 import { Icono } from "./iconos-secciones";
 import { useNegocios } from "./use-negocios";
 
-/** El mismo selector en Inicio y en el panel, con los productos debajo de su empresa. */
+/** Se recarga con la marca elegida, sin la que pedía la dirección (`?negocio=`). */
+function recargar() {
+  const url = new URL(window.location.href);
+  if (!url.searchParams.has("negocio")) return window.location.reload();
+  url.searchParams.delete("negocio");
+  window.location.replace(url);
+}
+
+/** El mismo selector en Inicio y en el panel, con los productos y los clientes debajo de su marca. */
 export function CambiarNegocio({ lista, enPortada = false }: { lista: ListaNegocios; enPortada?: boolean }) {
   const t = useTranslations("ajustes.selectorNegocio");
   const ruta = usePathname();
   const [pendiente, setPendiente] = useState<string | null>(null);
   const [fallo, setFallo] = useState(false);
   const activo = negocioActivo(lista);
+  const opcion = (n: Negocio, nivel: number) => (
+    <option key={n.id} value={n.id}>{`${"\u00a0\u00a0".repeat(nivel)}${nivel ? "↳ " : ""}${n.clienteDe ? t("cliente", { nombre: n.nombre }) : n.nombre}`}</option>
+  );
 
   async function activar(id: string) {
     if (pendiente || activo?.id === id) return;
@@ -23,7 +34,7 @@ export function CambiarNegocio({ lista, enPortada = false }: { lista: ListaNegoc
     try {
       await cambiarNegociosCliente({ accion: "activar", id });
       // Los formularios de otras pantallas toman el perfil al abrirse. Inicio conserva su búsqueda.
-      if (ruta !== "/") window.location.reload();
+      if (ruta !== "/") recargar();
     } catch {
       setFallo(true);
     } finally {
@@ -46,8 +57,9 @@ export function CambiarNegocio({ lista, enPortada = false }: { lista: ListaNegoc
         onChange={(e) => void activar(e.target.value)}
       >
         {familias(lista).flatMap(({ negocio, productos }) => [
-          <option key={negocio.id} value={negocio.id}>{negocio.nombre}</option>,
-          ...productos.map((n) => <option key={n.id} value={n.id}>{`\u00a0\u00a0↳ ${n.nombre}`}</option>),
+          opcion(negocio, 0),
+          ...clientesDe(lista, negocio.id).map((c) => opcion(c, 1)),
+          ...productos.flatMap((n) => [opcion(n, 1), ...clientesDe(lista, n.id).map((c) => opcion(c, 2))]),
         ])}
       </select>
       {fallo && <p role="alert" className="col-span-full w-full text-sm text-red-400">{t("error")}</p>}

@@ -26,7 +26,7 @@ function escribir(nombre: string, datos: unknown) {
 }
 
 /**
- * De qué empresa es cada producto y con qué identidad trabaja cada marca, aparte de `negocios.json`: las
+ * De qué empresa es cada producto, de quién es cada cliente y con qué identidad trabaja cada marca, aparte de `negocios.json`: las
  * versiones de antes comparten la carpeta y al guardar descartan los campos que no conocen.
  */
 const Lazos = z.record(z.string(), z.string());
@@ -34,8 +34,9 @@ const Lazos = z.record(z.string(), z.string());
 export function leerNegocios(): ListaNegocios {
   const l = leer("negocios.json", ListaNegocios) ?? listaDesdePerfil(leer("perfil.json", PerfilNegocio));
   const lazos = leer("empresas.json", Lazos);
+  const clientes = leer("clientes.json", Lazos);
   const identidades = leer("identidades.json", Lazos);
-  return conLazosValidos({ ...l, negocios: l.negocios.map((n) => ({ ...n, ...(lazos ? { empresa: lazos[n.id] } : {}), ...(identidades ? { identidad: identidades[n.id] } : {}) })) });
+  return conLazosValidos({ ...l, negocios: l.negocios.map((n) => ({ ...n, ...(lazos ? { empresa: lazos[n.id] } : {}), ...(clientes ? { clienteDe: clientes[n.id] } : {}), ...(identidades ? { identidad: identidades[n.id] } : {}) })) });
 }
 
 function guardarLista(l: ListaNegocios): ListaNegocios {
@@ -44,7 +45,7 @@ function guardarLista(l: ListaNegocios): ListaNegocios {
   // Un archivo que no se pudo leer no se pisa: queda al lado para recuperarlo a mano.
   if (fs.existsSync(archivo) && !leer("negocios.json", ListaNegocios)) fs.renameSync(archivo, `${archivo}.roto-${Date.now()}`);
   escribir("negocios.json", l);
-  for (const [nombre, campo] of [["empresas.json", "empresa"], ["identidades.json", "identidad"]] as const) {
+  for (const [nombre, campo] of [["empresas.json", "empresa"], ["clientes.json", "clienteDe"], ["identidades.json", "identidad"]] as const) {
     const lazos = Object.fromEntries(l.negocios.flatMap((n) => (n[campo] ? [[n.id, n[campo]]] : [])));
     if (Object.keys(lazos).length || fs.existsSync(path.join(dirDatos(), nombre))) escribir(nombre, lazos);
   }

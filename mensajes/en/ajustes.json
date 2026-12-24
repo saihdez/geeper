@@ -795,10 +795,11 @@
       "crear": "Create a video",
       "antes": "First, if you want, complete <enlace>«{paso}»</enlace> so it comes out more like you."
     },
-    "esProducto": "Is it a product of another of your brands?",
+    "esProducto": "Does it belong to another of your brands?",
     "porSuCuenta": "No, it stands on its own",
-    "productoDe": "Yes, of {nombre}",
-    "esProductoAyuda": "They're kept together, and the AI knows whose it is. Each one keeps its own logo, colors and font."
+    "productoDe": "It's a product of {nombre}",
+    "esProductoAyuda": "A product is kept with its company, and the AI knows whose it is. A client is a separate business: its details never mix with anyone else's.",
+    "clienteDe": "It's a client of {nombre}"
   },
   "miNegocio": {
     "crearVideo": "Create a video",
@@ -907,13 +908,13 @@
     "guardar": "Save",
     "titulo": "My business",
     "agregarOtro": "Add a brand",
-    "intro": "Each brand has its details and its look here. A company can have products, each with its name, logo and what it offers: they share one identity or use their own. What you create comes out with the brand in use; what you already made doesn't change.",
+    "intro": "Each brand has its details and its look here. A company can have products, and each brand its clients: separate businesses you do marketing for. Geeper shows and creates what belongs to the brand in use; what you already made doesn't change.",
     "cargando": "Loading your brands…",
     "ninguno": "You haven't added any brands yet.",
     "usarEste": "Use this one",
     "editarBoton": "Edit",
     "borrar": "Delete",
-    "confirmarBorrar": "Delete «{nombre}»?\n\nOnly the brand's details are deleted. Your videos stay and so do its products, if it has any.",
+    "confirmarBorrar": "Delete «{nombre}»?\n\nOnly the brand's details are deleted. Your videos stay, and so do its products and clients, if it has any.",
     "marketing": "Marketing",
     "agregarProducto": "Add product",
     "agregarProductoDe": "Add a product of {nombre}",
@@ -923,7 +924,12 @@
     "productosDe": "Products of {nombre}",
     "masOpciones": "More options for {nombre}",
     "sinPagina": "No website",
-    "identidadDe": "{nombre} identity"
+    "identidadDe": "{nombre} identity",
+    "agregarCliente": "Add client",
+    "agregarClienteDe": "Add a client of {nombre}",
+    "clientesDe": "Clients of {nombre}",
+    "esClienteDe": "client of {nombre}",
+    "conClientes": "{n, plural, one {1 client} other {# clients}}"
   },
   "datosNegocio": {
     "palabras": "Words that are written this way (separated by commas)",
@@ -989,7 +995,8 @@
   "selectorNegocio": {
     "trabajandoCon": "Working with",
     "cambiar": "Switch business",
-    "error": "Couldn’t switch businesses. Try again."
+    "error": "Couldn’t switch businesses. Try again.",
+    "cliente": "{nombre} (client)"
   },
   "dialogoOpinion": {
     "titulo": "Tell us",
@@ -1376,5 +1383,12 @@
     "sinPagina": "Geeper can make one with its identity.",
     "crearla": "Make its website",
     "crearOtra": "Make another similar website"
+  },
+  "deNegocio": {
+    "etiqueta": "Which brand",
+    "sin": "No brand",
+    "todo": "Everything",
+    "vacio": "Nothing from {nombre} here yet. What you create now will be theirs.",
+    "asignar": "Which brand it belongs to"
   }
 }

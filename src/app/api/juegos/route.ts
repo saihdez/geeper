@@ -2,6 +2,7 @@ import { z } from "zod";
 import { encolar } from "@/lib/cola";
 import { db } from "@/lib/db";
 import { json, manejar } from "@/lib/http";
+import { conNegocio } from "@/lib/pertenencia";
 import { crearJuego, faltaParaJuegos, listarJuegos } from "@/servicios/juegos";
 import { PedidoJuego } from "@/lib/juegos-texto";
 
@@ -18,7 +19,7 @@ export async function GET() {
       take: 30,
       select: { id: true, tipo: true, estado: true, etapa: true, progreso: true, error: true, payload: true, creado: true },
     });
-    return json({ falta: faltaParaJuegos("calidad"), faltaRapido: faltaParaJuegos("rapido"), juegos: await listarJuegos(), trabajos });
+    return json({ falta: faltaParaJuegos("calidad"), faltaRapido: faltaParaJuegos("rapido"), juegos: conNegocio(await listarJuegos(), (j) => `juegos:${j.id}`), trabajos });
   });
 }
 

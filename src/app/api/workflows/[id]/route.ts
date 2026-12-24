@@ -6,6 +6,7 @@ import { contextoIdioma } from "@/lib/catalogos-idioma";
 import { encolar } from "@/lib/cola";
 import { COMFYUI_DIR, estadoModelos, leerCatalogo, leerWorkflowJson, modelosDeWorkflow, notasDeWorkflow, textosDeWorkflow } from "@/lib/comfyui";
 import { recetaEnIdioma } from "@/lib/hub-comfy";
+import { anotarNegocio } from "@/lib/pertenencia";
 import { json, manejar } from "@/lib/http";
 import { borrarRecibidos, recibirMultipart } from "@/lib/multipart-flujo";
 import { revisarComfyui } from "@/lib/instalar-comfyui";
@@ -129,6 +130,7 @@ export async function POST(req: Request, ctx: Ctx) {
         const pedido = PedidoWorkflow.parse({ workflow: w.id, textos, archivos: usados });
         await escribirCorrida({ id: corrida, workflow: w.id, titulo: w.titulo, creada: new Date().toISOString(), estado: "preparada", salidas: [], textos: pedido.textos });
         creada = true;
+        anotarNegocio(`workflows:${corrida}`);
         const t = await encolar(null, "workflow.correr", { corrida, pedido });
         return json({ corrida, trabajo: t.id }, 201);
       } finally {

@@ -9,6 +9,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useId, useState } from "react";
 import { Aviso, Barra, pedir, useSondeo } from "./comun";
+import { useDeNegocio } from "./de-negocio";
 import { haceCuanto } from "@/lib/formato";
 import { MAX_LETRA, MAX_TEXTO_VOZ, SEGUNDOS_MUSICA, type OpcionVoz } from "@/lib/audio-opciones";
 import { SelectorVoz } from "./selector-voz";
@@ -21,7 +22,7 @@ interface DatosAudio {
   voces: OpcionVoz[];
   animos: { id: string; nombre: string }[];
   trabajos: { id: string; estado: string; etapa: string; progreso: number; error: string | null; modo: "musica" | "voz"; nombre: string; creado: string }[];
-  audios: { token: string; nombre: string; prompt: string; motor: string; creado: string; milisegundos: number | null; origen: string }[];
+  audios: { token: string; nombre: string; prompt: string; motor: string; creado: string; milisegundos: number | null; origen: string; negocioId?: string | null }[];
 }
 
 type Modo = "musica" | "voz";
@@ -55,6 +56,7 @@ export function gruposDeVoces(voces: OpcionVoz[]): { clave: "rapidas" | "estudio
 export function CrearAudio() {
   const t = useTranslations("voces.crearAudio");
   const { datos, error, recargar } = useSondeo<DatosAudio>("/api/audio", (d) => (d?.trabajos.some((x) => x.estado === "pendiente" || x.estado === "corriendo") ? 2000 : 15_000), ["trabajos"], { recordar: true });
+  const { visibles, barra, vacio: nadaSuyo } = useDeNegocio(datos?.audios);
   const [modo, setModo] = useState<Modo>("musica");
   const [texto, setTexto] = useState("");
   const [animo, setAnimo] = useState("upbeat");
@@ -225,9 +227,11 @@ export function CrearAudio() {
         {datos && datos.audios.length === 0 && (
           <p className="text-sm text-tenue">{t("ninguno")}</p>
         )}
-        {datos && datos.audios.length > 0 && (
+        {barra}
+        {nadaSuyo}
+        {!!visibles?.length && (
           <ul className="divide-y divide-borde rounded-[10px] border border-borde">
-            {datos.audios.map((a) => (
+            {visibles.map((a) => (
               <li key={a.token} className="space-y-2 p-3">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                   <p className="min-w-0 font-medium">{a.nombre}</p>

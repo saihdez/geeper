@@ -9,6 +9,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import type { Modelo3d } from "@/servicios/modelos3d";
 import { Aviso, pedir, useSondeo } from "./comun";
+import { useDeNegocio } from "./de-negocio";
 import { CabeceraEstudio, urlImagen, useEstudio } from "./estudio-comun";
 import { AccionesModelo3d } from "./modelo-3d-acciones";
 import { VersionLiviana } from "./modelo-3d-liviano";
@@ -50,12 +51,13 @@ export function Modelos3d() {
   const idioma = useLocale();
   const router = useRouter();
   const pedido = useSearchParams().get("m");
-  const { datos, error, recargar } = useSondeo<{ modelos: Modelo3d[] }>("/api/modelos-3d", 30_000, undefined, { recordar: true });
+  const { datos, error, recargar } = useSondeo<{ modelos: (Modelo3d & { negocioId?: string | null })[] }>("/api/modelos-3d", 30_000, undefined, { recordar: true });
   const [subiendo, setSubiendo] = useState(false);
   const [fallo, setFallo] = useState<string | null>(null);
   const entrada = useRef<HTMLInputElement>(null);
   const modelos = datos?.modelos ?? [];
-  const elegido = modelos.find((m) => m.token === pedido) ?? modelos[0];
+  const { visibles = [], barra, vacio } = useDeNegocio(datos?.modelos);
+  const elegido = modelos.find((m) => m.token === pedido) ?? visibles[0];
   // El original de una versión liviana, o la versión liviana más nueva de un original.
   const par = elegido && modelos.find((m) => (elegido.deModelo ? m.token === elegido.deModelo : m.deModelo === elegido.token));
   const { datos: estudio, recargar: recargarTrabajos } = useEstudio("liviano");
@@ -103,9 +105,11 @@ export function Modelos3d() {
         </div>
       )}
       {datos && modelos.length === 0 && <p className="text-sm text-tenue">{t("vacio")}</p>}
-      {modelos.length > 1 && (
+      {barra}
+      {vacio}
+      {(visibles.length > 1 || (visibles.length === 1 && visibles[0] !== elegido)) && (
         <ul className="rejilla-mini gap-2" aria-label={t("titulo")}>
-          {modelos.map((m) => (
+          {visibles.map((m) => (
             <li key={m.token}>
               <button type="button" onClick={() => elegir(m.token)} aria-pressed={m.token === elegido?.token} title={m.nombre}
                 className={`block w-full overflow-hidden rounded-[10px] border bg-fondo text-left ${m.token === elegido?.token ? "border-sky-400 ring-2 ring-sky-400" : "border-borde hover:border-white/40"}`}>

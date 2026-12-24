@@ -28,6 +28,7 @@ import { z } from "zod";
 import { capturarWeb, compararConOriginal, type Parecido } from "@/lib/craft-replicador";
 import { objetivoDe, presetDe } from "../shady/sites";
 import { Captura, fondoDeFoto, replica, seccionesParecidas, tituloLimpio } from "@/lib/webs/replica";
+import { anotarNegocio } from "@/lib/pertenencia";
 
 const MAX_HISTORIAL = 20;
 const MAX_LOGO = 5 * 1024 ** 2;
@@ -211,6 +212,8 @@ export async function crearWeb(entrada: NuevaWeb, leer?: LeerPagina): Promise<We
   const base = e.negocio.nombre.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 50);
   const id = `${base || "web"}-${randomBytes(3).toString("hex")}`;
   await fs.mkdir(dirWeb(id), { recursive: true });
+  // Con la opción de escribir otro negocio no hay marca: queda en el que está en uso.
+  anotarNegocio(`webs:${id}`, e.marca);
   const partida = e.marca ? await partidaDeMarca(e.marca).catch((x: unknown) => (console.error(x), null)) : null;
   const negocio = { ...e.negocio, descripcion: e.negocio.descripcion || partida?.descripcion || undefined, logo: e.logo ? await copiarLogo(id, e.logo) : undefined };
   return guardar({
@@ -445,6 +448,7 @@ export async function crearWebDesdeOtra(entrada: DesdeOtraWeb): Promise<Web> {
     const r = replica(captura, { propia: e.propia, negocio, objetivo, familias: FAMILIAS_LOCALES, fondo: foto ? fondoDeFoto(foto) : null });
     await fs.mkdir(dirWeb(id), { recursive: true });
     await fs.mkdir(dirReferencia(id), { recursive: true });
+    anotarNegocio(`webs:${id}`);
     for (const n of await fs.readdir(tmp)) {
       if (n === "capture.json" || FOTOS_REFERENCIA.test(n)) await fs.copyFile(path.join(tmp, n), path.join(dirReferencia(id), n));
     }

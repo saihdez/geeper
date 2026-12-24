@@ -5,11 +5,10 @@ import { CuerpoAvatar } from "@/servicios/actuar";
 import { EstiloGeneracion } from "@/lib/estilos-generacion";
 import { db } from "@/lib/db";
 import { Formato } from "@/lib/esquema";
-import { duenoEstilo, negocioDeEstilo } from "@/lib/estilo-negocio";
+import { negocioDeEstilo, negocioPorEstilo } from "@/lib/estilo-negocio";
 import { json, manejar } from "@/lib/http";
 import { contextoNegocio } from "@/lib/memoria-disco";
 import { leerNegocios } from "@/lib/perfil-disco";
-import { slugEstilo } from "@/lib/presets";
 import { SetupVideo } from "@/lib/setup-video";
 import { crearLote, crearProyecto, importarTareaMpt } from "@/servicios/servicios";
 import { MAX_CTA, MAX_FILAS } from "@/lib/tabla-videos";
@@ -48,9 +47,12 @@ export async function GET() {
   const lista = leerNegocios().negocios;
   const papelera = await enPapelera();
   if (lista.length < 2) return json({ proyectos, papelera });
-  const dueno = await duenoEstilo();
-  const nombres = new Map(lista.map((n) => [slugEstilo(n.id, dueno), n.nombre]));
-  return json({ papelera, proyectos: proyectos.map((p) => ({ ...p, negocio: p.negocioId ? lista.find(n => n.id === p.negocioId)?.nombre : nombres.get(p.plantilla) })) });
+  const porEstilo = await negocioPorEstilo();
+  const nombres = new Map(lista.map((n) => [n.id, n.nombre]));
+  return json({ papelera, proyectos: proyectos.map((p) => {
+    const negocioId = p.negocioId ?? porEstilo.get(p.plantilla) ?? null;
+    return { ...p, negocioId, negocio: negocioId ? nombres.get(negocioId) : undefined };
+  }) });
 }
 
 const Fila = z.object({

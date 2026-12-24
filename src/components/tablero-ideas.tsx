@@ -8,6 +8,7 @@ import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Aviso, pedir, useSondeo } from "./comun";
+import { useDeNegocio } from "./de-negocio";
 import { AvisoModelos, CabeceraEstudio, ElegirImagen, pedirEstudio, ResultadosEstudio, urlImagen, useEstudio } from "./estudio-comun";
 import { haceCuanto } from "@/lib/formato";
 
@@ -257,14 +258,15 @@ function Editor({ id, alBorrar }: { id: string; alBorrar: () => void }) {
 
 export function TableroIdeas() {
   const tr = useTranslations("media.tablero");
-  const { datos, error, recargar } = useSondeo<{ tableros: Resumen[] }>("/api/tableros", 60_000, undefined, { recordar: true });
+  const { datos, error, recargar } = useSondeo<{ tableros: (Resumen & { negocioId?: string | null })[] }>("/api/tableros", 60_000, undefined, { recordar: true });
   const [abierto, setAbierto] = useState<string | null>(null);
   const [creando, setCreando] = useState(false);
   const [fallo, setFallo] = useState<string | null>(null);
   const tableros = datos?.tableros ?? [];
+  const { visibles = [], barra, vacio } = useDeNegocio(datos?.tableros);
   // «?t=<id>»: la Biblioteca abre ese tablero (si todavía existe).
   const pedido = useSearchParams().get("t");
-  const actual = abierto ?? (pedido && tableros.some((t) => t.id === pedido) ? pedido : null) ?? tableros[0]?.id ?? null;
+  const actual = abierto ?? (pedido && tableros.some((t) => t.id === pedido) ? pedido : null) ?? visibles[0]?.id ?? null;
 
   async function nuevo() {
     setCreando(true);
@@ -283,8 +285,10 @@ export function TableroIdeas() {
   return (
     <section className="space-y-8">
       <CabeceraEstudio titulo={tr("titulo")} insignia={tr("insignia")} texto={tr("texto")} />
+      {barra}
+      {vacio}
       <div className="flex flex-wrap items-center gap-2">
-        {tableros.map((t) => (
+        {visibles.map((t) => (
           <button key={t.id} type="button" aria-pressed={t.id === actual} onClick={() => setAbierto(t.id)}
             className={`flex items-center gap-2 rounded-[10px] border px-2 py-1.5 text-left text-sm ${t.id === actual ? "border-transparent bg-[#0a84ff] text-white" : "border-transparent bg-white/[.06] text-texto-2 hover:text-white"}`}>
             <span className="flex -space-x-2">

@@ -1,4 +1,5 @@
 "use client";
+import { useDeNegocio } from "./de-negocio";
 import { EnlaceWorkflows } from "@/components/enlace-workflows";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
@@ -19,6 +20,7 @@ import { ruta } from "@/lib/web";
 import { useIrAlAncla } from "./ir-al-ancla";
 
 export interface AvatarV {
+  negocioId?: string | null;
   id: string;
   nombre: string;
   descripcion: string;
@@ -70,6 +72,7 @@ export function PaginaAvatares() {
   const tComun = useTranslations("comun");
   const { datos, error, recargar } = useSondeo<Datos>("/api/avatares", 5000, ["trabajos"]);
   useIrAlAncla(!!datos?.avatares.length);
+  const { visibles, barra, vacio } = useDeNegocio(datos?.avatares);
   const [creando, setCreando] = useState(false);
   const [inicial, setInicial] = useState<EstadoAsistente | null>(null);
   // Al llegar los datos: retomar lo que dice la URL o, si no, las opciones que se están dibujando (UX-13).
@@ -122,8 +125,10 @@ export function PaginaAvatares() {
             <h2 className="text-lg font-semibold">{t("tusAvatares")} <span className="text-sm font-normal text-tenue">{datos.avatares.length}</span></h2>
             <Link href="/biblioteca?c=avatares" className="text-sm text-tenue underline">{t("verEnBiblioteca")}</Link>
           </div>
+          {barra}
+          {vacio}
           <div className="grid grid-cols-2 gap-3 sm:[grid-template-columns:repeat(auto-fill,minmax(12.5rem,1fr))]">
-            {datos.avatares.map((a) => (
+            {visibles?.map((a) => (
               <Tarjeta key={a.id} avatar={a} listo={datos.wan2gp.listo} trabajo={datos.trabajos.find((x) => (x.tipo === "avatar.retocar" || x.tipo === "avatar.mejorar") && x.avatar === a.id) ?? null} cambio={() => void recargar()} />
             ))}
           </div>

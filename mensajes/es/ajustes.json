@@ -795,10 +795,11 @@
       "crear": "Crear un video",
       "antes": "Antes, si quieres, completa <enlace>«{paso}»</enlace> para que salga más tuyo."
     },
-    "esProducto": "¿Es un producto de otra de tus marcas?",
+    "esProducto": "¿Es parte de otra de tus marcas?",
     "porSuCuenta": "No, va por su cuenta",
-    "productoDe": "Sí, de {nombre}",
-    "esProductoAyuda": "Quedan juntos, y la IA sabe de quién es. Cada uno conserva su propio logo, colores y letra."
+    "productoDe": "Es un producto de {nombre}",
+    "esProductoAyuda": "Un producto queda junto a su empresa, y la IA sabe de quién es. Un cliente es un negocio aparte: sus datos no se mezclan con los de nadie.",
+    "clienteDe": "Es un cliente de {nombre}"
   },
   "miNegocio": {
     "crearVideo": "Crear un video",
@@ -907,13 +908,13 @@
     "guardar": "Guardar",
     "titulo": "Mi negocio",
     "agregarOtro": "Agregar una marca",
-    "intro": "Cada marca tiene aquí sus datos y su imagen. Una empresa puede tener productos, cada uno con su nombre, su logo y lo que ofrece: comparten una misma identidad o usan la suya. Lo que crees sale con la marca en uso; lo que ya hiciste no cambia.",
+    "intro": "Cada marca tiene aquí sus datos y su imagen. Una empresa puede tener productos, y cada marca, sus clientes: negocios aparte a los que les haces el marketing. Geeper muestra y crea lo de la marca en uso; lo que ya hiciste no cambia.",
     "cargando": "Cargando tus marcas…",
     "ninguno": "Todavía no has agregado ninguna marca.",
     "usarEste": "Usar esta",
     "editarBoton": "Editar",
     "borrar": "Borrar",
-    "confirmarBorrar": "¿Borrar «{nombre}»?\n\nSólo se borran los datos de la marca. Tus videos se quedan y, si tiene productos, también.",
+    "confirmarBorrar": "¿Borrar «{nombre}»?\n\nSólo se borran los datos de la marca. Tus videos se quedan y, si tiene productos o clientes, también.",
     "marketing": "Marketing",
     "agregarProducto": "Agregar producto",
     "agregarProductoDe": "Agregar un producto de {nombre}",
@@ -923,7 +924,12 @@
     "productosDe": "Productos de {nombre}",
     "masOpciones": "Más opciones de {nombre}",
     "sinPagina": "Sin página de internet",
-    "identidadDe": "identidad de {nombre}"
+    "identidadDe": "identidad de {nombre}",
+    "agregarCliente": "Agregar cliente",
+    "agregarClienteDe": "Agregar un cliente de {nombre}",
+    "clientesDe": "Clientes de {nombre}",
+    "esClienteDe": "cliente de {nombre}",
+    "conClientes": "{n, plural, one {1 cliente} other {# clientes}}"
   },
   "datosNegocio": {
     "palabras": "Palabras que se escriben así (separadas con comas)",
@@ -989,7 +995,8 @@
   "selectorNegocio": {
     "trabajandoCon": "Trabajando con",
     "cambiar": "Cambiar de negocio",
-    "error": "No se pudo cambiar de negocio. Inténtalo de nuevo."
+    "error": "No se pudo cambiar de negocio. Inténtalo de nuevo.",
+    "cliente": "{nombre} (cliente)"
   },
   "dialogoOpinion": {
     "titulo": "Cuéntanos",
@@ -1376,5 +1383,12 @@
     "sinPagina": "Geeper puede hacerle una con su identidad.",
     "crearla": "Hacer su web",
     "crearOtra": "Hacer otra web parecida"
+  },
+  "deNegocio": {
+    "etiqueta": "De qué marca",
+    "sin": "Sin marca",
+    "todo": "Todo",
+    "vacio": "Todavía no hay nada de {nombre} aquí. Lo que crees ahora será suyo.",
+    "asignar": "De qué marca es"
   }
 }

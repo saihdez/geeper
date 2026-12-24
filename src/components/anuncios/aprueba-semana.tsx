@@ -12,6 +12,7 @@ import { esDia, lunesDe, sumarDias } from "@/lib/anuncios/agenda-vista";
 import type { EstadoFecha, FechaPiloto } from "@/servicios/marketing/piloto";
 import { archivo, Aviso, Barra, Cargando, postJson, useSondeo } from "../comun";
 import { useNegociosMarketing } from "./elegir-negocio";
+import { TODOS, useNegocioPedido } from "../de-negocio";
 
 const dos = (n: number) => String(n).padStart(2, "0");
 const hoyLocal = () => {
@@ -55,7 +56,7 @@ function Semana({ hoy }: { hoy: string }) {
   const router = useRouter();
   const ruta = usePathname();
   const pedido = q.get("desde");
-  const negocio = q.get("negocio") || null;
+  const { id: negocio, pasa } = useNegocioPedido();
   const desde = lunesDe(esDia(pedido) ? pedido : hoy);
   const hasta = sumarDias(desde, 6);
   const { datos, error, recargar } = useSondeo<{ fechas: FechaPiloto[] }>(`/api/anuncios/piloto?desde=${desde}&hasta=${hasta}`, 30_000);
@@ -78,17 +79,15 @@ function Semana({ hoy }: { hoy: string }) {
   };
 
   const clave = (f: FechaPiloto) => `${f.campanaId}:${f.entradaId}:${f.cuentas.map((c) => c.sello).join(".")}`;
-  const fechas = useMemo(() => (datos?.fechas ?? []).filter((f) => !negocio || f.negocioId === negocio), [datos, negocio]);
+  const fechas = (datos?.fechas ?? []).filter((f) => pasa(f.negocioId));
   const valor = (f: FechaPiloto): Cambio => cambios[clave(f)] ?? { cuentaId: f.cuentaId, titulo: f.titulo, descripcion: f.descripcion };
   const listas = fechas.filter((f) => f.estado === "listo" && valor(f).cuentaId);
   const seleccionadas = listas.filter((f) => elegidas.has(clave(f)));
   const cuenta = (e: EstadoFecha) => fechas.filter((f) => f.estado === e).length;
   const diaLargo = useMemo(() => new Intl.DateTimeFormat(idioma, { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }), [idioma]);
-  const porDia = useMemo(() => {
-    const m = new Map<string, FechaPiloto[]>();
-    for (const f of fechas) m.set(f.dia, [...(m.get(f.dia) ?? []), f]);
-    return [...m.entries()];
-  }, [fechas]);
+  const dias = new Map<string, FechaPiloto[]>();
+  for (const f of fechas) dias.set(f.dia, [...(dias.get(f.dia) ?? []), f]);
+  const porDia = [...dias.entries()];
 
   async function mandar(lista: { f: FechaPiloto; quitar?: boolean }[]) {
     if (!lista.length) return;
@@ -224,7 +223,7 @@ function Semana({ hoy }: { hoy: string }) {
         <button type="button" className="boton" aria-label={t("siguiente")} onClick={() => ir({ desde: sumarDias(desde, 7) })}>→</button>
         <span className="text-sm font-medium first-letter:uppercase">{t("rango", { desde: fmtDia(desde), hasta: fmtDia(hasta) })}</span>
         {(negocios?.negocios.length ?? 0) > 1 && (
-          <select className="campo !w-auto" aria-label={t("negocio")} value={negocio ?? ""} onChange={(e) => ir({ negocio: e.target.value || null })}>
+          <select className="campo !w-auto" aria-label={t("negocio")} value={negocio} onChange={(e) => ir({ negocio: e.target.value || TODOS })}>
             <option value="">{t("todos")}</option>
             {negocios!.negocios.map((x) => <option key={x.negocio.id} value={x.negocio.id}>{x.negocio.nombre}</option>)}
           </select>

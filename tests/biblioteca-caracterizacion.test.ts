@@ -9,6 +9,7 @@ import { pintados, pulsar } from "./ayudas/elementos";
 const e = vi.hoisted(() => ({
   params: "", busqueda: "", fallo: null as string | null,
   todo: null as unknown, error: null as string | null, carpetas: null as unknown,
+  negocios: null as unknown,
   push: vi.fn(), postJson: vi.fn(), recargar: vi.fn(async () => {}),
 }));
 vi.mock("react/jsx-runtime", async (original) => (await import("./ayudas/elementos")).anotarJsx(await original<object>()));
@@ -18,10 +19,11 @@ vi.mock("react", async (original) => {
   return { ...react, useState: (inicial: unknown) => react.useState(inicial === "" ? e.busqueda : inicial === null ? e.fallo : inicial) };
 });
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: e.push }), useSearchParams: () => new URLSearchParams(e.params) }));
+vi.mock("@/components/use-negocios", () => ({ useNegocios: () => ({ lista: e.negocios, error: null }) }));
 vi.mock("@/components/comun", async (original) => ({
   ...(await original<typeof import("@/components/comun")>()),
   postJson: e.postJson,
-  useSondeo: (url: string) => (url === "/api/biblioteca/todo" ? { datos: e.todo, error: e.error } : { datos: e.carpetas, recargar: e.recargar }),
+  useSondeo: (url: string) => (url === "/api/biblioteca/todo" ? { datos: e.todo, error: e.error, recargar: e.recargar } : { datos: e.carpetas, recargar: e.recargar }),
 }));
 
 const elemento = (clave: string, categoria: string, titulo: string, dia: number, mas: Partial<ElementoBiblioteca> = {}) =>
@@ -44,11 +46,29 @@ const pintar = (cambios: Partial<typeof e> = {}) => {
 };
 
 beforeEach(() => {
-  Object.assign(e, { params: "", busqueda: "", fallo: null, todo: datos(), error: null, carpetas: CARPETAS });
+  Object.assign(e, { params: "", busqueda: "", fallo: null, todo: datos(), error: null, carpetas: CARPETAS, negocios: { activo: "uno", negocios: [{ id: "uno", nombre: "Uno" }] } });
   vi.clearAllMocks();
   e.postJson.mockResolvedValue({ carpetas: [] });
 });
 afterEach(() => vi.unstubAllGlobals());
+
+describe("Biblioteca: la marca en uso", () => {
+  const negocios = { activo: "farol", negocios: [{ id: "casa", nombre: "Casa" }, { id: "farol", nombre: "Farol", empresa: "casa" }, { id: "cafe", nombre: "Café", clienteDe: "farol" }] };
+  const todo = datos([
+    elemento("videos:1", "videos", "Del producto", 1, { negocioId: "farol" }), elemento("videos:2", "videos", "Del cliente", 1, { negocioId: "cafe" }),
+    elemento("videos:3", "videos", "De la empresa", 1, { negocioId: "casa" }), elemento("videos:4", "videos", "De nadie", 1),
+  ]);
+  const titulos = (html: string) => ["Del producto", "Del cliente", "De la empresa", "De nadie"].filter((x) => html.includes(x));
+
+  it("sólo muestra lo suyo; la empresa, también lo de sus productos, y nunca lo de los clientes", () => {
+    expect(titulos(pintar({ negocios, todo, params: "c=videos" }))).toEqual(["Del producto"]);
+    expect(titulos(pintar({ negocios: { ...negocios, activo: "casa" } }))).toEqual(["Del producto", "De la empresa"]);
+    expect(titulos(pintar({ negocios: { ...negocios, activo: "cafe" } }))).toEqual(["Del cliente"]);
+  });
+  it("mientras no se sabe la marca no enseña lo de otra", () => {
+    expect(titulos(pintar({ negocios: null, todo, params: "c=videos" }))).toEqual([]);
+  });
+});
 
 describe("Biblioteca: lo que pinta", () => {
   const muchos = Array.from({ length: 65 }, (_, i) => elemento(`video:${i}`, "videos", `Video ${i}`, 1));

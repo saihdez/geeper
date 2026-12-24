@@ -11,6 +11,7 @@
 import os from "node:os";
 import { db } from "./db";
 import { detectarReinicio, type Reinicio } from "./reinicio";
+import { anotarNegocio } from "./pertenencia";
 
 export const LEASE_MS = 90_000;
 export const LATIDO_MS = 15_000;
@@ -124,9 +125,12 @@ export const CORTADO_DOS_VECES = "Se cortó dos veces. Revísalo antes de relanz
 
 export async function encolar(proyectoId: string | null, tipo: TipoTrabajo, payload: Payload, prioridad = 0) {
   const t = TIPOS[tipo];
-  return db.trabajo.create({
+  const trabajo = await db.trabajo.create({
     data: { proyectoId, tipo, motor: t.motor, usaGpu: t.usaGpu, payload: payload as object, prioridad, maxIntentos: MAX_INTENTOS },
   });
+  // Lo de un video es del negocio del video; lo suelto, del que está en uso al pedirlo.
+  if (!proyectoId) anotarNegocio(`trabajo:${trabajo.id}`);
+  return trabajo;
 }
 
 export async function reclamar(motor: Motor, workerId: string) {

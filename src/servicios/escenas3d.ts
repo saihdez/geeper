@@ -36,6 +36,7 @@ import { nemotronOpcional } from "./nemotron";
 import { correr, type Registro } from "@/lib/proceso";
 import { versionDeProyecto } from "@/lib/render";
 import { dirDatos, dirProyecto, FFMPEG, RAIZ_REPO } from "@/lib/rutas";
+import { anotarNegocio } from "@/lib/pertenencia";
 
 const ids = <T extends readonly { id: string }[]>(xs: T) => xs.map((x) => x.id) as [T[number]["id"], ...T[number]["id"][]];
 const Hex = z.string().regex(/^#[0-9a-fA-F]{6}$/);
@@ -277,6 +278,7 @@ export async function prepararCorrida3d(pedido: Pedido3d, archivo?: { nombre: st
   }
   const c: Corrida3d = { id, titulo: tituloDe(p), creada: new Date().toISOString(), estado: "preparada", pedido: p, ...(op.deVideo ? { deVideo: op.deVideo } : {}), ...(op.deEscena ? { deEscena: op.deEscena } : {}) };
   await escribirCorrida3d(c);
+  if (!c.deVideo) anotarNegocio(`3d:${id}`);
   return c;
 }
 

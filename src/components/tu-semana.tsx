@@ -1,12 +1,19 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import type { PuntoSemana } from "@/lib/semana";
+import { AL_CAMBIAR_NEGOCIOS } from "@/lib/perfil-cliente";
 import { Aviso, pedir, useSondeo } from "./comun";
 
 export function useSemana() {
   const { datos, error, recargar } = useSondeo<{ puntos: PuntoSemana[] }>("/api/semana", 60_000, undefined, { recordar: true });
+  // En Inicio se cambia de marca sin recargar la página.
+  useEffect(() => {
+    const leer = () => void recargar();
+    window.addEventListener(AL_CAMBIAR_NEGOCIOS, leer);
+    return () => window.removeEventListener(AL_CAMBIAR_NEGOCIOS, leer);
+  }, [recargar]);
   return { datos, recargar, listo: datos !== null || error !== null };
 }
 

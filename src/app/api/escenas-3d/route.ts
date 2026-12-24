@@ -5,6 +5,7 @@ import { encolar } from "@/lib/cola";
 import { db } from "@/lib/db";
 import { archivosCorrida3d, listarCorridas3d, Pedido3d, prepararCorrida3d } from "@/servicios/escenas3d";
 import { json, manejar } from "@/lib/http";
+import { conNegocio } from "@/lib/pertenencia";
 import { estadoInstalacionBlender } from "@/lib/instalar-blender";
 import { llamaDisponible } from "@/servicios/llama-local";
 
@@ -25,7 +26,7 @@ export async function GET() {
       select: { id: true, estado: true, etapa: true, progreso: true, payload: true, proyectoId: true },
       orderBy: { creado: "asc" },
     });
-    const corridas = (await listarCorridas3d()).filter((c) => !c.deVideo).slice(0, 40).map((c) => ({ ...c, ...archivosCorrida3d(c) }));
+    const corridas = conNegocio((await listarCorridas3d()).filter((c) => !c.deVideo).slice(0, 200), (c) => `3d:${c.id}`).map((c) => ({ ...c, ...archivosCorrida3d(c) }));
     return json({
       blender: { listo: !!version, version, instalacion },
       describirConIa: llamaDisponible(),

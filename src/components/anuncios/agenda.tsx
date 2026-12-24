@@ -31,6 +31,7 @@ import {
 import { SECCIONES_PIEZA } from "@/lib/paquetes/secciones";
 import { Aviso, Cargando, pedir, useSondeo } from "../comun";
 import { useNegociosMarketing } from "./elegir-negocio";
+import { TODOS, useNegocioPedido } from "../de-negocio";
 
 const PRODUCTOS = ["farol", "booka", "delfin"] as const;
 /** En el mes, cuántos videos caben por día; los demás quedan en «+N más», que abre esa semana. */
@@ -67,7 +68,7 @@ function useFiltros() {
     producto: producto === NINGUNO || (PRODUCTOS as readonly string[]).includes(producto ?? "") ? (producto as FiltrosAgenda["producto"]) : null,
     red: (REDES_AGENDA as readonly string[]).includes(red ?? "") ? (red as RedAgenda) : null,
     campana: q.get("campana") || null,
-    negocio: q.get("negocio") || null,
+    negocio: null,
   };
   return { vista, fecha: esDia(fecha) ? fecha : null, filtros, q };
 }
@@ -84,9 +85,9 @@ type PorDia = Map<string, EnElDia[]>;
 type Negocios = ReturnType<typeof useNegociosMarketing>["datos"];
 
 /** Las campañas del filtro «Campaña»: sólo las del producto y el negocio elegidos. */
-function campanasDelFiltro(campanas: Agenda["campanas"], filtros: FiltrosAgenda) {
+function campanasDelFiltro(campanas: Agenda["campanas"], filtros: FiltrosAgenda, pasa: (negocio: string | null) => boolean) {
   const delProducto = (c: Agenda["campanas"][number]) => filtros.producto === null || (filtros.producto === NINGUNO ? c.producto === null : c.producto === filtros.producto);
-  return campanas.filter((c) => delProducto(c) && (!filtros.negocio || c.negocio === filtros.negocio));
+  return campanas.filter((c) => delProducto(c) && pasa(c.negocio));
 }
 
 export function Calendario({ hoy }: { hoy: string }) {
@@ -113,16 +114,17 @@ export function Calendario({ hoy }: { hoy: string }) {
     router.replace(s ? `${ruta}?${s}` : ruta, { scroll: false });
   };
 
-  const items = filtrarAgenda(datos?.items ?? [], filtros);
+  const deNegocio = useNegocioPedido();
+  const items = filtrarAgenda((datos?.items ?? []).filter((i) => deNegocio.pasa(i.negocio)), filtros);
   const { porDia, sinFecha } = agruparPorDia(items);
   const delMes = (d: string) => vista === "semana" || d.slice(0, 7) === dia.slice(0, 7);
   // Lo que cuenta es lo del mes (o la semana): los días vecinos que completan la cuadrícula no suman.
   const visibles = semanas.flat().filter(delMes).flatMap((d) => porDia.get(d) ?? []);
   const planeados = visibles.filter((x) => x.item.tipo === "plan").length;
   const publicados = visibles.filter((x) => x.item.tipo === "publicacion" && x.item.estado === "publicada").length;
-  const conFiltros = filtros.producto !== null || filtros.red !== null || filtros.campana !== null || !!filtros.negocio;
+  const conFiltros = filtros.producto !== null || filtros.red !== null || filtros.campana !== null || q.has("negocio");
   const { datos: negocios } = useNegociosMarketing();
-  const campanas = useMemo(() => campanasDelFiltro(datos?.campanas ?? [], filtros), [datos, filtros.producto, filtros.negocio]); // eslint-disable-line react-hooks/exhaustive-deps
+  const campanas = campanasDelFiltro(datos?.campanas ?? [], filtros, deNegocio.pasa);
   const nombreCampana = useMemo(() => new Map((datos?.campanas ?? []).map((c) => [c.id, c.nombre])), [datos]);
 
   const titulo =
@@ -159,7 +161,7 @@ export function Calendario({ hoy }: { hoy: string }) {
       </div>
 
       <BarraVista vista={vista} dia={dia} titulo={titulo} resumen={datos ? { planeados, publicados } : null} ir={ir} />
-      <BarraFiltros filtros={filtros} negocios={negocios} campanas={campanas} conFiltros={conFiltros} ir={ir} />
+      <BarraFiltros filtros={filtros} negocio={deNegocio.id} negocios={negocios} campanas={campanas} conFiltros={conFiltros} ir={ir} />
 
       {error && <Aviso tipo="error">{t("error")}</Aviso>}
       {!datos && !error && <Cargando>{t("cargando")}</Cargando>}
@@ -209,12 +211,12 @@ function BarraVista({ vista, dia, titulo, resumen, ir }: { vista: VistaAgenda; d
 }
 
 /** Los filtros de negocio, producto, red y campaña, y «Quitar filtros». */
-function BarraFiltros({ filtros, negocios, campanas, conFiltros, ir }: { filtros: FiltrosAgenda; negocios: Negocios; campanas: Agenda["campanas"]; conFiltros: boolean; ir: (c: Cambios) => void }) {
+function BarraFiltros({ filtros, negocio, negocios, campanas, conFiltros, ir }: { filtros: FiltrosAgenda; negocio: string; negocios: Negocios; campanas: Agenda["campanas"]; conFiltros: boolean; ir: (c: Cambios) => void }) {
   const t = useTranslations("anuncios.agenda");
   return (
     <div className="flex flex-wrap items-end gap-2">
       {(negocios?.negocios.length ?? 0) > 1 && (
-        <Filtro etiqueta={t("filtros.negocio")} valor={filtros.negocio ?? ""} cambiar={(v) => ir({ negocio: v || null, campana: null })}
+        <Filtro etiqueta={t("filtros.negocio")} valor={negocio} cambiar={(v) => ir({ negocio: v || TODOS, campana: null })}
           opciones={[{ v: "", n: t("filtros.todos") }, ...(negocios?.negocios ?? []).map((x) => ({ v: x.negocio.id, n: x.negocio.nombre }))]} />
       )}
       <Filtro etiqueta={t("filtros.producto")} valor={filtros.producto ?? ""} cambiar={(v) => ir({ producto: v || null, campana: null })}

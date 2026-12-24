@@ -1,5 +1,7 @@
 import { leerContenido } from "@/lib/contenido-web";
 import { json, manejar } from "@/lib/http";
+import { negocioDeMarca } from "@/lib/memoria-disco";
+import { conNegocio } from "@/lib/pertenencia";
 import { crearWeb, listarWebs, NuevaWeb } from "@/servicios/webs/disco";
 
 export const dynamic = "force-dynamic";
@@ -7,7 +9,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
 export async function GET() {
-  return manejar(async () => json({ webs: await listarWebs() }));
+  return manejar(async () => json({ webs: conNegocio(await listarWebs(), (w) => `webs:${w.id}`, (w) => negocioDeMarca(w.nombre)?.id) }));
 }
 
 export async function POST(req: Request) {

@@ -1722,3 +1722,18 @@ arma la web con sus secciones, textos, precios e imágenes, en su mismo orden y 
 - **Marca sin página propia** (Booka): portada con su parte de la página de la empresa; el resto, textos de partida.
 - **No es una copia:** no trae el movimiento ni las piezas interactivas. Para calcar una página está «Partir de otra web».
 - **Borrar** una web la pasa a `papelera/`, como los videos.
+
+## 93. Cada cosa es de una marca, y las marcas pueden tener clientes (2026-12-24)
+
+**Decisión:** Geeper muestra y crea lo de la marca elegida en «Trabajando con». Debajo de una empresa o de un producto puede
+haber **clientes**: negocios aparte a los que se les hace el marketing, no productos que se venden.
+
+- **Alcance** (`alcance` en `src/lib/negocios.ts`): una marca ve lo suyo; una empresa, también lo de sus productos. Lo de los
+  clientes no se suma nunca, y sus datos no van en los pedidos a la IA de la marca que los atiende, ni al revés.
+- **De quién es cada cosa:** al crearla se anota la marca en uso en `<datos>/pertenencias.jsonl` (manda la última línea). Los
+  videos y las campañas ya la guardaban en la base.
+- **Lo de antes no se toca:** se deduce por el nombre de la marca o el estilo; si no se puede, sale en «Sin marca» y desde la
+  Biblioteca se dice de quién es.
+- **Clientes** en `clientes.json`, aparte de `negocios.json`: las versiones viejas descartan los campos que no conocen.
+- **Lo que sigue siendo de todos:** la fila de la tarjeta, las publicaciones que fallaron, las cuentas sin marca, y los
+  selectores para elegir una imagen o un avatar.

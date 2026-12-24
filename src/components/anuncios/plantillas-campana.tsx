@@ -12,10 +12,16 @@ import { CLIENTES } from "@/lib/paquetes/clientes";
 import { SECCIONES_PIEZA } from "@/lib/paquetes/secciones";
 import { Aviso, postJson, LineaFalta } from "../comun";
 import { usePerfil } from "../use-perfil";
+import { useNegocios } from "../use-negocios";
+import { llano } from "@/lib/memoria";
+import { negocioActivo, type Negocio } from "@/lib/negocios";
 import { valoresPara } from "@/lib/presets";
 import { Chip, hoy, Seccion } from "./ui";
 
 type Modo = "propia" | "cliente";
+
+/** Cuál de los productos de Dimerso es esta marca, por su nombre. */
+const productoDe = (n: Negocio | null | undefined) => (Object.keys(PRODUCTOS_DIMERSO) as ProductoDimerso[]).find((p) => p === llano(n?.nombre ?? ""));
 
 export function PlantillasCampana() {
   const t = useTranslations("anuncios.plantillas");
@@ -37,10 +43,15 @@ export function PlantillasCampana() {
   const [error, setError] = useState<string | null>(null);
   // «Tu negocio» llena el nombre y el enlace; si la persona ya escribió, no se pisa.
   const { perfil } = usePerfil();
+  const { lista, error: sinLista } = useNegocios();
   const [aplicadoPerfil, setAplicadoPerfil] = useState(false);
-  if (perfil && !aplicadoPerfil) {
+  if (perfil && (lista || sinLista) && !aplicadoPerfil) {
     setAplicadoPerfil(true);
     const v = valoresPara(perfil, "anuncios");
+    // Con un producto en uso la campaña es de ese producto; con un cliente suyo, para ese cliente.
+    const enUso = lista && negocioActivo(lista);
+    const suyo = productoDe(enUso) ?? productoDe(lista?.negocios.find((n) => n.id === enUso?.clienteDe));
+    if (suyo) elegir(suyo, enUso?.clienteDe ? "cliente" : "propia");
     setNegocio((n) => n || v.marca);
     if (/^https?:\/\//.test(v.destino)) setDestino(v.destino);
   }

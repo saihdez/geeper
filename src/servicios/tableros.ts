@@ -10,6 +10,7 @@ import path from "node:path";
 import { z } from "zod";
 import { escribirAtomico } from "@/lib/archivos";
 import { dirMotor, ES_TOKEN } from "./artcraft-motor/medios";
+import { anotarNegocio } from "@/lib/pertenencia";
 
 export const MAX_PIEZAS = 200;
 export const MAX_TABLEROS = 100;
@@ -85,6 +86,7 @@ export async function crearTablero(nombre: string): Promise<Tablero> {
     const ahora = new Date().toISOString();
     const t: Tablero = { id: `tab_${randomBytes(8).toString("hex")}`, nombre: limpio, piezas: [], creado: ahora, actualizado: ahora };
     lista.push(t);
+    anotarNegocio(`tableros:${t.id}`);
     return t;
   });
 }
