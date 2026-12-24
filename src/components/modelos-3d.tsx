@@ -15,6 +15,7 @@ import { AccionesModelo3d } from "./modelo-3d-acciones";
 import { VersionLiviana } from "./modelo-3d-liviano";
 import { mostrarLugar, Secciones, useAngosta, usePaginado } from "./ventanas";
 import { Visor3d, type VistaModelo } from "./visor3d";
+import { Icono } from "./iconos-secciones";
 
 const vistaDe = (m: Modelo3d): VistaModelo => (m.motor === "MoGe 2 360°" ? "adentro" : m.motor === "MoGe 2" ? "lugar" : "objeto");
 
@@ -59,7 +60,7 @@ function Miniaturas({ modelos, elegido, elegir }: { modelos: Modelo3d[]; elegido
             className={`block w-full overflow-hidden rounded-[10px] border bg-fondo text-left ${m.token === elegido ? "border-sky-400 ring-2 ring-sky-400" : "border-borde hover:border-white/40"}`}>
             <span className="grid aspect-square place-items-center">
               {/* eslint-disable-next-line @next/next/no-img-element -- miniatura local */}
-              {m.miniatura ? <img src={urlImagen(m.token, true)} alt="" loading="lazy" className="size-full object-cover" /> : <span className="text-3xl" aria-hidden="true">🧊</span>}
+              {m.miniatura ? <img src={urlImagen(m.token, true)} alt="" loading="lazy" className="size-full object-cover" /> : <Icono ruta="/escenas-3d" className="size-8 text-tenue" />}
             </span>
             <span className="block truncate px-2 py-1 text-xs">{m.nombre}</span>
           </button>

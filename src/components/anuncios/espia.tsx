@@ -10,6 +10,7 @@ import type { Ctx } from "./campana";
 import { Chip, nuevoId } from "./ui";
 import { GuardarIdea } from "../mis-ideas";
 import { mostrarLugar, usePaginado } from "../ventanas";
+import { Icono } from "../iconos-secciones";
 
 interface Trabajo { id: string; tipo: string; estado: string; etapa: string | null; progreso: number; error: string | null }
 interface Estado { espia: EspiaT | null; trabajo: Trabajo | null }
@@ -35,7 +36,7 @@ export function Espia({ ctx, abierto: abiertoInicial = false }: { ctx: Ctx; abie
     return (
       <button className="flex w-full flex-wrap items-center justify-between gap-2 text-left" onClick={() => setAbierto(!abierto)} aria-expanded={abierto}>
         <span>
-          <span id="espia-titulo" className="font-semibold"><span aria-hidden>🔍</span> {t("titulo")}</span>
+          <span id="espia-titulo" className="flex items-center gap-2 font-semibold"><Icono ruta="lupa" className="size-4" /> {t("titulo")}</span>
           <span className="block text-sm text-tenue max-sm:hidden">{t("descripcion")}</span>
         </span>
         <span className="text-sm text-tenue">{enCurso ? t("buscando") : hay ? t("nVideos", { n: espia!.videos.length }) : ""} {abierto ? "▲" : "▼"}</span>

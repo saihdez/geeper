@@ -329,7 +329,7 @@
     "pagoExplica": "Los de pago usan servicios de la nube de Comfy que cobran por uso: aparecen para que los conozcas, pero están bloqueados porque Geeper funciona gratis.",
     "todas": "Todas",
     "nadaBusqueda": "No hay nada con esa búsqueda. Prueba con menos palabras o con otras (por ejemplo «retrato», «música», «voz» o «quitar fondo»).",
-    "dePago": "🔒 De pago",
+    "dePago": "De pago",
     "codigoNoDisponible": "Código de la comunidad no disponible",
     "experimental": "Experimental",
     "usaCodigo": "{categoria} · usa código de la comunidad",
@@ -724,7 +724,7 @@
     "descargarSinFondo": "Descargar sin fondo",
     "borrar": "Borrar",
     "dePago": {
-      "titulo": "🔒 Objetos 3D creados con IA en la nube (de pago, bloqueado)",
+      "titulo": "Objetos 3D creados con IA en la nube (de pago, bloqueado)",
       "explica": "Estos servicios crean objetos 3D con inteligencia artificial en internet. Cada uno cobra por uso con su propia cuenta, así que están bloqueados: Geeper hace todo gratis en tu PC. Si algún día quieres usar uno, hace falta tu clave de ese servicio y saber cuánto cuesta.",
       "dePago": "de pago",
       "crea": "Crea {que}.",

@@ -2,13 +2,13 @@ import { ocultarTareaWeb, tareasWeb } from "@/servicios/webs/tareas";
 import { z } from "zod";
 import { json, manejar } from "@/lib/http";
 import { Accion } from "@/lib/webs/acciones";
-import { borrarWeb, cambiarWeb, deshacerWeb, hayParaDeshacer, leerWeb, quedaRelleno } from "@/servicios/webs/disco";
+import { borrarWeb, cambiarWeb, deshacerWeb, hayParaDeshacer, leerWeb, revisarDiseno } from "@/servicios/webs/disco";
 
 export const dynamic = "force-dynamic";
 type Ctx = { params: Promise<{ id: string }> };
 
 const respuesta = async (id: string, web: Awaited<ReturnType<typeof leerWeb>>) =>
-  json({ web, deshacer: await hayParaDeshacer(id), relleno: web.libre ? await quedaRelleno(id) : false });
+  json({ web, deshacer: await hayParaDeshacer(id), ...(await revisarDiseno(web)) });
 
 export async function GET(_req: Request, ctx: Ctx) {
   return manejar(async () => {

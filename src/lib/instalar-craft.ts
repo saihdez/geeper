@@ -165,7 +165,7 @@ export async function apuntar(dir: string, actual: string, destino: string): Pro
  * está, se usa la única carpeta de primer nivel, o la raíz si los archivos vienen sueltos.
  */
 /** Copia lo que trae una imagen .dmg de macOS (montada sólo para leer) y la desmonta. */
-async function copiarDeDmg(dmg: string, destino: string, montaje: string): Promise<void> {
+export async function copiarDeDmg(dmg: string, destino: string, montaje: string): Promise<void> {
   await fs.mkdir(montaje, { recursive: true });
   await correr("hdiutil", ["attach", "-nobrowse", "-readonly", "-mountpoint", montaje, dmg], { timeout: 300_000 });
   try {

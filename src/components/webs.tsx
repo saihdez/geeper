@@ -10,16 +10,19 @@ import { useCatalogoWebs } from "@/i18n/invitaciones";
 import type { Negocio } from "@/lib/negocios";
 import { IDS_PRESET, type IdPreset } from "@/lib/perfil";
 import { ruta } from "@/lib/web";
-import { CATALOGO, ESTILOS, temaRecomendado } from "@/lib/webs/catalogo";
+import { DIBUJOS } from "@/lib/webs/dibujos";
+import { CATALOGO, ESTILOS, temasPara } from "@/lib/webs/catalogo";
 import { numeroWhatsapp } from "@/lib/webs/contacto";
-import { estiloEnUso, OBJETIVOS, TEMAS, TIPOS_SECCION, type IdEstiloWeb, type IdObjetivo, type IdTema, type Item, type NegocioWeb, type Seccion, type Web } from "@/lib/webs/esquema";
+import { estiloEnUso, OBJETIVOS, TIPOS_SECCION, type IdEstiloWeb, type IdObjetivo, type IdTema, type Item, type NegocioWeb, type Seccion, type Web } from "@/lib/webs/esquema";
+import { limpiarWeb } from "@/lib/webs/limpieza";
 import { pendientes } from "@/lib/webs/revisar";
 import { useDeNegocio } from "./de-negocio";
 import { Aviso, CIRCULO_PASO, CLASE_PASO, pedir, postJson, useSondeo } from "./comun";
 import { PartirDeOtraWeb, ReferenciaWeb } from "./partir-de-web";
+import { Dibujo } from "./dibujo";
 import { useNegocios } from "./use-negocios";
 import { Vacio } from "./vacio";
-import { GrupoVentanas, PartesAngosta } from "./ventanas";
+import { GrupoVentanas, PartesAngosta, usePaginado } from "./ventanas";
 
 const mensaje = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -70,7 +73,7 @@ export function PaginaWebs() {
       <TareasWeb alTerminar={recargar} />
       {(falla ?? error) && <Aviso tipo="error">{falla ?? error}</Aviso>}
       {datos && !datos.webs.length && (
-        <Vacio texto={t("vacio")} accion={{ texto: t("crearPrimera"), href: "/webs/nueva" }} ejemplo={t("vacioEjemplo")} />
+        <Vacio dibujo="laptop" texto={t("vacio")} accion={{ texto: t("crearPrimera"), href: "/webs/nueva" }} ejemplo={t("vacioEjemplo")} />
       )}
       <PartirDeOtraWeb />
       {barra}
@@ -304,11 +307,38 @@ function Marco({ src, titulo, ancho, alto }: { src: string; titulo: string; anch
   );
 }
 
+/** Primero los estilos que mejor le van a este negocio, de a tres; los demás, en las páginas que siguen. */
+function ElegirEstilo({ web, ocupado, usar }: { web: Web; ocupado: boolean; usar: (tema: IdEstiloWeb) => void }) {
+  const t = useTranslations("invitaciones.webVista");
+  const cw = useCatalogoWebs();
+  const estilos: IdEstiloWeb[] = [...(web.estilo.marca ? ["marca" as const] : []), ...temasPara(web.negocio)];
+  const { pagina, botones } = usePaginado(estilos, [3, 1]);
+  return (
+    <div className="space-y-4">
+      <ul className="grid gap-4 md:grid-cols-3">
+        {pagina.map((tema) => (
+          <li key={tema} className="tarjeta min-w-0 space-y-2 p-3">
+            <Marco src={urlVista(web, `&tema=${tema}`)} titulo={t("vistaEstilo", { nombre: cw.estilo(tema) })} ancho={390} alto={420} />
+            <p className="text-sm">
+              <b>{cw.estilo(tema)}</b> · {cw.estiloDesc(tema)}
+              {tema === estilos[0] && <span className="ml-1 text-xs text-acento">{t("recomendado")}</span>}
+            </p>
+            <button type="button" className={`boton ${tema === estiloEnUso(web) ? "boton-primario" : ""}`} disabled={ocupado} onClick={() => usar(tema)}>
+              {t("usar", { nombre: cw.estilo(tema) })}
+            </button>
+          </li>
+        ))}
+      </ul>
+      {botones}
+    </div>
+  );
+}
+
 export function VistaWeb({ id }: { id: string }) {
   const t = useTranslations("invitaciones.webVista");
   const cw = useCatalogoWebs();
   const router = useRouter();
-  const { datos, error, recargar } = useSondeo<{ web: Web; deshacer: boolean; relleno?: boolean }>(`/api/webs/${id}`, 600_000);
+  const { datos, error, recargar } = useSondeo<{ web: Web; deshacer: boolean; relleno?: boolean; adornos?: boolean }>(`/api/webs/${id}`, 600_000);
   // «Listo: publicar» del diseñador llega con ?paso=3. Mientras carga se ve «Cargando…»: no hay salto.
   const [paso, setPaso] = useState<number | null>(() => (typeof location !== "undefined" && new URLSearchParams(location.search).get("paso") === "3" ? 3 : null));
   const [vista, setVista] = useState<"telefono" | "computadora" | "original">("telefono");
@@ -359,7 +389,7 @@ export function VistaWeb({ id }: { id: string }) {
             <div className="space-y-1">
               <span className="etiqueta">{t("movimiento")}</span>
               <div className="segmentado" role="group" aria-label={t("movimiento")}>
-                {(["ninguno", "suave", "profundo"] as const).map((m) => (
+                {(["ninguno", "suave", "vivo", "profundo"] as const).map((m) => (
                   <button key={m} type="button" className="segmento" disabled={ocupado} aria-pressed={web.estilo.movimiento === m} onClick={() => void hacer({ accion: "movimiento", movimiento: m })}>{t(`movimientos.${m}`)}</button>
                 ))}
               </div>
@@ -396,21 +426,7 @@ export function VistaWeb({ id }: { id: string }) {
       {actual === 1 && (
         <>
           <p className="text-sm text-tenue">{t("asiQuedaria")}</p>
-          <ul className={`grid gap-4 ${web.estilo.marca ? "sm:grid-cols-2 xl:grid-cols-4" : "sm:grid-cols-3"}`}>
-            {([...(web.estilo.marca ? ["marca" as const] : []), ...TEMAS] satisfies IdEstiloWeb[]).map((tema) => (
-              <li key={tema} className="tarjeta min-w-0 space-y-2 p-3">
-                <Marco src={urlVista(web, `&tema=${tema}`)} titulo={t("vistaEstilo", { nombre: cw.estilo(tema) })} ancho={390} alto={420} />
-                <p className="text-sm">
-                  <b>{cw.estilo(tema)}</b> · {cw.estiloDesc(tema)}
-                  {tema === (web.estilo.marca ? "marca" : temaRecomendado(web.negocio.preset)) && <span className="ml-1 text-xs text-acento">{t("recomendado")}</span>}
-                </p>
-                <button type="button" className={`boton ${tema === estiloEnUso(web) ? "boton-primario" : ""}`} disabled={ocupado}
-                  onClick={async () => { if (await hacer({ accion: "estilo", tema })) setPaso(2); }}>
-                  {t("usar", { nombre: cw.estilo(tema) })}
-                </button>
-              </li>
-            ))}
-          </ul>
+          <ElegirEstilo web={web} ocupado={ocupado} usar={async (tema) => { if (await hacer({ accion: "estilo", tema })) setPaso(2); }} />
           <div className="tarjeta flex flex-wrap items-center justify-between gap-3 p-4">
             <div className="min-w-0 flex-1">
               <h2 className="font-medium">{t("prefieres")}</h2>
@@ -444,7 +460,7 @@ export function VistaWeb({ id }: { id: string }) {
 
       {accionesWeb()}
 
-      {actual === 3 && <Publicar web={web} relleno={!!datos.relleno} ocupado={ocupado} hacer={hacer} irA={() => setPaso(2)} borrar={borrar} />}
+      {actual === 3 && <Publicar web={web} revision={datos} ocupado={ocupado} hacer={hacer} irA={() => setPaso(2)} borrar={borrar} />}
     </div>
   );
 }
@@ -456,6 +472,7 @@ function TarjetaSeccion({ s, sube, baja, ocupado, hacer }: { s: Seccion; sube: b
   const cw = useCatalogoWebs();
   const info = CATALOGO[s.tipo];
   const [editando, setEditando] = useState<Seccion["datos"] | null>(null);
+  const [eligiendo, setEligiendo] = useState(false);
   const items: Item[] = editando?.items ?? [];
   const ponerItem = (i: number, c: Partial<Item>) => setEditando({ ...editando, items: items.map((x, j) => (j === i ? { ...x, ...c } : x)) });
 
@@ -469,6 +486,10 @@ function TarjetaSeccion({ s, sube, baja, ocupado, hacer }: { s: Seccion; sube: b
       <div className="flex flex-wrap gap-2">
         {info.variantes.length > 1 && <button type="button" className="boton" disabled={ocupado} onClick={() => void hacer({ accion: "variante", seccion: s.id }, s.id)}>{t("otraVersion")}</button>}
         <button type="button" className="boton" aria-expanded={!!editando} onClick={() => setEditando(editando ? null : s.datos)}>{t("cambiarTexto")}</button>
+        {/* Con foto, la portada muestra la foto. */}
+        {s.tipo === "portada" && !s.datos.imagenes?.length && !s.datos.telon && (
+          <button type="button" className="boton" aria-expanded={eligiendo} onClick={() => setEligiendo(!eligiendo)}>{t(s.datos.dibujo ? "cambiarDibujo" : "ponerDibujo")}</button>
+        )}
         {!info.fija && (
           <>
             <button type="button" className="boton" disabled={ocupado || !sube} onClick={() => void hacer({ accion: "mover", seccion: s.id, hacia: "arriba" }, s.id)}>{t("subir")}</button>
@@ -477,6 +498,21 @@ function TarjetaSeccion({ s, sube, baja, ocupado, hacer }: { s: Seccion; sube: b
           </>
         )}
       </div>
+      {eligiendo && (
+        <div className="space-y-2 border-t border-borde pt-3">
+          <p className="text-xs text-tenue">{t("dibujoAyuda")}</p>
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-4" role="group" aria-label={t("dibujo")}>
+            {DIBUJOS.map((d) => (
+              <button key={d} type="button" className="opcion-tarjeta min-w-0 px-1 pb-2 pt-1 text-xs" disabled={ocupado} aria-pressed={s.datos.dibujo === d}
+                onClick={() => void hacer({ accion: "dibujo", seccion: s.id, dibujo: d }, s.id)}>
+                <Dibujo nombre={d} />
+                <span className="block text-center">{cw.dibujo(d)}</span>
+              </button>
+            ))}
+          </div>
+          {s.datos.dibujo && <button type="button" className="boton" disabled={ocupado} onClick={() => void hacer({ accion: "dibujo", seccion: s.id, dibujo: null }, s.id)}>{t("sinDibujo")}</button>}
+        </div>
+      )}
       {editando && (
         <form className="space-y-2 border-t border-borde pt-3" onSubmit={async (e) => {
           e.preventDefault();
@@ -525,12 +561,48 @@ function Agregar({ web, ocupado, hacer }: { web: Web; ocupado: boolean; hacer: H
   );
 }
 
-function Publicar({ web, relleno, ocupado, hacer, irA, borrar }: { web: Web; relleno: boolean; ocupado: boolean; hacer: Hacer; irA: () => void; borrar: () => void }) {
+/** Lo que se puede dejar más cuidado con un toque: se ve cómo queda antes de tocar y se puede volver atrás. */
+function Limpieza({ web, ocupado, hacer }: { web: Web; ocupado: boolean; hacer: Hacer }) {
+  const t = useTranslations("invitaciones.webPublicar.limpieza");
+  // «Deshacer» vuelve atrás el último cambio: si después se guardó el contacto, ya no es éste.
+  const [hecho, setHecho] = useState<string | null>(null);
+  const contacto = JSON.stringify(web.negocio);
+  const cambios = web.libre || web.origen?.propia ? [] : limpiarWeb(web).cambios;
+  const VISTOS = 4;
+  if (!cambios.length) {
+    return hecho === contacto ? (
+      <div role="status" className="tarjeta flex flex-wrap items-center justify-between gap-2 p-4 text-sm">
+        <span className="text-verde">{t("listo")}</span>
+        <button type="button" className="boton" disabled={ocupado} onClick={async () => { if (await hacer({ accion: "deshacer" })) setHecho(null); }}>{t("deshacer")}</button>
+      </div>
+    ) : null;
+  }
+  return (
+    <section className="tarjeta space-y-3 p-4">
+      <div>
+        <h2 className="font-medium">{t("titulo")}</h2>
+        <p className="text-sm text-tenue">{t("ayuda")}</p>
+      </div>
+      <ul className="space-y-2 text-sm">
+        {cambios.slice(0, VISTOS).map((c, i) => (
+          <li key={i} className="min-w-0 [overflow-wrap:anywhere]">
+            <del className="line-clamp-2 text-tenue no-underline"><span className="sr-only">{t("antes")} </span>{c.antes}</del>
+            <ins className="line-clamp-2 no-underline"><span className="sr-only">{t("despues")} </span>{c.despues}</ins>
+          </li>
+        ))}
+        {cambios.length > VISTOS && <li className="text-tenue">{t("mas", { n: cambios.length - VISTOS })}</li>}
+      </ul>
+      <button type="button" className="boton boton-primario" disabled={ocupado} onClick={async () => { if (await hacer({ accion: "limpiar" })) setHecho(contacto); }}>{t("arreglar", { n: cambios.length })}</button>
+    </section>
+  );
+}
+
+function Publicar({ web, revision, ocupado, hacer, irA, borrar }: { web: Web; revision: { relleno?: boolean; adornos?: boolean }; ocupado: boolean; hacer: Hacer; irA: () => void; borrar: () => void }) {
   const t = useTranslations("invitaciones.webPublicar");
   const cw = useCatalogoWebs();
   const { logo: _logo, ...inicial } = web.negocio;
   const [d, setD] = useState<Borrador>(inicial);
-  const falta = pendientes(web, { relleno });
+  const falta = pendientes(web, revision);
   return (
     <div className="space-y-5">
       {falta.length ? (
@@ -542,6 +614,7 @@ function Publicar({ web, relleno, ocupado, hacer, irA, borrar }: { web: Web; rel
           <button type="button" className="boton" onClick={irA}>{t("volverSecciones")}</button>
         </section>
       ) : <Aviso tipo="ok">{t("lista")}</Aviso>}
+      <Limpieza web={web} ocupado={ocupado} hacer={hacer} />
 
       <details className="tarjeta p-4" open={falta.some((p) => p.importante)}>
         <summary className="cursor-pointer font-medium">{t("comoEscriben")}</summary>

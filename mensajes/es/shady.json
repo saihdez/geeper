@@ -106,8 +106,8 @@
     "contextoLargo": "Lo que mandaste, con la charla de antes, es muy largo para lo que este modelo puede leer de una vez. Empieza una charla nueva o escribe algo más corto."
   },
   "respuesta": {
-    "penso": "💭 Pensó durante {n} s · toca para ver",
-    "comoPenso": "💭 Cómo lo pensó · toca para ver",
+    "penso": "Pensó durante {n} s · toca para ver",
+    "comoPenso": "Cómo lo pensó · toca para ver",
     "incompleta": "Se quedó pensando y no llegó a responder. Prueba otra vez o con otro modelo."
   },
   "adjunto": {
@@ -177,7 +177,7 @@
     "mejorando": "Mejorando la instrucción",
     "mejorar": "Mejorar la instrucción antes de enviar",
     "noPude": "No pude mejorarlo esta vez. Prueba otra vez o con otro modelo.",
-    "mejorado": "✨ Lo dejé mejorado; revísalo antes de enviar.",
+    "mejorado": "Lo dejé mejorado; revísalo antes de enviar.",
     "volver": "Volver a lo que escribí",
     "esperando": "Esperando la respuesta",
     "detener": "Detener",
@@ -651,7 +651,7 @@
       },
       "rediseno": {
         "titulo": "Que no parezca hecho por IA",
-        "motivo": "La mejor es design-taste-frontend: propone direcciones distintas y revisa la página en varias pantallas. unslop sirve para limpiar una pantalla que ya existe."
+        "motivo": "La mejor es design-taste-frontend: propone direcciones distintas y revisa la página en varias pantallas. unslop sirve para limpiar una pantalla que ya existe. hallmark sirve para una página nueva que todavía no tiene identidad."
       },
       "idea": {
         "titulo": "¿Vale la pena construirlo?",
@@ -900,7 +900,7 @@
       "manual": "Sólo usa lo permitido de antemano (pruebas, tipos, git); lo demás lo salta.",
       "plan": "Revisa el repo y presenta un plan sin cambiar nada."
     },
-    "rapido": "⚡ Rápido"
+    "rapido": "Rápido"
   },
   "repos": {
     "administrar": "Administrar repos…",
@@ -951,7 +951,7 @@
   },
   "rendimiento": {
     "segundos": "responde en ~{s} s",
-    "aprobacion": "👍 {p} %",
+    "aprobacion": "{p} % útil",
     "falla": "falla {p} %"
   },
   "red": {

@@ -1977,7 +1977,83 @@ terminar. Los efectos de sonido hacen lo mismo. El editor de ComfyUI abierto a m
 - **Una tarea que dejó un plan se ejecuta**, no se integra: en el panel, «Ejecutar en Geeper» se lo pasa al modelo
   elegido para hacer cosas (o Claude o ChatGPT si hay sesión), que lo vuelve pasos. «Integrar» queda sólo si cambió código.
 
-## 110. Un Wan2GP colgado se cierra solo, pero no se relanza (2026-12-24)
+## 110. Dibujos de línea que responden al cursor (2026-12-24, Hairline de lucasmarkes)
+
+**Decisión:** `@lucasmarkes/hairline` (MIT, sin dependencias, versión fija) dibuja las secciones vacías de Geeper y la portada
+de las webs sin foto. Es SVG: no usa la tarjeta ni internet.
+
+- **En Geeper** (`src/components/dibujo.tsx`): Trabajos, Webs, Invitaciones, Juegos, Estadísticas y «No encontramos esa página».
+  Se carga aparte, con los colores del tema, y los lectores de pantalla lo saltan. Avatares no lleva: ningún objeto lo dice.
+- **En las webs nuevas** (`src/lib/webs/dibujos.ts`): si la portada no trae foto, sale con uno según el negocio. Restaurantes y
+  belleza no: lo que necesitan es su foto. Se cambia o se quita en la tarjeta «Portada». Las webs que ya existían no cambian.
+- **Cada web lleva sólo el suyo** (~18 KB) en `web.js`, con su licencia. Los archivos de `public/dibujos/` se hacen con
+  `pnpm dibujos:web` al subir la versión; `tests/webs-dibujos.test.ts` avisa si quedaron viejos.
+- **En «Diseñar a mano»** el lienzo no corre código: se ve su lugar marcado, y el dibujo en la vista previa y al publicar.
+
+**Lo que no se usa:** los videos (Hyperframes dibuja cuadro por cuadro y estas figuras van con el reloj del navegador) ni las
+pantallas de trabajo diario. Para dibujar una figura propia están las skills `hairline-create` y `hairline-adopt` (`skills-hairline`).
+
+## 112. Webs «Con vida» y piezas con movimiento (2026-12-24, ideas de React Bits)
+
+**Decisión:** de `DavidHDev/react-bits` se toman ideas, no código. Su licencia (MIT + Commons Clause) deja usar los componentes dentro de un
+producto, pero no redistribuirlos, ni en paquete ni portados; este repo es público y arma webs para otras personas.
+
+- **«Con vida»** es el movimiento de las webs nuevas: el título entra palabra por palabra, las listas en cascada y las preguntas se abren suave.
+  Las que ya existían siguen con el suyo; se cambia en «Movimiento al bajar». Todo es CSS; las palabras se separan al armar la página.
+- **«Con movimiento»** en «Diseñar a mano» (`src/lib/webs/efectos.ts`): cinta de palabras, título que cambia, números que suben, fotos que se
+  deslizan, tarjetas que se apilan y portada con puntos. «Pídeselo a la IA» también las usa. Cada página lleva sólo el código de las suyas.
+- **Límites:** nada de WebGL ni bibliotecas nuevas. La cinta tiene pausa, las palabras paran en la última y los puntos no gastan en reposo. Con
+  «Ninguno», sin JavaScript o con movimiento reducido, todo queda quieto y a la vista (`tests/webs-efectos.test.ts`).
+- **En otros repos con React** sí se instalan los componentes: comando `bits` de la PC, que ShadyAI también puede usar. En Geeper se niega.
+
+## 113. Doce estilos de web y el revisor de Hallmark (2026-12-24, Hallmark de Together AI)
+
+**Decisión:** de `Nutlope/hallmark` (MIT) se usan sus materiales y sus reglas. Su código no entra en Geeper.
+
+- **Nueve estilos nuevos** (`src/lib/webs/catalogo.ts`): Huerta, Velada, Bosque, Galería, Agua, Vitrina, Cancha, Fruta y Consulta.
+  Salen de sus temas garden, spore, hedgerow, studio, refract, terrazzo, sport, squeeze y dose. Cada uno trae colores, letras
+  y `rasgos` (esquinas, sombras, bordes). Un estilo es un material: no decide qué secciones hay.
+- **El estilo se elige solo** con `temasPara`: pesa lo que dice el nombre y la descripción del negocio, después su rubro, y entre
+  empatados reparte por el nombre, para que dos negocios iguales no salgan iguales. En «Elige un estilo» van los tres mejores
+  primero. «Cálido» sigue disponible, pero ya no se recomienda: crema con letra de revista es lo típico de una web hecha por IA.
+- **Todas las webs guiadas** (también las viejas, al volver a armarse): la portada sin foto llena la primera pantalla, el pie se
+  reparte a lo ancho, nada se sale de lado y un color de marca casi igual al fondo se ajusta para que el botón se vea.
+- **«Antes de publicar»** pide confirmar las cifras que parecen prueba («más de 500 clientes»). Es un aviso, no frena.
+- **Catorce familias de letra** más en `public/fuentes` (872 KB, OFL). `tests/webs-temas.test.ts` exige contraste AA, letra local y
+  nombre en los dos idiomas a cada estilo.
+- **Para revisar una página:** `mirar-web` corre también su revisor (`sloplint`) en el navegador, sin tarjeta.
+
+**Lo que no se usa:** generar bocetos (pide la API de pago de Together), sus fotos de Wikimedia (la web lleva las del negocio) y
+sus reglas que chocan con la identidad de cada producto. El revisor marca la sección «Objeto que gira» por tener dos piezas fijas
+arriba: es a propósito, y ahora deja libre el alto del menú.
+
+## 114. Las carpetas se abren con rustyfiles si está instalado (2026-12-24, gelenmedya/rustyfiles)
+
+**Decisión:** todo lo que abre una carpeta en Geeper pasa por `src/lib/explorador.ts`: usa rustyfiles (MIT, sin telemetría) si está y, si no
+o si no arranca, el explorador del sistema. No hay ajuste que cambiar: al desinstalarlo se vuelve al de siempre.
+
+- **Se instala en Configuración → General** (`src/lib/instalar-explorador.ts`): instalador oficial de la última versión, comprobado con la
+  huella SHA-256 que publica GitHub. Windows (también desde WSL) y Mac; en Linux es experimental y no se ofrece.
+- **No se cambia el explorador de todo Windows.** Eso toca el registro: lo pregunta rustyfiles la primera vez que se abre.
+- **El instalador todavía no lleva firma** y Defender puede marcarlo (issue 1200 de su repo). Si lo bloquea, Geeper lo dice y no lo esquiva.
+- **Para sumar algo que abra carpetas:** `abrirCarpeta(dir)` o `mostrarArchivo(archivo)`, nunca `explorer.exe`, `open` o `xdg-open` a mano.
+
+## 115. Sin emojis ni brillos: la IA los quita sola y la persona, con un toque (2026-12-24, unslop de Damir Sokolovsky)
+
+**Decisión:** de `heydamir/unslop` (CC BY 4.0) se usan sus señales, escritas de nuevo y con su crédito. Su código no entra en Geeper.
+
+- **Lo que escribe la IA del diseñador de webs** sale sin emojis, «!!», brillos de neón ni degradados morados (`src/lib/webs/limpieza.ts`),
+  salvo que la persona los pida o su página ya use emojis.
+- **Lo que escribió la persona no se toca solo:** en «Publica», una tarjeta muestra cada texto antes y después, y «Arreglar» los limpia
+  todos. Se puede deshacer. En una copia de su propia web no se propone; una diseñada a mano sólo lleva el aviso.
+- **En la interfaz de Geeper** van los iconos de `iconos-secciones.tsx`, nunca un emoji. `tests/aspecto-ia.test.ts` lo exige en las pantallas
+  y en los textos de los dos idiomas.
+- **En todos los repos de la PC:** la skill `unslop` se pone al día sola (`skills-unslop`, timer diario) y `revisar-ui` avisa de estas señales
+  al escribir código, sin gastar IA.
+
+**Lo que no se usa:** su video del antes y después ni las imágenes generadas para la portada: se hacen sólo si se piden.
+
+## 116. Un Wan2GP colgado se cierra solo, pero no se relanza (2026-12-24)
 
 - **Límite:** 30 minutos sin señales (`GEEPER_WAN2GP_SIN_SENALES_MIN` lo cambia). Son señales la salida del proceso, que crezca `ckpts/` y, en
   Linux, que el proceso lea o escriba en el disco (así no se corta la carga lenta de un modelo). El uso de CPU no cuenta: un proceso colgado

@@ -11,6 +11,7 @@ import { ESTILOS } from "./catalogo";
 import type { Web } from "./esquema";
 import { estiloEnUso, TEMAS } from "./esquema";
 import { corto, nombrePieza } from "./disenador-ia-nombres";
+import { esBrillo, limpiarHtml, permisosDe, sinAdornos, type Permisos } from "./limpieza";
 import { FOTO_RELLENO } from "./plantillas";
 
 export const MAX_PEDIDO = 600;
@@ -89,7 +90,7 @@ export type Cambio = { descripcion: string } & (
   | { tipo: "enlace"; id: string; href: string }
   | { tipo: "imagen"; id: string; src: string }
   | { tipo: "pagina"; pagina: string }
-  | { tipo: "estiloWeb"; tema?: (typeof TEMAS)[number]; movimiento?: "suave" | "profundo" | "ninguno" }
+  | { tipo: "estiloWeb"; tema?: (typeof TEMAS)[number]; movimiento?: Web["estilo"]["movimiento"] }
 );
 
 /** Lo que la IA puede usar, además de las piezas de la página. */
@@ -165,7 +166,8 @@ const SINONIMOS_PANTALLA: Record<string, Pantalla> = {
 const SINONIMOS_DONDE: Record<string, Donde> = { antes: "antes", before: "antes", arriba: "antes", despues: "despues", after: "despues", abajo: "despues", dentro: "dentro", inside: "dentro", adentro: "dentro" };
 const SINONIMOS_TEMA: Record<string, (typeof TEMAS)[number]> = {
   limpio: "limpio", claro: "limpio", blanco: "limpio", light: "limpio", nocturno: "nocturno", oscuro: "nocturno", negro: "nocturno", dark: "nocturno", noche: "nocturno",
-  calido: "calido", crema: "calido", revista: "calido", warm: "calido",
+  ...Object.fromEntries(TEMAS.map((t) => [t, t])), crema: "calido", revista: "calido", warm: "calido",
+  natural: "huerta", elegante: "bosque", portafolio: "galeria", suave: "agua", deportivo: "cancha", alegre: "fruta", sereno: "consulta",
 };
 const NOMBRA: Record<Exclude<Pantalla, "todas">, RegExp> = {
   telefono: /tel[eé]fono|celular|m[oó]vil|pantalla (chica|peque)/i,
@@ -173,7 +175,7 @@ const NOMBRA: Record<Exclude<Pantalla, "todas">, RegExp> = {
   computadora: /computadora|escritorio|laptop|port[aá]til|\bpc\b|pantalla grande/i,
 };
 /** El estilo de toda la web cambia sólo si el pedido habla de eso (un modelo chico lo usa para «el fondo de la portada»). */
-const PIDE_ESTILO_WEB = /estilo|toda la (web|p[aá]gina)|oscur|clar[oa]|nocturn|c[aá]lid|limpi|tema|aspecto general|letras y colores/i;
+const PIDE_ESTILO_WEB = /estilo|toda la (web|p[aá]gina)|oscur|clar[oa]|nocturn|c[aá]lid|limpi|tema|aspecto general|huerta|velada|bosque|galer[ií]a|agua|vitrina|cancha|fruta|consulta|natural|elegante|deportiv|alegre|seren|letras y colores/i;
 
 function normalizarCambio(crudo: RespuestaIa["cambios"][number], texto?: string) {
   // Si el pedido no nombra una pantalla, lo que cambia vale en todas (el modelo a veces copia la que se ve).
@@ -186,7 +188,7 @@ function normalizarCambio(crudo: RespuestaIa["cambios"][number], texto?: string)
     pantalla: pantallaValida(pantallaPedida),
     donde: SINONIMOS_DONDE[sinTildes(crudo.donde)],
     tema: SINONIMOS_TEMA[sinTildes(crudo.tema)],
-    movimiento: (["suave", "profundo", "ninguno"] as const).find((m) => m === sinTildes(crudo.movimiento)) ?? (/^(no|sin|nada|off)/.test(sinTildes(crudo.movimiento)) ? "ninguno" : sinTildes(crudo.movimiento) ? "suave" : undefined),
+    movimiento: (["suave", "vivo", "profundo", "ninguno"] as const).find((m) => m === sinTildes(crudo.movimiento)) ?? (/^(no|sin|nada|off)/.test(sinTildes(crudo.movimiento)) ? "ninguno" : sinTildes(crudo.movimiento) ? "suave" : undefined),
   };
 }
 
@@ -195,6 +197,7 @@ interface Arbol {
   existe: (id: string | undefined) => id is string;
   raiz: string | undefined;
   porId: Map<string, Nodo>;
+  permisos: Permisos;
 }
 
 function revisarMovimiento(c: Propuesta, { existe, raiz, porId }: Arbol): Cambio | null {
@@ -207,9 +210,9 @@ function revisarMovimiento(c: Propuesta, { existe, raiz, porId }: Arbol): Cambio
   return null;
 }
 
-function revisarAgregado(c: Propuesta, rec: Recursos, { existe, raiz, porId }: Arbol): Cambio | null {
+function revisarAgregado(c: Propuesta, rec: Recursos, { existe, raiz, porId, permisos }: Arbol): Cambio | null {
   const bloque = c.bloque ? rec.bloques.find((b) => b.id === c.bloque) : undefined;
-  const html = !bloque && c.html ? limpiarHtmlIa(c.html, rec) : "";
+  const html = !bloque && c.html ? limpiarHtml(limpiarHtmlIa(c.html, rec), permisos) : "";
   if (!bloque && !html) return null;
   const destino = existe(c.destino) ? c.destino : undefined;
   const donde = destino ? (c.donde ?? "despues") : "dentro";
@@ -227,7 +230,7 @@ function revisarPagina(c: Propuesta, rec: Recursos, texto?: string): Cambio | nu
     case "estiloWeb":
       if (c.tema && texto !== undefined && !PIDE_ESTILO_WEB.test(texto)) break;
       if (c.tema || c.movimiento) {
-        return { tipo: "estiloWeb", ...(c.tema ? { tema: c.tema } : {}), ...(c.movimiento ? { movimiento: c.movimiento } : {}), descripcion: c.tema ? "Cambié el estilo de toda la web." : c.movimiento === "profundo" ? "Las secciones llegan desde el fondo al bajar." : c.movimiento === "suave" ? "Las secciones aparecen con suavidad al bajar." : "Quité el movimiento al bajar." };
+        return { tipo: "estiloWeb", ...(c.tema ? { tema: c.tema } : {}), ...(c.movimiento ? { movimiento: c.movimiento } : {}), descripcion: c.tema ? "Cambié el estilo de toda la web." : c.movimiento === "profundo" ? "Las secciones llegan desde el fondo al bajar." : c.movimiento === "vivo" ? "La portada entra palabra por palabra y lo demás, uno tras otro." : c.movimiento === "suave" ? "Las secciones aparecen con suavidad al bajar." : "Quité el movimiento al bajar." };
       }
       break;
   }
@@ -235,30 +238,34 @@ function revisarPagina(c: Propuesta, rec: Recursos, texto?: string): Cambio | nu
 }
 
 /** Sólo las propiedades permitidas y con valores seguros; null si no queda ninguna. */
-function revisarEstilo(c: Propuesta, rec: Recursos, pieza: string): Cambio | null {
+function revisarEstilo(c: Propuesta, rec: Recursos, pieza: string, permisos: Permisos): Cambio | null {
   const estilos: Record<string, string> = {};
   for (const e of (c.estilos ?? []).slice(0, 20)) {
     const prop = e.propiedad.trim().toLowerCase();
     const v = PROPIEDADES.has(prop) ? valorSeguro(prop, e.valor, rec) : null;
     if (v) estilos[prop] = v;
   }
+  // Los brillos que nadie pidió se quitan, salvo que el cambio sea sólo eso.
+  const sobran = permisos.brillos ? [] : Object.keys(estilos).filter((p) => esBrillo(p, estilos[p]!));
+  if (sobran.length < Object.keys(estilos).length) for (const p of sobran) delete estilos[p];
   if (!Object.keys(estilos).length) return null;
   const pantalla = c.pantalla ?? "todas";
   return { tipo: "estilo", id: c.id!, estilos, pantalla, descripcion: `Cambié cómo se ve ${pieza}${PANTALLA_TEXTO[pantalla]}.` };
 }
 
-function revisarContenido(c: Propuesta, rec: Recursos, { existe, raiz, porId }: Arbol): Cambio | null {
+function revisarContenido(c: Propuesta, rec: Recursos, { existe, raiz, porId, permisos }: Arbol): Cambio | null {
   if (!existe(c.id)) return null;
   const nodo = porId.get(c.id);
   const pieza = nombrePieza(nodo);
   switch (c.tipo) {
     case "texto":
       if (c.texto?.trim() && nodo?.tipo !== "image") {
-        return { tipo: "texto", id: c.id, texto: c.texto.trim(), descripcion: `Cambié ${pieza} por «${corto(c.texto, 48)}».` };
+        const texto = permisos.emojis ? c.texto.trim() : sinAdornos(c.texto.trim());
+        return { tipo: "texto", id: c.id, texto, descripcion: `Cambié ${pieza} por «${corto(texto, 48)}».` };
       }
       break;
     case "estilo":
-      return revisarEstilo(c, rec, pieza);
+      return revisarEstilo(c, rec, pieza, permisos);
     case "quitar":
       if (c.id !== raiz) return { tipo: "quitar", id: c.id, descripcion: `Quité ${pieza}.` };
       break;
@@ -266,7 +273,7 @@ function revisarContenido(c: Propuesta, rec: Recursos, { existe, raiz, porId }: 
       if (c.id !== raiz) return { tipo: "duplicar", id: c.id, descripcion: `Hice una copia de ${pieza}.` };
       break;
     case "reemplazar": {
-      const html = c.id !== raiz && c.html ? limpiarHtmlIa(c.html, rec) : "";
+      const html = c.id !== raiz && c.html ? limpiarHtml(limpiarHtmlIa(c.html, rec), permisos) : "";
       if (html) return { tipo: "reemplazar", id: c.id, html, descripcion: `Rehice ${pieza}.` };
       break;
     }
@@ -286,7 +293,7 @@ export function revisarCambios(r: RespuestaIa, pedido: Pick<PedidoIa, "nodos" | 
   const porId = new Map(pedido.nodos.map((n) => [n.id, n]));
   const raiz = pedido.nodos.find((n) => n.padre === null)?.id;
   const existe = (id: string | undefined): id is string => !!id && porId.has(id);
-  const arbol = { porId, raiz, existe };
+  const arbol = { porId, raiz, existe, permisos: permisosDe(pedido.pedido ?? "", pedido.nodos.map((n) => n.texto)) };
   const cambios: Cambio[] = [];
   let descartados = 0;
   for (const crudo of r.cambios.slice(0, 20)) {
@@ -352,7 +359,7 @@ Cada cambio tiene "tipo" y sus datos. Los "id" son los de la lista de piezas; nu
 - {"tipo":"enlace","id","href"}: a dónde lleva un botón o enlace (https://, mailto:, tel:, #seccion; WhatsApp: https://wa.me/<número sin +>).
 - {"tipo":"imagen","id","src"}: pone una de las fotos del negocio (sólo esas direcciones).
 - {"tipo":"pagina","pagina"}: cambia TODA la página por una página lista. Sólo si piden una página entera nueva.
-- {"tipo":"estiloWeb","tema"} con tema "limpio" (claro), "nocturno" (oscuro) o "calido" (crema, letra de revista); o {"tipo":"estiloWeb","movimiento":"suave"|"profundo"|"ninguno"}.
+- {"tipo":"estiloWeb","tema"} con uno de los temas de «Estilo actual»; o {"tipo":"estiloWeb","movimiento":"suave"|"vivo"|"profundo"|"ninguno"} ("vivo" = con más vida o animación).
 Reglas:
 - Haz exactamente lo que piden, nada más. Si hay una pieza ELEGIDA y el pedido no nombra otra, el cambio es sobre ella (o sobre la sección que la contiene si piden algo de la sección).
 - El fondo, los espacios y el alto son de la SECCIÓN (section, header o footer; la portada es la section con clase "portada"), no de su título. Si cambias el fondo, cambia también el color de sus textos para que se lean (sobre var(--acento) va var(--sobre-acento)).
@@ -364,7 +371,8 @@ Reglas:
 - Tamaños: un valor concreto en px o rem. «Más grande» = 1,3 veces lo de "ahora" (si mide 48px, pon 62px); «más chico» = 0,75 veces.
 - Nunca inventes datos del negocio: precios, horarios, opiniones, premios, cifras, direcciones o teléfonos que no estén en los datos. Donde falten, escribe "Escribe aquí …" para que el dueño lo complete.
 - Para textos nuevos, escribe como el negocio le habla a su cliente: frases cortas, claras y en el idioma de la web. Di qué hace y para quién, sin eslóganes ni frases que sirvan para cualquier negocio («la mejor calidad», «soluciones a tu medida»). Un botón son 2 a 4 palabras que dicen qué pasa al tocarlo.
-- Una sección nueva se ve parte de la página: mismas letras, colores y espacios. Evita lo que se ve genérico: tres tarjetas iguales, etiquetas pequeñas sobre cada título, brillos, degradados morados, emojis y números 01/02/03 de adorno.`;
+- Una sección nueva se ve parte de la página: mismas letras, colores y espacios. Evita lo que se ve genérico: tres tarjetas iguales, etiquetas pequeñas sobre cada título, brillos, degradados morados, emojis y números 01/02/03 de adorno.
+- Las piezas «Con movimiento» van sólo si piden animación o algo que se mueva, y una sola por página. «Números que suben» necesita cifras que te haya dado el dueño.`;
 
 export function promptIa(web: Web, p: PedidoIa, rec: Recursos): string {
   const n = web.negocio;

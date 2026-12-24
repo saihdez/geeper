@@ -46,7 +46,7 @@
     "borrar": "Delete invitation",
     "aMano": "Do it by hand (download and drag to Netlify Drop)",
     "ajustar": "Adjust the invitation",
-    "conElCliente": "📝 Let the client ask for changes"
+    "conElCliente": "Let the client ask for changes"
   },
   "editar": {
     "cargando": "Loading…",
@@ -55,7 +55,7 @@
   },
   "enlacePropio": {
     "copiado": "✓ Copied",
-    "titulo": "🔗 Customize the link (free)",
+    "titulo": "Customize the link (free)",
     "ahoraEs": "Right now it's <code>{actual}</code>.",
     "puedesCambiar": "You can change it to one with your name, for example <code>{ejemplo}</code>. Tap one to copy it:",
     "paso1": "Go to <enlace>Netlify</enlace> and open your site.",
@@ -206,7 +206,7 @@
     "tuTema": "Your theme",
     "recomendado": "(recommended)",
     "efecto": "Effect when the envelope opens",
-    "efectoAyuda": "What flies out of the envelope when the guest taps the seal. Want a different one (for example, realistic butterflies)? After you save, create it in «🦋 Envelope-opening effect, your way».",
+    "efectoAyuda": "What flies out of the envelope when the guest taps the seal. Want a different one (for example, realistic butterflies)? After you save, create it in «Envelope-opening effect, your way».",
     "foto": "Photo for the envelope",
     "quitarFoto": "Remove the current photo",
     "fotoAyuda": "It appears inside the envelope when it opens. Without a photo, it shows their initials.",
@@ -271,7 +271,7 @@
     "tarda": "Takes a few seconds. It doesn't use the video card.",
     "waze": "Waze link (optional)",
     "wazeAyuda": "Find it in Waze → Share → Copy. If you leave it out, Waze searches by the name and address.",
-    "cronograma": "🕒 Event schedule (optional)",
+    "cronograma": "Event schedule (optional)",
     "colorBoton": "Button color",
     "colorBotonAuto": "Pick the color (otherwise they use the text color)",
     "colorBotonAyuda": "Every button in the invitation (Maps, Waze, calendar, RSVP) uses this color.",
@@ -280,7 +280,7 @@
     "textoFoto_nombres": "Names (empty: the invitation's)",
     "textoFoto_fecha": "Date (empty: the event's)",
     "textoFotoAyuda": "Only type what you want to change; empty ones use the usual text.",
-    "mejorarTextos": "✨ Improve these texts with AI",
+    "mejorarTextos": "Improve these texts with AI",
     "mejorandoTextos": "Improving…",
     "deshacerTextos": "Undo",
     "mejorarTextosAyuda": "Polishes the dress code, colors to avoid and gifts (spelling and tone), and suggests a hashtag if there is none. Review before saving.",
@@ -430,7 +430,7 @@
       "confirmarDescartarTodas": "Discard all the proposed photos? The one the invitation already uses isn't deleted."
     },
     "fondo": {
-      "titulo": "🌲 Realistic background",
+      "titulo": "Realistic background",
       "intro": "Replace the drawn background with a real image (a forest, a hall, the sea…). It moves slowly with mist and depth as you scroll down.",
       "deDonde": "Where the background comes from",
       "modo": {
@@ -454,7 +454,7 @@
       "confirmarDescartarTodos": "Discard all the proposed backgrounds? The one the invitation already uses isn't deleted."
     },
     "efecto": {
-      "titulo": "🦋 Envelope-opening effect, your way",
+      "titulo": "Envelope-opening effect, your way",
       "intro": "Describe what you want to fly out of the envelope (realistic monarch butterflies, paper lanterns, golden feathers…). Geeper draws 4 figures, removes their background and they fly out of the envelope when the seal is tapped. It takes 1 to 3 minutes.",
       "yaUsa": "Your invitation already uses your effect: «{descripcion}». To go back to one from the list, change it in «Adjust → Change details → Style».",
       "describe": "Describe the effect",
@@ -662,7 +662,7 @@
     "cargando": "Loading…",
     "confirmarBorrar": "Delete this website from Geeper? It goes to Geeper's trash. If you already put it online, delete it there too.",
     "volver": "← Websites",
-    "asiQuedaria": "This is how your website would look on a phone. Pick the one you like best; you can change it later.",
+    "asiQuedaria": "This is how your website would look on a phone. The styles that suit your business best come first; the rest are on the next pages. You can change it later.",
     "vistaEstilo": "Preview of the {nombre} style",
     "recomendado": "Recommended",
     "usar": "Use {nombre}",
@@ -680,6 +680,7 @@
     "movimientos": {
       "ninguno": "None",
       "suave": "Soft",
+      "vivo": "Lively",
       "profundo": "With depth"
     },
     "telefono": "Phone",
@@ -701,7 +702,12 @@
     "agregarSeccion": "Add section:",
     "precio": "Price",
     "textoArriba": "Small text on top",
-    "incluye": "What's included (one per line)"
+    "incluye": "What's included (one per line)",
+    "dibujo": "Cover drawing",
+    "ponerDibujo": "Add a drawing",
+    "cambiarDibujo": "Change drawing",
+    "sinDibujo": "Remove the drawing",
+    "dibujoAyuda": "It moves when someone passes the cursor or a finger over it. It uses your website's colors."
   },
   "webPublicar": {
     "antes": "Before publishing",
@@ -712,7 +718,9 @@
       "revisar": "Check the texts in «{nombre}»: they're a starting point.",
       "portadaLarga": "The cover has a lot of text. Keep one idea in the title and one sentence below: it should be clear in three seconds.",
       "botonLargo": "The button «{frase}» is long. Two to four words are easier to understand, for example «Book a visit».",
-      "fraseHecha": "In «{nombre}», «{frase}» could be about any business. Swap it for a fact of yours: what you do, who it's for or since when."
+      "cifra": "«{nombre}» says «{frase}». Keep it only if it is true and you can show it; a made-up number costs your page its trust.",
+      "fraseHecha": "In «{nombre}», «{frase}» could be about any business. Swap it for a fact of yours: what you do, who it's for or since when.",
+      "adornos": "Your design has emojis or repeated marks (“!!”). It looks more polished without them: in the designer, ask the AI to “remove the emojis”."
     },
     "volverSecciones": "Back to the sections",
     "lista": "It's ready to publish.",
@@ -724,7 +732,17 @@
     "paso3": "Copy the address it gives you and share it. If you change something here, download and drag again.",
     "descargar": "Download",
     "verla": "See it in a new tab",
-    "borrar": "Delete website"
+    "borrar": "Delete website",
+    "limpieza": {
+      "titulo": "Polish it with one tap",
+      "ayuda": "These texts read better without emojis or extra marks. What they say stays the same. This is how they would look:",
+      "antes": "Before:",
+      "despues": "After:",
+      "mas": "{n, plural, one {and # more text} other {and # more texts}}",
+      "arreglar": "{n, plural, one {Fix it} other {Fix all #}}",
+      "listo": "Done, your texts are clean.",
+      "deshacer": "Undo"
+    }
   },
   "catalogoWebs": {
     "secciones": {
@@ -752,6 +770,42 @@
       "calido": {
         "nombre": "Warm",
         "descripcion": "Cream with magazine-style lettering"
+      },
+      "huerta": {
+        "nombre": "Orchard",
+        "descripcion": "Natural, cream and leaf green"
+      },
+      "velada": {
+        "nombre": "Evening",
+        "descripcion": "Dark and warm, for the night"
+      },
+      "bosque": {
+        "nombre": "Forest",
+        "descripcion": "Deep, elegant green"
+      },
+      "galeria": {
+        "nombre": "Gallery",
+        "descripcion": "Cool white that shows off your work"
+      },
+      "agua": {
+        "nombre": "Water",
+        "descripcion": "Bright, soft and calm"
+      },
+      "vitrina": {
+        "nombre": "Showcase",
+        "descripcion": "Wide type and firm edges"
+      },
+      "cancha": {
+        "nombre": "Court",
+        "descripcion": "Tall, sporty type"
+      },
+      "fruta": {
+        "nombre": "Fruit",
+        "descripcion": "Cheerful, rounded green"
+      },
+      "consulta": {
+        "nombre": "Practice",
+        "descripcion": "Calm, clear and careful"
       },
       "marca": {
         "nombre": "Your brand",
@@ -781,6 +835,20 @@
       "creador": "Content creator",
       "eventos": "Events (weddings, quinceañeras, parties)",
       "generico": "My business"
+    },
+    "dibujos": {
+      "terrain": "Relief",
+      "settle": "Tidy up",
+      "hub": "Connected",
+      "basket": "Basket",
+      "rail": "Clothes rail",
+      "slow": "Shipping",
+      "laptop": "Laptop",
+      "phone": "Phone",
+      "keyboard": "Keyboard",
+      "turntable": "Turntable",
+      "phosphor": "Lights",
+      "padlock": "Padlock"
     }
   },
   "disenadorWeb": {
@@ -835,9 +903,10 @@
     "movimientos": {
       "ninguno": "None",
       "suave": "Soft",
+      "vivo": "Lively",
       "profundo": "With depth"
     },
-    "movimientoAyuda": "“Soft”: sections fade in. “With depth”: they come forward as you scroll; browsers that can't do it use the soft one. It turns off for anyone who asked for less motion on their device.",
+    "movimientoAyuda": "“Soft”: sections fade in. “Lively”: the title comes in word by word and the rest one after another. “With depth”: they come forward as you scroll; browsers that can't do it use the soft one. It turns off for anyone who asked for less motion on their device.",
     "guiado": "Guided mode",
     "guiadoAyuda": "Go back to the sections with «Another version» and «Change text». This design is kept separately.",
     "volverGuiado": "Go back to guided mode",
@@ -1163,16 +1232,16 @@
     "bajar": "Move down",
     "quitar": "Remove",
     "agregar": "+ Add moment",
-    "sugerir": "✨ Suggest with AI",
-    "completar": "✨ Complete with AI",
-    "mejorar": "✨ Improve with AI",
+    "sugerir": "Suggest with AI",
+    "completar": "Complete with AI",
+    "mejorar": "Improve with AI",
     "pensando": "Thinking…",
     "deshacer": "Undo",
     "iaExplica": "«Suggest» builds a typical one for your event with your time and length. «Improve» sorts it, polishes the wording and picks the icons without changing your times. If you already have it written, paste it.",
-    "pegar": "📋 Paste a schedule",
+    "pegar": "Paste a schedule",
     "pegarTexto": "Pasted schedule",
     "pegarEjemplo": "Paste the schedule here as you got it (WhatsApp, Word…). Each moment with its time, for example:\n4:00 p.m. Guests arrive\n4:30 p.m. Welcome cocktails (strawberry daiquiri…)",
-    "pasarConIa": "✨ Convert with AI",
+    "pasarConIa": "Convert with AI",
     "pasarSinIa": "Use it as is",
     "cancelar": "Cancel",
     "pegarExplica": "With AI it's ready for guests: it fixes spelling, keeps the menu and shows, and removes internal notes (staff instructions, pending song lists). The times are always the ones in your text.",

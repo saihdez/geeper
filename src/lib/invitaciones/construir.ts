@@ -27,7 +27,7 @@ import { asegurarFoto } from "../polyhaven";
 import { cambiosDesdeAvnac, disenoAvnac, leerDisenoAvnac, nombreArchivoAvnac } from "./avnac";
 import { abrirAvnac } from "../avnac";
 import { SISTEMA } from "../plataforma";
-import { spawn } from "node:child_process";
+import { mostrarArchivo } from "../explorador";
 import type { Donde } from "../ventana-integrada";
 import { anotarNegocio } from "../pertenencia";
 
@@ -519,7 +519,7 @@ export async function abrirEnAvnac(slug: string, donde: Donde = "dentro"): Promi
   try {
     const a = await abrirAvnac(donde);
     // Dentro de Geeper no se abre otra ventana: el archivo se trae con «Import workspace» de Avnac.
-    if (a.donde === "ventana") mostrarEnCarpeta(ruta);
+    if (a.donde === "ventana") void mostrarArchivo(ruta).catch(() => {}); // sin explorador (servidor sin escritorio) queda el archivo
     return { archivo: nombre, abierta: true, ...(a.donde === "dentro" ? { dentro: true } : a.motivo ? { motivo: a.motivo } : {}) };
   } catch (e) {
     return { archivo: nombre, abierta: false, motivo: e instanceof Error ? e.message : String(e) };
@@ -609,18 +609,6 @@ export async function traerDeAvnac(slug: string, raw?: unknown): Promise<Resulta
 }
 
 const NOMBRE_PARTE: Record<string, string> = { mensaje: "el mensaje", fecha: "la fecha", cuenta: "la cuenta atrás", lugar: "la ubicación", dress: "el código de vestimenta", rsvp: "la confirmación", regalos: "los regalos", comparte: "el hashtag" };
-
-/** Abre la carpeta del archivo con el archivo marcado (Windows) o la carpeta (Linux/macOS), sin esperar. */
-function mostrarEnCarpeta(ruta: string) {
-  const [cmd, args] = SISTEMA === "windows" ? ["explorer.exe", [`/select,${ruta}`]] : SISTEMA === "mac" ? ["open", ["-R", ruta]] : ["xdg-open", [path.dirname(ruta)]];
-  try {
-    const h = spawn(cmd, args, { detached: true, stdio: "ignore", windowsHide: false });
-    h.on("error", () => {});
-    h.unref();
-  } catch {
-    /* sin explorador (servidor sin escritorio): queda el archivo */
-  }
-}
 
 /**
  * Ajusta la foto del sobre (encuadre, luz, contraste, color): de una propuesta (`archivo`) o de la que ya

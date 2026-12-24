@@ -529,8 +529,8 @@ const ESTILOS = ["react", "cara", "contener"] as const;
 
 function Dibujo({ id }: { id: string }) {
   const caja = "mx-auto grid h-24 w-14 overflow-hidden rounded border border-borde bg-fondo";
-  if (id === "react") return <span className={`${caja} grid-rows-[38%_62%]`} aria-hidden><span className="grid place-items-center bg-[#334155] text-lg">🙂</span><span className="bg-gradient-to-br from-emerald-700 to-cyan-800" /></span>;
-  if (id === "cara") return <span className={`${caja} place-items-center bg-[#334155] text-2xl`} aria-hidden>🙂</span>;
+  if (id === "react") return <span className={`${caja} grid-rows-[38%_62%]`} aria-hidden><span className="grid place-items-center bg-[#334155] text-white"><Icono ruta="cara" className="size-5" /></span><span className="bg-gradient-to-br from-emerald-700 to-cyan-800" /></span>;
+  if (id === "cara") return <span className={`${caja} place-items-center bg-[#334155] text-white`} aria-hidden><Icono ruta="cara" className="size-7" /></span>;
   if (id === "contener") return <span className={`${caja} place-items-center bg-gradient-to-b from-[#1e293b] to-[#0f172a]`} aria-hidden><span className="h-7 w-full bg-gradient-to-br from-emerald-700 to-cyan-800" /></span>;
   return <span className={`${caja} place-items-center bg-gradient-to-br from-emerald-700 to-cyan-800`} aria-hidden />;
 }

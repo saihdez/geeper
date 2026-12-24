@@ -68,9 +68,9 @@ export function tipoMiniatura(nombre: string): "imagen" | "video" | "audio" | nu
   return null;
 }
 
-/** El dibujo de una receta sin miniatura, por su tipo (UX-25). */
+/** El dibujo de una receta sin miniatura, por su tipo (UX-25): un nombre de iconos-secciones.tsx. */
 export function iconoDeTipo(tipo: string): string {
-  return ({ image: "🖼️", video: "🎬", audio: "🎵", "3d": "🧊" } as Record<string, string>)[tipo.toLowerCase()] ?? "✨";
+  return ({ image: "/media", video: "/videos", audio: "/audio", "3d": "/escenas-3d" } as Record<string, string>)[tipo.toLowerCase()] ?? "/workflows";
 }
 
 const sinTildes = (s: string) => s.toLowerCase().normalize("NFKD").replace(/\p{M}/gu, "");

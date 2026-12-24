@@ -405,7 +405,7 @@
       "mejorarVozAyuda": "Quita el ruido de fondo (ventilador, teclado, zumbido) y empareja gritos y susurros. Apágalo si la voz ya suena bien o si notas que cambia de más.",
       "preparando": "Preparando (unos segundos)…",
       "volverAPreparar": "↻ Volver a preparar",
-      "escuchar": "🎧 Escuchar antes y después",
+      "escuchar": "Escuchar antes y después",
       "cambiasteRecorte": "Cambiaste el recorte: vuelve a prepararlo para oír el nuevo tramo.",
       "noPrueba": "No se pudo preparar la prueba: {error}",
       "antes": "Antes (como está)",

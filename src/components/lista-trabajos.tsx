@@ -244,7 +244,7 @@ export function ListaTrabajos({ proyectoId }: { proyectoId?: string }) {
       {datos && !workerVivo && <MotorApagado escritorio={datos.escritorio} />}
       {error && <Aviso tipo="error">{error}</Aviso>}
       {fallo && <Aviso tipo="error">{fallo}</Aviso>}
-      {datos?.trabajos.length === 0 && <Vacio texto={tr("vacio")} accion={{ texto: tr("vacioAccion"), href: "/nuevo" }} ejemplo={tr("vacioEjemplo")} />}
+      {datos?.trabajos.length === 0 && <Vacio dibujo="slow" texto={tr("vacio")} accion={{ texto: tr("vacioAccion"), href: "/nuevo" }} ejemplo={tr("vacioEjemplo")} />}
       {datos && !!items.length && (proyectoId
         // Dentro del editor la dirección es del video: las pestañas no la tocan.
         ? <GrupoVentanas grupo={`trabajos-${proyectoId}`} etiqueta={tr("secciones")} arriba items={items} />

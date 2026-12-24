@@ -46,7 +46,7 @@
     "borrar": "Borrar invitación",
     "aMano": "Hacerlo a mano (descargar y arrastrar a Netlify Drop)",
     "ajustar": "Ajustar la invitación",
-    "conElCliente": "📝 Que el cliente pida los cambios"
+    "conElCliente": "Que el cliente pida los cambios"
   },
   "editar": {
     "cargando": "Cargando…",
@@ -55,7 +55,7 @@
   },
   "enlacePropio": {
     "copiado": "✓ Copiado",
-    "titulo": "🔗 Personaliza el enlace (gratis)",
+    "titulo": "Personaliza el enlace (gratis)",
     "ahoraEs": "Ahora es <code>{actual}</code>.",
     "puedesCambiar": "Puedes cambiarlo por uno con su nombre, por ejemplo <code>{ejemplo}</code>. Toca uno para copiarlo:",
     "paso1": "Entra a <enlace>Netlify</enlace> y abre tu sitio.",
@@ -206,7 +206,7 @@
     "tuTema": "Tu tema",
     "recomendado": "(recomendado)",
     "efecto": "Efecto al abrir el sobre",
-    "efectoAyuda": "Lo que sale volando del sobre cuando el invitado toca el sello. ¿Quieres otro (por ejemplo, mariposas realistas)? Después de guardar, créalo en «🦋 Efecto al abrir el sobre, a tu gusto».",
+    "efectoAyuda": "Lo que sale volando del sobre cuando el invitado toca el sello. ¿Quieres otro (por ejemplo, mariposas realistas)? Después de guardar, créalo en «Efecto al abrir el sobre, a tu gusto».",
     "foto": "Foto para el sobre",
     "quitarFoto": "Quitar la foto actual",
     "fotoAyuda": "Sale dentro del sobre al abrirlo. Sin foto, lleva sus iniciales.",
@@ -271,7 +271,7 @@
     "tarda": "Tarda unos segundos. No usa la tarjeta de video.",
     "waze": "Enlace de Waze (opcional)",
     "wazeAyuda": "Búscalo en Waze → Compartir → Copiar. Si no lo pones, Waze busca por el nombre y la dirección.",
-    "cronograma": "🕒 Itinerario del evento (opcional)",
+    "cronograma": "Itinerario del evento (opcional)",
     "colorBoton": "Color de los botones",
     "colorBotonAuto": "Elegir el color (si no, van del color del texto)",
     "colorBotonAyuda": "Todos los botones de la invitación (Maps, Waze, calendario, confirmar) salen de este color.",
@@ -280,7 +280,7 @@
     "textoFoto_nombres": "Nombres (vacío: los de la invitación)",
     "textoFoto_fecha": "Fecha (vacío: la del evento)",
     "textoFotoAyuda": "Escribe sólo lo que quieras cambiar; lo vacío usa el texto de siempre.",
-    "mejorarTextos": "✨ Mejorar estos textos con IA",
+    "mejorarTextos": "Mejorar estos textos con IA",
     "mejorandoTextos": "Mejorando…",
     "deshacerTextos": "Deshacer",
     "mejorarTextosAyuda": "Pule la vestimenta, los colores a evitar y los regalos (ortografía y tono), y sugiere un hashtag si no hay. Revisa antes de guardar.",
@@ -430,7 +430,7 @@
       "confirmarDescartarTodas": "¿Descartar todas las fotos propuestas? La que ya usa la invitación no se borra."
     },
     "fondo": {
-      "titulo": "🌲 Fondo realista",
+      "titulo": "Fondo realista",
       "intro": "Cambia los dibujos del fondo por una imagen de verdad (un bosque, un salón, el mar…). Se mueve despacio con bruma y profundidad al bajar.",
       "deDonde": "De dónde sale el fondo",
       "modo": {
@@ -454,7 +454,7 @@
       "confirmarDescartarTodos": "¿Descartar todos los fondos propuestos? El que ya usa la invitación no se borra."
     },
     "efecto": {
-      "titulo": "🦋 Efecto al abrir el sobre, a tu gusto",
+      "titulo": "Efecto al abrir el sobre, a tu gusto",
       "intro": "Describe lo que quieres que salga volando del sobre (mariposas monarca realistas, farolitos de papel, plumas doradas…). Geeper dibuja 4 figuras, les quita el fondo y salen del sobre al tocar el sello. Tarda 1 a 3 minutos.",
       "yaUsa": "Tu invitación ya usa tu efecto: «{descripcion}». Para volver a uno de la lista, cámbialo en «Ajustar → Cambiar datos → Estilo».",
       "describe": "Describe el efecto",
@@ -662,7 +662,7 @@
     "cargando": "Cargando…",
     "confirmarBorrar": "¿Borrar esta web de Geeper? Pasa a la papelera de Geeper. Si ya la subiste a internet, bórrala también allí.",
     "volver": "← Webs",
-    "asiQuedaria": "Así quedaría tu web en un teléfono. Elige el que más te guste; después puedes cambiarlo.",
+    "asiQuedaria": "Así quedaría tu web en un teléfono. Primero van los estilos que mejor le quedan a tu negocio; los demás están en las páginas que siguen. Después puedes cambiarlo.",
     "vistaEstilo": "Vista del estilo {nombre}",
     "recomendado": "Recomendado",
     "usar": "Usar {nombre}",
@@ -680,6 +680,7 @@
     "movimientos": {
       "ninguno": "Ninguno",
       "suave": "Suave",
+      "vivo": "Con vida",
       "profundo": "Con profundidad"
     },
     "telefono": "Teléfono",
@@ -701,7 +702,12 @@
     "agregarSeccion": "Agregar sección:",
     "precio": "Precio",
     "textoArriba": "Texto pequeño de arriba",
-    "incluye": "Qué incluye (uno por línea)"
+    "incluye": "Qué incluye (uno por línea)",
+    "dibujo": "Dibujo de la portada",
+    "ponerDibujo": "Poner un dibujo",
+    "cambiarDibujo": "Cambiar dibujo",
+    "sinDibujo": "Quitar el dibujo",
+    "dibujoAyuda": "Se mueve cuando alguien pasa el cursor o el dedo. Toma los colores de tu web."
   },
   "webPublicar": {
     "antes": "Antes de publicar",
@@ -712,7 +718,9 @@
       "revisar": "Revisa los textos de «{nombre}»: son un punto de partida.",
       "portadaLarga": "La portada tiene mucho texto. Deja una idea en el título y una frase debajo: tiene que entenderse en tres segundos.",
       "botonLargo": "El botón «{frase}» es largo. Con dos a cuatro palabras se entiende mejor, por ejemplo «Pide tu cita».",
-      "fraseHecha": "En «{nombre}», «{frase}» le sirve a cualquier negocio. Cámbiala por un dato tuyo: qué haces, para quién o desde cuándo."
+      "cifra": "En «{nombre}» dice «{frase}». Déjalo sólo si es cierto y puedes mostrarlo; un número inventado le quita confianza a tu página.",
+      "fraseHecha": "En «{nombre}», «{frase}» le sirve a cualquier negocio. Cámbiala por un dato tuyo: qué haces, para quién o desde cuándo.",
+      "adornos": "Tu diseño lleva emojis o signos repetidos («!!»). Se ve más cuidado sin ellos: en el diseñador, pídele a la IA «quita los emojis»."
     },
     "volverSecciones": "Volver a las secciones",
     "lista": "Está lista para publicar.",
@@ -724,7 +732,17 @@
     "paso3": "Copia la dirección que te da y compártela. Si cambias algo aquí, descarga y arrastra otra vez.",
     "descargar": "Descargar",
     "verla": "Verla en otra pestaña",
-    "borrar": "Borrar web"
+    "borrar": "Borrar web",
+    "limpieza": {
+      "titulo": "Déjala más cuidada con un toque",
+      "ayuda": "Estos textos se leen mejor sin emojis ni signos de más. Lo que dicen no cambia. Así quedarían:",
+      "antes": "Antes:",
+      "despues": "Después:",
+      "mas": "{n, plural, one {y # texto más} other {y # textos más}}",
+      "arreglar": "{n, plural, one {Arreglarlo} other {Arreglar los #}}",
+      "listo": "Listo, tus textos quedaron limpios.",
+      "deshacer": "Deshacer"
+    }
   },
   "catalogoWebs": {
     "secciones": {
@@ -752,6 +770,42 @@
       "calido": {
         "nombre": "Cálido",
         "descripcion": "Crema con letra de revista"
+      },
+      "huerta": {
+        "nombre": "Huerta",
+        "descripcion": "Natural, crema y verde hoja"
+      },
+      "velada": {
+        "nombre": "Velada",
+        "descripcion": "Oscuro y cálido, de noche"
+      },
+      "bosque": {
+        "nombre": "Bosque",
+        "descripcion": "Verde profundo y elegante"
+      },
+      "galeria": {
+        "nombre": "Galería",
+        "descripcion": "Blanco frío para lucir tu trabajo"
+      },
+      "agua": {
+        "nombre": "Agua",
+        "descripcion": "Luminoso, suave y tranquilo"
+      },
+      "vitrina": {
+        "nombre": "Vitrina",
+        "descripcion": "Letra ancha y bordes firmes"
+      },
+      "cancha": {
+        "nombre": "Cancha",
+        "descripcion": "Letra alta y deportiva"
+      },
+      "fruta": {
+        "nombre": "Fruta",
+        "descripcion": "Verde alegre y redondo"
+      },
+      "consulta": {
+        "nombre": "Consulta",
+        "descripcion": "Sereno, claro y cuidado"
       },
       "marca": {
         "nombre": "Tu marca",
@@ -781,6 +835,20 @@
       "creador": "Creador de contenido",
       "eventos": "Eventos (bodas, XV, fiestas)",
       "generico": "Mi negocio"
+    },
+    "dibujos": {
+      "terrain": "Relieve",
+      "settle": "Se ordena",
+      "hub": "Conectado",
+      "basket": "Canasta",
+      "rail": "Perchero",
+      "slow": "Envíos",
+      "laptop": "Portátil",
+      "phone": "Celular",
+      "keyboard": "Teclado",
+      "turntable": "Giratorio",
+      "phosphor": "Luces",
+      "padlock": "Candado"
     }
   },
   "disenadorWeb": {
@@ -835,9 +903,10 @@
     "movimientos": {
       "ninguno": "Ninguno",
       "suave": "Suave",
+      "vivo": "Con vida",
       "profundo": "Con profundidad"
     },
-    "movimientoAyuda": "«Suave»: las secciones aparecen poco a poco. «Con profundidad»: llegan desde el fondo mientras bajas; en los navegadores que no pueden, queda el suave. Se apaga solo para quien pidió menos movimiento en su equipo.",
+    "movimientoAyuda": "«Suave»: las secciones aparecen poco a poco. «Con vida»: el título entra palabra por palabra y lo demás, uno tras otro. «Con profundidad»: llegan desde el fondo mientras bajas; en los navegadores que no pueden, queda el suave. Se apaga solo para quien pidió menos movimiento en su equipo.",
     "guiado": "Modo guiado",
     "guiadoAyuda": "Vuelve a las secciones con «Otra versión» y «Cambiar texto». Este diseño queda guardado aparte.",
     "volverGuiado": "Volver al modo guiado",
@@ -1163,16 +1232,16 @@
     "bajar": "Bajar",
     "quitar": "Quitar",
     "agregar": "+ Agregar momento",
-    "sugerir": "✨ Sugerir con IA",
-    "completar": "✨ Completar con IA",
-    "mejorar": "✨ Mejorar con IA",
+    "sugerir": "Sugerir con IA",
+    "completar": "Completar con IA",
+    "mejorar": "Mejorar con IA",
     "pensando": "Pensando…",
     "deshacer": "Deshacer",
     "iaExplica": "«Sugerir» arma uno típico de tu evento con tu hora y duración. «Mejorar» ordena, pule los textos y elige los íconos sin cambiar tus horas. Si ya tienes el cronograma escrito, pégalo.",
-    "pegar": "📋 Pegar un cronograma",
+    "pegar": "Pegar un cronograma",
     "pegarTexto": "Cronograma pegado",
     "pegarEjemplo": "Pega aquí el cronograma tal como te lo mandaron (WhatsApp, Word…). Cada momento con su hora, por ejemplo:\n4:00 p.m. Llegada de invitados\n4:30 p.m. Cóctel de bienvenida (daiquiri de fresa…)",
-    "pasarConIa": "✨ Pasarlo con IA",
+    "pasarConIa": "Pasarlo con IA",
     "pasarSinIa": "Pasarlo tal cual",
     "cancelar": "Cancelar",
     "pegarExplica": "Con IA queda listo para los invitados: corrige la ortografía, deja el menú y los shows, y quita las notas internas (indicaciones al personal, listas de canciones pendientes). Las horas son siempre las de tu texto.",

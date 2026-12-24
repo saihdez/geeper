@@ -30,6 +30,7 @@ export function useCatalogoWebs() {
     estilo: (id: string) => t(`estilos.${id}.nombre`),
     estiloDesc: (id: string) => t(`estilos.${id}.descripcion`),
     campo: (id: string) => t(`campos.${id}`),
+    dibujo: (id: string) => t(`dibujos.${id}`),
     objetivo: (id: string) => t(`objetivos.${id}`),
     negocio: (id: string) => t(`negocios.${id}`),
   };

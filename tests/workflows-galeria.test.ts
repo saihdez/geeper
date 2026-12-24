@@ -50,7 +50,7 @@ describe("miniaturas de la galería (UX-25)", () => {
     expect(tipoMiniatura("x.mp4")).toBe("video");
     expect(tipoMiniatura("x-1.mp3")).toBe("audio");
     expect(tipoMiniatura("x.json")).toBeNull();
-    expect(iconoDeTipo("audio")).toBe("🎵");
-    expect(iconoDeTipo("raro")).toBe("✨");
+    expect(iconoDeTipo("audio")).toBe("/audio");
+    expect(iconoDeTipo("raro")).toBe("/workflows");
   });
 });

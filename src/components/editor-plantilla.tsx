@@ -33,7 +33,8 @@ const ROLES: { id: RolColor; transparencia?: boolean }[] = [
 const FUENTES = [...new Set([
   "Archivo Black", "Anton", "Bebas Neue", "Oswald", "Montserrat", "Inter", "Poppins", "Outfit", "Rubik",
   "Barlow", "DM Sans", "Work Sans", "Space Grotesk", "Nunito", "Lato", "Roboto", "Raleway",
-  "Playfair Display", "Merriweather",
+  "Playfair Display", "Merriweather", "Vollkorn", "Hanken Grotesk", "Young Serif", "Instrument Sans", "Prata", "Manrope",
+  "Hedvig Letters Serif", "Funnel Display", "Funnel Sans", "Syne", "Onest", "Saira Condensed", "Gabarito", "Schibsted Grotesk",
   ...FUENTES_ESTILOS,
 ])];
 

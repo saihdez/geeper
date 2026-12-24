@@ -1,5 +1,8 @@
 {
  "frases": {
+  "rustyfilesTodaviaNoEstaListo": "rustyfiles is not ready for this system yet.",
+  "elAntivirusNoDejoInstalarRustyfiles": "The antivirus or the system did not allow installing rustyfiles. The usual explorer is still used.",
+  "rustyfilesNoQuedoInstalado": "The installer finished, but rustyfiles was not installed.",
   "laIaNoPudoEntenderComo": "The AI couldn't understand how you want the music: try with different words.",
   "esaVozYaNoEstaElige": "That voice is no longer available: choose another.",
   "laPlantillaTieneDosCapasRenombra": "This template has two layers “{PREFIJOVARIABLE}{nombre}”: rename one",

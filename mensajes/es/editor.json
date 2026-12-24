@@ -107,7 +107,7 @@
     "naturalGpu": "{origen} · más natural, usa la tarjeta de video",
     "guardada": "«{nombre}» quedó guardada en tu biblioteca de voces. Ya puedes usarla en este y en cualquier otro video.",
     "clonada": "Tu voz «{nombre}» quedó guardada en tu biblioteca. Ya puedes usarla en este y en cualquier otro video, o ponérsela a un avatar.",
-    "usarMiVoz": "🎙 Usar mi voz (grabarla o subirla)",
+    "usarMiVoz": "Usar mi voz (grabarla o subirla)",
     "crearNueva": "+ Crear una voz nueva describiéndola"
   },
   "listaProyectos": {

@@ -169,7 +169,7 @@ export function Juegos() {
             <>
               {trabajosEnCurso()}
               {juegosCreados()}
-              {!datos.juegos.length && <Vacio texto={tr("vacio")} ejemplo={tr("vacioEjemplo")} />}
+              {!datos.juegos.length && <Vacio dibujo="keyboard" texto={tr("vacio")} ejemplo={tr("vacioEjemplo")} />}
             </>
           ) },
           { id: "instalados", titulo: tr("instalados"), contenido: <JuegosInstalados alElegirIdea={!datos.falta.length ? usarIdea : undefined} /> },

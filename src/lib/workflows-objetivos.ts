@@ -1,19 +1,19 @@
 /**
  * «¿Qué quieres hacer?» de Workflows. Cada objetivo dice qué recetas lo cumplen (`etiquetas` del catálogo, en inglés),
  * cuáles van primero en una tarjeta de 16 GB (`recetas`, la mejor al inicio), si parte de un archivo de la persona y,
- * si lo hay, el lugar de Geeper que ya lo resuelve (`enlace`). Textos: «workflows.objetivo.<id>».
+ * si lo hay, el lugar de Geeper que ya lo resuelve (`enlace`). `icono` es un nombre de iconos-secciones.tsx. Textos: «workflows.objetivo.<id>».
  */
 export const OBJETIVOS: { id: string; icono: string; etiquetas: string[]; archivo?: true; recetas?: string[]; enlace?: string }[] = [
-  { id: "imagen", icono: "🖼️", etiquetas: ["Text to Image"], recetas: ["image_z_image_turbo", "image_z_image_turbo_int8"] },
-  { id: "cambiarFoto", icono: "🪄", archivo: true, etiquetas: ["Image Edit", "Inpainting", "Outpainting", "Style Reference", "Style Transfer", "Relight"], recetas: ["image_flux2_klein_image_edit_4b_distilled", "image_moss_image_edit"] },
-  { id: "animarFoto", icono: "🎞️", archivo: true, etiquetas: ["Image to Video", "FLF2V"], recetas: ["video_wan2_2_5B_ti2v"] },
-  { id: "accion", icono: "🎬", etiquetas: ["Text to Video"], enlace: "/nuevo?modo=accion" },
-  { id: "mejorarFoto", icono: "🔍", archivo: true, etiquetas: ["Image Upscale"], recetas: ["utility_seedvr2_3b_int8_upscale_image"] },
-  { id: "quitarFondo", icono: "✂️", archivo: true, etiquetas: ["Remove Background"], recetas: ["utility_birefnet_remove_background"] },
-  { id: "mejorarVideo", icono: "📺", archivo: true, etiquetas: ["Video Upscale"], recetas: ["utility_seedvr2_3b_int8_upscale_video"] },
-  { id: "videoFluido", icono: "🌊", archivo: true, etiquetas: ["Frame Interpolation"], recetas: ["utility_video_frame_interpolation"] },
-  { id: "musica", icono: "🎵", etiquetas: ["Text to Music", "Music", "Text to Audio"], recetas: ["audio_ace_step_1_5_checkpoint"] },
-  { id: "foto3d", icono: "🧊", archivo: true, etiquetas: ["Image to 3D"], recetas: ["3d_pixal3d_trellis2_image_to_model", "3d_hunyuan3d-v2.1"], enlace: "/foto-a-3d" },
+  { id: "imagen", icono: "/media", etiquetas: ["Text to Image"], recetas: ["image_z_image_turbo", "image_z_image_turbo_int8"] },
+  { id: "cambiarFoto", icono: "/imagen", archivo: true, etiquetas: ["Image Edit", "Inpainting", "Outpainting", "Style Reference", "Style Transfer", "Relight"], recetas: ["image_flux2_klein_image_edit_4b_distilled", "image_moss_image_edit"] },
+  { id: "animarFoto", icono: "/media/filmcraft", archivo: true, etiquetas: ["Image to Video", "FLF2V"], recetas: ["video_wan2_2_5B_ti2v"] },
+  { id: "accion", icono: "/videos", etiquetas: ["Text to Video"], enlace: "/nuevo?modo=accion" },
+  { id: "mejorarFoto", icono: "lupa", archivo: true, etiquetas: ["Image Upscale"], recetas: ["utility_seedvr2_3b_int8_upscale_image"] },
+  { id: "quitarFondo", icono: "/fondo", archivo: true, etiquetas: ["Remove Background"], recetas: ["utility_birefnet_remove_background"] },
+  { id: "mejorarVideo", icono: "pantalla", archivo: true, etiquetas: ["Video Upscale"], recetas: ["utility_seedvr2_3b_int8_upscale_video"] },
+  { id: "videoFluido", icono: "onda", archivo: true, etiquetas: ["Frame Interpolation"], recetas: ["utility_video_frame_interpolation"] },
+  { id: "musica", icono: "/audio", etiquetas: ["Text to Music", "Music", "Text to Audio"], recetas: ["audio_ace_step_1_5_checkpoint"] },
+  { id: "foto3d", icono: "/foto-a-3d", archivo: true, etiquetas: ["Image to 3D"], recetas: ["3d_pixal3d_trellis2_image_to_model", "3d_hunyuan3d-v2.1"], enlace: "/foto-a-3d" },
 ];
 
 interface RecetaV { id: string; categoria: string; tipo: string; etiquetas: string[]; entradas: number; tamano: number; local: boolean; bloqueo: string | null; aviso: string | null; comunidad: boolean; lista?: boolean; uso: number }

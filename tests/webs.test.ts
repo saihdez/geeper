@@ -56,7 +56,7 @@ describe("webs", () => {
 
   it("crea la web sin IA, con el estilo recomendado y un .zip que no depende de fuera", async () => {
     const web = await nueva();
-    expect(web.estilo.tema).toBe("calido");
+    expect(web.estilo.tema).toBe("huerta");
     expect(web.secciones.map((s) => s.tipo)).toEqual(["menu", "portada", "beneficios", "preguntas", "llamado", "pie"]);
     expect((await listarWebs()).map((w) => w.id)).toContain(web.id);
     const zip = unzipSync(await fs.readFile(path.join(dirWeb(web.id), "sitio.zip")));

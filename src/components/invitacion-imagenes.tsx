@@ -8,6 +8,7 @@ import { movimientoDe } from "@/lib/invitaciones/efecto-sobre";
 import { Aviso, AvisoTarjeta, Barra, LineaFalta, faltanConGuardar, pedir, postJson, useGuardeAntes, useSondeo } from "./comun";
 import { ElegirFoto } from "./elegir-foto";
 import { usePaginado } from "./ventanas";
+import { Icono } from "./iconos-secciones";
 
 interface TrabajoImagen {
   id: string;
@@ -235,7 +236,7 @@ export function PanelQr({ inv, alCambiar }: { inv: Invitacion; alCambiar: (aviso
                 <p className={`text-xs ${q.lecturas >= 2 ? "text-emerald-400" : "text-amber-400"}`}>{lecturaTexto(q.lecturas, t)}</p>
                 <div className="flex gap-1.5">
                   <button type="button" className="boton flex-1" onClick={() => usar(q.archivo)}>{t("usarEste")}</button>
-                  <button type="button" className="boton" title={t("qr.descartar")} aria-label={t("qr.descartar")} onClick={() => void descartar(propuesta(inv.slug, q.archivo)).then(() => recargar(), (e: unknown) => setFalla(e instanceof Error ? e.message : String(e)))}>🗑</button>
+                  <button type="button" className="boton" title={t("qr.descartar")} aria-label={t("qr.descartar")} onClick={() => void descartar(propuesta(inv.slug, q.archivo)).then(() => recargar(), (e: unknown) => setFalla(e instanceof Error ? e.message : String(e)))}><Icono ruta="papelera" className="mx-auto size-4" /></button>
                 </div>
               </li>
             ))}
@@ -353,7 +354,7 @@ export function PanelFoto({ inv, alCambiar, inicial = "" }: { inv: Invitacion; a
               <div className="flex gap-1.5">
                 <button type="button" className="boton flex-1" onClick={() => usar(f)}>{t("foto.usarEsta")}</button>
                 <button type="button" className="boton" onClick={() => setAjustando(f)}>{t("foto.ajustar")}</button>
-                <button type="button" className="boton" title={t("foto.descartar")} aria-label={t("foto.descartar")} onClick={() => void descartar(propuesta(inv.slug, f)).then(() => { if (ajustando === f) setAjustando(null); return recargar(); }, (e: unknown) => setFalla(e instanceof Error ? e.message : String(e)))}>🗑</button>
+                <button type="button" className="boton" title={t("foto.descartar")} aria-label={t("foto.descartar")} onClick={() => void descartar(propuesta(inv.slug, f)).then(() => { if (ajustando === f) setAjustando(null); return recargar(); }, (e: unknown) => setFalla(e instanceof Error ? e.message : String(e)))}><Icono ruta="papelera" className="mx-auto size-4" /></button>
               </div>
             </li>
           ))}
@@ -464,7 +465,7 @@ export function PanelFondo({ inv, alCambiar }: { inv: Invitacion; alCambiar: (av
               <img src={propuesta(inv.slug, f)} alt={t("fondo.propuesto")} className="aspect-[9/16] w-full rounded-lg object-cover" loading="lazy" />
               <div className="flex gap-1.5">
                 <button type="button" className="boton flex-1" disabled={ocupado} onClick={() => void poner({ archivo: f })}>{t("usarEste")}</button>
-                <button type="button" className="boton" title={t("fondo.descartar")} aria-label={t("fondo.descartar")} onClick={() => void descartar(propuesta(inv.slug, f)).then(() => recargar(), (e: unknown) => setFalla(e instanceof Error ? e.message : String(e)))}>🗑</button>
+                <button type="button" className="boton" title={t("fondo.descartar")} aria-label={t("fondo.descartar")} onClick={() => void descartar(propuesta(inv.slug, f)).then(() => recargar(), (e: unknown) => setFalla(e instanceof Error ? e.message : String(e)))}><Icono ruta="papelera" className="mx-auto size-4" /></button>
               </div>
             </li>
           ))}
@@ -572,7 +573,7 @@ export function PanelEfecto({ inv, alCambiar }: { inv: Invitacion; alCambiar: (a
                     style={{ background: "repeating-conic-gradient(#2a2f3a 0 25%, #1c2029 0 50%) 0 0/16px 16px" }}>
                     <img src={propuesta(inv.slug, f)} alt={t("efecto.figura")} className="mx-auto aspect-square w-full object-contain" loading="lazy" />
                   </button>
-                  <button type="button" className="boton w-full" title={t("efecto.descartar")} aria-label={t("efecto.descartar")} onClick={() => void descartar(propuesta(inv.slug, f)).then(() => { setElegidas(marcadas.filter((x) => x !== f)); return recargar(); }, (e: unknown) => setFalla(e instanceof Error ? e.message : String(e)))}>🗑</button>
+                  <button type="button" className="boton w-full" title={t("efecto.descartar")} aria-label={t("efecto.descartar")} onClick={() => void descartar(propuesta(inv.slug, f)).then(() => { setElegidas(marcadas.filter((x) => x !== f)); return recargar(); }, (e: unknown) => setFalla(e instanceof Error ? e.message : String(e)))}><Icono ruta="papelera" className="mx-auto size-4" /></button>
                 </li>
               );
             })}
