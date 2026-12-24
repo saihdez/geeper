@@ -5,16 +5,6 @@ import es from "@/data/es/precios.json";
 import en from "@/data/en/precios.json";
 
 import { localizar } from "./enlaces-dimerso";
-import DayPicker from "@/components/other-pages/ai/DayPicker";
-import iaEs from "@/data/es/ai.json";
-import iaEn from "@/data/en/ai.json";
-
-export function dia(idioma, montar) {
-  const anterior = document.querySelector("#gw-ai-day")?.closest("section");
-  if (!anterior) return;
-  localizar("delfin", Array.from(document.querySelectorAll("main a")).find(a => /delf[ií]n/i.test(a.textContent)));
-  montar(<DayPicker content={(idioma === "en" ? iaEn : iaEs).day} localePrefix={"/" + idioma} />, anterior);
-}
 
 export function precios(idioma, montar) {
   const anterior = document.querySelector("section#gw-arma");

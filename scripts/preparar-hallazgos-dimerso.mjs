@@ -6,6 +6,9 @@
 // data/site.ts, data/pricing/*.json, data/{es,en}/ai.json y other-pages/ai/{DayPicker.tsx,AiPage.module.css}. No se ejecutan scripts del sitio capturado.
 // También components/common/Emph.*, other-pages/{services/{DivePlan.*,profile.ts},
 // ocean/{OceanHero.tsx,Ocean.module.css,motion.ts,scene/}} y data/{es,en}/{services-page,ocean}.json.
+// Además common/BubbleThread.*, other-pages/{ai/{Reading,AiStory}.tsx,delfin,cases,applied/Sections.tsx,services} y data/{es,en}/{cases,delfin}.json.
+// También common/Surfacing.*, other-pages/about, data/{es,en}/about.json y ocean/{Why,OceanMotion,OceanChapters,FieldGuide,SeaMap}.tsx y geo.ts.
+// Para Contacto: other-pages/contact, public/{img/contact,sky} y data/{es,en}/contact.json.
 // proceduralSwim.ts y modelos/ son los mismos de preparar-escena-dimerso.mjs.
 import { build } from "esbuild";
 import { createHash } from "node:crypto";
@@ -36,25 +39,52 @@ if (/<\/script|\/models\/species\//i.test(ocean)) throw new Error("Escena incomp
 await writeFile(path.join(raiz, "oceano.js"), ocean);
 console.error("SHA-256 oceano.js", createHash("sha256").update(ocean).digest("hex"));
 
+// El barco, la boya y el cielo sólo se necesitan en Contacto. Las texturas y
+// el catálogo de estrellas deben funcionar también sin red y desde file://.
+const contacto = await build({
+  entryPoints: [path.join(raiz, "components/other-pages/contact/scene/createContactScene.ts")],
+  bundle: true, minify: true, platform: "browser", format: "iife", globalName: "GeeperCielo",
+  banner: { js: "/*! " + await readFile("node_modules/three/LICENSE", "utf8") + " */" },
+  target: "es2020", legalComments: "inline", write: false,
+});
+let cielo = contacto.outputFiles[0].text;
+for (const medio of ["img/contact/hull-diff.webp", "img/contact/hull-arm.webp", "img/contact/hull-nor.webp", "sky/stars.bin", "sky/moon.webp", "sky/milkyway.webp"]) {
+  const datos = await readFile(path.join(raiz, "public", medio));
+  const tipo = medio.endsWith(".bin") ? "application/octet-stream" : "image/webp";
+  if (!cielo.includes("/" + medio)) throw new Error("Revisar recurso del cielo " + medio);
+  cielo = cielo.replaceAll("/" + medio, "data:" + tipo + ";base64," + datos.toString("base64"));
+}
+if (/<\/script/i.test(cielo)) throw new Error("Cielo incompatible");
+await writeFile(path.join(raiz, "cielo.js"), cielo);
+console.error("SHA-256 cielo.js", createHash("sha256").update(cielo).digest("hex"));
+
 const salida = await build({
   entryPoints: ["scripts/hallazgos-dimerso.jsx"], outdir: raiz,
-  alias: { "@": raiz }, bundle: true, minify: true, jsx: "automatic",
+  // Evitar nombres de clase cortos como .js, que también usa el html de la vista previa.
+  alias: { "@": raiz }, bundle: true, minifySyntax: true, minifyWhitespace: true, jsx: "automatic",
   platform: "browser", format: "iife", globalName: "GeeperMar", target: "es2020",
   define: { "process.env.NODE_ENV": '"production"' }, legalComments: "inline",
   loader: { ".webp": "dataurl" }, write: false,
   plugins: [{
     name: "medios-locales",
     setup(b) {
-      b.onResolve({ filter: /^\/img\/water\// }, a => ({ path: path.join(raiz, "public", a.path) }));
-      b.onResolve({ filter: /^next\/image$/ }, () => ({ path: "foto", namespace: "foto" }));
-      b.onLoad({ filter: /.*/, namespace: "foto" }, () => ({
-        loader: "jsx", resolveDir: raiz,
-        contents: 'export default function Image({alt,className}) { return <img alt={alt} className={className} style={{width:"100%",height:"100%",objectFit:"cover"}} src="' + fotos.humpback + '"/> }',
-      }));
-      b.onLoad({ filter: /OceanHero\.tsx$/ }, async a => ({
+      b.onResolve({ filter: /^\/img\/(water|contact)\// }, a => ({ path: path.join(raiz, "public", a.path) }));
+      b.onResolve({ filter: /^(next\/image|foto)$/ }, () => ({ path: path.resolve("scripts/fotos-dimerso.jsx") }));
+      b.onResolve({ filter: /^next\/font\/google$/ }, () => ({ path: "fuente", namespace: "fuente" }));
+      b.onLoad({ filter: /.*/, namespace: "fuente" }, () => ({ contents: 'export const Caveat=()=>({variable:"gw-manuscrita"})' }));
+      b.onLoad({ filter: /[/\\](ocean|about)[/\\].*\.tsx$/ }, async a => ({
         contents: (await readFile(a.path, "utf8"))
           .replace('import("./scene/createOceanScene")', 'Promise.resolve(globalThis.GeeperOcean)')
-          .replace('`plate-${held}`', '`gw-plate-${held}`'),
+          .replaceAll('`plate-${', '`gw-plate-${')
+          .replace(/"(ocean-[a-z-]+-title|about-[a-z-]+)"/g, '"gw-$1"'),
+        loader: "tsx",
+      }));
+      b.onLoad({ filter: /ContactStage\.tsx$/ }, async a => ({
+        contents: (await readFile(a.path, "utf8"))
+          .replace('import("./scene/createContactScene")', 'Promise.resolve(globalThis.GeeperCielo)')
+          .replace("function detectTier(): Tier {", "function detectTier(): Tier { if (!globalThis.GeeperCielo) return 'static';")
+          .replace('import { lockScheme } from "@/components/theme/useTheme";', '')
+          .replace('useEffect(() => lockScheme("dark"), []);', ''),
         loader: "tsx",
       }));
       b.onResolve({ filter: /^next\/link$/ }, () => ({ path: path.resolve("scripts/enlaces-dimerso.jsx") }));
@@ -64,11 +94,15 @@ const salida = await build({
       b.onLoad({ filter: /.*/, namespace: "local" }, () => ({
         contents: 'export const PLAN_KEY="dimerso:plan", AI_PICK_KEY="dimerso:ai-pick", track=()=>{}, gaEvent=()=>{};',
       }));
+      b.onLoad({ filter: /fotos-dimerso\.jsx$/ }, async a => ({
+        contents: (await readFile(a.path, "utf8")) + "\nfor(const [id,src] of Object.entries(" + JSON.stringify(fotos) + ")) fotos.set('/img/species/'+id+'.webp',src);",
+        loader: "jsx",
+      }));
       b.onLoad({ filter: /Discoveries\.tsx$/ }, async a => {
         const src = await readFile(a.path, "utf8");
         const ruta = '`/img/species/${current.id}.webp`';
         if (!src.includes(ruta)) throw new Error("Revisar las fotos de especies");
-        return { contents: src.replace(ruta, '(' + JSON.stringify(fotos) + ')[current.id]'), loader: "tsx" };
+        return { contents: 'import { fotoEspecie } from "foto";\n' + src.replace(ruta, 'fotoEspecie(current.id)'), loader: "tsx" };
       });
     },
   }],

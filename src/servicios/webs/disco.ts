@@ -1,4 +1,4 @@
-import { esOceanoInterior, incluirOceano, leerHallazgos, leerOceanoInterior, pieDimerso } from "./oceano";
+import { esContacto, leerCielo, esOceanoInterior, incluirOceano, leerHallazgos, leerOceanoInterior, pieDimerso } from "./oceano";
 /**
  * Disco de las webs: `<GEEPER_DATA>/webs/<id>/` con `web.json`, `historial/`, `medios/`, `sitio/`
  * (compilado) y `sitio.zip`. Sin base de datos ni tarjeta. Sólo servidor.
@@ -177,6 +177,10 @@ export async function construirSitio(web: Web): Promise<void> {
       marcarContacto(p, pagina);
       // Todas las páginas interiores comparten las fotos y el código del arrecife.
       if (!p.cuerpo.includes("data-gw-oceano") && pieDimerso(p.cuerpo)) {
+        if (esContacto(p.cuerpo)) {
+          archivos["cielo.js"] ??= Buffer.from(await leerCielo());
+          if (archivos["cielo.js"].length) p.cuerpo += '\n<script src="cielo.js"></script>';
+        }
         if (esOceanoInterior(p.cuerpo)) {
           archivos["oceano.js"] ??= Buffer.from(await leerOceanoInterior());
           if (archivos["oceano.js"].length) p.cuerpo += '\n<script src="oceano.js"></script>';

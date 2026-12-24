@@ -7,7 +7,8 @@ import path from "node:path";
 const FIRMA = "4feb563a77bf85b6f45e49f90281c60d86cdf74cc4f571df1bfed0de8905fc9a";
 
 const OCEANO = "a2c9efe4b930e1682a72b9c5a8df24e9ee915e273554e68cbcc3376f194c574e";
-const HALLAZGOS = "d317316d9ab3122136120dbc90ff344fecf36159a92252dda1506ee47ecebe45";
+const CIELO = "ca5a6ce727d680d331cc433666f503feddcc188841c7dbc56f639e3b807d6c35";
+const HALLAZGOS = "03043db4f5bedcd47b6797ea19119197d04c9c1c293f1f9a8302ade89d27ec6d";
 
 async function motor(archivo = "motor.js", firma = FIRMA) {
   const js = await readFile(path.join(process.cwd(), ".archify", "dimerso-escena", archivo), "utf8").catch(() => "");
@@ -36,11 +37,14 @@ export function pieDimerso(cuerpo: string) {
 
 export const esOceanoInterior = (cuerpo: string) => cuerpo.includes('id="gw-ocean-title"');
 export const leerOceanoInterior = () => motor("oceano.js", OCEANO);
+export const esContacto = (cuerpo: string) => cuerpo.includes('id="gw-dimerso-contact-form"');
+export const leerCielo = () => motor("cielo.js", CIELO);
 export const leerHallazgos = () => motor("hallazgos.js", HALLAZGOS);
 
 export async function incluirOceano(p: { cuerpo: string; script: string }) {
   if (!p.cuerpo.includes("data-gw-oceano")) {
     if (pieDimerso(p.cuerpo)) {
+      if (esContacto(p.cuerpo)) p.script += "\n;" + await leerCielo();
       if (esOceanoInterior(p.cuerpo)) p.script += "\n;" + await leerOceanoInterior();
       p.script += "\n;" + await leerHallazgos();
     }

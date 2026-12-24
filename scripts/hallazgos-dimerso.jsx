@@ -1,6 +1,8 @@
+import { contacto } from "./contacto-dimerso";
+import { cierres, lectura } from "./lectura-dimerso";
 import { secciones } from "./secciones-dimerso";
 import { interiores } from "./interiores-dimerso";
-import { dia, precios, fondoInterior } from "./precios-dimerso";
+import { precios, fondoInterior } from "./precios-dimerso";
 import { accionesDimerso, estilosAcciones } from "./acciones-dimerso";
 import { createRoot } from "react-dom/client";
 import { NextIntlClientProvider } from "next-intl";
@@ -18,7 +20,13 @@ export function iniciar(css) {
   const idioma = footer?.dataset.gwIdioma || (footer?.textContent.includes("Bitácora") ? "es" :
     footer?.textContent.includes("Field log") ? "en" : document.documentElement.lang.startsWith("en") ? "en" : "es");
   const estilo = document.createElement("style");
-  estilo.textContent = css + estilosAcciones + `
+  // La plantilla de Geeper añade hasta 112 px por lado a cada sección.
+  // El CSS original define su propio espaciado (incluidas las escenas fijas).
+  estilo.textContent = `
+    :where([data-gw-mar]) section {padding-block:0}
+    :where([data-gw-mar]) a {color:inherit;text-decoration:none}
+    :where([data-gw-mar]) :is(h1,h2,h3) {text-wrap:wrap}
+  ` + css + estilosAcciones + `
     [data-gw-mar] {
       display:contents; --accent:#62a9f2; --signal-on-depth:#7db9f5; --focus:#7db9f5;
       --font-mono:"IBM Plex Mono",monospace; --font-display:"Funnel Display",sans-serif;
@@ -38,9 +46,10 @@ export function iniciar(css) {
     html:has(#gw-mxd-page-content),body:has(#gw-mxd-page-content),#gw-mxd-page-content {overflow-x:clip}
     #gw-mxd-page-content section::before,#gw-mxd-page-content section::after {max-width:100%}
     [data-gw-mar] button:focus-visible {outline:2px solid var(--focus)}
+    [data-gw-mar] {--dur-quick:160ms; --dur-base:300ms; --signal:#7db9f5; --font-hand:Caveat; color:var(--text-on-depth)}
+    :where([data-gw-mar]) :is(h1,h2,h3,figure,blockquote,ol){margin:0;padding:0}
     [data-gw-mar] aside {text-align:left}
     [data-gw-mar] svg {display:block}
-    [data-gw-mar] a {text-decoration:none}
   `;
   document.head.append(estilo);
   accionesDimerso(idioma);
@@ -55,10 +64,11 @@ export function iniciar(css) {
       </NextIntlClientProvider>
     );
   }
-  interiores(idioma === "es" ? es : en, idioma);
+  interiores(idioma === "es" ? es : en);
+  contacto(idioma, montar);
   fondoInterior();
   precios(idioma, montar);
-  dia(idioma, montar);
+  lectura(idioma, montar);
   secciones(idioma, montar);
   montar(<Discoveries />);
   const stage = document.querySelector('[data-gw-dive="stage"]');
@@ -79,6 +89,7 @@ export function iniciar(css) {
       montar(<DepthRail stage={{current:stage}} {...(idioma === "es" ? es : en).rail} />, rail);
     }
   }
+  cierres((idioma === "es" ? es : en).surfacing, montar);
   if (!footer) return;
   // Las primeras réplicas conservaron la estructura pero no las clases originales.
   const [nieve, contenido, fondo, barra] = footer.children;

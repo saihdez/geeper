@@ -94,3 +94,73 @@ it.skipIf(!rutaChrome() || !existsSync(".archify/dimerso-escena/hallazgos.js"))(
     await browser.close();
   }
 }, 20000);
+
+it.skipIf(!rutaChrome() || !existsSync(".archify/dimerso-escena/hallazgos.js"))("IA ilumina el párrafo en lectura al bajar y al volver, también en la vista previa", async () => {
+  const p = {
+    cuerpo: `<main id="gw-mxd-page-content"><div>
+      <section id="gw-ai-how"><a href="?pagina=pagina-11.html">Delfín</a></section>
+      <section id="gw-ai-day"></section><section id="gw-ai-fears"></section>
+    </div></main><footer id="gw-mxd-footer" data-gw-idioma="es"></footer>`,
+    script: "",
+  };
+  await incluirOceano(p);
+  const { chromium } = await import("playwright-core");
+  const browser = await chromium.launch({ executablePath: rutaChrome() });
+  try {
+    const page = await browser.newPage({ offline: true });
+    page.setDefaultTimeout(5000);
+    await page.setContent(`<!doctype html><html class="js mueve"><meta charset="utf-8"><style>*{box-sizing:border-box}body{margin:0}</style>${p.cuerpo}<script>${p.script}</script></html>`);
+    const textos = page.locator("#gw-ai-how div[data-beat]");
+    await textos.first().waitFor();
+    for (const width of [2321, 390]) {
+      await page.setViewportSize({ width, height: width > 400 ? 1220 : 860 });
+      for (const i of [0, 1, 0]) {
+        await textos.nth(i).evaluate(e => e.scrollIntoView({ block: "center", behavior: "instant" }));
+        await page.waitForFunction(index => {
+          const elementos = document.querySelectorAll("#gw-ai-how div[data-beat]");
+          return Number(getComputedStyle(elementos.item(index)).opacity) > .95 &&
+            Number(getComputedStyle(elementos.item(1 - index)).opacity) < .5;
+        }, i);
+      }
+    }
+    expect(await page.locator('#gw-ai-how a[href="?pagina=pagina-11.html"]').count()).toBe(1);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setContent(`<!doctype html><html class="js mueve">${p.cuerpo}<script>${p.script}</script></html>`);
+    await textos.first().waitFor();
+    expect(await textos.evaluateAll(es => es.every(e => getComputedStyle(e).opacity === "1"))).toBe(true);
+  } finally {
+    await browser.close();
+  }
+}, 30000);
+
+it.skipIf(!rutaChrome() || !existsSync(".archify/dimerso-escena/hallazgos.js"))("Contacto sin WebGL conserva la pizarra, los campos y el borrador local", async () => {
+  const p = {
+    cuerpo: `<main id="gw-mxd-page-content"><section><h1 id="gw-contact-title"></h1>
+      <div id="gw-dimerso-contact-form" data-gw-intent="customers"><a href="?pagina=pagina-9.html">Privacidad</a></div>
+    </section></main><footer id="gw-mxd-footer" data-gw-idioma="es"></footer>`,
+    script: "",
+  };
+  await incluirOceano(p);
+  const { chromium } = await import("playwright-core");
+  const browser = await chromium.launch({ executablePath: rutaChrome(), args: ["--disable-webgl"] });
+  try {
+    const page = await browser.newPage({ offline: true });
+    page.setDefaultTimeout(5000);
+    const peticiones: string[] = [];
+    page.on("request", req => { if (/^https?:/.test(req.url())) peticiones.push(req.url()); });
+    await page.setContent(`<!doctype html><style>*{box-sizing:border-box}section{padding-block:112px}</style>${p.cuerpo}<script>${p.script}</script>`);
+    const pizarra = page.locator("[data-slate]");
+    await pizarra.waitFor();
+    expect(await pizarra.evaluate(e => getComputedStyle(e).backgroundImage)).toContain("linear-gradient");
+    expect(await page.locator('[data-tier="static"]').evaluate(e => getComputedStyle(e).paddingTop)).toBe("0px");
+    expect(await pizarra.locator("input:not([type=radio])").count()).toBe(4);
+    expect(await pizarra.locator("input:checked").inputValue()).toBe("customers");
+    expect(await pizarra.locator("a").getAttribute("href")).toBe("?pagina=pagina-9.html");
+    await page.fill("#gw-consulta", "Una prueba local");
+    await pizarra.locator("button").click();
+    expect(await pizarra.locator("textarea[readonly]").inputValue()).toContain("Una prueba local");
+    expect(peticiones).toEqual([]);
+  } finally {
+    await browser.close();
+  }
+}, 20000);
