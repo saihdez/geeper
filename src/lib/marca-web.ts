@@ -423,8 +423,8 @@ async function pasarPorGuardia(ctx: import("playwright-core").BrowserContext, pu
   });
 }
 
-/** Abre una página pública (con la misma guardia) y hace `usar` con ella. `letras`: también baja las suyas. */
-export async function abrirPagina<T>(url: string, o: { viewport: { width: number; height: number }; deviceScaleFactor?: number; letras?: boolean }, usar: (page: import("playwright-core").Page) => Promise<T>): Promise<T> {
+/** Abre una página pública (con la misma guardia) y hace `usar` con ella. `letras`: también baja las suyas; `alResponder`: ve lo que pide. */
+export async function abrirPagina<T>(url: string, o: { viewport: { width: number; height: number }; deviceScaleFactor?: number; letras?: boolean; alResponder?: (r: import("playwright-core").Response) => void }, usar: (page: import("playwright-core").Page) => Promise<T>): Promise<T> {
   const destino = normalizarUrl(url);
   await asegurarPublica(new URL(destino));
   const nav = await abrirNavegador();
@@ -432,6 +432,7 @@ export async function abrirPagina<T>(url: string, o: { viewport: { width: number
     const ctx = await nav.newContext({ viewport: o.viewport, deviceScaleFactor: o.deviceScaleFactor, locale: "es-MX", colorScheme: "light", serviceWorkers: "block" });
     await pasarPorGuardia(ctx, guardia(), o.letras);
     const page = await ctx.newPage();
+    if (o.alResponder) page.on("response", o.alResponder);
     await page.goto(destino, { waitUntil: "load", timeout: 45_000 });
     await page.waitForTimeout(1500);
     return await usar(page);

@@ -23,6 +23,7 @@ import { useNegocioPedido } from "./de-negocio";
 import { useCatalogoAnuncios } from "@/i18n/anuncios";
 import { Aviso, Cargando, pedir, postJson, useSondeo } from "./comun";
 import { Campo, Seccion } from "./anuncios/ui";
+import { TraerDeMiPagina } from "./catalogo-traer";
 import { PilotoNegocio } from "./marketing-piloto";
 import { RespuestasWhatsapp } from "./respuestas-whatsapp";
 
@@ -151,7 +152,7 @@ function MarketingDe({ id }: { id: string }) {
         {m.tipo === "cliente" && <DatosCliente m={m} cambiar={cambiar} />}
       </Seccion>
 
-      <Catalogo m={m} cambiar={cambiar} />
+      <Catalogo m={m} cambiar={cambiar} pagina={m.web.url || negocio.enlace} />
       <RespuestasWhatsapp negocio={negocio} m={m} />
       <PlanYMetas m={m} cambiar={cambiar} negocio={negocio} />
       <CuentasDelNegocio negocioId={id} m={m} cambiar={cambiar} />
@@ -191,7 +192,7 @@ function DatosCliente({ m, cambiar }: { m: MarketingNegocio; cambiar: Cambiar })
   );
 }
 
-function Catalogo({ m, cambiar }: { m: MarketingNegocio; cambiar: Cambiar }) {
+function Catalogo({ m, cambiar, pagina }: { m: MarketingNegocio; cambiar: Cambiar; pagina: string }) {
   const t = useTranslations("ajustes.marketing.catalogo");
   const setP = (pid: string, cambio: Partial<Producto>) => cambiar((x) => ({ ...x, catalogo: x.catalogo.map((p) => (p.id === pid ? { ...p, ...cambio } : p)) }));
   const nuevo = () => cambiar((x) => ({ ...x, catalogo: [...x.catalogo, { id: idNuevo("p"), nombre: t("nuevoNombre"), que: "", paraQuien: "", precio: "", enlace: "", afirmaciones: [], activo: true }] }));
@@ -226,7 +227,10 @@ function Catalogo({ m, cambiar }: { m: MarketingNegocio; cambiar: Cambiar }) {
           </li>
         ))}
       </ul>
-      <button type="button" className="boton boton-primario" onClick={nuevo}>{t("agregar")}</button>
+      <div className="flex flex-wrap items-start gap-2">
+        <button type="button" className="boton boton-primario" onClick={nuevo}>{t("agregar")}</button>
+        <TraerDeMiPagina pagina={pagina} catalogo={m.catalogo} alSumar={(f) => cambiar((x) => ({ ...x, catalogo: f(x.catalogo) }))} />
+      </div>
     </Seccion>
   );
 }

@@ -30,7 +30,7 @@ poner("codigo", "typescript-patterns", "nextjs-turbopack", "frontend-patterns", 
   "coding-standards", "error-handling", "defensive-patterns", "codebase-design", "codebase-onboarding",
   "domain-modeling", "improve-codebase-architecture", "migrate-to-shoehorn", "documentation-lookup", "search-first",
   "perf-evidence", "architecture-decision-records", "change-impact", "trim-cot-leakage", "perfect-docs",
-  "scaffold-exercises", "reverse-engineer-anything", "prototype-matt", "cli-hub-meta-skill", "find-skills", "ask-matt");
+  "scaffold-exercises", "reverse-engineer-anything", "reverse-api-engineer", "prototype-matt", "cli-hub-meta-skill", "find-skills", "ask-matt");
 poner("pruebas", "tdd", "tdd-workflow", "e2e-testing", "playwright-cli", "ci-test-reliability", "ai-regression-testing",
   "browser-qa", "canary-watch", "verification-loop", "production-audit", "code-review", "diagnosing-bugs", "retro");
 poner("seguridad", "web-security-review", "agent-security-hardening", "claude-security", "threat-model",

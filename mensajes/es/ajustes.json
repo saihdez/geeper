@@ -1184,7 +1184,21 @@
       "seVende": "Se está vendiendo",
       "borrar": "Borrar",
       "confirmarBorrar": "¿Borrar este producto del catálogo?",
-      "agregar": "Agregar"
+      "agregar": "Agregar",
+      "traer": {
+        "boton": "Traer de tu página",
+        "enlace": "Dirección de la página donde está lo que vendes",
+        "buscar": "Buscar",
+        "buscando": "Leyendo la página… puede tardar medio minuto.",
+        "nada": "No encontramos productos con precio en esa página. Prueba con la dirección de tu tienda, tu menú o tus precios.",
+        "elige": "Elige lo que quieres sumar. Revisa los precios: salen de la página.",
+        "sinPrecio": "Sin precio a la vista",
+        "antes": "Ahora dice {precio}",
+        "yaEsta": "Ya está",
+        "sumar": "{n, plural, one {Sumar # elegido} other {Sumar # elegidos}}",
+        "lleno": "El catálogo admite 60 productos: sólo caben {n} más.",
+        "cerrar": "Cerrar"
+      }
     },
     "plan": {
       "titulo": "Plan y metas",

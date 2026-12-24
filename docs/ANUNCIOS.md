@@ -332,6 +332,7 @@ Cada negocio de «Mis negocios» tiene su **Marketing** (`/negocios/marketing?ne
   (`productoDimerso`: así sus campañas viajan a la consola con su slug).
 - **Catálogo:** cada producto con qué es, para quién, precio, enlace y lo que se puede decir con su fuente. Las
   campañas sólo usan esto; las afirmaciones entran **sin aprobar** a la revisión.
+  «Traer de tu página» (`src/lib/productos-web.ts`, `POST /api/negocios/catalogo`) lee la tienda y la persona elige qué suma.
 - **Plan y metas:** videos por semana, redes, hora, temas y metas del mes (`METRICAS_META`). Las vistas se cuentan
   solas; lo demás se anota.
 - **Cuentas** del negocio (el piloto las pone primero) y **su web** (`/api/negocios/web` la publica en Netlify si

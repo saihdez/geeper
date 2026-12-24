@@ -1184,7 +1184,21 @@
       "seVende": "On sale",
       "borrar": "Delete",
       "confirmarBorrar": "Delete this product from the catalog?",
-      "agregar": "Add"
+      "agregar": "Add",
+      "traer": {
+        "boton": "Bring from your page",
+        "enlace": "Address of the page that shows what you sell",
+        "buscar": "Search",
+        "buscando": "Reading the page… it can take half a minute.",
+        "nada": "We found no products with a price on that page. Try the address of your store, menu or pricing page.",
+        "elige": "Choose what to add. Check the prices: they come from the page.",
+        "sinPrecio": "No visible price",
+        "antes": "Now says {precio}",
+        "yaEsta": "Already there",
+        "sumar": "{n, plural, one {Add # selected} other {Add # selected}}",
+        "lleno": "The catalog holds 60 products: only {n} more fit.",
+        "cerrar": "Close"
+      }
     },
     "plan": {
       "titulo": "Plan and goals",

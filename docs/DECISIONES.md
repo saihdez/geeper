@@ -1870,3 +1870,16 @@ público. Todo se escribió de nuevo, sin sus textos, sonidos ni letras.
 - **Tomas repetidas:** «Quitar muletillas» quita también frases de 4 a 6 palabras dichas dos veces seguidas. No se aceptan palabras sueltas en
   medio, como hacía el kit: cortaría «la mejor forma de ganar, la mejor forma de crecer».
 - **Webs «Con profundidad»:** sólo CSS (`animation-timeline: view()`); sin soporte o con movimiento reducido, no cambia nada.
+
+## 103. El catálogo se trae de la página, y reverse-api-engineer queda como herramienta de desarrollo (2026-12-24)
+
+**Decisión:** de reverse-api-engineer (kalil0321, MIT) Geeper toma la idea, no el código: una web pide sus datos en JSON, y ahí están
+completos. «Marketing → Qué vende → Traer de tu página» (`src/lib/productos-web.ts`) junta lo que se ve, lo que la página declara para
+buscadores y esas respuestas.
+
+- **Sin IA, sin tarjeta y sin dependencia nueva:** usa el lector de páginas que ya había (`abrirPagina`), con su guardia contra la red local.
+- **No inventa:** un producto entra si su nombre se lee en la página o ella lo declara como `Product`; el precio se copia como se ve (algunas
+  tiendas mandan centavos). Si no se ve ni trae moneda, queda vacío. Nada se guarda hasta que la persona elige.
+- **Sólo una página por vez,** hasta 60 productos: no recorre la tienda entera ni entra a páginas con cuenta.
+- **La herramienta completa no va dentro de Geeper:** escribe programas con un modelo que gasta cuota de Claude y corre lo que escribe. En la PC
+  del dueño sí está, para desarrollo (skill `reverse-api-engineer`, timer `skills-rae`).
