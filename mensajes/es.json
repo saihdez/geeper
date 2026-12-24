@@ -517,7 +517,7 @@
     "modos": {
       "tema": {
         "titulo": "Desde una idea",
-        "desc": "Describe lo que quieres y revisa el formato sugerido."
+        "desc": "Describe lo que quieres y Geeper te sugiere la forma del video."
       },
       "accion": {
         "titulo": "Clip sin voz",
@@ -558,7 +558,7 @@
     "crearClip": "Crear clip",
     "planClip": "Clip sin sonido · {n} s",
     "planVideo": "Video narrado · {estilo}",
-    "narrar": "Hacerlo con narración",
+    "narrar": "Hacerlo con voz",
     "automatico": "Volver a automático",
     "largoClip": "describir el clip en 8 a 600 caracteres",
     "placeholderTemas": "Explica por qué brillan las luciérnagas. También puedes pedir un clip de 5 segundos de un zorro en la nieve.",

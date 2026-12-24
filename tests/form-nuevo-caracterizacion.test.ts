@@ -7,11 +7,11 @@ import { ESTILO_INICIAL } from "@/lib/presets";
 import { pintados, pulsar } from "./ayudas/elementos";
 import { empezarPintada, esperar, olvidarEstado } from "./ayudas/estado";
 
-const e = vi.hoisted(() => ({ tema: "", avanzado: false, plantillas: undefined as unknown, avatares: [] as unknown[], push: vi.fn(), postJson: vi.fn() }));
+const e = vi.hoisted(() => ({ tema: "", negocio: false, avatar: "", avanzado: false, plantillas: undefined as unknown, avatares: [] as unknown[], push: vi.fn(), postJson: vi.fn() }));
 vi.mock("react/jsx-runtime", async (original) => (await import("./ayudas/elementos")).anotarJsx(await original<object>()));
 vi.mock("react/jsx-dev-runtime", async (original) => (await import("./ayudas/elementos")).anotarJsx(await original<object>()));
 vi.mock("react", async (original) => ({ ...(await original<object>()), useState: (await import("./ayudas/estado")).useStateGuardado }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: e.push }), useSearchParams: () => new URLSearchParams(e.tema ? { tema: e.tema } : {}) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: e.push }), useSearchParams: () => new URLSearchParams({ ...(e.tema && { tema: e.tema }), ...(e.negocio && { negocio: "1" }), ...(e.avatar && { avatar: e.avatar }) }) }));
 vi.mock("@/components/comun", async (original) => ({
   ...(await original<object>()), postJson: e.postJson,
   useSondeo: (url: string) => ({ datos: url === "/api/plantillas" ? e.plantillas && { plantillas: e.plantillas } : { avatares: e.avatares } }),
@@ -46,7 +46,7 @@ const enviar = async () => {
 beforeEach(() => {
   vi.resetAllMocks();
   olvidarEstado();
-  Object.assign(e, { tema: "", avanzado: false, plantillas: [plantilla(ESTILO_INICIAL), plantilla("mia", "n1")], avatares: [] });
+  Object.assign(e, { tema: "", negocio: false, avatar: "", avanzado: false, plantillas: [plantilla(ESTILO_INICIAL), plantilla("mia", "n1")], avatares: [] });
 });
 
 it.each<[string, Partial<typeof e>]>([
@@ -54,8 +54,9 @@ it.each<[string, Partial<typeof e>]>([
   ["con un tema", { tema: "Café" }],
   ["con varios temas", { tema: "Café\nTé" }],
   ["avanzado", { tema: "Café", avanzado: true }],
-  ["cargando las identidades", { plantillas: undefined }],
-  ["sin identidades propias", { tema: "Café", plantillas: [] }],
+  ["para el negocio", { tema: "Café", negocio: true }],
+  ["cargando las identidades", { negocio: true, plantillas: undefined }],
+  ["sin identidades propias", { negocio: true, tema: "Café", plantillas: [] }],
 ])("pinta: %s", (_, cambios) => {
   Object.assign(e, cambios);
   expect(pintar()).toMatchSnapshot();
@@ -66,15 +67,22 @@ it.each([
   [[plantilla("mia", "n1")], ""],
   [[plantilla("otra"), plantilla(ESTILO_INICIAL)], ESTILO_INICIAL],
 ])("si la elegida no existe usa la de partida, una suelta o ninguna (%#)", (plantillas, esperada) => {
-  e.plantillas = plantillas;
+  Object.assign(e, { negocio: true, plantillas });
   expect(pintar()).toContain(`[datos ${esperada}]`);
 });
 
 it("con avatar no pide voz", () => {
-  e.avatares = [{ id: "a", nombre: "Ada", retrato: "/a.png" }];
+  Object.assign(e, { negocio: true, avatares: [{ id: "a", nombre: "Ada", retrato: "/a.png" }] });
   expect(pintar()).toContain("[voz en]");
   pulsar("Ada");
   expect(pintar()).not.toContain("[voz en]");
+});
+
+it("desde Avatares llega con el avatar puesto y se puede quitar", () => {
+  Object.assign(e, { avatar: "a", avatares: [{ id: "a", nombre: "Ada", retrato: "/a.png" }] });
+  expect(pintar()).toContain("Presenta Ada");
+  pulsar("Quitar");
+  expect(pintar()).not.toContain("Presenta Ada");
 });
 
 it("al importar valida el código y oculta lo que no aplica", () => {
