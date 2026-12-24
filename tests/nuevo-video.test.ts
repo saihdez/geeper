@@ -175,3 +175,23 @@ describe("usar un video de MoneyPrinterTurbo (UX-39)", () => {
     expect(servidor).toContain(`if (!${CODIGO_MPT.toString()}.test(taskId))`);
   });
 });
+
+describe("Pedido libre", () => {
+  it("abre sin negocio y permite escribir una idea completa", () => {
+    const html = pintar();
+    expect(html).toContain("Sin negocio");
+    expect(html).toContain("Sin logo ni cierre de marca");
+    expect(html).not.toContain("Uso los datos de");
+  });
+  it("detecta el clip solicitado antes de enviar", () => {
+    params.set("tema", "Un clip horizontal de 5 s de un zorro");
+    const html = pintar();
+    expect(html).toContain("Clip sin sonido · 5 s · 16:9");
+    expect(html).toContain("Crear clip");
+    expect(html).not.toContain('id="plantilla"');
+  });
+  it("mantiene el modo de negocio cuando se pide explícitamente", () => {
+    params.set("negocio", "1");
+    expect(pintar()).toContain('id="plantilla"');
+  });
+});

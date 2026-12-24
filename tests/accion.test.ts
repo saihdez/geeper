@@ -4,6 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
+import { VIDEO_LIBRE } from "@/lib/video-libre";
 import { PLANTILLAS_INICIALES } from "@/lib/plantillas";
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "geeper-accion-"));
@@ -25,6 +26,7 @@ describe("escena de acción", () => {
     const { probar } = await import("@/lib/media");
     const pedido = { que: "Un gato corre por el techo y salta a la piscina", formato: "9:16" as const, tomas: 2 };
     const p = await pedirAccion(pedido);
+    expect(p).toMatchObject({ plantilla: VIDEO_LIBRE, negocioId: null });
     expect(await db.trabajo.findFirst({ where: { proyectoId: p.id } })).toMatchObject({ tipo: "accion.crear", usaGpu: true, motor: "mpt" });
 
     // Tamaños y cuadros por segundo distintos, como salen de los dos modelos.
@@ -48,4 +50,20 @@ describe("escena de acción", () => {
     expect(final).toMatchObject({ ancho: 1080, alto: 1920 });
     expect(final.duracion).toBeCloseTo(2, 0);
   }, 60_000);
+});
+
+it("encola videos narrados y recortes libres sin asignarlos a ninguna identidad", async () => {
+  const { crearProyecto, crearClip } = await import("@/servicios/servicios");
+  const { db } = await import("@/lib/db");
+  const { negocioDeEstilo } = await import("@/lib/estilo-negocio");
+  expect(await negocioDeEstilo(VIDEO_LIBRE)).toBeNull();
+  const base = { formato: "16:9" as const, plantilla: VIDEO_LIBRE };
+  const narrado = await crearProyecto({ ...base, tema: "El cielo nocturno", estilo: "rapido" }, { yaComprobado: true });
+  const clip = await crearClip({ ...base, fuenteId: "abcdef123456", inicio: 0, fin: 12, encuadre: "cubrir", idioma: "es" }, "El mar");
+  for (const p of [narrado, clip]) {
+    expect(p).toMatchObject({ negocioId: null, plantilla: VIDEO_LIBRE });
+    const tarea = await db.trabajo.findFirstOrThrow({ where: { proyectoId: p.id } });
+    expect(tarea.payload).not.toHaveProperty("datosNegocio");
+    expect(tarea.payload).not.toHaveProperty("glosario");
+  }
 });

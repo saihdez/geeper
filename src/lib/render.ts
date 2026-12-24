@@ -196,7 +196,7 @@ export async function renderEntregar(
   await ctx.etapa("Control de calidad", 0.9);
   const momentos = [
     ...escenasEnLinea(p).map((e) => ({ t: e.inicio + e.duracion / 2, nota: `Escena ${e.indice + 1}` })),
-    { t: comp.inicioTarjeta + Math.min(1.2, plantilla.datos.tarjetaFinal.duracion - 0.3), nota: "Tarjeta final" },
+    ...(plantilla.datos.tarjetaFinal.duracion ? [{ t: comp.inicioTarjeta + Math.min(1.2, plantilla.datos.tarjetaFinal.duracion - 0.3), nota: "Tarjeta final" }] : []),
   ];
   const informe: InformeQc = await correrQc(
     final,

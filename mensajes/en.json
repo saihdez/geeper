@@ -516,11 +516,11 @@
     "deDonde": "Where does the video come from?",
     "modos": {
       "tema": {
-        "titulo": "From a topic",
+        "titulo": "From an idea",
         "desc": "You write what it's about and Geeper makes the script, voice and images."
       },
       "accion": {
-        "titulo": "An action scene",
+        "titulo": "Silent clip",
         "desc": "Describe something happening and watch it happen on video, with no narrator."
       },
       "web": {
@@ -540,7 +540,19 @@
     },
     "tema": "Topic (one per line: each line is a video)",
     "temasDeTabla": "The topics come from the table in “Settings” ({n, plural, one {1 video} other {# videos}}).",
-    "placeholderTemas": "What your business offers\nA question people always ask you",
+    "libre": "No business",
+    "conNegocio": "Use {nombre}",
+    "miNegocio": "my business",
+    "pedidoLibre": "What video or clip would you like?",
+    "sinMarca": "No logo or branded ending",
+    "porLinea": "Create one video per line",
+    "crearClip": "Create clip",
+    "planClip": "Silent clip · {n} s",
+    "planVideo": "Narrated video · {estilo}",
+    "narrar": "Add narration",
+    "automatico": "Back to automatic",
+    "largoClip": "describe the clip in 8 to 600 characters",
+    "placeholderTemas": "Explain why fireflies glow. You can also ask for a 5-second clip of a fox in the snow.",
     "sinTemas": "No topics yet",
     "cuantos": "{n, plural, one {1 video} other {# videos (if it stops, it picks up without redoing the finished ones)}}",
     "temasNegocio": "Topics from your business",

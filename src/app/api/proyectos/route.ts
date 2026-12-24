@@ -95,7 +95,7 @@ export async function POST(req: Request) {
       const limpias = d.filas.map((f) => ({ tema: f.tema, titulo: f.titulo || undefined, guion: f.guion || undefined, cta: f.cta || undefined }));
       if (limpias.length === 1) {
         const f = limpias[0]!;
-        return json({ proyectos: [await crearProyecto({ tema: f.tema, nombre: f.titulo, guion: f.guion, cta: f.cta, formato: d.formato, plantilla: d.plantilla, avatar: d.avatar, estilo: d.estilo, cuerpo: d.cuerpo, datosNegocio, voz: d.voz })] }, 201);
+        return json({ proyectos: [await crearProyecto({ tema: f.tema, nombre: f.titulo, guion: f.guion, cta: f.cta, formato: d.formato, plantilla: d.plantilla, avatar: d.avatar, estilo: d.estilo, cuerpo: d.cuerpo, setup: d.estilo ? d.setup : undefined, datosNegocio, voz: d.voz })] }, 201);
       }
       const r = await crearLote(limpias, d.formato, d.plantilla, d.nombreLote, d.avatar, d.estilo, d.cuerpo, d.estilo ? d.setup : undefined, datosNegocio, d.voz);
       return json({ lote: r.lote, proyectos: r.proyectos }, 201);

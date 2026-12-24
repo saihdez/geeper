@@ -516,12 +516,12 @@
     "deDonde": "¿De dónde sale el video?",
     "modos": {
       "tema": {
-        "titulo": "Desde un tema",
-        "desc": "Escribes de qué trata y Geeper hace guion, voz e imágenes."
+        "titulo": "Desde una idea",
+        "desc": "Describe lo que quieres y revisa el formato sugerido."
       },
       "accion": {
-        "titulo": "Una escena de acción",
-        "desc": "Cuentas algo que pasa y lo ves pasar en video, sin narrador."
+        "titulo": "Clip sin voz",
+        "desc": "Elige la duración y el encuadre de una escena de 5 a 15 s."
       },
       "web": {
         "titulo": "Desde mi página",
@@ -540,7 +540,19 @@
     },
     "tema": "Tema (uno por línea: cada línea es un video)",
     "temasDeTabla": "Los temas salen de la tabla de «Ajustes» ({n, plural, one {1 video} other {# videos}}).",
-    "placeholderTemas": "Lo que ofrece tu negocio\nUna pregunta que te hacen siempre",
+    "libre": "Sin negocio",
+    "conNegocio": "Usar {nombre}",
+    "miNegocio": "mi negocio",
+    "pedidoLibre": "¿Qué video o clip quieres crear?",
+    "sinMarca": "Sin logo ni cierre de marca",
+    "porLinea": "Crear un video por línea",
+    "crearClip": "Crear clip",
+    "planClip": "Clip sin sonido · {n} s",
+    "planVideo": "Video narrado · {estilo}",
+    "narrar": "Hacerlo con narración",
+    "automatico": "Volver a automático",
+    "largoClip": "describir el clip en 8 a 600 caracteres",
+    "placeholderTemas": "Explica por qué brillan las luciérnagas. También puedes pedir un clip de 5 segundos de un zorro en la nieve.",
     "sinTemas": "Sin temas todavía",
     "cuantos": "{n, plural, one {1 video} other {# videos (si se corta, se retoma sin repetir los terminados)}}",
     "temasNegocio": "Temas de tu negocio",

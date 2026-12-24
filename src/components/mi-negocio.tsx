@@ -25,7 +25,7 @@ function PasoCrear({ tema }: { tema?: string }) {
   const listo = datos?.proyectos.find((p) => p.renders[0]?.estado === "aprobado");
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <a className="boton boton-primario" href={ruta(tema ? `/nuevo?tema=${encodeURIComponent(tema)}` : "/nuevo")}>{t("crearVideo")}</a>
+      <a className="boton boton-primario" href={ruta(tema ? `/nuevo?negocio=1&tema=${encodeURIComponent(tema)}` : "/nuevo?negocio=1")}>{t("crearVideo")}</a>
       <a className="boton" href={ruta("/anuncios/nueva")}>{t("campana")}</a>
       {listo ? (
         <a className="boton" href={ruta(`/proyectos/${listo.id}`)}>{t("mensajes")}</a>

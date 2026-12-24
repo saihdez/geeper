@@ -14,7 +14,7 @@ import { SEGUNDOS_TOMA, type PedidoAccion } from "@/lib/accion";
 import { crearCarpetas, describirAsset, guardarProyecto, registrarAssetsEnDb } from "@/lib/almacen";
 import { encolar } from "@/lib/cola";
 import { db } from "@/lib/db";
-import { identidadesEliminadas } from "@/lib/eliminar-identidad";
+import { VIDEO_LIBRE } from "@/lib/video-libre";
 import { SCHEMA_VERSION, validarProyecto, type Asset, type Escena, type Formato } from "@/lib/esquema";
 import { metricas } from "@/lib/formatos";
 import { FLUIDO_X2, LIGHTNING_I2V } from "@/lib/lightning";
@@ -57,12 +57,10 @@ export function promptPlanAccion(que: string, tomas: number): string {
 
 /** Crea el proyecto y lo pone en la fila. */
 export async function pedirAccion(pedido: PedidoAccion) {
-  const plantilla = await db.plantilla.findFirst({ where: { slug: { notIn: await identidadesEliminadas() } }, orderBy: { slug: "asc" } });
-  if (!plantilla) throw new Error("No hay plantillas.");
   const slug = slugDe(pedido.que);
   await crearCarpetas(slug);
   const p = await db.proyecto.create({
-    data: { slug, nombre: pedido.que.slice(0, 120), tema: pedido.que, formato: pedido.formato, plantilla: plantilla.slug, estado: "generando" },
+    data: { slug, nombre: pedido.que.slice(0, 120), tema: pedido.que, formato: pedido.formato, plantilla: VIDEO_LIBRE, estado: "generando" },
   });
   await encolar(p.id, "accion.crear", { pedido });
   return p;

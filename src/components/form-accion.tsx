@@ -2,6 +2,7 @@
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { sugerirVideo } from "@/lib/video-libre";
 import { SEGUNDOS_TOMA, TOMAS_ACCION } from "@/lib/accion";
 import { Aviso, LineaFalta, postJson } from "./comun";
 
@@ -10,11 +11,14 @@ const FORMATOS = ["9:16", "16:9", "1:1"] as const;
 /** «Nuevo video → Una escena de acción»: se cuenta lo que pasa y se ve pasar, sin narrador. */
 export function FormAccion() {
   const t = useTranslations("accion");
-  const tForma = useTranslations("formas");
+
   const router = useRouter();
   const [que, setQue] = useState("");
-  const [formato, setFormato] = useState<(typeof FORMATOS)[number]>("9:16");
-  const [tomas, setTomas] = useState<number>(2);
+  const sugerido = sugerirVideo(que);
+  const [formaManual, setFormato] = useState<string>();
+  const [duracionManual, setTomas] = useState<number>();
+  const formato = formaManual ?? sugerido.formato;
+  const tomas = duracionManual ?? sugerido.tomas;
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const faltan = que.trim().length < 8 ? [t("faltaQue")] : [];
@@ -39,6 +43,23 @@ export function FormAccion() {
         <textarea id="accion-que" className="campo min-h-28" maxLength={600} value={que} onChange={(e) => setQue(e.target.value)} placeholder={t("placeholder")} />
         <p className="mt-1 text-xs text-tenue">{t("consejo")}</p>
       </div>
+      <AjustesClip formato={formato} tomas={tomas} setFormato={setFormato} setTomas={setTomas} />
+      {error && <Aviso tipo="error">{error}</Aviso>}
+      <div className="space-y-1">
+        <button className="boton boton-primario" disabled={enviando || faltan.length > 0} aria-describedby="falta-accion">{enviando ? t("creando") : t("crear")}</button>
+        <LineaFalta id="falta-accion" faltan={faltan} />
+      </div>
+    </form>
+  );
+}
+
+export function AjustesClip({ formato, tomas, setFormato, setTomas }: {
+  formato: string; tomas: number; setFormato: (valor: string) => void; setTomas: (valor: number) => void;
+}) {
+  const t = useTranslations("accion");
+  const tForma = useTranslations("formas");
+  return (
+    <>
       <fieldset>
         <legend className="etiqueta">{t("dura")}</legend>
         <div className="flex flex-wrap gap-2">
@@ -62,11 +83,6 @@ export function FormAccion() {
         </div>
       </fieldset>
       <p className="text-sm text-tenue">{t("tarda", { min: 5 + tomas * 6 })}</p>
-      {error && <Aviso tipo="error">{error}</Aviso>}
-      <div className="space-y-1">
-        <button className="boton boton-primario" disabled={enviando || faltan.length > 0} aria-describedby="falta-accion">{enviando ? t("creando") : t("crear")}</button>
-        <LineaFalta id="falta-accion" faltan={faltan} />
-      </div>
-    </form>
+    </>
   );
 }

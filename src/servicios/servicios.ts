@@ -1,3 +1,4 @@
+import { VIDEO_LIBRE } from "@/lib/video-libre";
 /** Operaciones de alto nivel que usan la web y los scripts. */
 import { randomBytes } from "node:crypto";
 import { guardarAvatarDelVideo, type CuerpoAvatar } from "./actuar";
@@ -67,7 +68,7 @@ export interface NuevoProyecto {
 }
 
 async function crearFila(n: NuevoProyecto) {
-  const plantilla = await db.plantilla.findUnique({ where: { slug: n.plantilla } });
+  const plantilla = n.plantilla === VIDEO_LIBRE || await db.plantilla.findUnique({ where: { slug: n.plantilla } });
   if (!plantilla) throw new Error(`No existe la plantilla «${n.plantilla}»`);
   const negocioId = n.negocioId !== undefined ? n.negocioId : (await (await import("@/lib/estilo-negocio")).negocioDeEstilo(n.plantilla))?.id;
   const slug = slugDe(n.nombre ?? n.tema);

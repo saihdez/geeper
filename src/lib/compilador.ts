@@ -430,8 +430,10 @@ function compilarRotulos(
   const cajasBase: { nombre: string; caja: Caja }[] = [
     ...(p.marca ? [{ nombre: "marca", caja: { x: centroX - chipW / 2, y: m.marcaTop, w: chipW, h: chipH } }] : []),
     { nombre: "subtítulos", caja: m.subs },
-    { nombre: "tarjeta final: título", caja: { x: centroX - tituloW / 2, y: centroY - cierreH / 2, w: tituloW, h: tituloLineas.length * m.tituloFs } },
-    { nombre: "tarjeta final: CTA", caja: { x: centroX - ctaW / 2, y: centroY + cierreH / 2 - (m.ctaFs * 1.2 + 32), w: ctaW, h: m.ctaFs * 1.2 + 32 } },
+    ...(plantilla.tarjetaFinal.duracion ? [
+      { nombre: "tarjeta final: título", caja: { x: centroX - tituloW / 2, y: centroY - cierreH / 2, w: tituloW, h: tituloLineas.length * m.tituloFs } },
+      { nombre: "tarjeta final: CTA", caja: { x: centroX - ctaW / 2, y: centroY + cierreH / 2 - (m.ctaFs * 1.2 + 32), w: ctaW, h: m.ctaFs * 1.2 + 32 } },
+    ] : []),
   ];
 
   // ---- Textos superpuestos (títulos, rótulos, citas).
@@ -531,7 +533,7 @@ export function compilar(
   volumen: number[] = [],
 ): Compilado {
   // El estilo del video se aplica a las escenas que no tienen el suyo.
-  const p = aplicarEstilo(original);
+  const p = aplicarEstilo(plantilla.marca.texto || plantilla.marca.logo ? original : { ...original, marca: false });
   const m = metricas(p.formato, opcionesDe(p));
   const cplSubs = caracteresPorLinea(p.formato, opcionesDe(p));
   const { W, H } = m;
@@ -661,13 +663,13 @@ ${p.marca ? `      <div id="marca" class="clip" data-start="0" data-duration="${
 ` : ""}      <div id="subtitulos" class="clip" data-start="0" data-duration="${f3(inicioTarjeta)}" data-track-index="3" data-track-kind="captions">
 ${gruposHtml}
       </div>
-      <div id="cierre" class="clip" data-start="${f3(inicioTarjeta)}" data-duration="${f3(total - inicioTarjeta)}" data-track-index="4">
+${total > inicioTarjeta ? `      <div id="cierre" class="clip" data-start="${f3(inicioTarjeta)}" data-duration="${f3(total - inicioTarjeta)}" data-track-index="4">
         <div class="contenido">
           <div class="titulo">${e(plantilla.tarjetaFinal.titulo)}</div>
           <div class="cta">${e(p.cta ?? plantilla.cta)}</div>
         </div>
       </div>
-    </div>
+` : ""}    </div>
     <script>
       const GRUPOS = ${jsonScript(tiempos)};
       const CORTES = ${jsonScript(cortes)};
@@ -708,9 +710,9 @@ ${p.marca ? `      tl.from("#marca .chip", { y: -30, opacity: 0, duration: 0.45,
         tl.to(el, { opacity: 0, duration: 0.08, ease: "power2.in" }, Math.max(ini + 0.12, fin - 0.08));
         tl.set(el, { opacity: 0, visibility: "hidden" }, Math.max(ini + 0.2, fin));
       });
-      tl.from("#cierre", { opacity: 0, duration: 0.3, ease: "power2.out" }, FIN_SUBS);
+${total > inicioTarjeta ? `      tl.from("#cierre", { opacity: 0, duration: 0.3, ease: "power2.out" }, FIN_SUBS);
       tl.from("#cierre .titulo", { scale: 0.82, opacity: 0, duration: 0.45, ease: "back.out(1.8)" }, FIN_SUBS + 0.1);
-      tl.from("#cierre .cta", { y: 40, opacity: 0, duration: 0.35, ease: "power3.out" }, FIN_SUBS + 0.35);
+      tl.from("#cierre .cta", { y: 40, opacity: 0, duration: 0.35, ease: "power3.out" }, FIN_SUBS + 0.35);` : ""}
       window.__timelines = window.__timelines || {};
       window.__timelines["main"] = tl;
       tl.seek(0);

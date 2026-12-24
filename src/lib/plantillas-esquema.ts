@@ -30,7 +30,7 @@ export const DatosPlantilla = z.object({
     pesoTexto: z.number().int().min(100).max(900).default(800),
   }),
   cta: z.string(),
-  tarjetaFinal: z.object({ titulo: z.string(), duracion: z.number().min(2).max(6) }),
+  tarjetaFinal: z.object({ titulo: z.string(), duracion: z.union([z.literal(0), z.number().min(2).max(6)]) }),
   voz: Voz,
   /** Parámetros de MoneyPrinterTurbo para generar con esta plantilla. */
   mpt: z.object({
