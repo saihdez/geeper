@@ -13,6 +13,7 @@ import { Campo, Chip, Seccion, nuevoId } from "./ui";
 import { ES_WEB } from "@/lib/web";
 import { datosDeCampana } from "../usar-datos";
 import { ElegirNegocio } from "./elegir-negocio";
+import { Secciones } from "../ventanas";
 
 const REDES: { id: (typeof UBICACIONES)[number]["red"]; nombre: string }[] = [
   { id: "youtube", nombre: "YouTube" },
@@ -55,16 +56,18 @@ export function PestanaBrief({ ctx }: { ctx: Ctx }) {
   }
 
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <div className="space-y-4">
       <ElegirNegocio ctx={ctx} />
       {!b.productoDimerso && !b.negocioId && !ES_WEB && (
-        <div className="flex flex-wrap items-center gap-3 lg:col-span-2">
+        <div className="flex flex-wrap items-center gap-3">
           <button type="button" className="boton" onClick={() => void traer()}>{t("traerDatos")}</button>
           {aviso && <p className="text-sm text-tenue" role="status">{aviso}</p>}
         </div>
       )}
+      <Secciones grupo="brief" etiqueta={t("secciones")} items={[
+        { id: "vendes", titulo: t("vendes.titulo"), aviso: !b.producto.trim() || !b.oferta.trim(), contenido: (
       <Seccion titulo={t("vendes.titulo")} descripcion={t("vendes.descripcion")}>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           <Campo etiqueta={t("marca")}><input className="campo" value={b.marca} maxLength={120} onChange={(e) => set("marca", e.target.value)} /></Campo>
           <Campo etiqueta={t("queVendes")}><input className="campo" value={b.producto} maxLength={200} onChange={(e) => set("producto", e.target.value)} /></Campo>
           <Campo etiqueta={t("queLograr")} que={QUE.objetivo}>
@@ -91,7 +94,8 @@ export function PestanaBrief({ ctx }: { ctx: Ctx }) {
           <input className="campo" type="url" inputMode="url" placeholder="https://" value={b.destino} maxLength={500} onChange={(e) => set("destino", e.target.value)} />
         </Campo>
       </Seccion>
-
+        ) },
+        { id: "publico", titulo: t("aQuien.titulo"), aviso: !b.audiencia.trim(), contenido: (
       <Seccion titulo={t("aQuien.titulo")} descripcion={t("aQuien.descripcion")}>
         <Campo etiqueta={t("quienCliente")} que={QUE.audiencia}>
           <textarea className="campo min-h-28" value={b.audiencia} maxLength={1000} onChange={(e) => set("audiencia", e.target.value)} placeholder={t("clienteEjemplo")} />
@@ -105,7 +109,8 @@ export function PestanaBrief({ ctx }: { ctx: Ctx }) {
           <Aviso tipo="alerta">{t("categoriaSensible")}</Aviso>
         )}
       </Seccion>
-
+        ) },
+        { id: "donde", titulo: t("donde.titulo"), aviso: b.ubicaciones.length === 0, contenido: (
       <Seccion titulo={t("donde.titulo")} descripcion={t("donde.descripcion")}>
         <div className="space-y-3">
           {REDES.map((r) => (
@@ -131,7 +136,9 @@ export function PestanaBrief({ ctx }: { ctx: Ctx }) {
           </select>
         </Campo>
       </Seccion>
-
+        ) },
+        { id: "datos", titulo: t("datos.titulo"), contenido: (
+          <>
       <Seccion
         titulo={t("datos.titulo")}
         descripcion={t("datos.descripcion")}
@@ -156,20 +163,18 @@ export function PestanaBrief({ ctx }: { ctx: Ctx }) {
           ))}
         </ul>
       </Seccion>
-
-      <div className="lg:col-span-2">
-        <SeccionProductoReal ctx={ctx} />
-      </div>
-
-      <div className="lg:col-span-2">
-        <MarcaDesdeWeb ctx={ctx} />
-      </div>
-
-      <div className="lg:col-span-2">
-        <Seccion titulo={t("notas.titulo")}>
+            <SeccionProductoReal ctx={ctx} />
+          </>
+        ) },
+        { id: "marca", titulo: t("marcaYNotas"), contenido: (
+          <>
+            <MarcaDesdeWeb ctx={ctx} />
+            <Seccion titulo={t("notas.titulo")}>
           <textarea className="campo min-h-20" value={b.notas} maxLength={2000} onChange={(e) => set("notas", e.target.value)} placeholder={t("notas.ejemplo")} aria-label={t("notas.titulo")} />
         </Seccion>
-      </div>
+          </>
+        ) },
+      ]} />
     </div>
   );
 }

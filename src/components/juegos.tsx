@@ -16,6 +16,7 @@ import { JuegosInstalados } from "./juegos-pc";
 import { useDeNegocio } from "./de-negocio";
 import { Aviso, AvisoTarjeta, Barra, Cargando, LineaFalta, faltanConGuardar, haceCuanto, postJson, useGuardeAntes, useSondeo } from "./comun";
 import { VerEnBiblioteca } from "./ver-en-biblioteca";
+import { mostrarLugar, Secciones, usePaginado } from "./ventanas";
 
 export interface Falta { que: string; instalable: boolean }
 export interface TrabajoJuego {
@@ -41,13 +42,14 @@ export function Juegos() {
   const etapaSimple = useEtapaSimple();
   const { datos, error, recargar } = useSondeo<Datos>("/api/juegos", (d) => (d?.trabajos.some(enMarcha) ? 3000 : 20_000), ["trabajos"]);
   const { visibles, barra, vacio } = useDeNegocio(datos?.juegos);
+  const { pagina, botones } = usePaginado(visibles ?? [], 6);
   const [msg, setMsg] = useState<string | null>(null);
   // Lo que se va a crear: lo escribe la persona o llega de una idea sacada de un juego instalado.
   const [descripcion, setDescripcion] = useState("");
 
   function usarIdea(texto: string) {
     setDescripcion(texto);
-    document.getElementById("crear-juego")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    mostrarLugar("#crear-juego");
   }
 
   async function preparar() {
@@ -96,7 +98,7 @@ export function Juegos() {
           {barra}
           {vacio}
           <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {visibles?.map((j) => (
+            {pagina.map((j) => (
               <li key={j.id} className="tarjeta flex flex-col overflow-hidden">
                 <Link href={`/juegos/${j.id}`} className="block aspect-video bg-black/40">
                   {j.portada
@@ -117,6 +119,7 @@ export function Juegos() {
               </li>
             ))}
           </ul>
+          {botones}
         </section>
       )
     );
@@ -128,11 +131,6 @@ export function Juegos() {
         <h1 className="titulo-pagina">{tr("titulo")}</h1>
         <p className="mt-1 max-w-3xl text-sm text-tenue">
           {tr("intro")}
-        </p>
-        <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-          <a className="underline" href="#titulo-mis-juegos">{tr("creadosPorTi")}</a>
-          <a className="underline" href="#titulo-instalados">{tr("instalados")}</a>
-          <a className="underline" href="#crear-juego">{tr("crearNuevo")}</a>
         </p>
         <p className="mt-2 text-sm">
           {tr.rich("ps2", { a: (c) => <Link className="underline" href="/juegos/consola">{c}</Link> })}
@@ -152,7 +150,11 @@ export function Juegos() {
         </Aviso>
       )}
 
-      {datos && instalables.length > 0 && (
+      {datos && (
+        <Secciones grupo="juegos" etiqueta={tr("titulo")} items={[
+          !aMano.length && { id: "crear", titulo: tr("crearNuevo"), contenido: (
+            <>
+              {instalables.length > 0 && (
         <div className="tarjeta space-y-2 p-4">
           <p>{tr("preparar")}</p>
           {preparando
@@ -160,14 +162,19 @@ export function Juegos() {
             : <button type="button" className="boton boton-primario" onClick={() => void preparar()}>{tr("prepararBoton")}</button>}
         </div>
       )}
-
-      {datos && !datos.falta.length && <CrearJuego faltaRapido={datos.faltaRapido} alCrear={recargar} descripcion={descripcion} setDescripcion={setDescripcion} />}
-
-      {trabajosEnCurso()}
-
-      {juegosCreados()}
-      <JuegosInstalados alElegirIdea={datos && !datos.falta.length ? usarIdea : undefined} />
-      {datos && !datos.juegos.length && !datos.falta.length && <Vacio texto={tr("vacio")} ejemplo={tr("vacioEjemplo")} />}
+              {!datos.falta.length && <CrearJuego faltaRapido={datos.faltaRapido} alCrear={recargar} descripcion={descripcion} setDescripcion={setDescripcion} />}
+            </>
+          ) },
+          { id: "mios", titulo: tr("creadosPorTi"), aviso: activos.length > 0, contenido: (
+            <>
+              {trabajosEnCurso()}
+              {juegosCreados()}
+              {!datos.juegos.length && <Vacio texto={tr("vacio")} ejemplo={tr("vacioEjemplo")} />}
+            </>
+          ) },
+          { id: "instalados", titulo: tr("instalados"), contenido: <JuegosInstalados alElegirIdea={!datos.falta.length ? usarIdea : undefined} /> },
+        ]} />
+      )}
     </div>
   );
 }

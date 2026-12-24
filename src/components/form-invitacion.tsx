@@ -18,10 +18,10 @@ import { EditorCronograma, filasDe, momentosDe, type FilaMomento } from "./invit
 const SIN_CAMBIOS = () => () => {};
 
 /** Las secciones del formulario, en orden. */
-const PASOS = ["evento", "lugar", "diseno", "fotoMusica", "textos", "confirmar"] as const;
+const PASOS = ["evento", "lugar", "programa", "diseno", "fotoMusica", "textos", "detalles", "confirmar"] as const;
 type Paso = (typeof PASOS)[number];
 /** Las que ya vienen listas: no tienen nada obligatorio. */
-const OPCIONALES: readonly Paso[] = ["diseno", "fotoMusica", "textos"];
+const OPCIONALES: readonly Paso[] = ["programa", "diseno", "fotoMusica", "textos", "detalles"];
 
 const IDEAS = ["bosque", "mar", "estrellas", "princesas", "gala", "jardin"] as const;
 
@@ -213,14 +213,10 @@ function CamposEvento({ evento, inicial, setPrevia }: VistaPrevia & { evento: Ev
   );
 }
 
-function CamposLugar({ evento, setPrevia }: VistaPrevia & { evento: Evento }) {
+function CamposLugar({ evento }: { evento: Evento }) {
   const t = useTranslations("invitaciones.form");
-  const {
-    tipo, nombres, hora, setHora, lugarNombre, setLugarNombre, direccion, setDireccion, mapa, setMapa, waze, setWaze,
-    cronograma, setCronograma, formatoHora, setFormatoHora, duracion,
-  } = evento;
+  const { lugarNombre, setLugarNombre, direccion, setDireccion, mapa, setMapa, waze, setWaze } = evento;
   return (
-    <>
       <section>
         <h2 className="mb-2 font-medium">{t("p4")}</h2>
         <label className="etiqueta" htmlFor="inv-lugar">{t("lugar")}</label>
@@ -234,17 +230,20 @@ function CamposLugar({ evento, setPrevia }: VistaPrevia & { evento: Evento }) {
         <input id="inv-waze" className="campo" inputMode="url" value={waze} onChange={(e) => setWaze(e.target.value)} placeholder="https://waze.com/ul/…" />
         <p className="mt-1 text-xs text-tenue">{t("wazeAyuda")}</p>
       </section>
+  );
+}
 
-      <details className="tarjeta p-4" open={cronograma.length > 0}>
-        <summary className="cursor-pointer font-medium">{t("cronograma")}</summary>
-        <div className="mt-3">
-          <EditorCronograma filas={cronograma} cambiar={(f) => { setCronograma(f); setPrevia(null); }}
+function CamposPrograma({ evento, setPrevia }: VistaPrevia & { evento: Evento }) {
+  const t = useTranslations("invitaciones.form");
+  const { tipo, nombres, hora, setHora, lugarNombre, cronograma, setCronograma, formatoHora, setFormatoHora, duracion } = evento;
+  return (
+    <section>
+      <h2 className="mb-2 font-medium">{t("cronograma")}</h2>
+      <EditorCronograma filas={cronograma} cambiar={(f) => { setCronograma(f); setPrevia(null); }}
             contexto={{ tipo, hora, duracionHoras: Number(duracion) || 5, nombres, lugar: lugarNombre }}
             alCambiarHora={(h) => { setHora(h); setPrevia(null); }}
             formato={formatoHora} alCambiarFormato={(f) => { setFormatoHora(f); setPrevia(null); }} />
-        </div>
-      </details>
-    </>
+    </section>
   );
 }
 
@@ -394,6 +393,7 @@ function AjustesEstilo({ diseno, inicial, setPrevia }: VistaPrevia & { diseno: D
         </div>
       </fieldset>
 
+      <div className="grid gap-4 sm:grid-cols-2">
       <div>
         <p className="etiqueta">{t("colorBoton")}</p>
         <div className="flex flex-wrap items-center gap-3">
@@ -416,6 +416,7 @@ function AjustesEstilo({ diseno, inicial, setPrevia }: VistaPrevia & { diseno: D
           {EFECTOS_SOBRE.filter((k) => k !== "propio" || inicial?.efectoPropio).map((k) => <option key={k} value={k}>{cat.efecto(k)}</option>)}
         </select>
         <p className="mt-1 text-xs text-tenue">{t("efectoAyuda")}</p>
+      </div>
       </div>
     </>
   );
@@ -756,7 +757,8 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
 
   const secciones: Record<Paso, React.ReactNode> = {
     evento: <CamposEvento evento={evento} inicial={inicial} setPrevia={setPrevia} />,
-    lugar: <CamposLugar evento={evento} setPrevia={setPrevia} />,
+    lugar: <CamposLugar evento={evento} />,
+    programa: <CamposPrograma evento={evento} setPrevia={setPrevia} />,
     diseno: (
       <>
         <EditorTema evento={evento} diseno={diseno} detalles={detalles} setPrevia={setPrevia} />
@@ -769,12 +771,8 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
         <CamposMusica musica={musica} />
       </>
     ),
-    textos: (
-      <>
-        <CamposMensaje evento={evento} diseno={diseno} setError={setError} />
-        <CamposDetalles evento={evento} diseno={diseno} detalles={detalles} setPrevia={setPrevia} />
-      </>
-    ),
+    textos: <CamposMensaje evento={evento} diseno={diseno} setError={setError} />,
+    detalles: <CamposDetalles evento={evento} diseno={diseno} detalles={detalles} setPrevia={setPrevia} />,
     confirmar: <CamposConfirmar evento={evento} detalles={detalles} />,
   };
 

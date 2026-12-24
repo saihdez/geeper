@@ -334,7 +334,6 @@
     "usaCodigo": "{categoria} · usa código de la comunidad",
     "baja": "baja {gb}",
     "nubePago": "Nube de pago · bloqueado",
-    "verMas": "Ver más ({n} más)",
     "ejemploResultado": "Ejemplo de resultado",
     "escuchaEjemplo": "Escucha un ejemplo",
     "necesitaNvidia": "Los workflows necesitan una tarjeta de video NVIDIA: en este equipo no se pueden usar.",
@@ -519,6 +518,16 @@
     "error": "No se pudo preparar el modelo. Revisa el archivo y comprueba que Blender esté instalado."
   },
   "escenas3d": {
+    "secciones": {
+      "crear": "Crear",
+      "mas": "Más herramientas"
+    },
+    "pasos": {
+      "etiqueta": "Pasos para crear",
+      "forma": "Forma",
+      "ajusta": "Ajustes",
+      "salida": "Tamaño y calidad"
+    },
     "noSeInstala": "En este equipo el programa de 3D no se instala solo: avísale a quien instaló Geeper.",
     "necesitaPrograma": "Para hacer escenas 3D, Geeper necesita un programa de 3D",
     "programaExplica": "Es un programa gratuito de 3D que usan estudios de todo el mundo. Geeper lo usa por detrás: tú no tienes que abrirlo ni aprender a usarlo. Se baja una sola vez (unos {mb} MB) de la página oficial y se comprueba que sea el archivo original.",
@@ -603,7 +612,6 @@
     },
     "hacerOtra": "Hacer otra",
     "paso1": "¿Cómo empieza?",
-    "verMasFormas": "Ver más formas ({n})",
     "revisaPasos": "Revisa los pasos de abajo y cambia lo que quieras.",
     "paso2": "Ajústala",
     "tuVideo": "Tu video",

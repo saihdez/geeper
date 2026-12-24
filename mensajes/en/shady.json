@@ -791,6 +791,7 @@
       "verRespuesta": "See the program's answer"
     },
     "nuevo": {
+      "pestana": "Add another",
       "titulo": "Is the program you want missing?",
       "texto": "Claude can set it up. Paste the link to its code (GitHub) or the folder where it is, copy the instruction and paste it into Claude Code. When it finishes, the program shows up in “All the others”.",
       "etiqueta": "Link or folder of the program's code",

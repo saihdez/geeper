@@ -7,7 +7,7 @@ import { clientesDe, conClientesPosibles, empresasPosibles, familias, negocioAct
 import { cambiarNegociosCliente } from "@/lib/perfil-cliente";
 import { ES_WEB } from "@/lib/web";
 import { Aviso, Cargando, pedir, postJson } from "./comun";
-import { EncabezadoSeccion, FilaMarca, Insignia, MuestraMarca } from "./fila-marca";
+import { FilaMarca, Insignia, MuestraMarca } from "./fila-marca";
 import { MenuOpciones } from "./menu-opciones";
 import { useIdentidades } from "./identidad-marca";
 import { MiNegocio } from "./mi-negocio";
@@ -15,6 +15,7 @@ import { sinProtocolo, usePaginas } from "./pagina-marca";
 import { Plantillas } from "./plantillas";
 import { PrimerArranque } from "./primer-arranque";
 import { useNegocios } from "./use-negocios";
+import { Secciones } from "./ventanas";
 
 /** "nuevo", o un producto o un cliente de otro: agregando; un negocio: editando ese. */
 type Editando = Negocio | "nuevo" | { productoDe: Negocio } | { clienteDe: Negocio };
@@ -81,10 +82,9 @@ export function Negocios({ nuevoEstilo, abrirEstilo }: { nuevoEstilo?: boolean; 
       </header>
       {(error ?? aviso) && <Aviso tipo="error">{error ?? aviso}</Aviso>}
       {!lista && !error && <Cargando>{t("cargando")}</Cargando>}
-      {lista && (
-        <div className="space-y-3">
-          <EncabezadoSeccion titulo={t("tusMarcas")} />
-          {lista.negocios.length === 0 ? <p className="text-sm text-tenue">{t("ninguno")}</p> : (
+      <Secciones grupo="negocio" etiqueta={t("titulo")} porDefecto={nuevoEstilo || abrirEstilo ? "identidad" : "marcas"} listo={!!lista} items={[
+        { id: "marcas", titulo: t("tusMarcas"), contenido: lista && (
+          lista.negocios.length === 0 ? <p className="text-sm text-tenue">{t("ninguno")}</p> : (
             <ul className="space-y-2" aria-label={t("tusMarcas")}>
               {familias(lista).map(({ negocio, productos }) => (
                 <li key={negocio.id} className="space-y-2">
@@ -94,11 +94,11 @@ export function Negocios({ nuevoEstilo, abrirEstilo }: { nuevoEstilo?: boolean; 
                 </li>
               ))}
             </ul>
-          )}
-        </div>
-      )}
-      {enUso && <MiNegocio key={enUso.id} negocio={enUso} alEditar={() => setEditando(enUso)} />}
-      <Plantillas abrirNueva={nuevoEstilo} abrirEstilo={abrirEstilo} />
+          )
+        ) },
+        enUso && { id: "enuso", titulo: enUso.nombre, contenido: <MiNegocio key={enUso.id} negocio={enUso} alEditar={() => setEditando(enUso)} /> },
+        { id: "identidad", titulo: t("estilos"), contenido: <Plantillas abrirNueva={nuevoEstilo} abrirEstilo={abrirEstilo} /> },
+      ]} />
     </section>
   );
 }

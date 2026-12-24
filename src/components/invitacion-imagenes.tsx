@@ -7,6 +7,7 @@ import { MOVIMIENTOS, type Invitacion, type Movimiento } from "@/lib/invitacione
 import { movimientoDe } from "@/lib/invitaciones/efecto-sobre";
 import { Aviso, AvisoTarjeta, Barra, LineaFalta, faltanConGuardar, pedir, postJson, useGuardeAntes, useSondeo } from "./comun";
 import { ElegirFoto } from "./elegir-foto";
+import { usePaginado } from "./ventanas";
 
 interface TrabajoImagen {
   id: string;
@@ -137,6 +138,7 @@ export function PanelQr({ inv, alCambiar }: { inv: Invitacion; alCambiar: (aviso
   const t = useTranslations("invitaciones.imagenes");
   const url = inv.urlPublica!;
   const { datos, enCurso, recargar } = useImagenes(inv.slug);
+  const { pagina, botones } = usePaginado(datos?.qrs ?? [], 3);
   const [legible, setLegible] = useState(false);
   const guardeQr = useGuardeAntes();
   const faltanQr = faltanConGuardar(guardeQr);
@@ -206,8 +208,8 @@ export function PanelQr({ inv, alCambiar }: { inv: Invitacion; alCambiar: (aviso
         </div>
       </div>
 
-      <div className="tarjeta space-y-3 p-3">
-        <h3 className="font-medium">{t("qr.titulo")}</h3>
+      <details className="tarjeta space-y-3 p-3">
+        <summary className="cursor-pointer font-medium">{t("qr.titulo")}</summary>
         <p className="text-xs text-tenue">{t("qr.intro")}</p>
         {trabajo ? <Progreso t={trabajo} /> : (
           <>
@@ -225,7 +227,7 @@ export function PanelQr({ inv, alCambiar }: { inv: Invitacion; alCambiar: (aviso
         {falla && <Aviso tipo="error">{falla}</Aviso>}
         {!!datos?.qrs.length && (
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            {datos.qrs.map((q) => (
+            {pagina.map((q) => (
               <li key={q.archivo} className="space-y-1.5">
                 <a href={url} target="_blank" rel="noopener" title={t("qr.abrir")} className="block">
                   <img src={propuesta(inv.slug, q.archivo)} alt={t("qr.altDibujo")} className="aspect-square w-full rounded-lg" loading="lazy" />
@@ -239,10 +241,11 @@ export function PanelQr({ inv, alCambiar }: { inv: Invitacion; alCambiar: (aviso
             ))}
           </ul>
         )}
+        {botones}
         {(datos?.qrs.length ?? 0) > 1 && (
           <button type="button" className="text-xs text-tenue underline" onClick={() => void descartar(`/api/invitaciones/${inv.slug}/imagenes?que=qr`, t("qr.confirmarDescartarTodos")).then(() => recargar())}>{t("descartarTodos")}</button>
         )}
-      </div>
+      </details>
     </div>
   );
 }
@@ -470,6 +473,7 @@ export function PanelEfecto({ inv, alCambiar }: { inv: Invitacion; alCambiar: (a
   const trabajo = enCurso.find((t) => t.que === "efecto");
   const ultimo = datos?.trabajos.find((t) => t.que === "efecto");
   const figuras = datos?.efectos ?? [];
+  const { pagina, botones } = usePaginado(figuras, 4);
   // Por defecto, las 4 más nuevas (una tanda).
   const marcadas = elegidas ?? figuras.slice(0, 4);
   const mov: Movimiento = movimiento === "auto" ? movimientoDe(descripcion) : movimiento;
@@ -537,7 +541,7 @@ export function PanelEfecto({ inv, alCambiar }: { inv: Invitacion; alCambiar: (a
         <>
           <p className="text-xs text-tenue">{t("efecto.tocaFiguras")}</p>
           <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4">
-            {figuras.map((f) => {
+            {pagina.map((f) => {
               const si = marcadas.includes(f);
               return (
                 <li key={f} className="space-y-1.5">
@@ -551,6 +555,7 @@ export function PanelEfecto({ inv, alCambiar }: { inv: Invitacion; alCambiar: (a
               );
             })}
           </ul>
+          {botones}
           <div className="flex flex-wrap items-center gap-2">
             <button type="button" className="boton boton-primario" disabled={ocupado || marcadas.length < 1 || marcadas.length > 6} onClick={usar}>
               {t("efecto.usar", { n: marcadas.length })}

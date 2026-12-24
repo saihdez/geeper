@@ -17,6 +17,7 @@ import { llano } from "@/lib/memoria";
 import { negocioActivo, type Negocio } from "@/lib/negocios";
 import { valoresPara } from "@/lib/presets";
 import { Chip, hoy, Seccion } from "./ui";
+import { Secciones } from "../ventanas";
 
 type Modo = "propia" | "cliente";
 
@@ -114,7 +115,9 @@ export function PlantillasCampana() {
 
   function preguntasCampana() {
     return (
-      <Seccion titulo={t("decides.titulo")} descripcion={t("decides.descripcion")}>
+      <Secciones grupo="modelo" etiqueta={t("decides.titulo")} pasoAPaso items={[
+        { id: "producto", titulo: t("pasos.producto"), contenido: (
+          <div className="tarjeta space-y-4 p-4">
         <div>
           <p className="etiqueta">{t("q1")}</p>
           <div className="flex flex-wrap gap-2" role="group" aria-label={t("producto")}>
@@ -147,7 +150,10 @@ export function PlantillasCampana() {
             </div>
           )}
         </div>
-
+          </div>
+        ) },
+        { id: "enlace", titulo: t("pasos.enlace"), aviso: !destino.trim(), contenido: (
+          <div className="tarjeta space-y-4 p-4">
         <label className="block text-sm">
           <span className="etiqueta">{t("q3", { boton: modo === "cliente" ? cliente?.botonCta ?? "" : PRODUCTOS[producto].botonCta })}</span>
           <input className="campo" value={destino} inputMode="url" placeholder="https://" onChange={(e) => setDestino(e.target.value)} />
@@ -159,7 +165,9 @@ export function PlantillasCampana() {
           <input type="date" className="campo" value={inicio} onChange={(e) => e.target.value && setInicio(e.target.value)} />
           {inicio !== lunesDesde(inicio) && <span className="mt-1 block text-xs text-tenue">{t("noEsLunes", { fecha: lunesDesde(inicio) })}</span>}
         </label>
-
+          </div>
+        ) },
+        { id: "confirma", titulo: t("pasos.confirma"), aviso: !confirmo, contenido: (
         <div className="rounded-lg border border-borde bg-fondo p-3">
           <p className="text-sm font-medium">{t("q5")}</p>
           <p className="mt-0.5 text-xs text-tenue">{t("q5Detalle")}</p>
@@ -171,7 +179,41 @@ export function PlantillasCampana() {
             <span>{modo === "cliente" ? t("confirmoCliente") : t("confirmoPropia", { nombre: PRODUCTOS[producto].nombre })}</span>
           </label>
         </div>
-      </Seccion>
+        ) },
+        { id: "ajustes", titulo: t("ajustes"), contenido: (
+          <div className="tarjeta p-4">
+        <div className="space-y-4">
+          <div>
+            <p className="etiqueta">{t("plataformas", { max: MAX_PLATAFORMAS })}</p>
+            <div className="flex flex-wrap gap-2" role="group" aria-label={t("plataformasLabel")}>
+              {PERFILES.map((p) => (
+                <Chip key={p.ubicacion} activo={plataformas.includes(p.ubicacion)} onClick={() => alternar(p.ubicacion)}>{cat.ubicacion(p.ubicacion)}</Chip>
+              ))}
+            </div>
+            <ul className="mt-2 space-y-1 text-sm text-tenue">
+              {plataformas.map((u) => <li key={u}><strong className="text-slate-200">{cat.ubicacion(u)}:</strong> {fr(PERFILES.find((p) => p.ubicacion === u)?.consejos[0] ?? "")}</li>)}
+            </ul>
+          </div>
+          <div>
+            <p className="etiqueta">{t("calendario")}</p>
+            <div className="grid gap-2 md:grid-cols-3">
+              {CALENDARIOS.map((c) => (
+                <button key={c.id} type="button" onClick={() => setCalendarioId(c.id)} aria-pressed={calendarioId === c.id}
+                  className={`rounded-lg border p-3 text-left text-sm transition-colors ${calendarioId === c.id ? "border-cyan-600 bg-cyan-950/50" : "border-borde bg-fondo hover:border-cyan-800"}`}>
+                  <span className="block font-semibold">{fr(c.nombre)}</span>
+                  <span className="mt-1 block text-tenue">{fr(c.que)}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+          <label className="block text-sm">
+            <span className="etiqueta">{t("oferta")}</span>
+            <input className="campo" value={oferta} maxLength={600} placeholder={t("ofertaEjemplo")} onChange={(e) => setOferta(e.target.value)} />
+          </label>
+        </div>
+          </div>
+        ) },
+      ]} />
     );
   }
 
@@ -209,42 +251,10 @@ export function PlantillasCampana() {
         </p>
       </div>
 
-      {preguntasCampana()}
-
-      {resumenCampana()}
-
-      <details className="tarjeta p-4">
-        <summary className="cursor-pointer font-semibold">{t("ajustes")}</summary>
-        <div className="mt-4 space-y-4">
-          <div>
-            <p className="etiqueta">{t("plataformas", { max: MAX_PLATAFORMAS })}</p>
-            <div className="flex flex-wrap gap-2" role="group" aria-label={t("plataformasLabel")}>
-              {PERFILES.map((p) => (
-                <Chip key={p.ubicacion} activo={plataformas.includes(p.ubicacion)} onClick={() => alternar(p.ubicacion)}>{cat.ubicacion(p.ubicacion)}</Chip>
-              ))}
-            </div>
-            <ul className="mt-2 space-y-1 text-sm text-tenue">
-              {plataformas.map((u) => <li key={u}><strong className="text-slate-200">{cat.ubicacion(u)}:</strong> {fr(PERFILES.find((p) => p.ubicacion === u)?.consejos[0] ?? "")}</li>)}
-            </ul>
-          </div>
-          <div>
-            <p className="etiqueta">{t("calendario")}</p>
-            <div className="grid gap-2 md:grid-cols-3">
-              {CALENDARIOS.map((c) => (
-                <button key={c.id} type="button" onClick={() => setCalendarioId(c.id)} aria-pressed={calendarioId === c.id}
-                  className={`rounded-lg border p-3 text-left text-sm transition-colors ${calendarioId === c.id ? "border-cyan-600 bg-cyan-950/50" : "border-borde bg-fondo hover:border-cyan-800"}`}>
-                  <span className="block font-semibold">{fr(c.nombre)}</span>
-                  <span className="mt-1 block text-tenue">{fr(c.que)}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-          <label className="block text-sm">
-            <span className="etiqueta">{t("oferta")}</span>
-            <input className="campo" value={oferta} maxLength={600} placeholder={t("ofertaEjemplo")} onChange={(e) => setOferta(e.target.value)} />
-          </label>
-        </div>
-      </details>
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+        {preguntasCampana()}
+        {resumenCampana()}
+      </div>
     </div>
   );
 }

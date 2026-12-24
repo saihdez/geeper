@@ -69,6 +69,13 @@
     }
   },
   "sistema": {
+    "secciones": {
+      "revision": "Checkup",
+      "estudio": "Studio",
+      "ia": "AI models",
+      "espacio": "Storage",
+      "mas": "More"
+    },
     "titulo": "System",
     "intro": "Check which programs are installed and whether they work. Looking changes nothing; only the install and fix buttons change things.",
     "volverARevisar": "Check again",
@@ -904,6 +911,7 @@
     "guardado": "Saved."
   },
   "negocios": {
+    "estilos": "Video styles",
     "editar": "Edit {nombre}",
     "agregarUno": "Add a brand",
     "guardar": "Save",
@@ -1123,6 +1131,7 @@
     }
   },
   "marketing": {
+    "secciones": "Marketing sections",
     "titulo": "{nombre} marketing",
     "intro": "What Geeper needs to run this business's campaigns for you: what it sells, how often to post, what you want to achieve, on which accounts and with which website.",
     "volver": "My businesses",

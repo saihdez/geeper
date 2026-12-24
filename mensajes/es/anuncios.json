@@ -143,6 +143,11 @@
     "despues": "Todo se puede cambiar después."
   },
   "plantillas": {
+    "pasos": {
+      "producto": "Producto y cliente",
+      "enlace": "Enlace y fecha",
+      "confirma": "Confirmar"
+    },
     "faltaNombre": "el nombre del negocio",
     "faltaEnlace": "el enlace a donde llevas a la gente",
     "faltaEnlaceCompleto": "un enlace completo (con https://)",
@@ -684,6 +689,8 @@
     "invalida": "Los datos guardados no pasan el esquema actual."
   },
   "brief": {
+    "marcaYNotas": "Marca y notas",
+    "secciones": "Partes de los datos de la campaña",
     "sinDatos": "No encontré datos guardados de un negocio con el nombre de esta marca. Se llenan en «Mi negocio».",
     "traje": "Traje los datos de {nombre}. Los datos nuevos quedan sin aprobar: revísalos abajo.",
     "traerDatos": "Traer los datos de tu negocio",
@@ -849,6 +856,12 @@
     "sinVideo": "Sin video todavía"
   },
   "prueba": {
+    "pasos": {
+      "etiqueta": "Pasos de la comparación",
+      "ideas": "Ideas",
+      "gana": "Cómo gana",
+      "tiempo": "Cuánto tiempo"
+    },
     "necesitasDos": "Para comparar necesitas dos ideas",
     "necesitasDosDetalle": "Comparar dos anuncios con la misma audiencia y al mismo tiempo es la forma confiable de saber cuál funciona mejor, en vez de adivinar.",
     "irIdeas": "Ir a Ideas",

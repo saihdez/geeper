@@ -9,6 +9,7 @@ import { Aviso, numero as cifra } from "../comun";
 import type { Ctx } from "./campana";
 import { useQue } from "./textos";
 import { Ayuda, Campo, Chip, Seccion, useNombreResultado } from "./ui";
+import { Secciones } from "../ventanas";
 
 /** El valor que se guarda es el texto en español; «id» es su clave en los mensajes. */
 const METRICAS = [
@@ -67,7 +68,9 @@ export function PestanaPrueba({ ctx }: { ctx: Ctx }) {
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_22rem]">
       {/* min-w-0: sin esto la tabla de resultados ensancha la columna en el celular. */}
-      <div className="min-w-0 space-y-4">
+      <div className="min-w-0">
+        <Secciones grupo="prueba" etiqueta={t("pasos.etiqueta")} pasoAPaso items={[
+          { id: "ideas", titulo: t("pasos.ideas"), aviso: noListos.length > 0, contenido: (
         <Seccion titulo={t("p1.titulo")} descripcion={t("p1.descripcion")}>
           <Campo etiqueta={t("ideaBase")}>
             <select className="campo" value={p.control ?? ""} onChange={(e) => {
@@ -96,7 +99,8 @@ export function PestanaPrueba({ ctx }: { ctx: Ctx }) {
             <Aviso tipo="alerta">{t("noListos", { nombres: noListos.map((r) => r!.nombre).join("», «") })}</Aviso>
           )}
         </Seccion>
-
+          ) },
+          { id: "gana", titulo: t("pasos.gana"), contenido: (
         <Seccion titulo={t("p2.titulo")}>
           <Campo etiqueta={t("loQueContar")} que={QUE.metrica}>
             <div>
@@ -110,7 +114,8 @@ export function PestanaPrueba({ ctx }: { ctx: Ctx }) {
             <input className="campo" value={p.guardarrailes} maxLength={400} onChange={(e) => set("guardarrailes", e.target.value)} placeholder={t("noEmpeorarEjemplo")} />
           </Campo>
         </Seccion>
-
+          ) },
+          { id: "tiempo", titulo: t("pasos.tiempo"), contenido: (
         <Seccion titulo={t("p3.titulo")} descripcion={t("p3.descripcion")}>
           <div className="grid gap-3 sm:grid-cols-2">
             <Campo etiqueta={t("deCada100")} que={QUE.tasaBase}>
@@ -167,8 +172,9 @@ export function PestanaPrueba({ ctx }: { ctx: Ctx }) {
             </div>
           </details>
         </Seccion>
-
-        <Resultados ctx={ctx} planeada={m.ok ? m.porVariante : null} />
+          ) },
+          { id: "resultados", titulo: t("resultados"), contenido: <Resultados ctx={ctx} planeada={m.ok ? m.porVariante : null} /> },
+        ]} />
       </div>
 
       <div className="space-y-4 lg:sticky lg:top-4 lg:self-start">

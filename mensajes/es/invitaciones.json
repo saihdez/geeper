@@ -10,6 +10,15 @@
     "sinPublicar": "sin publicar"
   },
   "vista": {
+    "secciones": {
+      "etiqueta": "Partes de la invitación",
+      "ajustar": "Ajustar",
+      "compartir": "Compartir",
+      "qr": "Código QR",
+      "foto": "Foto",
+      "fondo": "Fondo",
+      "efecto": "Efecto"
+    },
     "cargando": "Cargando…",
     "confirmarBorrar": "¿Borrar esta invitación de Geeper? Se borran su foto, su música y sus datos. Si ya la subiste a internet, bórrala también allí.",
     "tituloVista": "Vista de la invitación de {nombres}",
@@ -279,9 +288,11 @@
     "pasos": {
       "evento": "Evento",
       "lugar": "Lugar",
+      "programa": "Programa",
       "diseno": "Diseño",
       "fotoMusica": "Foto y música",
       "textos": "Textos",
+      "detalles": "Detalles",
       "confirmar": "Confirmación"
     },
     "faltaAlgo": "Falta un dato",
@@ -436,7 +447,7 @@
     "efecto": {
       "titulo": "🦋 Efecto al abrir el sobre, a tu gusto",
       "intro": "Describe lo que quieres que salga volando del sobre (mariposas monarca realistas, farolitos de papel, plumas doradas…). Geeper dibuja 4 figuras, les quita el fondo y salen del sobre al tocar el sello. Tarda 1 a 3 minutos.",
-      "yaUsa": "Tu invitación ya usa tu efecto: «{descripcion}». Para volver a uno de la lista, cámbialo en «Editar → Más detalles».",
+      "yaUsa": "Tu invitación ya usa tu efecto: «{descripcion}». Para volver a uno de la lista, cámbialo en «Ajustar → Cambiar datos → Diseño».",
       "describe": "Describe el efecto",
       "ejemplo": "Por ejemplo: mariposas monarca realistas",
       "comoSeMueve": "Cómo se mueve",
@@ -634,6 +645,8 @@
     "leyendoMarca": "Leyendo la página de tu marca… puede tardar un minuto"
   },
   "webVista": {
+    "original": "Original",
+    "partes": "Partes de la página",
     "cargando": "Cargando…",
     "confirmarBorrar": "¿Borrar esta web de Geeper? Pasa a la papelera de Geeper. Si ya la subiste a internet, bórrala también allí.",
     "volver": "← Webs",

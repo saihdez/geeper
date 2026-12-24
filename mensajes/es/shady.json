@@ -791,6 +791,7 @@
       "verRespuesta": "Ver la respuesta del programa"
     },
     "nuevo": {
+      "pestana": "Agregar otro",
       "titulo": "¿No está el programa que quieres?",
       "texto": "Claude puede prepararlo. Pega aquí el enlace de su código (GitHub) o la carpeta donde está, copia la instrucción y pégala en Claude Code. Cuando termine, el programa aparece en «Todos los demás».",
       "etiqueta": "Enlace o carpeta del código del programa",

@@ -8,6 +8,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import type { JuegoPc, Veredicto } from "@/servicios/juegos-pc";
 import { Aviso, Cargando, pedir, postJson, useSondeo } from "./comun";
+import { usePaginado } from "./ventanas";
 
 interface Datos { juegos: JuegoPc[]; tieneNvidia: boolean }
 interface Resultado { juego: JuegoPc; faltaNvidia: boolean }
@@ -159,6 +160,7 @@ export function JuegosInstalados({ alElegirIdea }: { alElegirIdea?: (texto: stri
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ tipo: "ok" | "error"; texto: string } | null>(null);
   const [ideas, setIdeas] = useState<(Ideas & { id: string }) | null>(null);
+  const { pagina, botones } = usePaginado(datos?.juegos ?? [], 12);
 
   async function abrir(j: JuegoPc) {
     setOcupado(`abrir:${j.id}`);
@@ -196,7 +198,7 @@ export function JuegosInstalados({ alElegirIdea }: { alElegirIdea?: (texto: stri
       {datos && datos.juegos.length === 0 && <p className="text-sm text-tenue">{t("sinJuegos")}</p>}
       {datos && datos.juegos.length > 0 && (
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {datos.juegos.map((j) => (
+          {pagina.map((j) => (
             <li key={j.id} className="tarjeta flex flex-col gap-2 p-3">
               <p className="break-words font-medium">{j.nombre}</p>
               <p className="text-xs text-tenue">
@@ -233,6 +235,7 @@ export function JuegosInstalados({ alElegirIdea }: { alElegirIdea?: (texto: stri
           ))}
         </ul>
       )}
+      {botones}
     </section>
   );
 }

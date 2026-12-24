@@ -16,6 +16,7 @@ import { coincideBusqueda, completaPedido, entradasSinArchivo, HABLADO, iconoDeT
 import { useDeNegocio } from "./de-negocio";
 import { abrirReceta, compararRecetas, muyPesada, OBJETIVOS, recomendable, sirvePara, type SeccionReceta } from "@/lib/workflows-objetivos";
 import { ruta } from "@/lib/web";
+import { Secciones, usePaginado } from "./ventanas";
 
 interface WfV { id: string; titulo: string; original?: string | null; descripcion: string; categoria: string; tipo: string; etiquetas: string[]; modelos: string[]; tamano: number; local: boolean; bloqueo: string | null; aviso: string | null; comunidad: boolean; entradas: number; lista?: boolean; uso: number; fecha: string | null; miniaturas: string[] }
 export interface CorridaV { negocioId?: string | null; id: string; workflow: string; titulo: string; creada: string; estado: "preparada" | "hecha" | "fallida"; salidas: { archivo: string; tipo: string }[]; segundos?: number; error?: string; trabajo: string | null; cancelada?: boolean }
@@ -77,7 +78,6 @@ function useFiltros(datos: Datos | null, destino: DestinoWorkflow, objetivo?: st
   const [buscar, setBuscar] = useState("");
   const [categoria, setCategoria] = useState(destino.categoria ?? "Todas");
   const [filtro, setFiltro] = useState<Filtro>("recomendadas");
-  const [cuantos, setCuantos] = useState(48);
   // El objetivo ya dice de qué tipo es: ahí no se filtra también por categoría.
   const base = useMemo(() => (datos?.workflows ?? []).filter((w) => (!objetivo || sirvePara(w, objetivo)) && coincideBusqueda(w, buscar)), [datos, objetivo, buscar]);
   const lista = useMemo(() => base
@@ -88,7 +88,7 @@ function useFiltros(datos: Datos | null, destino: DestinoWorkflow, objetivo?: st
     for (const w of base) if (enFiltro(w, filtro)) c.set(w.categoria, (c.get(w.categoria) ?? 0) + 1);
     return [...c.entries()].sort((a, b) => b[1] - a[1]);
   }, [base, filtro]);
-  return { buscar, setBuscar, categoria, setCategoria, filtro, setFiltro, cuantos, setCuantos, base, lista, categorias };
+  return { buscar, setBuscar, categoria, setCategoria, filtro, setFiltro, base, lista, categorias };
 }
 
 /** `objetivo`: lo que la persona dijo que quiere hacer; de ahí salen la pregunta y el ejemplo del formulario. */
@@ -143,23 +143,27 @@ function Recomendada() {
   return <span className="absolute left-1 top-1 rounded bg-black/70 px-1.5 py-0.5 text-xs font-medium text-emerald-300">{tr("recomendada")}</span>;
 }
 
+/** Lo que entra de una vez en la pantalla, debajo de los filtros. */
+const POR_PAGINA = 12;
+
 function Galeria({ destino, filtros, avanzado, objetivo }: {
   destino: DestinoWorkflow; filtros: ReturnType<typeof useFiltros>; avanzado: boolean; objetivo?: (typeof OBJETIVOS)[number];
 }) {
   const tr = useTranslations("escenas.workflows");
   const dic = libre(tr);
   const nombreCategoria = useNombreCategoria();
-  const { buscar, setBuscar, categoria, setCategoria, filtro, setFiltro, cuantos, setCuantos, base, lista, categorias } = filtros;
+  const { buscar, setBuscar, categoria, setCategoria, filtro, setFiltro, base, lista, categorias } = filtros;
+  const { pagina, botones } = usePaginado(lista, POR_PAGINA, `${objetivo?.id}|${filtro}|${categoria}|${buscar}`);
   const n = (f: Filtro) => base.filter((w) => enFiltro(w, f)).length;
   const deGeeper = objetivo?.enlace && !buscar.trim() && (filtro === "recomendadas" || filtro === "local") ? objetivo : undefined;
   return (
     <section className="space-y-3">
       <h2 className="text-lg font-semibold">{objetivo ? tr("lasMejores", { objetivo: dic(`objetivo.${objetivo.id}.titulo`) }) : tr("masTipos")}</h2>
       <div className="flex flex-wrap items-center gap-2">
-        <input className="campo max-w-sm" type="search" placeholder={tr("buscarEjemplo")} value={buscar} onChange={(ev) => { setBuscar(ev.target.value); setCuantos(48); }} aria-label={tr("buscarEtiqueta")} />
+        <input className="campo max-w-sm" type="search" placeholder={tr("buscarEjemplo")} value={buscar} onChange={(ev) => { setBuscar(ev.target.value); }} aria-label={tr("buscarEtiqueta")} />
         <div className="flex flex-wrap gap-1" role="radiogroup" aria-label={tr("queTipos")}>
           {([["recomendadas", tr("filtroLigeras", { n: n("recomendadas") })], ["local", tr("filtroLocal", { n: n("local") })], ...(avanzado ? ([["todos", tr("filtroTodos", { n: n("todos") })], ["pago", tr("filtroPago", { n: n("pago") })]] as const) : [])] as const).map(([id, texto]) => (
-            <button key={id} role="radio" aria-checked={filtro === id} type="button" className="opcion text-xs" onClick={() => { setFiltro(id); setCategoria("Todas"); setCuantos(48); }}>{texto}</button>
+            <button key={id} role="radio" aria-checked={filtro === id} type="button" className="opcion text-xs" onClick={() => { setFiltro(id); setCategoria("Todas"); }}>{texto}</button>
           ))}
         </div>
       </div>
@@ -168,7 +172,7 @@ function Galeria({ destino, filtros, avanzado, objetivo }: {
       {!objetivo && (
         <div className="flex flex-wrap gap-1">
           {[["Todas", 0] as const, ...categorias].map(([c, cuantas]) => (
-            <button key={c} type="button" aria-pressed={categoria === c} className="opcion rounded-full text-xs" onClick={() => { setCategoria(c); setCuantos(48); }}>
+            <button key={c} type="button" aria-pressed={categoria === c} className="opcion rounded-full text-xs" onClick={() => { setCategoria(c); }}>
               {c === "Todas" ? tr("todas") : `${nombreCategoria(c)} · ${cuantas}`}
             </button>
           ))}
@@ -182,14 +186,14 @@ function Galeria({ destino, filtros, avanzado, objetivo }: {
       ) : (
         <div className="rejilla-miniaturas gap-3">
           {deGeeper && <FichaGeeper objetivo={deGeeper} />}
-          {lista.slice(0, cuantos).map((w, i) => (
+          {pagina.map((w, i) => (
             <Link key={w.id} href={abrirReceta(w, destino, objetivo?.id)} prefetch={false} className="opcion-tarjeta overflow-hidden">
               <FichaReceta w={w} mejor={!!objetivo && !objetivo.enlace && i === 0 && recomendable(w)} />
             </Link>
           ))}
         </div>
       )}
-      {lista.length > cuantos && <button className="boton" onClick={() => setCuantos((x) => x + 48)}>{tr("verMas", { n: lista.length - cuantos })}</button>}
+      {botones}
       <Editor />
     </section>
   );
@@ -252,10 +256,17 @@ export function PaginaWorkflows() {
         </Aviso>
       )}
 
-      <Objetivos elegido={objetivo?.id} destino={destino} listo={datos.comfy.listo} />
-      {!datos.comfy.listo
-        ? <Instalar comfy={datos.comfy} alTerminar={() => void recargar()} />
-        : <Galeria destino={destino} filtros={filtros} avanzado={avanzado} objetivo={objetivo} />}
+      {datos.comfy.listo && !objetivo ? (
+        <Secciones grupo="workflows" etiqueta={tr("titulo")} porDefecto={destino.categoria ? "recetas" : "objetivos"} items={[
+          { id: "objetivos", titulo: tr("queQuieres"), contenido: <Objetivos destino={destino} listo /> },
+          { id: "recetas", titulo: tr("masTipos"), contenido: <Galeria destino={destino} filtros={filtros} avanzado={avanzado} /> },
+        ]} />
+      ) : (
+        <>
+          <Objetivos elegido={objetivo?.id} destino={destino} listo={datos.comfy.listo} />
+          {datos.comfy.listo ? <Galeria destino={destino} filtros={filtros} avanzado={avanzado} objetivo={objetivo} /> : <Instalar comfy={datos.comfy} alTerminar={() => void recargar()} />}
+        </>
+      )}
     </div>
     </DestinoCtx.Provider>
   );
@@ -766,17 +777,16 @@ export function TarjetaCorrida({ c, t, cambio, editar }: { c: CorridaV; t?: Trab
 function Resultados({ corridas, trabajos, cambio, editar }: { corridas: CorridaV[]; trabajos: TrabajoV[]; cambio: () => void; editar: (c: CorridaV) => void }) {
   const tr = useTranslations("escenas.workflows");
   // Una corrida «preparada» sin trabajo en marcha pero con uno cortado (se apagó la PC…) también se ve: se puede reintentar.
-  const [limite, ampliar] = useState(12);
   const historial = corridas.filter((c) => c.estado !== "preparada" || trabajos.some((t) => t.corrida === c.id) || c.trabajo);
-  const visibles = historial.slice(0, limite);
-  if (!visibles.length) return null;
+  const { pagina, botones } = usePaginado(historial, 6);
+  if (!historial.length) return null;
   return (
     <section className="space-y-3">
       <h2 className="text-lg font-semibold">{tr("loQueCreas")}</h2>
       <div className="rejilla-tarjetas gap-3">
-        {visibles.map(c => <TarjetaCorrida key={c.id} c={c} t={trabajos.find(x => x.corrida === c.id)} cambio={cambio} editar={editar} />)}
+        {pagina.map(c => <TarjetaCorrida key={c.id} c={c} t={trabajos.find(x => x.corrida === c.id)} cambio={cambio} editar={editar} />)}
       </div>
-      {historial.length > limite && <button type="button" className="boton" onClick={() => ampliar(limite + 12)}>{tr("verMas", { n: historial.length - limite })}</button>}
+      {botones}
     </section>
   );
 }

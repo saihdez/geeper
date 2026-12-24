@@ -1933,3 +1933,13 @@ terminar. Los efectos de sonido hacen lo mismo. El editor de ComfyUI abierto a m
 - **`--cache-ram` al 30 % de la RAM en Linux** (entre 4 y 12 GB): de fábrica, ComfyUI empieza a soltar modelos con 2 o 3 GB libres, cuando
   `earlyoom` ya lo cerró. A cambio, puede releer un modelo del disco.
 - **Si aun así se cierra,** el mensaje dice que faltó memoria RAM y qué hacer. No se reintenta solo.
+
+## 106. Las pantallas largas van por secciones (2026-12-24)
+
+**Decisión (pedido del dueño):** una pantalla que no entra en una vista se parte en pestañas en vez de crecer hacia abajo. Se usa `Secciones`, de
+`src/components/ventanas.tsx`, la misma pieza del editor del video; las listas largas usan `usePaginado`, del mismo archivo.
+
+- **Todo queda montado:** cambiar de sección no borra lo escrito ni un archivo elegido.
+- **La sección queda en la dirección** (`#invitacion-foto`): al recargar se vuelve a ella. Un enlace a un id de adentro (`/sistema#wan2gp`) abre su sección.
+- **Un punto naranja** marca la sección donde falta algo o hay algo en marcha.
+- **Medida:** 1440×900. En el teléfono algunas secciones todavía piden bajar.

@@ -17,6 +17,7 @@ import { Aviso, CIRCULO_PASO, CLASE_PASO, pedir, postJson, useSondeo } from "./c
 import { PartirDeOtraWeb, ReferenciaWeb } from "./partir-de-web";
 import { useNegocios } from "./use-negocios";
 import { Vacio } from "./vacio";
+import { GrupoVentanas } from "./ventanas";
 
 const mensaje = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -291,7 +292,7 @@ export function VistaWeb({ id }: { id: string }) {
   const { datos, error, recargar } = useSondeo<{ web: Web; deshacer: boolean; relleno?: boolean }>(`/api/webs/${id}`, 600_000);
   // «Listo: publicar» del diseñador llega con ?paso=3. Mientras carga se ve «Cargando…»: no hay salto.
   const [paso, setPaso] = useState<number | null>(() => (typeof location !== "undefined" && new URLSearchParams(location.search).get("paso") === "3" ? 3 : null));
-  const [vista, setVista] = useState<"telefono" | "computadora">("telefono");
+  const [vista, setVista] = useState<"telefono" | "computadora" | "original">("telefono");
   const [ocupado, setOcupado] = useState(false);
   const [falla, setFalla] = useState<string | null>(null);
   const [ancla, setAncla] = useState("");
@@ -299,6 +300,8 @@ export function VistaWeb({ id }: { id: string }) {
   if (error) return <Aviso tipo="error">{error}</Aviso>;
   if (!web) return <p className="text-sm text-tenue">{t("cargando")}</p>;
   const actual = paso ?? (web.elegido ? 2 : 1);
+  // La vista entra en la ventana, sin bajar.
+  const altoVista = Math.min(720, Math.max(480, window.innerHeight - 270));
 
   async function hacer(cambio: object, seccion?: string): Promise<boolean> {
     setOcupado(true);
@@ -342,12 +345,10 @@ export function VistaWeb({ id }: { id: string }) {
                 ))}
               </div>
             </div>
-            <ul className="space-y-3">
-              {web.secciones.map((s, i) => (
-                <TarjetaSeccion key={s.id} s={s} ocupado={ocupado} hacer={hacer}
-                  sube={!CATALOGO[web.secciones[i - 1]?.tipo ?? "menu"].fija} baja={!CATALOGO[web.secciones[i + 1]?.tipo ?? "pie"].fija} />
-              ))}
-            </ul>
+            <GrupoVentanas grupo={`web-${id}`} etiqueta={t("partes")} arriba items={web.secciones.map((s, i) => ({ id: s.id, titulo: cw.seccion(s.tipo), aviso: !!s.borrador, contenido: (
+              <TarjetaSeccion s={s} ocupado={ocupado} hacer={hacer}
+                sube={!CATALOGO[web.secciones[i - 1]?.tipo ?? "menu"].fija} baja={!CATALOGO[web.secciones[i + 1]?.tipo ?? "pie"].fija} />
+            ) }))} />
             <Agregar web={web} ocupado={ocupado} hacer={hacer} />
             <button type="button" className="boton boton-primario" onClick={() => setPaso(3)}>{t("seguirPublicar")}</button>
           </div>
@@ -355,9 +356,10 @@ export function VistaWeb({ id }: { id: string }) {
             <div className="flex gap-2">
               <button type="button" className="opcion" aria-pressed={vista === "telefono"} onClick={() => setVista("telefono")}>{t("telefono")}</button>
               <button type="button" className="opcion" aria-pressed={vista === "computadora"} onClick={() => setVista("computadora")}>{t("computadora")}</button>
+              {web.origen && <button type="button" className="opcion" aria-pressed={vista === "original"} onClick={() => setVista("original")}>{t("original")}</button>}
             </div>
             <div className="lg:sticky lg:top-4">
-              <Marco key={vista} src={urlVista(web) + ancla} titulo={t("vistaWeb")} ancho={vista === "telefono" ? 390 : 1280} alto={720} />
+              {vista === "original" ? <ReferenciaWeb web={web} /> : <Marco key={vista} src={urlVista(web) + ancla} titulo={t("vistaWeb")} ancho={vista === "telefono" ? 390 : 1280} alto={altoVista} />}
             </div>
           </div>
         </div>
@@ -414,15 +416,14 @@ export function VistaWeb({ id }: { id: string }) {
             <div className="flex gap-2">
               <button type="button" className="opcion" aria-pressed={vista === "telefono"} onClick={() => setVista("telefono")}>{t("telefono")}</button>
               <button type="button" className="opcion" aria-pressed={vista === "computadora"} onClick={() => setVista("computadora")}>{t("computadora")}</button>
+              {web.origen && <button type="button" className="opcion" aria-pressed={vista === "original"} onClick={() => setVista("original")}>{t("original")}</button>}
             </div>
-            <Marco key={vista} src={urlVista(web)} titulo={t("vistaWeb")} ancho={vista === "telefono" ? 390 : 1280} alto={720} />
+            {vista === "original" ? <ReferenciaWeb web={web} /> : <Marco key={vista} src={urlVista(web)} titulo={t("vistaWeb")} ancho={vista === "telefono" ? 390 : 1280} alto={altoVista} />}
           </div>
         </div>
       )}
 
       {accionesWeb()}
-
-      {actual === 2 && <ReferenciaWeb web={web} />}
 
       {actual === 3 && <Publicar web={web} relleno={!!datos.relleno} ocupado={ocupado} hacer={hacer} irA={() => setPaso(2)} borrar={borrar} />}
     </div>
@@ -440,7 +441,7 @@ function TarjetaSeccion({ s, sube, baja, ocupado, hacer }: { s: Seccion; sube: b
   const ponerItem = (i: number, c: Partial<Item>) => setEditando({ ...editando, items: items.map((x, j) => (j === i ? { ...x, ...c } : x)) });
 
   return (
-    <li id={`edita-${s.id}`} className="tarjeta space-y-2 p-3">
+    <div id={`edita-${s.id}`} className="tarjeta space-y-2 p-3">
       <div className="flex items-baseline justify-between gap-2">
         <h2 className="font-medium">{cw.seccion(s.tipo)}</h2>
         {s.borrador && <span className="text-xs text-tenue">{t("sinRevisar")}</span>}
@@ -488,7 +489,7 @@ function TarjetaSeccion({ s, sube, baja, ocupado, hacer }: { s: Seccion; sube: b
           <button type="submit" className="boton boton-primario" disabled={ocupado}>{t("guardarTextos")}</button>
         </form>
       )}
-    </li>
+    </div>
   );
 }
 

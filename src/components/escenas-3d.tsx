@@ -25,6 +25,7 @@ import {
 import { ruta } from "@/lib/web";
 import { useIrAlAncla } from "./ir-al-ancla";
 import { VerEnBiblioteca } from "./ver-en-biblioteca";
+import { GrupoVentanas, Secciones, usePaginado } from "./ventanas";
 
 interface EstadoInstalacion { fase: string; progreso: number; detalle: string; disponible: boolean; mb: number | null }
 export interface CorridaV {
@@ -328,8 +329,8 @@ function Describir({ conIa, aplicar }: { conIa: boolean; aplicar: (s: Partial<Es
     }
   }
   return (
-    <div className="space-y-2 rounded-lg border border-dashed border-borde p-3">
-      <p className="text-sm font-medium">{tr("describir.titulo")}</p>
+    <details className="space-y-2 rounded-lg border border-dashed border-borde p-3">
+      <summary className="cursor-pointer text-sm font-medium">{tr("describir.titulo")}</summary>
       <textarea className="campo min-h-20 w-full" maxLength={600} value={texto} onChange={(e) => setTexto(e.target.value)}
         placeholder={tr("describir.placeholder")} aria-label={tr("describir.etiqueta")} onFocus={() => setEscribiendo(true)} />
       {/* Los ejemplos aparecen al ir a escribir: antes compiten con las formas de arriba. */}
@@ -339,7 +340,7 @@ function Describir({ conIa, aplicar }: { conIa: boolean; aplicar: (s: Partial<Es
       <button type="button" className="boton" disabled={pensando || texto.trim().length < 3} onClick={() => void armar()}>{pensando ? tr("describir.pensando") : tr("describir.armar")}</button>
       {pensando && conIa && <p className="text-xs text-tenue" aria-live="polite">{tr("describir.leyendo")}</p>}
       {error && <Aviso tipo="error">{error}</Aviso>}
-    </div>
+    </details>
   );
 }
 
@@ -463,7 +464,7 @@ function EditarCapas({ e, poner }: { e: Estado3d; poner: (x: Partial<Estado3d>) 
 }
 
 /** Formas que se ven al llegar; el resto, con «Ver más formas». */
-const GALERIA_3D = 6;
+const GALERIA_3D = 8;
 
 interface Ajustes3d {
   e: Estado3d;
@@ -546,14 +547,15 @@ function useArchivoConVista() {
   return { archivo, vista, elegirArchivo };
 }
 
-function Galeria({ e, poner, cat, todas, setTodas, entendido, setEntendido, conIa }: Ajustes3d & {
-  todas: boolean; setTodas: (todas: boolean) => void; entendido: string | null; setEntendido: (texto: string | null) => void; conIa: boolean;
+function Galeria({ e, poner, cat, entendido, setEntendido, conIa }: Ajustes3d & {
+  entendido: string | null; setEntendido: (texto: string | null) => void; conIa: boolean;
 }) {
   const tr = useTranslations("escenas.escenas3d");
+  const { pagina, botones } = usePaginado(PLANTILLAS_3D, GALERIA_3D);
   return (
     <Paso n={1} titulo={tr("paso1")}>
-      <div className="rejilla-tarjetas gap-3">
-        {PLANTILLAS_3D.filter((id, i) => todas || i < GALERIA_3D || e.plantilla === id).map((id) => {
+      <div className="rejilla-miniaturas gap-3">
+        {pagina.map((id) => {
           const p = cat.plantilla(id);
           const sel = e.plantilla === id;
           return (
@@ -568,9 +570,7 @@ function Galeria({ e, poner, cat, todas, setTodas, entendido, setEntendido, conI
           );
         })}
       </div>
-      {!todas && PLANTILLAS_3D.length > GALERIA_3D && (
-        <button type="button" className="boton" onClick={() => setTodas(true)}>{tr("verMasFormas", { n: PLANTILLAS_3D.length - GALERIA_3D })}</button>
-      )}
+      {botones}
       <Describir conIa={conIa} aplicar={(s) => {
         const { explicacion, ...resto } = s;
         poner(resto);
@@ -845,7 +845,6 @@ export function CrearEscena3d({ destino, alCrear, plantilla }: { destino?: Desti
   const tr = useTranslations("escenas.escenas3d");
   const cat = useCatalogo3d();
   const [e, setE] = useState<Estado3d>(() => inicial(destino, plantilla ?? null));
-  const [todas, setTodas] = useState(false);
   // El nombre y el color de «Tu negocio» vienen puestos; no se pisa lo que ya se escribió.
   const { perfil } = usePerfil();
   const [aplicadoPerfil, setAplicadoPerfil] = useState(false);
@@ -910,9 +909,9 @@ export function CrearEscena3d({ destino, alCrear, plantilla }: { destino?: Desti
   const ajustes = { e, poner, cat };
   return (
     <div className="space-y-6">
-      <Galeria {...ajustes} todas={todas} setTodas={setTodas} entendido={entendido} setEntendido={setEntendido} conIa={!!datos?.describirConIa} />
-      {info && (
-        <>
+      <GrupoVentanas grupo={`crear3d${destino?.escena ?? ""}`} etiqueta={tr("pasos.etiqueta")} porDefecto={plantilla ? "ajusta" : "forma"} arriba pasoAPaso items={[
+        { id: "forma", titulo: tr("pasos.forma"), contenido: <Galeria {...ajustes} entendido={entendido} setEntendido={setEntendido} conIa={!!datos?.describirConIa} /> },
+        info && { id: "ajusta", titulo: tr("pasos.ajusta"), aviso: !!falta, contenido: (
           <Paso n={2} titulo={tr("paso2")}>
             {usaArchivo(info.campos) && <ArchivoEscena e={e} info={info} archivoSubido={archivoSubido} vista={vista} elegirArchivo={elegirArchivo} />}
             <ContenidoEscena {...ajustes} info={info} vozSubida={vozSubida} setVozSubida={setVozSubida} />
@@ -921,10 +920,10 @@ export function CrearEscena3d({ destino, alCrear, plantilla }: { destino?: Desti
             <ColoresEscena {...ajustes} info={info} propios={propios} setPropios={setPropios} />
             <FondoEscena {...ajustes} fondoSubido={fondoSubido} vistaFondo={vistaFondo} elegirFondo={elegirFondo} />
           </Paso>
-          <SalidaEscena {...ajustes} info={info} destino={destino} />
-          <AccionCrear e={e} destino={destino} falta={falta} enviando={enviando} guarde={guarde} crear={crear} error={error} />
-        </>
-      )}
+        ) },
+        info && { id: "salida", titulo: tr("pasos.salida"), contenido: <SalidaEscena {...ajustes} info={info} destino={destino} /> },
+      ]} />
+      {info && <AccionCrear e={e} destino={destino} falta={falta} enviando={enviando} guarde={guarde} crear={crear} error={error} />}
     </div>
   );
 }
@@ -1038,6 +1037,7 @@ function TusEscenas({ corridas, ocupadas, recargar }: { corridas: CorridaV[]; oc
   const formato = useFormatter();
   const listas = corridas.filter((c) => !ocupadas.has(c.id));
   const { visibles = [], barra, vacio } = useDeNegocio(listas);
+  const { pagina, botones } = usePaginado(visibles, 6, "", (c) => `escena-${c.id}`);
   useIrAlAncla(visibles.length > 0);
   if (!listas.length) return <p className="text-sm text-tenue">{tr("ninguna")}</p>;
   async function borrar(id: string) {
@@ -1050,7 +1050,7 @@ function TusEscenas({ corridas, ocupadas, recargar }: { corridas: CorridaV[]; oc
     {barra}
     {vacio}
     <ul className="rejilla-tarjetas gap-3">
-      {visibles.map((c) => (
+      {pagina.map((c) => (
         <li key={c.id} id={`escena-${c.id}`} className="tarjeta space-y-2 p-3 text-sm">
           {c.estado === "hecha" && c.imagen ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -1079,6 +1079,7 @@ function TusEscenas({ corridas, ocupadas, recargar }: { corridas: CorridaV[]; oc
         </li>
       ))}
     </ul>
+    {botones}
     </div>
   );
 }
@@ -1120,28 +1121,31 @@ export function PaginaEscenas3d({ forma }: { forma?: string } = {}) {
         <p className="text-sm text-tenue">{tr("intro")}</p>
         <EnlaceWorkflows categoria="3D" />
       </header>
-      {datos?.blender.listo && <ModeloLigero />}
       {error && <Aviso tipo="error">{error}</Aviso>}
       {!datos && <p className="text-tenue">{tr("cargando")}</p>}
       {datos && !datos.blender.listo && <PrepararBlender datos={datos} recargar={() => void recargar()} />}
-      {datos?.blender.listo && (
-        <div className="tarjeta p-4">
-          <CrearEscena3d plantilla={plantilla} alCrear={() => void recargar()} />
-        </div>
-      )}
-      {datos && datos.trabajos.length > 0 && (
-        <div className="space-y-2">
-          <h2 className="font-medium">{tr("haciendose")}</h2>
-          <EnCurso trabajos={datos.trabajos} corridas={datos.corridas} recargar={() => void recargar()} />
-        </div>
-      )}
       {datos && (
-        <div className="space-y-2">
-          <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 className="font-medium">{tr("tusEscenas")}</h2><VerEnBiblioteca categoria="3d" /></div>
-          <TusEscenas corridas={datos.corridas} ocupadas={ocupadas} recargar={() => void recargar()} />
-        </div>
+        <Secciones grupo="escenas3d" etiqueta={tr("titulo")} porDefecto={datos.blender.listo ? "crear" : "tuyas"} items={[
+          datos.blender.listo && { id: "crear", titulo: tr("secciones.crear"), contenido: (
+            <div className="tarjeta p-4">
+              <CrearEscena3d plantilla={plantilla} alCrear={() => void recargar()} />
+            </div>
+          ) },
+          { id: "tuyas", titulo: tr("tusEscenas"), aviso: datos.trabajos.length > 0, contenido: (
+            <>
+              {datos.trabajos.length > 0 && (
+                <div className="space-y-2">
+                  <h2 className="font-medium">{tr("haciendose")}</h2>
+                  <EnCurso trabajos={datos.trabajos} corridas={datos.corridas} recargar={() => void recargar()} />
+                </div>
+              )}
+              <VerEnBiblioteca categoria="3d" />
+              <TusEscenas corridas={datos.corridas} ocupadas={ocupadas} recargar={() => void recargar()} />
+            </>
+          ) },
+          { id: "mas", titulo: tr("secciones.mas"), contenido: <>{datos.blender.listo && <ModeloLigero />}<SoloAvanzado><DePago /></SoloAvanzado></> },
+        ]} />
       )}
-      <SoloAvanzado><DePago /></SoloAvanzado>
     </section>
   );
 }

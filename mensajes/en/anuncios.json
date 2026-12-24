@@ -143,6 +143,11 @@
     "despues": "You can change everything later."
   },
   "plantillas": {
+    "pasos": {
+      "producto": "Product and client",
+      "enlace": "Link and date",
+      "confirma": "Confirm"
+    },
     "faltaNombre": "the business name",
     "faltaEnlace": "the link to where you send people",
     "faltaEnlaceCompleto": "a full link (with https://)",
@@ -684,6 +689,8 @@
     "invalida": "The saved data doesn't match the current format."
   },
   "brief": {
+    "marcaYNotas": "Brand and notes",
+    "secciones": "Campaign detail sections",
     "sinDatos": "I couldn't find saved data for a business with this brand's name. You fill it in under «My business».",
     "traje": "I brought in the data from {nombre}. The new facts are left unapproved: check them below.",
     "traerDatos": "Bring in your business data",
@@ -849,6 +856,12 @@
     "sinVideo": "No video yet"
   },
   "prueba": {
+    "pasos": {
+      "etiqueta": "Comparison steps",
+      "ideas": "Ideas",
+      "gana": "How it wins",
+      "tiempo": "How long"
+    },
     "necesitasDos": "To compare you need two ideas",
     "necesitasDosDetalle": "Comparing two ads with the same audience at the same time is the reliable way to know which one works better, instead of guessing.",
     "irIdeas": "Go to Ideas",

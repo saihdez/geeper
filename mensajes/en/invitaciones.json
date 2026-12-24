@@ -10,6 +10,15 @@
     "sinPublicar": "not published"
   },
   "vista": {
+    "secciones": {
+      "etiqueta": "Invitation sections",
+      "ajustar": "Adjust",
+      "compartir": "Share",
+      "qr": "QR code",
+      "foto": "Photo",
+      "fondo": "Background",
+      "efecto": "Effect"
+    },
     "cargando": "Loading…",
     "confirmarBorrar": "Delete this invitation from Geeper? Its photo, music and details will be deleted. If you already put it online, delete it there too.",
     "tituloVista": "Preview of the invitation for {nombres}",
@@ -279,9 +288,11 @@
     "pasos": {
       "evento": "Event",
       "lugar": "Place",
+      "programa": "Schedule",
       "diseno": "Design",
       "fotoMusica": "Photo and music",
       "textos": "Texts",
+      "detalles": "Details",
       "confirmar": "RSVP"
     },
     "faltaAlgo": "Something is missing",
@@ -436,7 +447,7 @@
     "efecto": {
       "titulo": "🦋 Envelope-opening effect, your way",
       "intro": "Describe what you want to fly out of the envelope (realistic monarch butterflies, paper lanterns, golden feathers…). Geeper draws 4 figures, removes their background and they fly out of the envelope when the seal is tapped. It takes 1 to 3 minutes.",
-      "yaUsa": "Your invitation already uses your effect: «{descripcion}». To go back to one from the list, change it in «Edit → More details».",
+      "yaUsa": "Your invitation already uses your effect: «{descripcion}». To go back to one from the list, change it in «Adjust → Change details → Design».",
       "describe": "Describe the effect",
       "ejemplo": "For example: realistic monarch butterflies",
       "comoSeMueve": "How it moves",
@@ -634,6 +645,8 @@
     "leyendoMarca": "Reading your brand's page… this can take a minute"
   },
   "webVista": {
+    "original": "Original",
+    "partes": "Page sections",
     "cargando": "Loading…",
     "confirmarBorrar": "Delete this website from Geeper? It goes to Geeper's trash. If you already put it online, delete it there too.",
     "volver": "← Websites",

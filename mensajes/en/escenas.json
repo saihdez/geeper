@@ -334,7 +334,6 @@
     "usaCodigo": "{categoria} · uses community code",
     "baja": "downloads {gb}",
     "nubePago": "Paid cloud · locked",
-    "verMas": "Show more ({n} more)",
     "ejemploResultado": "Example result",
     "escuchaEjemplo": "Listen to an example",
     "necesitaNvidia": "Workflows need an NVIDIA video card: they can't be used on this computer.",
@@ -519,6 +518,16 @@
     "error": "Could not prepare the model. Check the file and make sure Blender is installed."
   },
   "escenas3d": {
+    "secciones": {
+      "crear": "Create",
+      "mas": "More tools"
+    },
+    "pasos": {
+      "etiqueta": "Steps to create",
+      "forma": "Shape",
+      "ajusta": "Settings",
+      "salida": "Size and quality"
+    },
     "noSeInstala": "On this computer the 3D program doesn't install by itself: tell whoever installed Geeper.",
     "necesitaPrograma": "To make 3D scenes, Geeper needs a 3D program",
     "programaExplica": "It's a free 3D program used by studios all over the world. Geeper uses it behind the scenes: you don't have to open it or learn to use it. It downloads just once (about {mb} MB) from the official site and is checked to be the original file.",
@@ -603,7 +612,6 @@
     },
     "hacerOtra": "Make another",
     "paso1": "How does it start?",
-    "verMasFormas": "Show more kinds ({n})",
     "revisaPasos": "Check the steps below and change what you like.",
     "paso2": "Adjust it",
     "tuVideo": "Your video",

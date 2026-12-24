@@ -1,9 +1,10 @@
 "use client";
 import { useTranslations } from "next-intl";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { cssFuentesPantalla } from "@/lib/fuentes-css";
 import { ruta } from "@/lib/web";
 import { Aviso, Cargando, pedir, useSondeo } from "./comun";
+import { usePaginado } from "./ventanas";
 
 /** [familia, categoría, estilos, variable (1/0), puesto en lo más usado, puesto en alza, fecha] (ver /api/fuentes). */
 type Fila = [string, Categoria, number, 0 | 1, number, number, string];
@@ -31,7 +32,7 @@ export type OrdenFuentes = "popular" | "tendencia" | "nuevas" | "nombre";
 export const ORDENES_FUENTES: OrdenFuentes[] = ["popular", "tendencia", "nuevas", "nombre"];
 /** El texto de prueba que se guarda por defecto (el de la vista previa se traduce con «media.fuentes.textoPrueba»). */
 export const TEXTO_PRUEBA = "Haz tuyo cada píxel";
-const POR_TANDA = 60;
+const POR_PAGINA = 12;
 
 export interface AjustesFuentes {
   sub: "todas" | "instaladas" | "favoritas";
@@ -138,39 +139,20 @@ export function PestanaFuentes({ buscar, ajustes, cambiar, vista, previas = true
   // El texto de prueba que viene de fábrica se ve en el idioma de la interfaz; el que escribió la persona, tal cual.
   const textoVisible = !ajustes.texto || ajustes.texto === TEXTO_PRUEBA ? t("textoPrueba") : ajustes.texto;
   const { datos, error, recargar } = useSondeo<DatosFuentes>("/api/fuentes", Infinity, undefined, { recordar: true });
-  const [hasta, setHasta] = useState(POR_TANDA);
   const [ocupadas, setOcupadas] = useState<ReadonlySet<string>>(new Set());
   const [msg, setMsg] = useState<string | null>(null);
-  const fin = useRef<HTMLDivElement>(null);
   const idTexto = useId();
   const idTamano = useId();
 
   const filas = useMemo(() => (datos ? filtrarFuentes(datos, ajustes, buscar, (c) => t(`categorias.${c}`)) : []), [datos, ajustes, buscar, t]);
-  const visibles = filas.slice(0, hasta);
+  const claveFiltro = `${ajustes.sub}|${ajustes.categoria}|${ajustes.orden}|${ajustes.soloVariables}|${ajustes.variosEstilos}|${buscar}`;
+  const { pagina: visibles, botones } = usePaginado(filas, POR_PAGINA, claveFiltro);
   const enGeeper = useMemo(() => new Set((datos?.enGeeper ?? []).map((f) => f.toLowerCase())), [datos]);
   const instaladas = useMemo(() => new Set((datos?.instaladas ?? []).map((f) => f.familia.toLowerCase())), [datos]);
   const favoritas = useMemo(() => new Set((datos?.favoritas ?? []).map((f) => f.toLowerCase())), [datos]);
   const locales = useMemo(() => new Set([...enGeeper, ...instaladas]), [enGeeper, instaladas]);
   useLetrasDeGeeper(datos?.enGeeper ?? []);
   useVistaPrevia(previas ? visibles.map((f) => f[0]) : [], textoVisible, locales);
-
-  // Al cambiar el filtro se vuelve a la primera tanda.
-  const claveFiltro = `${ajustes.sub}|${ajustes.categoria}|${ajustes.orden}|${ajustes.soloVariables}|${ajustes.variosEstilos}|${buscar}`;
-  const [filtroAntes, setFiltroAntes] = useState(claveFiltro);
-  if (filtroAntes !== claveFiltro) {
-    setFiltroAntes(claveFiltro);
-    setHasta(POR_TANDA);
-  }
-
-  useEffect(() => {
-    const el = fin.current;
-    if (!el) return;
-    const o = new IntersectionObserver((e) => {
-      if (e.some((x) => x.isIntersecting)) setHasta((h) => h + POR_TANDA);
-    }, { rootMargin: "800px" });
-    o.observe(el);
-    return () => o.disconnect();
-  }, [datos]);
 
   async function accion(familia: string, que: "instalar" | "quitar" | "favorita" | "no-favorita") {
     setMsg(null);
@@ -327,12 +309,7 @@ export function PestanaFuentes({ buscar, ajustes, cambiar, vista, previas = true
       {sinResultados()}
 
       {listaFuentes()}
-      <div ref={fin} aria-hidden="true" />
-      {visibles.length < filas.length && (
-        <div className="flex justify-center">
-          <button type="button" className={`${BOTON} border-borde`} onClick={() => setHasta((h) => h + POR_TANDA)}>{t("verMas")}</button>
-        </div>
-      )}
+      {botones}
     </div>
   );
 }

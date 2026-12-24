@@ -12,6 +12,7 @@ import { FormularioDeInvitacion, FormulariosPendientes } from "./invitacion-form
 import { MusicaVistaPrevia } from "./musica-vista-previa";
 import { PanelNetlify } from "./invitacion-netlify";
 import { PanelAvnac } from "./invitacion-avnac";
+import { Secciones } from "./ventanas";
 import { PanelEfecto, PanelFondo, PanelFoto, PanelQr } from "./invitacion-imagenes";
 
 interface Resumen {
@@ -115,9 +116,9 @@ export function VistaInvitacion({ slug }: { slug: string }) {
   }
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[auto_1fr]">
-      <div className="mx-auto">
-        <div className="max-w-full rounded-[2.6rem] border-[10px] border-neutral-800 bg-black shadow-2xl" style={{ width: 410, height: 800 }}>
+    <div className="grid gap-8 lg:grid-cols-[auto_minmax(0,1fr)]">
+      <div className="mx-auto max-lg:order-last lg:sticky lg:top-20 lg:self-start">
+        <div className="max-w-full rounded-[2.6rem] border-[10px] border-neutral-800 bg-black shadow-2xl" style={{ width: 410, height: "clamp(560px, calc(100dvh - 9rem), 800px)" }}>
           <iframe title={t("tituloVista", { nombres: inv.nombres })} src={archivo(slug, "index.html", v)} className="h-full w-full rounded-[2rem] bg-white"
             sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms allow-downloads" />
         </div>
@@ -138,21 +139,25 @@ export function VistaInvitacion({ slug }: { slug: string }) {
           <a className="boton" href={archivo(slug, "index.html", v)} target="_blank" rel="noopener">{t("abrirPestana")}</a>
         </div>
 
-        <section className="tarjeta space-y-3 p-4">
+        <Secciones grupo="invitacion" etiqueta={t("secciones.etiqueta")} porDefecto={params.get("foto") ? "foto" : "ajustar"} items={[
+          { id: "ajustar", titulo: t("secciones.ajustar"), contenido: (
+            <section className="tarjeta space-y-3 p-4">
           <h2 className="font-medium">{t("ajustar")}</h2>
           <div className="flex flex-wrap gap-2">
             <Link className="boton" href={`/invitaciones/${slug}/editar`}>{t("cambiarDatos")}</Link>
             <Link className="boton" href={`/invitaciones/${slug}/a-mano`}>{t("corregirTextos")}</Link>
+            <button type="button" className="boton" onClick={borrar}>{t("borrar")}</button>
           </div>
           <div className="space-y-2 border-t border-white/10 pt-3">
             <h3 className="text-sm font-medium">{t("conElCliente")}</h3>
             <FormularioDeInvitacion inv={inv} alLlegar={() => void recargar()} />
           </div>
         </section>
-
-        <section className="tarjeta space-y-3 p-4">
+          ) },
+          { id: "compartir", titulo: t("secciones.compartir"), contenido: (
+            <section className="tarjeta space-y-3 p-4">
           <h2 className="font-medium">{t("compartir")}</h2>
-          <p className="text-sm text-tenue">{t("compartirIntro")}</p>
+          <p className="text-sm text-tenue">{t("compartirIntro")} {t("privacidad")}</p>
           <PanelNetlify inv={inv} alPublicar={(a) => { setAvisos(a); setResubir(false); void recargar(); }} />
           <details className="rounded-lg border border-white/10 p-3 text-sm">
           <summary className="cursor-pointer font-medium">{t("aMano")}</summary>
@@ -184,21 +189,16 @@ export function VistaInvitacion({ slug }: { slug: string }) {
           )}
           </div>
           </details>
-          {inv.urlPublica && <PanelQr inv={inv} alCambiar={(a) => { setAvisos(a); void recargar(); }} />}
         </section>
-
-        <PanelAvnac slug={slug} alTraer={(a) => { setAvisos(a); void recargar(); }} />
-
-        <PanelFoto inv={inv} inicial={params.get("foto") ?? ""} alCambiar={(a) => { setAvisos(a); void recargar(); }} />
-
-        <PanelFondo inv={inv} alCambiar={(a) => { setAvisos(a); void recargar(); }} />
-
-        <PanelEfecto inv={inv} alCambiar={(a) => { setAvisos(a); void recargar(); }} />
-
-        <section className="text-sm text-tenue">
-          <p>{t("privacidad")}</p>
-          <button className="boton mt-3" onClick={borrar}>{t("borrar")}</button>
-        </section>
+          ) },
+          !!inv.urlPublica && { id: "qr", titulo: t("secciones.qr"), contenido: (
+            <section className="tarjeta p-4"><PanelQr inv={inv} alCambiar={(a) => { setAvisos(a); void recargar(); }} /></section>
+          ) },
+          { id: "foto", titulo: t("secciones.foto"), contenido: <PanelFoto inv={inv} inicial={params.get("foto") ?? ""} alCambiar={(a) => { setAvisos(a); void recargar(); }} /> },
+          { id: "fondo", titulo: t("secciones.fondo"), contenido: <PanelFondo inv={inv} alCambiar={(a) => { setAvisos(a); void recargar(); }} /> },
+          { id: "efecto", titulo: t("secciones.efecto"), contenido: <PanelEfecto inv={inv} alCambiar={(a) => { setAvisos(a); void recargar(); }} /> },
+          { id: "avnac", titulo: "Avnac", contenido: <PanelAvnac slug={slug} alTraer={(a) => { setAvisos(a); void recargar(); }} /> },
+        ]} />
       </div>
     </div>
   );

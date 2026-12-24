@@ -12,6 +12,7 @@ import { ElegirVersion, HojaApp, type PestanaFicha } from "./media-ficha";
 import { CLAVE_INICIO, enEstaComputadora, type Apertura, type OpcionesInicio } from "./abrir-apps";
 import { useFraseServidor } from "@/i18n/textos";
 import { InstalarPieza } from "./instalar-pieza";
+import { usePaginado } from "./ventanas";
 
 interface EstadoInstalacion {
   fase: "inactiva" | "descargando" | "verificando" | "descomprimiendo" | "lista" | "error";
@@ -684,6 +685,8 @@ export function Media() {
   const porOrigen = aLaVista.filter((a) => (ajustes.ocultarComunidad || origen === "artcraft" ? deArtCraft(a) : origen === "comunidad" ? !deArtCraft(a) : true));
   const visibles = ordenarApps(porOrigen.filter((a) => grupo === "todas" || a.grupo === grupo), orden, buscar, fijadas);
   const grupos = GRUPOS.filter((g) => porOrigen.some((a) => a.grupo === g));
+  const porTarea = orden === "tarea" && grupo === "todas";
+  const { pagina, botones } = usePaginado(porTarea ? grupos.flatMap((g) => visibles.filter((a) => a.grupo === g)) : visibles, vista === "cuadricula" ? 6 : 12, [grupo, origen, orden, buscar].join("|"));
   const comprobado = datos?.find((a) => a.comprobado)?.comprobado ?? null;
   const acciones = (a: FilaApp): Acciones => ({
     enviar, escritorio, recargar: async () => void (await recargar()), guarde, faltan, abrirApps: inicio[a.app]?.donde ?? ajustes.abrirApps, accion,
@@ -779,18 +782,19 @@ export function Media() {
     if (visibles.length === 0) {
       return <p className="py-10 text-center text-sm text-tenue">{buscar ? t("ningunaCoincide", { buscar }) : t("sinFiltros")}</p>;
     }
-    if (orden !== "tarea" || grupo !== "todas") return lista(visibles);
+    if (!porTarea) return <>{lista(pagina)}{botones}</>;
     return (
       <div className="space-y-6">
         {grupos.map((g) => {
-          const suyas = visibles.filter((a) => a.grupo === g);
+          const suyas = pagina.filter((a) => a.grupo === g);
           return suyas.length ? (
             <section key={g} className="space-y-2">
-              <h2 className="text-xs font-medium text-tenue">{nombreGrupo(g)} · {suyas.length}</h2>
+              <h2 className="text-xs font-medium text-tenue">{nombreGrupo(g)} · {visibles.filter((a) => a.grupo === g).length}</h2>
               {lista(suyas)}
             </section>
           ) : null;
         })}
+        {botones}
       </div>
     );
   }

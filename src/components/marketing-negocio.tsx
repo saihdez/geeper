@@ -5,6 +5,7 @@
  * piloto. Se guarda solo (PUT /api/negocios/marketing), en `<datos>/marketing/<id>.json`.
  */
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { UBICACIONES } from "@/lib/anuncios/catalogo";
@@ -26,6 +27,7 @@ import { Campo, Seccion } from "./anuncios/ui";
 import { TraerDeMiPagina } from "./catalogo-traer";
 import { PilotoNegocio } from "./marketing-piloto";
 import { RespuestasWhatsapp } from "./respuestas-whatsapp";
+import { GrupoVentanas, Secciones, useVentana } from "./ventanas";
 
 const dos = (n: number) => String(n).padStart(2, "0");
 const mesActual = () => {
@@ -45,6 +47,7 @@ export function PaginaMarketing() {
 }
 
 function MarketingDe({ id }: { id: string }) {
+  const traer = useSearchParams().has("traer");
   const t = useTranslations("ajustes.marketing");
   const [negocio, setNegocio] = useState<Negocio | null>(null);
   const [m, setM] = useState<MarketingNegocio | null>(null);
@@ -125,16 +128,20 @@ function MarketingDe({ id }: { id: string }) {
         </div>
       </div>
       {error && <Aviso tipo="error">{error}</Aviso>}
-      {falta.length > 0 && (
+      <Secciones grupo="marketing" etiqueta={t("secciones")} porDefecto={traer ? "vende" : "piloto"} items={[
+        { id: "piloto", titulo: t("piloto.titulo"), aviso: falta.length > 0, contenido: (
+          <>
+            {falta.length > 0 && (
         <div className="tarjeta space-y-1 p-4">
           <h2 className="font-semibold">{t("falta")}</h2>
           <ul className="list-disc space-y-0.5 pl-5 text-sm text-tenue">{falta.map((f) => <li key={f}>{f}</li>)}</ul>
         </div>
       )}
-
-      <PilotoNegocio negocioId={id} negocio={negocio} marketing={m} cambiar={cambiar} />
-
-      <Seccion titulo={t("quien.titulo")} descripcion={t("quien.descripcion")}>
+            <PilotoNegocio negocioId={id} negocio={negocio} marketing={m} cambiar={cambiar} />
+          </>
+        ) },
+        { id: "quien", titulo: t("quien.titulo"), contenido: (
+          <Seccion titulo={t("quien.titulo")} descripcion={t("quien.descripcion")}>
         <div className="grid gap-3 sm:grid-cols-2">
           <Campo etiqueta={t("quien.tipo")}>
             <select className="campo" value={m.tipo} onChange={(e) => cambiar((x) => ({ ...x, tipo: e.target.value as MarketingNegocio["tipo"] }))}>
@@ -151,12 +158,13 @@ function MarketingDe({ id }: { id: string }) {
         </div>
         {m.tipo === "cliente" && <DatosCliente m={m} cambiar={cambiar} />}
       </Seccion>
-
-      <Catalogo m={m} cambiar={cambiar} pagina={m.web.url || negocio.enlace} />
-      <RespuestasWhatsapp negocio={negocio} m={m} />
-      <PlanYMetas m={m} cambiar={cambiar} negocio={negocio} />
-      <CuentasDelNegocio negocioId={id} m={m} cambiar={cambiar} />
-      <WebDelNegocio negocioId={id} m={m} cambiar={cambiar} alPublicar={(web) => setM((x) => (x ? { ...x, web } : x))} />
+        ) },
+        { id: "vende", titulo: t("catalogo.titulo"), contenido: <Catalogo m={m} cambiar={cambiar} pagina={m.web.url || negocio.enlace} /> },
+        { id: "whatsapp", titulo: "WhatsApp", contenido: <RespuestasWhatsapp negocio={negocio} m={m} /> },
+        { id: "plan", titulo: t("plan.titulo"), contenido: <PlanYMetas m={m} cambiar={cambiar} negocio={negocio} /> },
+        { id: "cuentas", titulo: t("cuentas.titulo"), contenido: <CuentasDelNegocio negocioId={id} m={m} cambiar={cambiar} /> },
+        { id: "web", titulo: t("web.titulo"), contenido: <WebDelNegocio negocioId={id} m={m} cambiar={cambiar} alPublicar={(web) => setM((x) => (x ? { ...x, web } : x))} /> },
+      ]} />
     </div>
   );
 }
@@ -195,13 +203,17 @@ function DatosCliente({ m, cambiar }: { m: MarketingNegocio; cambiar: Cambiar })
 function Catalogo({ m, cambiar, pagina }: { m: MarketingNegocio; cambiar: Cambiar; pagina: string }) {
   const t = useTranslations("ajustes.marketing.catalogo");
   const setP = (pid: string, cambio: Partial<Producto>) => cambiar((x) => ({ ...x, catalogo: x.catalogo.map((p) => (p.id === pid ? { ...p, ...cambio } : p)) }));
-  const nuevo = () => cambiar((x) => ({ ...x, catalogo: [...x.catalogo, { id: idNuevo("p"), nombre: t("nuevoNombre"), que: "", paraQuien: "", precio: "", enlace: "", afirmaciones: [], activo: true }] }));
+  const [, verProducto] = useVentana("producto", "");
+  const nuevo = () => {
+    const id = idNuevo("p");
+    cambiar((x) => ({ ...x, catalogo: [...x.catalogo, { id, nombre: t("nuevoNombre"), que: "", paraQuien: "", precio: "", enlace: "", afirmaciones: [], activo: true }] }));
+    verProducto(id);
+  };
   return (
     <Seccion titulo={t("titulo")} descripcion={t("descripcion")}>
       {m.catalogo.length === 0 && <p className="text-sm text-tenue">{t("vacio")}</p>}
-      <ul className="space-y-3">
-        {m.catalogo.map((p) => (
-          <li key={p.id} className={`tarjeta space-y-3 p-3 ${p.activo ? "" : "opacity-60"}`}>
+      <GrupoVentanas grupo="producto" etiqueta={t("titulo")} items={m.catalogo.map((p) => ({ id: p.id, titulo: p.nombre || t("nuevoNombre"), detalle: p.precio, contenido: (
+          <div className={`space-y-3 ${p.activo ? "" : "opacity-60"}`}>
             <div className="grid gap-3 sm:grid-cols-2">
               <Campo etiqueta={t("nombre")}><input className="campo" value={p.nombre} maxLength={80} onChange={(e) => setP(p.id, { nombre: e.target.value })} /></Campo>
               <Campo etiqueta={t("precio")} ayuda={t("precioAyuda")}><input className="campo" value={p.precio} maxLength={60} onChange={(e) => setP(p.id, { precio: e.target.value })} /></Campo>
@@ -224,9 +236,8 @@ function Catalogo({ m, cambiar, pagina }: { m: MarketingNegocio; cambiar: Cambia
               <button type="button" className="opcion" aria-pressed={p.activo} onClick={() => setP(p.id, { activo: !p.activo })}>{t("seVende")}</button>
               <button type="button" className="boton" onClick={() => { if (confirm(t("confirmarBorrar", { nombre: p.nombre }))) cambiar((x) => ({ ...x, catalogo: x.catalogo.filter((y) => y.id !== p.id) })); }}>{t("borrar")}</button>
             </div>
-          </li>
-        ))}
-      </ul>
+          </div>
+      ) }))} />
       <div className="flex flex-wrap items-start gap-2">
         <button type="button" className="boton boton-primario" onClick={nuevo}>{t("agregar")}</button>
         <TraerDeMiPagina pagina={pagina} catalogo={m.catalogo} alSumar={(f) => cambiar((x) => ({ ...x, catalogo: f(x.catalogo) }))} />

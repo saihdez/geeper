@@ -136,7 +136,7 @@ export function EditorCronograma({ filas, cambiar, contexto, alCambiarHora, form
       {filas.length > 0 && (
         <ol className="space-y-2">
           {filas.map((f, i) => (
-            <li key={i} className="tarjeta space-y-2 p-3">
+            <li key={i} className="tarjeta grid gap-2 p-2 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
               <div className="grid grid-cols-[7.5rem_1fr] gap-2">
                 <input type="time" aria-label={t("hora")} className="campo" value={f.hora} onChange={(e) => poner(i, { hora: e.target.value })} />
                 <input aria-label={t("titulo")} className="campo" maxLength={60} value={f.titulo} placeholder={t("tituloEjemplo")} onChange={(e) => poner(i, { titulo: e.target.value })} />
