@@ -37,15 +37,15 @@ describe("Nuevo video simple (F2)", () => {
 });
 
 describe("Nuevo video", () => {
-  it("los dos formularios quedan montados y sólo se oculta el que no se usa (UX-42)", () => {
-    // Envolturas en orden: la de «Desde un tema» y la de «Desde una página web».
+  it("los tres formularios quedan montados y sólo se oculta el que no se usa (UX-42)", () => {
+    // Envolturas en orden: «Desde un tema», «Una escena de acción» y «Desde una página web».
     const envolturas = (html: string) => [...html.matchAll(/<div( hidden="")?><form/g)].map((m) => (m[1] ? "oculto" : "visible"));
     const tema = pintar();
     expect(tema).toContain('id="temas"');
     expect(tema).toContain('id="demo-url"');
-    expect(envolturas(tema)).toEqual(["visible", "oculto"]);
+    expect(envolturas(tema)).toEqual(["visible", "oculto", "oculto"]);
     params = new URLSearchParams("modo=web");
-    expect(envolturas(pintar())).toEqual(["oculto", "visible"]);
+    expect(envolturas(pintar())).toEqual(["oculto", "oculto", "visible"]);
   });
 });
 
@@ -61,7 +61,7 @@ describe("semántica de Nuevo (A11-09)", () => {
   it("sólo la opción elegida entra con Tab (las otras, con las flechas)", () => {
     const grupo = pintar().match(/<div[^>]*role="radiogroup"[^>]*>([\s\S]*?)<\/div><a /)?.[1] ?? "";
     const radios = [...grupo.matchAll(/<button[^>]*role="radio"[^>]*>/g)].map((m) => m[0]);
-    expect(radios).toHaveLength(3);
+    expect(radios).toHaveLength(4);
     expect(radios[0]).toMatch(/aria-checked="true"[^>]*tabindex="0"/);
     expect(radios[1]).toMatch(/aria-checked="false"[^>]*tabindex="-1"/);
   });

@@ -88,7 +88,7 @@ export const ESTILOS_GENERACION = {
   rapido: preset({
     id: "rapido",
     nombre: "Rápido",
-    descripcion: "Fotos con una cámara de verdad: se mueve entre lo de adelante y el fondo, con desenfoque. Para probar ideas.",
+    descripcion: "Son fotos: la cámara se mueve sobre ellas, pero lo que se ve no se mueve. Para probar ideas.",
     setup: { modelo: "zoom", fluidez: false, camara: {}, desenfoqueMovimiento: false, grano: "no", vineta: false, realista: false },
   }),
   equilibrado: preset({

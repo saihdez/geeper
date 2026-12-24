@@ -456,7 +456,7 @@
   "estilos": {
     "rapido": {
       "nombre": "Rápido",
-      "descripcion": "Fotos con una cámara de verdad: se mueve entre lo de adelante y el fondo, con desenfoque. Para probar ideas."
+      "descripcion": "Son fotos: la cámara se mueve sobre ellas, pero lo que se ve no se mueve. Para probar ideas."
     },
     "equilibrado": {
       "nombre": "Equilibrado",
@@ -514,6 +514,10 @@
         "titulo": "Desde un tema",
         "desc": "Escribes de qué trata y Geeper hace guion, voz e imágenes."
       },
+      "accion": {
+        "titulo": "Una escena de acción",
+        "desc": "Cuentas algo que pasa y lo ves pasar en video, sin narrador."
+      },
       "web": {
         "titulo": "Desde mi página",
         "desc": "Muestra tu sitio o producto con tu voz."
@@ -570,6 +574,18 @@
     "crear": "Crear el video",
     "tusMarcas": "Tus marcas",
     "otrosEstilos": "Identidades"
+  },
+  "accion": {
+    "que": "¿Qué tiene que pasar?",
+    "placeholder": "Un gato atigrado corre por el techo de una casa y salta a la piscina",
+    "consejo": "Di quién es, qué hace y dónde. Una sola acción clara sale mejor que muchas juntas.",
+    "dura": "¿Cuánto dura?",
+    "segundos": "{n} segundos",
+    "forma": "Forma del video",
+    "tarda": "Estimado: unos {min} minutos con la tarjeta de video. Sale sin sonido; la música y los efectos se agregan después en el editor.",
+    "faltaQue": "contar qué tiene que pasar",
+    "crear": "Crear la escena",
+    "creando": "Creando…"
   },
   "tablaVideos": {
     "excel": "Ese es un archivo de Excel. En Excel: Archivo → Guardar como → «CSV». O más fácil: selecciona las filas, cópialas y pégalas en el cuadro de abajo.",
@@ -946,6 +962,9 @@
       },
       "modelo3d": {
         "liviano": "Aligerando un modelo 3D"
+      },
+      "accion": {
+        "crear": "Filmando tu escena de acción"
       }
     },
     "tipoOtro": "Trabajo de Geeper",

@@ -3,13 +3,14 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useRouter, useSearchParams } from "next/navigation";
 import { DesdeCarpeta } from "./desde-carpeta";
+import { FormAccion } from "./form-accion";
 import { FormDemo } from "./form-demo";
 import { FormNuevo } from "./form-nuevo";
 
 /** Sus nombres: «nuevo.modos.<id>» en los mensajes. */
-const MODOS = [{ id: "tema" }, { id: "web" }, { id: "carpeta" }] as const;
+const MODOS = [{ id: "tema" }, { id: "accion" }, { id: "web" }, { id: "carpeta" }] as const;
 
-/** Página Nuevo: elegir de dónde sale el video. `?modo=web` o `?modo=carpeta` abren directo esa opción. */
+/** Página Nuevo: elegir de dónde sale el video. `?modo=accion`, `?modo=web` o `?modo=carpeta` abren directo esa opción. */
 export function Nuevo() {
   const router = useRouter();
   const t = useTranslations("nuevo");
@@ -21,7 +22,7 @@ export function Nuevo() {
       <h1 className="titulo-pagina">{t("titulo")}</h1>
       <div className="grid gap-2">
         {/* El enlace a Clips va fuera del grupo de opciones (A11-09): no es una de ellas, lleva a otra página. */}
-        <div className="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-label={t("deDonde")}
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4" role="radiogroup" aria-label={t("deDonde")}
           onKeyDown={(e) => {
             // Flechas entre las opciones, como en cualquier grupo de opciones.
             const paso = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
@@ -46,8 +47,9 @@ export function Nuevo() {
           <span className="block text-xs text-tenue">{t("videoLargoDesc")}</span>
         </Link>
       </div>
-      {/* Los dos quedan montados (UX-42): cambiar de tarjeta no borra lo que ya se escribió. */}
+      {/* Los tres quedan montados (UX-42): cambiar de tarjeta no borra lo que ya se escribió. */}
       <div hidden={modo !== "tema"}><FormNuevo /></div>
+      <div hidden={modo !== "accion"}><FormAccion /></div>
       <div hidden={modo !== "web"}><FormDemo /></div>
       {/* Éste sí se monta al elegirlo: mira las carpetas de la PC. */}
       {modo === "carpeta" && <DesdeCarpeta />}

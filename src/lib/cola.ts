@@ -61,6 +61,8 @@ export const TIPOS = {
   "avatar.escenas": { motor: "mpt", usaGpu: true, nombre: "Tu avatar en el video nuevo" },
   // Video nuevo «Equilibrado» o «Lo más real posible»: anima cada escena con Wan (animar-escenas.ts).
   "escenas.animar": { motor: "mpt", usaGpu: true, nombre: "Animando las escenas" },
+  // «Nuevo → Una escena de acción» (accion.ts): el primer cuadro y las tomas encadenadas, con Wan2GP.
+  "accion.crear": { motor: "mpt", usaGpu: true, nombre: "Escena de acción" },
   "escena.rehacer": { motor: "mpt", usaGpu: true, nombre: "Rehacer la toma" },
   // Imagen de una escena con IA (imagen-escena.ts): Z-Image o Qwen Edit en Wan2GP, toda la GPU.
   "escena.imagen": { motor: "mpt", usaGpu: true, nombre: "Imagen de una escena con IA" },

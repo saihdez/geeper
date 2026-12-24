@@ -23,6 +23,8 @@ import { obtenerPlantilla } from "@/lib/plantillas";
 import { generarPlanoEscena, type OpcionesPlano } from "@/servicios/plano";
 import { generarPresentador, type OpcionesPresentador } from "@/lib/presentador";
 import { PedidoRehacer, rehacerEscena } from "@/servicios/rehacer";
+import { PedidoAccion } from "@/lib/accion";
+import { crearAccion } from "@/servicios/accion";
 import { animarEscenasDelVideo } from "@/servicios/animar-escenas";
 import { escenasEnLinea } from "@/lib/linea";
 import { actuarEscena, leerAvatarDelVideo, PedidoActuar, PedidoStreamer, streamerAvatar } from "@/servicios/actuar";
@@ -644,6 +646,11 @@ async function escenasAnimar(t: Trabajo, h: Herramientas): Promise<Salida> {
   return { resultado: r, siguiente: siguienteDe(t.payload) };
 }
 
+async function accionCrear(t: Trabajo, h: Herramientas): Promise<Salida> {
+  const ctx = conAvance(h, "Filmando tu escena");
+  return { resultado: await crearAccion(ctx, t.proyectoId!, PedidoAccion.parse(t.payload.pedido), h.etapa) };
+}
+
 async function escenaRehacer(t: Trabajo, h: Herramientas): Promise<Salida> {
   const pedido = PedidoRehacer.parse(t.payload.pedido);
   await h.etapa(pedido.tipo === "persona" ? "Buscando a la persona en cada cuadro" : "Preparando la toma", 0.01);
@@ -828,6 +835,7 @@ export const EJECUTORES: Record<TipoTrabajo, (t: Trabajo, h: Herramientas) => Pr
   "avatar.streamer": avatarStreamer,
   "avatar.escenas": avatarEscenas,
   "escenas.animar": escenasAnimar,
+  "accion.crear": accionCrear,
   "escena.rehacer": escenaRehacer,
   "workflow.correr": workflowCorrer,
   "escena3d.crear": escena3dCrear,

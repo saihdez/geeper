@@ -456,7 +456,7 @@
   "estilos": {
     "rapido": {
       "nombre": "Fast",
-      "descripcion": "Photos with a real camera: it moves between the foreground and the background, with blur. For trying out ideas."
+      "descripcion": "These are photos: the camera moves over them, but nothing in them moves. For trying out ideas."
     },
     "equilibrado": {
       "nombre": "Balanced",
@@ -514,6 +514,10 @@
         "titulo": "From a topic",
         "desc": "You write what it's about and Geeper makes the script, voice and images."
       },
+      "accion": {
+        "titulo": "An action scene",
+        "desc": "Describe something happening and watch it happen on video, with no narrator."
+      },
       "web": {
         "titulo": "From my page",
         "desc": "Show your site or product with your voice."
@@ -570,6 +574,18 @@
     "crear": "Create the video",
     "tusMarcas": "Your brands",
     "otrosEstilos": "Identities"
+  },
+  "accion": {
+    "que": "What should happen?",
+    "placeholder": "A tabby cat runs across the roof of a house and jumps into the pool",
+    "consejo": "Say who it is, what they do and where. One clear action works better than many at once.",
+    "dura": "How long?",
+    "segundos": "{n} seconds",
+    "forma": "Video shape",
+    "tarda": "Estimate: about {min} minutes using the graphics card. It comes out silent; add music and effects later in the editor.",
+    "faltaQue": "say what should happen",
+    "crear": "Create the scene",
+    "creando": "Creating…"
   },
   "tablaVideos": {
     "excel": "That's an Excel file. In Excel: File → Save as → “CSV”. Or easier: select the rows, copy them and paste them in the box below.",
@@ -946,6 +962,9 @@
       },
       "modelo3d": {
         "liviano": "Lightening a 3D model"
+      },
+      "accion": {
+        "crear": "Filming your action scene"
       }
     },
     "tipoOtro": "Geeper job",
