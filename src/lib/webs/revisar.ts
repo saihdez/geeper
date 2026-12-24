@@ -1,5 +1,6 @@
 /** Lo que falta antes de publicar: una lista corta, en palabras simples. Puro. */
 import { CATALOGO } from "./catalogo";
+import { claridadDe } from "./claridad";
 import { contactoDe } from "./contacto";
 import type { IdTipo, Web } from "./esquema";
 import { RELLENO } from "./plantillas";
@@ -7,7 +8,9 @@ import { RELLENO } from "./plantillas";
 export interface Pendiente {
   /** En español, para registros y pruebas; la pantalla usa `clave` (y `tipo`) para decirlo en el idioma de la interfaz. */
   texto: string;
-  clave: "contacto" | "relleno" | "sinPuntos" | "revisar";
+  clave: "contacto" | "relleno" | "sinPuntos" | "revisar" | "portadaLarga" | "botonLargo" | "fraseHecha";
+  /** Lo que conviene cambiar, tal como está escrito. */
+  frase?: string;
   /** El tipo de sección de la que habla, si es una. */
   tipo?: IdTipo;
   /** Sin esto la web no sirve. */
@@ -30,6 +33,9 @@ export function pendientes(web: Web, extra: { relleno?: boolean } = {}): Pendien
     } else if (s.borrador) {
       out.push({ texto: `Revisa los textos de «${nombre}»: son un punto de partida.`, importante: false, seccion: s.id, clave: "revisar", tipo: s.tipo });
     }
+    const c = claridadDe(s);
+    if (c?.clave === "portadaLarga") out.push({ texto: "La portada tiene mucho texto.", importante: false, seccion: s.id, ...c, tipo: s.tipo });
+    else if (c) out.push({ texto: `En «${nombre}», ${c.clave === "botonLargo" ? "el botón es largo" : "hay una frase hecha"}: «${c.frase}».`, importante: false, seccion: s.id, ...c, tipo: s.tipo });
   }
   return out;
 }

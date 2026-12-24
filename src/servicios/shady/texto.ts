@@ -125,6 +125,8 @@ const AHORRO = "Busca primero, lee por rangos y filtra salidas largas. Agrupa co
 export const NANO = "Escribe el código mínimo que cumple lo pedido: reusa lo que ya hay en el repo, la biblioteca estándar y las dependencias instaladas antes de escribir algo nuevo; sin opciones, capas, envoltorios ni archivos para un solo uso. Respeta las convenciones del repo y conserva tipos, validaciones, mensajes de error y comportamiento.";
 /** Interfaz: lo esencial de las skills de Emil Kowalski (MIT). `tests/movimiento.test.ts` lo exige en Geeper. */
 export const INTERFAZ = "Si tocas interfaz: no animes lo que se usa cien veces al día ni lo que se hace con el teclado; ease-out con curva marcada y menos de 300 ms; sólo transform y opacity, nunca «transition: all», ease-in ni scale(0); respuesta al apretar (:active), :hover que mueve sólo con ratón, prefers-reduced-motion, 100dvh en vez de 100vh, y que aguante textos largos, vacíos y 390 px de ancho.";
+/** Diseño y textos: lo esencial de Taste Skill (Leonxlnx, MIT), para que nada parezca hecho por IA. */
+export const DISENO = "Si diseñas una pantalla o una web: respeta la identidad que ya tiene; que en tres segundos se entienda qué es y qué hacer; sin brillos, degradados morados, etiquetas sobre cada título, tríos de tarjetas iguales ni números de adorno; textos concretos en palabras simples, botones de 2 a 4 palabras que digan qué hacen, y nunca datos, cifras ni opiniones inventadas.";
 const SOLO = "Trabaja sin subagentes salvo que te lo pidan.";
 
 export function instruccionesClaude(ultracode = false): string {
@@ -132,7 +134,7 @@ export function instruccionesClaude(ultracode = false): string {
     // Igual en todas las tareas (sin la rama ni la carpeta): así el comienzo de la conversación se reusa del caché.
     "Trabajas desde ShadyAI, en una copia aparte del repo, en su propia rama. La persona revisa tus cambios y decide si se integran.",
     "Sigue el CLAUDE.md/AGENTS.md del repo. Las dependencias ya están instaladas; si aun así falta node_modules, `pnpm install --frozen-lockfile --prefer-offline --reporter=silent`.",
-    AHORRO, NANO, INTERFAZ, ...(ultracode ? [] : [SOLO]),
+    AHORRO, NANO, INTERFAZ, DISENO, ...(ultracode ? [] : [SOLO]),
     "No subas nada, no toques datos reales ni la GPU, no leas secretos. Al terminar, haz commit en esta rama (Conventional Commits en español)",
     "y resume en español simple qué cambiaste, qué probaste y qué falta probar.",
   ].join(" ");
@@ -162,7 +164,7 @@ export function argsCodex(o: { modelo: string[]; sinHerramientas: string[]; hilo
 export function instruccionesCodex(rama: string): string {
   return [
     `ShadyAI, copia aislada (rama ${rama}). La persona decide si integra tus cambios.`,
-    "Sigue AGENTS.md/CLAUDE.md. Sin red ni instalaciones que la requieran.", AHORRO, NANO, INTERFAZ, SOLO,
+    "Sigue AGENTS.md/CLAUDE.md. Sin red ni instalaciones que la requieran.", AHORRO, NANO, INTERFAZ, DISENO, SOLO,
     "No subas nada, no toques datos reales ni la GPU, no leas secretos (.env*, claves, ~/.ssh, ~/.config). No hagas commit: ShadyAI guarda tus cambios.",
     "Al terminar, resume en español simple qué cambiaste, qué probaste y qué falta probar.",
   ].join(" ");

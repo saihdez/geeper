@@ -1747,3 +1747,19 @@ haber **clientes**: negocios aparte a los que se les hace el marketing, no produ
 - **En lo que Geeper crea:** las webs y las invitaciones usan la misma curva de entrada, y las webs sólo se levantan con ratón.
 - **En ShadyAI:** toda tarea lleva `INTERFAZ` (`src/servicios/shady/texto.ts`), en cualquier repo y con cualquier modelo.
 - **Lo que pide criterio** (si algo debe animarse, si se siente bien) sigue en las skills: `/ask-emil` dice cuál.
+
+## 95. Webs que no parecen hechas por IA (2026-12-24, Taste Skill de Leonxlnx)
+
+**Decisión:** de `Leonxlnx/taste-skill` (MIT) se usan sus reglas, llevadas al español y a lo que Geeper ya hace. Su código no entra.
+
+- **Webs nuevas:** sin brillo de fondo ni puntito sobre el título; la ciudad va en la frase de la portada; los tres puntos de
+  partida salen como lista y no como tres tarjetas; el botón del menú es corto y cabe en una fila en el teléfono. El CSS nuevo
+  también llega a las webs guiadas que ya existían cuando se vuelven a armar; sus textos no cambian.
+- **«Antes de publicar»** avisa de portadas largas, botones de más de cuatro palabras y frases hechas
+  (`src/lib/webs/claridad.ts`). Son avisos: no frenan la descarga.
+- **La IA del diseñador** y **ShadyAI** (`DISENO` en `texto.ts`) reciben las mismas reglas en cada pedido.
+- **Para revisar una página:** `mirar-web <index.html>` (herramienta de la PC, sin tarjeta) saca capturas de 1440 a 320 px y lista defectos.
+
+**Lo que no se usa:** su kit completo (122 MB, con un hook que corre al final de cada turno), sus fotos y fuentes, y sus
+generadores de portadas: sólo entienden inglés y alemán y arman HTML que el editor de Geeper no sabe abrir. El estilo «Cálido»
+(crema con letra de revista) también es de los que señala la skill; no se cambió.

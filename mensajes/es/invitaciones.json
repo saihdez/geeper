@@ -656,7 +656,10 @@
       "contacto": "Falta cómo te escriben: agrega tu WhatsApp, correo o página.",
       "relleno": "Quedan textos o fotos de ejemplo («Escribe aquí…», «Tu precio»). Cámbialos en el diseñador antes de publicar.",
       "sinPuntos": "«{nombre}» no tiene puntos y no saldrá en la web.",
-      "revisar": "Revisa los textos de «{nombre}»: son un punto de partida."
+      "revisar": "Revisa los textos de «{nombre}»: son un punto de partida.",
+      "portadaLarga": "La portada tiene mucho texto. Deja una idea en el título y una frase debajo: tiene que entenderse en tres segundos.",
+      "botonLargo": "El botón «{frase}» es largo. Con dos a cuatro palabras se entiende mejor, por ejemplo «Pide tu cita».",
+      "fraseHecha": "En «{nombre}», «{frase}» le sirve a cualquier negocio. Cámbiala por un dato tuyo: qué haces, para quién o desde cuándo."
     },
     "volverSecciones": "Volver a las secciones",
     "lista": "Está lista para publicar.",

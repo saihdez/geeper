@@ -633,6 +633,10 @@
         "titulo": "Seguridad",
         "motivo": "La mejor es claude-security: busca fallos de verdad en el código y en cada cambio. web-security-review es una lista para tener a mano; agent-security-hardening, una guía para agentes de IA."
       },
+      "rediseno": {
+        "titulo": "Que no parezca hecho por IA",
+        "motivo": "La mejor es design-taste-frontend: propone direcciones distintas y revisa la página en varias pantallas. unslop sirve para limpiar una pantalla que ya existe."
+      },
       "idea": {
         "titulo": "¿Vale la pena construirlo?",
         "motivo": "La mejor es founder-board: un directorio de tres expertos vota la idea y se conecta con el resto de las skills de negocio. product-lens hace algo parecido para una función de una app."

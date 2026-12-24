@@ -24,6 +24,8 @@ poner("interfaz", "animate", "choreograph", "improve-animations", "review-animat
   "remove-animations", "interrupt-ui", "gestures", "apple-design", "emil-design-eng", "make-interfaces-feel-better",
   "frontend-design-direction", "frontend-a11y", "responsive-ui", "mobile-native", "fix-layout-shift", "break-ui",
   "design-system", "learn-taste", "pick-ui-library", "ask-sonner", "ask-emil", "prototype", "ui-research", "unslop");
+poner("interfaz", "design-taste-frontend");
+poner("escribir", "taste-copywriting");
 poner("codigo", "typescript-patterns", "nextjs-turbopack", "frontend-patterns", "backend-patterns", "api-design",
   "coding-standards", "error-handling", "defensive-patterns", "codebase-design", "codebase-onboarding",
   "domain-modeling", "improve-codebase-architecture", "migrate-to-shoehorn", "documentation-lookup", "search-first",
@@ -73,6 +75,7 @@ export const PARECIDAS: GrupoParecidas[] = [
   { id: "pasar", skills: ["handoff", "claude-handoff"], mejor: "handoff", sobran: ["claude-handoff"] },
   { id: "telefono", skills: ["mobile-native", "responsive-ui"], mejor: "mobile-native", sobran: [] },
   { id: "seguridad", skills: ["claude-security", "web-security-review", "agent-security-hardening"], mejor: "claude-security", sobran: [] },
+  { id: "rediseno", skills: ["design-taste-frontend", "unslop"], mejor: "design-taste-frontend", sobran: [] },
   { id: "idea", skills: ["founder-board", "product-lens"], mejor: "founder-board", sobran: [] },
 ];
 

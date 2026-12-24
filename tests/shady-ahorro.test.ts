@@ -1,7 +1,7 @@
 import { pedidoResumen } from "@/servicios/shady/compactar";
 import { expect, it } from "vitest";
 import { mapaParaCharla, necesitaRepos } from "@/servicios/shady/ahorro";
-import { argsClaude, argsCodex, instruccionesClaude, instruccionesCodex, INTERFAZ, NANO, PedidoCharla, promptCharla } from "@/servicios/shady/texto";
+import { argsClaude, argsCodex, DISENO, instruccionesClaude, instruccionesCodex, INTERFAZ, NANO, PedidoCharla, promptCharla } from "@/servicios/shady/texto";
 import { sinLecturasDeCache, tokensDeUso } from "@/servicios/shady/tokens";
 
 const persona = (texto: string) => ({ rol: "persona" as const, texto });
@@ -62,5 +62,6 @@ it("Claude y Codex reciben las reglas de código mínimo y de interfaz", () => {
   for (const texto of [instruccionesClaude(), instruccionesClaude(true), instruccionesCodex("r")]) {
     expect(texto).toContain(NANO);
     expect(texto).toContain(INTERFAZ);
+    expect(texto).toContain(DISENO);
   }
 });

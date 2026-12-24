@@ -633,6 +633,10 @@
         "titulo": "Security",
         "motivo": "The best is claude-security: it really finds flaws in the code and in each change. web-security-review is a checklist; agent-security-hardening, a guide for AI agents."
       },
+      "rediseno": {
+        "titulo": "Not looking AI-made",
+        "motivo": "The best is design-taste-frontend: it suggests different directions and checks the page on several screens. unslop is for cleaning up a screen you already have."
+      },
       "idea": {
         "titulo": "Is it worth building?",
         "motivo": "The best is founder-board: a board of three experts votes on the idea and it connects with the rest of the business skills. product-lens does something similar for one app feature."

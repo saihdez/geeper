@@ -8,10 +8,17 @@ import type { IdObjetivo, IdTipo, NegocioWeb, Seccion } from "./esquema";
 
 const BOTON: Record<IdObjetivo, string> = { escriban: "Escríbenos", vender: "Hacer un pedido", mostrar: "Cotiza el tuyo", lanzamiento: "Quiero saber más", evento: "Quiero ir" };
 
-const SOBRETITULO: Record<IdObjetivo, string> = { escriban: "", vender: "", mostrar: "Nuestro trabajo", lanzamiento: "Muy pronto", evento: "Te invitamos" };
+/** Un dato que no se ve en otra parte; la ciudad va en la frase de abajo, junto al botón. */
+const SOBRETITULO: Record<IdObjetivo, string> = { escriban: "", vender: "", mostrar: "", lanzamiento: "Muy pronto", evento: "Te invitamos" };
 
 export function textoBoton(objetivo: IdObjetivo, tieneWhatsapp: boolean): string {
   return objetivo === "escriban" && tieneWhatsapp ? "Escríbenos por WhatsApp" : BOTON[objetivo];
+}
+
+function bajada({ descripcion, ciudad }: NegocioWeb): string {
+  const d = descripcion?.trim() ?? "";
+  if (!ciudad || d.toLowerCase().includes(ciudad.toLowerCase())) return d || "Cuéntanos qué necesitas.";
+  return `${d ? `${d}${/[.!?…]$/.test(d) ? "" : "."} Estamos` : "Estamos"} en ${ciudad}.${d ? "" : " Cuéntanos qué necesitas."}`.slice(0, 600);
 }
 
 function datosDe(tipo: IdTipo, n: NegocioWeb, objetivo: IdObjetivo): Seccion["datos"] {
@@ -19,17 +26,18 @@ function datosDe(tipo: IdTipo, n: NegocioWeb, objetivo: IdObjetivo): Seccion["da
   const canal = n.whatsapp ? "por WhatsApp" : n.correo ? "por correo" : "desde esta página";
   switch (tipo) {
     case "menu":
-      return { boton };
+      // En el teléfono, uno largo baja a otra fila.
+      return { boton: BOTON[objetivo] };
     case "portada":
       return {
-        sobretitulo: SOBRETITULO[objetivo] || n.ciudad || "",
+        sobretitulo: SOBRETITULO[objetivo],
         titulo: n.nombre,
-        texto: n.descripcion || (n.ciudad ? `Estamos en ${n.ciudad}. Cuéntanos qué necesitas.` : "Cuéntanos qué necesitas."),
+        texto: bajada(n),
         boton,
       };
     case "beneficios":
       return {
-        titulo: "Así de fácil",
+        titulo: "Cómo trabajamos",
         items: [
           { titulo: "Cuéntanos", texto: `Escríbenos ${canal} y dinos qué buscas.` },
           { titulo: "Te respondemos", texto: "Vemos contigo las opciones y los detalles." },
@@ -67,7 +75,11 @@ export function seccionNueva(tipo: IdTipo, n: NegocioWeb, objetivo: IdObjetivo):
 }
 
 export const seccionesIniciales = (n: NegocioWeb, objetivo: IdObjetivo): Seccion[] =>
-  (["menu", "portada", "beneficios", "preguntas", "llamado", "pie"] as const).map((t) => seccionNueva(t, n, objetivo));
+  (["menu", "portada", "beneficios", "preguntas", "llamado", "pie"] as const).map((t) => {
+    const s = seccionNueva(t, n, objetivo);
+    // Los tres puntos de partida van como lista: tres tarjetas iguales es lo que tienen todas las webs hechas por IA.
+    return t === "beneficios" ? { ...s, variante: "lista" } : s;
+  });
 
 export interface PartidaMarca {
   aspecto: Aspecto;
@@ -90,6 +102,6 @@ export const conMarca = (secciones: Seccion[], p: PartidaMarca): Seccion[] =>
     if (s.tipo === "portada") {
       return { ...s, variante: p.aspecto.centrada ? "centrada" : "lateral", datos: { ...datos, ...(p.propia && p.aspecto.titulo ? { sobretitulo: p.nombre, titulo: p.aspecto.titulo } : {}), ...(p.propia && p.aspecto.bajada ? { texto: p.aspecto.bajada } : {}) } };
     }
-    if (s.tipo === "beneficios" && p.ofrece.length) return { ...s, datos: { titulo: `Lo que hace ${p.nombre}`, items: p.ofrece.slice(0, 12) } };
+    if (s.tipo === "beneficios" && p.ofrece.length) return { ...s, variante: p.ofrece.length > 3 ? "tarjetas" : "lista", datos: { titulo: `Lo que hace ${p.nombre}`, items: p.ofrece.slice(0, 12) } };
     return { ...s, datos };
   });

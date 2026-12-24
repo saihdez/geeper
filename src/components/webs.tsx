@@ -513,7 +513,7 @@ function Publicar({ web, relleno, ocupado, hacer, irA, borrar }: { web: Web; rel
         <section className="tarjeta space-y-2 p-4">
           <h2 className="font-medium">{t("antes")}</h2>
           <ul className="list-disc space-y-1 pl-5 text-sm">
-            {falta.map((p) => <li key={p.texto} className={p.importante ? "text-amber-300" : "text-tenue"}>{t(`pendiente.${p.clave}`, { nombre: p.tipo ? cw.seccion(p.tipo) : "" })}</li>)}
+            {falta.map((p) => <li key={p.texto} className={p.importante ? "text-amber-300" : "text-tenue"}>{t(`pendiente.${p.clave}`, { nombre: p.tipo ? cw.seccion(p.tipo) : "", frase: p.frase ?? "" })}</li>)}
           </ul>
           <button type="button" className="boton" onClick={irA}>{t("volverSecciones")}</button>
         </section>
