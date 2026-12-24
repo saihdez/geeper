@@ -29,7 +29,8 @@ export function textoLibre(m: MedidaDisco, t: Traductor<"ajustes.liberarEspacio"
   return m.enWindows ? `${base} ${t("linuxAqui")}` : base;
 }
 
-export function LiberarEspacio() {
+/** Con `angosto` (una columna de Configuración, que ya dice el título) va una debajo de otra y de a tres. */
+export function LiberarEspacio({ angosto = false }: { angosto?: boolean }) {
   const t = useTranslations("ajustes.liberarEspacio");
   const [datos, setDatos] = useState<Espacio | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -49,7 +50,8 @@ export function LiberarEspacio() {
     return () => clearTimeout(t);
   }, [cargar]);
 
-  const { pagina, botones } = usePaginado(QUE_LIBERAR, [5, 3]);
+  const { pagina, botones } = usePaginado(QUE_LIBERAR, [angosto ? 3 : 5, 3]);
+  const videos = usePaginado(datos?.proyectos ?? [], 5);
 
   async function borrar(que: QueLiberar) {
     const b = datos?.borrable[que];
@@ -70,7 +72,7 @@ export function LiberarEspacio() {
 
   return (
     <section className="tarjeta space-y-2 p-3" aria-labelledby="liberar-espacio">
-      <h2 id="liberar-espacio" className="font-medium max-sm:hidden">{t("titulo")}</h2>
+      <h2 id="liberar-espacio" className={`font-medium max-sm:hidden ${angosto ? "sr-only" : ""}`}>{t("titulo")}</h2>
       <p className="text-sm text-tenue max-sm:hidden">{t("intro")}</p>
       {error && <Aviso tipo="error">{error}</Aviso>}
       {hecho && <Aviso tipo="ok">{hecho}</Aviso>}
@@ -83,7 +85,7 @@ export function LiberarEspacio() {
       )}
       {datos && (
         <>
-          <ul className="grid gap-2 lg:grid-cols-2">
+          <ul className={`grid gap-2 ${angosto ? "" : "lg:grid-cols-2"}`}>
             {pagina.map((que) => {
               const b = datos.borrable[que];
               return (
@@ -104,7 +106,7 @@ export function LiberarEspacio() {
             <details className="text-sm">
               <summary className="cursor-pointer text-tenue hover:text-inherit">{t("cuantoOcupa")}</summary>
               <ul className="mt-2 space-y-1">
-                {datos.proyectos.map((p) => (
+                {videos.pagina.map((p) => (
                   <li key={p.id} className="flex flex-wrap items-baseline gap-2">
                     <Link className="min-w-0 underline" href={`/proyectos/${p.id}`}>{p.nombre}</Link>
                     <span className="tabular-nums">{bytesEn(p.total)}</span>
@@ -112,6 +114,7 @@ export function LiberarEspacio() {
                   </li>
                 ))}
               </ul>
+              {videos.botones}
               <p className="mt-2 text-xs text-tenue">{t("paraQuitar")}</p>
             </details>
           )}

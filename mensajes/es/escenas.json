@@ -526,6 +526,7 @@
     "pasos": {
       "etiqueta": "Pasos para crear",
       "forma": "Forma",
+      "objeto": "Objeto",
       "grafico": "Gráfico",
       "pedestal": "Pedestal",
       "contenido": "Contenido",
@@ -734,7 +735,7 @@
       "worldLabs": "un lugar completo en 3D desde una imagen"
     },
     "titulo": "Escenas 3D",
-    "intro": "Videos e imágenes en 3D: un título, un gráfico con tus números, tu logo, tu producto o una caja sorpresa. Sirven para tus videos, portadas, publicaciones o para poner encima de otro video. Eliges, cambias el texto y los colores, y Geeper lo hace solo.",
+    "intro": "Tu texto, logo, producto o números en 3D, para tus videos y publicaciones. Eliges, cambias lo que quieras y Geeper lo hace solo.",
     "cargando": "Cargando…",
     "haciendose": "Haciéndose ahora",
     "tusEscenas": "Tus escenas 3D",

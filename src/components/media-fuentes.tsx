@@ -124,11 +124,14 @@ function recargarCssInstaladas() {
 const BOTON = "inline-flex h-9 shrink-0 items-center justify-center rounded-[10px] border px-3 text-sm font-medium transition-colors duration-150 disabled:opacity-50";
 
 /** Media → Fuentes: el catálogo de Google Fonts, como en el ArtCraft Launcher. */
-export function PestanaFuentes({ buscar, ajustes, cambiar, vista, previas = true, avisar }: {
+export function PestanaFuentes({ buscar, ajustes, cambiar, vista, porVentana, pie, previas = true, avisar }: {
   buscar: string;
   ajustes: AjustesFuentes;
   cambiar: (a: Partial<AjustesFuentes>) => void;
   vista: "cuadricula" | "lista";
+  porVentana: number;
+  /** Los botones de página, con cuántas ver por ventana al lado. */
+  pie: (paginas: React.ReactNode) => React.ReactNode;
   /** Pedir a Google la vista previa de las que no están instaladas. */
   previas?: boolean;
   /** Avisa a la campana (por ejemplo, «Instalaste Abel»). */
@@ -144,8 +147,8 @@ export function PestanaFuentes({ buscar, ajustes, cambiar, vista, previas = true
   const idTamano = useId();
 
   const filas = useMemo(() => (datos ? filtrarFuentes(datos, ajustes, buscar, (c) => t(`categorias.${c}`)) : []), [datos, ajustes, buscar, t]);
-  const claveFiltro = `${ajustes.sub}|${ajustes.categoria}|${ajustes.orden}|${ajustes.soloVariables}|${ajustes.variosEstilos}|${buscar}`;
-  const { pagina: visibles, botones } = usePaginado(filas, [6, 3], claveFiltro);
+  const claveFiltro = `${ajustes.sub}|${ajustes.categoria}|${ajustes.orden}|${ajustes.soloVariables}|${ajustes.variosEstilos}|${buscar}|${porVentana}`;
+  const { pagina: visibles, botones } = usePaginado(filas, porVentana, claveFiltro);
   const enGeeper = useMemo(() => new Set((datos?.enGeeper ?? []).map((f) => f.toLowerCase())), [datos]);
   const instaladas = useMemo(() => new Set((datos?.instaladas ?? []).map((f) => f.familia.toLowerCase())), [datos]);
   const favoritas = useMemo(() => new Set((datos?.favoritas ?? []).map((f) => f.toLowerCase())), [datos]);
@@ -316,7 +319,7 @@ export function PestanaFuentes({ buscar, ajustes, cambiar, vista, previas = true
       {sinResultados()}
 
       {listaFuentes()}
-      {botones}
+      {filas.length > 0 && pie(botones)}
     </div>
   );
 }

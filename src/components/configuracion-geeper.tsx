@@ -24,7 +24,7 @@ import { SelectorModelo } from "./selector-modelo";
 import { TAREAS_IA, type TareaIa } from "@/lib/modelos-ia-tareas";
 import { ES_WEB } from "@/lib/web";
 import { useTema } from "./tema";
-import { usePaginado } from "./ventanas";
+import { GrupoVentanas, usePaginado } from "./ventanas";
 
 /** Lo que se genera con IA, en palabras de la persona: «ajustes.configuracion.que.<tarea>». Las que no están ahí no se muestran. */
 const CON_NOMBRE: ReadonlySet<TareaIa> = new Set<TareaIa>([
@@ -74,7 +74,7 @@ export function ConfiguracionGeeper({ inicial }: { inicial?: string }) {
   const { datos, recargar } = useSondeo<FilaApp[]>("/api/media", Infinity, undefined, { recordar: true });
   const [revisando, setRevisando] = useState(false);
 
-  const { pagina, botones } = usePaginado(elegibles, [8, 5]);
+  const { pagina, botones } = usePaginado(elegibles, [5, 4]);
 
   const apps = (datos ?? []).map((a) => ({ ...a, nombre: sinCraft(a.nombre) }));
   const comprobado = datos?.find((a) => a.comprobado)?.comprobado ?? null;
@@ -138,12 +138,10 @@ export function ConfiguracionGeeper({ inicial }: { inicial?: string }) {
       valor: "ia",
       texto: t("ia"),
       centro: (
-        <>
-          <Caja titulo={t("tusCuentas")}>
-            <div className="px-4 py-3.5"><PanelCuentas /></div>
-          </Caja>
-          <ModelosIaBajar />
-        </>
+        <GrupoVentanas grupo="ajustes-ia" etiqueta={t("ia")} arriba items={[
+          { id: "cuentas", titulo: t("tusCuentas"), contenido: <Caja><div className="px-4 py-3.5"><PanelCuentas /></div></Caja> },
+          { id: "bajar", titulo: t("modelos"), contenido: <ModelosIaBajar /> },
+        ]} />
       ),
     }]),
     {

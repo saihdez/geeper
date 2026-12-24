@@ -451,11 +451,17 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes, 
     );
   }
 
+  /** Una idea queda en la barra, para cambiarla o enviarla. */
+  function escribirIdea(idea: string) {
+    setTexto(idea);
+    document.getElementById(idTexto)?.focus();
+  }
+
   /** El saludo, mientras no se dijo nada en esta página. */
   function bienvenida() {
     return (
       <Bienvenida titulo={saludo.texto} nota={proyectoId && !informe ? undefined : t(recs.length ? "saludoOtraCosa" : "saludoNota")} disabled={pensando}
-        ideas={recs.length ? [] : proyectoId ? SUGERENCIAS_PROYECTO : SUGERENCIAS_INICIO} alElegir={(x) => void enviar(x)}>
+        ideas={recs.length ? [] : proyectoId ? SUGERENCIAS_PROYECTO : SUGERENCIAS_INICIO} alElegir={escribirIdea}>
         {recs.length > 0 && botones(saludo.acciones!)}
         {saludo.enlaces?.map((e) => <button key={e.href} type="button" className="mx-auto block text-sm text-enlace" onClick={() => router.push(e.href)}>{e.texto}</button>)}
       </Bienvenida>
@@ -487,7 +493,7 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes, 
         )}
         {m.sugerencias && (
           <div className="mt-2 flex flex-wrap gap-1.5">
-            {m.sugerencias.map((s) => <button key={s} type="button" className="rounded-full border border-borde px-2 py-0.5 text-xs hover:bg-white/10" onClick={() => void enviar(s)}>{s}</button>)}
+            {m.sugerencias.map((s) => <button key={s} type="button" className="rounded-full border border-borde px-2 py-0.5 text-xs hover:bg-white/10" onClick={() => escribirIdea(s)}>{s}</button>)}
           </div>
         )}
       </div>

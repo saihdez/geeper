@@ -70,6 +70,7 @@
       "grande": "Large"
     },
     "alm": {
+      "liberar": "Free up space",
       "apps": "Apps",
       "anteriores": "Previous versions",
       "porPrograma": "See how much each one takes",
@@ -674,6 +675,8 @@
     "noSePudoLeer": "Could not read the list: {error}",
     "deQuienSon": "Whose they are",
     "ordenar": "Sort",
+    "mostrar": "Show",
+    "porVentana": "per page",
     "comoVerlas": "How to view them",
     "enCuadricula": "As a grid",
     "enLista": "As a list",

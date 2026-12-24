@@ -85,9 +85,9 @@ function Muestras<T extends string>({ valor, opciones, cambiar, ancho = "lg:grid
           className={`overflow-hidden rounded-lg border text-left ${valor === o.id ? "border-acento bg-acento/10 ring-2 ring-acento" : "border-borde hover:border-acento/60"}`}>
           {o.miniatura ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={o.miniatura} alt="" loading="lazy" className="aspect-[3/1] w-full bg-black/30 object-cover sm:aspect-[2/1] lg:aspect-[4/3]" />
+            <img src={o.miniatura} alt="" loading="lazy" className={`aspect-[3/1] w-full bg-black/30 object-cover sm:aspect-[2/1] ${ancho === "lg:grid-cols-8" ? "lg:aspect-[4/3]" : ""}`} />
           ) : (
-            <span className={`block aspect-[3/1] w-full sm:aspect-[2/1] lg:aspect-[4/3] ${o.color ? "" : "bg-white/5"}`} style={o.color ? { background: o.color } : undefined} aria-hidden />
+            <span className={`block aspect-[3/1] w-full sm:aspect-[2/1] ${ancho === "lg:grid-cols-8" ? "lg:aspect-[4/3]" : ""} ${o.color ? "" : "bg-white/5"}`} style={o.color ? { background: o.color } : undefined} aria-hidden />
           )}
           <span className="block px-2 py-1 text-xs font-medium sm:pb-0 sm:text-sm">{o.titulo}</span>
           <span className="block px-2 pb-1.5 text-xs text-tenue max-sm:hidden">{o.texto}</span>
@@ -474,13 +474,12 @@ function EditarCapas({ e, poner }: { e: Estado3d; poner: (x: Partial<Estado3d>) 
         <p className="text-xs text-tenue">{tr("capas.esquema")}</p>
       </div>
       <Opciones valor={e.corte} opciones={cat.cortes} cambiar={(v) => poner({ corte: v })} columnas={2} />
-      {e.corte === "objeto" && <ElegirObjeto e={e} poner={poner} />}
     </div>
   );
 }
 
-/** Formas que se ven al llegar; el resto, con «Ver más formas». */
-const GALERIA_3D = [8, 6] as const;
+/** Formas por página: en la PC y en el teléfono. */
+const GALERIA_3D = [7, 4] as const;
 
 interface Ajustes3d {
   e: Estado3d;
@@ -946,7 +945,7 @@ export function CrearEscena3d({ destino, alCrear, plantilla }: { destino?: Desti
   const hay = (...campos: InfoPlantilla3d["campos"]) => !!info && campos.some((c) => info.campos.includes(c));
   const conContenido = !!info && (usaArchivo(info.campos) || usaTexto(e, info.campos) || hay("porcentaje", "aparato", "objeto", "personaje", "capas", "datos"));
   const conEstilo = !!info && (CON_AMBIENTE_3D.includes(info.id) || hay("movimiento", "estilo_fondo", "estilo", "colores_logo"));
-  const paso = (id: "contenido" | "grafico" | "voz" | "pedestal" | "estilo" | "colores" | "fondo" | "salida" | "calidad", contenido: React.ReactNode, aviso = false) => ({ id, titulo: tr(`pasos.${id}`), contenido, aviso });
+  const paso = (id: "contenido" | "objeto" | "grafico" | "voz" | "pedestal" | "estilo" | "colores" | "fondo" | "salida" | "calidad", contenido: React.ReactNode, aviso = false) => ({ id, titulo: tr(`pasos.${id}`), contenido, aviso });
   return (
     <div className="space-y-3">
       <GrupoVentanas grupo={`crear3d${destino?.escena ?? ""}`} etiqueta={tr("pasos.etiqueta")} porDefecto={plantilla ? "contenido" : "forma"} arriba pasoAPaso items={[
@@ -956,6 +955,7 @@ export function CrearEscena3d({ destino, alCrear, plantilla }: { destino?: Desti
           <ContenidoEscena {...ajustes} info={info} />
           {info.campos.includes("datos") && <EditarDatos {...ajustes} filaMala={filaMala} />}
         </>, !!falta),
+        hay("capas") && e.corte === "objeto" && paso("objeto", <ElegirObjeto e={e} poner={poner} />),
         hay("datos") && paso("grafico", <TipoDeGrafico {...ajustes} />),
         hay("personaje") && paso("voz", <EditarVoz e={e} poner={poner} vozSubida={vozSubida} setVozSubida={setVozSubida} />),
         info && conEstilo && paso("estilo", <EstiloEscena {...ajustes} info={info} archivoSubido={archivoSubido} />),
@@ -1162,7 +1162,7 @@ export function PaginaEscenas3d({ forma }: { forma?: string } = {}) {
     <section className="space-y-3">
       <header className="space-y-1">
         <h1 className="titulo-pagina">{tr("titulo")}</h1>
-        <p className="text-sm text-tenue max-lg:hidden">{tr("intro")}</p>
+        <p className="text-sm text-tenue max-lg:hidden lg:max-w-none">{tr("intro")}</p>
         <EnlaceWorkflows categoria="3D" />
       </header>
       {error && <Aviso tipo="error">{error}</Aviso>}

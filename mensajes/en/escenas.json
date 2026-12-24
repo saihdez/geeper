@@ -526,6 +526,7 @@
     "pasos": {
       "etiqueta": "Steps to create",
       "forma": "Shape",
+      "objeto": "Object",
       "grafico": "Chart",
       "pedestal": "Pedestal",
       "contenido": "Content",
@@ -734,7 +735,7 @@
       "worldLabs": "a whole 3D place from an image"
     },
     "titulo": "3D scenes",
-    "intro": "3D videos and images: a title, a chart with your numbers, your logo, your product or a surprise box. They work for your videos, covers, posts, or to put over another video. You choose, change the text and the colors, and Geeper does it on its own.",
+    "intro": "Your text, logo, product or numbers in 3D, for your videos and posts. You choose, change what you want, and Geeper does it on its own.",
     "cargando": "Loading…",
     "haciendose": "Being made now",
     "tusEscenas": "Your 3D scenes",
