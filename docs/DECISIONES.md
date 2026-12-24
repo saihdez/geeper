@@ -564,6 +564,12 @@ Código en `src/lib/juegos*.ts`, pantallas en `src/components/juego(s).tsx`.
   y un clic, y mira errores de consola, si hay lienzo y si la pantalla quedó de un solo color. Si falla,
   hasta 2 vueltas más del agente con lo que vio. La captura queda como portada.
 - **Sólo en la PC del estudio (Linux)** por ahora: la app de escritorio no trae npm ni llama.cpp.
+- **Vite 8 en vez del 6 de la plantilla (2026-12-24).** `HERRAMIENTAS_JUEGO` (`juegos-instalar.ts`) fija Vite 8.4.6 y
+  Vitest 4.1.12. Medido con la plantilla de plataformas: armar baja de ~3,5 s a ~1 s, la memoria de 800–970 MB a
+  ~330 MB y el juego de 1,52 a 1,23 MB. Los cinco tipos de juego dan lo mismo que con el 6 en tipos, pruebas y
+  navegador, y pasa la prueba con el agente real y un modelo falso. Para subir de versión: cambiar la constante,
+  repetir esa comparación y correr «Preparar Juegos», que instala aparte y cambia la carpeta sólo si salió bien.
+  El resto de Geeper no usa Vite: la web es Next con Turbopack y el escritorio se arma con esbuild; Vitest trae el suyo.
 
 ## 31. Tus juegos de consola: texturas y sonidos de un disco de PS2 propio, con console-skill
 

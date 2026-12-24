@@ -172,3 +172,13 @@ describe("juegos guardados", () => {
     await j.borrarJuego(meta.id);
   });
 });
+
+describe("piezas base de los juegos", () => {
+  it("fija Vite y Vitest sin perder lo demás de la plantilla, y es la versión que siguen las novedades", async () => {
+    const { HERRAMIENTAS_JUEGO, paqueteModulos } = await import("@/servicios/juegos-instalar");
+    const p = JSON.parse(paqueteModulos(JSON.stringify({ name: "x", dependencies: { phaser: "3.90.0" }, devDependencies: { vite: "^6.2.6", jsdom: "^26.1.0" } })));
+    expect(p).toEqual({ name: "x", dependencies: { phaser: "3.90.0" }, devDependencies: { jsdom: "^26.1.0", ...HERRAMIENTAS_JUEGO } });
+    const { leerFuentes } = await import("@/lib/novedades");
+    expect((await leerFuentes()).find((f) => f.id === "vite")?.version).toBe(HERRAMIENTAS_JUEGO.vite);
+  });
+});
