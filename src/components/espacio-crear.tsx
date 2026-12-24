@@ -1,8 +1,7 @@
 "use client";
 /**
- * La portada: «¿Qué vas a crear hoy?» y las herramientas de Geeper en tarjetas, por grupo (Crear, Editar,
- * Publicar), con un botón a «Mis videos» (/videos). Cada tarjeta lleva a algo que ya funciona (src/lib/herramientas-inicio.ts); las
- * que abren un programa aparte (ArtCraft, Avnac) lo abren desde aquí y dicen qué elegir dentro.
+ * La portada muestra los accesos de Inicio y todas las herramientas de Crear, Editar y Publicar.
+ * Las tarjetas que abren un programa aparte lo abren desde aquí y dicen qué elegir dentro.
  */
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -11,12 +10,15 @@ import { useState } from "react";
 import { dondeAbrir } from "./abrir-apps";
 import { AvisoEstudio, useEstudio } from "./aviso-estudio";
 import { pedir, useSondeo } from "./comun";
+import { Icono as IconoSeccion } from "./iconos-secciones";
 import { useNombreEnMenu, useTextoDestino } from "@/i18n/destinos";
+import { destinosDe } from "@/lib/destinos";
 import { GRUPOS_HERRAMIENTAS, herramientasDe, type Herramienta } from "@/lib/herramientas-inicio";
 
 interface FilaMedia { app: string; nombre: string; instalada: string | null }
 
 const NOMBRE_PROGRAMA: Record<string, string> = { artcraft: "ArtCraft", avnac: "Avnac Studio" };
+const ACCESOS = destinosDe("inicio").filter((d) => d.id !== "inicio");
 
 /** El programa que falta instalar para usar la herramienta: `null` si está lista (o si todavía no se sabe). */
 export function faltaInstalar(h: Herramienta, media: FilaMedia[] | null): string | null {
@@ -42,19 +44,19 @@ function Contenido({ h, falta }: { h: Herramienta; falta: string | null }) {
   const e = h.escritorio;
   return (
     <>
-      <span className="grid size-10 shrink-0 place-items-center rounded-[10px] text-white shadow-[inset_0_1px_0_rgb(255_255_255/.18)]" style={{ background: `linear-gradient(180deg, ${h.color}, color-mix(in srgb, ${h.color} 72%, black))` }}>
+      <span className="grid size-9 shrink-0 place-items-center rounded-[10px] text-white shadow-[inset_0_1px_0_rgb(255_255_255/.18)] @xs:size-10" style={{ background: `linear-gradient(180deg, ${h.color}, color-mix(in srgb, ${h.color} 72%, black))` }}>
         <Icono d={h.icono} />
       </span>
-      <span className="min-w-0 flex-1 space-y-1.5">
-        <span className="flex flex-wrap items-center gap-2">
-          <span className="text-[15px] font-semibold leading-snug text-white">{nombre(h)}</span>
+      <span className="min-w-0 flex-1 space-y-1">
+        <span className="flex items-start gap-2">
+          <span className="text-sm font-semibold leading-snug text-white @xs:text-[15px]">{nombre(h)}</span>
           {h.insignia && (
-            <span className="rounded-full bg-[#0a84ff]/15 px-2 py-0.5 text-[11px] font-semibold tracking-normal text-enlace">
+            <span className="shrink-0 rounded-full bg-acento/15 px-2 py-0.5 text-[11px] font-semibold tracking-normal text-enlace">
               {h.insignia === "nuevo" ? t("nuevo") : t("beta")}
             </span>
           )}
         </span>
-        <span className="block text-sm leading-relaxed text-tenue">{th(h.id)}</span>
+        <span className="block text-[13px] leading-snug text-tenue @xs:text-sm">{th(h.id)}</span>
         {(falta || e) && (
           <span className="block text-xs text-tenue/80">
             {falta ? t("seInstala", { nombre: falta })
@@ -63,14 +65,14 @@ function Contenido({ h, falta }: { h: Herramienta; falta: string | null }) {
           </span>
         )}
       </span>
-      <span className="self-center text-[#636366] transition-colors group-hover:text-tenue" aria-hidden="true">
+      <span className="hidden self-center text-tenue/60 transition-colors group-hover:text-tenue @xs:block" aria-hidden="true">
         <Icono d="m9 6 6 6-6 6" className="size-4" />
       </span>
     </>
   );
 }
 
-const TARJETA = "group flex h-full w-full items-start gap-4 rounded-[var(--radius-tarjeta)] border border-white/[.06] bg-panel p-4 text-left transition-[background-color,transform] duration-150 ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-elevado active:scale-[.99] motion-reduce:active:scale-100 disabled:cursor-wait disabled:opacity-60";
+const TARJETA = "group flex h-full w-full items-start gap-2.5 rounded-[var(--radius-tarjeta)] border border-white/[.06] bg-panel p-3 text-left transition-[background-color,transform] duration-150 ease-[var(--ease-out)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-elevado active:scale-[.99] motion-reduce:active:scale-100 disabled:cursor-wait disabled:opacity-60";
 
 export function EspacioCrear() {
   const { datos: media } = useSondeo<FilaMedia[]>("/api/media", 60_000, undefined, { recordar: true });
@@ -81,7 +83,7 @@ export function EspacioCrear() {
   const t = useTranslations("inicio");
   const tGrupo = useTranslations("grupos");
   const [busqueda, buscar] = useState("");
-  const [abiertos, ampliar] = useState<Record<string, boolean>>({});
+  const nombre = useNombreEnMenu();
   const texto = useTextoDestino();
   const normalizar = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
   const q = normalizar(busqueda);
@@ -110,7 +112,7 @@ export function EspacioCrear() {
   }
 
   return (
-    <div className="mb-10">
+    <div className="max-md:mb-10">
       {estudio.listo && <AvisoEstudio e={estudio.datos} />}
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
@@ -128,16 +130,26 @@ export function EspacioCrear() {
           {aviso.texto}
         </p>
       )}
-      <input className="campo mt-5 w-full max-w-lg" type="search" aria-label={t("buscarHerramienta")} placeholder={t("buscarHerramienta")} value={busqueda} onChange={(e) => buscar(e.target.value)} />
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <div className="flex w-full gap-2 sm:w-auto">
+          {ACCESOS.map((d) => (
+            <Link key={d.id} href={d.ruta} className="boton max-sm:flex-1 max-sm:flex-col max-sm:px-1!">
+              <IconoSeccion ruta={d.ruta} className="size-5 text-enlace" />
+              {nombre(d)}
+            </Link>
+          ))}
+        </div>
+        <input className="campo min-w-0 max-w-lg flex-[1_1_16rem]" type="search" aria-label={t("buscarHerramienta")} placeholder={t("buscarHerramienta")} value={busqueda} onChange={(e) => buscar(e.target.value)} />
+      </div>
       {!grupos.length && <p className="mt-4 text-tenue" role="status">{t("sinHerramientas")}</p>}
-      {grupos.map((g, i) => (
-        <section key={g.id} aria-labelledby={`herramientas-${g.id}`} className={i > 0 ? "mt-10" : "mt-8"}>
-          <h2 id={`herramientas-${g.id}`} className="mb-3 text-xl font-semibold tracking-[-.01em]">{g.titulo}</h2>
-          <ul id={`lista-${g.id}`} className="rejilla-tarjetas gap-3">
-            {g.herramientas.slice(0, q || abiertos[g.id] ? undefined : 3).map((h) => {
+      {grupos.map((g) => (
+        <section key={g.id} aria-labelledby={`herramientas-${g.id}`} className="mt-5">
+          <h2 id={`herramientas-${g.id}`} className="mb-2 text-xl font-semibold tracking-[-.01em]">{g.titulo}</h2>
+          <ul className="rejilla-tarjetas gap-2.5 [--min-tarjeta:max(15.5rem,15%)]">
+            {g.herramientas.map((h) => {
               const falta = faltaInstalar(h, media);
               return (
-                <li key={h.id}>
+                <li key={h.id} className="@container">
                   {h.escritorio && !falta ? (
                     <button type="button" className={TARJETA} disabled={abriendo !== null} aria-busy={abriendo === h.id || undefined} onClick={() => void abrir(h)}>
                       <Contenido h={h} falta={falta} />
@@ -151,12 +163,6 @@ export function EspacioCrear() {
               );
             })}
           </ul>
-          {!q && g.herramientas.length > 3 && (
-            <button type="button" className="boton mt-3" aria-controls={`lista-${g.id}`} aria-expanded={!!abiertos[g.id]}
-              onClick={() => ampliar((a) => ({ ...a, [g.id]: !a[g.id] }))}>
-              {abiertos[g.id] ? t("menosHerramientas") : t("masHerramientas", { n: g.herramientas.length - 3 })}
-            </button>
-          )}
         </section>
       ))}
     </div>

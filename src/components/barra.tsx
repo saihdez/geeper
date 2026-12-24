@@ -51,8 +51,8 @@ export function Barra({ donde = null }: { donde?: string | null }) {
   // En el teléfono, el menú está abierto en la página donde se abrió: al ir a otra se cierra solo.
   const [abiertoEn, setAbiertoEn] = useState<string | null>(null);
   const menuAbierto = abiertoEn === ruta;
-  // Los grupos que la persona abrió a mano, por página: al ir a otra vuelve a abrirse sólo el de esa página.
-  const [abiertos, setAbiertos] = useState<{ ruta: string; grupos: GrupoDestino[] }>({ ruta: "", grupos: [] });
+  // Todas las herramientas están a la vista hasta que la persona pliega un grupo.
+  const [plegados, setPlegados] = useState<GrupoDestino[]>([]);
 
   useEffect(() => {
     if (!menuAbierto) return;
@@ -74,19 +74,16 @@ export function Barra({ donde = null }: { donde?: string | null }) {
           const g = { id, titulo: tGrupo(id) };
           const items = destinosDe(g.id);
           const hayActual = actual?.grupo === g.id;
-          // «Inicio» y los de un solo enlace van a la vista; el resto se pliega, salvo el grupo donde estás y con el panel cerrado (sólo iconos).
           const plegable = g.id !== "inicio" && items.length > 1;
-          const manual = abiertos.ruta === ruta && abiertos.grupos.includes(g.id);
-          const abierto = !plegable || cerrado || hayActual || manual;
+          // El destino actual siempre se ve. Con sólo iconos no hay botones de grupo.
+          const fijo = hayActual || (ancha && cerrado);
+          const abierto = fijo || !plegados.includes(g.id);
           const idLista = `${idSecciones}-${g.id}`;
           return (
             <div key={g.id} className="panel-grupo" data-grupo={g.id}>
               {plegable && (
-                <button type="button" className="panel-grupo-titulo" aria-expanded={abierto} aria-controls={idLista} disabled={hayActual || cerrado}
-                  onClick={() => setAbiertos((a) => {
-                    const base = a.ruta === ruta ? a.grupos : [];
-                    return { ruta, grupos: base.includes(g.id) ? base.filter((x) => x !== g.id) : [...base, g.id] };
-                  })}>
+                <button type="button" className="panel-grupo-titulo" aria-expanded={abierto} aria-controls={idLista} disabled={fijo}
+                  onClick={() => setPlegados((lista) => lista.includes(g.id) ? lista.filter((x) => x !== g.id) : [...lista, g.id])}>
                   <span>{g.titulo}</span>
                   <span aria-hidden="true">{abierto ? "▾" : "▸"}</span>
                 </button>

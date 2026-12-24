@@ -3,14 +3,16 @@ import fs from "node:fs";
 import path from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
-import { faltaInstalar } from "@/components/espacio-crear";
+import { describe, expect, it, vi } from "vitest";
+import { EspacioCrear, faltaInstalar } from "@/components/espacio-crear";
 import { CrearEscena3d } from "@/components/escenas-3d";
 import { appCraft } from "@/lib/craft-web";
 import { destinosDe } from "@/lib/destinos";
 import { GRUPOS_HERRAMIENTAS, HERRAMIENTAS, herramientasDe } from "@/lib/herramientas-inicio";
 import en from "../mensajes/en.json";
 import es from "../mensajes/es.json";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 const paginaExiste = (ruta: string) => {
   const limpia = ruta.split("?")[0]!;
@@ -20,6 +22,22 @@ const paginaExiste = (ruta: string) => {
 };
 
 describe("herramientas de la portada", () => {
+  it("muestra todas las herramientas desde el primer momento, sin tener que desplegarlas", () => {
+    const html = renderToStaticMarkup(createElement(EspacioCrear));
+    for (const h of HERRAMIENTAS) {
+      expect(html.includes(es.herramientas[h.id]), h.id).toBe(true);
+    }
+    expect(html).not.toMatch(/Ver \d+ más/);
+  });
+
+  it("ofrece los accesos de Inicio también fuera del menú lateral", () => {
+    const html = renderToStaticMarkup(createElement(EspacioCrear));
+    for (const d of destinosDe("inicio").filter((d) => d.ruta !== "/")) {
+      expect(html.includes(`href="${d.ruta}"`), d.id).toBe(true);
+      expect(html.includes(es.destinos[d.id].titulo), d.id).toBe(true);
+    }
+  });
+
   it("muestra lo mismo que el menú, en el mismo orden, y cada una lleva a algo que existe", () => {
     expect(GRUPOS_HERRAMIENTAS).toEqual(["crear", "editar", "publicar"]);
     for (const g of GRUPOS_HERRAMIENTAS) expect(herramientasDe(g).map((h) => h.id), g).toEqual(destinosDe(g).map((d) => d.id));

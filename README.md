@@ -8,7 +8,8 @@ calidad. Corre en una sola PC con GPU, US$0 al mes, sin nube. Ver `docs/PRODUCTO
 
 ## Trabajo, campañas y recuperación
 
-- Inicio permite buscar por nombre y mostrar más herramientas en cada grupo. En **Trabajos**, el avance es el promedio de la cola activa. Cambia cuando entran o salen tareas.
+- **Inicio** muestra todas las herramientas de Crear, Editar y Publicar. Puedes buscarlas por nombre o entrar directamente a Biblioteca, Apps y ShadyAI.
+- En **Trabajos**, el avance es el promedio de la cola activa. Cambia cuando entran o salen tareas.
 - En **Anuncios → Aprueba la semana**, revisa la entrega, la cuenta y su privacidad. La barra semanal cuenta las publicaciones confirmadas. Cada combinación de entrega y cuenta admite un único envío.
 - Retira una aprobación anterior para confirmar de nuevo si cambiaste la cuenta, el video o la privacidad. En el asistente, la confirmación aparece cuando el video ya está preparado.
 - En **Mis videos → Papelera** se restauran los proyectos archivados con su historial. Los archivos antiguos que ya habían perdido las filas de SQLite requieren una copia previa.

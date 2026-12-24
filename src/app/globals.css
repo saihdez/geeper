@@ -184,19 +184,22 @@ html[data-panel="cerrado"] { --ancho-panel: 4.25rem; }
   .panel-cabeza { padding: 0 .5rem 0 1rem; }
   .panel-menu, .panel-fondo { display: none; }
   .panel-plegar { display: flex; }
-  .panel-secciones { display: block; flex: 1; overflow-x: hidden; overflow-y: auto; scrollbar-width: none; padding: .25rem .5rem 5rem; }
-  .panel-secciones::-webkit-scrollbar { display: none; }
+  .panel-secciones { display: block; flex: 1; overflow-x: hidden; overflow-y: auto; scrollbar-width: thin; padding: .25rem .5rem .75rem; }
+  /* Caben más herramientas al abrir todos los grupos. En el teléfono se conserva el espacio para tocar. */
+  .panel-secciones ul { gap: 1px; }
+  .panel-enlace { gap: .5rem; padding: .25rem .5rem; }
+  .panel-grupo-titulo { padding-block: .375rem; }
   /* Cerrado: sólo iconos; el nombre lo sigue leyendo el lector de pantalla y sale al pasar el ratón (title). */
   html[data-panel="cerrado"] .panel-cabeza { height: auto; flex-direction: column; gap: .35rem; padding: .6rem 0; }
   html[data-panel="cerrado"] .panel-marca { display: none; }
   html[data-panel="cerrado"] .panel-plegar { order: -1; }
-  html[data-panel="cerrado"] .panel-enlace { justify-content: center; padding: .6rem 0; }
+  html[data-panel="cerrado"] .panel-enlace { justify-content: center; padding-inline: 0; }
   html[data-panel="cerrado"] .panel-grupo-titulo { display: none; }
   html[data-panel="cerrado"] .panel-grupo ul { padding-left: 0; }
   html[data-panel="cerrado"] .panel-modo { justify-content: center; padding: .6rem 0; }
   html[data-panel="cerrado"] .panel-negocio { display: block; padding: 0 0 .25rem; }
   html[data-panel="cerrado"] .panel-negocio :is(.etiqueta, select) { display: none; }
-  html[data-panel="cerrado"] .panel-negocio .panel-enlace { padding: .6rem 0; }
+  html[data-panel="cerrado"] .panel-negocio .panel-enlace { padding: .3rem 0; }
   html[data-panel="cerrado"] .panel-negocio .panel-enlace svg { width: 1.25rem; height: 1.25rem; }
   html[data-panel="cerrado"] .panel-nombre { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }

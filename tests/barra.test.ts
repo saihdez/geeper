@@ -22,22 +22,23 @@ const pintar = (r: string) => {
 const secciones = (html: string) => /<nav[^>]*aria-label="Secciones"[^>]*>([\s\S]*?)<\/nav>/.exec(html)?.[1] ?? "";
 
 describe("panel de la izquierda", () => {
-  it("arriba va «Mi negocio», después lo de inicio y tres grupos plegados; al final, Ayuda", () => {
+  it("arriba va «Mi negocio», después lo de inicio y tres grupos abiertos; al final, Ayuda", () => {
     const nav = secciones(pintar("/"));
     const titulos = [...nav.matchAll(/class="panel-grupo-titulo"[^>]*><span>([^<]+)<\/span>/g)].map((m) => m[1]);
     expect(titulos).toEqual(["Crear", "Editar", "Publicar"]);
     expect(nav.indexOf('href="/negocios"')).toBeGreaterThan(-1);
     expect(nav.indexOf('href="/negocios"')).toBeLessThan(nav.indexOf('href="/biblioteca"'));
     expect(nav.match(/href="\/negocios"/g)).toHaveLength(1);
-    // Los grupos cerrados no muestran sus enlaces (van con `hidden`).
-    expect(nav).toMatch(/<ul id="[^"]*-crear" hidden/);
+    expect(nav.match(/class="panel-grupo-titulo"[^>]*aria-expanded="true"/g)).toHaveLength(3);
+    expect(nav).not.toMatch(/<ul[^>]*hidden/);
     expect(nav).toContain('href="/ayuda"');
   });
 
-  it("el grupo de la página donde estás se muestra abierto", () => {
+  it("dentro de una herramienta siguen visibles las de los otros grupos", () => {
     const crear = secciones(pintar("/clips"));
     expect(crear).toMatch(/<ul id="[^"]*-crear">/);
-    expect(crear).toMatch(/<ul id="[^"]*-publicar" hidden/);
+    expect(crear).toMatch(/<ul id="[^"]*-editar">/);
+    expect(crear).toMatch(/<ul id="[^"]*-publicar">/);
   });
 
   it("todos los destinos tienen icono; los que van aparte no salen en el menú y los demás una sola vez", () => {
