@@ -45,7 +45,7 @@ export function PaginaInvitaciones() {
       <FormulariosPendientes alLlegar={() => void recargar()} />
       {error && <Aviso tipo="error">{error}</Aviso>}
       {datos && !datos.invitaciones.length && (
-        <Vacio texto={t("vacio")} accion={{ texto: t("crearPrimera"), href: "/invitaciones/nueva" }} ejemplo={t("vacioEjemplo")} />
+        <Vacio dibujo="riffle" texto={t("vacio")} accion={{ texto: t("crearPrimera"), href: "/invitaciones/nueva" }} ejemplo={t("vacioEjemplo")} />
       )}
       {barra}
       {vacio}

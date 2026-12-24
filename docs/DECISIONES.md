@@ -1977,6 +1977,22 @@ terminar. Los efectos de sonido hacen lo mismo. El editor de ComfyUI abierto a m
 - **Una tarea que dejó un plan se ejecuta**, no se integra: en el panel, «Ejecutar en Geeper» se lo pasa al modelo
   elegido para hacer cosas (o Claude o ChatGPT si hay sesión), que lo vuelve pasos. «Integrar» queda sólo si cambió código.
 
+## 110. Dibujos de línea que responden al cursor (2026-12-24, Hairline de lucasmarkes)
+
+**Decisión:** `@lucasmarkes/hairline` (MIT, sin dependencias, versión fija) dibuja las secciones vacías de Geeper y la portada
+de las webs sin foto. Es SVG: no usa la tarjeta ni internet.
+
+- **En Geeper** (`src/components/dibujo.tsx`): Trabajos, Webs, Invitaciones, Juegos, Estadísticas y «No encontramos esa página».
+  Se carga aparte, con los colores del tema, y los lectores de pantalla lo saltan. Avatares no lleva: ningún objeto lo dice.
+- **En las webs nuevas** (`src/lib/webs/dibujos.ts`): si la portada no trae foto, sale con uno según el negocio. Restaurantes y
+  belleza no: lo que necesitan es su foto. Se cambia o se quita en la tarjeta «Portada». Las webs que ya existían no cambian.
+- **Cada web lleva sólo el suyo** (~18 KB) en `web.js`, con su licencia. Los archivos de `public/dibujos/` se hacen con
+  `pnpm dibujos:web` al subir la versión; `tests/webs-dibujos.test.ts` avisa si quedaron viejos.
+- **En «Diseñar a mano»** el lienzo no corre código: se ve su lugar marcado, y el dibujo en la vista previa y al publicar.
+
+**Lo que no se usa:** los videos (Hyperframes dibuja cuadro por cuadro y estas figuras van con el reloj del navegador) ni las
+pantallas de trabajo diario. Para dibujar una figura propia están las skills `hairline-create` y `hairline-adopt` (`skills-hairline`).
+
 ## 112. Webs «Con vida» y piezas con movimiento (2026-12-24, ideas de React Bits)
 
 **Decisión:** de `DavidHDev/react-bits` se toman ideas, no código. Su licencia (MIT + Commons Clause) deja usar los componentes dentro de un

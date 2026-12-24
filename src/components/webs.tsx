@@ -10,6 +10,7 @@ import { useCatalogoWebs } from "@/i18n/invitaciones";
 import type { Negocio } from "@/lib/negocios";
 import { IDS_PRESET, type IdPreset } from "@/lib/perfil";
 import { ruta } from "@/lib/web";
+import { DIBUJOS } from "@/lib/webs/dibujos";
 import { CATALOGO, ESTILOS, temasPara } from "@/lib/webs/catalogo";
 import { numeroWhatsapp } from "@/lib/webs/contacto";
 import { estiloEnUso, OBJETIVOS, TIPOS_SECCION, type IdEstiloWeb, type IdObjetivo, type IdTema, type Item, type NegocioWeb, type Seccion, type Web } from "@/lib/webs/esquema";
@@ -17,6 +18,7 @@ import { pendientes } from "@/lib/webs/revisar";
 import { useDeNegocio } from "./de-negocio";
 import { Aviso, CIRCULO_PASO, CLASE_PASO, pedir, postJson, useSondeo } from "./comun";
 import { PartirDeOtraWeb, ReferenciaWeb } from "./partir-de-web";
+import { Dibujo } from "./dibujo";
 import { useNegocios } from "./use-negocios";
 import { Vacio } from "./vacio";
 import { GrupoVentanas, PartesAngosta, usePaginado } from "./ventanas";
@@ -70,7 +72,7 @@ export function PaginaWebs() {
       <TareasWeb alTerminar={recargar} />
       {(falla ?? error) && <Aviso tipo="error">{falla ?? error}</Aviso>}
       {datos && !datos.webs.length && (
-        <Vacio texto={t("vacio")} accion={{ texto: t("crearPrimera"), href: "/webs/nueva" }} ejemplo={t("vacioEjemplo")} />
+        <Vacio dibujo="laptop" texto={t("vacio")} accion={{ texto: t("crearPrimera"), href: "/webs/nueva" }} ejemplo={t("vacioEjemplo")} />
       )}
       <PartirDeOtraWeb />
       {barra}
@@ -469,6 +471,7 @@ function TarjetaSeccion({ s, sube, baja, ocupado, hacer }: { s: Seccion; sube: b
   const cw = useCatalogoWebs();
   const info = CATALOGO[s.tipo];
   const [editando, setEditando] = useState<Seccion["datos"] | null>(null);
+  const [eligiendo, setEligiendo] = useState(false);
   const items: Item[] = editando?.items ?? [];
   const ponerItem = (i: number, c: Partial<Item>) => setEditando({ ...editando, items: items.map((x, j) => (j === i ? { ...x, ...c } : x)) });
 
@@ -482,6 +485,10 @@ function TarjetaSeccion({ s, sube, baja, ocupado, hacer }: { s: Seccion; sube: b
       <div className="flex flex-wrap gap-2">
         {info.variantes.length > 1 && <button type="button" className="boton" disabled={ocupado} onClick={() => void hacer({ accion: "variante", seccion: s.id }, s.id)}>{t("otraVersion")}</button>}
         <button type="button" className="boton" aria-expanded={!!editando} onClick={() => setEditando(editando ? null : s.datos)}>{t("cambiarTexto")}</button>
+        {/* Con foto, la portada muestra la foto. */}
+        {s.tipo === "portada" && !s.datos.imagenes?.length && !s.datos.telon && (
+          <button type="button" className="boton" aria-expanded={eligiendo} onClick={() => setEligiendo(!eligiendo)}>{t(s.datos.dibujo ? "cambiarDibujo" : "ponerDibujo")}</button>
+        )}
         {!info.fija && (
           <>
             <button type="button" className="boton" disabled={ocupado || !sube} onClick={() => void hacer({ accion: "mover", seccion: s.id, hacia: "arriba" }, s.id)}>{t("subir")}</button>
@@ -490,6 +497,21 @@ function TarjetaSeccion({ s, sube, baja, ocupado, hacer }: { s: Seccion; sube: b
           </>
         )}
       </div>
+      {eligiendo && (
+        <div className="space-y-2 border-t border-borde pt-3">
+          <p className="text-xs text-tenue">{t("dibujoAyuda")}</p>
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-4" role="group" aria-label={t("dibujo")}>
+            {DIBUJOS.map((d) => (
+              <button key={d} type="button" className="opcion-tarjeta min-w-0 px-1 pb-2 pt-1 text-xs" disabled={ocupado} aria-pressed={s.datos.dibujo === d}
+                onClick={() => void hacer({ accion: "dibujo", seccion: s.id, dibujo: d }, s.id)}>
+                <Dibujo nombre={d} />
+                <span className="block text-center">{cw.dibujo(d)}</span>
+              </button>
+            ))}
+          </div>
+          {s.datos.dibujo && <button type="button" className="boton" disabled={ocupado} onClick={() => void hacer({ accion: "dibujo", seccion: s.id, dibujo: null }, s.id)}>{t("sinDibujo")}</button>}
+        </div>
+      )}
       {editando && (
         <form className="space-y-2 border-t border-borde pt-3" onSubmit={async (e) => {
           e.preventDefault();

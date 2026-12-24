@@ -1,6 +1,7 @@
 /** Los cambios que la persona puede hacer en el paso «Revisa y cambia». Puro: se prueba sin disco. */
 import { z } from "zod";
 import { CATALOGO } from "./catalogo";
+import { DIBUJOS } from "./dibujos";
 import { conEstilo, Datos, IdEstiloWeb, IdTipo, NegocioWeb, type Web } from "./esquema";
 import { seccionNueva } from "./textos";
 
@@ -10,7 +11,8 @@ export const Accion = z.discriminatedUnion("accion", [
   z.object({ accion: z.literal("estilo"), tema: IdEstiloWeb }),
   z.object({ accion: z.literal("movimiento"), movimiento: z.enum(["suave", "vivo", "profundo", "ninguno"]) }),
   z.object({ accion: z.literal("variante"), seccion }),
-  z.object({ accion: z.literal("textos"), seccion, datos: Datos.omit({ imagenes: true, telon: true }) }),
+  z.object({ accion: z.literal("textos"), seccion, datos: Datos.omit({ imagenes: true, telon: true, dibujo: true }) }),
+  z.object({ accion: z.literal("dibujo"), seccion, dibujo: z.enum(DIBUJOS).nullable() }),
   z.object({ accion: z.literal("mover"), seccion, hacia: z.enum(["arriba", "abajo"]) }),
   z.object({ accion: z.literal("quitar"), seccion }),
   z.object({ accion: z.literal("agregar"), tipo: IdTipo }),
@@ -42,6 +44,9 @@ export function aplicar(web: Web, a: Accion): Web {
     lista[i] = { ...actual, variante: v };
   } else if (a.accion === "textos") {
     lista[i] = { ...actual, datos: { ...actual.datos, ...a.datos }, borrador: false };
+  } else if (a.accion === "dibujo") {
+    if (actual.tipo !== "portada") throw new Error("El dibujo va en la portada.");
+    lista[i] = { ...actual, datos: { ...actual.datos, dibujo: a.dibujo ?? undefined } };
   } else {
     if (info.fija) throw new Error(`«${info.nombre}» va siempre en su lugar.`);
     if (a.accion === "quitar") lista.splice(i, 1);

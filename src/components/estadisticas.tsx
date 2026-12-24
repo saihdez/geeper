@@ -211,7 +211,7 @@ export function ComoLesFue() {
         </Aviso>
       )}
       {datos && datos.grupos.length === 0 && (
-        <Vacio texto={t("vacio")} accion={{ texto: t("vacioAccion"), href: "/" }} ejemplo={t("vacioEjemplo")} />
+        <Vacio dibujo="plot" texto={t("vacio")} accion={{ texto: t("vacioAccion"), href: "/" }} ejemplo={t("vacioEjemplo")} />
       )}
       {grupos.map((g) => (
         <section key={g.red} className="tarjeta p-4" aria-labelledby={`red-${g.red}`}>

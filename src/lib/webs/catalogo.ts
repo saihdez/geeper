@@ -6,8 +6,8 @@ import type { IdPreset } from "../perfil";
 import { temaDeAspecto } from "./aspecto";
 import { TEMAS, type Datos, type IdObjetivo, type IdTema, type IdTipo, type NegocioWeb, type Web } from "./esquema";
 
-/** Lo que se escribe a mano; las imágenes van aparte. */
-type Campo = Exclude<keyof Datos, "imagenes" | "telon">;
+/** Lo que se escribe a mano; las imágenes y el dibujo van aparte. */
+type Campo = Exclude<keyof Datos, "imagenes" | "telon" | "dibujo">;
 
 export interface TipoSeccion {
   nombre: string;

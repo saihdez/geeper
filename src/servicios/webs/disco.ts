@@ -16,6 +16,7 @@ import { temaDe, temasPara } from "@/lib/webs/catalogo";
 import { compilar, documento } from "@/lib/webs/compilar";
 import { bloquesCatalogo, conMedios, Diseno, limpiarDiseno, MAX_PROYECTO, nombreMedioValido, piezasDiseno, prefijoMedios } from "@/lib/webs/diseno";
 import type { Recursos } from "@/lib/webs/disenador-ia";
+import { conDibujo, dibujoDePartida, dibujosDe } from "@/lib/webs/dibujos";
 import { hojaEstilos } from "@/lib/webs/estilos-css";
 import { conEstilo, IdObjetivo, NegocioWeb, SLUG, VERSION, Web, type IdEstiloWeb, type Seccion } from "@/lib/webs/esquema";
 import { migrar } from "@/lib/webs/migrar";
@@ -31,6 +32,7 @@ import { objetivoDe, presetDe } from "../shady/sites";
 import { Captura, fondoDeFoto, replica, seccionesParecidas, tituloLimpio } from "@/lib/webs/replica";
 import { anotarNegocio } from "@/lib/pertenencia";
 import { paginaProducto } from "@/lib/webs/productos";
+import { incluirDibujos, licenciaDibujos } from "./dibujos";
 import { copiarSitio, paginaValida, type ProgresoSitio } from "./sitio";
 import { formatos } from "./medios";
 
@@ -131,6 +133,7 @@ export async function vistaPrevia(id: string, tema?: IdEstiloWeb, pagina = "inde
   const piezas = diseno ? piezasDiseno(web, diseno, medio, FAMILIAS_LOCALES) : compilar(web, medio);
   if (piezas.cuerpo.includes("gw-dimerso-contact-form")) (await intencionesDimerso(id))(piezas, pagina);
   await incluirOceano(piezas);
+  await incluirDibujos(piezas);
   const { css, archivos } = fuentesParaProyecto(piezas.familias);
   piezas.cuerpo = piezas.cuerpo.replace(/ href="((?:index|pagina-\d+)\.html)(?=[#"])/g, ' href="?pagina=$1');
   if (piezas.cuerpo.includes("<model-viewer ")) piezas.script += "\n;" + await visorWeb() + "\n";
@@ -157,6 +160,7 @@ export async function construirSitio(web: Web): Promise<void> {
   const diseno = web.libre ? await leerDiseno(web.id) : null;
   const piezas = diseno ? piezasDiseno(web, diseno, medio, FAMILIAS_LOCALES) : compilar(web, medio);
   await incluirOceano(piezas);
+  await incluirDibujos(piezas);
   const letras = fuentesParaProyecto(piezas.familias);
   // file:// no permite que el visor pida un GLB vecino. Incrústalo también en el HTML del ZIP.
   if (piezas.cuerpo.includes("<model-viewer ")) {
@@ -175,6 +179,7 @@ export async function construirSitio(web: Web): Promise<void> {
   if (piezas.cuerpo.includes("<model-viewer ")) {
     archivos["licencia-model-viewer.txt"] = await fs.readFile(path.join(process.cwd(), "node_modules/@google/model-viewer/LICENSE"));
   }
+  if (dibujosDe(piezas.cuerpo).length) archivos["licencia-dibujo.txt"] = Buffer.from(await licenciaDibujos());
   for (const [destino, origen] of Object.entries(letras.archivos)) {
     if (!destino.includes("italic")) archivos[destino.replace(`${FUENTES_EN_PROYECTO}/`, "fuentes/")] = await fs.readFile(origen);
   }
@@ -208,6 +213,7 @@ export async function construirSitio(web: Web): Promise<void> {
         archivos["hallazgos.js"] ??= Buffer.from(await leerHallazgos());
         if (archivos["hallazgos.js"].length) p.cuerpo += '\n<script src="hallazgos.js"></script>';
       } else await incluirOceano(p);
+      await incluirDibujos(p);
       if (p.cuerpo.includes("<model-viewer ")) {
         p.script += "\n;" + await visorWeb() + "\n";
         archivos["licencia-model-viewer.txt"] ??= await fs.readFile(path.join(process.cwd(), "node_modules/@google/model-viewer/LICENSE"));
@@ -375,6 +381,7 @@ export async function crearWeb(entrada: NuevaWeb, leer?: LeerPagina, propietario
   anotarNegocio(`webs:${id}`, e.marca ?? propietario);
   const partida = e.marca ? await partidaDeMarca(e.marca).catch((x: unknown) => (console.error(x), null)) : null;
   const negocio = { ...e.negocio, descripcion: e.negocio.descripcion || partida?.descripcion || undefined, logo: e.logo ? await copiarLogo(id, e.logo) : undefined };
+  const secciones = partida ? await seccionesDeMarca(id, partida, seccionesIniciales(negocio, e.objetivo), leer) : seccionesIniciales(negocio, e.objetivo);
   return guardar({
     version: VERSION,
     id,
@@ -382,7 +389,8 @@ export async function crearWeb(entrada: NuevaWeb, leer?: LeerPagina, propietario
     objetivo: e.objetivo,
     ...(producto ? { elegido:true, libre:true } : {}),
     estilo: { tema: temasPara(negocio)[0]!, movimiento: "vivo", ...(partida ? { marca: partida.aspecto, conMarca: true } : {}) },
-    secciones: partida ? await seccionesDeMarca(id, partida, seccionesIniciales(negocio, e.objetivo), leer) : seccionesIniciales(negocio, e.objetivo),
+    // La portada de una marca conserva su acomodo; sin marca, el dibujo va al lado del texto.
+    secciones: conDibujo(secciones, dibujoDePartida(negocio.preset, e.objetivo), !partida),
     actualizada: "",
   });
 }
@@ -538,6 +546,9 @@ export function volverAlGuiado(id: string): Promise<Web> {
   });
 }
 
+/** El lienzo del editor no corre el código del dibujo: se marca su lugar. */
+const DIBUJO_EN_EDITOR = `.dibujo{display:grid;place-items:center;border:1px dashed var(--borde);color:var(--tenue)}.dibujo::before{content:"Aquí va tu dibujo"}`;
+
 /** Letras y estilo elegido, para el lienzo del editor: el diseño se ve con el kit real de la web. */
 export async function hojaEditor(id: string): Promise<string> {
   const web = await leerWeb(id);
@@ -545,7 +556,7 @@ export async function hojaEditor(id: string): Promise<string> {
   // Todas las que trae Geeper, así cualquier letra elegida en el editor se ve al instante.
   const { css, archivos } = fuentesParaProyecto([...new Set([tema.titulos, tema.texto, ...FAMILIAS_LOCALES])]);
   const efectos = web.libre ? efectosImportados((await leerDiseno(id))?.css ?? "") : "";
-  return `${efectos}\n${await letrasIncrustadas(css, archivos)}\n${hojaEstilos(tema, web.negocio.color || undefined)}`;
+  return `${efectos}\n${await letrasIncrustadas(css, archivos)}\n${hojaEstilos(tema, web.negocio.color || undefined)}\n${DIBUJO_EN_EDITOR}`;
 }
 
 /** Lo que «Pídeselo a la IA» puede usar: piezas para agregar, páginas listas, fotos y letras. */

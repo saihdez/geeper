@@ -21,6 +21,9 @@ ArtCraft Launcher, por ejemplo) en cómo se organiza una pantalla, nunca en cóm
   de iOS (`Interruptor` en `media-ajustes.tsx`). Ajustes en grupos (`Caja` + `Fila`).
 - **Pantallas largas:** si no entra en una vista (1440×900 y 390×844 en el teléfono), se parte en secciones con `Secciones` y las listas van de a páginas con `usePaginado`
   (`src/components/ventanas.tsx`). Nada de apilar tarjetas hacia abajo ni de crear otras pestañas a mano.
+- **Dibujos:** una sección vacía o un 404 puede llevar un dibujo de línea que responde al cursor (`Dibujo` en
+  `src/components/dibujo.tsx`; en `Vacio`, `dibujo="…"`). Uno por pantalla y sólo si el objeto dice de qué va: cajas en
+  fila para los trabajos, un teclado para los juegos. Nunca en una pantalla con contenido ni por adornar.
 - **Movimiento:** las curvas `--ease-out` / `--ease-in-out`; responder al apretar, no al soltar. Se anima `transform` y
   `opacity`, nunca `transition: all`, `ease-in` ni `scale(0)`. `tests/movimiento.test.ts` lo comprueba, también en las webs
   e invitaciones que crea Geeper.

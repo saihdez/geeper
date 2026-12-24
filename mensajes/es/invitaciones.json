@@ -702,7 +702,12 @@
     "agregarSeccion": "Agregar sección:",
     "precio": "Precio",
     "textoArriba": "Texto pequeño de arriba",
-    "incluye": "Qué incluye (uno por línea)"
+    "incluye": "Qué incluye (uno por línea)",
+    "dibujo": "Dibujo de la portada",
+    "ponerDibujo": "Poner un dibujo",
+    "cambiarDibujo": "Cambiar dibujo",
+    "sinDibujo": "Quitar el dibujo",
+    "dibujoAyuda": "Se mueve cuando alguien pasa el cursor o el dedo. Toma los colores de tu web."
   },
   "webPublicar": {
     "antes": "Antes de publicar",
@@ -819,6 +824,20 @@
       "creador": "Creador de contenido",
       "eventos": "Eventos (bodas, XV, fiestas)",
       "generico": "Mi negocio"
+    },
+    "dibujos": {
+      "terrain": "Relieve",
+      "settle": "Se ordena",
+      "hub": "Conectado",
+      "basket": "Canasta",
+      "rail": "Perchero",
+      "slow": "Envíos",
+      "laptop": "Portátil",
+      "phone": "Celular",
+      "keyboard": "Teclado",
+      "turntable": "Giratorio",
+      "phosphor": "Luces",
+      "padlock": "Candado"
     }
   },
   "disenadorWeb": {

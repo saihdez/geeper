@@ -702,7 +702,12 @@
     "agregarSeccion": "Add section:",
     "precio": "Price",
     "textoArriba": "Small text on top",
-    "incluye": "What's included (one per line)"
+    "incluye": "What's included (one per line)",
+    "dibujo": "Cover drawing",
+    "ponerDibujo": "Add a drawing",
+    "cambiarDibujo": "Change drawing",
+    "sinDibujo": "Remove the drawing",
+    "dibujoAyuda": "It moves when someone passes the cursor or a finger over it. It uses your website's colors."
   },
   "webPublicar": {
     "antes": "Before publishing",
@@ -819,6 +824,20 @@
       "creador": "Content creator",
       "eventos": "Events (weddings, quinceañeras, parties)",
       "generico": "My business"
+    },
+    "dibujos": {
+      "terrain": "Relief",
+      "settle": "Tidy up",
+      "hub": "Connected",
+      "basket": "Basket",
+      "rail": "Clothes rail",
+      "slow": "Shipping",
+      "laptop": "Laptop",
+      "phone": "Phone",
+      "keyboard": "Keyboard",
+      "turntable": "Turntable",
+      "phosphor": "Lights",
+      "padlock": "Padlock"
     }
   },
   "disenadorWeb": {

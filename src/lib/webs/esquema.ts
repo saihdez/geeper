@@ -5,6 +5,7 @@
 import { z } from "zod";
 import { IdPreset } from "../perfil";
 import { Aspecto } from "./aspecto";
+import { DIBUJOS } from "./dibujos";
 
 export const VERSION = 1;
 export const SLUG = /^[a-z0-9][a-z0-9-]{0,80}$/;
@@ -53,6 +54,8 @@ export const Datos = z.object({
   imagenes: z.array(Imagen).max(48).optional(),
   /** Imagen de fondo de la portada. */
   telon: Imagen.optional(),
+  /** Dibujo de la portada que responde al cursor (dibujos.ts); con una foto no sale. */
+  dibujo: z.enum(DIBUJOS).optional(),
 });
 export type Datos = z.infer<typeof Datos>;
 

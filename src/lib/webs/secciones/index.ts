@@ -62,7 +62,7 @@ const menu: Pintor = (s, c) => {
 const portada: Pintor = (s, c) => {
   const d = s.datos;
   const titulo = d.titulo || c.web.negocio.nombre;
-  const imagen = foto(d.imagenes?.[0], c, titulo, true);
+  const imagen = foto(d.imagenes?.[0], c, titulo, true) || (d.dibujo && !d.telon ? `<div class="foto dibujo" data-dibujo="${d.dibujo}" aria-hidden="true"></div>` : "");
   const seguir = c.siguiente ? `<a class="boton hueco" href="#${ancla(c.siguiente)}">Conoce más</a>` : "";
   const telon = d.telon ? c.medio(d.telon) : null;
   return caja(

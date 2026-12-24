@@ -47,6 +47,8 @@ function hojaSecciones(t: Tema): string {
 .boton.hueco{background:none;color:var(--tinta);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--tinta) 45%,transparent)}
 .botones{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:2.25rem}
 .foto img{width:100%;height:auto;max-height:46rem;object-fit:contain}
+.dibujo{display:none;aspect-ratio:5/4;--hairline-stroke:1.2;--hairline-plate:var(--fondo);--hairline-hi:var(--enlace);--hairline-edge:color-mix(in srgb,var(--tinta) 62%,var(--fondo));--hairline-mid:color-mix(in srgb,var(--tinta) 38%,var(--fondo));--hairline-lo:color-mix(in srgb,var(--tinta) 20%,var(--fondo))}
+.js .dibujo{display:block}
 .sec.portada{padding-block:clamp(4rem,9vw,8rem)}
 @media(min-width:48rem){.portada:not(.con-foto,.con-telon){display:grid;align-items:center;min-height:min(100svh - 6rem,52rem)}.portada:not(.con-foto,.con-telon) h1:not(.largo){font-size:clamp(3.4rem,8.4vw,7.2rem)}}
 .con-telon{position:relative;isolation:isolate;min-height:min(86vh,54rem);display:grid;align-items:center}
@@ -56,9 +58,10 @@ function hojaSecciones(t: Tema): string {
 .portada-centrada .botones{justify-content:center}
 .portada-centrada .bajada{margin-inline:auto}
 .portada-centrada .foto{width:min(62rem,100%);margin:clamp(2.5rem,5vw,4rem) auto 0}
+.portada-centrada .dibujo{width:min(34rem,100%);margin-top:clamp(1rem,3vw,2rem)}
 .portada-lateral h1{max-width:15ch}.portada-lateral h1.largo{max-width:24ch}
 @media(min-width:60rem){.portada-lateral.con-foto .aparece{display:grid;grid-template-columns:1.05fr 1fr;gap:4rem;align-items:center}.portada-lateral.con-foto h1{font-size:clamp(2.6rem,5vw,4.5rem)}.portada-lateral.con-foto h1.largo{font-size:clamp(2rem,3.4vw,3.1rem)}}
-@media(max-width:60rem){.portada-lateral .foto{margin-top:2.5rem}}
+@media(max-width:60rem){.portada-lateral .foto{margin-top:2.5rem}.portada-lateral .dibujo{margin-top:.5rem}}
 .sec .tarjetas{grid-template-columns:repeat(auto-fit,minmax(min(17rem,100%),1fr));gap:1rem}
 .sec .tarjetas>li{background:var(--carta);border:1px solid var(--borde);border-radius:min(var(--radio),18px);padding:clamp(1.5rem,2.5vw,2.25rem)}
 .sec .tarjetas h3{margin-bottom:.6rem}
