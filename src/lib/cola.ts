@@ -51,6 +51,8 @@ export const TIPOS = {
   // Avatares (Wan2GP): también toda la GPU, en la misma fila.
   "avatar.proponer": { motor: "mpt", usaGpu: true, nombre: "Crear avatar" },
   "avatar.retocar": { motor: "mpt", usaGpu: true, nombre: "Retocar avatar" },
+  // Mejorar el retrato (post-proceso de Wan2GP): ampliar en CPU, no espera a la tarjeta.
+  "avatar.mejorar": { motor: "voz", usaGpu: false, nombre: "Mejorar avatar" },
   "presentador.generar": { motor: "mpt", usaGpu: true, nombre: "Presentador (avatar que habla)" },
   "avatar.actuar": { motor: "mpt", usaGpu: true, nombre: "Tu avatar en una escena" },
   "avatar.streamer": { motor: "mpt", usaGpu: true, nombre: "Tu avatar como streamer" },

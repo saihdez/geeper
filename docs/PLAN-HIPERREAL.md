@@ -131,6 +131,24 @@ Notas de lo hecho (se desvía un poco del plan, a propósito):
   después de generar, y comprobar en la PC que un ×2 con Lanczos se nota. La GPU no se toca sin permiso. Por qué
   corre sin tomar la GPU y cómo se elige la ruta del resultado: decisión 83 de `docs/DECISIONES.md`.
 
+### Fase 3b. Ofrecer la mejora desde la aplicación (hecho; falta probarlo en la PC con la tarjeta)
+
+Se pidió poder mejorar un retrato desde la propia página, sin escribir comandos ni tocar archivos a mano.
+
+- `src/lib/avatares.ts`: `PedidoMejoraZ` (un solo esquema para la API y el worker), `mejoraDePayload` y `mejorarAvatar`,
+  que arma los ajustes con `ajustesPostproceso`, corre `correrPostproceso` en la fila de CPU y deja el resultado como una
+  opción más, igual que un retoque: nada cambia hasta que se elige mirando. Sólo amplía; los refinadores de cara son para
+  videos (lo rechaza con un mensaje claro).
+- `src/app/api/avatares/[id]/route.ts`: campo opcional «mejorar» en el mismo endpoint de los retoques, para no crear otro.
+- `worker/ejecutores.ts`: trabajo nuevo «avatar.mejorar», con su etapa y sus palabras (`mensajes/es/voces.json`).
+- `src/components/avatares.tsx`: botón «Mejorar» en la tarjeta del avatar, con ×1,5 o ×2 a elegir.
+
+Hecho cuando: los 5 casos de «post-proceso» siguen verdes, `npx tsc --noEmit` y `npx eslint .` limpios, y la persona
+comprueba en su PC que «Mejorar» deja el retrato más nítido sin cambiarle la cara.
+
+Falta probar: que la pasada corra de verdad con Wan2GP instalado (aquí sólo se prueba contra el wgp.py falso), y que un
+×2 sobre el retrato del avatar se note en el video hablado. La GPU no se toca sin permiso.
+
 ### Fase 4. Fluidez y calidad medible del avatar (esfuerzo medio, sin GPU)
 
 - El avatar que habla sale a 25 cuadros por segundo (`FPS_HABLAR`) y Geeper ya tiene interpolación RIFE ×2
@@ -295,6 +313,72 @@ nada con menores, todo consentido (el consentimiento de la foto ya queda escrito
 4. Retocar dos versiones (una con lentes, otra en oficina) para comprobar que la identidad aguanta.
 5. Un video de 20–30 s hablando a cámara en calidad «normal», medir el tiempo real.
 6. Publicar 10–20 piezas y anotar métricas. Si no hay tracción, el curso tampoco la va a dar.
+
+### 2.9 Paso a paso con prompts: video «super hot» para OnlyFans (US$0)
+
+Pedida el 2026-12-19. Es la receta de 2.8 llevada al extremo sugerente: imagen → kit de poses → hablar a cámara →
+corte final, con los prompts ya escritos. Todo sale de las funciones del código (`promptRetrato`, `promptPose`,
+`PROMPT_HABLAR`, `promptAccion`, `correrPostproceso`), así que lo que se pega aquí es lo que genera la aplicación.
+Nada de GPU hasta pedir permiso; el post-proceso (ampliar y detallar rostro) corre en CPU sin candado.
+
+Regla del nivel: se pide **sugerencia**, no desnudo explícito («tasteful», «subtle»). Lo explícito funciona mejor
+en imagen que en video, y en movimiento la piel tiende a romperse. Cada pieza es un paso; si uno sale mal, se
+vuelve a ese paso con otra semilla, no se cambia todo el prompt.
+
+**Paso 1 — Retrato base (la cara que debe aguantar todo).** En Avatares: estilo «realista», luz de ventana, fondo
+liso. Descripción del personaje (aquí sí vale decir la edad adulta y la figura):
+
+```
+ultra-realistic portrait photograph of a stunning 24-year-old woman with an hourglass figure, long wavy dark hair,
+warm brown eyes, real skin texture with visible pores and fine lines, subtle natural blemishes, peach fuzz, slight
+asymmetry, no retouching, shot on a full-frame digital cinema camera, premium modern prime lens 85mm, shallow depth
+of field, soft window light from the side. head and shoulders portrait, centered, facing the camera, looking straight
+at the viewer, mouth closed and relaxed, neutral friendly expression, both eyes visible, face fully visible and
+unobstructed, no hands near the face, no text, no watermark. plain softly blurred neutral background
+```
+
+Negativo (sólo imagen): el de 2.1 tal cual. Elegir una toma y guardarla como avatar: esa cara es la marca.
+
+**Paso 2 — Kit de poses «super hot» (Qwen Edit sobre el retrato).** Se usa `promptPose` con la descripción en medio;
+los dos fondos (neutro y verde) para poder recortar después. Nivel 1 (hombros descubiertos):
+
+```
+Show the same person from the image as a medium shot from the waist up, both arms and hands visible. standing
+naturally, relaxed posture, facing the camera, bare shoulders, subtle confident body language, slight smile, tasteful
+and elegant. keep exactly the same face, identity, hairstyle, skin tone; natural skin texture with visible pores.
+soft window light. Background: plain light gray seamless studio background, soft even light
+```
+
+Nivel 2 (postura marcada): sustituir «bare shoulders…» por `wearing a bodycon dress, hand running through her hair,
+relaxed hips, subtle alluring gaze`. Nivel 3 (lencería): `in elegant black lace lingerie, tasteful and suggestive,
+soft window light`. Siempre conservar: misma cara, piel con poros (`natural skin texture`), luz suave. Prohibido
+pedir varias acciones en la misma pieza.
+
+**Paso 3 — Imagen a video (Wan 2.2 I2V) con actitud.** Se parte de la mejor pose del paso 2. Para hablar a cámara
+(`promptAccion` + `PROMPT_HABLAR`) o para una toma sin voz:
+
+```
+The person talks to the camera like a real person presenting, natural hand gestures that follow the words, relaxed
+shoulders, small natural weight shifts, expressive face. The character talks to the camera naturally, with subtle head
+movements, natural blinking and expressive lips, steady camera
+```
+
+Versión sin voz (toma «mirada»): `The person looks at the camera seductively, tilts her head slightly, runs her hand
+slowly through her hair. Natural, realistic human motion, consistent face and identity, medium shot from the waist up,
+both arms and hands visible, steady cinematic camera.` El audio se le pasa aparte (`audio_guide`); el prompt no
+describe lo que dice. Una sola acción por toma: dos acciones derivan la cara.
+
+**Paso 4 — Corte final en la PC (sin GPU).** Post-proceso de `correrPostproceso`: ampliar ×1,5 con Lanczos y pasar
+H3 Face Refiner al 60–70 % (`face_strength`) para que la piel se lea real en el video final. Si la cara cambia de
+persona, bajar el refiner a 40 % o dejarlo fuera: la identidad manda sobre el detalle.
+
+**Paso 5 — Publicar.** El cumplimiento es por plataforma (2.7): Instagram y TikTok pasan lo sugerente; YouTube es el
+más estricto y marcar «restringido» afecta monetización; las pasarelas de pago piden declarar contenido para adultos.
+Ese dato se declara en la plataforma, no se arregla con prompts.
+
+**Ritmo recomendado:** 3 retratos (semillas distintas) → elegir 1 cara → 4–6 poses por nivel → 2 tomas habladas y 2
+sin voz por pose buena → post-proceso sólo a lo que se va a publicar. Con eso sale un lote de 8–10 piezas sin pagar
+nada, que es la prueba real antes del curso (US$17) o de cualquier upsell.
 
 ## Descartado
 

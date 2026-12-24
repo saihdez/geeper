@@ -1562,3 +1562,15 @@ y PKCE de escritorio en TikTok por el puente (su Login Kit web no lo usa; lo cub
   se da por bueno. Sin esa vía la pasada fallaría siempre aquí aunque wgp.py hubiera terminado bien.
 - **No pasa por `conValoresDelModelo`.** Ese archivo describe la generación (modelo, resolución, pasos) y en una
   pasada de post-proceso no se genera nada: sólo `mode`, `image_mode`, `video_source` y el método elegido.
+
+## 84. Receta «super hot» para OnlyFans escrita como prompts del código (2026-12-19)
+
+- Se añadió la sección 2.9 de `docs/PLAN-HIPERREAL.md`: paso a paso con los prompts listos (retrato base, kit de
+  poses en tres niveles, imagen a video hablada y sin voz, post-proceso en CPU y cumplimiento por plataforma).
+- **Nivel sugerente, no explícito.** «Tasteful and elegant» y «subtle»: lo explícito funciona mejor en imagen que en
+  video, y con movimiento la piel tiende a romperse. Es la misma línea acordada en la sesión del 2026-12-18 (2.7).
+- **Los prompts son los del código.** Cada pieza de la receta sale de `promptRetrato` (`src/lib/avatares.ts:143`) y `promptPose` (`src/lib/actuar.ts:94`),
+  `PROMPT_HABLAR` (`src/lib/presentador.ts:104`) y `correrPostproceso` (`src/lib/wan2gp.ts:740`): lo que se pega en la
+  receta es lo que genera la aplicación, así las pruebas los cubren.
+- **El post-proceso lleva el refiner al 60–70 %.** Más fuerte cambia la cara; si la identidad deriva, se baja a 40 % o
+  se quita. La pasada corre en CPU sin candado (decisión 83).
