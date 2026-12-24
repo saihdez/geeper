@@ -19,7 +19,7 @@ import { pedidoMejora } from "@/servicios/shady/mejorar";
 import { MODELOS_CLAUDE, MOTORES_CHARLA, NOMBRE_MOTOR, type MotorCharla } from "@/servicios/shady/texto";
 import { Aviso, Cargando, pedir, postJson } from "./comun";
 import { elementosHistorial, FILA, grupoFecha, PUNTO, type Marca, type ResumenCharla, type TareaLista } from "./shady-historial";
-import { MenuModelo, MenuPermisos, nombreCorto } from "./shady-menus";
+import { MenuModelo, MenuPermisos, modelosApagados, nombreCorto } from "./shady-menus";
 import { gruposCambio, useEsperaModelo } from "./shady-motor";
 import { useColaCharla, AdjuntarArchivo, AvisoOlvido, Compositor, SOLO_ICONO, MedidorContexto, DetalleTarea, EsperandoRespuesta, MensajePersona, pedidoConArchivo, RespuestaIa, useGruposConversar, usePermisos, useShady, type Estado, type Mensaje } from "./shady";
 import { esMotorLocal, mensajeConAdjunto, recortarCharla, TOPE_CHARLA, type AdjuntoCharla } from "@/servicios/shady/charla";
@@ -386,7 +386,7 @@ export function ShadyFlotante({ ruta, pagina, visible, lugarBotones }: { ruta: s
     setOlvidados(paraEnviar.olvidados);
     const control = new AbortController();
     esperaActiva.current = control;
-    const cuerpo = JSON.stringify({ modo: "charlar", motor, mensajes: paraEnviar.mensajes, ...(!hace && motor === modelo ? contextoIA.datos : {}) });
+    const cuerpo = JSON.stringify({ modo: "charlar", motor, evitar: modelosApagados(), mensajes: paraEnviar.mensajes, ...(!hace && motor === modelo ? contextoIA.datos : {}) });
     const solicitar = () => pedir<{ texto: string; motor: string }>("/api/shady/charla", {
       method: "POST", headers: { "content-type": "application/json" }, body: cuerpo, signal: control.signal,
     });
@@ -427,7 +427,7 @@ export function ShadyFlotante({ ruta, pagina, visible, lugarBotones }: { ruta: s
 
   /** Pide el resumen de lo conversado; devuelve la marca que lo guarda en la charla. */
   async function resumir(motor: string, base: Mensaje[]): Promise<Mensaje> {
-    const r = await postJson<{ texto: string }>("/api/shady/charla", { modo: "charlar", motor, mensajes: [{ rol: "persona", texto: pedidoResumen(base) }] });
+    const r = await postJson<{ texto: string }>("/api/shady/charla", { modo: "charlar", evitar: modelosApagados(), motor, mensajes: [{ rol: "persona", texto: pedidoResumen(base) }] });
     return mensajeResumen(r.texto);
   }
 
@@ -565,7 +565,7 @@ export function ShadyFlotante({ ruta, pagina, visible, lugarBotones }: { ruta: s
           placeholder={hace ? t("placeholderHacer") : t("placeholderHablar")}
           nota={hace && esCambio ? t("notaCambio") : <EtiquetaRed motor={modelo} conectados={estado} />}
           fallo={setFallo}
-          mejorar={async (b) => (await postJson<{ texto: string }>("/api/shady/charla", { modo: "charlar", motor: motorMejora, mensajes: [{ rol: "persona", texto: pedidoMejora(b, hace ? "cambiar" : "charlar", hace ? REPO : undefined) }] })).texto}
+          mejorar={async (b) => (await postJson<{ texto: string }>("/api/shady/charla", { modo: "charlar", evitar: modelosApagados(), motor: motorMejora, mensajes: [{ rol: "persona", texto: pedidoMejora(b, hace ? "cambiar" : "charlar", hace ? REPO : undefined) }] })).texto}
           izquierda={
             <>
               <AdjuntarArchivo redondo adjunto={adjunto} cambiar={setAdjunto} fallo={setFallo} />

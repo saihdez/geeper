@@ -17,6 +17,8 @@ import { esNegativa, leerRendimiento, ordenarPorRendimiento, registrar } from ".
 import { AUTO_SIN_CENSURA, clasificar, razonDe, rutaAutomatica, rutaSinCensura } from "../../src/servicios/shady/enrutador";
 import { preguntarClaude } from "../../src/servicios/claude-texto";
 import { preguntarChatgpt } from "../../src/servicios/chatgpt-texto";
+import { relevo } from "./relevo";
+import { esSinUso } from "../../src/servicios/cuentas-lista";
 import { DATOS } from "./datos";
 import { ErrorPedido } from "./error-pedido";
 import { repos } from "./lista-repos";
@@ -109,9 +111,16 @@ export async function charlar(d: PedidoCharla): Promise<{ texto: string; motor: 
   const c = clasificar(mensajes, d.imagenes?.length ?? 0);
   const clave = `${c.nivel}:${c.tipo}`;
   if (d.motor !== "auto" && d.motor !== AUTO_SIN_CENSURA) {
-    const { negativa: _n, ...r } = await medir(d.motor, clave, d, sistema, prompt);
-    void _n;
-    return r;
+    try {
+      const { texto, motor, rid } = await medir(d.motor, clave, d, sistema, prompt);
+      return { texto, motor, rid };
+    } catch (e) {
+      if (!esSinUso(e instanceof Error ? e.message : String(e))) throw e;
+      const otro = await relevo(d.motor, d.evitar).catch(() => null);
+      if (!otro) throw e;
+      const { texto, motor, rid } = await medir(otro.motor, clave, { ...d, nivel: undefined, rapido: undefined }, sistema, prompt);
+      return { texto, motor, rid, razon: `Se agotó la cuota. Respondió ${otro.nombre}.` };
+    }
   }
   // Automático: elige por pedido, en el orden que fue aprendiendo; si el elegido falla o se niega, salta al siguiente.
   const sinCensura = d.motor === AUTO_SIN_CENSURA;
@@ -139,6 +148,14 @@ export async function charlar(d: PedidoCharla): Promise<{ texto: string; motor: 
         return { texto: r.texto, motor: r.motor, rid: r.rid, razon: [...nota, negada ? "el anterior se negó" : null].filter(Boolean).join(" · ") };
       } catch (e) {
         ultimo = e;
+        if (!sinCensura && esSinUso(e instanceof Error ? e.message : String(e))) {
+          const otro = await relevo(motor, d.evitar).catch(() => null);
+          if (otro && !ruta.slice(0, i + 1).includes(otro.motor)) {
+            const posicion = ruta.indexOf(otro.motor);
+            if (posicion >= 0) ruta.splice(posicion, 1);
+            ruta.splice(i + 1, 0, otro.motor);
+          }
+        }
         console.warn(`[shady] automático: ${motor} falló, sigo con el siguiente`, e instanceof Error ? e.message : e);
       }
     }

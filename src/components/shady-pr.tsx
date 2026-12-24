@@ -210,6 +210,9 @@ export function VistaPr({ elemento: e, tareaInicial, volver }: { elemento: Pick<
         {pr && <p className="break-all text-xs text-tenue">{t("entra", { cabeza: pr.cabeza, base: pr.base })}</p>}
       </header>
       <Pasos fase={pr?.fase ?? null} />
+      {tarea?.estado === "trabajando" && tarea.modelo && <p role="status" className="text-sm text-tenue">
+        {t("quien")} · {tarea.modelo === "opus" ? "Claude Opus 5.6" : tarea.modelo === "chatgpt:gpt-6.3-astra" ? "GPT 6.3 Astra" : tarea.modelo}
+      </p>}
       {error && <Aviso tipo="error">{fr(error)}</Aviso>}
 
       {!id && <div className="tarjeta space-y-4 p-5">
@@ -224,6 +227,7 @@ export function VistaPr({ elemento: e, tareaInicial, volver }: { elemento: Pick<
       {decide && <label className="flex flex-wrap items-center gap-2 text-sm text-tenue">{t("quien")}
         <select className="rounded-lg border border-current/15 bg-fondo px-3 py-2 text-sm" value={con} onChange={(ev) => elegir(ev.target.value as ConQuien)}>
           <option value="claude">{t("claude")}</option><option value="chatgpt">ChatGPT</option>
+          <option value="opus">Claude Opus 5.6</option><option value="astra">GPT 6.3 Astra</option>
         </select>
       </label>}
       {!!eventos.length && <details><summary className="cursor-pointer text-sm text-tenue">{t("detalle")}</summary><div className="mt-2"><ListaEventos eventos={eventos} enPagina={false} /></div></details>}

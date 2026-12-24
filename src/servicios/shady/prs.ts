@@ -37,11 +37,11 @@ export const publicaAlSubir = (pr: Pick<PrTarea, "producto" | "cabeza">) => pr.p
 export const PedidoPr = z.strictObject({
   producto: z.enum(Object.keys(REPOS) as [Producto, ...Producto[]]),
   numero: z.number().int().positive(),
-  con: z.enum(["claude", "chatgpt"]).default("claude"),
+  con: z.enum(["claude", "chatgpt", "opus", "astra"]).default("claude"),
 });
 export const PedidoAccionPr = z.strictObject({
   texto: z.string().trim().min(3).max(8000).optional(),
-  con: z.enum(["claude", "chatgpt"]).default("claude"),
+  con: PedidoPr.shape.con,
   sinPruebas: z.boolean().optional(),
 });
 export type ConQuien = z.infer<typeof PedidoPr>["con"];

@@ -409,7 +409,7 @@
     "quitarDeGeeper": "Remove from Geeper",
     "usarEsta": "Use this account first",
     "enUso": "Used first",
-    "saltar": "If one runs out, continue with another",
+    "saltar": "When quota runs out, try other accounts, then switch between Opus and Astra in ShadyAI",
     "volverTerminal": "Use the terminal's session again",
     "renombrar": "Rename",
     "nombreDe": "Account name",

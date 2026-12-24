@@ -68,7 +68,7 @@ export function useLote() {
       if (await mandar(ruta, cuerpo) && !ocupado) {
         if (fila) await mandar("/api/shady/prs/lote/seguir", {});
         const enFila = ({ pr }: Tarea) => !!fila?.actuales.some((x) => x.producto === pr!.producto && x.numero === pr!.numero);
-        for (const x of tareas) if (x.pr && !enFila(x)) await mandar(`/api/shady/prs/${x.id}/arreglar`, { con: x.modelo?.startsWith("chatgpt") ? "chatgpt" : "claude" });
+        for (const x of tareas) if (x.pr && !enFila(x)) await mandar(`/api/shady/prs/${x.id}/arreglar`, { con: x.modelo === "opus" ? "opus" : x.modelo === "chatgpt:gpt-6.3-astra" ? "astra" : x.modelo?.startsWith("chatgpt") ? "chatgpt" : "claude" });
       }
     } catch (err) {
       fallo(err instanceof Error ? err.message : String(err));
@@ -156,6 +156,7 @@ function Confirmar({ modo, prs, cierra, enviando, empezar, cerrar }: { modo: Mod
     <label className="flex flex-wrap items-center gap-2 text-sm text-tenue">{tPr("quien")}
       <select className="rounded-lg border border-current/15 bg-fondo px-3 py-2 text-sm" value={con} onChange={(ev) => elegir(ev.target.value as ConQuien)}>
         <option value="claude">{tPr("claude")}</option><option value="chatgpt">ChatGPT</option>
+        <option value="opus">Claude Opus 5.6</option><option value="astra">GPT 6.3 Astra</option>
       </select>
     </label>
     <div className="flex flex-wrap gap-2">

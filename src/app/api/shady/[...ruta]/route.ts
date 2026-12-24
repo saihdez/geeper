@@ -120,6 +120,9 @@ async function pasarAlServicio(req: Request, ruta: string): Promise<Response> {
   if (req.method === "POST") {
     const cerrado = await cerrarSinServicio(ruta, cuerpo);
     if (cerrado) return cerrado;
+    if (ruta.startsWith("prs") && cuerpo && /"con"\s*:\s*"(opus|astra)"/.test(cuerpo) && (await viejoYOcupado(67))) {
+      return json({ error: SIN_ACTUALIZAR }, 409);
+    }
     // Un servicio de antes las tomaría por un pedido de PR mal escrito.
     if (/^prs\/lote\/(cuantos|seguir)$/.test(ruta) && (await viejoYOcupado(65))) return json({ error: SIN_ACTUALIZAR }, 409);
   }
