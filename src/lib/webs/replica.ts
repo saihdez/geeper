@@ -266,52 +266,92 @@ export interface Franja {
   hojas: NodoCaptura[];
 }
 
+type Medida = Omit<Franja, "hojas" | "movil">;
+
+/** Las partes de main sin sección propia (por ejemplo, una portada suelta). */
+function huecosDeMain(main: z.infer<typeof Bloque>, interiores: z.infer<typeof Bloque>[]): Medida[] {
+  const huecos: Medida[] = [];
+  let inicio = main.y;
+  const fin = main.y + main.h;
+  const hueco = (hasta: number) => {
+    if (hasta > inicio) huecos.push({ tag: "main", y: inicio, h: hasta - inicio, pad: [], porFila: 1, fondo: main.background });
+  };
+  for (const seccion of interiores.filter(b => b.y >= main.y && b.y < fin).sort((a,b) => a.y - b.y)) {
+    hueco(seccion.y);
+    inicio = Math.max(inicio, seccion.y + seccion.h);
+  }
+  hueco(fin);
+  return huecos;
+}
+
+/** Un landmark ancho que Craft no midió como bloque (suele pasar con el pie). */
+function marcoSinMedir(n: NodoCaptura, ancho: number, medidas: Medida[]): boolean {
+  if (!MARCOS.has(n.tag) || n.tag === "div" || n.box.w < ancho * 0.85 || n.box.h < 8) return false;
+  const pisa = medidas.some((m) => n.box.y < m.y + m.h - 4 && n.box.y + n.box.h > m.y + 4);
+  return !pisa || (n.tag === "header" && n.depth <= 2 && !medidas.some(m => m.tag === "header"));
+}
+
 function medidasDe(c: Captura) {
   const ancho = c.layouts[0]?.page_w || Math.max(0, ...c.outline.map((n) => n.box.w));
   const bloques = c.layouts[0]?.blocks ?? [];
   const interiores = bloques.filter(b => /^(section|article)$/.test(b.tag) && b.w >= ancho * .55);
   const dividida = interiores.length > 0 && bloques.some(b => b.tag === "main");
-  const medidas = bloques.filter(b => !dividida || (b.tag !== "main" && (!b.w || b.w >= ancho * .55)))
+  const medidas: Medida[] = bloques.filter(b => !dividida || (b.tag !== "main" && (!b.w || b.w >= ancho * .55)))
     .map((b) => ({ tag: b.tag, y: b.y, h: b.h, pad: b.pad, porFila: Math.max(1, b.per_row), fondo: b.background }));
-  // Conserva las partes de main sin sección propia (por ejemplo, una portada suelta).
-  if (dividida) {
-    for (const main of bloques.filter(b => b.tag === "main")) {
-      let inicio = main.y;
-      const fin = main.y + main.h;
-      const hueco = (hasta: number) => {
-        if (hasta > inicio) medidas.push({ tag: "main", y: inicio, h: hasta - inicio, pad: [], porFila: 1, fondo: main.background });
-      };
-      for (const seccion of interiores.filter(b => b.y >= main.y && b.y < fin).sort((a,b) => a.y - b.y)) {
-        hueco(seccion.y);
-        inicio = Math.max(inicio, seccion.y + seccion.h);
-      }
-      hueco(fin);
-    }
-  }
-  // Landmarks anchos que Craft no midió como bloque (suele pasar con el pie).
+  if (dividida) medidas.push(...bloques.filter(b => b.tag === "main").flatMap(main => huecosDeMain(main, interiores)));
   for (const n of c.outline) {
-    if (!MARCOS.has(n.tag) || n.tag === "div" || n.box.w < ancho * 0.85 || n.box.h < 8) continue;
-    const pisa = medidas.some((m) => n.box.y < m.y + m.h - 4 && n.box.y + n.box.h > m.y + 4);
-    if (!pisa || (n.tag === "header" && n.depth <= 2 && !medidas.some(m => m.tag === "header"))) medidas.push({ tag: n.tag, y: n.box.y, h: n.box.h, pad: [], porFila: 1, fondo: n.background });
+    if (marcoSinMedir(n, ancho, medidas)) medidas.push({ tag: n.tag, y: n.box.y, h: n.box.h, pad: [], porFila: 1, fondo: n.background });
   }
   // Un artículo o encabezado interior forma parte de su sección. Un menú flotante
   // puede aparecer a mitad de página porque Craft mide después de desplazarse.
-  const grupos = medidas.filter(m => !interiores.some(s => s.y <= m.y && s.h > m.h && s.y + s.h >= m.y + m.h &&
-    !(m.tag === "header" && c.outline.some(n => n.tag === "header" && n.depth <= 2 && n.box.w >= ancho * .85 && n.box.h === m.h))));
-  const orden = (m: typeof medidas[number]) => m.tag === "header" ? -1 : m.y;
+  const flotante = (m: Medida) => m.tag === "header" && c.outline.some(n => n.tag === "header" && n.depth <= 2 && n.box.w >= ancho * .85 && n.box.h === m.h);
+  const dentroDe = (m: Medida, s: { y: number; h: number }) => s.y <= m.y && s.h > m.h && s.y + s.h >= m.y + m.h;
+  const grupos = medidas.filter(m => !interiores.some(s => dentroDe(m, s)) || flotante(m));
+  const orden = (m: Medida) => m.tag === "header" ? -1 : m.y;
   return grupos.sort((a,b) => orden(a) - orden(b) || b.h - a.h);
+}
+
+/** Avisos de cookies, por el texto del marco o de lo primero que trae dentro. */
+const pideConsentimiento = (h: NodoCaptura, siguiente: NodoCaptura | undefined) =>
+  /^(section|aside|div)$/.test(h.tag) && h.box.h < 520 && /cookies?|consentimiento/i.test(h.id || h.text || siguiente?.text || "");
+
+/** Lo que flota sobre la página y no es parte de ella: diálogos, cookies, menús laterales y botones de sonido. */
+const esCapa = (h: NodoCaptura, siguiente: NodoCaptura | undefined) =>
+  h.role === "dialog" || h.role === "alertdialog" || pideConsentimiento(h, siguiente) ||
+  (h.tag === "nav" && h.box.w < 90 && h.box.h > 200) ||
+  (h.role === "group" && /activar sonido|enable sound/i.test(h.text ?? ""));
+
+function franjaDelMarco(h: NodoCaptura, lista: Franja[], ancho: number): Franja | undefined {
+  return lista.find(m => m.tag === h.tag && Math.abs(m.y - h.box.y) < 5 && Math.abs(m.h - h.box.h) < 6)
+    ?? (h.tag === "header" && h.depth <= 2 && h.box.w >= ancho * .85 ? lista.find(m => m.tag === "header") : undefined);
+}
+
+function esPieza(h: NodoCaptura, ancho: number): boolean {
+  if (!HOJAS.has(h.tag) || !h.box.w || !h.box.h || (!h.text?.trim() && !/^(img|picture|video)$/.test(h.tag))) return false;
+  if (/^(saltar al contenido|skip to (main )?content)$/i.test(h.text?.trim() ?? "")) return false;
+  return h.tag !== "img" || (h.box.w <= ancho * 1.01 && h.box.w >= 24);
+}
+
+/** Un enlace dentro de un párrafo ya va en su texto, y una foto en su picture: no se repiten. */
+function yaIncluida(h: NodoCaptura, o: NodoCaptura): boolean {
+  const dentro = o.box.x <= h.box.x && o.box.x + o.box.w >= h.box.x + h.box.w && o.box.y <= h.box.y && o.box.y + o.box.h >= h.box.y + h.box.h;
+  return dentro && ((!!o.text && !!h.text && o.text.includes(h.text)) || (o.tag === "picture" && h.tag === "img"));
+}
+
+/** Las franjas medidas, todavía sin piezas, con el espaciado que tienen en el teléfono. */
+function franjasVacias(c: Captura): Franja[] {
+  const medidas = medidasDe(c);
+  const movil = c.layouts.find(l => l.width > 0 && l.width <= 600);
+  return medidas.map((m, i) => {
+    const orden = medidas.slice(0, i).filter(b => b.tag === m.tag).length;
+    return { ...m, hojas: [], movil: movil?.blocks.filter(b => b.tag === m.tag && b.w >= movil.page_w * .55)[orden]?.pad };
+  });
 }
 
 /** Las franjas de la página (las que midió Craft Anything más encabezado y pie si faltan), con sus piezas. */
 export function franjas(c: Captura): Franja[] {
-  const medidas = medidasDe(c);
-  const out: Franja[] = medidas.map((m) => ({ ...m, hojas: [] as NodoCaptura[] }));
-  const movil = c.layouts.find(l => l.width > 0 && l.width <= 600);
+  const out = franjasVacias(c);
   const ancho = c.layouts[0]?.page_w || 1440;
-  for (const [i, fr] of out.entries()) {
-    const orden = out.slice(0, i).filter(b => b.tag === fr.tag).length;
-    fr.movil = movil?.blocks.filter(b => b.tag === fr.tag && b.w >= movil.page_w * .55)[orden]?.pad;
-  }
   const padres: { nodo: NodoCaptura; franja?: Franja }[] = [];
   let omitir = Infinity;
   for (const [i, h] of c.outline.entries()) {
@@ -319,24 +359,14 @@ export function franjas(c: Captura): Franja[] {
     omitir = Infinity;
     while (padres.length && padres.at(-1)!.nodo.depth >= h.depth) padres.pop();
     if (MARCOS.has(h.tag)) {
-      const aviso = h.role === "dialog" || h.role === "alertdialog" ||
-        (/^(section|aside|div)$/.test(h.tag) && h.box.h < 520 && /cookies?|consentimiento/i.test(h.id || h.text || c.outline[i+1]?.text || "")) ||
-        (h.tag === "nav" && h.box.w < 90 && h.box.h > 200) ||
-        (h.role === "group" && /activar sonido|enable sound/i.test(h.text ?? ""));
-      if (aviso) { omitir = h.depth; continue; }
-      const franja = out.find(m => m.tag === h.tag && Math.abs(m.y - h.box.y) < 5 && Math.abs(m.h - h.box.h) < 6)
-        ?? (h.tag === "header" && h.depth <= 2 && h.box.w >= ancho * .85 ? out.find(m => m.tag === "header") : undefined);
-      padres.push({ nodo: h, franja });
+      if (esCapa(h, c.outline[i + 1])) omitir = h.depth;
+      else padres.push({ nodo: h, franja: franjaDelMarco(h, out, ancho) });
       continue;
     }
-    if (!HOJAS.has(h.tag) || !h.box.w || !h.box.h || (!h.text?.trim() && !/^(img|picture|video)$/.test(h.tag))) continue;
-    if (/^(saltar al contenido|skip to (main )?content)$/i.test(h.text?.trim() ?? "")) continue;
-    if (h.tag === "img" && (h.box.w > ancho * 1.01 || h.box.w < 24)) continue;
+    if (!esPieza(h, ancho)) continue;
     const centro = h.box.y + h.box.h / 2;
     const f = padres.findLast(p => p.franja)?.franja ?? out.find((m) => centro >= m.y && centro < m.y + m.h);
-    // Un enlace dentro de un párrafo ya va en su texto: no se repite.
-    if (f && !f.hojas.some((o) => o.box.x <= h.box.x && o.box.x + o.box.w >= h.box.x + h.box.w && o.box.y <= h.box.y && o.box.y + o.box.h >= h.box.y + h.box.h &&
-      ((o.text && h.text && o.text.includes(h.text)) || (o.tag === "picture" && h.tag === "img")))) f.hojas.push(h);
+    if (f && !f.hojas.some((o) => yaIncluida(h, o))) f.hojas.push(h);
   }
   return out.filter((f) => f.hojas.length > 0);
 }
@@ -505,6 +535,17 @@ function estilosReplica(c: Captura, lista: Franja[], a: Analisis) {
   return css;
 }
 
+/** El fondo y los espacios de una franja, también en el teléfono. */
+function estilosFranja(fr: Franja, clase: string, siguiente: Franja | undefined): string[] {
+  const [arriba = 48, der = 24, abajo = arriba, izq = der] = fr.pad.length ? fr.pad : [fr.tag === "header" || fr.tag === "footer" ? 20 : 56, 24];
+  const css = [`.${clase}{${fr.fondo && HEX.test(fr.fondo) ? `background:${fr.fondo};` : ""}padding:${Math.round(arriba)}px clamp(16px,${(Math.max(der, izq) / 14.4).toFixed(2)}vw,${Math.round(Math.max(der, izq))}px) ${Math.round(abajo)}px}`];
+  if (fr.movil?.length === 4) css.push(`@media(max-width:760px){.${clase}{padding:${fr.movil.map(v => Math.min(120,Math.max(0,Math.round(v)))+"px").join(" ")}}}`);
+  if (fr.tag === "header" && siguiente && fr.y + fr.h > siguiente.y && siguiente.hojas.every(n => n.box.y >= siguiente.y + fr.h)) {
+    css.push(`.${clase}{position:absolute;inset:0 0 auto;z-index:2}`);
+  }
+  return css;
+}
+
 export function replica(c: Captura, o: Opciones): Replica {
   const a = analizar(c, { fondo: o.fondo, familias: o.familias });
   const lista = franjas(c);
@@ -537,30 +578,20 @@ export function replica(c: Captura, o: Opciones): Replica {
     return `<${tag} style="font-size:${tamFluido(f.tam)};font-weight:${f.peso}${c2 ? `;color:${c2}` : ""}">${esc(t)}</${tag}>`;
   };
 
+  const cuerpoDe = (fr: Franja, i: number): string => {
+    const hojas = [...fr.hojas].sort((x, y) => x.box.y - y.box.y || x.box.x - y.box.x);
+    if (fr.tag === "header" || fr.tag === "nav" || (i === 0 && fr.h < 140)) return encabezado(hojas, pieza, fr, a, o);
+    if (hojas.length > 18 || (fr.tag !== "footer" && c.layouts[0]?.blocks.some(b => b.tag === "main"))) return filasMedidas(fr, pieza, c.layouts[0]?.page_w || 1440);
+    if (fr.porFila >= 2 && fr.tag !== "footer") return columnas(hojas, pieza, css);
+    return textoConFotos(hojas, pieza, c);
+  };
+
   const html: string[] = [];
   lista.forEach((fr, i) => {
-    const [arriba = 48, der = 24, abajo = arriba, izq = der] = fr.pad.length ? fr.pad : [fr.tag === "header" || fr.tag === "footer" ? 20 : 56, 24];
     const clase = `r-b${i}`;
-    css.push(`.${clase}{${fr.fondo && HEX.test(fr.fondo) ? `background:${fr.fondo};` : ""}padding:${Math.round(arriba)}px clamp(16px,${(Math.max(der, izq) / 14.4).toFixed(2)}vw,${Math.round(Math.max(der, izq))}px) ${Math.round(abajo)}px}`);
-    if (fr.movil?.length === 4) css.push(`@media(max-width:760px){.${clase}{padding:${fr.movil.map(v => Math.min(120,Math.max(0,Math.round(v)))+"px").join(" ")}}}`);
-    const hojas = [...fr.hojas].sort((x, y) => x.box.y - y.box.y || x.box.x - y.box.x);
-    let cuerpo: string;
-    const esEncabezado = fr.tag === "header" || fr.tag === "nav" || (i === 0 && fr.h < 140);
-    if (esEncabezado) {
-      const siguiente = lista[i + 1];
-      if (fr.tag === "header" && siguiente && fr.y + fr.h > siguiente.y && siguiente.hojas.every(n => n.box.y >= siguiente.y + fr.h)) {
-        css.push(`.${clase}{position:absolute;inset:0 0 auto;z-index:2}`);
-      }
-      cuerpo = encabezado(hojas, pieza, fr, a, o);
-    } else if (hojas.length > 18 || (fr.tag !== "footer" && c.layouts[0]?.blocks.some(b => b.tag === "main"))) {
-      cuerpo = filasMedidas(fr, pieza, c.layouts[0]?.page_w || 1440);
-    } else if (fr.porFila >= 2 && fr.tag !== "footer") {
-      cuerpo = columnas(hojas, pieza, css);
-    } else {
-      cuerpo = textoConFotos(hojas, pieza, c);
-    }
+    css.push(...estilosFranja(fr, clase, lista[i + 1]));
     const etiqueta = fr.tag === "header" || fr.tag === "footer" ? fr.tag : "section";
-    html.push(`<${etiqueta} class="r-franja ${clase}"><div class="r-dentro">${cuerpo}</div></${etiqueta}>`);
+    html.push(`<${etiqueta} class="r-franja ${clase}"><div class="r-dentro">${cuerpoDe(fr, i)}</div></${etiqueta}>`);
   });
   if (!html.length) {
     html.push(`<section class="r-franja r-b0"><div class="r-dentro"><h1>${esc(o.negocio.nombre)}</h1><p>Escribe aquí un texto corto.</p></div></section>`);

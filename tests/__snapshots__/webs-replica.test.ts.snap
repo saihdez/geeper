@@ -1,0 +1,88 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`réplica (caracterización) > foto al lado del texto, a la izquierda o a la derecha, y texto centrado 1`] = `
+"<section class="r-franja r-b0"><div class="r-dentro"><div class="r-columnas" style="align-items:center"><div><img class="r-foto" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20400%20300%22%3E%3Ctitle%3Egeeper-relleno%3C%2Ftitle%3E%3Crect%20width%3D%22400%22%20height%3D%22300%22%20fill%3D%22%238884%22%2F%3E%3Ccircle%20cx%3D%22140%22%20cy%3D%22115%22%20r%3D%2228%22%20fill%3D%22%23fff6%22%2F%3E%3Cpath%20d%3D%22M0%20300%20140%20170l90%2080%2060-50%20110%20100z%22%20fill%3D%22%23fff5%22%2F%3E%3C%2Fsvg%3E" alt="" style="aspect-ratio:2.000"></div><div><h2 style="font-size:16px;font-weight:400;color:#3b2a1a">Derecha</h2></div></div></div></section>
+<section class="r-franja r-b1"><div class="r-dentro"><div class="r-columnas" style="align-items:center"><div><h2 style="font-size:16px;font-weight:400;color:#3b2a1a">Izquierda</h2></div><div><img class="r-foto" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20400%20300%22%3E%3Ctitle%3Egeeper-relleno%3C%2Ftitle%3E%3Crect%20width%3D%22400%22%20height%3D%22300%22%20fill%3D%22%238884%22%2F%3E%3Ccircle%20cx%3D%22140%22%20cy%3D%22115%22%20r%3D%2228%22%20fill%3D%22%23fff6%22%2F%3E%3Cpath%20d%3D%22M0%20300%20140%20170l90%2080%2060-50%20110%20100z%22%20fill%3D%22%23fff5%22%2F%3E%3C%2Fsvg%3E" alt="" style="aspect-ratio:2.000"></div></div></div></section>
+<footer class="r-franja r-b2"><div class="r-dentro"><div style="text-align:center"><h3 style="font-size:16px;font-weight:400;color:#3b2a1a">Centro</h3></div></div></footer>"
+`;
+
+exports[`réplica (caracterización) > foto al lado del texto, a la izquierda o a la derecha, y texto centrado 2`] = `
+"body{background:#ffffff;color:#111418;font-family:"Inter",sans-serif}
+.r-franja h1,.r-franja h2,.r-franja h3,.r-franja h4{font-family:"Inter",serif;margin:0 0 .6em;line-height:1.15}
+.r-franja p{margin:0 0 1em}
+.r-dentro{max-width:1100px;margin-inline:auto}
+.r-linea{display:flex;align-items:flex-start}.r-col{min-width:0;display:flow-root}.r-pieza{display:flow-root}
+.r-filas h1{text-wrap:balance}.r-filas a{overflow-wrap:anywhere}.r-menu{display:none}.r-fila{padding-inline:3%}
+@media(max-width:1000px){.r-fila .r-menu{display:block;cursor:pointer}.r-menu:not([open])+.r-enlaces{display:none}.r-fila .r-enlaces{width:100%;padding:16px;background:var(--fondo-menu);border-radius:12px}}
+.r-filas :is(h1,h2,h3,h4,p){margin:0;line-height:1.28;overflow-wrap:break-word}.r-filas :is(h1,h2,h3){line-height:1.03;letter-spacing:-.035em}
+.r-filas .r-boton{margin:0;max-width:100%;padding:8px 10px}.r-filas a{display:inline-block;max-width:100%}
+@media(max-width:760px){.r-linea{display:grid;gap:20px;padding-top:18px!important}.r-col{width:100%!important;margin:0!important;order:var(--orden)}.r-pieza{max-width:100%!important;margin-top:0!important}.r-pieza+.r-pieza{margin-top:12px!important}.r-enlaces{gap:10px 16px}.r-filas h1{text-align:left}.r-franja h1{font-size:clamp(2rem,13vw,3.5rem)!important}}
+.r-columnas{display:grid;gap:24px;grid-template-columns:repeat(auto-fit,minmax(min(15rem,100%),1fr));align-items:start}
+.r-fila{min-height:72px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px}
+.r-enlaces{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center}
+.r-foto{width:100%;height:auto;object-fit:cover;border-radius:8px;display:block}
+.r-boton{display:inline-block;text-decoration:none;font-weight:600;padding:12px 24px;border-radius:8px;margin:4px 8px 4px 0}
+.r-b0{background:#112233;padding:56px clamp(16px,1.67vw,24px) 56px}
+.r-b1{padding:56px clamp(16px,1.67vw,24px) 56px}
+.r-b2{padding:20px clamp(16px,1.67vw,24px) 20px}"
+`;
+
+exports[`réplica (caracterización) > la página de prueba completa (propia=false) 1`] = `
+"<header class="r-franja r-b0"><div class="r-dentro"><div class="r-fila" style="--fondo-menu:#3b2a1a"><strong style="font-size:18px;color:#ffffff">Pan de Ana</strong><details class="r-menu"><summary>Menú</summary></details><nav class="r-enlaces"><a href="#" style="color:#ffffff;text-decoration:none;font-size:16px">Inicio</a><a href="#" style="color:#ffffff;text-decoration:none;font-size:16px">Servicios</a></nav></div></div></header>
+<section class="r-franja r-b1"><div class="r-dentro"><div><h1 style="font-size:clamp(31px, 3.89vw, 56px);font-weight:700;color:#3b2a1a">Pan de Ana</h1><p style="font-size:16px;font-weight:400;color:#3b2a1a">Escribe aquí un texto corto.</p><a class="r-boton" href="https://wa.me/50688887777" rel="noopener" style="background:#d97706;color:#ffffff;font-size:16px;font-weight:400">Escríbenos por WhatsApp</a></div></div></section>
+<section class="r-franja r-b2"><div class="r-dentro"><h2 style="font-size:clamp(20px, 1.67vw, 24px);font-weight:700;color:#3b2a1a">Escribe aquí un título</h2><div class="r-columnas"><div class="r-tarjeta"><h3 style="font-size:19px;font-weight:700;color:#3b2a1a">Escribe aquí</h3><p style="font-size:16px;font-weight:400;color:#3b2a1a">Escribe aquí un texto corto.</p></div><div class="r-tarjeta"><h3 style="font-size:19px;font-weight:700;color:#3b2a1a">Escribe aquí</h3><p style="font-size:16px;font-weight:400;color:#3b2a1a">Escribe aquí un texto corto.</p></div><div class="r-tarjeta"><h3 style="font-size:19px;font-weight:700;color:#3b2a1a">Escribe aquí</h3><p style="font-size:16px;font-weight:400;color:#3b2a1a">Escribe aquí un texto corto.</p></div></div></div></section>
+<footer class="r-franja r-b3"><div class="r-dentro"><div><p style="font-size:16px;font-weight:400;color:#3b2a1a">Escribe aquí un texto corto.</p></div></div></footer>"
+`;
+
+exports[`réplica (caracterización) > la página de prueba completa (propia=false) 2`] = `
+"body{background:#ffffff;color:#3b2a1a;font-family:"Merriweather",sans-serif}
+.r-franja h1,.r-franja h2,.r-franja h3,.r-franja h4{font-family:"Playfair Display",serif;margin:0 0 .6em;line-height:1.15}
+.r-franja p{margin:0 0 1em}
+.r-dentro{max-width:1344px;margin-inline:auto}
+.r-linea{display:flex;align-items:flex-start}.r-col{min-width:0;display:flow-root}.r-pieza{display:flow-root}
+.r-filas h1{text-wrap:balance}.r-filas a{overflow-wrap:anywhere}.r-menu{display:none}.r-fila{padding-inline:3%}
+@media(max-width:1000px){.r-fila .r-menu{display:block;cursor:pointer}.r-menu:not([open])+.r-enlaces{display:none}.r-fila .r-enlaces{width:100%;padding:16px;background:var(--fondo-menu);border-radius:12px}}
+.r-filas :is(h1,h2,h3,h4,p){margin:0;line-height:1.28;overflow-wrap:break-word}.r-filas :is(h1,h2,h3){line-height:1.03;letter-spacing:-.035em}
+.r-filas .r-boton{margin:0;max-width:100%;padding:8px 10px}.r-filas a{display:inline-block;max-width:100%}
+@media(max-width:760px){.r-linea{display:grid;gap:20px;padding-top:18px!important}.r-col{width:100%!important;margin:0!important;order:var(--orden)}.r-pieza{max-width:100%!important;margin-top:0!important}.r-pieza+.r-pieza{margin-top:12px!important}.r-enlaces{gap:10px 16px}.r-filas h1{text-align:left}.r-franja h1{font-size:clamp(2rem,13vw,3.5rem)!important}}
+.r-columnas{display:grid;gap:24px;grid-template-columns:repeat(auto-fit,minmax(min(15rem,100%),1fr));align-items:start}
+.r-fila{min-height:72px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px}
+.r-enlaces{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center}
+.r-foto{width:100%;height:auto;object-fit:cover;border-radius:12px;display:block}
+.r-boton{display:inline-block;text-decoration:none;font-weight:600;padding:12px 24px;border-radius:12px;margin:4px 8px 4px 0}
+.r-tarjeta{background:#ffffff;border-radius:12px;padding:24px;box-shadow:rgba(0, 0, 0, 0.133) 0px 4px 12px 0px}
+.r-b0{background:#3b2a1a;padding:24px clamp(16px,3.33vw,48px) 24px}
+.r-b1{padding:64px clamp(16px,3.33vw,48px) 64px}
+.r-b2{padding:64px clamp(16px,3.33vw,48px) 64px}
+.r-b3{padding:20px clamp(16px,1.67vw,24px) 20px}"
+`;
+
+exports[`réplica (caracterización) > la página de prueba completa (propia=true) 1`] = `
+"<header class="r-franja r-b0"><div class="r-dentro"><div class="r-fila" style="--fondo-menu:#3b2a1a"><strong style="font-size:18px;color:#ffffff">La Espiga</strong><details class="r-menu"><summary>Menú</summary></details><nav class="r-enlaces"><a href="#" style="color:#ffffff;text-decoration:none;font-size:16px">Menú</a><a href="#" style="color:#ffffff;text-decoration:none;font-size:16px">Contacto</a></nav></div></div></header>
+<section class="r-franja r-b1"><div class="r-dentro"><div><h1 style="font-size:clamp(31px, 3.89vw, 56px);font-weight:700;color:#3b2a1a">Pan recién horneado cada mañana</h1><p style="font-size:16px;font-weight:400;color:#3b2a1a">Masa madre, sin apuros.</p><a class="r-boton" href="https://wa.me/50688887777" rel="noopener" style="background:#d97706;color:#ffffff;font-size:16px;font-weight:400">Haz tu pedido</a></div></div></section>
+<section class="r-franja r-b2"><div class="r-dentro"><h2 style="font-size:clamp(20px, 1.67vw, 24px);font-weight:700;color:#3b2a1a">Lo más pedido</h2><div class="r-columnas"><div class="r-tarjeta"><h3 style="font-size:19px;font-weight:700;color:#3b2a1a">Baguette</h3><p style="font-size:16px;font-weight:400;color:#3b2a1a">Crujiente.</p></div><div class="r-tarjeta"><h3 style="font-size:19px;font-weight:700;color:#3b2a1a">Croissant</h3><p style="font-size:16px;font-weight:400;color:#3b2a1a">De mantequilla.</p></div><div class="r-tarjeta"><h3 style="font-size:19px;font-weight:700;color:#3b2a1a">Pan de masa madre</h3><p style="font-size:16px;font-weight:400;color:#3b2a1a">48 horas.</p></div></div></div></section>
+<footer class="r-franja r-b3"><div class="r-dentro"><div><p style="font-size:16px;font-weight:400;color:#3b2a1a">Av. Siempre Viva 123 · 555-1234</p></div></div></footer>"
+`;
+
+exports[`réplica (caracterización) > la página de prueba completa (propia=true) 2`] = `
+"body{background:#ffffff;color:#3b2a1a;font-family:"Merriweather",sans-serif}
+.r-franja h1,.r-franja h2,.r-franja h3,.r-franja h4{font-family:"Playfair Display",serif;margin:0 0 .6em;line-height:1.15}
+.r-franja p{margin:0 0 1em}
+.r-dentro{max-width:1344px;margin-inline:auto}
+.r-linea{display:flex;align-items:flex-start}.r-col{min-width:0;display:flow-root}.r-pieza{display:flow-root}
+.r-filas h1{text-wrap:balance}.r-filas a{overflow-wrap:anywhere}.r-menu{display:none}.r-fila{padding-inline:3%}
+@media(max-width:1000px){.r-fila .r-menu{display:block;cursor:pointer}.r-menu:not([open])+.r-enlaces{display:none}.r-fila .r-enlaces{width:100%;padding:16px;background:var(--fondo-menu);border-radius:12px}}
+.r-filas :is(h1,h2,h3,h4,p){margin:0;line-height:1.28;overflow-wrap:break-word}.r-filas :is(h1,h2,h3){line-height:1.03;letter-spacing:-.035em}
+.r-filas .r-boton{margin:0;max-width:100%;padding:8px 10px}.r-filas a{display:inline-block;max-width:100%}
+@media(max-width:760px){.r-linea{display:grid;gap:20px;padding-top:18px!important}.r-col{width:100%!important;margin:0!important;order:var(--orden)}.r-pieza{max-width:100%!important;margin-top:0!important}.r-pieza+.r-pieza{margin-top:12px!important}.r-enlaces{gap:10px 16px}.r-filas h1{text-align:left}.r-franja h1{font-size:clamp(2rem,13vw,3.5rem)!important}}
+.r-columnas{display:grid;gap:24px;grid-template-columns:repeat(auto-fit,minmax(min(15rem,100%),1fr));align-items:start}
+.r-fila{min-height:72px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px}
+.r-enlaces{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center}
+.r-foto{width:100%;height:auto;object-fit:cover;border-radius:12px;display:block}
+.r-boton{display:inline-block;text-decoration:none;font-weight:600;padding:12px 24px;border-radius:12px;margin:4px 8px 4px 0}
+.r-tarjeta{background:#ffffff;border-radius:12px;padding:24px;box-shadow:rgba(0, 0, 0, 0.133) 0px 4px 12px 0px}
+.r-b0{background:#3b2a1a;padding:24px clamp(16px,3.33vw,48px) 24px}
+.r-b1{padding:64px clamp(16px,3.33vw,48px) 64px}
+.r-b2{padding:64px clamp(16px,3.33vw,48px) 64px}
+.r-b3{padding:20px clamp(16px,1.67vw,24px) 20px}"
+`;
