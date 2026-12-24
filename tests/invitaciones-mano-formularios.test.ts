@@ -104,6 +104,12 @@ describe("los textos caben en sus formas", () => {
   });
 });
 
+/** Lo que contesta Google a un lote: un id por pregunta; los cambios de página no llevan. */
+function respuestasLote(requests: unknown[], pre: string) {
+  let n = 0;
+  return requests.map((x) => (JSON.stringify(x).includes('"questionItem"') ? { createItem: { itemId: "i", questionId: [`${pre}${n++}`] } } : { createItem: { itemId: "p" } }));
+}
+
 describe("Google Forms", () => {
   const preguntas = Object.fromEntries(PREGUNTAS.map((p, i) => [p.campo, `q${i}`]));
   const r = (v: Record<string, string>) => ({
@@ -115,7 +121,11 @@ describe("Google Forms", () => {
   it("arma una pregunta por campo, sin la de tipo si ya se eligió", () => {
     const todo = pedidosFormulario({ zona: "America/Mexico_City" });
     expect(todo.campos).toEqual(PREGUNTAS.map((p) => p.campo));
-    expect(todo.requests).toHaveLength(PREGUNTAS.length + 1);
+    const items = todo.requests.slice(1) as { createItem: { item: { title: string; pageBreakItem?: object }; location: { index: number } } }[];
+    expect(items.map((x) => x.createItem.location.index)).toEqual(items.map((_, i) => i));
+    // Va por páginas, no en una sola lista larga.
+    expect(items.filter((x) => x.createItem.item.pageBreakItem).map((x) => x.createItem.item.title)).toHaveLength(4);
+    expect(items).toHaveLength(PREGUNTAS.length + 4);
     const conTipo = pedidosFormulario({ tipo: "xv", zona: "America/Mexico_City" });
     expect(conTipo.campos).not.toContain("tipo");
     const json = JSON.stringify(todo.requests);
@@ -166,7 +176,7 @@ describe("Google Forms", () => {
       formsFalso
         .mockResolvedValueOnce({ formId: "F1", responderUri: "https://docs.google.com/forms/d/e/F1/viewform" })
         .mockImplementationOnce(async (_ruta: string, init: { body: { requests: unknown[] } }) => ({
-          replies: [{}, ...init.body.requests.slice(1).map((_, i) => ({ createItem: { itemId: `i${i}`, questionId: [`q${i}`] } }))],
+          replies: [{}, ...respuestasLote(init.body.requests.slice(1), "q")],
         }));
       return crearPedido({ referencia: "Boda de Ana", zona: "America/Mexico_City" });
     }
@@ -225,7 +235,7 @@ describe("Google Forms", () => {
       formsFalso
         .mockResolvedValueOnce({ formId: "F2", responderUri: "https://docs.google.com/forms/d/e/F2/viewform" })
         .mockImplementationOnce(async (_ruta: string, init: { body: { requests: unknown[] } }) => ({
-          replies: [{}, ...init.body.requests.slice(1).map((_, n) => ({ createItem: { questionId: [`a${n}`] } }))],
+          replies: [{}, ...respuestasLote(init.body.requests.slice(1), "a")],
         }));
       const p = await crearPedido({ slug: i.slug });
       expect(p).toMatchObject({ slug: i.slug, ajuste: true, referencia: "Ana & Luis", zona: "America/Mexico_City" });
@@ -252,8 +262,8 @@ describe("Google Forms", () => {
         .mockResolvedValueOnce({ replies: [{ createItem: { questionId: ["n1"] } }, { createItem: { questionId: ["n2"] } }] });
       const otro = await actualizarPedido(p.id);
       const { requests } = (formsFalso.mock.calls.at(-1)![1] as { body: { requests: { createItem: { location: { index: number }; item: { questionItem: { question: { required: boolean } } } } }[] } }).body;
-      // Tipo, nombres, fecha, hora → país y duración.
-      expect(requests.map((x) => x.createItem.location.index)).toEqual([4, 5]);
+      // Tipo, nombres, título, fecha, hora → país y duración.
+      expect(requests.map((x) => x.createItem.location.index)).toEqual([5, 6]);
       expect(requests.every((x) => !x.createItem.item.questionItem.question.required)).toBe(true);
       expect(otro.preguntas).toMatchObject({ ...viejas, zona: "n1", duracion: "n2" });
       expect(camposNuevos(await leerPedido(p.id))).toEqual([]);

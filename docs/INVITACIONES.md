@@ -161,7 +161,7 @@ mensaje por defecto, etiqueta de pases. Español primero; el catálogo deja luga
 
 ### Tema a medida (hecho el 2026-11-27)
 
-Paso 6 del formulario: la persona escribe una idea («un bosque encantado con luciérnagas») y toca
+Sección «Diseño» del formulario: la persona escribe una idea («un bosque encantado con luciérnagas») y toca
 **Diseñar mi tema**. La IA local (`pedirJson`, con la tarjeta tomada un momento) elige, **sólo de listas
 cerradas**, los 8 colores, una letra de títulos y una de texto (Google Fonts OFL), el adorno SVG de los
 separadores y las esquinas, la animación del fondo (luciérnagas, estrellas, pétalos, hojas, nieve,
@@ -284,7 +284,7 @@ fondo plano). Se eligen de 1 a 6; se guardan como `efecto-N.webp` (≤256 px) y 
 
 ### Datos del cliente con Google Forms (hecho el 2026-11-27)
 
-En Invitaciones, «Pedirle los datos al cliente con Google Forms»: Geeper crea el formulario en la cuenta
+En Nueva invitación → «Que la llene mi cliente»: Geeper crea el formulario en la cuenta
 de Google de la persona (Forms API v1, gratis), ella le manda el enlace al cliente y la respuesta arma la
 invitación sola.
 
@@ -302,6 +302,9 @@ invitación sola.
   abre el formulario de Geeper ya lleno.
 - Mientras la pantalla está abierta se buscan respuestas cada minuto (pedidos de los últimos 60 días). Si
   el cliente cambia su respuesta, se actualiza la misma invitación y se conservan los retoques a mano.
+- **Por secciones** (2026-12-24): el formulario de Geeper va en seis (`PASOS` en `form-invitacion.tsx`) y el de
+  Google en cinco páginas (`PAGINAS` en `formularios.ts`). La lista de Invitaciones sólo muestra los formularios
+  que aún no tienen invitación.
 - **Dentro de la invitación** («Ajustar la invitación», 2026-12-24): si ya salió de un formulario, ahí se
   maneja; si no, «Crear formulario» hace uno de cambios (`ajuste`), con todo opcional y lo que dice hoy la
   invitación en cada pregunta. Lo vacío se queda como está y un dato que no sirve conserva el anterior.

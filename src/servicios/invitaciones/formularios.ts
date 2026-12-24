@@ -36,9 +36,18 @@ interface Pregunta {
   obligatoria?: boolean;
 }
 
+/** La pregunta con la que empieza cada página del formulario, después de la primera, y su título. */
+const PAGINAS: Record<string, string> = {
+  lugar: "El lugar y el itinerario",
+  idea: "El diseño y la música",
+  mensaje: "Los textos y la vestimenta",
+  whatsapp: "La confirmación",
+};
+
 export const PREGUNTAS: Pregunta[] = [
   { campo: "tipo", titulo: "¿Qué se celebra?", clase: "tipo", obligatoria: true },
   { campo: "nombres", titulo: "¿De quién es la fiesta?", ayuda: "Como quieres que aparezca en grande. Por ejemplo: Ana & Luis, o Sofía.", clase: "corta", obligatoria: true },
+  { campo: "titulo", titulo: "Título de la invitación (opcional)", ayuda: "Por ejemplo: «Nuestra boda» o «Mis XV años». Si lo dejas vacío, ponemos uno.", clase: "corta" },
   { campo: "fecha", titulo: "Fecha del evento", clase: "fecha", obligatoria: true },
   { campo: "hora", titulo: "Hora de inicio", clase: "hora", obligatoria: true },
   { campo: "zona", titulo: "País del evento", ayuda: "Para que la hora salga bien a los invitados que estén en otro país.", clase: "zona", obligatoria: true },
@@ -47,20 +56,19 @@ export const PREGUNTAS: Pregunta[] = [
   { campo: "direccion", titulo: "Dirección del lugar", ayuda: "Calle, número, colonia y ciudad.", clase: "corta" },
   { campo: "mapa", titulo: "Enlace de Google Maps del lugar (opcional)", ayuda: "En Google Maps: busca el lugar → Compartir → Copiar vínculo.", clase: "corta" },
   { campo: "waze", titulo: "Enlace de Waze del lugar (opcional)", ayuda: "En Waze: busca el lugar → Compartir → Copiar.", clase: "corta" },
-  { campo: "whatsapp", titulo: "WhatsApp donde quieres recibir las confirmaciones", ayuda: "Con el código del país, por ejemplo 52 55 1234 5678 (México) o 1 305 123 4567 (EE. UU.).", clase: "corta", obligatoria: true },
-  { campo: "titulo", titulo: "Título de la invitación (opcional)", ayuda: "Por ejemplo: «Nuestra boda» o «Mis XV años». Si lo dejas vacío, ponemos uno.", clase: "corta" },
-  { campo: "mensaje", titulo: "Mensaje para tus invitados (opcional)", ayuda: "Unas líneas para invitar. Si lo dejas vacío, escribimos uno bonito.", clase: "larga" },
   { campo: "cronograma", titulo: "Itinerario del evento (opcional)", ayuda: "Un momento por línea, con su hora. Por ejemplo: 19:00 Ceremonia, 20:30 Cena, 22:00 Vals.", clase: "larga" },
   { campo: "idea", titulo: "¿Cómo te la imaginas? (opcional)", ayuda: "Temática, colores o estilo. Por ejemplo: bosque encantado, dorado y verde, elegante.", clase: "larga" },
   { campo: "efecto", titulo: "¿Qué sale volando al abrir el sobre? (opcional)", ayuda: "Si no eliges, ponemos el que va con el diseño.", clase: "efecto" },
   { campo: "musica", titulo: "Canción (opcional)", ayuda: "Pega el enlace de Spotify (Compartir → Copiar enlace) o de YouTube.", clase: "corta" },
+  { campo: "mensaje", titulo: "Mensaje para tus invitados (opcional)", ayuda: "Unas líneas para invitar. Si lo dejas vacío, escribimos uno bonito.", clase: "larga" },
   { campo: "dressEstilo", titulo: "Código de vestimenta (opcional)", ayuda: "Por ejemplo: formal, casual elegante, de blanco.", clase: "corta" },
   { campo: "dressColores", titulo: "Colores sugeridos para vestir (opcional)", ayuda: "Hasta 4, separados por comas. Por ejemplo: verde olivo, dorado, beige.", clase: "corta" },
   { campo: "dressEvitar", titulo: "¿Algo que los invitados no deban usar? (opcional)", ayuda: "Por ejemplo: el blanco se reserva para la novia.", clase: "corta" },
-  { campo: "confirmarAntes", titulo: "¿Hasta qué fecha pueden confirmar? (opcional)", clase: "fecha" },
-  { campo: "pases", titulo: "¿Para cuántas personas es cada invitación? (opcional)", ayuda: "Sólo el número, por ejemplo 2.", clase: "corta" },
   { campo: "regalos", titulo: "Mesa de regalos (opcional)", ayuda: "Por ejemplo: Liverpool 12345678, o «tu presencia es nuestro mejor regalo».", clase: "larga" },
   { campo: "hashtag", titulo: "Hashtag para las fotos (opcional)", ayuda: "Por ejemplo: #AnaYLuis2026", clase: "corta" },
+  { campo: "whatsapp", titulo: "WhatsApp donde quieres recibir las confirmaciones", ayuda: "Con el código del país, por ejemplo 52 55 1234 5678 (México) o 1 305 123 4567 (EE. UU.).", clase: "corta", obligatoria: true },
+  { campo: "confirmarAntes", titulo: "¿Hasta qué fecha pueden confirmar? (opcional)", clase: "fecha" },
+  { campo: "pases", titulo: "¿Para cuántas personas es cada invitación? (opcional)", ayuda: "Sólo el número, por ejemplo 2.", clase: "corta" },
 ];
 
 /** Los efectos que puede elegir el cliente: «automático» es no contestar y «propio» se dibuja en Geeper. */
@@ -193,8 +201,13 @@ export function pedidosFormulario(op: { tipo?: Tipo; zona: string; actual?: Invi
   });
   const requests: unknown[] = [
     { updateFormInfo: { info: { description: op.actual ? DESCRIPCION_AJUSTE : DESCRIPCION }, updateMask: "description" } },
-    ...lista.map((p, i) => crearPregunta(p, op.zona, i)),
   ];
+  let index = 0;
+  for (const p of lista) {
+    const pagina = PAGINAS[p.campo];
+    if (pagina) requests.push({ createItem: { item: { title: pagina, pageBreakItem: {} }, location: { index: index++ } } });
+    requests.push(crearPregunta(p, op.zona, index++));
+  }
   return { requests, campos: lista.map((p) => p.campo) };
 }
 
@@ -216,15 +229,11 @@ interface RespLote {
   replies?: ({ createItem?: { itemId: string; questionId?: string[] } } | Record<string, never>)[];
 }
 
-/** El id de Google de cada pregunta recién creada, en el orden de `campos`. */
+/** El id de Google de cada pregunta recién creada, en el orden de `campos` (los cambios de página no llevan). */
 function idsDePreguntas(campos: string[], respuestas: RespLote["replies"] = []): Record<string, string> {
-  const ids: Record<string, string> = {};
-  campos.forEach((c, i) => {
-    const q = (respuestas[i] as { createItem?: { questionId?: string[] } } | undefined)?.createItem?.questionId?.[0];
-    if (q) ids[c] = q;
-  });
-  if (Object.keys(ids).length !== campos.length) throw new Error("Google no devolvió todas las preguntas del formulario. Bórralo en Google Forms y crea otro.");
-  return ids;
+  const ids = respuestas.flatMap((r) => ("createItem" in r && r.createItem?.questionId?.[0]) || []);
+  if (ids.length !== campos.length) throw new Error("Google no devolvió todas las preguntas del formulario. Bórralo en Google Forms y crea otro.");
+  return Object.fromEntries(campos.map((c, i) => [c, ids[i]!]));
 }
 
 /** Crea el formulario en Google y guarda el pedido. Los formularios nuevos de la API ya aceptan respuestas. */

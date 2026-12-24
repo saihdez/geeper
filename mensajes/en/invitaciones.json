@@ -55,9 +55,11 @@
     "nota": "The old link stops working: send the new one. If you already made the QR code with a design, make it again (it has the address inside). A custom domain (like <code>mariangel.com</code>) is also possible, but it costs about US$10-15 a year."
   },
   "nueva": {
-    "intro": "Fill in these 5 details and tap «Create invitation». It opens like an envelope, your song plays, and it has a calendar, a countdown, directions and a button to RSVP on WhatsApp.",
     "volver": "← Invitations",
-    "titulo": "New interactive invitation"
+    "titulo": "New interactive invitation",
+    "quien": "Who fills in the details?",
+    "yo": "I'll fill it in",
+    "cliente": "Let my client fill it in"
   },
   "catalogo": {
     "tipos": {
@@ -140,29 +142,29 @@
   },
   "form": {
     "errorHttp": "Error {status}",
-    "p1": "1. What are you celebrating?",
+    "p1": "What are you celebrating?",
     "tipoEvento": "Type of event",
-    "p2": "2. Who is inviting?",
+    "p2": "Who is inviting?",
     "nombresBoda": "The couple's names",
     "nombres": "Name (or names)",
     "ejemploBoda": "Ana & Luis",
     "ejemploNombre": "Sofía",
-    "p3": "3. When?",
+    "p3": "When?",
     "dia": "Day",
     "hora": "Time",
     "zona": "Event country (for the time)",
     "zonaAyuda": "The time above is local to that country. If a guest opens it where the clock shows a different time, the invitation makes that clear.",
-    "p4": "4. Where?",
+    "p4": "Where?",
     "lugar": "Name of the place",
     "lugarEjemplo": "Hacienda Las Mercedes",
     "direccion": "Address (optional)",
     "direccionEjemplo": "Street, number, city",
     "mapa": "Google Maps link (optional, the most exact)",
     "mapaAyuda": "Find it in Google Maps → Share → Copy link. If you leave it out, the place is searched by its name and address.",
-    "p5": "5. Which WhatsApp number gets the RSVPs?",
+    "p5": "Which WhatsApp number gets the RSVPs?",
     "whatsapp": "Number with country code",
     "whatsappAyuda": "Each guest confirms with a button and you get a ready-made message. Anyone with the invitation link will see this number.",
-    "p6": "6. Do you have an idea for a theme? (optional)",
+    "p6": "Do you have an idea for a theme? (optional)",
     "idea": "Describe it however you like: Geeper picks the colors, fonts, decorations, animation and texts",
     "ideaEjemplo": "An enchanted forest with fireflies, mushrooms and green tones with gold",
     "ideasEjemplo": "Example ideas",
@@ -190,7 +192,6 @@
       "sello": "Seal"
     },
     "coloresNegocio": "Use {nombre}'s colors",
-    "ajustes": "Settings (already set up)",
     "estilo": "Style",
     "tuTema": "Your theme",
     "recomendado": "(recommended)",
@@ -273,7 +274,20 @@
     "mejorandoTextos": "Improving…",
     "deshacerTextos": "Undo",
     "mejorarTextosAyuda": "Polishes the dress code, colors to avoid and gifts (spelling and tone), and suggests a hashtag if there is none. Review before saving.",
-    "titulo": "Title (optional)"
+    "titulo": "Title (optional)",
+    "secciones": "Invitation sections",
+    "pasos": {
+      "evento": "Event",
+      "lugar": "Place",
+      "diseno": "Design",
+      "fotoMusica": "Photo and music",
+      "textos": "Texts",
+      "confirmar": "RSVP"
+    },
+    "faltaAlgo": "Something is missing",
+    "yaListo": "This is already set up. Change it only if you want to.",
+    "atras": "Back",
+    "siguiente": "Next: {seccion}"
   },
   "aMano": {
     "confirmarOriginal": "Go back to the texts Geeper wrote? All your manual fixes are removed and every part is shown again.",
@@ -465,7 +479,7 @@
     "guardando": "Saving…",
     "guardar": "Save",
     "paraQuien": "Who is it for?",
-    "paraQuienEjemplo": "Who is it for? For example: Ana's wedding",
+    "paraQuienEjemplo": "For example: Ana's wedding",
     "tipoEvento": "Type of event",
     "loEligeCliente": "Let the client choose",
     "creando": "Creating…",
@@ -484,8 +498,7 @@
     "quitar": "Remove",
     "seActualiza": "When the client answers or changes their answer, the invitation updates by itself. The design and the texts you fixed stay.",
     "confirmarDesconectar": "Disconnect Google? The forms you already created stay in your account, but Geeper won't be able to read their answers until you connect again.",
-    "titulo": "📝 Ask your client for the details with Google Forms",
-    "subtitulo": "You send them a link, they fill in their details and the invitation builds itself from their answer.",
+    "subtitulo": "You send them a Google form, they fill in their details and the invitation builds itself from their answer.",
     "googleListo": "Done: Google is connected.",
     "googleError": "Couldn't connect Google.",
     "deYoutube": "Your YouTube app is used. Before connecting, turn on <api>Google Forms API</api> in Google Cloud and add this redirect URI to that app:",
@@ -499,7 +512,7 @@
     "reconectar": "Reconnect or switch account",
     "cambiarApp": "Use another Google app",
     "confirmarCambiarApp": "Remove the saved Google app to load another one? The account is disconnected too. The forms you already created stay in your Google Forms.",
-    "sinConexionPedido": "To read their answer, connect your Google account first (above).",
+    "sinConexionPedido": "To read their answer, you need to connect your Google account.",
     "pasarAOtra": "Move the answers to another invitation",
     "pasarExplica": "Pick the invitation you already had. Only the details the client answered change; the design, photo, uploaded music and your manual fixes stay. If it's already published, publish it again so the change shows.",
     "cualInvitacion": "Which invitation should I update?",
@@ -515,7 +528,9 @@
     "sinInvitacion": "Its invitation was deleted",
     "preguntasNuevas": "{n, plural, one {There is # new question this form doesn't have.} other {There are # new questions this form doesn't have.}}",
     "ponerAlDia": "Add them to the form",
-    "pedirCambios": "You send them a Google form showing what the invitation says today. They answer only what they want to change and the invitation updates by itself."
+    "pedirCambios": "You send them a Google form showing what the invitation says today. They answer only what they want to change and the invitation updates by itself.",
+    "yaCreado": "Done. Send it to your client; it also stays in Invitations until they answer.",
+    "pendientes": "Your clients' forms"
   },
   "elegirLugar": {
     "tipo": "Type of place",

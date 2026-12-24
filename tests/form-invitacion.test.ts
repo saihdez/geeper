@@ -30,6 +30,15 @@ describe("Formulario de invitación", () => {
     expect(html).toContain('value="18:00"');
     expect(html).toContain('value="Ana"');
     expect(html).toContain("/api/audio-libre/");
+    // Por secciones: se abre la primera donde falta algo y las demás quedan a un toque.
+    expect(html).toMatch(/id="inv-tab-evento"[^>]*aria-selected="true"/);
+    expect(html.match(/aria-label="Falta un dato"/g)).toHaveLength(3);
+    expect(html.match(/role="tabpanel"[^>]*class="hidden"/g)).toHaveLength(5);
+  });
+
+  it("si al cliente sólo le faltó el WhatsApp, se abre en Confirmación y lo dice", () => {
+    const html = renderToStaticMarkup(createElement(FormInvitacion, { desde: { formulario: "prueba", datos: { nombres: "Ana", fecha: "2030-05-20", zona: base.zona, lugar: { nombre: "Jardín" } } } }));
+    expect(html).toMatch(/id="inv-tab-confirmar"[^>]*aria-selected="true"/);
     expect(html).toContain('aria-describedby="inv-falta"');
   });
 

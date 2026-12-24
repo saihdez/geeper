@@ -55,9 +55,11 @@
     "nota": "El enlace viejo deja de funcionar: manda el nuevo. Si ya hiciste el QR con dibujo, hazlo otra vez (lleva la dirección adentro). Un dominio propio (como <code>mariangel.com</code>) también se puede, pero cuesta unos US$10-15 al año."
   },
   "nueva": {
-    "intro": "Llena estos 5 datos y toca «Crear invitación». Se abre como un sobre, suena tu canción, tiene calendario, cuenta atrás, cómo llegar y un botón para confirmar por WhatsApp.",
     "volver": "← Invitaciones",
-    "titulo": "Nueva invitación interactiva"
+    "titulo": "Nueva invitación interactiva",
+    "quien": "¿Quién llena los datos?",
+    "yo": "La lleno yo",
+    "cliente": "Que la llene mi cliente"
   },
   "catalogo": {
     "tipos": {
@@ -140,29 +142,29 @@
   },
   "form": {
     "errorHttp": "Error {status}",
-    "p1": "1. ¿Qué celebras?",
+    "p1": "¿Qué celebras?",
     "tipoEvento": "Tipo de evento",
-    "p2": "2. ¿Quién invita?",
+    "p2": "¿Quién invita?",
     "nombresBoda": "Los nombres de los novios",
     "nombres": "Nombre (o nombres)",
     "ejemploBoda": "Ana & Luis",
     "ejemploNombre": "Sofía",
-    "p3": "3. ¿Cuándo?",
+    "p3": "¿Cuándo?",
     "dia": "Día",
     "hora": "Hora",
     "zona": "País del evento (para la hora)",
     "zonaAyuda": "La hora de arriba es la de ese país. Si un invitado la abre donde el reloj marca otra hora, la invitación lo aclara.",
-    "p4": "4. ¿Dónde?",
+    "p4": "¿Dónde?",
     "lugar": "Nombre del lugar",
     "lugarEjemplo": "Hacienda Las Mercedes",
     "direccion": "Dirección (opcional)",
     "direccionEjemplo": "Calle, número, ciudad",
     "mapa": "Enlace de Google Maps (opcional, el más exacto)",
     "mapaAyuda": "Búscalo en Google Maps → Compartir → Copiar enlace. Si no lo pones, se busca por el nombre y la dirección.",
-    "p5": "5. ¿A qué WhatsApp llegan las confirmaciones?",
+    "p5": "¿A qué WhatsApp llegan las confirmaciones?",
     "whatsapp": "Número con código de país",
     "whatsappAyuda": "Cada invitado confirma con un botón y te llega un mensaje listo. Quien tenga el enlace de la invitación verá este número.",
-    "p6": "6. ¿Tienes una idea de tema? (opcional)",
+    "p6": "¿Tienes una idea de tema? (opcional)",
     "idea": "Descríbelo como quieras: Geeper elige los colores, las letras, los adornos, la animación y los textos",
     "ideaEjemplo": "Un bosque encantado con luciérnagas, hongos y tonos verdes con dorado",
     "ideasEjemplo": "Ideas de ejemplo",
@@ -190,7 +192,6 @@
       "sello": "Sello"
     },
     "coloresNegocio": "Usar los colores de {nombre}",
-    "ajustes": "Ajustes (ya vienen listos)",
     "estilo": "Estilo",
     "tuTema": "Tu tema",
     "recomendado": "(recomendado)",
@@ -273,7 +274,20 @@
     "mejorandoTextos": "Mejorando…",
     "deshacerTextos": "Deshacer",
     "mejorarTextosAyuda": "Pule la vestimenta, los colores a evitar y los regalos (ortografía y tono), y sugiere un hashtag si no hay. Revisa antes de guardar.",
-    "titulo": "Título (opcional)"
+    "titulo": "Título (opcional)",
+    "secciones": "Secciones de la invitación",
+    "pasos": {
+      "evento": "Evento",
+      "lugar": "Lugar",
+      "diseno": "Diseño",
+      "fotoMusica": "Foto y música",
+      "textos": "Textos",
+      "confirmar": "Confirmación"
+    },
+    "faltaAlgo": "Falta un dato",
+    "yaListo": "Esto ya viene listo. Cámbialo sólo si quieres.",
+    "atras": "Atrás",
+    "siguiente": "Siguiente: {seccion}"
   },
   "aMano": {
     "confirmarOriginal": "¿Volver a los textos que puso Geeper? Se quitan todas tus correcciones a mano y se muestran todas las partes.",
@@ -465,7 +479,7 @@
     "guardando": "Guardando…",
     "guardar": "Guardar",
     "paraQuien": "¿Para quién es?",
-    "paraQuienEjemplo": "¿Para quién es? Por ejemplo: Boda de Ana",
+    "paraQuienEjemplo": "Por ejemplo: Boda de Ana",
     "tipoEvento": "Tipo de evento",
     "loEligeCliente": "Que lo elija el cliente",
     "creando": "Creando…",
@@ -484,8 +498,7 @@
     "quitar": "Quitar",
     "seActualiza": "Cuando el cliente responde o cambia su respuesta, la invitación se actualiza sola. El diseño y los textos que corregiste se quedan.",
     "confirmarDesconectar": "¿Desconectar Google? Los formularios que ya creaste siguen en tu cuenta, pero Geeper no podrá leer sus respuestas hasta que vuelvas a conectar.",
-    "titulo": "📝 Pedirle los datos al cliente con Google Forms",
-    "subtitulo": "Le mandas un enlace, llena sus datos y la invitación se arma sola con su respuesta.",
+    "subtitulo": "Le mandas un formulario de Google, llena sus datos y la invitación se arma sola con su respuesta.",
     "googleListo": "Listo: Google quedó conectado.",
     "googleError": "No se pudo conectar Google.",
     "deYoutube": "Se usa tu app de YouTube. Antes de conectar, en Google Cloud activa <api>Google Forms API</api> y agrega este URI de redireccionamiento a esa app:",
@@ -499,7 +512,7 @@
     "reconectar": "Reconectar o cambiar de cuenta",
     "cambiarApp": "Usar otra app de Google",
     "confirmarCambiarApp": "¿Quitar la app de Google guardada para cargar otra? También se desconecta la cuenta. Los formularios que ya creaste siguen en tu Google Forms.",
-    "sinConexionPedido": "Para leer su respuesta, primero conecta tu cuenta de Google (arriba).",
+    "sinConexionPedido": "Para leer su respuesta hay que conectar tu cuenta de Google.",
     "pasarAOtra": "Pasar las respuestas a otra invitación",
     "pasarExplica": "Elige la invitación que ya tenías. Se cambian sólo los datos que contestó el cliente; el diseño, la foto, la música subida y tus correcciones a mano se quedan. Si ya está publicada, vuelve a publicarla para que se vea el cambio.",
     "cualInvitacion": "¿Qué invitación actualizo?",
@@ -515,7 +528,9 @@
     "sinInvitacion": "Su invitación se borró",
     "preguntasNuevas": "{n, plural, one {Hay # pregunta nueva que este formulario no tiene.} other {Hay # preguntas nuevas que este formulario no tiene.}}",
     "ponerAlDia": "Agregarlas al formulario",
-    "pedirCambios": "Le mandas un formulario de Google con lo que dice hoy la invitación. Contesta sólo lo que quiere cambiar y la invitación se actualiza sola."
+    "pedirCambios": "Le mandas un formulario de Google con lo que dice hoy la invitación. Contesta sólo lo que quiere cambiar y la invitación se actualiza sola.",
+    "yaCreado": "Listo. Mándaselo a tu cliente; también queda en Invitaciones hasta que responda.",
+    "pendientes": "Formularios de tus clientes"
   },
   "elegirLugar": {
     "tipo": "Tipo de lugar",

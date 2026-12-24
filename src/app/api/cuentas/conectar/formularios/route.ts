@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 function volver(error: string) {
   const q = new URLSearchParams({ google: "error", error: tapar(error).slice(0, 500) });
-  return new NextResponse(null, { status: 302, headers: { Location: `/invitaciones?${q}` } });
+  return new NextResponse(null, { status: 302, headers: { Location: `/invitaciones/nueva?como=cliente&${q}` } });
 }
 
 /**

@@ -2,13 +2,13 @@
 import { Vacio } from "./vacio";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { nombresEnlace, normalizarUrlPublica, type Invitacion } from "@/lib/invitaciones/esquema";
 import { useDeNegocio } from "./de-negocio";
 import { Aviso, pedir, useSondeo } from "./comun";
 import { FormInvitacion } from "./form-invitacion";
-import { FormularioDeInvitacion, PanelFormularios } from "./invitacion-formularios";
+import { FormularioDeInvitacion, FormulariosPendientes } from "./invitacion-formularios";
 import { MusicaVistaPrevia } from "./musica-vista-previa";
 import { PanelNetlify } from "./invitacion-netlify";
 import { PanelAvnac } from "./invitacion-avnac";
@@ -41,7 +41,7 @@ export function PaginaInvitaciones() {
       <p className="text-sm text-tenue">
         {t("intro")}
       </p>
-      <Suspense fallback={null}><PanelFormularios alLlegar={() => void recargar()} /></Suspense>
+      <FormulariosPendientes alLlegar={() => void recargar()} />
       {error && <Aviso tipo="error">{error}</Aviso>}
       {datos && !datos.invitaciones.length && (
         <Vacio texto={t("vacio")} accion={{ texto: t("crearPrimera"), href: "/invitaciones/nueva" }} ejemplo={t("vacioEjemplo")} />

@@ -20,6 +20,8 @@ interface Datos {
 }
 
 const URL_CONECTAR = "/api/cuentas/conectar/formularios";
+/** Donde se conecta la cuenta de Google. */
+const CONECTAR = "/invitaciones/nueva?como=cliente";
 
 /** Cada cuánto se buscan respuestas nuevas mientras esta pantalla está abierta. */
 const REVISAR_MS = 60_000;
@@ -104,7 +106,7 @@ function AppGoogle({ g, alGuardar }: { g: EstadoGoogle; alGuardar: () => void })
   );
 }
 
-function Nuevo({ alCrear }: { alCrear: () => void }) {
+function Nuevo({ alCrear }: { alCrear: (id: string) => void }) {
   const t = useTranslations("invitaciones.formularios");
   const cat = useCatalogoInvitaciones();
   const [referencia, setReferencia] = useState("");
@@ -115,9 +117,9 @@ function Nuevo({ alCrear }: { alCrear: () => void }) {
     setOcupado(true);
     setFalla(null);
     try {
-      await postJson("/api/invitaciones/formularios", { referencia, tipo: tipo || undefined, zona: zonaRecordada() ?? zonaLocal() });
+      const { pedido } = await postJson<{ pedido: PedidoGuardado }>("/api/invitaciones/formularios", { referencia, tipo: tipo || undefined, zona: zonaRecordada() ?? zonaLocal() });
       setReferencia("");
-      alCrear();
+      alCrear(pedido.id);
     } catch (e) {
       setFalla(e instanceof Error ? e.message : String(e));
     } finally {
@@ -125,16 +127,22 @@ function Nuevo({ alCrear }: { alCrear: () => void }) {
     }
   }
   return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap gap-2">
-        <input aria-label={t("paraQuien")} className="campo min-w-48 flex-1" maxLength={80} placeholder={t("paraQuienEjemplo")} value={referencia} onChange={(e) => setReferencia(e.target.value)} />
-        <select aria-label={t("tipoEvento")} className="campo w-auto" value={tipo} onChange={(e) => setTipo(e.target.value as Tipo | "")}>
-          <option value="">{t("loEligeCliente")}</option>
-          {TIPOS.map((k) => <option key={k} value={k}>{cat.tipo(k)}</option>)}
-        </select>
-        <button type="button" className="boton boton-primario" disabled={ocupado || !referencia.trim()} onClick={crear}>{ocupado ? t("creando") : t("crearFormulario")}</button>
+    <div className="space-y-3">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div>
+          <label className="etiqueta" htmlFor="form-quien">{t("paraQuien")}</label>
+          <input id="form-quien" className="campo" maxLength={80} placeholder={t("paraQuienEjemplo")} value={referencia} onChange={(e) => setReferencia(e.target.value)} />
+        </div>
+        <div>
+          <label className="etiqueta" htmlFor="form-tipo">{t("tipoEvento")}</label>
+          <select id="form-tipo" className="campo" value={tipo} onChange={(e) => setTipo(e.target.value as Tipo | "")}>
+            <option value="">{t("loEligeCliente")}</option>
+            {TIPOS.map((k) => <option key={k} value={k}>{cat.tipo(k)}</option>)}
+          </select>
+        </div>
       </div>
       {falla && <Aviso tipo="error">{falla}</Aviso>}
+      <button type="button" className="boton boton-primario" disabled={ocupado || !referencia.trim()} onClick={crear}>{ocupado ? t("creando") : t("crearFormulario")}</button>
     </div>
   );
 }
@@ -227,8 +235,8 @@ function EstadoPedido({ p }: { p: Pedido }) {
   return <span className={`text-xs ${color}`}>{texto}</span>;
 }
 
-/** Todo lo que se hace con un formulario. En la lista, sólo los que aún no tienen invitación; el resto, dentro de la suya. */
-function FilaPedido({ p, conectado, alCambiar }: { p: Pedido; conectado: boolean; alCambiar: () => void }) {
+/** Todo lo que se hace con un formulario: recién creado, en la lista mientras espera respuesta y después dentro de su invitación. */
+function FilaPedido({ p, conectado, alCambiar, dentro }: { p: Pedido; conectado: boolean; alCambiar: () => void; dentro?: boolean }) {
   const t = useTranslations("invitaciones.formularios");
   const [ocupado, setOcupado] = useState(false);
   const [falla, setFalla] = useState<string | null>(null);
@@ -271,6 +279,7 @@ function FilaPedido({ p, conectado, alCambiar }: { p: Pedido; conectado: boolean
       )}
       {falla && <Aviso tipo="error">{falla}</Aviso>}
       <div className="flex flex-wrap gap-2">
+        {p.slug && !dentro && <Link className="boton boton-primario" href={`/invitaciones/${p.slug}`}>{t("verInvitacion")}</Link>}
         <a className={`boton ${p.respuesta ? "" : "boton-primario"}`} href={`https://wa.me/?text=${encodeURIComponent(mensaje)}`} target="_blank" rel="noopener">{t("whatsapp")}</a>
         <Copiar texto={p.enlace} etiqueta={t("copiarEnlace")} />
         {conectado && <button type="button" className="boton" disabled={ocupado} onClick={() => void hacer(() => postJson(ruta, {}))}>{ocupado ? t("buscando") : t("buscarRespuesta")}</button>}
@@ -312,26 +321,23 @@ export function FormularioDeInvitacion({ inv, alLlegar }: { inv: Invitacion; alL
     <div className="space-y-3">
       <p className="text-sm text-tenue">{t(pedidos.length ? "seActualiza" : "pedirCambios")}</p>
       {falla && <Aviso tipo="error">{falla}</Aviso>}
-      {pedidos.length > 0 && <ul className="space-y-3">{pedidos.map((p) => <FilaPedido key={p.id} p={p} conectado={conectado} alCambiar={cambio} />)}</ul>}
-      {!conectado ? <Link className="boton" href="/invitaciones?formularios=1">{t("conectar")}</Link>
+      {pedidos.length > 0 && <ul className="space-y-3">{pedidos.map((p) => <FilaPedido key={p.id} p={p} conectado={conectado} alCambiar={cambio} dentro />)}</ul>}
+      {!conectado ? <Link className="boton" href={CONECTAR}>{t("conectar")}</Link>
         : !pedidos.length && <button type="button" className="boton" disabled={ocupado} onClick={() => void crear()}>{ocupado ? t("creando") : t("crearFormulario")}</button>}
     </div>
   );
 }
 
-/** «Pedir los datos con Google Forms»: el cliente llena un formulario y su respuesta arma la invitación. */
-export function PanelFormularios({ alLlegar }: { alLlegar: () => void }) {
+/** «Que la llene mi cliente», dentro de Nueva invitación: conectar Google, crear el formulario y mandarlo. */
+export function PedirAlCliente() {
   const t = useTranslations("invitaciones.formularios");
   const params = useSearchParams();
   const { datos, error, recargar } = useSondeo<Datos>("/api/invitaciones/formularios", 120_000);
-  const [abierto, setAbierto] = useState(params.has("google") || params.has("formularios"));
+  const [creados, setCreados] = useState<string[]>([]);
   const [falla, setFalla] = useState<string | null>(null);
   const g = datos?.google;
-  const conectado = !!g?.conectado;
-  const cambio = () => { void recargar(); alLlegar(); };
-  useBuscarRespuestas(conectado, datos?.pedidos, cambio);
-  const pendientes = datos?.pedidos.filter((p) => !p.slug) ?? [];
-  const conInvitacion = datos?.pedidos.filter((p) => p.slug) ?? [];
+  const recientes = datos?.pedidos.filter((p) => creados.includes(p.id)) ?? [];
+  useBuscarRespuestas(!!g?.conectado, recientes, () => void recargar());
 
   async function desconectar(tambienApp = false) {
     if (!confirm(t(tambienApp ? "confirmarCambiarApp" : "confirmarDesconectar"))) return;
@@ -345,66 +351,65 @@ export function PanelFormularios({ alLlegar }: { alLlegar: () => void }) {
   }
 
   return (
-    <section className="tarjeta space-y-3 p-4">
-      <button type="button" className="flex w-full items-center justify-between gap-3 text-left" aria-expanded={abierto} onClick={() => setAbierto(!abierto)}>
-        <span>
-          <span className="block font-medium">{t("titulo")}</span>
-          <span className="block text-sm text-tenue">{t("subtitulo")}</span>
-        </span>
-        <span aria-hidden className="text-tenue">{abierto ? "▲" : "▼"}</span>
-      </button>
-      {abierto && (
-        <div className="space-y-4">
-          {params.get("google") === "ok" && <Aviso tipo="info">{t("googleListo")}</Aviso>}
-          {params.get("google") === "error" && <Aviso tipo="error">{params.get("error") ?? t("googleError")}</Aviso>}
-          {error && <Aviso tipo="error">{error}</Aviso>}
-          {falla && <Aviso tipo="error">{falla}</Aviso>}
-          {g && !g.app && <AppGoogle g={g} alGuardar={() => void recargar()} />}
-          {g?.app && !g.conectado && (
-            <div className="space-y-2 text-sm">
-              {g.deYoutube && (
-                <p className="text-tenue">
-                  {t.rich("deYoutube", { api: (c) => <a className="underline" href="https://console.cloud.google.com/apis/library/forms.googleapis.com" target="_blank" rel="noopener">{c}</a> })} <code className="break-all">{g.vuelta}</code> <Copiar texto={g.vuelta} etiqueta={t("copiar")} />
-                </p>
-              )}
-              <p>{t("conectaCuenta")}</p>
-              <div className="flex flex-wrap items-center gap-3">
-                <a className="boton boton-primario" href={enPc(URL_CONECTAR)}>{t("conectar")}</a>
-                {!g.deYoutube && <button type="button" className="text-xs text-tenue underline" onClick={() => void desconectar(true)}>{t("cambiarApp")}</button>}
-              </div>
-            </div>
+    <section className="space-y-4">
+      <p className="text-sm text-tenue">{t("subtitulo")}</p>
+      {params.get("google") === "ok" && <Aviso tipo="info">{t("googleListo")}</Aviso>}
+      {params.get("google") === "error" && <Aviso tipo="error">{params.get("error") ?? t("googleError")}</Aviso>}
+      {error && <Aviso tipo="error">{error}</Aviso>}
+      {falla && <Aviso tipo="error">{falla}</Aviso>}
+      {g && !g.app && <AppGoogle g={g} alGuardar={() => void recargar()} />}
+      {g?.app && !g.conectado && (
+        <div className="space-y-2 text-sm">
+          {g.deYoutube && (
+            <p className="text-tenue">
+              {t.rich("deYoutube", { api: (c) => <a className="underline" href="https://console.cloud.google.com/apis/library/forms.googleapis.com" target="_blank" rel="noopener">{c}</a> })} <code className="break-all">{g.vuelta}</code> <Copiar texto={g.vuelta} etiqueta={t("copiar")} />
+            </p>
           )}
-          {g?.conectado && (
-            <>
-              <p className="text-xs text-tenue">
-                {g.correo ? t("conectadoComo", { correo: g.correo }) : t("conectado")}{" "}
-                <a className="underline" href={enPc(URL_CONECTAR)}>{t("reconectar")}</a>{" · "}
-                <button type="button" className="underline" onClick={() => void desconectar()}>{t("desconectar")}</button>
-              </p>
-              <Nuevo alCrear={() => void recargar()} />
-            </>
-          )}
-          {!!datos?.pedidos.length && !conectado && <p className="text-xs text-amber-400">{t("sinConexionPedido")}</p>}
-          {pendientes.length > 0 && (
-            <ul className="space-y-3">
-              {pendientes.map((p) => <FilaPedido key={p.id} p={p} conectado={conectado} alCambiar={cambio} />)}
-            </ul>
-          )}
-          {conInvitacion.length > 0 && (
-            <ul className="divide-y divide-white/10 rounded-lg border border-white/10">
-              {conInvitacion.map((p) => (
-                <li key={p.id}>
-                  <Link href={`/invitaciones/${p.slug}`} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm hover:bg-white/5">
-                    <span className="min-w-0 break-words font-medium">{p.referencia}</span>
-                    <span className="flex items-center gap-3"><EstadoPedido p={p} /><span className="text-xs underline">{t("verInvitacion")}</span></span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-          {g?.conectado && !!datos?.pedidos.length && <p className="text-xs text-tenue">{t("buscaCadaMinuto")}</p>}
+          <p>{t("conectaCuenta")}</p>
+          <div className="flex flex-wrap items-center gap-3">
+            <a className="boton boton-primario" href={enPc(URL_CONECTAR)}>{t("conectar")}</a>
+            {!g.deYoutube && <button type="button" className="text-xs text-tenue underline" onClick={() => void desconectar(true)}>{t("cambiarApp")}</button>}
+          </div>
         </div>
       )}
+      {g?.conectado && (
+        <>
+          <Nuevo alCrear={(id) => { setCreados((x) => [id, ...x]); void recargar(); }} />
+          {recientes.length > 0 && (
+            <div className="space-y-2">
+              <p className="text-sm">{t("yaCreado")}</p>
+              <ul className="space-y-3">
+                {recientes.map((p) => <FilaPedido key={p.id} p={p} conectado alCambiar={() => void recargar()} />)}
+              </ul>
+            </div>
+          )}
+          <p className="text-xs text-tenue">
+            {g.correo ? t("conectadoComo", { correo: g.correo }) : t("conectado")}{" "}
+            <a className="underline" href={enPc(URL_CONECTAR)}>{t("reconectar")}</a>{" · "}
+            <button type="button" className="underline" onClick={() => void desconectar()}>{t("desconectar")}</button>
+          </p>
+        </>
+      )}
+    </section>
+  );
+}
+
+/** En la lista: sólo los formularios que aún no tienen invitación. Busca respuestas de todos mientras está abierta. */
+export function FormulariosPendientes({ alLlegar }: { alLlegar: () => void }) {
+  const t = useTranslations("invitaciones.formularios");
+  const { datos, error, recargar } = useSondeo<Datos>("/api/invitaciones/formularios", 120_000);
+  const conectado = !!datos?.google.conectado;
+  const cambio = () => { void recargar(); alLlegar(); };
+  useBuscarRespuestas(conectado, datos?.pedidos, cambio);
+  const pendientes = datos?.pedidos.filter((p) => !p.slug) ?? [];
+  if (error) return <Aviso tipo="error">{error}</Aviso>;
+  if (!pendientes.length) return null;
+  return (
+    <section className="tarjeta space-y-3 p-4">
+      <h2 className="font-medium">{t("pendientes")}</h2>
+      {conectado ? <p className="text-xs text-tenue">{t("buscaCadaMinuto")}</p>
+        : <p className="text-sm text-amber-400">{t("sinConexionPedido")} <Link className="underline" href={CONECTAR}>{t("conectar")}</Link></p>}
+      <ul className="space-y-3">{pendientes.map((p) => <FilaPedido key={p.id} p={p} conectado={conectado} alCambiar={cambio} />)}</ul>
     </section>
   );
 }
