@@ -12,7 +12,7 @@ import { Aviso, Barra, pedir, useSondeo } from "./comun";
 import { useDeNegocio } from "./de-negocio";
 import { haceCuanto } from "@/lib/formato";
 import { MAX_LETRA, MAX_TEXTO_VOZ, SEGUNDOS_MUSICA, type OpcionVoz } from "@/lib/audio-opciones";
-import { SelectorVoz } from "./selector-voz";
+import { SelectorVoz, useGruposDeVoces } from "./selector-voz";
 import { TusVoces } from "./tus-voces";
 import { VerEnBiblioteca } from "./ver-en-biblioteca";
 
@@ -38,21 +38,6 @@ const VOZ_POR_DEFECTO = "kokoro:ef_dora";
 
 const largo = (ms: number | null) => (ms ? `${Math.floor(ms / 60_000)}:${String(Math.round((ms % 60_000) / 1000)).padStart(2, "0")}` : null);
 
-/**
- * Las voces agrupadas para el selector: las rápidas de cada idioma, las de estudio y las tuyas. Cada grupo
- * trae su `clave` (y el `idioma` de sus voces) y la pantalla pone el título en el idioma de la interfaz.
- */
-export function gruposDeVoces(voces: OpcionVoz[]): { clave: "rapidas" | "estudio" | "tuyas"; idioma?: string; voces: OpcionVoz[] }[] {
-  const grupos: { clave: "rapidas" | "estudio" | "tuyas"; idioma?: string; voces: OpcionVoz[] }[] = [];
-  const poner = (clave: "rapidas" | "estudio" | "tuyas", lista: OpcionVoz[], idioma?: string) => lista.length && grupos.push({ clave, idioma, voces: lista });
-  const idiomas = [...new Set(voces.map((v) => v.idioma))];
-  for (const i of idiomas) poner("rapidas", voces.filter((v) => v.motor === "kokoro" && v.idioma === i), i);
-  for (const i of idiomas) poner("estudio", voces.filter((v) => v.motor === "wan2gp" && v.idioma === i), i);
-  poner("tuyas", voces.filter((v) => v.motor === "voxcpm"));
-  return grupos;
-}
-
-
 export function CrearAudio() {
   const t = useTranslations("voces.crearAudio");
   const { datos, error, recargar } = useSondeo<DatosAudio>("/api/audio", (d) => (d?.trabajos.some((x) => x.estado === "pendiente" || x.estado === "corriendo") ? 2000 : 15_000), ["trabajos"], { recordar: true });
@@ -72,10 +57,8 @@ export function CrearAudio() {
   const idTexto = useId();
   const idAjustes = useId();
   const idTusVoces = useId();
+  const grupos = useGruposDeVoces(datos?.voces);
   const duracion = (s: number) => (s < 60 ? t("duracionSegundos", { n: s }) : s % 60 === 0 ? t("duracionMinutos", { n: s / 60 }) : t("duracionMixta", { m: Math.floor(s / 60), s: s % 60 }));
-  const tituloGrupo = (g: ReturnType<typeof gruposDeVoces>[number]) =>
-    g.clave === "tuyas" ? t("grupoTuyas") : t(g.clave === "rapidas" ? "grupoRapidas" : "grupoEstudio", { idioma: nombreIdioma(g.idioma ?? "") });
-  const nombreIdioma = (i: string) => (t.has(`idiomas.${i}` as "idiomas.es") ? t(`idiomas.${i}` as "idiomas.es") : i);
 
   // Si la voz elegida se quitó (o es de las tuyas y no están instaladas), vuelve a la de siempre.
   const vozElegida = datos?.voces.find((v) => v.id === voz) ?? datos?.voces.find((v) => v.id === VOZ_POR_DEFECTO);
@@ -167,7 +150,7 @@ export function CrearAudio() {
       <div className="flex flex-wrap items-center gap-2 border-t border-borde pt-3">
         {modo === "voz" ? (
           <SelectorVoz etiqueta={t("queVoz")} elegida={vozElegida} elegir={setVoz} alCrearMuestras={() => void recargar()}
-            grupos={gruposDeVoces(datos?.voces ?? []).map((g) => ({ ...g, titulo: tituloGrupo(g) }))} />
+            grupos={grupos} />
         ) : (
           <span className="inline-flex h-10 items-center rounded-[10px] border border-borde px-3 text-sm text-tenue">{t("motorMusica")}</span>
         )}

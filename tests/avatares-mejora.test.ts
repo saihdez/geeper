@@ -1,29 +1,33 @@
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { execFileSync } from "node:child_process";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-// El post-proceso se corre con un wgp.py falso (lo mismo que tests/wan2gp.test.ts): node en vez de Python.
 const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "geeper-mejora-"));
 process.env.GEEPER_DATA = path.join(tmp, "datos");
-// La pasada revisa el disco antes (2 GB + reserva); aquí la reserva se baja para no depender del equipo.
-process.env.GEEPER_MARGEN_DISCO_GB = "0";
-const wgp = path.join(tmp, "Wan2GP");
-await fs.mkdir(wgp, { recursive: true });
-await fs.copyFile(path.join(process.cwd(), "tests", "fixtures-wan2gp", "wgp-postproceso.py"), path.join(wgp, "wgp.py"));
-process.env.GEEPER_WAN2GP = wgp;
-process.env.GEEPER_WAN2GP_PYTHON = process.execPath;
+// Sin Wan2GP: mejorar no lo necesita (no arranca sin la tarjeta).
+process.env.GEEPER_WAN2GP = path.join(tmp, "no-esta");
+const cola = vi.hoisted(() => ({ encolar: vi.fn(async () => ({ id: "t1" })) }));
+vi.mock("@/lib/cola", async (original) => ({ ...(await original<object>()), encolar: cola.encolar }));
+vi.mock("@/lib/db", () => ({ db: { trabajo: { findMany: async () => [] } } }));
+vi.mock("@/lib/instalar-wan2gp", () => ({ revisarWan2gp: () => ({ falta: null }) }));
 
 const { elegirRetoque, mejoraDePayload, mejorarAvatar, rutaRetrato, vistaAvatar } = await import("@/lib/avatares");
+const { FFMPEG } = await import("@/lib/rutas");
+const { POST } = await import("@/app/api/avatares/[id]/route");
 
 const ID = "modelo-1a2b";
 const dir = path.join(tmp, "datos", "avatares", ID);
 const ctx = { dir: tmp, log: () => {} };
+/** Ancho y alto, del encabezado del PNG. */
+const medida = async (ruta: string) => { const b = await fs.readFile(ruta); return [b.readUInt32BE(16), b.readUInt32BE(20)]; };
+const pedir = (cuerpo: unknown) => POST(new Request("http://localhost/api/avatares/x", { method: "POST", body: JSON.stringify(cuerpo) }), { params: Promise.resolve({ id: ID }) });
 
 async function armar() {
   await fs.rm(dir, { recursive: true, force: true });
   await fs.mkdir(dir, { recursive: true });
-  await fs.writeFile(path.join(dir, "retrato.png"), "retrato-original");
+  execFileSync(FFMPEG, ["-v", "error", "-y", "-f", "lavfi", "-i", "testsrc=size=64x96", "-frames:v", "1", path.join(dir, "retrato.png")]);
   const ahora = "2026-12-22T04:00:00.000Z";
   await fs.writeFile(path.join(dir, "avatar.json"), JSON.stringify({
     id: ID, nombre: "Modelo", descripcion: "personaje de prueba", estilo: "hiperreal", origen: "descripcion", versiones: [],
@@ -47,21 +51,31 @@ describe("mejorar el retrato (ampliar sin cambiar la cara)", () => {
     const a = await mejorarAvatar(ctx, ID, { factor: 2 });
     expect(a.retoque?.nota).toBe("Ampliar ×2");
     expect(a.retoque?.tomas).toEqual(["toma-1.png"]);
-    // La pasada es de CPU y no toma la tarjeta: corre en la fila normal.
     const dirRetoque = path.join(dir, "_retoques", a.retoque!.corrida);
-    expect(await fs.readFile(path.join(dirRetoque, "toma-1.png"), "utf8")).toContain("lanczos*2");
+    expect(await medida(path.join(dirRetoque, "toma-1.png"))).toEqual([128, 192]);
     // Nada cambia en la biblioteca hasta que la persona elija mirando.
-    expect(await fs.readFile(rutaRetrato(ID), "utf8")).toBe("retrato-original");
+    expect(await medida(rutaRetrato(ID))).toEqual([64, 96]);
     const v = vistaAvatar(a);
     expect(v.retoque?.opciones).toHaveLength(1);
     expect(v.retoque?.opciones[0]).toMatch(/^\/api\/archivos\/avatares\/modelo-1a2b\/_retoques\//);
 
     const elegido = await elegirRetoque(ID, 1);
-    expect(await fs.readFile(rutaRetrato(ID), "utf8")).toContain("lanczos*2");
+    expect(await medida(rutaRetrato(ID))).toEqual([128, 192]);
     // El retrato de antes queda guardado y se puede deshacer desde la página Avatares.
     expect(elegido.versiones.map((v) => v.nota)).toEqual(["Ampliar ×2"]);
-    expect(await fs.readFile(path.join(dir, elegido.versiones[0]!.archivo), "utf8")).toBe("retrato-original");
+    expect(await medida(path.join(dir, elegido.versiones[0]!.archivo))).toEqual([64, 96]);
   }, 60000);
+
+  it("la API acepta mejorar o retocar, pero no los dos ni ninguno", async () => {
+    await armar();
+    expect((await pedir({ mejorar: { factor: 2 } })).status).toBe(201);
+    expect(cola.encolar).toHaveBeenLastCalledWith(null, "avatar.mejorar", { avatar: ID, mejorar: { factor: 2 } });
+    expect((await pedir({ instruccion: "ponle lentes" })).status).toBe(201);
+    expect(cola.encolar).toHaveBeenLastCalledWith(null, "avatar.retocar", expect.objectContaining({ avatar: ID, instruccion: "ponle lentes" }));
+    expect((await pedir({})).ok).toBe(false);
+    expect((await pedir({ mejorar: { factor: 2 }, instruccion: "ponle lentes" })).ok).toBe(false);
+    expect(cola.encolar).toHaveBeenCalledTimes(2);
+  });
 
   it("los refinadores de cara son para videos: lo dice antes de gastar la pasada", async () => {
     await armar();

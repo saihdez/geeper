@@ -45,7 +45,8 @@ export function minutosProtagonista(segundos: number[]): number {
 
 /** ¿El video ya habla con la voz del avatar? (MPT antepone «kokoro:»). */
 export function hablaConSuVoz(voz: Proyecto["voz"], v: VozAvatar): boolean {
-  return v.motor === "voxcpm" ? voz.motor === "voxcpm" && voz.voz === v.voz : voz.motor !== "voxcpm" && voz.voz.split(":").pop() === v.voz;
+  if (v.motor !== "kokoro") return voz.motor === v.motor && voz.voz === v.voz;
+  return voz.motor !== "voxcpm" && voz.motor !== "wan2gp" && voz.voz.split(":").pop() === v.voz;
 }
 
 export interface PedidoProtagonista {

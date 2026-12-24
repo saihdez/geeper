@@ -663,7 +663,7 @@ function Tarjeta({ avatar: a, listo, trabajo, cambio }: { avatar: AvatarV; listo
             <button type="button" className="boton boton-primario w-full" onClick={() => setVentana("retoque")}>{t("elegirRetoque")}</button>
           ) : (
             <div className="grid grid-cols-2 gap-1.5">
-              <SoloAvanzado><button type="button" className="boton w-full" disabled={!listo || !!retocando} onClick={() => setVentana("mejorar")}>{t("mejorar")}</button></SoloAvanzado>
+              <SoloAvanzado><button type="button" className="boton w-full" disabled={!!retocando} onClick={() => setVentana("mejorar")}>{t("mejorar")}</button></SoloAvanzado>
               <SoloAvanzado><button type="button" className="boton w-full" disabled={!listo || !!retocando} onClick={() => setVentana("retocar")}>{t("retocar")}</button></SoloAvanzado>
             </div>
           )}

@@ -26,7 +26,7 @@ import { correr } from "./proceso";
 import { LOOKS, LUCES } from "./prompt-camara";
 import { ajustesImagen, modeloImagen, modelosRetrato } from "./modelos-imagen";
 import { dirDatos, FFMPEG } from "./rutas";
-import { ajustesPostproceso, correrPostproceso, FUERZA_ROSTRO, METODOS_POSTPROCESO, generarImagenes, generarImagenesLote, instalacionWan2gp, probarWan2gp, type AjustesWan2gp, type Avance } from "./wan2gp";
+import { ajustesPostproceso, FUERZA_ROSTRO, METODOS_POSTPROCESO, generarImagenes, generarImagenesLote, instalacionWan2gp, probarWan2gp, type AjustesWan2gp, type Avance } from "./wan2gp";
 import { anotarNegocio } from "./pertenencia";
 
 export const MAX_DESCRIPCION = 600;
@@ -262,8 +262,8 @@ export function ajustesEdicion(prompt: string, referencias: string[], semilla?: 
 
 export const Version = z.object({ archivo: z.string(), nota: z.string(), fecha: z.string() });
 
-/** La voz con la que habla el avatar: una de Kokoro o una diseñada de la biblioteca (voces.ts). */
-export const VozAvatar = z.object({ motor: z.enum(["kokoro", "voxcpm"]), voz: z.string().min(1).max(80), nombre: z.string().min(1).max(60) });
+/** La voz con la que habla el avatar: las mismas de «Música y voz» (rápida, de estudio o de «Tus voces»). */
+export const VozAvatar = z.object({ motor: z.enum(["kokoro", "voxcpm", "wan2gp"]), voz: z.string().min(1).max(80), nombre: z.string().min(1).max(60) });
 export type VozAvatar = z.infer<typeof VozAvatar>;
 
 export const Avatar = z.object({
@@ -527,15 +527,15 @@ const notaDeMejora = (p: PedidoMejora) => {
 };
 
 /**
- * Mejora el retrato con la pasada de post-proceso (`correrPostproceso`) y deja las opciones en `avatar.retoque`,
- * igual que un retoque: nada cambia hasta que se elige (elegirRetoque) o se descarta. Es una pasada corta y no
- * toma la tarjeta, así que corre en la fila de CPU. Sólo amplía: los refinadores de cara son para videos.
+ * Mejora el retrato (lo amplía con Lanczos y le marca un poco los bordes) y deja la opción en `avatar.retoque`,
+ * igual que un retoque: nada cambia hasta que se elige (elegirRetoque) o se descarta. Lo hace ffmpeg con el
+ * procesador: Wan2GP no arranca sin la tarjeta, ni para ampliar. Los refinadores de cara son para videos.
  */
 export async function mejorarAvatar(ctx: ContextoAvatar, id: string, op: PedidoMejora = {}): Promise<Avatar> {
   const a = await leerAvatar(id);
   const fuente = rutaRetrato(id);
   if (!existsSync(fuente)) throw new Error("Este avatar no tiene retrato que mejorar.");
-  // Se valida antes de gastar la pasada: un factor fuera de la lista o una fuerza rara se rechazan aquí.
+  // Se valida antes de empezar: un factor fuera de la lista o una fuerza rara se rechazan aquí.
   const ajustes = ajustesPostproceso({ fuente, ...op });
   if (ajustes.spatial_upsampling !== `lanczos*${formatoFactor(op.factor ?? 1)}`) {
     throw new Error(`${notaDeMejora(op)} sólo funciona con videos: para una foto usa «Ampliar».`);
@@ -545,9 +545,8 @@ export async function mejorarAvatar(ctx: ContextoAvatar, id: string, op: PedidoM
   const corrida = new Date().toISOString().replace(/[:.]/g, "-");
   const dir = dirRetoque(id, corrida);
   await fs.mkdir(dir, { recursive: true });
-  const mejorado = await correrPostproceso(instalacionWan2gp(), ajustes, dir, { signal: ctx.signal, log: ctx.log });
-  if (path.extname(mejorado).toLowerCase() !== ".png") throw new Error("La pasada terminó con un archivo que no se puede usar como retrato.");
-  await fs.copyFile(mejorado, path.join(dir, "toma-1.png"));
+  const factor = op.factor ?? 1;
+  await correr(FFMPEG, ["-hide_banner", "-nostdin", "-y", "-v", "error", "-i", fuente, "-vf", `scale=iw*${factor}:ih*${factor}:flags=lanczos,unsharp=5:5:0.5:5:5:0`, "-frames:v", "1", path.join(dir, "toma-1.png")], { log: ctx.log, signal: ctx.signal });
   if (a.retoque) await fs.rm(dirRetoque(id, a.retoque.corrida), { recursive: true, force: true });
   const nuevo: Avatar = {
     ...(await leerAvatar(id)),

@@ -53,6 +53,9 @@ describe("protagonista: el avatar en cada escena, única persona del video", () 
     expect(hablaConSuVoz(voz, { motor: "kokoro", voz: "ef_dora", nombre: "Dora" })).toBe(true);
     expect(hablaConSuVoz(voz, { motor: "kokoro", voz: "af_heart", nombre: "Heart" })).toBe(false);
     expect(hablaConSuVoz(voz, { motor: "voxcpm", voz: "sofia", nombre: "Sofía" })).toBe(false);
+    const estudio = { motor: "wan2gp" as const, voz: "zonos3:Ximena_es_F_1", nombre: "Ximena" };
+    expect(hablaConSuVoz(voz, estudio)).toBe(false);
+    expect(hablaConSuVoz({ ...voz, motor: "wan2gp", voz: estudio.voz }, estudio)).toBe(true);
   });
 });
 

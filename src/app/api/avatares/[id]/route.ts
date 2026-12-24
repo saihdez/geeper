@@ -34,9 +34,9 @@ export async function POST(req: Request, ctx: Ctx) {
       semilla: z.number().int().min(0).optional(),
       /** Mejorar el retrato (ampliarlo): pasada corta, no usa la tarjeta. */
       mejorar: PedidoMejoraZ.optional(),
-    }).refine((x) => !!x.mejorar !== !x.instruccion, { message: "Escribe qué quieres cambiar" }).parse(await req.json());
+    }).refine((x) => !!x.mejorar !== !!x.instruccion, { message: "Escribe qué quieres cambiar" }).parse(await req.json());
     await leerAvatar(id);
-    if (revisarWan2gp().falta) throw new Error("Falta instalar Wan2GP: ve a Sistema y pulsa «Instalar» en «Wan2GP».");
+    if (!d.mejorar && revisarWan2gp().falta) throw new Error("Falta instalar Wan2GP: ve a Sistema y pulsa «Instalar» en «Wan2GP».");
     if ((await retoques(id)).some((t) => t.estado !== "fallido")) throw new Error("Ya hay un cambio de retrato en curso para este avatar: espera a que termine.");
     const t = d.mejorar
       ? await encolar(null, "avatar.mejorar", { avatar: id, mejorar: d.mejorar })

@@ -3,7 +3,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { gruposDeVoces } from "@/components/crear-audio";
+import { gruposDeVoces } from "@/components/selector-voz";
 import { ID_MUSICA, ID_VOZ, Plan } from "@/servicios/artcraft-motor/catalogo";
 import { generarParaArtcraft } from "@/servicios/artcraft-motor/generar";
 import { leerMedio } from "@/servicios/artcraft-motor/medios";

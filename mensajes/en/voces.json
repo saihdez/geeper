@@ -118,12 +118,11 @@
     }
   },
   "elegirVozAvatar": {
-    "muestraDe": "Sample of {nombre}",
-    "preparando": "Getting it ready…",
-    "escuchar": "▶ Listen",
     "cargando": "Loading voices…",
     "vozDelAvatar": "Avatar voice",
-    "vozDe": "Voice of {nombre}"
+    "vozDe": "Voice of {nombre}",
+    "ayuda": "These are the same voices as in “Music and voice”. Press ▶ to listen and pick one in the language of your videos.",
+    "error": "The voices couldn't be loaded."
   },
   "clonarVoz": {
     "consentimiento": "This is my voice, or I have written permission from the person speaking to make a copy of their voice and use it in videos.",

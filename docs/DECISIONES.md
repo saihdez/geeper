@@ -1574,6 +1574,8 @@ y PKCE de escritorio en TikTok por el puente (su Login Kit web no lo usa; lo cub
   se da por bueno. Sin esa vía la pasada fallaría siempre aquí aunque wgp.py hubiera terminado bien.
 - **No pasa por `conValoresDelModelo`.** Ese archivo describe la generación (modelo, resolución, pasos) y en una
   pasada de post-proceso no se genera nada: sólo `mode`, `image_mode`, `video_source` y el método elegido.
+- **«Mejorar» un avatar ya no pasa por aquí (2026-12-24).** wgp.py consulta la tarjeta al arrancar y sin ella falla,
+  aunque Lanczos sea de CPU. Una foto se amplía con ffmpeg (Lanczos y un poco de nitidez) en menos de un segundo.
 
 ## 84. Instagram por el inicio de sesión unificado de Meta (2026-12-22)
 

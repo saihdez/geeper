@@ -118,12 +118,11 @@
     }
   },
   "elegirVozAvatar": {
-    "muestraDe": "Muestra de {nombre}",
-    "preparando": "Preparando…",
-    "escuchar": "▶ Escuchar",
     "cargando": "Cargando voces…",
     "vozDelAvatar": "Voz del avatar",
-    "vozDe": "Voz de {nombre}"
+    "vozDe": "Voz de {nombre}",
+    "ayuda": "Son las mismas voces de «Música y voz». Toca ▶ para escucharlas y elige una del idioma de tus videos.",
+    "error": "No se pudieron cargar las voces."
   },
   "clonarVoz": {
     "consentimiento": "Es mi voz, o tengo el permiso por escrito de la persona que habla para crear una copia de su voz y usarla en videos.",
