@@ -23,7 +23,8 @@ it("un canal: nota que sube, los cuatro mejores y los cuatro más vistos, y las 
   const videos = [...[1, 5, 3, 2, 4].map((n) => video(`m${n}`, 10, n)), ...[10, 50, 30, 20, 40].map((n) => video(`c${n}`, n, null))];
   const html = pintar(
     base({ tipo: "canal", resultado, canal: { suscriptores: 1200, mediana: 300, comparados: 5, videos }, revisiones: [rev("ritmo", "reparten", "mal"), rev("capitulos", "reparten", "bien"), rev("saludo", "quedan", "sinDatos")] }),
-    base({ tipo: "canal", creado: "2026-12-22T10:00:00Z", resultado: { ...resultado, nota: 60 } }),
+    // La interfaz muestra la hora local del visitante. Fijamos las 4 en cualquier zona.
+    base({ tipo: "canal", creado: new Date(2026, 11, 22, 4).toISOString(), resultado: { ...resultado, nota: 60 } }),
   );
   expect([...html.matchAll(/>Video (\w+)</g)].map((m) => m[1])).toEqual(["m5", "m4", "m3", "m2", "c50", "c40", "c30", "c20"]);
   expect(html).toMatchSnapshot();
