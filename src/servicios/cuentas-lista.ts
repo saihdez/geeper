@@ -1,3 +1,5 @@
+import { esSinUso } from "./sin-uso";
+export { esSinUso };
 /**
  * Varias cuentas de Claude (Claude Code) y de ChatGPT (Codex) en Geeper, independientes de la terminal.
  *
@@ -147,12 +149,6 @@ export function otrasCuentas(d: CuentasDeTipo, probadas: Iterable<string>): stri
   if (!d.saltar) return [];
   const ya = new Set(probadas);
   return ordenDeUso(d).filter((id) => !ya.has(id));
-}
-
-/** ¿Este error dice que la cuenta se quedó sin uso (límite de la sesión o de la semana)? (pura) */
-export function esSinUso(mensaje: string): boolean {
-  if (/context (window|length|limit)|token limit reached|prompt (is )?too long|límite de contexto/i.test(mensaje)) return false;
-  return /l[ií]mite (de uso|semanal|de sesi[oó]n)|cuota (agotada|excedida)|usage[_ ]limit|rate.?limit|limit reached|hit your (usage )?limit|out of (usage|credits)|quota|too many requests|\b429\b|limit (will )?reset|resets? (at|in)|weekly limit|session limit/i.test(mensaje);
 }
 
 /**

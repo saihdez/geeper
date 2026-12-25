@@ -7,7 +7,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { correr } from "../../src/lib/proceso";
 import { REPOS } from "../../src/servicios/shady/github";
-import { CAMPOS_PR, datosPr, evaluarPruebas, pedidoCambios, planSinCambios, publicaAlSubir, separarDescripcion, type DatosPr, type PrTarea } from "../../src/servicios/shady/prs";
+import { CAMPOS_PR, cerradoEnGithub, datosPr, evaluarPruebas, pedidoCambios, planSinCambios, publicaAlSubir, separarDescripcion, type DatosPr, type PrTarea } from "../../src/servicios/shady/prs";
 import { destinoGithub } from "./repos";
 
 export interface TareaPr { id: string; rama: string; worktree: string; estado: string; pr?: PrTarea }
@@ -91,6 +91,15 @@ export interface DatosFlujo<T extends TareaPr> {
   confirmar: (t: T, mensaje: string) => Promise<void>;
   /** Trae a la carpeta de la persona lo que se integró, si esa carpeta trabaja en la rama del PR. */
   alDia: (t: T, raiz: string) => Promise<void>;
+}
+
+/** El PR se volvió a abrir en GitHub: se sigue donde estaba, pero lo que iba a integrarse se revisa otra vez. */
+function reabrirPr(pr: PrTarea) {
+  delete pr.cerradoEnGithub;
+  if (pr.fase === "revisar") {
+    pr.problema = "El PR se volvió a abrir. Revisa los cambios antes de integrar.";
+    pr.arreglable = true;
+  } else delete pr.problema;
 }
 
 export function flujoPr<T extends TareaPr>(d: DatosFlujo<T>) {
@@ -252,7 +261,26 @@ export function flujoPr<T extends TareaPr>(d: DatosFlujo<T>) {
     if (t.pr.fase === "integrar") void vigilar(t);
   }
 
-  return { prepararCambios, alTerminar, integrar, reanudar, soltar: (t: ConPr<T>) => { if (t.pr.fase === "integrar") poner(t, { ...LIMPIO, fase: "revisar" }); } };
+  /** Vuelve a mirar en GitHub un PR que aparecía cerrado: pudo abrirse otra vez o quedar integrado. */
+  async function comprobarCierre(t: ConPr<T>): Promise<string | null> {
+    const { pr } = t;
+    if (!cerradoEnGithub(pr)) return null;
+    const remoto = await leerPr(t.worktree, pr);
+    if (!d.viva(t) || !cerradoEnGithub(pr) || !["lista", "error"].includes(t.estado)) {
+      return "La tarea cambió. Vuelve a abrirla.";
+    }
+    if (remoto.state === "OPEN" && !remoto.isCrossRepository && remoto.headRefName === pr.cabeza && remoto.baseRefName === pr.base) reabrirPr(pr);
+    else if (remoto.state === "MERGED") {
+      pr.fase = "integrado";
+      t.estado = "integrada";
+      delete pr.cerradoEnGithub;
+      delete pr.problema;
+    } else return "El PR sigue cerrado o cambiaron sus ramas.";
+    d.guardar(t);
+    return null;
+  }
+
+  return { comprobarCierre, prepararCambios, alTerminar, integrar, reanudar, soltar: (t: ConPr<T>) => { if (t.pr.fase === "integrar") poner(t, { ...LIMPIO, fase: "revisar" }); } };
 }
 
 /** Borra las referencias que se trajeron para un PR. */

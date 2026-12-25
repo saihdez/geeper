@@ -1,4 +1,5 @@
 "use client";
+import { alternativaCharla } from "@/servicios/shady/continuar-cuota";
 /**
  * ShadyAI (DECISIONES §39): conversar con Nemotron o con la IA local, y pedirle a Claude Code que cambie
  * Geeper, Farol u otro repo en una rama aparte que sólo se integra cuando pulsas «Integrar».
@@ -336,28 +337,38 @@ export function Shady() {
     </button>
   );
 
+  const abrirTarea = (id: string) => { ir({ tipo: "tarea", id }); void recargarHistorial(); };
+  const pedirCambio = (repo: string, pedido: string) => { prepararCambio(repo, pedido); elegirModo("cambiar"); };
+
+  /** Conversar y cambiar un repo: necesitan que el servicio haya respondido. */
+  function vistaConversar(v: Extract<Vista, { tipo: "charla" | "tarea" | "nueva" }>) {
+    if (!estado) return null;
+    const cuentas = <CuentasIa sutil alConectar={alConectar} />;
+    if (v.tipo === "tarea") return <DetalleTarea irTablero={() => ir({ tipo: "entregas" })} estadoMotor={estado} key={v.id} id={v.id} alCambiar={alCambiarTarea} alContinuar={nueva => ir({ tipo: "tarea", id: nueva.id })} cuentas={cuentas} />;
+    if (v.tipo === "charla") return <Charla key={v.id} id={v.id} proyectos={proyectos.proyectos} estado={estado} agentes={agentes} cuentas={cuentas} cambiarModo={elegirModo} alGuardar={alGuardar} />;
+    return modo === "charlar"
+      ? <Charla key="nueva" proyectos={proyectos.proyectos} estado={estado} agentes={agentes} cuentas={cuentas} cambiarModo={setModo} alGuardar={alGuardar} />
+      : <Cambios estado={estado} agentes={agentes} cuentas={cuentas} recargarEstado={alConectar} alEmpezar={abrirTarea} />;
+  }
+
+  function vistaMapas({ id, visor }: Extract<Vista, { tipo: "mapas" }>) {
+    if (visor) return <VisorArchify visor={visor} volver={() => ir({ tipo: "mapas", id })} />;
+    return <VistaMapas alCambiarRepos={() => { alConectar(); void recargarHistorial(); }} key={id ?? ""} id={id} ir={ir} pedirCambio={pedirCambio}
+      arreglar={estado ? (p) => <ArreglarTodo estado={estado} {...p} alEmpezar={abrirTarea} /> : undefined} />;
+  }
+
   function contenidoVista() {
     switch (vista.tipo) {
-      case "packs": return <VistaPacks crearGuia={enEstaPc ? (p) => { prepararCambio(REPO_PC, p); elegirModo("cambiar"); } : undefined} />;
+      case "packs": return <VistaPacks crearGuia={enEstaPc ? (p) => pedirCambio(REPO_PC, p) : undefined} />;
       case "plugins": return <VistaPlugins />;
       case "imagenes": return <VistaImagenes key={vista.id ?? ""} id={vista.id} />;
       case "sites": return <VistaSites key={vista.id ?? ""} id={vista.id} ir={ir} />;
       case "entregas": return <VistaEntregas />;
       case "programadas": return <VistaProgramadas key={vista.id ?? ""} id={vista.id} ir={ir} />;
       case "proyectos": return <VistaProyectos key={vista.id ?? ""} id={vista.id} ir={ir} />;
-      case "seguridad": return <VistaSeguridad key={vista.id ?? ""} id={vista.id} ir={ir} pedirCambio={(r, p) => { prepararCambio(r, p); elegirModo("cambiar"); }} />;
-      case "mapas":
-        if (vista.visor) return <VisorArchify visor={vista.visor} volver={() => ir({ tipo: "mapas", id: vista.id })} />;
-        return <VistaMapas alCambiarRepos={() => { alConectar(); void recargarHistorial(); }} key={vista.id ?? ""} id={vista.id} ir={ir} pedirCambio={(r, p) => { prepararCambio(r, p); elegirModo("cambiar"); }}
-          arreglar={estado ? (p) => <ArreglarTodo estado={estado} {...p} alEmpezar={(id) => { ir({ tipo: "tarea", id }); void recargarHistorial(); }} /> : undefined} />;
-      case "charla":
-        return estado && <Charla key={vista.id} id={vista.id} proyectos={proyectos.proyectos} estado={estado} agentes={agentes} cuentas={<CuentasIa sutil alConectar={alConectar} />} cambiarModo={elegirModo} alGuardar={alGuardar} />;
-      case "tarea":
-        return estado && <DetalleTarea irTablero={() => ir({ tipo: "entregas" })} estadoMotor={estado} key={vista.id} id={vista.id} alCambiar={alCambiarTarea} alContinuar={nueva => ir({ tipo: "tarea", id: nueva.id })} cuentas={<CuentasIa sutil alConectar={alConectar} />} />;
-      case "nueva":
-        return estado && (modo === "charlar"
-          ? <Charla key="nueva" proyectos={proyectos.proyectos} estado={estado} agentes={agentes} cuentas={<CuentasIa sutil alConectar={alConectar} />} cambiarModo={setModo} alGuardar={alGuardar} />
-          : <Cambios estado={estado} agentes={agentes} cuentas={<CuentasIa sutil alConectar={alConectar} />} recargarEstado={alConectar} alEmpezar={(id) => { ir({ tipo: "tarea", id }); void recargarHistorial(); }} />);
+      case "seguridad": return <VistaSeguridad key={vista.id ?? ""} id={vista.id} ir={ir} pedirCambio={pedirCambio} />;
+      case "mapas": return vistaMapas(vista);
+      default: return vistaConversar(vista);
     }
   }
 
@@ -493,9 +504,9 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
   const router = useRouter();
 
   /** Guarda la conversación (la primera vez la crea; si es por voz, la abre al terminar). */
-  async function guardar(conRespuesta: Mensaje[]) {
+  async function guardar(conRespuesta: Mensaje[], motorGuardado = motor) {
     const previa = idGuardada.current;
-    const guardada = await postJson<{ id: string }>("/api/shady/charlas", { ...(previa ? { id: previa } : {}), ...(proyecto && !previa ? { proyecto } : {}), motor, mensajes: conRespuesta }).catch(() => null);
+    const guardada = await postJson<{ id: string }>("/api/shady/charlas", { ...(previa ? { id: previa } : {}), ...(proyecto && !previa ? { proyecto } : {}), motor: motorGuardado, mensajes: conRespuesta }).catch(() => null);
     if (guardada && !id) {
       idGuardada.current = guardada.id;
       if (!porVoz.current && cola.vacia() && !borrador.current) alGuardar(guardada.id);
@@ -571,7 +582,7 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
   }
 
   /** Envía lo escrito, o lo `dicho` por voz; devuelve la respuesta (null si falló). */
-  async function enviar(dicho?: string): Promise<string | null> {
+  async function enviar(dicho?: string, destino = motor): Promise<string | null> {
     const base = (dicho ?? texto).trim();
     if (dicho === undefined && herramienta === "imagen") { await crearImagen(base); return null; }
     if (dicho === undefined && herramienta === "web") { await crearWeb(base); return null; }
@@ -588,7 +599,7 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
       contextoIA.limpiar();
     }
     // Cada turno conserva su modelo y adjuntos, y recibe el historial ya contestado.
-    const ejecutar = (historial: Mensaje[]) => responder(historial, dePersona, dicho !== undefined);
+    const ejecutar = (historial: Mensaje[]) => responder(historial, dePersona, dicho !== undefined, destino);
     if (turno.current) {
       cola.agregar(base || archivo?.nombre || completo, ejecutar);
       return null;
@@ -596,13 +607,13 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
     return ejecutar(mensajes);
   }
 
-  async function responder(mensajes: Mensaje[], dePersona: Mensaje, voz: boolean): Promise<string | null> {
+  async function responder(mensajes: Mensaje[], dePersona: Mensaje, voz: boolean, destino: string): Promise<string | null> {
     const completo = dePersona.texto;
     const control = new AbortController();
     turno.current = control;
     setMensajes([...mensajes, dePersona]);
     setPensando(true);
-    setEstimado(mediana(leerTiempos()[motor] ?? []));
+    setEstimado(mediana(leerTiempos()[destino] ?? []));
     setError(null);
     const inicio = ahora();
     let respondio = false;
@@ -614,7 +625,7 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
       const aEnviar = paraEnviar.mensajes.map((m, i) => i === 0 ? { ...m, texto: prefijo + m.texto } : m);
       return pedir<RespuestaTurno>("/api/shady/charla", {
         method: "POST", headers: { "content-type": "application/json" }, signal: control.signal,
-        body: JSON.stringify({ modo: "charlar", motor, mensajes: aEnviar, ...contextoIA.datos, evitar: modelosApagados() }),
+        body: JSON.stringify({ modo: "charlar", motor: destino, mensajes: aEnviar, ...contextoIA.datos, ...(destino !== motor ? { nivel: undefined, rapido: undefined } : {}), evitar: modelosApagados() }),
       });
     }
 
@@ -622,7 +633,7 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
       respondio = true;
       if (voz) contextoIA.limpiar();
       const segundos = Math.round((ahora() - inicio) / 1000);
-      try { localStorage.setItem(CLAVE_TIEMPOS, JSON.stringify(sumarTiempo(leerTiempos(), motor, segundos))); } catch { /* sin almacenamiento */ }
+      try { localStorage.setItem(CLAVE_TIEMPOS, JSON.stringify(sumarTiempo(leerTiempos(), destino, segundos))); } catch { /* sin almacenamiento */ }
       const conRespuesta: Mensaje[] = [...nuevos, { rol: "ia", texto: r.texto, motor: r.motor, ...(r.razon ? { razon: r.razon } : {}), ...(r.rid ? { rid: r.rid } : {}), segundos }];
       setMensajes(conRespuesta);
       return conRespuesta;
@@ -659,7 +670,7 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
       if (!r.texto?.trim()) throw Error(t("sinRespuesta"));
       const conRespuesta = completarTurno(nuevos, r);
       // Queda en el historial: la primera respuesta crea la conversación; las siguientes la siguen.
-      await guardar(conRespuesta);
+      await guardar(conRespuesta, destino);
       control.signal.throwIfAborted();
       const siguiente = cola.siguiente();
       if (siguiente) {
@@ -737,6 +748,9 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
     );
   }
 
+  const alternativa = error && herramienta === "charlar" && (texto.trim() || adjunto)
+    ? alternativaCharla(motor, error, estado.modelos?.map(m => m.id) ?? [], modelosApagados()) : null;
+
   function compositorCharla() {
     return (
       <Compositor
@@ -794,6 +808,10 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
       {historialCharla()}
       <AvisoOlvido olvidados={olvidados} nueva={nueva} />
       {error && <Aviso tipo="error">{error}</Aviso>}
+      {alternativa && <button type="button" className="boton boton-primario self-start" disabled={pensando || resumiendo}
+        onClick={() => { setMotor(alternativa.id); void enviar(undefined, alternativa.id); }}>
+        {t("continuarCon", { modelo: alternativa.nombre })}
+      </button>}
       {pensando && herramienta === "charlar" && <button type="button" className="boton self-start px-3 py-1 text-sm" onClick={() => turno.current?.abort()}>{t("cancelarEspera")}</button>}
       <div ref={final} />
       {compositorCharla()}

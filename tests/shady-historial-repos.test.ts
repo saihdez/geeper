@@ -27,3 +27,16 @@ it("el enlace de cada repo es el del PR publicado y, si no hay, el de una tarea"
   const { enlaces } = cambiosPorRepo([], [], [publicacion("geeper", { url: "https://pr/publicado" })], tareas);
   expect(Object.fromEntries(enlaces)).toEqual({ geeper: "https://pr/publicado", farol: "https://pr/tarea-farol" });
 });
+
+it("archiva PR cerrados sin borrar su historial ni ocultar errores pendientes", () => {
+  const tareas = [
+    tarea("a", "booka", { pr: { numero: 322 }, estado: "integrada" }),
+    tarea("b", "farol", { pr: { numero: 2181, cerradoEnGithub: true }, estado: "error" }),
+    tarea("c", "booka", { pr: { numero: 326 }, estado: "error" }),
+  ];
+  const historial = elementosHistorial([], tareas, {});
+  const { porRepo } = cambiosPorRepo(historial, ["booka", "farol"], [], tareas);
+  expect(historial).toHaveLength(3);
+  expect(porRepo.get("booka")?.map(t => t.id)).toEqual(["c"]);
+  expect(porRepo.has("farol")).toBe(false);
+});

@@ -31,7 +31,8 @@ __pycache__/
 packages/*/dist/
 
 # Archify: diagramas y páginas que genera la skill en la carpeta de trabajo
-.archify/
+.archify/*
+!.archify/analisis.config.json
 .vercel
 
 # Enlace local del CLI de Supabase (referencia del proyecto).

@@ -44,7 +44,7 @@ import { integrarEncima } from "./integrar";
 import { lotePrs } from "./lote-prs";
 import { copiaDelPr, flujoPr, leerPr, olvidar, refBasePr } from "./prs";
 import { cerrarEnGithub } from "../../src/servicios/shady/cerrar-pr";
-import { cerradoEnGithub, PedidoAccionPr, PedidoPr, pedidoAjustePlan, pedidoPlan, SIN_GIT_ADD, type ConQuien, type PrTarea } from "../../src/servicios/shady/prs";
+import { PedidoAccionPr, PedidoPr, pedidoAjustePlan, pedidoPlan, SIN_GIT_ADD, type ConQuien, type PrTarea } from "../../src/servicios/shady/prs";
 import { conReposPropios, elegidoParaMapas, impedimentoGit, impedimentoTarea, reposParaMapas } from "./repos";
 import { iniciarArreglo, siguienteLote, type ArregloMapa } from "./arreglo-mapa";
 import { comprobarCopia, actualizarMapaTrasIntegrar, atenderMapas, servirPaginaMapa, servirVisorArchify, vigilarMapas } from "./mapas";
@@ -683,12 +683,59 @@ async function abrirPr(cuerpo: unknown): Promise<Respuesta> {
   }
 }
 
-/** Aprobar el plan, pedir un ajuste o que arregle lo que falló: otra vuelta de la IA sobre el mismo PR. */
-async function seguirPr(t: Tarea & { pr: PrTarea }, accion: "aprobar" | "pedir" | "arreglar", texto: string | undefined, con: ConQuien): Promise<Respuesta> {
-  const { pr } = t;
+/** Refleja el cierre externo sin borrar ramas, archivos ni el historial de la sesión. */
+function marcarIntegrado(t: Tarea & { pr: PrTarea }) {
+  t.estado = "integrada";
+  t.pr.fase = "integrado";
+  delete t.pr.cerradoEnGithub;
+  delete t.pr.problema;
+  guardar(t);
+}
+
+async function conciliarInterrumpidas() {
+  for (const t of [...tareas.values()]) {
+    if (!esDePr(t) || t.estado !== "error") continue;
+    const turno = t.eventos.length;
+    const remoto = await leerPr(t.worktree, t.pr).catch(() => null);
+    if (tareas.get(t.id) !== t || t.estado !== "error" || turno !== t.eventos.length) continue;
+    if (remoto?.state === "MERGED") marcarIntegrado(t);
+    if (remoto?.state === "CLOSED") {
+      t.pr.cerradoEnGithub = true;
+      t.pr.arreglable = false;
+      guardar(t);
+    }
+  }
+}
+
+type AccionSeguir = "aprobar" | "pedir" | "arreglar";
+
+/** Por qué no se puede dar ese paso ahora, o `null` si se puede. */
+function rechazoSeguir({ pr, estado }: Tarea & { pr: PrTarea }, accion: AccionSeguir, texto: string | undefined): Respuesta | null {
   if (!["plan", "implementar", "revisar"].includes(pr.fase)) return [409, { error: "Espera a que termine este paso." }];
-  if (accion === "aprobar" && (pr.fase !== "plan" || !pr.plan || t.estado !== "lista")) return [409, { error: "Todavía no hay un plan para aprobar." }];
+  if (accion === "aprobar" && (pr.fase !== "plan" || !pr.plan || estado !== "lista")) return [409, { error: "Todavía no hay un plan para aprobar." }];
   if (accion === "pedir" && !texto) return [400, { error: "Escribe qué quieres ajustar." }];
+  return null;
+}
+
+/** El PR ya no está abierto en GitHub: la tarea vuelve a como estaba, salvo que la hayan detenido mientras tanto. */
+function prNoAbierto(t: Tarea & { pr: PrTarea }, venia: Tarea["estado"], remoto: string): Respuesta {
+  if (t.estado === "trabajando") {
+    if (remoto === "MERGED") {
+      marcarIntegrado(t);
+      return [200, resumen(t)];
+    }
+    t.estado = venia;
+    if (remoto === "CLOSED") Object.assign(t.pr, { cerradoEnGithub: true, arreglable: false });
+    guardar(t);
+  }
+  return [409, { error: "El PR ya no está abierto. Revisa su estado en GitHub." }];
+}
+
+/** Aprobar el plan, pedir un ajuste o que arregle lo que falló: otra vuelta de la IA sobre el mismo PR. */
+async function seguirPr(t: Tarea & { pr: PrTarea }, accion: AccionSeguir, texto: string | undefined, con: ConQuien): Promise<Respuesta> {
+  const rechazo = rechazoSeguir(t, accion, texto);
+  if (rechazo) return rechazo;
+  const { pr } = t;
   const planea = pr.fase === "plan" && accion !== "aprobar";
   const venia = t.estado;
   // Antes de cualquier espera: otra ventana no puede poner a dos IA en la misma copia.
@@ -697,14 +744,7 @@ async function seguirPr(t: Tarea & { pr: PrTarea }, accion: "aprobar" | "pedir" 
   try {
     const raiz = await destinoCambio(t.repo, t);
     const remoto = await leerPr(raiz, pr);
-    if (remoto.state !== "OPEN") {
-      if ((t.estado as Tarea["estado"]) === "trabajando") {
-        t.estado = venia;
-        if (remoto.state === "CLOSED") Object.assign(pr, { cerradoEnGithub: true, arreglable: false });
-        guardar(t);
-      }
-      return [409, { error: "El PR ya no está abierto. Revisa su estado en GitHub." }];
-    }
+    if (remoto.state !== "OPEN") return prNoAbierto(t, venia, remoto.state);
     const pedido = !planea ? await prs.prepararCambios(t, texto)
       : pr.plan ? pedidoAjustePlan(texto ?? "Revísalo de nuevo con el código de ahora.") : pedidoPlan(pr.numero, remoto, refBasePr(t.id));
     const visible = texto ?? (accion === "aprobar" ? "Plan aprobado: hazlo." : "Sigue y arregla lo que falta.");
@@ -749,57 +789,49 @@ const lote = lotePrs<Tarea>({
   parar: pararAgente,
 });
 
-/** /prs (abrir uno), /prs/lote (la fila; /quitar, /cuantos, /detener y /seguir) y /prs/<id>/<aprobar|pedir|arreglar|integrar>. */
+/** La fila de PR: verla, sumarle y las acciones /quitar, /cuantos, /detener y /seguir. */
+async function atenderLotePrs(accion: string | undefined, cuerpo: Entrada["cuerpo"]): Promise<Respuesta> {
+  if (accion === "detener") lote.detener();
+  else if (accion === "seguir") lote.seguir();
+  else if (accion === "cuantos") lote.cuantos(await cuerpo());
+  else if (accion === "quitar") lote.quitar(await cuerpo());
+  else lote.sumar(await cuerpo());
+  return [202, { lote: lote.ver() }];
+}
+
+/** Lo que la persona pide sobre un PR abierto: /prs/<id>/<comprobar|integrar|cerrar|aprobar|pedir|arreglar>. */
+async function accionPr(t: Tarea & { pr: PrTarea }, accion: string | undefined, { texto, con, sinPruebas }: z.infer<typeof PedidoAccionPr>): Promise<Respuesta | null> {
+  switch (accion) {
+    case "comprobar": {
+      const error = await prs.comprobarCierre(t);
+      return error ? [409, { error }] : [200, resumen(t)];
+    }
+    case "integrar":
+      if (t.pr.fase !== "revisar" || t.estado !== "lista") return [409, { error: "Todavía no está listo para integrar." }];
+      prs.integrar(t, sinPruebas);
+      return [202, resumen(t)];
+    case "cerrar":
+      await cerrarPr(t);
+      return [200, resumen(t)];
+    case "aprobar":
+    case "pedir":
+    case "arreglar": return seguirPr(t, accion, texto, con);
+    default: return null;
+  }
+}
+
+/** /prs (abrir uno), /prs/lote (la fila) y /prs/<id>/<acción>. */
 async function atenderPrs({ partes, metodo, cuerpo }: Entrada): Promise<Respuesta | null> {
   if (partes[0] !== "prs") return null;
   if (partes[1] === "lote" && metodo === "GET") return [200, { lote: lote.ver() }];
   if (metodo !== "POST") return null;
-  if (partes[1] === "lote") {
-    if (partes[2] === "detener") lote.detener();
-    else if (partes[2] === "seguir") lote.seguir();
-    else if (partes[2] === "cuantos") lote.cuantos(await cuerpo());
-    else if (partes[2] === "quitar") lote.quitar(await cuerpo());
-    else lote.sumar(await cuerpo());
-    return [202, { lote: lote.ver() }];
-  }
+  if (partes[1] === "lote") return atenderLotePrs(partes[2], cuerpo);
   if (partes.length === 1) return abrirPr(await cuerpo());
   const t = tareas.get(partes[1] ?? "");
   if (!t || !esDePr(t)) return [404, { error: "No existe esa tarea." }];
-  const { texto, con, sinPruebas } = PedidoAccionPr.parse(await cuerpo());
+  const pedido = PedidoAccionPr.parse(await cuerpo());
   if (t.estado !== "lista" && t.estado !== "error") return [409, { error: "Espera a que termine este paso." }];
-  const accion = partes[2];
-  if (accion === "comprobar") {
-    if (!cerradoEnGithub(t.pr)) return [200, resumen(t)];
-    const remoto = await leerPr(t.worktree, t.pr);
-    if (tareas.get(t.id) !== t || !cerradoEnGithub(t.pr) || !["lista", "error"].includes(t.estado)) {
-      return [409, { error: "La tarea cambió. Vuelve a abrirla." }];
-    }
-    if (remoto.state === "OPEN" && !remoto.isCrossRepository && remoto.headRefName === t.pr.cabeza && remoto.baseRefName === t.pr.base) {
-      delete t.pr.cerradoEnGithub;
-      if (t.pr.fase === "revisar") {
-        t.pr.problema = "El PR se volvió a abrir. Revisa los cambios antes de integrar.";
-        t.pr.arreglable = true;
-      } else delete t.pr.problema;
-    } else if (remoto.state === "MERGED") {
-      t.pr.fase = "integrado";
-      t.estado = "integrada";
-      delete t.pr.cerradoEnGithub;
-      delete t.pr.problema;
-    } else return [409, { error: "El PR sigue cerrado o cambiaron sus ramas." }];
-    guardar(t);
-    return [200, resumen(t)];
-  }
-  if (accion === "integrar") {
-    if (t.pr.fase !== "revisar" || t.estado !== "lista") return [409, { error: "Todavía no está listo para integrar." }];
-    prs.integrar(t, sinPruebas);
-    return [202, resumen(t)];
-  }
-  if (accion === "cerrar") {
-    await cerrarPr(t);
-    return [200, resumen(t)];
-  }
-  if (accion === "aprobar" || accion === "pedir" || accion === "arreglar") return seguirPr(t, accion, texto, con);
-  return null;
+  return accionPr(t, partes[2], pedido);
 }
 
 const comprobaciones = new Map<string, AbortController>();
@@ -1468,6 +1500,7 @@ const servidor = http
     for (const t of cortadas) void retomar(t);
     for (const t of tareas.values()) if (esDePr(t)) prs.reanudar(t);
     lote.reanudar();
+    void conciliarInterrumpidas().catch((err) => console.error("No pude comprobar los PR interrumpidos", err));
     iniciarProgramadas(charlar);
     vigilarMapas(reposParaCambios);
     vigilarSeguridad(reposParaCambios);

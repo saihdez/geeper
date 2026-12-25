@@ -4,6 +4,8 @@ import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { flujoPr } from "../scripts/shady/prs";
+import * as proceso from "../src/lib/proceso";
 import { evaluarPruebas, planSinCambios, type LotePrs, type PrTarea } from "../src/servicios/shady/prs";
 
 describe("las pruebas de GitHub", () => {
@@ -31,6 +33,28 @@ describe("las pruebas de GitHub", () => {
     expect(planSinCambios("**LISTO PARA INTEGRAR**\n…")).toBe(true);
     expect(planSinCambios("FALTA TERMINARLO\nNo está LISTO PARA INTEGRAR")).toBe(false);
   });
+});
+
+it("al comprobar el cierre sólo guarda si la tarea sigue viva y las ramas coinciden", async () => {
+  const pr: PrTarea = { producto: "delfin", numero: 11, titulo: "Mejora", cabeza: "mejora", base: "main", sha: "abc", fase: "revisar", cerradoEnGithub: true };
+  const tarea = { id: "11", rama: "local", worktree: ".", estado: "lista", pr };
+  const guardar = vi.fn();
+  const prs = flujoPr({ viva: vi.fn().mockReturnValueOnce(false).mockReturnValue(true), guardar, raiz: vi.fn(), confirmar: vi.fn(), alDia: vi.fn() });
+  const remoto = { title: "Mejora", body: "", state: "OPEN", isDraft: false, isCrossRepository: false, headRefName: "mejora", headRefOid: "abc", baseRefName: "otra", mergeable: "MERGEABLE", statusCheckRollup: [] };
+  const gh = vi.spyOn(proceso, "correr").mockImplementation(async () => ({ codigo: 0, stdout: JSON.stringify(remoto), stderr: "" }));
+  try {
+    expect(await prs.comprobarCierre(tarea)).toBe("La tarea cambió. Vuelve a abrirla.");
+    expect(await prs.comprobarCierre(tarea)).toBe("El PR sigue cerrado o cambiaron sus ramas.");
+    expect(guardar).not.toHaveBeenCalled();
+    expect(pr.cerradoEnGithub).toBe(true);
+    remoto.baseRefName = "main";
+    expect(await prs.comprobarCierre(tarea)).toBeNull();
+    expect(pr.arreglable).toBe(true);
+    expect(pr.cerradoEnGithub).toBeUndefined();
+    expect(guardar).toHaveBeenCalledWith(tarea);
+  } finally {
+    gh.mockRestore();
+  }
 });
 
 /** El servicio de verdad, con un GitHub y un Claude de mentira y un HOME aparte. */
@@ -72,7 +96,7 @@ if(a[1]==="ready")fs.writeFileSync(f,JSON.stringify({...pr,isDraft:false}));
     guion("claude", `#!/bin/sh
 case "$2" in
   *"«Vieja»"*) r="NO CONVIENE INTEGRAR";;
-  *"Revisa el PR"*) r="FALTA TERMINARLO";;
+  *"Revisa el PR"*|*"Ajusta el plan"*) r="FALTA TERMINARLO";;
   *"aprobó el plan"*integracion/x*) echo hecho > nuevo.txt; r="Listo <descripcion-pr>Dice la verdad</descripcion-pr>";;
   *"aprobó el plan"*) grep -c "<<<<<<<" a.txt > "$HOME/choque"; printf "main\\nmejora\\n" > a.txt; echo hecho > nuevo.txt; r="Listo el archivo";;
   *"Fallaron pruebas"*) echo arreglado > nuevo.txt; r="Arreglado";;
@@ -158,6 +182,56 @@ echo "{\\"type\\":\\"result\\",\\"subtype\\":\\"success\\",\\"result\\":\\"$r\\"
     await vi.waitFor(() => expect(git(repo, "worktree", "list").split("\n")).toHaveLength(1));
     await vi.waitFor(() => expect(git(repo, "for-each-ref", "refs/shady", "refs/heads/shady")).toBe(""));
     expect(git(repo, "status", "--porcelain", "-b")).toBe("## main");
+  }, 60_000);
+
+  it.each(["comprobar", "arreglar"])("reconoce un PR integrado externamente al %s", async (accion) => {
+    const pedir = async (ruta: string, cuerpo: object = {}) => {
+      const r = await llamar("POST", `/prs/${ruta}`, cuerpo);
+      return [r.estado, r.cuerpo.error];
+    };
+    const espera = [409, "Espera a que termine este paso."];
+    ponerPr({});
+    expect(await pedir("no-hay/aprobar")).toEqual([404, "No existe esa tarea."]);
+    expect((await llamar("GET", "/prs/no-hay")).estado).toBe(404);
+    const { cuerpo: { id } } = await llamar("POST", "/prs", { producto: "delfin", numero: 11 });
+    await esperar(id, (t) => t.estado === "lista");
+    expect(await pedir(`${id}/pedir`)).toEqual([400, "Escribe qué quieres ajustar."]);
+    expect((await pedir(`${id}/otra-cosa`))[0]).toBe(404);
+    expect(await pedir(`${id}/integrar`)).toEqual([409, "Todavía no está listo para integrar."]);
+    expect(await pedir(`${id}/comprobar`)).toEqual([200, undefined]);
+
+    // Un ajuste del plan vuelve a planear, sin pasar a los cambios.
+    const ajuste = await llamar("POST", `/prs/${id}/pedir`, { texto: "Más corto" });
+    expect([ajuste.estado, ajuste.cuerpo.estado, ajuste.cuerpo.pr.fase]).toEqual([202, "trabajando", "plan"]);
+    expect((await esperar(id, (t) => t.estado === "lista")).nuevos.map((e) => e.texto)).toContainEqual(expect.stringContaining("Más corto"));
+
+    const cerrado = [409, "El PR ya no está abierto. Revisa su estado en GitHub."];
+    ponerPr({ state: "CLOSED" });
+    expect(await pedir(`${id}/aprobar`)).toEqual(cerrado);
+    expect((await llamar("GET", `/tareas/${id}`)).cuerpo).toMatchObject({ estado: "lista", pr: { fase: "plan", cerradoEnGithub: true, arreglable: false } });
+    ponerPr({ baseRefName: "otra" });
+    expect(await pedir(`${id}/comprobar`)).toEqual([409, "El PR sigue cerrado o cambiaron sus ramas."]);
+    ponerPr({});
+    const abierto = (await llamar("POST", `/prs/${id}/comprobar`, {})).cuerpo;
+    expect(abierto.pr.cerradoEnGithub).toBeUndefined();
+    expect(abierto.pr.problema).toBeUndefined();
+
+    expect((await pedir(`${id}/aprobar`))[0]).toBe(202);
+    await esperar(id, (t) => t.pr.fase === "revisar");
+    expect(await pedir(`${id}/aprobar`)).toEqual([409, "Todavía no hay un plan para aprobar."]);
+    ponerPr({ state: "CLOSED" });
+    expect(await pedir(`${id}/arreglar`)).toEqual(cerrado);
+    ponerPr({});
+    expect((await llamar("POST", `/prs/${id}/comprobar`, {})).cuerpo.pr).toMatchObject({ fase: "revisar", problema: "El PR se volvió a abrir. Revisa los cambios antes de integrar.", arreglable: true });
+    if (accion === "comprobar") {
+      ponerPr({ state: "CLOSED" });
+      await pedir(`${id}/arreglar`);
+    }
+    ponerPr({ state: "MERGED" });
+    const integrado = (await llamar("POST", `/prs/${id}/${accion}`, {})).cuerpo;
+    expect(integrado).toMatchObject({ estado: "integrada", pr: { fase: "integrado" } });
+    expect(integrado.pr.problema).toBeUndefined();
+    expect(await pedir(`${id}/comprobar`)).toEqual(espera);
   }, 60_000);
 
   it("con un botón se termina todo sin integrar y con otro se integra lo que quedó listo", async () => {
