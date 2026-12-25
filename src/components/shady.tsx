@@ -1,4 +1,5 @@
 "use client";
+import { alternativaCharla } from "@/servicios/shady/continuar-cuota";
 /**
  * ShadyAI (DECISIONES §39): conversar con Nemotron o con la IA local, y pedirle a Claude Code que cambie
  * Geeper, Farol u otro repo en una rama aparte que sólo se integra cuando pulsas «Integrar».
@@ -503,9 +504,9 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
   const router = useRouter();
 
   /** Guarda la conversación (la primera vez la crea; si es por voz, la abre al terminar). */
-  async function guardar(conRespuesta: Mensaje[]) {
+  async function guardar(conRespuesta: Mensaje[], motorGuardado = motor) {
     const previa = idGuardada.current;
-    const guardada = await postJson<{ id: string }>("/api/shady/charlas", { ...(previa ? { id: previa } : {}), ...(proyecto && !previa ? { proyecto } : {}), motor, mensajes: conRespuesta }).catch(() => null);
+    const guardada = await postJson<{ id: string }>("/api/shady/charlas", { ...(previa ? { id: previa } : {}), ...(proyecto && !previa ? { proyecto } : {}), motor: motorGuardado, mensajes: conRespuesta }).catch(() => null);
     if (guardada && !id) {
       idGuardada.current = guardada.id;
       if (!porVoz.current && cola.vacia() && !borrador.current) alGuardar(guardada.id);
@@ -581,7 +582,7 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
   }
 
   /** Envía lo escrito, o lo `dicho` por voz; devuelve la respuesta (null si falló). */
-  async function enviar(dicho?: string): Promise<string | null> {
+  async function enviar(dicho?: string, destino = motor): Promise<string | null> {
     const base = (dicho ?? texto).trim();
     if (dicho === undefined && herramienta === "imagen") { await crearImagen(base); return null; }
     if (dicho === undefined && herramienta === "web") { await crearWeb(base); return null; }
@@ -598,7 +599,7 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
       contextoIA.limpiar();
     }
     // Cada turno conserva su modelo y adjuntos, y recibe el historial ya contestado.
-    const ejecutar = (historial: Mensaje[]) => responder(historial, dePersona, dicho !== undefined);
+    const ejecutar = (historial: Mensaje[]) => responder(historial, dePersona, dicho !== undefined, destino);
     if (turno.current) {
       cola.agregar(base || archivo?.nombre || completo, ejecutar);
       return null;
@@ -606,13 +607,13 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
     return ejecutar(mensajes);
   }
 
-  async function responder(mensajes: Mensaje[], dePersona: Mensaje, voz: boolean): Promise<string | null> {
+  async function responder(mensajes: Mensaje[], dePersona: Mensaje, voz: boolean, destino: string): Promise<string | null> {
     const completo = dePersona.texto;
     const control = new AbortController();
     turno.current = control;
     setMensajes([...mensajes, dePersona]);
     setPensando(true);
-    setEstimado(mediana(leerTiempos()[motor] ?? []));
+    setEstimado(mediana(leerTiempos()[destino] ?? []));
     setError(null);
     const inicio = ahora();
     let respondio = false;
@@ -624,7 +625,7 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
       const aEnviar = paraEnviar.mensajes.map((m, i) => i === 0 ? { ...m, texto: prefijo + m.texto } : m);
       return pedir<RespuestaTurno>("/api/shady/charla", {
         method: "POST", headers: { "content-type": "application/json" }, signal: control.signal,
-        body: JSON.stringify({ modo: "charlar", motor, mensajes: aEnviar, ...contextoIA.datos, evitar: modelosApagados() }),
+        body: JSON.stringify({ modo: "charlar", motor: destino, mensajes: aEnviar, ...contextoIA.datos, ...(destino !== motor ? { nivel: undefined, rapido: undefined } : {}), evitar: modelosApagados() }),
       });
     }
 
@@ -632,7 +633,7 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
       respondio = true;
       if (voz) contextoIA.limpiar();
       const segundos = Math.round((ahora() - inicio) / 1000);
-      try { localStorage.setItem(CLAVE_TIEMPOS, JSON.stringify(sumarTiempo(leerTiempos(), motor, segundos))); } catch { /* sin almacenamiento */ }
+      try { localStorage.setItem(CLAVE_TIEMPOS, JSON.stringify(sumarTiempo(leerTiempos(), destino, segundos))); } catch { /* sin almacenamiento */ }
       const conRespuesta: Mensaje[] = [...nuevos, { rol: "ia", texto: r.texto, motor: r.motor, ...(r.razon ? { razon: r.razon } : {}), ...(r.rid ? { rid: r.rid } : {}), segundos }];
       setMensajes(conRespuesta);
       return conRespuesta;
@@ -669,7 +670,7 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
       if (!r.texto?.trim()) throw Error(t("sinRespuesta"));
       const conRespuesta = completarTurno(nuevos, r);
       // Queda en el historial: la primera respuesta crea la conversación; las siguientes la siguen.
-      await guardar(conRespuesta);
+      await guardar(conRespuesta, destino);
       control.signal.throwIfAborted();
       const siguiente = cola.siguiente();
       if (siguiente) {
@@ -747,6 +748,9 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
     );
   }
 
+  const alternativa = error && herramienta === "charlar" && (texto.trim() || adjunto)
+    ? alternativaCharla(motor, error, estado.modelos?.map(m => m.id) ?? [], modelosApagados()) : null;
+
   function compositorCharla() {
     return (
       <Compositor
@@ -804,6 +808,10 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
       {historialCharla()}
       <AvisoOlvido olvidados={olvidados} nueva={nueva} />
       {error && <Aviso tipo="error">{error}</Aviso>}
+      {alternativa && <button type="button" className="boton boton-primario self-start" disabled={pensando || resumiendo}
+        onClick={() => { setMotor(alternativa.id); void enviar(undefined, alternativa.id); }}>
+        {t("continuarCon", { modelo: alternativa.nombre })}
+      </button>}
       {pensando && herramienta === "charlar" && <button type="button" className="boton self-start px-3 py-1 text-sm" onClick={() => turno.current?.abort()}>{t("cancelarEspera")}</button>}
       <div ref={final} />
       {compositorCharla()}

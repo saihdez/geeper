@@ -184,7 +184,7 @@ echo "{\\"type\\":\\"result\\",\\"subtype\\":\\"success\\",\\"result\\":\\"$r\\"
     expect(git(repo, "status", "--porcelain", "-b")).toBe("## main");
   }, 60_000);
 
-  it("rechaza lo que no toca y vuelve a mirar en GitHub un PR que se cerró", async () => {
+  it.each(["comprobar", "arreglar"])("reconoce un PR integrado externamente al %s", async (accion) => {
     const pedir = async (ruta: string, cuerpo: object = {}) => {
       const r = await llamar("POST", `/prs/${ruta}`, cuerpo);
       return [r.estado, r.cuerpo.error];
@@ -219,18 +219,16 @@ echo "{\\"type\\":\\"result\\",\\"subtype\\":\\"success\\",\\"result\\":\\"$r\\"
     expect((await pedir(`${id}/aprobar`))[0]).toBe(202);
     await esperar(id, (t) => t.pr.fase === "revisar");
     expect(await pedir(`${id}/aprobar`)).toEqual([409, "Todavía no hay un plan para aprobar."]);
-    // Ya integrado no queda marcado como cerrado; cerrado sin integrar, sí.
-    ponerPr({ state: "MERGED" });
-    expect(await pedir(`${id}/arreglar`)).toEqual(cerrado);
-    expect((await llamar("GET", `/tareas/${id}`)).cuerpo.pr.cerradoEnGithub).toBeUndefined();
     ponerPr({ state: "CLOSED" });
     expect(await pedir(`${id}/arreglar`)).toEqual(cerrado);
     ponerPr({});
     expect((await llamar("POST", `/prs/${id}/comprobar`, {})).cuerpo.pr).toMatchObject({ fase: "revisar", problema: "El PR se volvió a abrir. Revisa los cambios antes de integrar.", arreglable: true });
-    ponerPr({ state: "CLOSED" });
-    await pedir(`${id}/arreglar`);
+    if (accion === "comprobar") {
+      ponerPr({ state: "CLOSED" });
+      await pedir(`${id}/arreglar`);
+    }
     ponerPr({ state: "MERGED" });
-    const integrado = (await llamar("POST", `/prs/${id}/comprobar`, {})).cuerpo;
+    const integrado = (await llamar("POST", `/prs/${id}/${accion}`, {})).cuerpo;
     expect(integrado).toMatchObject({ estado: "integrada", pr: { fase: "integrado" } });
     expect(integrado.pr.problema).toBeUndefined();
     expect(await pedir(`${id}/comprobar`)).toEqual(espera);

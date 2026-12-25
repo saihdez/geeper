@@ -20,7 +20,7 @@ const patch = (url: string, cuerpo: unknown) => pedir(url, { method: "PATCH", he
 
 export interface ResumenCharla { id: string; titulo: string; creada: string; actualizada: string; fijada: boolean; motor: string; mensajes: number; proyecto?: string }
 export interface Marca { fijada?: boolean; titulo?: string }
-export interface TareaLista { urlPr?: string; tokens?: Tokens; id: string; repo: string; estado: "trabajando" | "lista" | "error" | "integrada" | "descartada"; pedido: string; creada?: string; ayudantes?: number }
+export interface TareaLista { pr?: { numero: number; cerradoEnGithub?: boolean }; urlPr?: string; tokens?: Tokens; id: string; repo: string; estado: "trabajando" | "lista" | "error" | "integrada" | "descartada"; pedido: string; creada?: string; ayudantes?: number }
 /** Las secciones de «Más» (como las de ChatGPT): cada una tiene su vista en src/components/shady-<sección>.tsx. */
 export const SECCIONES = ["imagenes", "sites", "programadas", "proyectos", "mapas", "seguridad", "entregas"] as const;
 export type Seccion = (typeof SECCIONES)[number];
@@ -309,20 +309,22 @@ function CambiosPendientes({ repo, recargar, publicar }: {
  * sin las carpetas vacías de repos sin tareas, y el enlace al PR de cada uno (el publicado o el de una tarea).
  */
 export function cambiosPorRepo(elementos: Elemento[], repos: string[], lista: Publicacion[], tareas: TareaLista[]) {
+  // Los PR terminados siguen en Buscar y Fijados, fuera de la lista de trabajo.
+  const cerrados = new Set(tareas.filter(t => t.pr && (t.estado === "integrada" || t.estado === "descartada" || t.pr.cerradoEnGithub)).map(t => t.id));
   const publicaciones = new Map(lista.map(p => [p.repo, p]));
   // El historial conserva la carpeta aunque el repo ya no admita cambios.
   const porRepo = new Map<string, Elemento[]>();
   for (const r of [...repos, ...publicaciones.keys()]) porRepo.set(r, []);
   for (const e of elementos) {
-    if (e.tipo !== "tarea" || e.fijada || !e.repo) continue;
+    if (e.tipo !== "tarea" || e.fijada || !e.repo || cerrados.has(e.id)) continue;
     if (!porRepo.has(e.repo)) porRepo.set(e.repo, []);
     porRepo.get(e.repo)!.push(e);
   }
-  for (const [r, deRepo] of porRepo) if (!deRepo.length && !publicaciones.get(r)?.commit && !tareas.some(t => t.repo === r)) porRepo.delete(r);
+  for (const [r, deRepo] of porRepo) if (!deRepo.length && !publicaciones.get(r)?.commit && !tareas.some(t => t.repo === r && !cerrados.has(t.id))) porRepo.delete(r);
   const enlaces = new Map<string, string>();
   for (const p of publicaciones.values()) if (p.url) enlaces.set(p.repo, p.url);
   for (const tarea of tareas) {
-    if (tarea.urlPr && !enlaces.has(tarea.repo)) enlaces.set(tarea.repo, tarea.urlPr);
+    if (!cerrados.has(tarea.id) && tarea.urlPr && !enlaces.has(tarea.repo)) enlaces.set(tarea.repo, tarea.urlPr);
   }
   return { publicaciones, porRepo, enlaces };
 }

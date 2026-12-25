@@ -1,4 +1,5 @@
 "use client";
+import { relevoPorCuota } from "@/servicios/shady/continuar-cuota";
 /** Un PR abierto desde el tablero: plan → cambios → pruebas e integración, con un solo botón principal en cada paso. */
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
@@ -60,6 +61,8 @@ function usePr(tareaInicial?: string) {
         if (!vivo) return;
         leidos.current += r.nuevos.length;
         if (r.nuevos.length) sumar((v) => [...v, ...r.nuevos]);
+        const relevo = relevoPorCuota(r, r.nuevos.at(-1));
+        if (relevo) elegir(relevo.con);
         cambiar(r);
         fallo("");
         sigue = !!r.pr && SOLO_PR.includes(momentoPr(r));
@@ -148,12 +151,15 @@ function Situacion({ pr, momento, eventos, cerrado }: { pr: PrTarea; momento: Mo
 function TarjetaMomento({ pr, momento, control }: { pr: PrTarea; momento: Momento; control: ControlPr }) {
   const t = useTranslations("shady.pr");
   const { enviando, diff, verDiff, accion, deTarea, cambios } = control;
+  const relevo = momento === "cortada" && !cerradoEnGithub(pr) ? relevoPorCuota(control.tarea, control.eventos.at(-1)) : null;
   return (
     <div className="tarjeta space-y-4 p-5" role="status">
       <Situacion pr={pr} momento={momento} eventos={control.eventos} cerrado={control.cerrado} />
       <div className="flex flex-wrap items-center gap-2">
         {cerradoEnGithub(pr) && <button type="button" className="boton" disabled={enviando} onClick={() => void control.hacer(`/api/shady/prs/${control.id}/comprobar`, {})}>{t("comprobarCierre")}</button>}
-        <Decidir pr={pr} momento={momento} enviando={enviando} accion={accion} />
+        {relevo && relevo.con === control.con
+          ? <Principal enviando={enviando} alPulsar={() => accion("arreglar")}>{t("continuarCon", { modelo: relevo.nombre })}</Principal>
+          : <Decidir pr={pr} momento={momento} enviando={enviando} accion={accion} />}
         {SOLO_PR.includes(momento) && momento !== "subiendo" && <button type="button" className="boton" disabled={enviando} onClick={() => deTarea("detener")}>{t(momento === "integrando" ? "cancelarIntegrar" : "detener")}</button>}
         {pr.resumen && decidePersona(momento) && <button type="button" className="boton" onClick={() => diff === null ? void cambios() : verDiff(null)}>{t(diff === null ? "verCambios" : "ocultarCambios")}</button>}
       </div>

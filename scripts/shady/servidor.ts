@@ -683,6 +683,30 @@ async function abrirPr(cuerpo: unknown): Promise<Respuesta> {
   }
 }
 
+/** Refleja el cierre externo sin borrar ramas, archivos ni el historial de la sesión. */
+function marcarIntegrado(t: Tarea & { pr: PrTarea }) {
+  t.estado = "integrada";
+  t.pr.fase = "integrado";
+  delete t.pr.cerradoEnGithub;
+  delete t.pr.problema;
+  guardar(t);
+}
+
+async function conciliarInterrumpidas() {
+  for (const t of [...tareas.values()]) {
+    if (!esDePr(t) || t.estado !== "error") continue;
+    const turno = t.eventos.length;
+    const remoto = await leerPr(t.worktree, t.pr).catch(() => null);
+    if (tareas.get(t.id) !== t || t.estado !== "error" || turno !== t.eventos.length) continue;
+    if (remoto?.state === "MERGED") marcarIntegrado(t);
+    if (remoto?.state === "CLOSED") {
+      t.pr.cerradoEnGithub = true;
+      t.pr.arreglable = false;
+      guardar(t);
+    }
+  }
+}
+
 type AccionSeguir = "aprobar" | "pedir" | "arreglar";
 
 /** Por qué no se puede dar ese paso ahora, o `null` si se puede. */
@@ -696,6 +720,10 @@ function rechazoSeguir({ pr, estado }: Tarea & { pr: PrTarea }, accion: AccionSe
 /** El PR ya no está abierto en GitHub: la tarea vuelve a como estaba, salvo que la hayan detenido mientras tanto. */
 function prNoAbierto(t: Tarea & { pr: PrTarea }, venia: Tarea["estado"], remoto: string): Respuesta {
   if (t.estado === "trabajando") {
+    if (remoto === "MERGED") {
+      marcarIntegrado(t);
+      return [200, resumen(t)];
+    }
     t.estado = venia;
     if (remoto === "CLOSED") Object.assign(t.pr, { cerradoEnGithub: true, arreglable: false });
     guardar(t);
@@ -1472,6 +1500,7 @@ const servidor = http
     for (const t of cortadas) void retomar(t);
     for (const t of tareas.values()) if (esDePr(t)) prs.reanudar(t);
     lote.reanudar();
+    void conciliarInterrumpidas().catch((err) => console.error("No pude comprobar los PR interrumpidos", err));
     iniciarProgramadas(charlar);
     vigilarMapas(reposParaCambios);
     vigilarSeguridad(reposParaCambios);
