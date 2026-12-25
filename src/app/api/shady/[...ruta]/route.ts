@@ -136,7 +136,7 @@ async function pasarAlServicio(req: Request, ruta: string): Promise<Response> {
   }
   // Un servicio de antes no conoce las rutas nuevas (p. ej. /mapas): se pone al día y se vuelve a pedir.
   if (r.status === 404 && rutaNueva(ruta) && (await ponerAlDia())) r = await otraVez(req.method);
-  if (r.status === 404 && (ruta === "prs" || ruta === "prs/lote")) return json({ error: SIN_ACTUALIZAR }, 409);
+  if (r.status === 404 && (ruta === "prs" || ruta === "prs/lote" || ruta === "seguridad")) return json({ error: SIN_ACTUALIZAR }, 409);
   if (r.status === 404 && ruta === "harness") return harnessLocal(req.method, cuerpo);
   // Una acción que un servicio de antes no conoce: se dice eso, no «No existe.».
   if (r.status === 404 && req.method === "POST" && (await r.clone().text()).includes('"No existe."') && (await viejoYOcupado())) return json({ error: SIN_ACTUALIZAR }, 409);
