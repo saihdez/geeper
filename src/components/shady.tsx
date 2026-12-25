@@ -336,28 +336,38 @@ export function Shady() {
     </button>
   );
 
+  const abrirTarea = (id: string) => { ir({ tipo: "tarea", id }); void recargarHistorial(); };
+  const pedirCambio = (repo: string, pedido: string) => { prepararCambio(repo, pedido); elegirModo("cambiar"); };
+
+  /** Conversar y cambiar un repo: necesitan que el servicio haya respondido. */
+  function vistaConversar(v: Extract<Vista, { tipo: "charla" | "tarea" | "nueva" }>) {
+    if (!estado) return null;
+    const cuentas = <CuentasIa sutil alConectar={alConectar} />;
+    if (v.tipo === "tarea") return <DetalleTarea irTablero={() => ir({ tipo: "entregas" })} estadoMotor={estado} key={v.id} id={v.id} alCambiar={alCambiarTarea} alContinuar={nueva => ir({ tipo: "tarea", id: nueva.id })} cuentas={cuentas} />;
+    if (v.tipo === "charla") return <Charla key={v.id} id={v.id} proyectos={proyectos.proyectos} estado={estado} agentes={agentes} cuentas={cuentas} cambiarModo={elegirModo} alGuardar={alGuardar} />;
+    return modo === "charlar"
+      ? <Charla key="nueva" proyectos={proyectos.proyectos} estado={estado} agentes={agentes} cuentas={cuentas} cambiarModo={setModo} alGuardar={alGuardar} />
+      : <Cambios estado={estado} agentes={agentes} cuentas={cuentas} recargarEstado={alConectar} alEmpezar={abrirTarea} />;
+  }
+
+  function vistaMapas({ id, visor }: Extract<Vista, { tipo: "mapas" }>) {
+    if (visor) return <VisorArchify visor={visor} volver={() => ir({ tipo: "mapas", id })} />;
+    return <VistaMapas alCambiarRepos={() => { alConectar(); void recargarHistorial(); }} key={id ?? ""} id={id} ir={ir} pedirCambio={pedirCambio}
+      arreglar={estado ? (p) => <ArreglarTodo estado={estado} {...p} alEmpezar={abrirTarea} /> : undefined} />;
+  }
+
   function contenidoVista() {
     switch (vista.tipo) {
-      case "packs": return <VistaPacks crearGuia={enEstaPc ? (p) => { prepararCambio(REPO_PC, p); elegirModo("cambiar"); } : undefined} />;
+      case "packs": return <VistaPacks crearGuia={enEstaPc ? (p) => pedirCambio(REPO_PC, p) : undefined} />;
       case "plugins": return <VistaPlugins />;
       case "imagenes": return <VistaImagenes key={vista.id ?? ""} id={vista.id} />;
       case "sites": return <VistaSites key={vista.id ?? ""} id={vista.id} ir={ir} />;
       case "entregas": return <VistaEntregas />;
       case "programadas": return <VistaProgramadas key={vista.id ?? ""} id={vista.id} ir={ir} />;
       case "proyectos": return <VistaProyectos key={vista.id ?? ""} id={vista.id} ir={ir} />;
-      case "seguridad": return <VistaSeguridad key={vista.id ?? ""} id={vista.id} ir={ir} pedirCambio={(r, p) => { prepararCambio(r, p); elegirModo("cambiar"); }} />;
-      case "mapas":
-        if (vista.visor) return <VisorArchify visor={vista.visor} volver={() => ir({ tipo: "mapas", id: vista.id })} />;
-        return <VistaMapas alCambiarRepos={() => { alConectar(); void recargarHistorial(); }} key={vista.id ?? ""} id={vista.id} ir={ir} pedirCambio={(r, p) => { prepararCambio(r, p); elegirModo("cambiar"); }}
-          arreglar={estado ? (p) => <ArreglarTodo estado={estado} {...p} alEmpezar={(id) => { ir({ tipo: "tarea", id }); void recargarHistorial(); }} /> : undefined} />;
-      case "charla":
-        return estado && <Charla key={vista.id} id={vista.id} proyectos={proyectos.proyectos} estado={estado} agentes={agentes} cuentas={<CuentasIa sutil alConectar={alConectar} />} cambiarModo={elegirModo} alGuardar={alGuardar} />;
-      case "tarea":
-        return estado && <DetalleTarea irTablero={() => ir({ tipo: "entregas" })} estadoMotor={estado} key={vista.id} id={vista.id} alCambiar={alCambiarTarea} alContinuar={nueva => ir({ tipo: "tarea", id: nueva.id })} cuentas={<CuentasIa sutil alConectar={alConectar} />} />;
-      case "nueva":
-        return estado && (modo === "charlar"
-          ? <Charla key="nueva" proyectos={proyectos.proyectos} estado={estado} agentes={agentes} cuentas={<CuentasIa sutil alConectar={alConectar} />} cambiarModo={setModo} alGuardar={alGuardar} />
-          : <Cambios estado={estado} agentes={agentes} cuentas={<CuentasIa sutil alConectar={alConectar} />} recargarEstado={alConectar} alEmpezar={(id) => { ir({ tipo: "tarea", id }); void recargarHistorial(); }} />);
+      case "seguridad": return <VistaSeguridad key={vista.id ?? ""} id={vista.id} ir={ir} pedirCambio={pedirCambio} />;
+      case "mapas": return vistaMapas(vista);
+      default: return vistaConversar(vista);
     }
   }
 

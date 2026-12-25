@@ -99,6 +99,7 @@ function usePr(tareaInicial?: string) {
   return { id, tarea, cerrado, eventos, error, enviando, con, elegir, texto, escribir, diff, verDiff, descartando, preguntar, hacer, accion, deTarea, cambios };
 }
 type ControlPr = ReturnType<typeof usePr>;
+type ElementoPr = Pick<Elemento, "producto" | "numero" | "titulo">;
 
 /** El producto cuya integración publica o necesita algo más: lleva una nota antes de integrar. */
 export function notaDe(pr: PrTarea) {
@@ -193,11 +194,42 @@ function Descartar({ control: { descartando, preguntar, enviando, deTarea } }: {
   );
 }
 
-export function VistaPr({ elemento: e, tareaInicial, volver }: { elemento: Pick<Elemento, "producto" | "numero" | "titulo">; tareaInicial?: string; volver: () => void }) {
+function Cabecera({ elemento: e, pr }: { elemento: ElementoPr; pr?: PrTarea }) {
+  const t = useTranslations("shady.pr");
+  return (
+    <header className="space-y-1">
+      <a className="text-xs text-tenue hover:underline" href={`https://github.com/${REPOS[e.producto]}/pull/${e.numero}`} target="_blank" rel="noopener noreferrer">{NOMBRES[e.producto]} · PR #{e.numero} ↗</a>
+      <h3 className="break-words text-lg font-semibold">{e.titulo}</h3>
+      {pr && <p className="break-all text-xs text-tenue">{t("entra", { cabeza: pr.cabeza, base: pr.base })}</p>}
+    </header>
+  );
+}
+
+/** Con qué modelo trabaja ahora. */
+function QuienTrabaja({ tarea }: { tarea: Tarea | null }) {
+  const t = useTranslations("shady.pr");
+  if (tarea?.estado !== "trabajando" || !tarea.modelo) return null;
+  return <p role="status" className="text-sm text-tenue">
+    {t("quien")} · {tarea.modelo === "opus" ? "Claude Opus 5.6" : tarea.modelo === "chatgpt:gpt-6.3-astra" ? "GPT 6.3 Astra" : tarea.modelo}
+  </p>;
+}
+
+/** Con quién sigue el próximo paso. */
+function ElegirQuien({ control: { con, elegir } }: { control: ControlPr }) {
+  const t = useTranslations("shady.pr");
+  return <label className="flex flex-wrap items-center gap-2 text-sm text-tenue">{t("quien")}
+    <select className="rounded-lg border border-current/15 bg-fondo px-3 py-2 text-sm" value={con} onChange={(ev) => elegir(ev.target.value as ConQuien)}>
+      <option value="claude">{t("claude")}</option><option value="chatgpt">ChatGPT</option>
+      <option value="opus">Claude Opus 5.6</option><option value="astra">GPT 6.3 Astra</option>
+    </select>
+  </label>;
+}
+
+export function VistaPr({ elemento: e, tareaInicial, volver }: { elemento: ElementoPr; tareaInicial?: string; volver: () => void }) {
   const t = useTranslations("shady.pr");
   const fr = useFraseServidor();
   const control = usePr(tareaInicial);
-  const { id, tarea, eventos, error, enviando, con, elegir, hacer } = control;
+  const { id, tarea, eventos, error, enviando, con, hacer } = control;
   const pr = tarea?.pr;
   const momento = tarea && pr ? momentoPr(tarea) : null;
   const decide = !momento || decidePersona(momento);
@@ -205,15 +237,9 @@ export function VistaPr({ elemento: e, tareaInicial, volver }: { elemento: Pick<
   return (
     <article className="flex min-w-0 max-w-3xl flex-col gap-4">
       <button type="button" className="boton self-start" onClick={volver}>← {t("volver")}</button>
-      <header className="space-y-1">
-        <a className="text-xs text-tenue hover:underline" href={`https://github.com/${REPOS[e.producto]}/pull/${e.numero}`} target="_blank" rel="noopener noreferrer">{NOMBRES[e.producto]} · PR #{e.numero} ↗</a>
-        <h3 className="break-words text-lg font-semibold">{e.titulo}</h3>
-        {pr && <p className="break-all text-xs text-tenue">{t("entra", { cabeza: pr.cabeza, base: pr.base })}</p>}
-      </header>
+      <Cabecera elemento={e} pr={pr} />
       <Pasos fase={pr?.fase ?? null} />
-      {tarea?.estado === "trabajando" && tarea.modelo && <p role="status" className="text-sm text-tenue">
-        {t("quien")} · {tarea.modelo === "opus" ? "Claude Opus 5.6" : tarea.modelo === "chatgpt:gpt-6.3-astra" ? "GPT 6.3 Astra" : tarea.modelo}
-      </p>}
+      <QuienTrabaja tarea={tarea} />
       {error && <Aviso tipo="error">{fr(error)}</Aviso>}
 
       {!id && <div className="tarjeta space-y-4 p-5">
@@ -225,12 +251,7 @@ export function VistaPr({ elemento: e, tareaInicial, volver }: { elemento: Pick<
       {momento && pr && <TarjetaMomento pr={pr} momento={momento} control={control} />}
       {pr && <NotasPr pr={pr} />}
       {pr && decide && !cerradoEnGithub(pr) && <PedirAjuste control={control} />}
-      {decide && !(pr && cerradoEnGithub(pr)) && <label className="flex flex-wrap items-center gap-2 text-sm text-tenue">{t("quien")}
-        <select className="rounded-lg border border-current/15 bg-fondo px-3 py-2 text-sm" value={con} onChange={(ev) => elegir(ev.target.value as ConQuien)}>
-          <option value="claude">{t("claude")}</option><option value="chatgpt">ChatGPT</option>
-          <option value="opus">Claude Opus 5.6</option><option value="astra">GPT 6.3 Astra</option>
-        </select>
-      </label>}
+      {decide && !(pr && cerradoEnGithub(pr)) && <ElegirQuien control={control} />}
       {!!eventos.length && <details><summary className="cursor-pointer text-sm text-tenue">{t("detalle")}</summary><div className="mt-2"><ListaEventos eventos={eventos} enPagina={false} /></div></details>}
       {pr && decide && <Descartar control={control} />}
     </article>
