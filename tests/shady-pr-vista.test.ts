@@ -93,6 +93,12 @@ describe("lo que se ve", () => {
   it.each(MOMENTOS)("%s", async (_nombre, estado, pr, producto) => {
     expect(await abrir(tarea(estado, { ...pr, producto: producto ?? "geeper" }), producto)).toMatchSnapshot();
   });
+  it("si GitHub cerró el PR, muestra el cierre sin ofrecer integración ni ajustes", async () => {
+    const html = await abrir(tarea(LISTA, { fase: "revisar", problema: "Alguien cerró este PR en GitHub." }));
+    expect(html).toContain("El PR quedó cerrado");
+    expect(html).not.toMatch(/Volver a intentar integrar|Pedir el ajuste/);
+  });
+
   it("si no conviene integrarlo, lo primero es cerrarlo", async () => {
     const html = await abrir(tarea("lista", { fase: "plan", plan: "NO CONVIENE INTEGRAR" }));
     expect(html).toMatch(/boton-primario[^>]*>Cerrar el PR<.*>Hacerlo de todas formas</);

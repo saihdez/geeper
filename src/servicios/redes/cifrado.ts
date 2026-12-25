@@ -56,7 +56,7 @@ export function descifrar(cifrado: string, clave = obtenerClave()): string {
   if (v !== VERSION || !datos) throw new ErrorClave("Token cifrado con un formato desconocido");
   const b = Buffer.from(datos, "base64");
   try {
-    const d = createDecipheriv("aes-256-gcm", clave, b.subarray(0, 12));
+    const d = createDecipheriv("aes-256-gcm", clave, b.subarray(0, 12), { authTagLength: 16 });
     d.setAuthTag(b.subarray(12, 28));
     return Buffer.concat([d.update(b.subarray(28)), d.final()]).toString("utf8");
   } catch {

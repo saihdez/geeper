@@ -80,7 +80,7 @@ export function abrirSobre(sobre: string, secreto: string): Sobre | null {
   try {
     const b = Buffer.from(sobre, "base64url");
     if (b.length < 29) return null;
-    const d = createDecipheriv("aes-256-gcm", llaveSobre(secreto), b.subarray(0, 12));
+    const d = createDecipheriv("aes-256-gcm", llaveSobre(secreto), b.subarray(0, 12), { authTagLength: 16 });
     d.setAuthTag(b.subarray(12, 28));
     const s = JSON.parse(Buffer.concat([d.update(b.subarray(28)), d.final()]).toString("utf8")) as Sobre;
     return typeof s.c === "string" && typeof s.d === "string" && typeof s.e === "number" && esRedPuente(s.r) ? s : null;

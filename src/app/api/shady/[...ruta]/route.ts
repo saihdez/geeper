@@ -12,7 +12,7 @@ import { modelosEnGrupos } from "@/servicios/shady/grupos";
 export const dynamic = "force-dynamic";
 
 /** Sólo estas rutas del servicio de ShadyAI (scripts/shady/servidor.ts). */
-const PERMITIDAS = /^(estado|packs|harness|mapas|mapas\/[A-Za-z0-9._-]{1,80}(\/(diagramas|pendientes))?|catalogo(\/(visto|agregar|quitar|bajar|cancelar|revisar))?|charla|charla\/voto|repos|repos\/(quitar|publicar|pendientes)|prs|prs\/lote(\/(detener|quitar|cuantos|seguir))?|prs\/[a-z0-9]{6,20}\/(aprobar|pedir|arreglar|integrar|cerrar)|programadas|programadas\/[a-z0-9]{6,20}(\/(borrar|probar|visto))?|tareas|tareas\/[a-z0-9]{6,20}(\/(diff|integrar|detener|descartar|borrar|probar|parar-prueba))?)$/;
+const PERMITIDAS = /^(estado|packs|harness|mapas|mapas\/[A-Za-z0-9._-]{1,80}(\/(diagramas|pendientes))?|seguridad(\/[A-Za-z0-9._-]{1,80}(\/decision)?)?|catalogo(\/(visto|agregar|quitar|bajar|cancelar|revisar))?|charla|charla\/voto|repos|repos\/(quitar|publicar|pendientes)|prs|prs\/lote(\/(detener|quitar|cuantos|seguir))?|prs\/[a-z0-9]{6,20}\/(aprobar|pedir|arreglar|integrar|cerrar|comprobar)|programadas|programadas\/[a-z0-9]{6,20}(\/(borrar|probar|visto))?|tareas|tareas\/[a-z0-9]{6,20}(\/(diff|integrar|detener|descartar|borrar|probar|parar-prueba))?)$/;
 
 /** Las páginas de Archify (mapa de un repo o un diagrama): HTML grande, se pasa tal cual. */
 const PAGINAS = /^mapas\/[A-Za-z0-9._-]{1,80}(\/diagramas\/[a-z0-9]{8,20})?\/pagina$/;
@@ -78,7 +78,7 @@ async function harnessLocal(metodo: string, cuerpo: string | undefined): Promise
 }
 
 /** Rutas nuevas que un servicio de antes no conoce: si responde 404, se pone al día y se vuelve a pedir. */
-const rutaNueva = (ruta: string) => ruta === "harness" || ruta === "packs" || ruta === "prs" || ruta === "prs/lote" || ruta.startsWith("mapas");
+const rutaNueva = (ruta: string) => ruta === "harness" || ruta === "packs" || ruta === "prs" || ruta === "prs/lote" || ruta.startsWith("mapas") || ruta.startsWith("seguridad");
 
 const SIN_ACTUALIZAR = "ShadyAI se tiene que actualizar para esto y ahora hay una tarea trabajando. Cuando termine, vuelve a intentarlo.";
 
@@ -122,7 +122,7 @@ async function antesDePasar(ruta: string, cuerpo: string | undefined): Promise<R
 
 /** El servicio respondió 404 aun después de intentar ponerlo al día. */
 async function noLaConoce(r: Response, metodo: string, ruta: string, cuerpo: string | undefined): Promise<Response> {
-  if (ruta === "prs" || ruta === "prs/lote") return json({ error: SIN_ACTUALIZAR }, 409);
+  if (ruta === "prs" || ruta === "prs/lote" || ruta === "seguridad") return json({ error: SIN_ACTUALIZAR }, 409);
   if (ruta === "harness") return harnessLocal(metodo, cuerpo);
   // Una acción que un servicio de antes no conoce: se dice eso, no «No existe.».
   if (metodo === "POST" && (await r.clone().text()).includes('"No existe."') && (await viejoYOcupado())) return json({ error: SIN_ACTUALIZAR }, 409);
