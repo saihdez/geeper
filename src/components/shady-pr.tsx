@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useFraseServidor } from "@/i18n/textos";
 import { REPOS, type Elemento, type Github, type Producto } from "@/servicios/shady/github";
-import { decisionesPr, momentoPr, planNoConviene, publicaAlSubir, SOLO_PR, type ConQuien, type DecisionPr, type FasePr, type MomentoPr as Momento, type PrTarea } from "@/servicios/shady/prs";
+import { cerradoEnGithub, decisionesPr, momentoPr, planNoConviene, publicaAlSubir, SOLO_PR, type ConQuien, type DecisionPr, type FasePr, type MomentoPr as Momento, type PrTarea } from "@/servicios/shady/prs";
 import { Aviso, CIRCULO_PASO, CLASE_PASO, pedir, postJson } from "./comun";
 import { NotasMarkdown } from "./media-ficha";
 import { ListaEventos, type Evento, type Tarea } from "./shady-detalle";
@@ -134,11 +134,11 @@ function Situacion({ pr, momento, eventos, cerrado }: { pr: PrTarea; momento: Mo
   const nota = momento === "listo" || momento === "sinPruebas" ? notaDe(pr) : null;
   return (
     <div className="space-y-1">
-      <p className="font-medium">{solo && <span className="mr-2 inline-block size-2 animate-pulse rounded-full bg-sky-400 motion-reduce:animate-none" />}{t(`momentos.${cerrado && momento === "descartada" ? "cerrado" : momento === "aprobar" && planNoConviene(pr.plan!) ? "noConviene" : momento}`, { base: pr.base })}</p>
+      <p className="font-medium">{solo && <span className="mr-2 inline-block size-2 animate-pulse rounded-full bg-sky-400 motion-reduce:animate-none" />}{t(`momentos.${cerradoEnGithub(pr) || (cerrado && momento === "descartada") ? "cerrado" : momento === "aprobar" && planNoConviene(pr.plan!) ? "noConviene" : momento}`, { base: pr.base })}</p>
       {ultimo && <p className="line-clamp-2 break-words text-xs text-tenue">{ultimo}</p>}
       {momento === "integrando" && <p className="text-xs text-tenue">{pr.esperando?.length ? t("esperando", { pruebas: pr.esperando.join(" · ") }) : t("mirando")}</p>}
       {momento === "cortada" && <p className="break-words text-sm text-rose-400">{fr(eventos.at(-1)?.texto ?? "")}</p>}
-      {pr.problema && !solo && <p className="break-words text-sm text-amber-400">{fr(pr.problema)}</p>}
+      {pr.problema && !cerradoEnGithub(pr) && !solo && <p className="break-words text-sm text-amber-400">{fr(pr.problema)}</p>}
       {nota && <p className="text-sm text-amber-400">{t(`notas.${nota}`)}</p>}
     </div>
   );
@@ -151,6 +151,7 @@ function TarjetaMomento({ pr, momento, control }: { pr: PrTarea; momento: Moment
     <div className="tarjeta space-y-4 p-5" role="status">
       <Situacion pr={pr} momento={momento} eventos={control.eventos} cerrado={control.cerrado} />
       <div className="flex flex-wrap items-center gap-2">
+        {cerradoEnGithub(pr) && <button type="button" className="boton" disabled={enviando} onClick={() => void control.hacer(`/api/shady/prs/${control.id}/comprobar`, {})}>{t("comprobarCierre")}</button>}
         <Decidir pr={pr} momento={momento} enviando={enviando} accion={accion} />
         {SOLO_PR.includes(momento) && momento !== "subiendo" && <button type="button" className="boton" disabled={enviando} onClick={() => deTarea("detener")}>{t(momento === "integrando" ? "cancelarIntegrar" : "detener")}</button>}
         {pr.resumen && decidePersona(momento) && <button type="button" className="boton" onClick={() => diff === null ? void cambios() : verDiff(null)}>{t(diff === null ? "verCambios" : "ocultarCambios")}</button>}
@@ -223,8 +224,8 @@ export function VistaPr({ elemento: e, tareaInicial, volver }: { elemento: Pick<
 
       {momento && pr && <TarjetaMomento pr={pr} momento={momento} control={control} />}
       {pr && <NotasPr pr={pr} />}
-      {pr && decide && <PedirAjuste control={control} />}
-      {decide && <label className="flex flex-wrap items-center gap-2 text-sm text-tenue">{t("quien")}
+      {pr && decide && !cerradoEnGithub(pr) && <PedirAjuste control={control} />}
+      {decide && !(pr && cerradoEnGithub(pr)) && <label className="flex flex-wrap items-center gap-2 text-sm text-tenue">{t("quien")}
         <select className="rounded-lg border border-current/15 bg-fondo px-3 py-2 text-sm" value={con} onChange={(ev) => elegir(ev.target.value as ConQuien)}>
           <option value="claude">{t("claude")}</option><option value="chatgpt">ChatGPT</option>
           <option value="opus">Claude Opus 5.6</option><option value="astra">GPT 6.3 Astra</option>

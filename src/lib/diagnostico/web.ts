@@ -110,50 +110,69 @@ export interface Extras {
   ahora: Date;
 }
 
-export function revisarWeb(h: HechosWeb, x: Extras, huella = huellaDe(x.html, h)): Revision[] {
-  const h1 = h.h1[0] ?? "";
-  const nombre = (src: string) => decodeURIComponent(src.split(/[?#]/)[0]!.split("/").pop() || src).slice(0, 60);
-  const rotas = h.fotos.filter((f) => f.rota);
-  const pesada = [...x.pesos].sort((a, b) => b.bytes - a.bytes)[0];
-  const deNosotros = cuantas(h.texto, /\b(somos|nosotros|nuestr[oa]s?|contamos con|our|we)\b/gi);
-  const deTi = cuantas(h.texto, /\b(t[uú]|tus|te|ti|usted|you|your)(?!\p{L})/giu);
-  const anios = [...h.texto.matchAll(/(?:©|copyright)[^\d]{0,20}((?:19|20)\d\d)(?:\s*[-–]\s*((?:19|20)\d\d))?/gi)].map((m) => Number(m[2] ?? m[1]));
-  const anio = anios.length ? Math.max(...anios) : null;
-  const contactos = h.enlaces.filter((e) => CONTACTO.test(e.href));
-  const invita = [...h.enlaces, ...h.botones].filter((e) => e.arriba && ACCION.test(e.texto));
-  const arriba = contactos.some((e) => e.arriba) || invita.length > 0;
-  const enlaza = (re: RegExp) => h.enlaces.some((e) => re.test(e.texto) || re.test(e.href));
-  const mb = (b: number) => Math.round(b / 104_857.6) / 10;
+const nombre = (src: string) => decodeURIComponent(src.split(/[?#]/)[0]!.split("/").pop() || src).slice(0, 60);
+const mb = (b: number) => Math.round(b / 104_857.6) / 10;
 
-  const lista: Revision[] = [
+function encuentran(h: HechosWeb, huella: Huella): Revision[] {
+  return [
     { id: "tituloGoogle", area: "encuentran", peso: 2, veredicto: !h.titulo || GENERICO.test(h.titulo) ? "mal" : si(h.titulo.length <= 65, "regular"), valores: { n: h.titulo.length }, pruebas: [h.titulo].filter(Boolean) },
     { id: "descripcionGoogle", area: "encuentran", peso: 2, veredicto: !h.descripcion ? "mal" : si(h.descripcion.length >= 50, "regular"), pruebas: [h.descripcion].filter(Boolean) },
     { id: "datosGoogle", area: "encuentran", peso: 1, veredicto: si(h.datos.length > 0) },
     { id: "alCompartir", area: "encuentran", peso: 1, veredicto: si(h.imagenCompartir) },
     { id: "medicion", area: "encuentran", peso: 2, veredicto: si(huella.medicion.length > 0), pruebas: huella.medicion },
+  ];
+}
+
+function carga(h: HechosWeb, x: Extras): Revision[] {
+  const rotas = h.fotos.filter((f) => f.rota);
+  const pesada = [...x.pesos].sort((a, b) => b.bytes - a.bytes)[0];
+  return [
     { id: "candado", area: "carga", peso: 3, veredicto: si(h.url.startsWith("https:")) },
     { id: "celular", area: "carga", peso: 3, veredicto: si(h.viewport && h.desborde <= 4), valores: { n: h.desborde } },
     { id: "fotosPesadas", area: "carga", peso: 2, veredicto: !pesada ? "sinDatos" : pesada.bytes > 1_048_576 ? "mal" : si(pesada.bytes <= 409_600, "regular"), valores: { mb: pesada ? mb(pesada.bytes) : 0 }, pruebas: pesada && pesada.bytes > 409_600 ? [nombre(pesada.src)] : [] },
     { id: "fotosRotas", area: "carga", peso: 2, veredicto: !h.fotos.length ? "sinDatos" : si(!rotas.length), valores: { n: rotas.length }, pruebas: rotas.slice(0, 3).map((f) => nombre(f.src)) },
+  ];
+}
+
+function entienden(h: HechosWeb, x: Extras): Revision[] {
+  const h1 = h.h1[0] ?? "";
+  const deNosotros = cuantas(h.texto, /\b(somos|nosotros|nuestr[oa]s?|contamos con|our|we)\b/gi);
+  const deTi = cuantas(h.texto, /\b(t[uú]|tus|te|ti|usted|you|your)(?!\p{L})/giu);
+  return [
     { id: "tituloPrincipal", area: "entienden", peso: 3, veredicto: !h1 || GENERICO.test(h1) ? "mal" : si(h1.length >= 12, "regular"), pruebas: [h1].filter(Boolean) },
     { id: "hablaDelCliente", area: "entienden", peso: 2, veredicto: deTi + deNosotros < 4 ? "sinDatos" : deTi >= deNosotros ? "bien" : deTi * 2 >= deNosotros ? "regular" : "mal", valores: { ti: deTi, nosotros: deNosotros } },
     { id: "precios", area: "entienden", peso: 2, veredicto: si(PRECIO.test(h.texto) || !!x.producto && PRECIO.test(x.producto.texto)) },
     { id: "relleno", area: "entienden", peso: 2, veredicto: si(!/lorem ipsum|dolor sit amet/i.test(h.texto)) },
+  ];
+}
+
+function confian(h: HechosWeb, x: Extras): Revision[] {
+  const anios = [...h.texto.matchAll(/(?:©|copyright)[^\d]{0,20}((?:19|20)\d\d)(?:\s*[-–]\s*((?:19|20)\d\d))?/gi)].map((m) => Number(m[2] ?? m[1]));
+  const anio = anios.length ? Math.max(...anios) : null;
+  const enlaza = (re: RegExp) => h.enlaces.some((e) => re.test(e.texto) || re.test(e.href));
+  return [
     { id: "opiniones", area: "confian", peso: 3, veredicto: si(OPINIONES.test(h.texto) || h.datos.some((d) => /Review|AggregateRating/.test(d))) },
     { id: "alDia", area: "confian", peso: 2, veredicto: anio === null ? "sinDatos" : si(anio >= x.ahora.getFullYear() - 1), valores: { anio: String(anio ?? "") } },
     { id: "quienes", area: "confian", peso: 1, veredicto: si(enlaza(/nosotros|qui[eé]n(es)?[ -]som?|about|conoce(nos)?|historia/i)) },
     { id: "privacidad", area: "confian", peso: 1, veredicto: si(enlaza(/privacidad|privacy|aviso[ -]legal|t[eé]rminos|terms/i)) },
+  ];
+}
+
+function contactan(h: HechosWeb): Revision[] {
+  const contactos = h.enlaces.filter((e) => CONTACTO.test(e.href));
+  const invita = [...h.enlaces, ...h.botones].filter((e) => e.arriba && ACCION.test(e.texto));
+  const arriba = contactos.some((e) => e.arriba) || invita.length > 0;
+  return [
     { id: "contactoArriba", area: "contactan", peso: 3, veredicto: si(arriba), pruebas: invita.slice(0, 2).map((i) => i.texto) },
     { id: "contactoTocable", area: "contactan", peso: 3, veredicto: contactos.length ? "bien" : si(h.formulario, "mal") },
     { id: "whatsapp", area: "contactan", peso: 1, veredicto: si(contactos.some((e) => /wa\.me|whatsapp/i.test(e.href)), "regular") },
   ];
-  if (!huella.tienda) return lista;
+}
 
-  const p = x.producto;
+function compran(h: HechosWeb, p: HechosWeb | null): Revision[] {
   const enFicha = (id: string, peso: number, v: (f: HechosWeb) => Veredicto, extra: Partial<Revision> = {}): Revision => ({ id, area: "compran", peso, veredicto: p ? v(p) : "sinDatos", ...extra });
   const grandes = p ? new Set(p.fotos.filter((f) => f.ancho >= 40).map((f) => nombre(f.src))).size : 0;
   return [
-    ...lista,
     enFicha("fichaPrecio", 3, (f) => si(PRECIO.test(f.texto))),
     enFicha("fichaBoton", 3, (f) => si(f.botones.some((b) => /carrito|cesta|bolsa|comprar|cart|bag|buy/i.test(b.texto)))),
     enFicha("fichaFotos", 2, () => (grandes >= 3 ? "bien" : grandes === 2 ? "regular" : "mal"), { valores: { n: grandes } }),
@@ -162,5 +181,12 @@ export function revisarWeb(h: HechosWeb, x: Extras, huella = huellaDe(x.html, h)
     enFicha("fichaOpiniones", 2, (f) => si(OPINIONES.test(f.texto) || f.datos.includes("AggregateRating"))),
     enFicha("fichaGoogle", 1, (f) => si(f.datos.includes("Product"))),
     { id: "buscador", area: "compran", peso: 1, veredicto: si(h.buscador) },
+  ];
+}
+
+export function revisarWeb(h: HechosWeb, x: Extras, huella = huellaDe(x.html, h)): Revision[] {
+  return [
+    ...encuentran(h, huella), ...carga(h, x), ...entienden(h, x), ...confian(h, x), ...contactan(h),
+    ...(huella.tienda ? compran(h, x.producto) : []),
   ];
 }

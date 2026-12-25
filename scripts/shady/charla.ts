@@ -99,8 +99,24 @@ async function medir(motor: string, clave: string, d: PedidoCharla, sistema: str
   }
 }
 
+type Respuesta = { texto: string; motor: string; razon?: string; rid?: string };
+
+/** Responde con el modelo que eligió la persona; si se le acabó la cuota, con su relevo. */
+async function conElElegido(d: PedidoCharla, clave: string, sistema: string, prompt: string, signal?: AbortSignal): Promise<Respuesta> {
+  try {
+    const { texto, motor, rid } = await medir(d.motor, clave, d, sistema, prompt, signal);
+    return { texto, motor, rid };
+  } catch (e) {
+    if (!esSinUso(e instanceof Error ? e.message : String(e))) throw e;
+    const otro = await relevo(d.motor, d.evitar).catch(() => null);
+    if (!otro) throw e;
+    const { texto, motor, rid } = await medir(otro.motor, clave, { ...d, nivel: undefined, rapido: undefined }, sistema, prompt, signal);
+    return { texto, motor, rid, razon: `Se agotó la cuota. Respondió ${otro.nombre}.` };
+  }
+}
+
 /** `signal`: quien preguntó ya no espera (canceló o cerró). La respuesta local se corta y suelta la tarjeta. */
-export async function charlar(d: PedidoCharla, signal?: AbortSignal): Promise<{ texto: string; motor: string; razon?: string; rid?: string }> {
+export async function charlar(d: PedidoCharla, signal?: AbortSignal): Promise<Respuesta> {
   // Aunque la ventana ya recorta, la charla que llega se vuelve a ajustar para que quepa en el modelo.
   const mensajes = recortarCharla(d.mensajes).mensajes;
   const armado = promptCharla(mensajes);
@@ -113,18 +129,7 @@ export async function charlar(d: PedidoCharla, signal?: AbortSignal): Promise<{ 
   const sistema = skill ? sistemaConSkill(armado.sistema, skill) : armado.sistema;
   const c = clasificar(mensajes, d.imagenes?.length ?? 0);
   const clave = `${c.nivel}:${c.tipo}`;
-  if (d.motor !== "auto" && d.motor !== AUTO_SIN_CENSURA) {
-    try {
-      const { texto, motor, rid } = await medir(d.motor, clave, d, sistema, prompt, signal);
-      return { texto, motor, rid };
-    } catch (e) {
-      if (!esSinUso(e instanceof Error ? e.message : String(e))) throw e;
-      const otro = await relevo(d.motor, d.evitar).catch(() => null);
-      if (!otro) throw e;
-      const { texto, motor, rid } = await medir(otro.motor, clave, { ...d, nivel: undefined, rapido: undefined }, sistema, prompt, signal);
-      return { texto, motor, rid, razon: `Se agotó la cuota. Respondió ${otro.nombre}.` };
-    }
-  }
+  if (d.motor !== "auto" && d.motor !== AUTO_SIN_CENSURA) return conElElegido(d, clave, sistema, prompt, signal);
   // Automático: elige por pedido, en el orden que fue aprendiendo; si el elegido falla o se niega, salta al siguiente.
   const sinCensura = d.motor === AUTO_SIN_CENSURA;
   if (sinCensura) c.privado = false; // todo queda en esta PC: no hace falta avisarlo.

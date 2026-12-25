@@ -168,7 +168,7 @@ export function abrirArchivo(texto: string, contrasena: string): ConfigRedes {
   // Un archivo armado a mano podría pedir un scrypt enorme y colgar el servidor.
   if (a.kdf.n > 2 ** 17 || a.kdf.r > 16 || a.kdf.p > 4) throw new Error("El archivo pide un cifrado fuera de lo normal: no lo abro.");
   try {
-    const d = createDecipheriv("aes-256-gcm", clave(contrasena, Buffer.from(a.kdf.sal, "base64"), a.kdf), Buffer.from(a.iv, "base64"));
+    const d = createDecipheriv("aes-256-gcm", clave(contrasena, Buffer.from(a.kdf.sal, "base64"), a.kdf), Buffer.from(a.iv, "base64"), { authTagLength: 16 });
     d.setAuthTag(Buffer.from(a.tag, "base64"));
     const plano = Buffer.concat([d.update(Buffer.from(a.datos, "base64")), d.final()]).toString("utf8");
     return Config.parse(JSON.parse(plano));

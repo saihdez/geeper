@@ -212,6 +212,93 @@ export function VistaImagenes({ id, pagina = false }: { id?: string; pagina?: bo
   // Con una receta abierta el formulario es grande: va a todo lo ancho.
   const receta = !!recetas.formulario;
 
+  function pestanas() {
+    return (
+      <div role="tablist" aria-label={t("pestanas")} className="order-1 flex gap-1.5 border-b border-borde pb-2">
+        {(["crear", "tus", "descubrir"] as const).map((p) => (
+          <button key={p} type="button" role="tab" id={`shady-img-tab-${p}`} aria-selected={actual === p} aria-controls={p === "crear" ? undefined : `shady-img-panel-${p}`} onClick={() => setPestana(p)} className={`pastilla-sutil ${p === "crear" ? "lg:hidden! " : ""}${actual === p ? "bg-white/15 text-white" : ""}`}>
+            {p === "crear" ? t("pestanaCrear") : p === "tus" ? t("tusImagenes") : t("descubrir")}
+          </button>
+        ))}
+      </div>
+    );
+  }
+
+  /** Una que se está haciendo, una hecha con una receta o una imagen suelta. */
+  function tarjeta(item: (typeof entradas)[number]) {
+    if ("pendiente" in item) return (
+      <li key={item.clave} className="min-w-0">
+        <ImagenDeTrabajo trabajoId={item.pendiente} alTerminar={t => {
+          if (t.estado === "hecho") setMios(m => m.filter(x => x !== t.id));
+          void recargar();
+        }} alPedirDeNuevo={usar} />
+      </li>
+    );
+    if ("corrida" in item) {
+      const c = item.corrida;
+      const salida = c.salidas[0];
+      if (item.trabajo || c.estado !== "hecha" || c.salidas.length !== 1 || salida?.tipo !== "imagen") {
+        return <li key={item.clave} className="min-w-0"><TarjetaCorrida c={c} t={item.trabajo} cambio={recetas.recargar} editar={editar} /></li>;
+      }
+      const ruta = `workflows/${c.id}/${salida.archivo}`;
+      return (
+        <TarjetaImagen key={item.clave} titulo={c.titulo} url={archivo(ruta)} descarga={archivo(ruta, true)}>
+          <UsarEnVideo corrida={c.id} archivo={salida.archivo} />
+          <button type="button" className="boton text-xs" onClick={() => editar(c)}>{tr("editar")}</button>
+          <Eliminar corrida={c} cambio={recetas.recargar} />
+        </TarjetaImagen>
+      );
+    }
+    const img = item.imagen;
+    return (
+      <TarjetaImagen key={item.clave} titulo={img.pedido} url={urlDeImagen(img.token)} miniatura={urlDeImagen(img.token, "miniatura")} descarga={urlDeImagen(img.token, "descargar")}>
+        <button type="button" className="boton text-xs" onClick={() => usar(img.pedido)}>{t("repetir")}</button>
+        <button type="button" className="boton text-xs" aria-label={t("quitarEtiqueta")} onClick={async () => {
+          try {
+            await pedirJson(`/api/shady/imagenes/${encodeURIComponent(img.token)}`, { method: "DELETE" });
+            await recargar();
+          } catch (e) { setFallo(e instanceof Error ? e.message : ""); }
+        }}>{t("quitar")}</button>
+      </TarjetaImagen>
+    );
+  }
+
+  function tusImagenes() {
+    return (
+      <section role="tabpanel" id="shady-img-panel-tus" aria-labelledby="shady-img-tab-tus">
+        {error && <p role="alert">{t("errorLista")}</p>}
+        {fallo && <p role="alert" className="text-sm text-red-300 lg:hidden">{fallo}</p>}
+        {recetas.error && <p role="alert">{recetas.error}</p>}
+        {barra}
+        {vacio}
+        {(!visibles || (!datos && !error) || (!recetas.datos && !recetas.error)) && <p role="status">{t("cargando")}</p>}
+        {datos && recetas.datos && !entradas.length && (
+          <div className="tarjeta space-y-3 p-4 text-sm">
+            <p className="text-tenue">{t("sinImagenes")}</p>
+            <button type="button" className="boton" onClick={() => setPestana("descubrir")}>{t("irADescubrir")}</button>
+          </div>
+        )}
+        <ul className="my-3 grid list-none grid-cols-2 items-start gap-2 p-0 md:grid-cols-3 lg:gap-3">
+          {paginas.pagina.map(tarjeta)}
+        </ul>
+        {paginas.botones}
+      </section>
+    );
+  }
+
+  function descubrir() {
+    return (
+      <section role="tabpanel" id="shady-img-panel-descubrir" aria-labelledby="shady-img-tab-descubrir" className="space-y-3">
+        <div role="group" aria-label={t("temasEtiqueta")} className="flex flex-wrap gap-1.5">
+          {TEMAS_IDEAS.map((x) => (
+            <button key={x} type="button" aria-pressed={tema === x} onClick={() => setTema(x)} className={`pastilla-sutil ${tema === x ? "bg-white/15 text-white" : ""}`}>{t(`temas.${x}`)}</button>
+          ))}
+        </div>
+        <IdeasDelTema tema={tema} usar={(p) => usar(p)} />
+      </section>
+    );
+  }
+
   return (
     <DestinoCtx.Provider value={recetas.destino}>
       <div className="mx-auto w-full min-w-0 max-w-6xl flex-1 space-y-3 lg:space-y-5">
@@ -231,80 +318,10 @@ export function VistaImagenes({ id, pagina = false }: { id?: string; pagina?: bo
             {recetas.formulario ?? formularioImagen()}
           </div>
 
-          <div role="tablist" aria-label={t("pestanas")} className="order-1 flex gap-1.5 border-b border-borde pb-2">
-            {(["crear", "tus", "descubrir"] as const).map((p) => (
-              <button key={p} type="button" role="tab" id={`shady-img-tab-${p}`} aria-selected={actual === p} aria-controls={p === "crear" ? undefined : `shady-img-panel-${p}`} onClick={() => setPestana(p)} className={`pastilla-sutil ${p === "crear" ? "lg:hidden! " : ""}${actual === p ? "bg-white/15 text-white" : ""}`}>
-                {p === "crear" ? t("pestanaCrear") : p === "tus" ? t("tusImagenes") : t("descubrir")}
-              </button>
-            ))}
-          </div>
+          {pestanas()}
 
           <div className={`order-3 min-w-0${actual === "crear" ? " hidden" : ""}`}>
-        {actual !== "descubrir" ? (
-          <section role="tabpanel" id="shady-img-panel-tus" aria-labelledby="shady-img-tab-tus">
-            {error && <p role="alert">{t("errorLista")}</p>}
-            {fallo && <p role="alert" className="text-sm text-red-300 lg:hidden">{fallo}</p>}
-            {recetas.error && <p role="alert">{recetas.error}</p>}
-            {barra}
-            {vacio}
-            {(!visibles || (!datos && !error) || (!recetas.datos && !recetas.error)) && <p role="status">{t("cargando")}</p>}
-            {datos && recetas.datos && !entradas.length && (
-              <div className="tarjeta space-y-3 p-4 text-sm">
-                <p className="text-tenue">{t("sinImagenes")}</p>
-                <button type="button" className="boton" onClick={() => setPestana("descubrir")}>{t("irADescubrir")}</button>
-              </div>
-            )}
-            <ul className="my-3 grid list-none grid-cols-2 items-start gap-2 p-0 md:grid-cols-3 lg:gap-3">
-              {paginas.pagina.map(item => {
-                if ("pendiente" in item) return (
-                  <li key={item.clave} className="min-w-0">
-                    <ImagenDeTrabajo trabajoId={item.pendiente} alTerminar={t => {
-                      if (t.estado === "hecho") setMios(m => m.filter(x => x !== t.id));
-                      void recargar();
-                    }} alPedirDeNuevo={usar} />
-                  </li>
-                );
-                if ("corrida" in item) {
-                  const c = item.corrida;
-                  const salida = c.salidas[0];
-                  if (item.trabajo || c.estado !== "hecha" || c.salidas.length !== 1 || salida?.tipo !== "imagen") {
-                    return <li key={item.clave} className="min-w-0"><TarjetaCorrida c={c} t={item.trabajo} cambio={recetas.recargar} editar={editar} /></li>;
-                  }
-                  const ruta = `workflows/${c.id}/${salida.archivo}`;
-                  return (
-                    <TarjetaImagen key={item.clave} titulo={c.titulo} url={archivo(ruta)} descarga={archivo(ruta, true)}>
-                      <UsarEnVideo corrida={c.id} archivo={salida.archivo} />
-                      <button type="button" className="boton text-xs" onClick={() => editar(c)}>{tr("editar")}</button>
-                      <Eliminar corrida={c} cambio={recetas.recargar} />
-                    </TarjetaImagen>
-                  );
-                }
-                const img = item.imagen;
-                return (
-                  <TarjetaImagen key={item.clave} titulo={img.pedido} url={urlDeImagen(img.token)} miniatura={urlDeImagen(img.token, "miniatura")} descarga={urlDeImagen(img.token, "descargar")}>
-                    <button type="button" className="boton text-xs" onClick={() => usar(img.pedido)}>{t("repetir")}</button>
-                    <button type="button" className="boton text-xs" aria-label={t("quitarEtiqueta")} onClick={async () => {
-                      try {
-                        await pedirJson(`/api/shady/imagenes/${encodeURIComponent(img.token)}`, { method: "DELETE" });
-                        await recargar();
-                      } catch (e) { setFallo(e instanceof Error ? e.message : ""); }
-                    }}>{t("quitar")}</button>
-                  </TarjetaImagen>
-                );
-              })}
-            </ul>
-            {paginas.botones}
-          </section>
-        ) : (
-          <section role="tabpanel" id="shady-img-panel-descubrir" aria-labelledby="shady-img-tab-descubrir" className="space-y-3">
-            <div role="group" aria-label={t("temasEtiqueta")} className="flex flex-wrap gap-1.5">
-              {TEMAS_IDEAS.map((x) => (
-                <button key={x} type="button" aria-pressed={tema === x} onClick={() => setTema(x)} className={`pastilla-sutil ${tema === x ? "bg-white/15 text-white" : ""}`}>{t(`temas.${x}`)}</button>
-              ))}
-            </div>
-            <IdeasDelTema tema={tema} usar={(p) => usar(p)} />
-          </section>
-        )}
+            {actual !== "descubrir" ? tusImagenes() : descubrir()}
           </div>
         </div>
       </div>

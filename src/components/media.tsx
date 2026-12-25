@@ -686,7 +686,8 @@ export function Media() {
   const setOculta = new Set(ocultas);
   const nOcultas = nombres.filter((a) => setOculta.has(a.app)).length;
   const aLaVista = nombres.filter((a) => verOcultas || !setOculta.has(a.app));
-  const porOrigen = aLaVista.filter((a) => (ajustes.ocultarComunidad || origen === "artcraft" ? deArtCraft(a) : origen === "comunidad" ? !deArtCraft(a) : true));
+  const delOrigen = (a: FilaApp) => (ajustes.ocultarComunidad || origen === "artcraft" ? deArtCraft(a) : origen === "comunidad" ? !deArtCraft(a) : true);
+  const porOrigen = aLaVista.filter(delOrigen);
   const visibles = ordenarApps(porOrigen.filter((a) => grupo === "todas" || a.grupo === grupo), orden, buscar, fijadas);
   const grupos = GRUPOS.filter((g) => porOrigen.some((a) => a.grupo === g));
   const porTarea = orden === "tarea" && grupo === "todas";

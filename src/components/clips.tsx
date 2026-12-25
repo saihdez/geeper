@@ -239,6 +239,25 @@ export function Paso1({ datos, recargar, elegir, trabajoInicial = null }: { dato
     );
   }
 
+  function ajustes() {
+    return (
+      <details className="rounded-lg border border-borde p-3 text-sm">
+        <summary className="cursor-pointer text-tenue">{tr("ajustes")}</summary>
+        <div className="mt-3 flex flex-wrap items-end gap-4">
+          <div>
+            <label className="etiqueta" htmlFor="idioma">{tr("idiomaPregunta")}</label>
+            <select id="idioma" className="campo" value={idioma} onChange={(e) => setIdioma(e.target.value)}>
+              <option value="es">{tr("idiomas.es")}</option><option value="en">{tr("idiomas.en")}</option><option value="pt">{tr("idiomas.pt")}</option>
+            </select>
+            {perfil && idiomaNegocio && idiomaNegocio !== idioma && <button type="button" className="text-xs text-enlace underline" onClick={() => setIdioma(idiomaNegocio)}>{perfil.nombre} · {idiomaNegocio.toUpperCase()}</button>}
+          </div>
+          <div><label className="etiqueta" htmlFor="min">{tr("clipCorto")}</label><input id="min" type="number" className="campo w-24" value={min} min={3} max={120} onChange={(e) => setMin(Number(e.target.value))} /></div>
+          <div><label className="etiqueta" htmlFor="max">{tr("clipLargo")}</label><input id="max" type="number" className="campo w-24" value={max} min={3} max={180} onChange={(e) => setMax(Number(e.target.value))} /></div>
+        </div>
+      </details>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <section className="tarjeta space-y-4 p-5">
@@ -273,20 +292,7 @@ export function Paso1({ datos, recargar, elegir, trabajoInicial = null }: { dato
         {subida !== null && (
           <div className="space-y-1 text-sm"><p>{tr("subiendo", { n: Math.round(subida * 100) })}</p><Barra valor={subida} /></div>
         )}
-        <details className="rounded-lg border border-borde p-3 text-sm">
-          <summary className="cursor-pointer text-tenue">{tr("ajustes")}</summary>
-          <div className="mt-3 flex flex-wrap items-end gap-4">
-            <div>
-              <label className="etiqueta" htmlFor="idioma">{tr("idiomaPregunta")}</label>
-              <select id="idioma" className="campo" value={idioma} onChange={(e) => setIdioma(e.target.value)}>
-                <option value="es">{tr("idiomas.es")}</option><option value="en">{tr("idiomas.en")}</option><option value="pt">{tr("idiomas.pt")}</option>
-              </select>
-              {perfil && idiomaNegocio && idiomaNegocio !== idioma && <button type="button" className="text-xs text-enlace underline" onClick={() => setIdioma(idiomaNegocio)}>{perfil.nombre} · {idiomaNegocio.toUpperCase()}</button>}
-            </div>
-            <div><label className="etiqueta" htmlFor="min">{tr("clipCorto")}</label><input id="min" type="number" className="campo w-24" value={min} min={3} max={120} onChange={(e) => setMin(Number(e.target.value))} /></div>
-            <div><label className="etiqueta" htmlFor="max">{tr("clipLargo")}</label><input id="max" type="number" className="campo w-24" value={max} min={3} max={180} onChange={(e) => setMax(Number(e.target.value))} /></div>
-          </div>
-        </details>
+        {ajustes()}
         {error && <Aviso tipo="error">{error}</Aviso>}
         {fallo && <FalloAnalisis t={fallo} reintentar={() => void reintentar(fallo)} ocupado={ocupado} />}
       </section>

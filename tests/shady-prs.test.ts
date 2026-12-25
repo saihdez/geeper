@@ -118,6 +118,12 @@ echo "{\\"type\\":\\"result\\",\\"subtype\\":\\"success\\",\\"result\\":\\"$r\\"
     expect((await llamar("POST", `/prs/${id}/integrar`, {})).estado).toBe(409);
     expect((await llamar("POST", `/tareas/${id}/integrar`, {})).estado).toBe(409);
 
+    ponerPr({ state: "CLOSED" });
+    expect((await llamar("POST", `/prs/${id}/aprobar`, {})).estado).toBe(409);
+    expect(git(remoto, "rev-parse", "mejora")).toBe(inicial);
+    expect((await llamar("POST", `/prs/${id}/comprobar`, {})).estado).toBe(409);
+    ponerPr({});
+    expect((await llamar("POST", `/prs/${id}/comprobar`, {})).estado).toBe(200);
     expect((await llamar("POST", `/prs/${id}/aprobar`, {})).estado).toBe(202);
     const hecha = await esperar(id, (t) => t.pr.fase === "revisar");
     expect(hecha.pr).toMatchObject({ resumen: "Listo el archivo", sha: git(remoto, "rev-parse", "mejora") });

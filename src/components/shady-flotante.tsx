@@ -179,9 +179,12 @@ export function ShadyFlotante({ ruta, pagina, visible, lugarBotones }: { ruta: s
     if (!ops?.[cambia ? "hacer" : "hablar"].length) return false;
     return gruposDe(cambia).some(([, os]) => os.some((o) => o.id === id)) || (!cambia && /^(claude|chatgpt):/.test(id));
   };
-  // La elegida antes (si sigue disponible) o la primera que sirve para el modo.
-  const elegida = eleccion && disponible(eleccion) ? eleccion : (ops?.hablar[0] ?? ops?.hacer[0])?.valor ?? "";
-  const valor = esCambio && !elegida.startsWith("hacer:") ? ops?.hacer[0]?.valor ?? elegida : elegida;
+  /** La elegida antes (si sigue disponible) o la primera que sirve para el modo. */
+  function valorDelModo() {
+    const elegida = eleccion && disponible(eleccion) ? eleccion : (ops?.hablar[0] ?? ops?.hacer[0])?.valor ?? "";
+    return esCambio && !elegida.startsWith("hacer:") ? ops?.hacer[0]?.valor ?? elegida : elegida;
+  }
+  const valor = valorDelModo();
   const hace = valor.startsWith("hacer:");
   const modelo = valor.slice(valor.indexOf(":") + 1);
   const grupos = gruposDe(hace);
@@ -339,26 +342,29 @@ export function ShadyFlotante({ ruta, pagina, visible, lugarBotones }: { ruta: s
     return siguiente ? siguiente.ejecutar(todos) : todos.at(-1)!.texto;
   }
 
+  /** Qué decir de las imágenes pedidas: las del plan de esta charla o, si no hay, las últimas. */
+  async function comoVanImagenes(mensajes: Mensaje[]): Promise<string> {
+    const plan = mensajes.findLast(m => m.plan)?.plan;
+    const paso = planActual && planActual.id === plan ? planActual.pasos.findLast(p => p.mano === "imagen.crear") : undefined;
+    const id = paso?.resultado?.trabajo;
+    const pedido = t(id ? "esteImagenes" : "ultimoImagenes");
+    if (paso && !id) return t("imagenesSinRegistro");
+    const estado = await pedir<EstadoImagenes>("/api/estudio?herramienta=tablero&estadoImagenes=" + encodeURIComponent(id ?? "")).catch(() => null);
+    if (!estado) return t("errorConsulta");
+    if (estado.estado === "hecho" && estado.cantidad) return t("imagenesListas", { pedido, n: estado.cantidad });
+    if (estado.estado === "corriendo") return t("imagenesAvance", { pedido, porcentaje: Math.round(estado.progreso * 100) });
+    if (estado.estado === "pendiente") return t("imagenesCola", { pedido });
+    if (estado.estado === "pausado") return t("imagenesPausa", { pedido });
+    return t("imagenesSinRegistro");
+  }
+
   async function responder(mensajes: Mensaje[], nuevo: Mensaje, motor: string, contexto: string, sinIa: boolean): Promise<string | null> {
     const inicio = ahora();
     setPensando(true);
     if (sinIa) {
       setMensajes([...mensajes, nuevo]);
       if (consultaImagenes(nuevo.texto, mensajes.slice(-2).map(m => m.texto).join(" "))) {
-        const plan = mensajes.findLast(m => m.plan)?.plan;
-        const paso = planActual && planActual.id === plan ? planActual.pasos.findLast(p => p.mano === "imagen.crear") : undefined;
-        const id = paso?.resultado?.trabajo;
-        const pedido = t(id ? "esteImagenes" : "ultimoImagenes");
-        let texto = t("imagenesSinRegistro");
-        if (!paso || id) {
-          const estado = await pedir<EstadoImagenes>("/api/estudio?herramienta=tablero&estadoImagenes=" + encodeURIComponent(id ?? "")).catch(() => null);
-          if (!estado) texto = t("errorConsulta");
-          else if (estado.estado === "hecho" && estado.cantidad) texto = t("imagenesListas", { pedido, n: estado.cantidad });
-          else if (estado.estado === "corriendo") texto = t("imagenesAvance", { pedido, porcentaje: Math.round(estado.progreso * 100) });
-          else if (estado.estado === "pendiente") texto = t("imagenesCola", { pedido });
-          else if (estado.estado === "pausado") texto = t("imagenesPausa", { pedido });
-        }
-        return cerrarTurno([...mensajes, nuevo, { rol: "ia", texto, sinIa: true }], motor);
+        return cerrarTurno([...mensajes, nuevo, { rol: "ia", texto: await comoVanImagenes(mensajes), sinIa: true }], motor);
       }
       const { pasos } = await postJson<{ pasos: Paso[] }>("/api/asistente/manos", { accion: "entender", texto: nuevo.texto.slice(0, 4000), proyecto }).catch(() => ({ pasos: [] as Paso[] }));
       if (pasos.length === 1 && pasos[0]!.mano === "shady.pedir" && ops?.hacer.length) {
@@ -371,14 +377,7 @@ export function ShadyFlotante({ ruta, pagina, visible, lugarBotones }: { ruta: s
       if (pasos.length) return cerrarTurno([...mensajes, nuevo, { rol: "ia", texto: t("planIntro"), plan: proponerPlan(pasos, proyecto), sinIa: true }], motor);
     }
     // Como en la charla de ShadyAI: si ya casi no cabe, primero resume lo anterior (en vez de olvidarlo).
-    let previos = mensajes;
-    if (tocaResumir([...previos, nuevo])) {
-      try {
-        const resumen = await resumir(motor, previos);
-        previos = [...previos, resumen];
-        setMensajes(previos);
-      } catch { /* si no pudo resumir, sigue y recorta como antes */ }
-    }
+    const previos = tocaResumir([...mensajes, nuevo]) ? await conResumen(motor, mensajes) : mensajes;
     const charla = desdeUltimoResumen([...previos, nuevo]);
     setMensajes([...previos, nuevo]);
     const { guia } = await postJson<{ guia: string }>("/api/asistente/manos", { accion: "guia", texto: nuevo.texto, proyecto }).catch(() => ({ guia: "" }));
@@ -429,6 +428,17 @@ export function ShadyFlotante({ ruta, pagina, visible, lugarBotones }: { ruta: s
   async function resumir(motor: string, base: Mensaje[]): Promise<Mensaje> {
     const r = await postJson<{ texto: string }>("/api/shady/charla", { modo: "charlar", evitar: modelosApagados(), motor, mensajes: [{ rol: "persona", texto: pedidoResumen(base) }] });
     return mensajeResumen(r.texto);
+  }
+
+  /** La charla con su resumen al final; si no se pudo resumir, sigue igual y se recorta. */
+  async function conResumen(motor: string, base: Mensaje[]): Promise<Mensaje[]> {
+    try {
+      const todos = [...base, await resumir(motor, base)];
+      setMensajes(todos);
+      return todos;
+    } catch {
+      return base;
+    }
   }
 
   /** El medidor: resume ahora. */
@@ -589,16 +599,22 @@ export function ShadyFlotante({ ruta, pagina, visible, lugarBotones }: { ruta: s
     );
   }
 
+  /** Las charlas de un proyecto usan sus instrucciones y archivos: ésas se siguen en la página de ShadyAI. */
+  function historial() {
+    return (
+      <>
+        <ListaHistorial ocupada={ocupadaCharla} actual={tareaAbierta?.id ?? idCharla} abrirTarea={abrirTarea} abrirCharla={(id) => void abrirCharla(id)}
+          lista={elementosHistorial(charlas.filter((c) => !c.proyecto), Object.values(tareas).map((x) => ({ ...x, pedido: pedidoVisible(x) })), marcas, tHist("sinNombre"))} />
+        {fallo && <div className="px-3 pb-2"><Aviso tipo="error">{fallo}</Aviso></div>}
+      </>
+    );
+  }
+
   return (
     <>
       {visible && lugarBotones && createPortal(botones(), lugarBotones)}
       {tareaAbierta && !verHistorial && <h2 className="shrink-0 truncate border-b border-borde px-4 py-2 text-xs text-tenue">{marcas[tareaAbierta.id]?.titulo ?? pedidoVisible(tareaAbierta)}</h2>}
-      {verHistorial && (
-        // Las charlas de un proyecto usan sus instrucciones y archivos: ésas se siguen en la página de ShadyAI.
-        <ListaHistorial ocupada={ocupadaCharla} actual={tareaAbierta?.id ?? idCharla} abrirTarea={abrirTarea} abrirCharla={(id) => void abrirCharla(id)}
-          lista={elementosHistorial(charlas.filter((c) => !c.proyecto), Object.values(tareas).map((x) => ({ ...x, pedido: pedidoVisible(x) })), marcas, tHist("sinNombre"))} />
-      )}
-      {verHistorial && fallo && <div className="px-3 pb-2"><Aviso tipo="error">{fallo}</Aviso></div>}
+      {verHistorial && historial()}
       {/* Escondida y no quitada: lo escrito y lo que está en cola siguen ahí al volver. */}
       <div hidden={verHistorial} className="flex min-h-0 flex-1 flex-col [[hidden]]:hidden">{conversacion()}</div>
       <div hidden={verHistorial} className="shrink-0 border-t border-borde [[hidden]]:hidden">

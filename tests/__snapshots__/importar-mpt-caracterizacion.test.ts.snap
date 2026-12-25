@@ -1,0 +1,241 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`guarda clips en orden, voz de MPT, escenas y música 1`] = `
+{
+  "assets": {
+    "clip-01": {
+      "duracion": 12,
+      "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "id": "clip-01",
+      "licencia": "Apache-2.0 (Tongyi-MAI/Z-Image-Turbo, vía MPT)",
+      "regenerar": {
+        "archivoMpt": "b.mp4",
+        "modelo": "z-image",
+        "movimiento": "zoom",
+        "prompt": "x",
+        "proveedor": "zimage",
+        "tareaMpt": "01234567-89ab-cdef-0123-456789abcdef",
+      },
+      "ruta": "assets/clip-01.mp4",
+      "source": "mpt",
+      "tipo": "video",
+    },
+    "clip-02": {
+      "duracion": 12,
+      "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "id": "clip-02",
+      "licencia": "Apache-2.0 (Tongyi-MAI/Z-Image-Turbo, vía MPT)",
+      "regenerar": {
+        "archivoMpt": "a.mp4",
+        "modelo": "z-image",
+        "movimiento": "zoom",
+        "prompt": null,
+        "proveedor": null,
+        "tareaMpt": "01234567-89ab-cdef-0123-456789abcdef",
+      },
+      "ruta": "assets/clip-02.mp4",
+      "source": "mpt",
+      "tipo": "video",
+    },
+    "musica": {
+      "duracion": 12,
+      "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "id": "musica",
+      "licencia": "CC0-1.0 (biblioteca de audio de Doory, sintetizada; github.com/shaongitbd/doory)",
+      "regenerar": {
+        "bibliotecaLibre": "musica/bright-side.ogg",
+        "musicaLibre": "bright-side",
+        "sha256": "8b2e7a56032ba22535380e5ac2ad6fdabb261fb26855334a94179b0ce14082da",
+        "titulo": "Bright Side",
+      },
+      "ruta": "assets/musica.ogg",
+      "source": "archivo",
+      "tipo": "audio",
+    },
+    "voz-mpt": {
+      "duracion": 12,
+      "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "id": "voz-mpt",
+      "licencia": "Apache-2.0 (Kokoro-82M)",
+      "regenerar": {
+        "alineacion": {
+          "modelo": "whisper-medium",
+          "pesos": "pesos",
+        },
+        "modelo": "kokoro-82m",
+        "motor": "mpt",
+        "tareaMpt": "01234567-89ab-cdef-0123-456789abcdef",
+        "texto": "Uno dos tres cuatro cinco seis",
+        "velocidad": 1.2,
+        "voz": "ef_dora",
+      },
+      "ruta": "assets/voz-mpt.mp3",
+      "source": "mpt",
+      "tipo": "audio",
+    },
+  },
+  "comercial": true,
+  "entrega": {
+    "master": false,
+  },
+  "escenas": {
+    "e01": {
+      "correcciones": [],
+      "id": "e01",
+      "palabras": [
+        {
+          "fin": 1.5,
+          "inicio": 0,
+          "texto": "Uno",
+        },
+        {
+          "fin": 3.5,
+          "inicio": 2,
+          "texto": "dos",
+        },
+        {
+          "fin": 5.5,
+          "inicio": 4,
+          "texto": "tres",
+        },
+      ],
+      "recortes": [],
+      "texto": "Uno dos tres",
+    },
+    "e02": {
+      "correcciones": [],
+      "id": "e02",
+      "palabras": [
+        {
+          "fin": 7.5,
+          "inicio": 6,
+          "texto": "cuatro",
+        },
+        {
+          "fin": 9.5,
+          "inicio": 8,
+          "texto": "cinco",
+        },
+        {
+          "fin": 11.5,
+          "inicio": 10,
+          "texto": "seis",
+        },
+      ],
+      "recortes": [],
+      "texto": "cuatro cinco seis",
+    },
+  },
+  "estilo": {
+    "curva": "suave",
+  },
+  "formato": "9:16",
+  "fps": 30,
+  "guion": {
+    "texto": "Uno dos tres cuatro cinco seis",
+  },
+  "id": "p1",
+  "marca": true,
+  "marcadores": [
+    {
+      "id": "m1",
+      "nombre": "Corte 1",
+      "tiempo": 5.75,
+      "tipo": "corte",
+    },
+  ],
+  "mostrar": [],
+  "nombre": "Prueba",
+  "origen": {
+    "mpt": {
+      "params": {
+        "image_motion": "zoom",
+        "voice_rate": 1.2,
+      },
+      "searchTerms": [
+        "x",
+        "y",
+      ],
+      "taskId": "01234567-89ab-cdef-0123-456789abcdef",
+    },
+  },
+  "pistas": [
+    {
+      "clips": [
+        {
+          "asset": "clip-01",
+          "escena": "e01",
+          "id": "vis-e01",
+          "rango": {
+            "duracion": 5.75,
+            "inicio": 0,
+          },
+        },
+        {
+          "asset": "clip-02",
+          "escena": "e02",
+          "id": "vis-e02",
+          "rango": {
+            "duracion": 6.25,
+            "inicio": 0,
+          },
+        },
+      ],
+      "id": "visual",
+      "tipo": "video",
+    },
+    {
+      "clips": [
+        {
+          "asset": "voz-mpt",
+          "escena": "e01",
+          "id": "voz-e01",
+          "rango": {
+            "duracion": 5.75,
+            "inicio": 0,
+          },
+        },
+        {
+          "asset": "voz-mpt",
+          "escena": "e02",
+          "id": "voz-e02",
+          "rango": {
+            "duracion": 6.25,
+            "inicio": 5.75,
+          },
+        },
+      ],
+      "id": "voz",
+      "tipo": "audio",
+    },
+    {
+      "clips": [
+        {
+          "asset": "musica",
+          "id": "musica-1",
+          "rango": {
+            "duracion": 12,
+            "inicio": 0,
+          },
+          "volumen": 0.2,
+        },
+      ],
+      "id": "musica",
+      "tipo": "audio",
+    },
+  ],
+  "plantilla": "base",
+  "plataformas": [
+    "tiktok",
+  ],
+  "schemaVersion": 2,
+  "tema": "Café",
+  "textos": [],
+  "voz": {
+    "idioma": "es",
+    "motor": "kokoro",
+    "velocidad": 1,
+    "voz": "ef_dora",
+  },
+}
+`;

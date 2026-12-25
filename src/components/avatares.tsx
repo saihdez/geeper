@@ -86,7 +86,7 @@ export function PaginaAvatares() {
   // Si se llegó desde un video («Presentador»), el enlace para volver a él (UX-32).
   const [volver, setVolver] = useState<string | null>(null);
   const [guardado, setGuardado] = useState<string | null>(null);
-  if (datos && !retomado) {
+  function retomar(datos: Datos) {
     setRetomado(true);
     setVolver(volverSeguro(new URLSearchParams(window.location.search).get("volver")));
     const enDibujo = datos.trabajos.find((x) => x.tipo === "avatar.proponer" && enCurso(x.estado) && x.propuesta);
@@ -100,6 +100,7 @@ export function PaginaAvatares() {
       setCreando(true);
     }
   }
+  if (datos && !retomado) retomar(datos);
   if (error && !datos) return <Aviso tipo="error">{error}</Aviso>;
   if (!datos) return <p className="text-tenue">{tComun("cargando")}</p>;
 
@@ -649,8 +650,8 @@ function Tarjeta({ avatar: a, conMarca, listo, trabajo, cambio }: { avatar: Avat
     );
   }
 
-  return (
-    <article id={`avatar-${a.id}`} className="tarjeta flex flex-col overflow-hidden">
+  function retratoAvatar() {
+    return (
       <div className="relative">
         <button type="button" className="block w-full cursor-zoom-in" aria-label={t("verGrande", { nombre: a.nombre })} onClick={() => abrir("ver")}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -663,6 +664,28 @@ function Tarjeta({ avatar: a, conMarca, listo, trabajo, cambio }: { avatar: Avat
           </div>
         )}
       </div>
+    );
+  }
+
+  function accionesAvatar() {
+    return (
+      <div className="mt-auto space-y-1.5">
+        {!a.retoque && <Link className="boton boton-primario w-full" href={videoCon(a.id)}>{t("crearVideo")}</Link>}
+        {a.retoque && !retocando ? (
+          <button type="button" className="boton boton-primario w-full" onClick={() => abrir("retoque")}>{t("elegirRetoque")}</button>
+        ) : (
+          <div className="grid grid-cols-2 gap-1.5">
+            <SoloAvanzado><button type="button" className="boton w-full" disabled={!!retocando} onClick={() => abrir("mejorar")}>{t("mejorar")}</button></SoloAvanzado>
+            <SoloAvanzado><button type="button" className="boton w-full" disabled={!listo || !!retocando} onClick={() => abrir("retocar")}>{t("retocar")}</button></SoloAvanzado>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <article id={`avatar-${a.id}`} className="tarjeta flex flex-col overflow-hidden">
+      {retratoAvatar()}
       <div className="flex flex-1 flex-col gap-2 p-3">
         {encabezadoAvatar()}
 
@@ -678,17 +701,7 @@ function Tarjeta({ avatar: a, conMarca, listo, trabajo, cambio }: { avatar: Avat
         )}
         {error && !ventana && <Aviso tipo="error">{error}</Aviso>}
 
-        <div className="mt-auto space-y-1.5">
-          {!a.retoque && <Link className="boton boton-primario w-full" href={videoCon(a.id)}>{t("crearVideo")}</Link>}
-          {a.retoque && !retocando ? (
-            <button type="button" className="boton boton-primario w-full" onClick={() => abrir("retoque")}>{t("elegirRetoque")}</button>
-          ) : (
-            <div className="grid grid-cols-2 gap-1.5">
-              <SoloAvanzado><button type="button" className="boton w-full" disabled={!!retocando} onClick={() => abrir("mejorar")}>{t("mejorar")}</button></SoloAvanzado>
-              <SoloAvanzado><button type="button" className="boton w-full" disabled={!listo || !!retocando} onClick={() => abrir("retocar")}>{t("retocar")}</button></SoloAvanzado>
-            </div>
-          )}
-        </div>
+        {accionesAvatar()}
       </div>
       {conMarca && <AsignarNegocio clave={`avatares:${a.id}`} negocioId={a.negocioId} alCambiar={async () => cambio()} />}
 

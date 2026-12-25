@@ -157,43 +157,47 @@ export function FotoA3d({ pagina }: { pagina: PaginaFoto3d }) {
   const actual = visibles.find((x) => x.id === elegido) ?? visibles.find((x) => enCurso(x) || x.medios.length > 0) ?? visibles[0];
   const livianos = [...(aparte?.trabajos ?? []), ...trabajos.filter((x) => !x.modo)].filter((x) => x.estado !== "cancelado" && x.origen[0] === actual?.medios[0]);
   const liviana = livianos.find((x) => x.medios.length > 0 || enCurso(x)) ?? livianos[0];
+  /** Con la foto elegida: en qué se convierte, con cuánto detalle y el botón. */
+  function comoHacerlo(imagen: ImagenBiblioteca) {
+    return (
+      <>
+        <div className="overflow-hidden rounded-[10px] border border-borde bg-fondo">
+          {/* eslint-disable-next-line @next/next/no-img-element -- imagen local de la biblioteca */}
+          <img src={urlImagen(imagen.token)} alt={imagen.nombre} className="h-28 w-full object-contain sm:h-60 lg:h-32" />
+        </div>
+        <button type="button" className="boton w-full justify-center" onClick={() => { setImagen(null); setAviso(null); }}>{t("elegirOtra")}</button>
+        <fieldset className="space-y-2">
+          <legend className="mb-2 text-sm font-medium">{t("como")}</legend>
+          {modos.map((m) => (
+            <label key={m} className={`flex cursor-pointer gap-3 rounded-[10px] border p-3 lg:py-2 ${modo === m ? "border-sky-400 bg-sky-950/30" : "border-borde hover:border-white/40"}`}>
+              <input type="radio" name="modo3d" className="mt-1" checked={modo === m} onChange={() => setModo(m)} />
+              <span><span className="block text-sm font-medium">{t(`modos.${m}.titulo`)}</span><span className="block text-xs text-tenue">{t(`modos.${m}.texto`)}</span></span>
+            </label>
+          ))}
+        </fieldset>
+        {modo === "objeto" && (
+          <label className="block text-sm font-medium">{t("detalle")}
+            <select className="campo mt-1" value={detalle} onChange={(e) => setDetalle(e.target.value as DetalleFoto3d)}>
+              {DETALLES_FOTO3D.map((d) => <option key={d} value={d}>{t(`detalles.${d}`)}</option>)}
+            </select>
+          </label>
+        )}
+        {pagina === "objeto" && (
+          <label className="flex cursor-pointer gap-3 text-sm">
+            <input type="checkbox" className="mt-1" checked={liviano} onChange={(e) => setLiviano(e.target.checked)} />
+            <span><span className="block font-medium">{t("liviano")}</span><span className="block text-xs text-tenue">{t("livianoExplica")}</span></span>
+          </label>
+        )}
+        {modo === "lugar360" && !pareceFoto360(imagen.ancho, imagen.alto) && <Aviso tipo="alerta">{t("noEs360")}</Aviso>}
+        <button type="button" className="boton boton-primario w-full justify-center" disabled={enviando || !listo?.comfyui} onClick={() => void crear(imagen.token, modo)}>{enviando ? t("pidiendo") : t("crear")}</button>
+        <p className="text-xs text-tenue">{t(`tarda.${pagina}`)}{bajar > 0 ? ` ${t("primeraVez", { gb: bajar })}` : ""}</p>
+      </>
+    );
+  }
   const formulario = (
     <div className={`${TARJETA} space-y-3!`}>
       {listo && !listo.comfyui && <Aviso tipo="alerta">{t.rich("faltaComfy", { enlace: (c) => <Link className="underline" href="/workflows">{c}</Link> })}</Aviso>}
-      {imagen ? (
-        <>
-          <div className="overflow-hidden rounded-[10px] border border-borde bg-fondo">
-            {/* eslint-disable-next-line @next/next/no-img-element -- imagen local de la biblioteca */}
-            <img src={urlImagen(imagen.token)} alt={imagen.nombre} className="h-28 w-full object-contain sm:h-60 lg:h-32" />
-          </div>
-          <button type="button" className="boton w-full justify-center" onClick={() => { setImagen(null); setAviso(null); }}>{t("elegirOtra")}</button>
-          <fieldset className="space-y-2">
-            <legend className="mb-2 text-sm font-medium">{t("como")}</legend>
-            {modos.map((m) => (
-              <label key={m} className={`flex cursor-pointer gap-3 rounded-[10px] border p-3 lg:py-2 ${modo === m ? "border-sky-400 bg-sky-950/30" : "border-borde hover:border-white/40"}`}>
-                <input type="radio" name="modo3d" className="mt-1" checked={modo === m} onChange={() => setModo(m)} />
-                <span><span className="block text-sm font-medium">{t(`modos.${m}.titulo`)}</span><span className="block text-xs text-tenue">{t(`modos.${m}.texto`)}</span></span>
-              </label>
-            ))}
-          </fieldset>
-          {modo === "objeto" && (
-            <label className="block text-sm font-medium">{t("detalle")}
-              <select className="campo mt-1" value={detalle} onChange={(e) => setDetalle(e.target.value as DetalleFoto3d)}>
-                {DETALLES_FOTO3D.map((d) => <option key={d} value={d}>{t(`detalles.${d}`)}</option>)}
-              </select>
-            </label>
-          )}
-          {pagina === "objeto" && (
-            <label className="flex cursor-pointer gap-3 text-sm">
-              <input type="checkbox" className="mt-1" checked={liviano} onChange={(e) => setLiviano(e.target.checked)} />
-              <span><span className="block font-medium">{t("liviano")}</span><span className="block text-xs text-tenue">{t("livianoExplica")}</span></span>
-            </label>
-          )}
-          {modo === "lugar360" && !pareceFoto360(imagen.ancho, imagen.alto) && <Aviso tipo="alerta">{t("noEs360")}</Aviso>}
-          <button type="button" className="boton boton-primario w-full justify-center" disabled={enviando || !listo?.comfyui} onClick={() => void crear(imagen.token, modo)}>{enviando ? t("pidiendo") : t("crear")}</button>
-          <p className="text-xs text-tenue">{t(`tarda.${pagina}`)}{bajar > 0 ? ` ${t("primeraVez", { gb: bajar })}` : ""}</p>
-        </>
-      ) : (
+      {imagen ? comoHacerlo(imagen) : (
         <>
           <ElegirImagen titulo={t("eligeFoto")} alElegir={elegir} />
           <p className="text-xs text-tenue">{t(`${pagina}.consejo`)}</p>

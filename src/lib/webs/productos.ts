@@ -28,19 +28,18 @@ const datos = {
   },
 };
 
-export function paginaProducto(producto: Producto, texto: string): Diseno & { nombre: string; descripcion: string } {
-  const p = datos[producto], agenda = producto === "booka";
+/** Lo que el pedido dice del aspecto; lo que no dice sale del producto. */
+function aspectoDe(agenda: boolean, texto: string) {
   const oscuro = /oscuro|oscura|dark/i.test(texto) || (!/claro|clara|light/i.test(texto) && (/dimerso/i.test(texto) || (!agenda && !/farol/i.test(texto))));
   const centrado = /centrad|farol/i.test(texto) || (agenda && !/dimerso|lateral/i.test(texto));
   const color = texto.match(/#[a-f\d]{6}\b/i)?.[0] ?? (oscuro ? "#64ead5" : "#ffc453");
   const rgb = [1,3,5].map(i => parseInt(color.slice(i,i+2),16));
   const contraste = rgb[0]! * .299 + rgb[1]! * .587 + rgb[2]! * .114 > 148 ? "#092136" : "#ffffff";
-  const frase = (campo: string, defecto: string) => esc(texto.match(new RegExp("(?:" + campo + ")" + '\\s*(?:de portada)?\\s*[:=]?\\s*["“«]([^"”»]{1,150})["”»]', 'i'))?.[1] || defecto);
-  const titulo = frase("título|titular|headline",p.titulo);
-  const boton = frase("(?:botón|cta)",p.boton);
-  const correo = texto.match(/[\w.+-]+@[\w.-]+\.[a-z]{2,}/i)?.[0] ?? "hola@dimerso.com";
-  const url = "mailto:" + correo + "?subject=" + encodeURIComponent("Quiero conocer " + p.nombre);
-  const accion = `<a class="pd-cta" href="${url}">${boton}</a>`;
+  return { oscuro, centrado, color, contraste };
+}
+
+/** La muestra que se puede tocar en la portada. */
+function demoDe(p: (typeof datos)[Producto], agenda: boolean) {
   const conversaciones = [
     ["¿Hasta qué hora abren hoy?", "Hoy atendemos hasta las 6 p. m. ¿Te gustaría consultar un horario?", "Horario del negocio"],
     ["¿Tienen espacio para un corte?", "Hoy hay espacio a las 11:30 y a las 3. ¿Cuál te conviene?", "Agenda de ejemplo"],
@@ -51,21 +50,12 @@ export function paginaProducto(producto: Producto, texto: string): Diseno & { no
     return `<div class="pd-estado pd-e${i}">${agenda ? `<div class="pd-evento"><strong>${op}</strong><div><b>Corte y acabado</b><br>Con Sofía · 45 min</div></div><p>Viernes 12 · Sede central</p><small>Horario elegido para la prueba</small>` :
       `<p class="pd-cliente">${pregunta}</p><p class="pd-voz">${respuesta}</p><small>✓ &nbsp; ${fuente}</small>`}</div>`;
   }).join("");
-  const demo = `<div id="ejemplo" class="pd-demo"><div class="pd-cab"><strong>${agenda ? "Viernes 12" : "WhatsApp"}</strong><small>Ejemplo interactivo</small></div>
+  return `<div id="ejemplo" class="pd-demo"><div class="pd-cab"><strong>${agenda ? "Viernes 12" : "WhatsApp"}</strong><small>Ejemplo interactivo</small></div>
   <div class="pd-pantalla">${muestra}</div><fieldset><legend>${p.prueba}</legend>${p.opciones.map((o,i)=>`<label><input type="radio" name="pd-opcion" value="${i}" ${i===0?"checked":""}><span>${o}</span></label>`).join("")}</fieldset></div>`;
-  const filas = p.filas.map(([hora,consulta,estado])=>`<div class="pd-fila"><time>${hora}</time><b>${consulta}</b><span>${estado}</span></div>`).join("");
-  const html = `<div class="pd" id="inicio">
-  <header><a class="pd-nombre" href="#inicio">${p.nombre}</a><nav><a href="#ejemplo">Demo</a><a href="#funciona">Cómo funciona</a><a href="#preguntas">Preguntas</a></nav><a class="pd-hablar" href="#contacto">Hablemos</a></header>
-  <main><section class="pd-portada"><div><h1>${titulo}</h1><p>${p.descripcion}</p><div class="pd-acciones">${accion}<a href="#funciona">Cómo funciona</a></div></div>${demo}</section>
-  <section class="pd-par"><h2>${p.problema}</h2><p>${p.situacion}</p></section>
-  <section id="funciona"><h2>${p.proceso}</h2><ol class="pd-pasos">${p.pasos.map(([a,b])=>`<li><h3>${a}</h3><p>${b}</p></li>`).join("")}</ol></section>
-  <section class="pd-par"><h2>${p.detalle}</h2><p>${p.explicacion}</p></section>
-  <section class="pd-uso"><h2>${p.uso}</h2><p>Datos de ejemplo</p>${filas}</section>
-  <section class="pd-par"><h2>${p.inicio}</h2><ol>${p.lista.map(t=>`<li>${t}</li>`).join("")}</ol></section>
-  <section class="pd-par" id="preguntas"><h2>Preguntas frecuentes</h2><div>${p.preguntas.map(([a,b])=>`<details><summary>${a}</summary><p>${b}</p></details>`).join("")}</div></section>
-  <section id="contacto"><h2>${p.cierre}</h2>${accion}</section></main>
-  <footer><a class="pd-nombre" href="#inicio">${p.nombre}</a><a href="mailto:${correo}">${correo}</a></footer></div>`;
-  const css = `
+}
+
+function estilosProducto({ oscuro, centrado, color, contraste }: ReturnType<typeof aspectoDe>, agenda: boolean, opciones: string[]) {
+  return `
 .pd{--t:${oscuro?"#eff8ff":"#091c33"};--base:${oscuro?"#041324":"#faf9f5"};--suave:${oscuro?"#bacfdf":"#425369"};--linea:${oscuro?"#284256":"#d5d9dc"};--ac:${color};font:450 18px/1.55 "DM Sans",sans-serif;color:var(--t);background:var(--base);overflow:clip}
 .pd :is(h1,h2,h3,p,ol){margin:0;padding:0;font-family:inherit;color:inherit}.pd :is(header,section,footer){width:min(1150px,90%);margin:auto}.pd :is(header,footer,nav,.pd-acciones,.pd-cab){display:flex;align-items:center;justify-content:space-between;gap:24px}.pd :is(header,footer){min-height:86px;font-size:16px}.pd header{position:relative;z-index:1}.pd a{color:inherit;text-decoration:none}.pd a:hover{text-decoration:underline;text-underline-offset:5px}.pd .pd-nombre{font-size:30px;font-weight:800;letter-spacing:-.055em}
 .pd .pd-hablar,.pd .pd-cta{display:inline-block;padding:13px 23px;border-radius:13px;background:var(--t);color:var(--base);font-weight:700}.pd .pd-cta{background:var(--ac);color:${contraste};font-size:18px}.pd section{padding:clamp(64px,8vw,120px) 0;border-top:1px solid var(--linea);scroll-margin:15px}
@@ -74,11 +64,34 @@ export function paginaProducto(producto: Producto, texto: string): Diseno & { no
 .pd-portada>div:first-child>p{margin:26px 0 32px;max-width:47ch}.pd .pd-acciones{justify-content:flex-start;font-size:16px;font-weight:650;flex-wrap:wrap}
 ${centrado?".pd-portada>div:first-child{text-align:center}.pd-portada h1{max-width:21ch;margin:auto}.pd .pd-portada>div:first-child>p{margin-inline:auto}.pd .pd-acciones{justify-content:center}":""}
 .pd .pd-demo{width:min(100%,${centrado?660:510}px);margin:auto;border-radius:26px;background:#fff;color:#0a243d;box-shadow:0 28px 70px #00192d26;overflow:hidden;font-size:17px;scroll-margin:40px}.pd .pd-cab{background:#102d48;color:white;padding:20px 26px}.pd small{font-size:14px}.pd-pantalla{padding:28px;min-height:${agenda?205:260}px;background:#f3f7fa}.pd .pd-estado{display:none}.pd .pd-estado p{margin:0 0 18px;color:#17334d;font-size:17px}.pd .pd-estado small{color:#49657b}
-${p.opciones.map((_,i)=>`.pd-demo:has(input[value="${i}"]:checked) .pd-e${i}{display:block}`).join("")}
+${opciones.map((_,i)=>`.pd-demo:has(input[value="${i}"]:checked) .pd-e${i}{display:block}`).join("")}
 .pd .pd-estado .pd-cliente,.pd .pd-estado .pd-voz{width:fit-content;max-width:88%;padding:13px 18px;border-radius:18px;background:white}.pd .pd-estado .pd-cliente{margin-left:auto;background:#b6f2e4;border-bottom-right-radius:3px}.pd .pd-estado .pd-voz{border-bottom-left-radius:3px}.pd-evento{display:flex;gap:22px;align-items:center;border-left:5px solid #e59920;background:#fff1ce;padding:20px;margin-bottom:16px;border-radius:10px}.pd-evento strong{font-size:32px}
 .pd fieldset{border:0;padding:8px 20px 22px;margin:0;min-width:0}.pd legend{padding-top:18px;font-weight:700}.pd label{position:relative;display:inline-block;cursor:pointer;margin:4px}.pd input{position:absolute;opacity:0;width:1px}.pd label span{display:inline-block;border:1px solid #cddde6;padding:10px 13px;border-radius:12px;font-size:15px}.pd input:checked+span{background:#102d48;color:white}.pd input:focus-visible+span{outline:3px solid #147bbb}
 .pd-par{display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:8%}.pd .pd-pasos{display:grid;grid-template-columns:repeat(3,1fr);list-style:none;gap:5%;margin-top:65px}.pd-pasos li{border-top:4px solid var(--ac);padding:24px 0}.pd li p,.pd details p{font-size:18px;margin-top:15px}.pd .pd-uso>p{margin:18px 0 30px}.pd-fila{display:grid;grid-template-columns:18% 1fr auto;gap:12px;padding:22px 0;border-top:1px solid var(--linea)}.pd-fila time,.pd-fila span{color:var(--suave)}.pd .pd-par ol{padding-left:24px}.pd .pd-par li,.pd details{padding:20px 0;border-bottom:1px solid var(--linea)}.pd summary{cursor:pointer;font-weight:650}.pd #contacto h2{margin-bottom:32px}.pd footer{border-top:1px solid var(--linea)}
 @media(max-width:850px){.pd .pd-portada,.pd .pd-par,.pd .pd-pasos{grid-template-columns:1fr;gap:30px}.pd .pd-portada{padding-top:40px}.pd nav{display:none}.pd .pd-pasos{margin-top:40px}.pd .pd-acciones{gap:16px}.pd .pd-cab,.pd-pantalla{padding:18px}.pd .pd-nombre{font-size:25px}.pd .pd-acciones a{font-size:16px}.pd .pd-fila{font-size:15px}.pd .pd-evento{padding:12px;gap:12px}.pd fieldset{padding:8px 10px 18px}.pd footer{font-size:14px}.pd .pd-hablar{padding:10px 14px}.pd h1{font-size:clamp(42px,10vw,68px)}}
 `;
+}
+
+export function paginaProducto(producto: Producto, texto: string): Diseno & { nombre: string; descripcion: string } {
+  const p = datos[producto], agenda = producto === "booka";
+  const frase = (campo: string, defecto: string) => esc(texto.match(new RegExp("(?:" + campo + ")" + '\\s*(?:de portada)?\\s*[:=]?\\s*["“«]([^"”»]{1,150})["”»]', 'i'))?.[1] || defecto);
+  const titulo = frase("título|titular|headline",p.titulo);
+  const boton = frase("(?:botón|cta)",p.boton);
+  const correo = texto.match(/[\w.+-]+@[\w.-]+\.[a-z]{2,}/i)?.[0] ?? "hola@dimerso.com";
+  const url = "mailto:" + correo + "?subject=" + encodeURIComponent("Quiero conocer " + p.nombre);
+  const accion = `<a class="pd-cta" href="${url}">${boton}</a>`;
+  const filas = p.filas.map(([hora,consulta,estado])=>`<div class="pd-fila"><time>${hora}</time><b>${consulta}</b><span>${estado}</span></div>`).join("");
+  const html = `<div class="pd" id="inicio">
+  <header><a class="pd-nombre" href="#inicio">${p.nombre}</a><nav><a href="#ejemplo">Demo</a><a href="#funciona">Cómo funciona</a><a href="#preguntas">Preguntas</a></nav><a class="pd-hablar" href="#contacto">Hablemos</a></header>
+  <main><section class="pd-portada"><div><h1>${titulo}</h1><p>${p.descripcion}</p><div class="pd-acciones">${accion}<a href="#funciona">Cómo funciona</a></div></div>${demoDe(p, agenda)}</section>
+  <section class="pd-par"><h2>${p.problema}</h2><p>${p.situacion}</p></section>
+  <section id="funciona"><h2>${p.proceso}</h2><ol class="pd-pasos">${p.pasos.map(([a,b])=>`<li><h3>${a}</h3><p>${b}</p></li>`).join("")}</ol></section>
+  <section class="pd-par"><h2>${p.detalle}</h2><p>${p.explicacion}</p></section>
+  <section class="pd-uso"><h2>${p.uso}</h2><p>Datos de ejemplo</p>${filas}</section>
+  <section class="pd-par"><h2>${p.inicio}</h2><ol>${p.lista.map(t=>`<li>${t}</li>`).join("")}</ol></section>
+  <section class="pd-par" id="preguntas"><h2>Preguntas frecuentes</h2><div>${p.preguntas.map(([a,b])=>`<details><summary>${a}</summary><p>${b}</p></details>`).join("")}</div></section>
+  <section id="contacto"><h2>${p.cierre}</h2>${accion}</section></main>
+  <footer><a class="pd-nombre" href="#inicio">${p.nombre}</a><a href="mailto:${correo}">${correo}</a></footer></div>`;
+  const css = estilosProducto(aspectoDe(agenda, texto), agenda, p.opciones);
   return { nombre:p.nombre, descripcion:p.descripcion, html, css, proyecto:{} };
 }
