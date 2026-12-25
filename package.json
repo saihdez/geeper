@@ -46,7 +46,7 @@
     "@prisma/adapter-better-sqlite3": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "better-sqlite3": "12.11.1",
-    "fflate": "0.8.2",
+    "fflate": "0.8.3",
     "grapesjs": "0.23.9",
     "grapesjs-parser-postcss": "1.0.3",
     "grapesjs-style-bg": "2.0.2",
@@ -82,6 +82,12 @@
     "vitest": "^4.1.12"
   },
   "pnpm": {
+    "overrides": {
+      "cross-spawn@7": "7.1.1",
+      "domutils@4": "4.1.0",
+      "effect@3": "3.22.1",
+      "mysql2@3": "3.25.0"
+    },
     "onlyBuiltDependencies": [
       "better-sqlite3",
       "@prisma/engines",
