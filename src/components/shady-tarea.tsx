@@ -1,4 +1,5 @@
 "use client";
+import { relevoPorCuota } from "@/servicios/shady/continuar-cuota";
 /** Una tarea de código de ShadyAI: lo que va haciendo, la barra para pedirle más y cómo se cierra. */
 import { useContextoShady } from "./shady-contexto";
 import { AccionesTarea, BotonBorrar, CierreTarea, fasesTarea, ListaEventos, puedeSeguirLightning, ResumenTarea, RetomarLightning, type Borrando, type Evento, type Tarea } from "./shady-detalle";
@@ -200,7 +201,7 @@ export function DetalleTarea({ lugarBarra, ejecutar, id, alCambiar, cuentas, alC
     }
   }
 
-  async function seguir(que: { pedido: string; visible?: string }, alternativo?: "nemotron-lightning"): Promise<boolean> {
+  async function seguir(que: { pedido: string; visible?: string }, alternativo?: "nemotron-lightning" | "opus" | "chatgpt:gpt-6.3-astra"): Promise<boolean> {
     const destino = alternativo ?? modeloOtra;
     setAviso(null);
     setEnviando(true);
@@ -331,6 +332,7 @@ export function DetalleTarea({ lugarBarra, ejecutar, id, alCambiar, cuentas, alC
 
   /** Cuánto lleva trabajando o, si se cortó, cómo retomarla. */
   function avance() {
+    const relevo = relevoPorCuota(tarea, eventos.at(-1));
     return (
       <>
         {trabajando && (
@@ -338,6 +340,12 @@ export function DetalleTarea({ lugarBarra, ejecutar, id, alCambiar, cuentas, alC
             <Cargando>{t("trabajando")}</Cargando>
             <RelojTarea key={trabajando.inicio} inicio={trabajando.inicio} estimado={trabajando.estimado} />
           </div>
+        )}
+        {relevo && (
+          <button type="button" className="boton boton-primario" disabled={enviando || !!adjunto || !!otra.trim()}
+            onClick={() => void seguir({ pedido: t("retomarPedido") }, relevo.modelo)}>
+            {t("continuarCon", { modelo: relevo.nombre })}
+          </button>
         )}
         {tarea && puedeSeguirLightning(tarea, eventos, estadoMotor?.codigo) && (
           <RetomarLightning disabled={enviando || !!adjunto || !!otra.trim()} retomar={() => void seguir({ pedido: t("retomarPedido") }, "nemotron-lightning")} />

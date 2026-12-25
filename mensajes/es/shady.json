@@ -219,6 +219,7 @@
     "cambiar": "Cambiar un repo"
   },
   "charla": {
+    "continuarCon": "Continuar con {modelo}",
     "sinRespuesta": "No se recibió respuesta. Vuelve a intentarlo.",
     "cancelarEspera": "Cancelar espera",
     "abriendo": "Abriendo la conversación…",
@@ -310,6 +311,7 @@
     "otraVuelta": "Pídele otra vuelta",
     "durante": "Añade instrucciones para cuando termine este turno…",
     "retomarLightning": "Continuar con Nemotron Lightning",
+    "continuarCon": "Continuar con {modelo}",
     "retomarPedido": "Retoma el último pedido pendiente en esta copia. Comprueba lo ya hecho antes de continuar.",
     "notaLightning": "Usa la misma copia de la tarea. Lightning admite 128 mil tokens.",
     "continuarIntegrada": "Continuar",
@@ -1022,6 +1024,7 @@
     "integrar": "Integrar en {base}",
     "integrarSinPruebas": "Integrar sin pruebas de GitHub",
     "arreglar": "Que la IA lo arregle",
+    "continuarCon": "Continuar con {modelo}",
     "comprobarCierre": "Comprobar si se reabrió",
     "reintentar": "Volver a intentar integrar",
     "seguir": "Seguir donde quedó",

@@ -219,6 +219,7 @@
     "cambiar": "Change a repo"
   },
   "charla": {
+    "continuarCon": "Continue with {modelo}",
     "sinRespuesta": "No response received. Try again.",
     "cancelarEspera": "Stop waiting",
     "abriendo": "Opening the chat…",
@@ -310,6 +311,7 @@
     "otraVuelta": "Ask for another round",
     "durante": "Add instructions for when this turn ends…",
     "retomarLightning": "Continue with Nemotron Lightning",
+    "continuarCon": "Continue with {modelo}",
     "retomarPedido": "Resume the last pending request in this working copy. Check what is already done before continuing.",
     "notaLightning": "Uses the same working copy. Lightning supports 128K tokens.",
     "continuarIntegrada": "Continue",
@@ -1022,6 +1024,7 @@
     "integrar": "Merge into {base}",
     "integrarSinPruebas": "Merge without GitHub checks",
     "arreglar": "Let the AI fix it",
+    "continuarCon": "Continue with {modelo}",
     "comprobarCierre": "Check if reopened",
     "reintentar": "Try merging again",
     "seguir": "Continue where it left off",

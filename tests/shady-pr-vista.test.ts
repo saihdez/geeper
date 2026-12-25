@@ -157,6 +157,22 @@ describe("lo que hace", () => {
     await esperar();
   });
 
+  it.each([
+    ["sonnet", "Tus cuentas de Claude se quedaron sin uso.", "GPT 6.3 Astra", "astra"],
+    ["chatgpt:gpt-6.3-astra", "Se agotó la cuota y no hay otro relevo automático.", "Claude Opus 5.6", "opus"],
+  ])("continúa en la misma tarea al agotar %s", async (modelo, texto, nombre, con) => {
+    await abrir({ ...tarea("error", { fase: "implementar" }), modelo }, undefined, [{ tipo: "aviso", texto }]);
+    pulsar("Continuar con " + nombre);
+    expect(pedido()).toEqual(["/api/shady/prs/t1/arreglar", { con }]);
+    await esperar();
+  });
+
+  it("no ofrece cambiar de proveedor si se detuvo a mano", async () => {
+    expect(await abrir({ ...tarea("error", {}), modelo: "opus" }, undefined, [
+      { tipo: "aviso", texto: "Se agotó la cuota" }, { tipo: "aviso", texto: "Detenida." },
+    ])).not.toContain("Continuar con GPT");
+  });
+
   it("pide un ajuste y vacía el campo; si falla, lo conserva y lo dice", async () => {
     await abrir(tarea("lista", { plan: "Plan" }));
     const campo = () => pintados.find((p) => p.tipo === "textarea")!.props;
