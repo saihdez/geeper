@@ -364,7 +364,8 @@
       "programadas": "Scheduled tasks",
       "proyectos": "Projects",
       "entregas": "Issue board",
-      "mapas": "Code maps"
+      "mapas": "Code maps",
+      "seguridad": "Security"
     },
     "nuevoProyecto": "New project",
     "publicar": "Publish changes",

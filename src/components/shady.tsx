@@ -33,6 +33,7 @@ import { TextoIa } from "./media-ficha";
 import { AdministrarRepos } from "./shady-repos";
 import { VisorArchify } from "./shady-visor";
 import { prepararCambio, useCambioPreparado, VistaMapas } from "./shady-mapas";
+import { VistaSeguridad } from "./shady-seguridad";
 import { useMenuBarra, type AccionBarra } from "./shady-skills";
 import { gratisCambio, gruposCambio, useEsperaModelo, type Estado } from "./shady-motor";
 import { conversacionMarkdown, desdeUltimoResumen, mensajeResumen, MINIMO_PARA_RESUMIR, pedidoResumen, tocaResumir, UMBRAL_RESUMEN, usoContexto } from "@/servicios/shady/compactar";
@@ -582,6 +583,7 @@ export function Shady() {
       case "entregas": return <VistaEntregas />;
       case "programadas": return <VistaProgramadas key={vista.id ?? ""} id={vista.id} ir={ir} />;
       case "proyectos": return <VistaProyectos key={vista.id ?? ""} id={vista.id} ir={ir} />;
+      case "seguridad": return <VistaSeguridad key={vista.id ?? ""} id={vista.id} ir={ir} pedirCambio={(r, p) => { prepararCambio(r, p); elegirModo("cambiar"); }} />;
       case "mapas":
         if (vista.visor) return <VisorArchify visor={vista.visor} volver={() => ir({ tipo: "mapas", id: vista.id })} />;
         return <VistaMapas alCambiarRepos={() => { alConectar(); void recargarHistorial(); }} key={vista.id ?? ""} id={vista.id} ir={ir} pedirCambio={(r, p) => { prepararCambio(r, p); elegirModo("cambiar"); }}

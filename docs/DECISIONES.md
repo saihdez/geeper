@@ -2091,3 +2091,23 @@ o si no arranca, el explorador del sistema. No hay ajuste que cambiar: al desins
 - **La espera de la tarjeta no cuenta**, tampoco dentro de `gpu-solo`: se sabe por el aviso de `gpu-lock` y por el PID que anota en `.gpu.lock.owner`.
 - **El trabajo queda «fallido»** con `Wan2gpColgado`. Los flujos que prueban otro camino cuando algo falla (voz escena por escena, modelo más liviano,
   la escena siguiente) dejan pasar ese error: sólo la persona relanza un trabajo de tarjeta.
+
+## 117. Seguridad de los repos: señales sin IA y arreglo comprobado (2026-12-24, método de ARTEX)
+
+[ARTEX](https://github.com/BaaRai/ARTEX) es un agente que hace pruebas de intrusión solo. Se tomó su método, no su código: es AGPL-3.0 (Geeper es
+Apache-2.0) y está hecho para atacar sistemas en línea.
+
+- **ShadyAI → «Seguridad»** muestra, por repo, claves guardadas en git, dependencias con fallos conocidos y código riesgoso. Lo corre
+  `revisar-seguridad` en Linux con gitleaks, osv-scanner y opengrep: sin IA, sin tarjeta y sin conexión (la base de avisos se baja entera antes).
+- **Se revisa solo** una vez al día, al integrar un cambio, y a la hora si hay commits nuevos (`src/servicios/shady/seguridad.ts`, `tocaRevisar`).
+- **Son señales, no fallos.** El pedido de arreglo exige comprobar tres cosas antes de tocar algo: que se llega ahí, que el dato lo controla
+  alguien sin permiso y que ganaría algo. Lo que no pasa se descarta citando la línea.
+- **Nada desaparece solo.** Si una herramienta falla, lo suyo queda como estaba y se avisa. Lo que la persona deja así vuelve si aparece algo nuevo.
+- **Nunca se guarda el valor de una clave.** Una que sólo está en la historia de git no se manda a la IA: la tiene que cambiar la persona.
+- **Reglas de código:** sólo las de seguridad con confianza media o alta. Con todas, este repo daba 5.912 avisos; así da unos 30. Son de
+  `semgrep-rules`, de uso interno: no se copian al repo ni se empaquetan.
+- **Arreglado de paso:** el descifrado de las cuentas de redes exige la etiqueta completa de 16 bytes, y las acciones de terceros que publican los
+  instaladores van fijas a un commit.
+
+**Lo que no se usa:** la plataforma (Docker con acceso al sistema, PostgreSQL y mucho gasto de IA), los escáneres contra sitios en línea ni sus guías
+de ataque. Los PR de copias ajenas y el texto de fuera ya estaban frenados y delimitados en el tablero (§91).

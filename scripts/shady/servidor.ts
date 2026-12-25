@@ -48,6 +48,7 @@ import { cerradoEnGithub, PedidoAccionPr, PedidoPr, pedidoAjustePlan, pedidoPlan
 import { conReposPropios, elegidoParaMapas, impedimentoGit, impedimentoTarea, reposParaMapas } from "./repos";
 import { iniciarArreglo, siguienteLote, type ArregloMapa } from "./arreglo-mapa";
 import { comprobarCopia, actualizarMapaTrasIntegrar, atenderMapas, servirPaginaMapa, servirVisorArchify, vigilarMapas } from "./mapas";
+import { atenderSeguridad, revisarSeguridad, vigilarSeguridad } from "./seguridad";
 import { versionesClaude } from "../../src/servicios/claude-version";
 import { modelosChatgpt, modelosClaude, modelosLocales } from "../../src/servicios/modelos-ia";
 import { atenderCatalogo, nuevosCatalogo, opcionesCatalogo } from "./catalogo";
@@ -1010,6 +1011,7 @@ async function terminarIntegracion(t: Tarea, raiz: string): Promise<string> {
   t.estado = "integrada";
   guardar(t);
   actualizarMapaTrasIntegrar(t.repo, raiz);
+  revisarSeguridad(t.repo, raiz);
   // Integrar es la mejor señal de que el cambio salió bien; descartarlo, de que no.
   calificar(rendimiento, t.modelo, "repo", 1);
   guardarRendimiento();
@@ -1388,6 +1390,7 @@ async function atender(req: http.IncomingMessage, res: http.ServerResponse): Pro
     if (servirPaginaMapa(req, res, elegidos)) return null;
     return atenderMapas(metodo, pedido.partes, elegidos, pedido.cuerpo);
   }
+  if (pedido.partes[0] === "seguridad") return atenderSeguridad(metodo, pedido.partes, await reposParaCambios(), pedido.cuerpo);
   const programadas = await atenderProgramadas(metodo, pedido.partes, pedido.cuerpo);
   if (programadas) return programadas;
   return (await atenderPrs(pedido)) ?? atenderTareas(pedido);
@@ -1467,6 +1470,7 @@ const servidor = http
     lote.reanudar();
     iniciarProgramadas(charlar);
     vigilarMapas(reposParaCambios);
+    vigilarSeguridad(reposParaCambios);
   });
 for (const senal of ["SIGTERM", "SIGINT"] as const) process.once(senal, () => {
   pararPrueba();

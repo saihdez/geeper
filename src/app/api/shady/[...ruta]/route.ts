@@ -78,7 +78,7 @@ async function harnessLocal(metodo: string, cuerpo: string | undefined): Promise
 }
 
 /** Rutas nuevas que un servicio de antes no conoce: si responde 404, se pone al día y se vuelve a pedir. */
-const rutaNueva = (ruta: string) => ruta === "harness" || ruta === "packs" || ruta === "prs" || ruta === "prs/lote" || ruta.startsWith("mapas");
+const rutaNueva = (ruta: string) => ruta === "harness" || ruta === "packs" || ruta === "prs" || ruta === "prs/lote" || ruta.startsWith("mapas") || ruta.startsWith("seguridad");
 
 const SIN_ACTUALIZAR = "ShadyAI se tiene que actualizar para esto y ahora hay una tarea trabajando. Cuando termine, vuelve a intentarlo.";
 
