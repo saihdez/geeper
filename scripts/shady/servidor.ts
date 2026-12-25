@@ -44,7 +44,7 @@ import { integrarEncima } from "./integrar";
 import { lotePrs } from "./lote-prs";
 import { copiaDelPr, flujoPr, leerPr, olvidar, refBasePr } from "./prs";
 import { cerrarEnGithub } from "../../src/servicios/shady/cerrar-pr";
-import { PedidoAccionPr, PedidoPr, pedidoAjustePlan, pedidoPlan, SIN_GIT_ADD, type ConQuien, type PrTarea } from "../../src/servicios/shady/prs";
+import { cerradoEnGithub, PedidoAccionPr, PedidoPr, pedidoAjustePlan, pedidoPlan, SIN_GIT_ADD, type ConQuien, type PrTarea } from "../../src/servicios/shady/prs";
 import { conReposPropios, elegidoParaMapas, impedimentoGit, impedimentoTarea, reposParaMapas } from "./repos";
 import { iniciarArreglo, siguienteLote, type ArregloMapa } from "./arreglo-mapa";
 import { comprobarCopia, actualizarMapaTrasIntegrar, atenderMapas, servirPaginaMapa, servirVisorArchify, vigilarMapas } from "./mapas";
@@ -695,11 +695,21 @@ async function seguirPr(t: Tarea & { pr: PrTarea }, accion: "aprobar" | "pedir" 
   let d: PedidoCambio;
   try {
     const raiz = await destinoCambio(t.repo, t);
+    const remoto = await leerPr(raiz, pr);
+    if (remoto.state !== "OPEN") {
+      if ((t.estado as Tarea["estado"]) === "trabajando") {
+        t.estado = venia;
+        if (remoto.state === "CLOSED") Object.assign(pr, { cerradoEnGithub: true, arreglable: false });
+        guardar(t);
+      }
+      return [409, { error: "El PR ya no está abierto. Revisa su estado en GitHub." }];
+    }
     const pedido = !planea ? await prs.prepararCambios(t, texto)
-      : pr.plan ? pedidoAjustePlan(texto ?? "Revísalo de nuevo con el código de ahora.") : pedidoPlan(pr.numero, await leerPr(raiz, pr), refBasePr(t.id));
+      : pr.plan ? pedidoAjustePlan(texto ?? "Revísalo de nuevo con el código de ahora.") : pedidoPlan(pr.numero, remoto, refBasePr(t.id));
     const visible = texto ?? (accion === "aprobar" ? "Plan aprobado: hazlo." : "Sigue y arregla lo que falta.");
     // Pudo detenerse o descartarse mientras se preparaba.
     if ((t.estado as Tarea["estado"]) !== "trabajando" || tareas.get(t.id) !== t) return [200, resumen(t)];
+    delete pr.cerradoEnGithub;
     if (!planea) Object.assign(pr, { fase: "implementar", problema: undefined, arreglable: undefined, fallos: undefined, sinPruebas: undefined });
     d = PedidoCambio.parse({ modo: "cambiar", repo: t.repo, tarea: t.id, pedido, visible, modelo: modeloPr(con, planea), cambiarModelo: true, permisos: planea ? "plan" : "auto" });
   } catch (e) {
@@ -757,6 +767,27 @@ async function atenderPrs({ partes, metodo, cuerpo }: Entrada): Promise<Respuest
   const { texto, con, sinPruebas } = PedidoAccionPr.parse(await cuerpo());
   if (t.estado !== "lista" && t.estado !== "error") return [409, { error: "Espera a que termine este paso." }];
   const accion = partes[2];
+  if (accion === "comprobar") {
+    if (!cerradoEnGithub(t.pr)) return [200, resumen(t)];
+    const remoto = await leerPr(t.worktree, t.pr);
+    if (tareas.get(t.id) !== t || !cerradoEnGithub(t.pr) || !["lista", "error"].includes(t.estado)) {
+      return [409, { error: "La tarea cambió. Vuelve a abrirla." }];
+    }
+    if (remoto.state === "OPEN" && !remoto.isCrossRepository && remoto.headRefName === t.pr.cabeza && remoto.baseRefName === t.pr.base) {
+      delete t.pr.cerradoEnGithub;
+      if (t.pr.fase === "revisar") {
+        t.pr.problema = "El PR se volvió a abrir. Revisa los cambios antes de integrar.";
+        t.pr.arreglable = true;
+      } else delete t.pr.problema;
+    } else if (remoto.state === "MERGED") {
+      t.pr.fase = "integrado";
+      t.estado = "integrada";
+      delete t.pr.cerradoEnGithub;
+      delete t.pr.problema;
+    } else return [409, { error: "El PR sigue cerrado o cambiaron sus ramas." }];
+    guardar(t);
+    return [200, resumen(t)];
+  }
   if (accion === "integrar") {
     if (t.pr.fase !== "revisar" || t.estado !== "lista") return [409, { error: "Todavía no está listo para integrar." }];
     prs.integrar(t, sinPruebas);

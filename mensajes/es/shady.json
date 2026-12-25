@@ -1021,6 +1021,7 @@
     "integrar": "Integrar en {base}",
     "integrarSinPruebas": "Integrar sin pruebas de GitHub",
     "arreglar": "Que la IA lo arregle",
+    "comprobarCierre": "Comprobar si se reabrió",
     "reintentar": "Volver a intentar integrar",
     "seguir": "Seguir donde quedó",
     "detener": "Detener",

@@ -18,6 +18,7 @@ export interface PrTarea {
   /** Lo que contó el agente al terminar los cambios. */
   resumen?: string;
   problema?: string;
+  cerradoEnGithub?: boolean;
   /** El problema lo puede resolver la IA (pruebas en rojo, choques con la base). */
   arreglable?: boolean;
   fallos?: PruebaFallida[];
@@ -163,8 +164,12 @@ export type MomentoPr = ReturnType<typeof momentoPr>;
 export const SOLO_PR: MomentoPr[] = ["planeando", "cambiando", "subiendo", "integrando"];
 
 export interface DecisionPr { texto: "aprobar" | "cerrar" | "hacerIgual" | "integrar" | "integrarSinPruebas" | "seguir" | "arreglar" | "reintentar"; que: "aprobar" | "arreglar" | "integrar" | "cerrar"; cuerpo?: { sinPruebas: true } }
+// Las tareas guardadas antes de la versión 68 sólo tenían el aviso.
+export const cerradoEnGithub = (pr: PrTarea) => pr.cerradoEnGithub || pr.problema === "Alguien cerró este PR en GitHub.";
+
 /** Lo que la persona puede decidir ahora sobre un PR; lo primero es lo que lo hace avanzar. */
 export function decisionesPr(pr: PrTarea, momento: MomentoPr): DecisionPr[] {
+  if (cerradoEnGithub(pr)) return [];
   switch (momento) {
     case "aprobar": return planNoConviene(pr.plan!) ? [{ texto: "cerrar", que: "cerrar" }, { texto: "hacerIgual", que: "aprobar" }] : [{ texto: "aprobar", que: "aprobar" }];
     case "listo": return [{ texto: "integrar", que: "integrar" }];

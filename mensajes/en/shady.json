@@ -1021,6 +1021,7 @@
     "integrar": "Merge into {base}",
     "integrarSinPruebas": "Merge without GitHub checks",
     "arreglar": "Let the AI fix it",
+    "comprobarCierre": "Check if reopened",
     "reintentar": "Try merging again",
     "seguir": "Continue where it left off",
     "detener": "Stop",
