@@ -23,9 +23,9 @@ describe("el tablero de PR", () => {
 
   it("la fila manda mientras trabaja", () => {
     const pr = { producto: "booka", numero: 1, modo: "integrar", con: "claude" } as const;
-    const lote: LotePrs = { estado: "trabajando", pendientes: [pr], resultados: [] };
+    const lote: LotePrs = { estado: "trabajando", actuales: [], aLaVez: 1, pendientes: [pr], resultados: [] };
     expect(columnaFlujo(e, undefined, lote)).toBe("cola");
-    expect(columnaFlujo(e, undefined, { ...lote, pendientes: [], actual: pr })).toBe("integrando");
+    expect(columnaFlujo(e, undefined, { ...lote, pendientes: [], actuales: [pr] })).toBe("integrando");
     expect(columnaFlujo(e, undefined, { ...lote, estado: "detenido" })).toBe("revisar");
   });
 

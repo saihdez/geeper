@@ -4,6 +4,7 @@
  * ofrece su propio inicio de sesión ni lee ni guarda credenciales. Sólo se usa si la persona lo elige.
  * `GEEPER_CHATGPT=0` lo apaga; `GEEPER_CHATGPT=<ruta>` usa otro `codex`.
  */
+import { anotarUso } from "./uso-modelos";
 import { execFile } from "node:child_process";
 import type { Contexto } from "./shady/contexto";
 import { conCuentas, entornoDeCuenta, leerLista, ordenDeUso, visibles } from "./cuentas-lista";
@@ -181,7 +182,10 @@ export async function preguntarChatgpt(
   try {
     const archivo = path.join(dir, "respuesta.txt");
     // Con la cuenta elegida; si se queda sin uso, con la siguiente (src/servicios/cuentas-lista.ts).
-    await conCuentas("chatgpt", (cuenta) => correr(cmd, argumentosCodex(modelo, archivo, contextoCodex(op, dir)), { timeout: op.timeout ?? 300_000, signal: op.signal, entrada: pedido, cwd: dir, cuenta }));
+    const { salida, err } = await conCuentas("chatgpt", (cuenta) => correr(cmd, argumentosCodex(modelo, archivo, contextoCodex(op, dir)), { timeout: op.timeout ?? 300_000, signal: op.signal, entrada: pedido, cwd: dir, cuenta }));
+    // Codex cierra con «tokens used» y el total en la línea siguiente.
+    const total = /tokens used:?\s*([\d.,]+)/i.exec(`${err}\n${salida}`)?.[1];
+    anotarUso("chatgpt", modelo, { tokens: total ? Number(total.replace(/\D/g, "")) : undefined });
     let texto = "";
     try {
       texto = readFileSync(archivo, "utf8").trim();

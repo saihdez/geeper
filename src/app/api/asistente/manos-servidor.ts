@@ -296,8 +296,8 @@ const audioVoz: Hacer = async ({ d, c }) => {
 };
 
 const imagenCrear: Hacer = async ({ d }) => {
-  await llamar(estudio, "/api/estudio", { herramienta: "tablero", referencias: [], prompt: d.prompt, formato: d.formato ?? "cuadrada", cantidad: Number(d.cantidad ?? 1), clave: crypto.randomUUID() });
-  return { texto: "Estoy creando las imágenes. Quedan en la biblioteca.", href: "/biblioteca" };
+  const { trabajo } = await llamar<{ trabajo: string }>(estudio, "/api/estudio", { herramienta: "tablero", referencias: [], prompt: d.prompt, formato: d.formato ?? "cuadrada", cantidad: Number(d.cantidad ?? 1), clave: crypto.randomUUID() });
+  return { trabajo, texto: "Estoy creando las imágenes. Quedan en la biblioteca.", href: "/biblioteca" };
 };
 
 /** Sube la imagen elegida a la biblioteca y devuelve su ficha, para que las herramientas de imagen la usen. */

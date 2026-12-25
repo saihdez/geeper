@@ -37,9 +37,11 @@ function guardado(clave: string, pedir: () => Promise<UsoCuenta>): Promise<UsoCu
 export function limitesDeClaude(texto: string): Limite[] {
   const limites: Limite[] = [];
   for (const linea of texto.split("\n")) {
-    const m = linea.match(/^\s*Current (session|week)(?: \(([^)]+)\))?:\s*(\d+(?:\.\d+)?)% used(?:\s*·\s*resets\s+(.+?))?\s*$/i);
+    // Entre el porcentaje y el reinicio, Claude Code puede poner otros datos («2h 5m of 5h», «day 4 of 7»).
+    const m = linea.match(/^\s*Current (session|week)(?: \(([^)]+)\))?:\s*(\d+(?:\.\d+)?)% used\b(.*)$/i);
     if (!m) continue;
-    const [, tipo, de, usado, reinicia] = m;
+    const [, tipo, de, usado, resto] = m;
+    const reinicia = resto!.split("·").map((x) => x.trim()).find((x) => /^resets\s/i.test(x))?.replace(/^resets\s+/i, "");
     const nombre = tipo!.toLowerCase() === "session" ? "Sesión (5 h)" : !de || /all models/i.test(de) ? "Semana (todos los modelos)" : `Semana (${de})`;
     limites.push({ nombre, usado: Number(usado), reinicia: reinicia?.replace(/\s*\([^)]*\)\s*$/, "") ?? null });
   }

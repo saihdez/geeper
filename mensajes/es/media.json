@@ -70,6 +70,7 @@
       "grande": "Grande"
     },
     "alm": {
+      "liberar": "Liberar espacio",
       "apps": "Apps",
       "anteriores": "Versiones anteriores",
       "porPrograma": "Ver cuánto ocupa cada uno",
@@ -674,6 +675,8 @@
     "noSePudoLeer": "No se pudo leer la lista: {error}",
     "deQuienSon": "De quién son",
     "ordenar": "Ordenar",
+    "mostrar": "Mostrar",
+    "porVentana": "por ventana",
     "comoVerlas": "Cómo verlas",
     "enCuadricula": "En cuadrícula",
     "enLista": "En lista",

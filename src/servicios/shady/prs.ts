@@ -37,11 +37,11 @@ export const publicaAlSubir = (pr: Pick<PrTarea, "producto" | "cabeza">) => pr.p
 export const PedidoPr = z.strictObject({
   producto: z.enum(Object.keys(REPOS) as [Producto, ...Producto[]]),
   numero: z.number().int().positive(),
-  con: z.enum(["claude", "chatgpt"]).default("claude"),
+  con: z.enum(["claude", "chatgpt", "opus", "astra"]).default("claude"),
 });
 export const PedidoAccionPr = z.strictObject({
   texto: z.string().trim().min(3).max(8000).optional(),
-  con: z.enum(["claude", "chatgpt"]).default("claude"),
+  con: PedidoPr.shape.con,
   sinPruebas: z.boolean().optional(),
 });
 export type ConQuien = z.infer<typeof PedidoPr>["con"];
@@ -190,7 +190,16 @@ export type ResultadoLote = PrElegido & { como: MomentoPr | "noConviene" | "cerr
 export interface LotePrs {
   /** `fallos`: se detuvo solo tras varios seguidos; `disco`: queda poco espacio para otra copia. */
   estado: "trabajando" | "terminado" | "detenido" | "fallos" | "disco";
-  actual?: PrDeLote;
+  /** Los que van ahora, hasta `aLaVez` juntos. */
+  actuales: PrDeLote[];
+  aLaVez: number;
+  /** Cabría otro, pero queda poca memoria libre en la PC. */
+  sinMemoria?: boolean;
   pendientes: PrDeLote[];
   resultados: ResultadoLote[];
 }
+export const MAX_A_LA_VEZ = 8;
+export const PedidoALaVez = z.strictObject({ aLaVez: z.number().int().min(1).max(MAX_A_LA_VEZ) });
+/** La fila como la guardaba o la responde un ShadyAI de antes de la versión 65: de a uno, en `actual`. */
+export const leerLote = ({ actual, ...l }: Omit<LotePrs, "actuales" | "aLaVez"> & Partial<LotePrs> & { actual?: PrDeLote }): LotePrs =>
+  ({ ...l, actuales: l.actuales ?? (actual ? [actual] : []), aLaVez: l.aLaVez ?? 1 });

@@ -863,6 +863,7 @@ export const PedidoManos = z.discriminatedUnion("accion", [
 
 /** Lo que devuelve un paso hecho. `proyecto`: el video con el que siguen los pasos de después. */
 export interface ResultadoMano {
+  trabajo?: string;
   texto: string;
   href?: string;
   proyecto?: string;

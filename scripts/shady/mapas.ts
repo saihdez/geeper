@@ -8,6 +8,8 @@
  * No usa la GPU. Rutas: GET /mapas, POST /mapas/<repo>, POST /mapas/<repo>/diagramas; las páginas HTML las sirve
  * `servirPaginaMapa` (no son JSON).
  */
+import { sinLecturasDeCache, tokensDeUso } from "../../src/servicios/shady/tokens";
+import { anotarUso } from "../../src/servicios/uso-modelos";
 import { spawn, type ChildProcess } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { mkdtempSync, rmSync, createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
@@ -278,7 +280,9 @@ function pedirDiagrama(repo: string, raiz: string, cuerpo: unknown): DiagramaMap
     diagramaEnMarcha = null;
     let resumen: string | undefined;
     try {
-      const r = JSON.parse(salida) as { result?: string; is_error?: boolean };
+      const r = JSON.parse(salida) as { result?: string; is_error?: boolean; usage?: unknown };
+      const tokens = tokensDeUso(r.usage, true);
+      anotarUso("claude", "sonnet", { tokens: tokens && sinLecturasDeCache(tokens), fallo: r.is_error });
       resumen = r.result ? limpiarResumen(r.result) : undefined;
       if (r.is_error && !fallo) fallo = resumen || "Claude Code no pudo terminar.";
     } catch { /* sin JSON: se mira si quedó la página */ }

@@ -725,6 +725,15 @@
     "modoCambiar": "Changes how Geeper works or looks",
     "notaCambio": "This changes Geeper itself. Check the request and send it.",
     "planIntro": "I can do that for you. These are the steps:",
+    "ultimoImagenes": "The latest image request",
+    "esteImagenes": "The request in this conversation",
+    "imagenesListas": "{pedido} finished. {n, plural, one {One image is available} other {# images are available}} in Library.",
+    "imagenesAvance": "{pedido} is running ({porcentaje}%). Track it in Jobs.",
+    "imagenesCola": "{pedido} is queued. Track it in Jobs.",
+    "imagenesPausa": "{pedido} is paused. Check Jobs.",
+    "imagenesSinRegistro": "I could not verify available images for that request. Check Jobs and Library.",
+    "esperaTarjeta": "The GPU is busy. Your message will be sent when it becomes available.",
+    "errorConsulta": "I could not check the jobs. Please try again.",
     "noEraEso": "Not what I meant: ask the AI",
     "intro": "What would you like me to do?",
     "introNota": "I show you the steps and start when you say yes.",
@@ -983,7 +992,8 @@
       "integrando": "Merging into {base}…",
       "integrado": "Merged into {base} ✓",
       "cortada": "It stopped before finishing.",
-      "descartada": "You stopped following it. The PR is unchanged on GitHub.",
+      "descartada": "Geeper no longer follows it. Open it on GitHub to see how it ended up.",
+      "cerrado": "The PR is closed. You can reopen it on GitHub.",
       "noConviene": "It should not be merged: read why and close it. It can be reopened on GitHub."
     },
     "insignias": {
@@ -1039,13 +1049,13 @@
       "boton": "Test and finish all ({n})",
       "titulo": "Test and finish {n, plural, one {# PR} other {# PRs}}?",
       "que": "The AI reviews each PR, does what's missing, runs the repo's tests and uploads the changes to that PR. It merges nothing: at the end you see which ones are ready.",
-      "gasto": "It goes one at a time, uses your AI account and can take hours. To do fewer, pick a product or search by title first.",
+      "gasto": "It uses your AI account and can take hours. To do fewer, pick a product or search by title first.",
       "si": "Yes, test and finish"
     },
     "integrar": {
       "boton": "Merge all ({n})",
       "titulo": "Merge {n, plural, =0 {or close what is already decided} one {# ready PR} other {# ready PRs}}?",
-      "que": "They go in one after another, once their GitHub checks pass. If one conflicts or fails, the AI fixes it and it's ready for next time.",
+      "que": "Within each product they go in one after another, once their GitHub checks pass. If one conflicts or fails, the AI fixes it and it's ready for next time.",
       "gasto": "The ones without checks on GitHub go in with what was reviewed on this PC.",
       "si": "Yes, do it all"
     },
@@ -1083,10 +1093,18 @@
       "cerrar": "Closing"
     },
     "avance": "{que} {cual} · {n} of {total}",
+    "varios": "{n} at once · {hechos} of {total} done",
+    "uno": "{que} {cual}",
+    "sinMemoria": "The PC is low on memory: I'm waiting for some to free up before starting another.",
+    "aLaVez": {
+      "cuantos": "PRs at once",
+      "nota": "More finish sooner, but use more memory and go through your AI account faster."
+    },
     "freno": {
       "titulo": "ShadyAI needs to update and this is still working:",
-      "que": "You can wait for it to finish or stop it. What it already did is saved, and you can ask it to continue later.",
-      "boton": "Stop it, update and continue",
+      "fila": "The PR line ({n} left)",
+      "que": "You can wait for it to finish or update now. It pauses for a moment, then the line and the PRs pick up where they were. Other tasks stay stopped: their work is saved and you can ask them to continue.",
+      "boton": "Pause, update and continue",
       "espera": "Updating ShadyAI…"
     },
     "cierra": "{n, plural, one {1 PR that should not be merged gets closed on GitHub} other {# PRs that should not be merged get closed on GitHub}} ({cuales}). They can be reopened."

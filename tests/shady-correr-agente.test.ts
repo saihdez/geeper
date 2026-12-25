@@ -10,7 +10,7 @@ const fuente = ts.createSourceFile(archivo, readFileSync(archivo, "utf8"), ts.Sc
 const controlador = fuente.statements.find(s => ts.isFunctionDeclaration(s) && s.name?.text === "correrAgente")!;
 const codigo = ts.transpile(controlador.getText(fuente), { target: ts.ScriptTarget.ES2023 });
 
-function iniciar(otra: string | null = null, nueva = true) {
+function iniciar(otra: string | { cuenta: string; modelo: string; nombre: string } | null = null, nueva = true) {
   const tarea = {
     id: "ejemplo", modelo: "sonnet", estado: "trabajando", cuenta: "a", hilo: "anterior",
     eventos: [] as { tipo: string; texto: string }[], duraciones: [] as number[],
@@ -26,7 +26,7 @@ function iniciar(otra: string | null = null, nueva = true) {
     comoAbrir: () => ({}), prepararPack: vi.fn(), archivoMcp: vi.fn(), spawn: () => hijo,
     guardar: vi.fn(), consumoHilo: vi.fn(), probadasPorTarea: new Map(), rendimiento: {}, registrar: vi.fn(),
     guardarRendimiento: vi.fn(), esSinUso: (s: string) => s.includes("agotada"), SIN_SESION: /caducada/,
-    SIN_CONVERSACION: /inexistente/, otraCuentaConSesion: async () => otra, randomUUID: () => "sesion",
+    SIN_CONVERSACION: /inexistente/, otraCuentaConSesion: async () => typeof otra === "string" ? { cuenta: otra } : otra, randomUUID: () => "sesion",
     pedidoParaOtraCuenta: () => "continuar",
   });
   async function cerrar(estado: number, mensaje = "") {
@@ -58,7 +58,7 @@ it.each(["agotada", "caducada"])("retoma con otra cuenta si está %s", async men
   await cerrar(1, mensaje);
   expect(tarea.cuenta).toBe("b");
   expect(tarea.hilo).toBeUndefined();
-  expect(vuelta).toHaveBeenCalledWith(tarea, "continuar", true, [], false, true);
+  expect(vuelta).toHaveBeenCalledWith(tarea, "continuar", true, [], false, true, expect.anything());
 });
 
 it.each([true, false])("sólo recupera un hilo inexistente al reanudar (nueva=%s)", async nueva => {
@@ -131,4 +131,12 @@ it("sin Codex instalado lo dice y no abre nada", () => {
   correr();
   expect(tarea.eventos).toEqual([{ tipo: "error", texto: "No encontré Codex en esta computadora." }]);
   expect(mundo.spawn).not.toHaveBeenCalled();
+});
+
+it("cambia de proveedor sin perder la tarea ni reutilizar el hilo", async () => {
+  const { tarea, cerrar, vuelta } = iniciar({ cuenta: "terminal", modelo: "chatgpt:gpt-6.3-astra", nombre: "Astra" });
+  await cerrar(1, "agotada");
+  expect(tarea).toMatchObject({ modelo: "chatgpt:gpt-6.3-astra", cuenta: "terminal", estado: "trabajando" });
+  expect(tarea.hilo).toBeUndefined();
+  expect(vuelta).toHaveBeenCalledOnce();
 });

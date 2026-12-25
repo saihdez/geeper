@@ -6,7 +6,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Aviso, pedir } from "./comun";
 import { abrirCuentanos } from "./dialogo-opinion";
 import { LiberarEspacio } from "./liberar-espacio";
-import { usePaginado } from "./ventanas";
+import { GrupoVentanas, PartesAngosta, usePaginado } from "./ventanas";
 import Link from "next/link";
 import { numero } from "@/lib/formato";
 import type { DatosFuentes } from "./media-fuentes";
@@ -163,8 +163,9 @@ export function ConfiguracionMedia({ ajustes, cambiar, fuentes, cambiarFuentes, 
         </>
       );
       case "actualizaciones": return (
-        <>
-          <ActualizarApp />
+        <PartesAngosta grupo="ajustes-actualizar" etiqueta={tr("secciones.actualizaciones")} items={[
+          { id: "geeper", titulo: "Geeper", contenido: <ActualizarApp /> },
+          { id: "apps", titulo: tr("alm.apps"), contenido: <>
           <Caja>
             <Fila titulo={tr("act.buscarTitulo")} ayuda={tr("act.buscarAyuda")}>
               <select value={ajustes.buscarCada} onChange={(e) => cambiar({ buscarCada: e.target.value as AjustesMedia["buscarCada"] })} aria-label={tr("act.buscarTitulo")}
@@ -186,7 +187,8 @@ export function ConfiguracionMedia({ ajustes, cambiar, fuentes, cambiarFuentes, 
               <button type="button" className={BOTON} disabled={revisando} onClick={revisarAhora}>{revisando ? tr("act.revisando") : tr("act.revisarAhora")}</button>
             </Fila>
           </Caja>
-        </>
+          </> },
+        ]} />
       );
       case "apariencia": return (
         <Caja>
@@ -205,8 +207,9 @@ export function ConfiguracionMedia({ ajustes, cambiar, fuentes, cambiarFuentes, 
         </Caja>
       );
       case "almacenamiento": return (
-        <>
-          <LiberarEspacio />
+        <GrupoVentanas grupo="ajustes-espacio" etiqueta={tr("secciones.almacenamiento")} arriba items={[
+          { id: "liberar", titulo: tr("alm.liberar"), contenido: <LiberarEspacio angosto /> },
+          { id: "apps", titulo: tr("alm.apps"), contenido: <>
           <Caja titulo={tr("alm.apps")}>
             <Fila titulo={tr("alm.anteriores")} ayuda={almac ? tr("alm.anterioresAyuda", { tam: bytes(almac.apps.reduce((s, a) => s + a.anteriores.reduce((suma, v) => suma + v.bytes, 0), 0)) }) : tr("alm.calculando")}>
               <button type="button" className={BOTON} disabled={ocupado || !almac || almac.apps.every((a) => a.anteriores.length === 0)}
@@ -243,7 +246,8 @@ export function ConfiguracionMedia({ ajustes, cambiar, fuentes, cambiarFuentes, 
               </>
             )}
           </Caja>
-        </>
+          </> },
+        ]} />
       );
       case "fuentes": return (
         <>
@@ -376,6 +380,7 @@ export function ConfiguracionMedia({ ajustes, cambiar, fuentes, cambiarFuentes, 
     }
   }
 
+  const lateral = extra?.lateral ?? (activa && panelLateral(activa));
   return (
     <div className="space-y-4">
       {volver && <button type="button" onClick={volver} className="inline-flex h-9 items-center gap-2 rounded-[10px] px-2 text-sm text-tenue [@media(hover:hover)_and_(pointer:fine)]:hover:text-white" aria-label={tr("volver")}>
@@ -401,8 +406,10 @@ export function ConfiguracionMedia({ ajustes, cambiar, fuentes, cambiarFuentes, 
           {extra?.centro ?? (activa && contenidoCentral(activa))}
         </div>
         <div className="min-w-0 space-y-3 lg:col-start-2 xl:col-start-auto">
-          <button type="button" className="boton lg:hidden!" aria-expanded={verResumen} onClick={() => setVerResumen(!verResumen)}>{tr(verResumen ? "ocultarResumen" : "verResumen")}</button>
-          <div className={verResumen ? "" : "max-lg:hidden"}>{extra?.lateral ?? (activa && panelLateral(activa))}</div>
+          {lateral && <>
+            <button type="button" className="boton lg:hidden!" aria-expanded={verResumen} onClick={() => setVerResumen(!verResumen)}>{tr(verResumen ? "ocultarResumen" : "verResumen")}</button>
+            <div className={verResumen ? "" : "max-lg:hidden"}>{lateral}</div>
+          </>}
         </div>
       </div>
     </div>

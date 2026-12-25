@@ -5,6 +5,7 @@ import { conHarness } from "./deepseek-harness";
  * pide y se descarga, con el candado de GPU ya tomado por quien llama. null = no se pudo: quien llama sigue
  * con Ollama. `GEEPER_LMS=0` lo apaga.
  */
+import { anotarUso, tokensDeChat } from "./uso-modelos";
 import { execFile } from "node:child_process";
 import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
@@ -157,6 +158,7 @@ export async function preguntarLmStudio(clave: string, prompt: string, op: Opcio
         { timeout: Math.max(op.timeout, TOPE_MINIMO_MS) + 5000, signal, entrada: JSON.stringify(cuerpo) },
       );
       const d = JSON.parse(salida) as { choices?: { message?: { content?: string } }[]; error?: unknown };
+      anotarUso("pc", `lms:${clave}`, { tokens: tokensDeChat(d), fallo: !!d.error });
       if (d.error) throw new Error(JSON.stringify(d.error).slice(0, 200));
       const texto = d.choices?.[0]?.message?.content ?? "";
       if (!texto.trim()) throw new Error("respuesta vacía");

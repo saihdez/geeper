@@ -79,6 +79,8 @@ export function estadoDeApp(a: Pick<FilaApp, "soloEscritorio" | "escritorio" | "
 }
 
 export type Orden = "nombre" | "nombre-desc" | "recientes" | "instaladas" | "tarea";
+/** Cuántas apps o letras se ven por ventana. */
+const POR_VENTANA = [10, 25, 50, 100];
 /** El nombre de cada orden es «media.apps.ordenes.<clave>». */
 const ORDENES: { valor: Orden; clave: "nombre" | "nombreDesc" | "recientes" | "instaladas" | "tarea" }[] = [
   { valor: "nombre", clave: "nombre" },
@@ -577,6 +579,8 @@ export function Media() {
   const [grupo, setGrupo] = useRecordar<string>("geeper:media:grupo", "todas");
   const [orden, setOrden] = useRecordar<Orden>("geeper:media:orden", "nombre");
   const [vista, setVista] = useRecordar<"cuadricula" | "lista">("geeper:media:vista", "cuadricula");
+  const [porVentanaGuardado, setPorVentana] = useRecordar<number>("geeper:media:por-ventana", 10);
+  const porVentana = POR_VENTANA.includes(porVentanaGuardado) ? porVentanaGuardado : 10;
   const [fijadasLista, setFijadas] = useRecordar<string[]>("geeper:media:fijadas", []);
   const [revisando, setRevisando] = useState(false);
   const [ficha, setFicha] = useState<{ app: string; pestana?: PestanaFicha } | null>(null);
@@ -686,7 +690,7 @@ export function Media() {
   const visibles = ordenarApps(porOrigen.filter((a) => grupo === "todas" || a.grupo === grupo), orden, buscar, fijadas);
   const grupos = GRUPOS.filter((g) => porOrigen.some((a) => a.grupo === g));
   const porTarea = orden === "tarea" && grupo === "todas";
-  const { pagina, botones } = usePaginado(porTarea ? grupos.flatMap((g) => visibles.filter((a) => a.grupo === g)) : visibles, vista === "cuadricula" ? 6 : [12, 6], [grupo, origen, orden, buscar].join("|"));
+  const { pagina, botones } = usePaginado(porTarea ? grupos.flatMap((g) => visibles.filter((a) => a.grupo === g)) : visibles, porVentana, [grupo, origen, orden, buscar, porVentana].join("|"));
   const comprobado = datos?.find((a) => a.comprobado)?.comprobado ?? null;
   const acciones = (a: FilaApp): Acciones => ({
     enviar, escritorio, recargar: async () => void (await recargar()), guarde, faltan, abrirApps: inicio[a.app]?.donde ?? ajustes.abrirApps, accion,
@@ -782,11 +786,27 @@ export function Media() {
     );
   }
 
+  /** Los botones de página (al pasar de una a otra se vuelve arriba) y cuántas se ven en cada una. */
+  function pie(paginas: React.ReactNode) {
+    return (
+      <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
+        <div className="contents" onClickCapture={() => window.scrollTo({ top: 0 })}>{paginas}</div>
+        <label className="flex items-center gap-2 text-xs font-medium text-tenue">
+          {t("mostrar")}
+          <select value={porVentana} onChange={(e) => setPorVentana(Number(e.target.value))} className="h-10 rounded-[10px] border border-borde bg-panel px-2 text-base text-texto tabular-nums sm:text-sm">
+            {POR_VENTANA.map((n) => <option key={n} value={n}>{n}</option>)}
+          </select>
+          {t("porVentana")}
+        </label>
+      </div>
+    );
+  }
+
   function listaApps() {
     if (visibles.length === 0) {
       return <p className="py-10 text-center text-sm text-tenue">{buscar ? t("ningunaCoincide", { buscar }) : t("sinFiltros")}</p>;
     }
-    if (!porTarea) return <>{lista(pagina)}{botones}</>;
+    if (!porTarea) return <>{lista(pagina)}{pie(botones)}</>;
     return (
       <div className="space-y-6">
         {grupos.map((g) => {
@@ -798,7 +818,7 @@ export function Media() {
             </section>
           ) : null;
         })}
-        {botones}
+        {pie(botones)}
       </div>
     );
   }
@@ -831,7 +851,7 @@ export function Media() {
           )}
 
           {pestana === "fuentes" && (
-            <PestanaFuentes buscar={buscar} ajustes={ajustesFuentes} cambiar={cambiarFuentes} vista={vista} previas={ajustes.previas}
+            <PestanaFuentes buscar={buscar} ajustes={ajustesFuentes} cambiar={cambiarFuentes} vista={vista} porVentana={porVentana} pie={pie} previas={ajustes.previas}
               avisar={(texto, tipo) => publicarAviso({ texto, tipo })} />
           )}
 

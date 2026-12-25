@@ -24,7 +24,7 @@ import { SelectorModelo } from "./selector-modelo";
 import { TAREAS_IA, type TareaIa } from "@/lib/modelos-ia-tareas";
 import { ES_WEB } from "@/lib/web";
 import { useTema } from "./tema";
-import { usePaginado } from "./ventanas";
+import { GrupoVentanas, usePaginado } from "./ventanas";
 
 /** Lo que se genera con IA, en palabras de la persona: «ajustes.configuracion.que.<tarea>». Las que no están ahí no se muestran. */
 const CON_NOMBRE: ReadonlySet<TareaIa> = new Set<TareaIa>([
@@ -138,12 +138,10 @@ export function ConfiguracionGeeper({ inicial }: { inicial?: string }) {
       valor: "ia",
       texto: t("ia"),
       centro: (
-        <>
-          <Caja titulo={t("tusCuentas")}>
-            <div className="px-4 py-3.5"><PanelCuentas /></div>
-          </Caja>
-          <ModelosIaBajar />
-        </>
+        <GrupoVentanas grupo="ajustes-ia" etiqueta={t("ia")} arriba items={[
+          { id: "cuentas", titulo: t("tusCuentas"), contenido: <Caja><div className="px-4 py-3.5"><PanelCuentas /></div></Caja> },
+          { id: "bajar", titulo: t("modelos"), contenido: <ModelosIaBajar /> },
+        ]} />
       ),
     }]),
     {
@@ -154,7 +152,7 @@ export function ConfiguracionGeeper({ inicial }: { inicial?: string }) {
           <Caja titulo={t("queModelo")}>
             {pagina.map(([tarea]) => (
               <Fila key={tarea} titulo={queHace(tarea)}>
-                <SelectorModelo tarea={tarea} etiqueta={t("modelo")} className="max-w-full sm:max-w-sm" />
+                <SelectorModelo tarea={tarea} etiqueta={t("modelo")} pastilla className="max-w-full" />
               </Fila>
             ))}
           </Caja>
@@ -178,7 +176,7 @@ export function ConfiguracionGeeper({ inicial }: { inicial?: string }) {
     <div className="space-y-3 lg:space-y-4">
       <div>
         <h1 className="titulo-pagina">{t("titulo")}</h1>
-        <p className="mt-1 max-w-3xl text-sm text-tenue max-sm:hidden">
+        <p className="mt-1 max-w-none! text-sm text-tenue max-sm:hidden">
           {t("intro")}
         </p>
       </div>

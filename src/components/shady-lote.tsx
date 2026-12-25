@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useFraseServidor } from "@/i18n/textos";
 import type { Elemento } from "@/servicios/shady/github";
-import type { ConQuien, LotePrs, ResultadoLote } from "@/servicios/shady/prs";
+import { leerLote, MAX_A_LA_VEZ, type ConQuien, type LotePrs, type ResultadoLote } from "@/servicios/shady/prs";
 import { VERSION_SHADY } from "@/servicios/shady/texto";
 import { Aviso, pedir, postJson } from "./comun";
 import type { Tarea } from "./shady-detalle";
@@ -12,13 +12,17 @@ import { NOMBRES } from "./shady-pr";
 
 const cual = (p: Pick<Elemento, "producto" | "numero">) => `${NOMBRES[p.producto]} #${p.numero}`;
 
-type Freno = { tareas: Pick<Tarea, "id" | "pedido">[]; ruta: string; cuerpo: object };
+type Ocupado = { tareas: Tarea[]; lote: LotePrs | null };
+type Freno = Ocupado & { ruta: string; cuerpo: object };
+
+const traerLote = async () => { const { lote } = await pedir<{ lote: LotePrs | null }>("/api/shady/prs/lote"); return lote && leerLote(lote); };
 
 /** ShadyAI corre una versión anterior y no se puede actualizar mientras trabaja: qué lo ocupa, para que la persona decida. */
-async function queFrena(): Promise<Freno["tareas"]> {
+async function queFrena(): Promise<Ocupado | null> {
   const { version, trabajando } = await pedir<{ version?: number; trabajando?: boolean }>("/api/shady/estado");
-  if (!trabajando || (version ?? 1) >= VERSION_SHADY) return [];
-  return (await pedir<{ tareas: Tarea[] }>("/api/shady/tareas")).tareas.filter((x) => x.estado === "trabajando");
+  if (!trabajando || (version ?? 1) >= VERSION_SHADY) return null;
+  const [{ tareas }, lote] = await Promise.all([pedir<{ tareas: Tarea[] }>("/api/shady/tareas"), traerLote()]);
+  return { tareas: tareas.filter((x) => x.estado === "trabajando"), lote: lote?.estado === "trabajando" ? lote : null };
 }
 
 export function useLote() {
@@ -28,7 +32,7 @@ export function useLote() {
   const [enviando, enviar] = useState(false);
   useEffect(() => {
     let vivo = true;
-    const traer = () => { if (!document.hidden) pedir<{ lote: LotePrs | null }>("/api/shady/prs/lote").then((r) => { if (vivo) cambiar(r.lote); }, () => { /* ShadyAI apagado o de antes: el tablero se ve igual */ }); };
+    const traer = () => { if (!document.hidden) traerLote().then((l) => { if (vivo) cambiar(l); }, () => { /* ShadyAI apagado o de antes: el tablero se ve igual */ }); };
     traer();
     const intervalo = setInterval(traer, 5000);
     return () => { vivo = false; clearInterval(intervalo); };
@@ -39,25 +43,33 @@ export function useLote() {
     frenar(null);
     try {
       const r = await postJson<{ lote?: LotePrs }>(ruta, cuerpo);
-      if (r.lote) cambiar(r.lote);
+      if (r.lote) cambiar(leerLote(r.lote));
       return true;
     } catch (err) {
-      const tareas = await queFrena().catch(() => []);
-      if (tareas.length) frenar({ tareas, ruta, cuerpo });
+      const ocupado = await queFrena().catch(() => null);
+      if (ocupado) frenar({ ...ocupado, ruta, cuerpo });
       else fallo(err instanceof Error ? err.message : String(err));
       return false;
     } finally {
       enviar(false);
     }
   }, []);
-  /** Detiene lo que frena la actualización, espera a que ShadyAI vuelva y repite lo que se había pedido. */
-  async function liberar({ tareas, ruta, cuerpo }: Freno) {
+  /** Pausa lo que frena la actualización, espera a que ShadyAI vuelva, repite lo pedido y sigue con la fila y los PR que iban. */
+  async function liberar({ tareas, lote: fila, ruta, cuerpo }: Freno) {
     enviar(true);
     try {
-      for (const { id } of tareas) await postJson(`/api/shady/tareas/${id}/detener`, {});
+      if (fila) await postJson("/api/shady/prs/lote/detener", {});
+      // La que ya terminó, o la que detuvo la fila, responde que no hay nada que detener.
+      for (const { id } of tareas) await postJson(`/api/shady/tareas/${id}/detener`, {}).catch(() => {});
       // Leer el estado ya lo actualiza en cuanto queda libre.
-      for (let i = 0; i < 30 && (await queFrena().catch(() => tareas)).length; i++) await new Promise((r) => setTimeout(r, 1000));
-      await mandar(ruta, cuerpo);
+      let ocupado = true;
+      for (let i = 0; i < 30 && (ocupado = await queFrena().then((o) => !!o, () => true)); i++) await new Promise((r) => setTimeout(r, 1000));
+      // Sin actualizar tampoco conoce «seguir»: lo pausado queda a la vista y se avisa.
+      if (await mandar(ruta, cuerpo) && !ocupado) {
+        if (fila) await mandar("/api/shady/prs/lote/seguir", {});
+        const enFila = ({ pr }: Tarea) => !!fila?.actuales.some((x) => x.producto === pr!.producto && x.numero === pr!.numero);
+        for (const x of tareas) if (x.pr && !enFila(x)) await mandar(`/api/shady/prs/${x.id}/arreglar`, { con: x.modelo === "opus" ? "opus" : x.modelo === "chatgpt:gpt-6.3-astra" ? "astra" : x.modelo?.startsWith("chatgpt") ? "chatgpt" : "claude" });
+      }
     } catch (err) {
       fallo(err instanceof Error ? err.message : String(err));
       enviar(false);
@@ -94,18 +106,40 @@ function Resultados({ resultados }: { resultados: ResultadoLote[] }) {
 
 function Avance({ lote, enviando, detener }: { lote: LotePrs; enviando: boolean; detener: () => void }) {
   const t = useTranslations("shady.lote");
-  const { actual, resultados } = lote;
-  const faltan = lote.pendientes.length + (actual ? 1 : 0);
+  const { actuales, resultados } = lote;
+  const faltan = lote.pendientes.length + actuales.length;
+  const que = (p: LotePrs["actuales"][number]) => ({ que: t(`va.${p.modo}`), cual: cual(p) });
+  if (!resultados.length && !faltan) return null;
   return <div className="tarjeta space-y-3 p-4">
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div role="status">
         {lote.estado === "trabajando"
-          ? <>{actual && <p className="font-medium">{t("avance", { que: t(`va.${actual.modo}`), cual: cual(actual), n: resultados.length + 1, total: resultados.length + faltan })}</p>}<p className="text-sm text-tenue">{t("sola")}</p></>
+          ? <>
+            {actuales.length === 1 && <p className="font-medium">{t("avance", { ...que(actuales[0]!), n: resultados.length + 1, total: resultados.length + faltan })}</p>}
+            {actuales.length > 1 && <>
+              <p className="font-medium">{t("varios", { n: actuales.length, hechos: resultados.length, total: resultados.length + faltan })}</p>
+              <ul className="my-1 space-y-0.5 text-sm">{actuales.map((p) => <li key={cual(p)}>{t("uno", que(p))}</li>)}</ul>
+            </>}
+            <p className="text-sm text-tenue">{t(lote.sinMemoria ? "sinMemoria" : "sola")}</p>
+          </>
           : <p className="font-medium">{t(`corte.${lote.estado}`)}{faltan > 0 && ` ${t("faltaron", { n: faltan })}`}</p>}
       </div>
       {lote.estado === "trabajando" && <button type="button" className="boton" disabled={enviando} onClick={detener}>{t("detener")}</button>}
     </div>
     <Resultados resultados={resultados} />
+  </div>;
+}
+
+/** Cuántos PR de la fila van a la vez. Se puede cambiar mientras trabaja. */
+function ALaVez({ lote, enviando, elegir }: { lote: LotePrs | null; enviando: boolean; elegir: (aLaVez: number) => void }) {
+  const t = useTranslations("shady.lote.aLaVez");
+  return <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+    <label className="flex items-center gap-2">{t("cuantos")}
+      <select className="rounded-lg border border-current/15 bg-fondo px-3 py-2 text-base tabular-nums sm:text-sm" value={lote?.aLaVez ?? 1} disabled={enviando} onChange={(ev) => elegir(Number(ev.target.value))}>
+        {Array.from({ length: MAX_A_LA_VEZ }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}
+      </select>
+    </label>
+    <span className="text-tenue">{t("nota")}</span>
   </div>;
 }
 
@@ -122,6 +156,7 @@ function Confirmar({ modo, prs, cierra, enviando, empezar, cerrar }: { modo: Mod
     <label className="flex flex-wrap items-center gap-2 text-sm text-tenue">{tPr("quien")}
       <select className="rounded-lg border border-current/15 bg-fondo px-3 py-2 text-sm" value={con} onChange={(ev) => elegir(ev.target.value as ConQuien)}>
         <option value="claude">{tPr("claude")}</option><option value="chatgpt">ChatGPT</option>
+        <option value="opus">Claude Opus 5.6</option><option value="astra">GPT 6.3 Astra</option>
       </select>
     </label>
     <div className="flex flex-wrap gap-2">
@@ -147,7 +182,7 @@ export function LoteDePrs({ grupos, cierra, control: { lote, error, freno, envia
     {error && <Aviso tipo="error">{fr(error)}</Aviso>}
     {freno && <div className="tarjeta max-w-3xl space-y-3 p-4" role="alert">
       <p className="font-semibold">{t("freno.titulo")}</p>
-      <ul className="list-disc space-y-1 pl-5 text-sm">{freno.tareas.map((x) => <li key={x.id} className="line-clamp-2 break-words">{x.pedido}</li>)}</ul>
+      <ul className="list-disc space-y-1 pl-5 text-sm">{freno.lote && <li>{t("freno.fila", { n: freno.lote.actuales.length + freno.lote.pendientes.length })}</li>}{freno.tareas.map((x) => <li key={x.id}><span className="line-clamp-2 break-words">{x.pedido}</span></li>)}</ul>
       <p className="text-sm text-tenue">{t("freno.que")}</p>
       <button type="button" className="boton boton-primario" disabled={enviando} onClick={() => void liberar(freno)}>{t(enviando ? "freno.espera" : "freno.boton")}</button>
     </div>}
@@ -156,6 +191,7 @@ export function LoteDePrs({ grupos, cierra, control: { lote, error, freno, envia
       : <div className="flex flex-wrap gap-2">
         {(["terminar", "integrar"] as const).map((m) => grupos[m].length + cierran(m).length > 0 && <button key={m} type="button" className="boton" onClick={() => preguntar(m)}>{t(`${m}.boton`, { n: grupos[m].length + cierran(m).length })}</button>)}
       </div>}
+    <ALaVez lote={lote} enviando={enviando} elegir={(aLaVez) => void mandar("/api/shady/prs/lote/cuantos", { aLaVez })} />
     {lote && <Avance lote={lote} enviando={enviando} detener={() => void mandar("/api/shady/prs/lote/detener", {})} />}
   </>;
 }

@@ -43,6 +43,7 @@ import { atenderPublicacion } from "./rutas-publicar";
 import { integrarEncima } from "./integrar";
 import { lotePrs } from "./lote-prs";
 import { copiaDelPr, flujoPr, leerPr, olvidar, refBasePr } from "./prs";
+import { cerrarEnGithub } from "../../src/servicios/shady/cerrar-pr";
 import { PedidoAccionPr, PedidoPr, pedidoAjustePlan, pedidoPlan, SIN_GIT_ADD, type ConQuien, type PrTarea } from "../../src/servicios/shady/prs";
 import { conReposPropios, elegidoParaMapas, impedimentoGit, impedimentoTarea, reposParaMapas } from "./repos";
 import { iniciarArreglo, siguienteLote, type ArregloMapa } from "./arreglo-mapa";
@@ -51,10 +52,10 @@ import { versionesClaude } from "../../src/servicios/claude-version";
 import { modelosChatgpt, modelosClaude, modelosLocales } from "../../src/servicios/modelos-ia";
 import { atenderCatalogo, nuevosCatalogo, opcionesCatalogo } from "./catalogo";
 import { calificar, registrar, resumenRendimiento, votar } from "../../src/servicios/shady/rendimiento";
-import { sesionClaude } from "../../src/servicios/claude-texto";
+import { otraCuentaConSesion } from "./relevo";
 import { cuentaConMargen, cuentaParaSeguir } from "../../src/servicios/cuentas-elegir";
-import { entornoDeCuenta, esSinUso, leerLista, otrasCuentas, TERMINAL } from "../../src/servicios/cuentas-lista";
-import { argModeloCodex, haySuscripcionChatgpt, leerEventoCodex, rutaCodex, sesionChatgpt, sinHerramientasCodex } from "../../src/servicios/chatgpt-texto";
+import { entornoDeCuenta, esSinUso, TERMINAL } from "../../src/servicios/cuentas-lista";
+import { argModeloCodex, haySuscripcionChatgpt, leerEventoCodex, rutaCodex, sinHerramientasCodex } from "../../src/servicios/chatgpt-texto";
 import { comoAbrir, programaClaude } from "../../src/lib/programa-windows";
 import { charlar, guardarRendimiento, rendimiento } from "./charla";
 import { DATOS } from "./datos";
@@ -218,7 +219,7 @@ function agregar(t: Tarea, nuevos: EventoShady[]) {
 /** Lo que se le pide al agente cuando el servicio se apagó a mitad de una tarea (se cerró Geeper, se reinició la PC). */
 const SEGUIR = "Te interrumpieron a mitad del trabajo (se cerró el programa). Sigue exactamente donde quedaste con el mismo pedido: revisa con git status y git diff lo que ya cambiaste, no repitas lo hecho y termina lo que falta.";
 
-function vuelta(t: Tarea, pedido: string, nueva: boolean, imagenes: Contexto["imagenes"], seguir = false, anotado = false) {
+function vuelta(t: Tarea, pedido: string, nueva: boolean, imagenes: Contexto["imagenes"], seguir = false, anotado = false, probadas = new Set<string>()) {
   t.estado = "trabajando";
   t.preparando = undefined;
   if (anotado) {
@@ -230,7 +231,7 @@ function vuelta(t: Tarea, pedido: string, nueva: boolean, imagenes: Contexto["im
     t.eventos.push({ tipo: "aviso", texto: `Tú: ${pedido}` });
   }
   guardar(t);
-  if (!esModeloLibre(t.modelo)) return correrAgente(t, pedido, nueva, imagenes);
+  if (!esModeloLibre(t.modelo)) return correrAgente(t, pedido, nueva, imagenes, undefined, probadas);
   const corte = new AbortController();
   preparandoModelo.set(t.id, corte);
   const aviso = (texto: string) => { t.eventos.push({ tipo: "aviso", texto }); guardar(t); };
@@ -268,7 +269,7 @@ const carpetasPc = () => CARPETAS_PC.map((c) => path.join(os.homedir(), c)).filt
 const TRABAJO_PC = path.join(DATOS, "pc");
 
 /** Corre una vuelta con Claude Code o con Codex; `puente`, cuando Codex habla con Nemotron o un modelo de esta PC. */
-function correrAgente(t: Tarea, pedido: string, nueva: boolean, imagenes: Contexto["imagenes"], puente?: Puente) {
+function correrAgente(t: Tarea, pedido: string, nueva: boolean, imagenes: Contexto["imagenes"], puente?: Puente, probadas = new Set<string>()) {
   const contexto = { nivel: t.nivel, rapido: t.rapido, ultracode: t.ultracode, imagenes };
   const usaCodex = ladoDe(t.modelo) !== "claude";
   const codex = usaCodex ? rutaCodex() : null;
@@ -386,12 +387,11 @@ function correrAgente(t: Tarea, pedido: string, nueva: boolean, imagenes: Contex
     t.sesion = randomUUID();
     t.eventos.push({ tipo: "aviso", texto: aviso });
     guardar(t);
-    return vuelta(t, pedidoParaOtraCuenta(t, pedido), true, imagenes, false, true);
+    return vuelta(t, pedidoParaOtraCuenta(t, pedido), true, imagenes, false, true, probadas);
   }
 
   /** Marca cómo terminó la vuelta (lista o error), cuánto tardó y cómo rindió el modelo. Devuelve si falló. */
   function cerrarVuelta(codigo: number | null, avisoSinUso: string | null): boolean {
-    probadasPorTarea.delete(t.id);
     t.ayudantes = [];
     const inicio = t.inicio ? Date.parse(t.inicio) : NaN;
     t.inicio = undefined;
@@ -461,9 +461,7 @@ function correrAgente(t: Tarea, pedido: string, nueva: boolean, imagenes: Contex
 
   function avisoCuenta(sinUso: boolean, sinSesion: boolean) {
     if (sinUso) {
-      return codex
-        ? "Tus cuentas de ChatGPT se quedaron sin uso. Para seguir ahora, elige abajo un modelo de Claude y pídele que continúe."
-        : "Tus cuentas de Claude se quedaron sin uso. Para seguir ahora, elige abajo un modelo de ChatGPT y pídele que continúe.";
+      return "Se agotó la cuota y no hay otro relevo automático. Elige un modelo para continuar o cambia la cuenta en Ajustes.";
     }
     if (sinSesion) return "Esa cuenta ya no tiene la sesión iniciada. Entra otra vez en «Cuentas» o elige otro modelo abajo, y pídele que continúe.";
     return null;
@@ -491,7 +489,7 @@ function correrAgente(t: Tarea, pedido: string, nueva: boolean, imagenes: Contex
    */
   async function recuperarFallo(): Promise<string | null | undefined> {
     const { sinUso, sinSesion } = problemaDeCuenta();
-    const otra = sinUso || sinSesion ? await otraCuentaConSesion(t, codex ? "chatgpt" : "claude") : null;
+    const otra = sinUso || sinSesion ? await otraCuentaConSesion(probadas, codex ? "chatgpt" : "claude", t.cuenta, sinUso).catch(() => null) : null;
     if (t.estado !== "trabajando" || procesos.has(t.id)) return undefined;
     // La conversación a retomar no existe (la vuelta que la iba a crear se cortó antes): se empieza otra que
     // retoma lo hecho en la carpeta, una sola vez por vuelta.
@@ -500,8 +498,15 @@ function correrAgente(t: Tarea, pedido: string, nueva: boolean, imagenes: Contex
       return undefined;
     }
     if (otra) {
-      t.cuenta = otra;
-      await reanudar(sinSesion ? "Esa cuenta ya no tiene la sesión iniciada: sigo con otra cuenta donde quedó." : "Esa cuenta se quedó sin uso: sigo con otra cuenta donde quedó.");
+      t.cuenta = otra.cuenta;
+      t.contexto = undefined;
+      if (otra.modelo) {
+        t.modelo = otra.modelo;
+        t.nivel = undefined;
+        t.rapido = undefined;
+        t.ultracode = undefined;
+        await reanudar(`Se agotó la cuota. Continúo con ${otra.nombre} en la misma tarea.`);
+      } else await reanudar(sinSesion ? "Esa cuenta ya no tiene la sesión iniciada: sigo con otra cuenta donde quedó." : "Esa cuenta se quedó sin uso: sigo con otra cuenta donde quedó.");
       return undefined;
     }
     return avisoCuenta(sinUso, sinSesion);
@@ -535,24 +540,13 @@ const SIN_SESION = /not logged in|please run \/login|invalid authentication|toke
 /** Claude Code o Codex no encuentran la conversación que se les pidió retomar. */
 const SIN_CONVERSACION = /no conversation found|(session|thread|conversation)[^.\n]{0,40}not found/i;
 
-/** Las cuentas que ya se quedaron sin uso en la vuelta actual de cada tarea. */
-const probadasPorTarea = new Map<string, Set<string>>();
-
-/** La siguiente cuenta con sesión para una tarea cuya cuenta se quedó sin uso (null si no hay otra). */
-async function otraCuentaConSesion(t: Tarea, tipo: "claude" | "chatgpt"): Promise<string | null> {
-  const probadas = probadasPorTarea.get(t.id) ?? new Set<string>();
-  probadas.add(t.cuenta ?? TERMINAL);
-  probadasPorTarea.set(t.id, probadas);
-  for (const id of otrasCuentas(leerLista()[tipo], probadas)) {
-    probadas.add(id);
-    if (await (tipo === "claude" ? sesionClaude(id) : sesionChatgpt(id))) return id;
-  }
-  return null;
-}
-
 /** El pedido para retomar con otra cuenta: lo que se pidió y que mire lo que ya está hecho en la carpeta. */
 function pedidoParaOtraCuenta(t: Tarea, pedido: string): string {
-  const original = t.pedidos.length > 1 && pedido !== t.pedidos[0] ? `Pedido inicial de la tarea: ${t.pedidos[0]}\n\nÚltimo pedido: ${pedido}` : `Pedido: ${pedido}`;
+  if (pedido.startsWith("Retoma una tarea que empezó otra sesión")) return pedido;
+  const previos = t.pedidos.slice(1, -1).slice(-4).join("\n").slice(-6000);
+  const original = t.pedidos.length > 1 && pedido !== t.pedidos[0]
+    ? [`Pedido inicial de la tarea: ${t.pedidos[0]}`, previos && `Ajustes anteriores: ${previos}`, `Último pedido: ${pedido}`].filter(Boolean).join("\n\n")
+    : `Pedido: ${pedido}`;
   return `Retoma una tarea que empezó otra sesión (otro modelo u otra cuenta). ${t.pc ? "Trabajó directo en esta PC: comprueba qué quedó hecho" : "Lo que ya hizo está en esta carpeta: revísalo con git status y git diff"} antes de seguir, no lo rehagas desde cero, y termina lo que falte.\n\n${original}`;
 }
 
@@ -649,13 +643,13 @@ async function traerIntegrado(t: Tarea, raiz: string) {
 
 /** Cierra el PR en GitHub y deja de seguirlo aquí. */
 async function cerrarPr(t: Tarea & { pr: PrTarea }) {
-  await prs.cerrar(t);
+  await cerrarEnGithub(t.pr);
   await descartar(t);
 }
 /** La última respuesta del agente (el plan o lo que hizo). */
 const ultimoTexto = (t: Tarea) => t.eventos.findLast((e) => e.tipo === "texto" || (e.tipo === "fin" && e.texto !== "Terminado."))?.texto ?? "";
 /** El modelo más capaz planea y el normal implementa. */
-const modeloPr = (con: ConQuien, planea: boolean) => (con === "chatgpt" ? "chatgpt:auto" : planea ? "opus" : "sonnet") satisfies ModeloCambio;
+const modeloPr = (con: ConQuien, planea: boolean) => (con === "astra" ? "chatgpt:gpt-6.3-astra" : con === "chatgpt" ? "chatgpt:auto" : planea || con === "opus" ? "opus" : "sonnet") satisfies ModeloCambio;
 
 const abriendoPr = new Set<string>();
 /** Abre un PR del tablero: la IA lo revisa en una copia aparte, sin cambiar nada, y escribe el plan. */
@@ -744,13 +738,15 @@ const lote = lotePrs<Tarea>({
   parar: pararAgente,
 });
 
-/** /prs (abrir uno), /prs/lote (la fila; /quitar y /detener) y /prs/<id>/<aprobar|pedir|arreglar|integrar>. */
+/** /prs (abrir uno), /prs/lote (la fila; /quitar, /cuantos, /detener y /seguir) y /prs/<id>/<aprobar|pedir|arreglar|integrar>. */
 async function atenderPrs({ partes, metodo, cuerpo }: Entrada): Promise<Respuesta | null> {
   if (partes[0] !== "prs") return null;
   if (partes[1] === "lote" && metodo === "GET") return [200, { lote: lote.ver() }];
   if (metodo !== "POST") return null;
   if (partes[1] === "lote") {
     if (partes[2] === "detener") lote.detener();
+    else if (partes[2] === "seguir") lote.seguir();
+    else if (partes[2] === "cuantos") lote.cuantos(await cuerpo());
     else if (partes[2] === "quitar") lote.quitar(await cuerpo());
     else lote.sumar(await cuerpo());
     return [202, { lote: lote.ver() }];
@@ -1113,7 +1109,7 @@ function autorizado(req: http.IncomingMessage): boolean {
 
 type Respuesta = [number, unknown];
 /** Lo que se sabe de un pedido ya leído: lo atiende la primera ruta que lo reconoce y, si ninguna, responde `null`. */
-interface Entrada { url: URL; partes: string[]; metodo: string; cuerpo: () => Promise<unknown> }
+interface Entrada { url: URL; partes: string[]; metodo: string; cuerpo: () => Promise<unknown>; signal: AbortSignal }
 
 async function atenderEstado(): Promise<Respuesta> {
   const [claude, chatgpt, locales, conCodex] = await Promise.all([modelosClaude(), modelosChatgpt(), modelosLocales(), haySuscripcionChatgpt()]);
@@ -1136,10 +1132,10 @@ async function atenderVoto(cuerpo: () => Promise<unknown>): Promise<Respuesta> {
   return [200, { ok: true }];
 }
 
-async function atenderCharla(cuerpo: () => Promise<unknown>): Promise<Respuesta> {
+async function atenderCharla({ cuerpo, signal }: Entrada): Promise<Respuesta> {
   const pedido = PedidoCharla.parse(await cuerpo());
   try {
-    return [200, await charlar(pedido)];
+    return [200, await charlar(pedido, signal)];
   } catch (e) {
     // «Contexto excedido» de cualquier modelo llega como una frase que dice qué hacer, no como JSON crudo.
     if (e instanceof Error && errorLegible(e.message) === TEXTO_ERROR_CONTEXTO) throw new ErrorPedido(TEXTO_ERROR_CONTEXTO);
@@ -1186,7 +1182,7 @@ async function atenderGeneral(entrada: Entrada): Promise<Respuesta | null> {
   if (ajustes) return ajustes;
   if (metodo === "GET" && ruta === "/estado") return atenderEstado();
   if (metodo === "POST" && ruta === "/charla/voto") return atenderVoto(cuerpo);
-  if (metodo === "POST" && ruta === "/charla") return atenderCharla(cuerpo);
+  if (metodo === "POST" && ruta === "/charla") return atenderCharla(entrada);
   if (ruta.startsWith("/catalogo")) return atenderCatalogo(metodo, ruta, cuerpo);
   return atenderRepos(entrada);
 }
@@ -1350,7 +1346,9 @@ async function atenderTareas({ url, partes, metodo, cuerpo }: Entrada): Promise<
 async function atender(req: http.IncomingMessage, res: http.ServerResponse): Promise<Respuesta | null> {
   const url = new URL(req.url ?? "/", "http://x");
   const metodo = req.method ?? "GET";
-  const pedido: Entrada = { url, partes: url.pathname.split("/").filter(Boolean), metodo, cuerpo: () => leerCuerpo(req) };
+  const cierre = new AbortController();
+  res.once("close", () => { if (!res.writableEnded) cierre.abort(); });
+  const pedido: Entrada = { url, partes: url.pathname.split("/").filter(Boolean), metodo, cuerpo: () => leerCuerpo(req), signal: cierre.signal };
   const general = await atenderGeneral(pedido);
   if (general) return general;
   if (servirVisorArchify(req, res)) return null;

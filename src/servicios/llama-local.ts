@@ -11,6 +11,7 @@
  * ganchos.ts). `response_format: json_object` fuerza JSON con gramática, así que la salida siempre se puede
  * leer.
  */
+import { anotarUso, tokensDeChat } from "./uso-modelos";
 import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync } from "node:fs";
 import os from "node:os";
@@ -197,7 +198,9 @@ async function pedirChat(url: string, prompt: string, op: OpcionesLlama, signal:
     signal,
   });
   if (!r.ok) throw new Error(`HTTP ${r.status}: ${(await r.text()).slice(0, 200)}`);
-  return textoRespuesta(await r.json());
+  const d = await r.json();
+  anotarUso("pc", `gguf:${path.basename(op.modelo ?? LLAMA_MODELO)}`, { tokens: tokensDeChat(d) });
+  return textoRespuesta(d);
 }
 
 /** Falló llama.cpp: si la persona canceló, se lanza la cancelación; si no, se avisa por qué y se sigue con Ollama. */

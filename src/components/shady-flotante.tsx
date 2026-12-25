@@ -7,7 +7,8 @@
  */
 import { useContextoShady } from "./shady-contexto";
 import { EtiquetaRed } from "./shady-red";
-import { EVENTO_SHADY_PEDIR, proponerPlan, TarjetaPlan, tomarPedidoShady, verPedidoShady } from "@/components/plan-asistente";
+import { consultaImagenes, alLiberarGpu, type EstadoImagenes } from "@/lib/estado-imagenes-chat";
+import { usePlan, EVENTO_SHADY_PEDIR, proponerPlan, TarjetaPlan, tomarPedidoShady, verPedidoShady } from "@/components/plan-asistente";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocale, useTranslations } from "next-intl";
@@ -18,7 +19,7 @@ import { pedidoMejora } from "@/servicios/shady/mejorar";
 import { MODELOS_CLAUDE, MOTORES_CHARLA, NOMBRE_MOTOR, type MotorCharla } from "@/servicios/shady/texto";
 import { Aviso, Cargando, pedir, postJson } from "./comun";
 import { elementosHistorial, FILA, grupoFecha, PUNTO, type Marca, type ResumenCharla, type TareaLista } from "./shady-historial";
-import { MenuModelo, MenuPermisos, nombreCorto } from "./shady-menus";
+import { MenuModelo, MenuPermisos, modelosApagados, nombreCorto } from "./shady-menus";
 import { gruposCambio, useEsperaModelo } from "./shady-motor";
 import { useColaCharla, AdjuntarArchivo, AvisoOlvido, Compositor, SOLO_ICONO, MedidorContexto, DetalleTarea, EsperandoRespuesta, MensajePersona, pedidoConArchivo, RespuestaIa, useGruposConversar, usePermisos, useShady, type Estado, type Mensaje } from "./shady";
 import { esMotorLocal, mensajeConAdjunto, recortarCharla, TOPE_CHARLA, type AdjuntoCharla } from "@/servicios/shady/charla";
@@ -130,6 +131,10 @@ export function ShadyFlotante({ ruta, pagina, visible, lugarBotones }: { ruta: s
     return () => window.removeEventListener(EVENTO_SHADY_PEDIR, alPedir);
   }, []);
   const [pensando, setPensando] = useState(false);
+  const planActual = usePlan();
+  const [esperaGpu, setEsperaGpu] = useState("");
+  const esperaActiva = useRef<AbortController | null>(null);
+  useEffect(() => () => esperaActiva.current?.abort(), []);
   const [respondiendo, setRespondiendo] = useState(false);
   const cola = useColaCharla();
   const ocupado = (pensando && !respondiendo) || cola.enCola.length >= 10;
@@ -310,8 +315,9 @@ export function ShadyFlotante({ ruta, pagina, visible, lugarBotones }: { ruta: s
       await ejecutar();
     } catch (err) {
       const pendientes = cola.cancelar();
+      const cancelado = err instanceof DOMException && err.name === "AbortError";
       if (pendientes.length) setTexto(actual => [...pendientes, actual].filter(Boolean).join("\n"));
-      setFallo(errorLegible(err instanceof Error ? err.message : String(err)));
+      if (!cancelado) setFallo(errorLegible(err instanceof Error ? err.message : String(err)));
     } finally {
       setRespondiendo(false);
       setPensando(false);
@@ -338,6 +344,22 @@ export function ShadyFlotante({ ruta, pagina, visible, lugarBotones }: { ruta: s
     setPensando(true);
     if (sinIa) {
       setMensajes([...mensajes, nuevo]);
+      if (consultaImagenes(nuevo.texto, mensajes.slice(-2).map(m => m.texto).join(" "))) {
+        const plan = mensajes.findLast(m => m.plan)?.plan;
+        const paso = planActual && planActual.id === plan ? planActual.pasos.findLast(p => p.mano === "imagen.crear") : undefined;
+        const id = paso?.resultado?.trabajo;
+        const pedido = t(id ? "esteImagenes" : "ultimoImagenes");
+        let texto = t("imagenesSinRegistro");
+        if (!paso || id) {
+          const estado = await pedir<EstadoImagenes>("/api/estudio?herramienta=tablero&estadoImagenes=" + encodeURIComponent(id ?? "")).catch(() => null);
+          if (!estado) texto = t("errorConsulta");
+          else if (estado.estado === "hecho" && estado.cantidad) texto = t("imagenesListas", { pedido, n: estado.cantidad });
+          else if (estado.estado === "corriendo") texto = t("imagenesAvance", { pedido, porcentaje: Math.round(estado.progreso * 100) });
+          else if (estado.estado === "pendiente") texto = t("imagenesCola", { pedido });
+          else if (estado.estado === "pausado") texto = t("imagenesPausa", { pedido });
+        }
+        return cerrarTurno([...mensajes, nuevo, { rol: "ia", texto, sinIa: true }], motor);
+      }
       const { pasos } = await postJson<{ pasos: Paso[] }>("/api/asistente/manos", { accion: "entender", texto: nuevo.texto.slice(0, 4000), proyecto }).catch(() => ({ pasos: [] as Paso[] }));
       if (pasos.length === 1 && pasos[0]!.mano === "shady.pedir" && ops?.hacer.length) {
         setMensajes(mensajes);
@@ -362,7 +384,34 @@ export function ShadyFlotante({ ruta, pagina, visible, lugarBotones }: { ruta: s
     const { guia } = await postJson<{ guia: string }>("/api/asistente/manos", { accion: "guia", texto: nuevo.texto, proyecto }).catch(() => ({ guia: "" }));
     const paraEnviar = recortarCharla(charla.map(({ rol, texto }, i, xs) => ({ rol, texto: i === xs.length - 1 ? `${texto}${contexto}\n\n${guia}`.trim() : texto })), TOPE_CHARLA + guia.length);
     setOlvidados(paraEnviar.olvidados);
-    const r = await postJson<{ texto: string; motor: string }>("/api/shady/charla", { modo: "charlar", motor, mensajes: paraEnviar.mensajes, ...(!hace && motor === modelo ? contextoIA.datos : {}) });
+    const control = new AbortController();
+    esperaActiva.current = control;
+    const cuerpo = JSON.stringify({ modo: "charlar", motor, evitar: modelosApagados(), mensajes: paraEnviar.mensajes, ...(!hace && motor === modelo ? contextoIA.datos : {}) });
+    const solicitar = () => pedir<{ texto: string; motor: string }>("/api/shady/charla", {
+      method: "POST", headers: { "content-type": "application/json" }, body: cuerpo, signal: control.signal,
+    });
+    const r = await alLiberarGpu(solicitar, aviso => new Promise<void>((resolve, reject) => {
+      control.signal.throwIfAborted();
+      setEsperaGpu(aviso.startsWith("La tarea de código") ? aviso : t("esperaTarjeta"));
+      const cancelar = () => {
+        clearTimeout(reloj);
+        reject(control.signal.reason);
+      };
+      const reloj = setTimeout(() => {
+        control.signal.removeEventListener("abort", cancelar);
+        resolve();
+      }, 5000);
+      control.signal.addEventListener("abort", cancelar, { once: true });
+    })).catch(error => {
+      if (control.signal.aborted) {
+        setMensajes(mensajes);
+        setTexto(actual => [nuevo.visible ?? nuevo.texto, actual].filter(Boolean).join("\n"));
+      }
+      throw error;
+    }).finally(() => {
+      esperaActiva.current = null;
+      setEsperaGpu("");
+    });
     const leida = await postJson<{ texto: string; pasos: Paso[] }>("/api/asistente/manos", { accion: "leer", texto: r.texto }).catch(() => ({ texto: r.texto, pasos: [] as Paso[] }));
     return cerrarTurno([...previos, nuevo, {
       rol: "ia", texto: leida.texto || t("planIntro"), motor: r.motor, segundos: Math.round((ahora() - inicio) / 1000),
@@ -378,7 +427,7 @@ export function ShadyFlotante({ ruta, pagina, visible, lugarBotones }: { ruta: s
 
   /** Pide el resumen de lo conversado; devuelve la marca que lo guarda en la charla. */
   async function resumir(motor: string, base: Mensaje[]): Promise<Mensaje> {
-    const r = await postJson<{ texto: string }>("/api/shady/charla", { modo: "charlar", motor, mensajes: [{ rol: "persona", texto: pedidoResumen(base) }] });
+    const r = await postJson<{ texto: string }>("/api/shady/charla", { modo: "charlar", evitar: modelosApagados(), motor, mensajes: [{ rol: "persona", texto: pedidoResumen(base) }] });
     return mensajeResumen(r.texto);
   }
 
@@ -477,7 +526,11 @@ export function ShadyFlotante({ ruta, pagina, visible, lugarBotones }: { ruta: s
           <>
             {estado && !mensajes.length && bienvenida()}
             {charla()}
-            {pensando && <EsperandoRespuesta local={esMotorLocal(modelo, !!estado?.nube)} />}
+            {esperaGpu && <div role="status" className="space-y-2 text-sm">
+              <p>{esperaGpu}</p>
+              <button type="button" className="boton" onClick={() => esperaActiva.current?.abort()}>{tCharla("cancelarEspera")}</button>
+            </div>}
+            {pensando && !esperaGpu && <EsperandoRespuesta local={esMotorLocal(modelo, !!estado?.nube)} />}
             <AvisoOlvido olvidados={olvidados} nueva={charlaNueva} />
             {fallo && <Aviso tipo="error">{fallo}</Aviso>}
             <div ref={final} />
@@ -512,7 +565,7 @@ export function ShadyFlotante({ ruta, pagina, visible, lugarBotones }: { ruta: s
           placeholder={hace ? t("placeholderHacer") : t("placeholderHablar")}
           nota={hace && esCambio ? t("notaCambio") : <EtiquetaRed motor={modelo} conectados={estado} />}
           fallo={setFallo}
-          mejorar={async (b) => (await postJson<{ texto: string }>("/api/shady/charla", { modo: "charlar", motor: motorMejora, mensajes: [{ rol: "persona", texto: pedidoMejora(b, hace ? "cambiar" : "charlar", hace ? REPO : undefined) }] })).texto}
+          mejorar={async (b) => (await postJson<{ texto: string }>("/api/shady/charla", { modo: "charlar", evitar: modelosApagados(), motor: motorMejora, mensajes: [{ rol: "persona", texto: pedidoMejora(b, hace ? "cambiar" : "charlar", hace ? REPO : undefined) }] })).texto}
           izquierda={
             <>
               <AdjuntarArchivo redondo adjunto={adjunto} cambiar={setAdjunto} fallo={setFallo} />

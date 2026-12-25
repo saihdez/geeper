@@ -17,7 +17,8 @@ export function columnaFlujo(e: Elemento, tarea: ConTarea, lote: LotePrs | null)
   if (lote?.estado === "trabajando") {
     if (lote.pendientes.some(mismo(e))) return "cola";
     // Le tocó, pero la tarea todavía no lo refleja.
-    if (lote.actual && mismo(e)(lote.actual) && !(m && SOLO_PR.includes(m))) return lote.actual.modo === "integrar" ? "integrando" : "trabajo";
+    const actual = lote.actuales.find(mismo(e));
+    if (actual && !(m && SOLO_PR.includes(m))) return actual.modo === "integrar" ? "integrando" : "trabajo";
   }
   switch (m) {
     case undefined: case "descartada": return "revisar";

@@ -1795,7 +1795,7 @@ escribiendo sólo en `CARPETAS_PC` (`src/servicios/shady/pc.ts`): donde se insta
 ## 97. El tablero mueve los PR: arrastrar es aprobar (2026-12-24)
 
 **Decisión:** el dueño pide con un botón, prueba todo con otro e integra todo con otro, y puede mover un PR a mano. Las columnas
-son los pasos de §91 (`src/servicios/shady/flujo-prs.ts`) y todo entra en una sola fila (`scripts/shady/lote-prs.ts`), de a uno.
+son los pasos de §91 (`src/servicios/shady/flujo-prs.ts`) y todo entra en una sola fila (`scripts/shady/lote-prs.ts`).
 
 - **Arrastrar** un PR a la columna siguiente aprueba ese paso: a «Plan listo», lo revisa; a «En trabajo», lo revisa, hace lo que
   falta y lo sube a su rama; de «Listo» a «Integrando», lo integra. No se puede saltar a integrar algo que no está listo.
@@ -1808,6 +1808,13 @@ son los pasos de §91 (`src/servicios/shady/flujo-prs.ts`) y todo entra en una s
 - **Se detiene solo** tras tres fallos seguidos o con menos de 20 GB libres. Si ShadyAI se apaga, sigue donde iba.
 - **Del más nuevo al más viejo:** si un PR ya trae lo de otro anterior, GitHub cierra ese otro.
 - La rama `integracion/*` de Geeper sólo se sube al integrar (§98): cada subida ahí publica una versión.
+- **Cuántos van a la vez lo elige la persona** (1 a 8, de fábrica 1; 2026-12-24), también con la fila en marcha. En un mismo producto se
+  integra siempre de a uno, y con menos de 4 GB de memoria libre no se abre otro. Para actualizar ShadyAI a mitad de una fila, el
+  tablero la pausa, espera la versión nueva y la sigue.
+- **Cerrar funciona aunque ShadyAI corra una versión anterior** (2026-12-24): con una fila larga no queda libre para actualizarse en horas. Geeper
+  cierra el PR en GitHub y le pide que lo deje de seguir (`cerrar-pr.ts`, la misma pieza que usa el servicio), sin detener lo que trabaja.
+- **El uso de cada modelo lo cuenta Geeper** (2026-12-24, «Cuentas»): NVIDIA y los modelos de esta PC no lo informan. Se anotan modelo, tokens y hora
+  en `uso-modelos/<mes>.jsonl` de la configuración, nunca el pedido ni la respuesta; las tareas de ShadyAI se suman de sus propios archivos.
 
 ## 98. Los PR se terminan enteros desde Geeper, y el calendario junta código y video (2026-12-24)
 

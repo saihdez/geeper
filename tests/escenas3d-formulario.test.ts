@@ -12,9 +12,10 @@ vi.mock("@/components/comun", async (original) => ({
   useGuardeAntes: () => ({ guardado: true, idFalta: "aviso" }),
 }));
 
-it("al entrar ofrece ocho formas y espera la selección", () => {
+it("al entrar ofrece siete formas por página y espera la selección", () => {
   const html = renderToStaticMarkup(createElement(CrearEscena3d));
-  expect(html.match(/<video /g)).toHaveLength(8);
+  expect(html.match(/<video /g)).toHaveLength(7);
+  expect(html).toContain("Siguiente");
   expect(html).not.toContain("boton-primario");
 });
 

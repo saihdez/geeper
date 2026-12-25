@@ -5,12 +5,14 @@ import { exigirEstaPc } from "@/lib/solo-pc";
 import { json, jsonError, manejar } from "@/lib/http";
 import { avisoNoEnciende, encenderShady, integradaSinCambios, pedirAShady, reiniciarShady, ShadyApagado } from "@/servicios/shady/cliente";
 import { VERSION_SHADY } from "@/servicios/shady/texto";
+import { cerrarEnGithub, sePuedeCerrar } from "@/servicios/shady/cerrar-pr";
+import { PedidoLote, type PrTarea } from "@/servicios/shady/prs";
 import { modelosEnGrupos } from "@/servicios/shady/grupos";
 
 export const dynamic = "force-dynamic";
 
 /** Sólo estas rutas del servicio de ShadyAI (scripts/shady/servidor.ts). */
-const PERMITIDAS = /^(estado|packs|harness|mapas|mapas\/[A-Za-z0-9._-]{1,80}(\/(diagramas|pendientes))?|catalogo(\/(visto|agregar|quitar|bajar|cancelar|revisar))?|charla|charla\/voto|repos|repos\/(quitar|publicar|pendientes)|prs|prs\/lote(\/(detener|quitar))?|prs\/[a-z0-9]{6,20}\/(aprobar|pedir|arreglar|integrar|cerrar)|programadas|programadas\/[a-z0-9]{6,20}(\/(borrar|probar|visto))?|tareas|tareas\/[a-z0-9]{6,20}(\/(diff|integrar|detener|descartar|borrar|probar|parar-prueba))?)$/;
+const PERMITIDAS = /^(estado|packs|harness|mapas|mapas\/[A-Za-z0-9._-]{1,80}(\/(diagramas|pendientes))?|catalogo(\/(visto|agregar|quitar|bajar|cancelar|revisar))?|charla|charla\/voto|repos|repos\/(quitar|publicar|pendientes)|prs|prs\/lote(\/(detener|quitar|cuantos|seguir))?|prs\/[a-z0-9]{6,20}\/(aprobar|pedir|arreglar|integrar|cerrar)|programadas|programadas\/[a-z0-9]{6,20}(\/(borrar|probar|visto))?|tareas|tareas\/[a-z0-9]{6,20}(\/(diff|integrar|detener|descartar|borrar|probar|parar-prueba))?)$/;
 
 /** Las páginas de Archify (mapa de un repo o un diagrama): HTML grande, se pasa tal cual. */
 const PAGINAS = /^mapas\/[A-Za-z0-9._-]{1,80}(\/diagramas\/[a-z0-9]{8,20})?\/pagina$/;
@@ -78,6 +80,36 @@ async function harnessLocal(metodo: string, cuerpo: string | undefined): Promise
 /** Rutas nuevas que un servicio de antes no conoce: si responde 404, se pone al día y se vuelve a pedir. */
 const rutaNueva = (ruta: string) => ruta === "harness" || ruta === "packs" || ruta === "prs" || ruta === "prs/lote" || ruta.startsWith("mapas");
 
+const SIN_ACTUALIZAR = "ShadyAI se tiene que actualizar para esto y ahora hay una tarea trabajando. Cuando termine, vuelve a intentarlo.";
+
+/** Un servicio anterior a la versión `desde` (la que aprendió lo que se pide) que sigue trabajando y no se puede poner al día ahora. */
+async function viejoYOcupado(desde = VERSION_SHADY): Promise<boolean> {
+  const r = await pedirAShady("/estado", { method: "GET" });
+  return r.ok && (((await r.json()) as DatosEstado).version ?? 1) < desde && !(await ponerAlDia());
+}
+
+type TareaDePr = { id: string; estado: string; pr?: PrTarea };
+/**
+ * Cerrar PR con un servicio de antes de la versión 63, que no sabe: con una fila larga puede pasar horas sin actualizarse.
+ * Geeper los cierra en GitHub y le pide que los deje de seguir, que es lo mismo que hace el servicio de ahora.
+ */
+async function cerrarSinServicio(ruta: string, cuerpo: string | undefined): Promise<Response | null> {
+  const id = /^prs\/([a-z0-9]+)\/cerrar$/.exec(ruta)?.[1];
+  const lote = !id && ruta === "prs/lote" ? PedidoLote.safeParse(JSON.parse(cuerpo || "{}")).data : undefined;
+  if (process.platform === "win32" || (!id && lote?.modo !== "cerrar") || !(await viejoYOcupado(63))) return null;
+  const lista = await pedirAShady("/tareas", { method: "GET" });
+  if (!lista.ok) return respuestaJson(lista);
+  const { tareas } = (await lista.json()) as { tareas: TareaDePr[] };
+  const elegidas = tareas.filter((t) => sePuedeCerrar(t) && (id ? t.id === id : lote!.prs.some((p) => p.producto === t.pr!.producto && p.numero === t.pr!.numero)));
+  if (id && !elegidas.length) return json({ error: "Este PR cambió mientras tanto. Vuelve a abrirlo desde el tablero." }, 409);
+  for (const t of elegidas) {
+    await cerrarEnGithub(t.pr!);
+    const r = await pedirAShady(`/tareas/${t.id}/descartar`, { method: "POST", body: "{}" });
+    if (!r.ok) return respuestaJson(r);
+  }
+  return id ? json({ ...elegidas[0], estado: "descartada" }) : pedirAShady("/prs/lote", { method: "GET" }).then(respuestaJson);
+}
+
 async function pasarAlServicio(req: Request, ruta: string): Promise<Response> {
   const consulta = new URL(req.url).search;
   const cuerpo = req.method === "POST" ? await req.text() : undefined;
@@ -85,8 +117,18 @@ async function pasarAlServicio(req: Request, ruta: string): Promise<Response> {
     const freno = await frenoAlBorrar(ruta);
     if (freno) return freno;
   }
+  if (req.method === "POST") {
+    const cerrado = await cerrarSinServicio(ruta, cuerpo);
+    if (cerrado) return cerrado;
+    if (ruta.startsWith("prs") && cuerpo && /"con"\s*:\s*"(opus|astra)"/.test(cuerpo) && (await viejoYOcupado(67))) {
+      return json({ error: SIN_ACTUALIZAR }, 409);
+    }
+    // Un servicio de antes las tomaría por un pedido de PR mal escrito.
+    if (/^prs\/lote\/(cuantos|seguir)$/.test(ruta) && (await viejoYOcupado(65))) return json({ error: SIN_ACTUALIZAR }, 409);
+  }
   const otraVez = (method: string) => pedirAShady(`/${ruta}${consulta}`, { method, body: method === "POST" ? cuerpo : undefined });
-  let r = await pedirAShady(`/${ruta}${consulta}`, { method: req.method, body: cuerpo });
+  // Si la persona cancela o cierra, la charla se corta y suelta la tarjeta.
+  let r = await pedirAShady(`/${ruta}${consulta}`, { method: req.method, body: cuerpo, ...(ruta === "charla" ? { signal: req.signal } : {}) });
   if (ruta === "estado" && r.ok) return await estadoActualizado(r);
   if (r.status === 404 && ruta === "repos/pendientes" && req.method === "GET") {
     if (!(await ponerAlDia())) return json({ error: "Cuando terminen las tareas activas, vuelve a abrir ShadyAI para revisar los cambios pendientes." }, 409);
@@ -94,8 +136,10 @@ async function pasarAlServicio(req: Request, ruta: string): Promise<Response> {
   }
   // Un servicio de antes no conoce las rutas nuevas (p. ej. /mapas): se pone al día y se vuelve a pedir.
   if (r.status === 404 && rutaNueva(ruta) && (await ponerAlDia())) r = await otraVez(req.method);
-  if (r.status === 404 && (ruta === "prs" || ruta === "prs/lote")) return json({ error: "ShadyAI se tiene que actualizar para esto y ahora hay una tarea trabajando. Cuando termine, vuelve a intentarlo." }, 409);
+  if (r.status === 404 && (ruta === "prs" || ruta === "prs/lote")) return json({ error: SIN_ACTUALIZAR }, 409);
   if (r.status === 404 && ruta === "harness") return harnessLocal(req.method, cuerpo);
+  // Una acción que un servicio de antes no conoce: se dice eso, no «No existe.».
+  if (r.status === 404 && req.method === "POST" && (await r.clone().text()).includes('"No existe."') && (await viejoYOcupado())) return json({ error: SIN_ACTUALIZAR }, 409);
   return respuestaJson(r);
 }
 
