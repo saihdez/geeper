@@ -943,31 +943,36 @@ export function CrearEscena3d({ destino, alCrear, plantilla }: { destino?: Desti
 
   const ajustes = { e, poner, cat };
   const hay = (...campos: InfoPlantilla3d["campos"]) => !!info && campos.some((c) => info.campos.includes(c));
-  const conContenido = !!info && (usaArchivo(info.campos) || usaTexto(e, info.campos) || hay("porcentaje", "aparato", "objeto", "personaje", "capas", "datos"));
-  const conEstilo = !!info && (CON_AMBIENTE_3D.includes(info.id) || hay("movimiento", "estilo_fondo", "estilo", "colores_logo"));
   const paso = (id: "contenido" | "objeto" | "grafico" | "voz" | "pedestal" | "estilo" | "colores" | "fondo" | "salida" | "calidad", contenido: React.ReactNode, aviso = false) => ({ id, titulo: tr(`pasos.${id}`), contenido, aviso });
+  /** Los pasos que tiene esta plantilla, en orden. */
+  function pasos() {
+    const conContenido = !!info && (usaArchivo(info.campos) || usaTexto(e, info.campos) || hay("porcentaje", "aparato", "objeto", "personaje", "capas", "datos"));
+    const conEstilo = !!info && (CON_AMBIENTE_3D.includes(info.id) || hay("movimiento", "estilo_fondo", "estilo", "colores_logo"));
+    return [
+      { id: "forma", titulo: tr("pasos.forma"), contenido: <Galeria {...ajustes} entendido={entendido} setEntendido={setEntendido} conIa={!!datos?.describirConIa} /> },
+      info && conContenido && paso("contenido", <>
+        {usaArchivo(info.campos) && <ArchivoEscena e={e} info={info} archivoSubido={archivoSubido} vista={vista} elegirArchivo={elegirArchivo} />}
+        <ContenidoEscena {...ajustes} info={info} />
+        {info.campos.includes("datos") && <EditarDatos {...ajustes} filaMala={filaMala} />}
+      </>, !!falta),
+      hay("capas") && e.corte === "objeto" && paso("objeto", <ElegirObjeto e={e} poner={poner} />),
+      hay("datos") && paso("grafico", <TipoDeGrafico {...ajustes} />),
+      hay("personaje") && paso("voz", <EditarVoz e={e} poner={poner} vozSubida={vozSubida} setVozSubida={setVozSubida} />),
+      info && conEstilo && paso("estilo", <EstiloEscena {...ajustes} info={info} archivoSubido={archivoSubido} />),
+      info && hay("superficie", "adornos") && paso("pedestal", <PedestalEscena {...ajustes} info={info} />),
+      info && paso("colores", <ColoresEscena {...ajustes} info={info} propios={propios} setPropios={setPropios} />),
+      info && paso("fondo", <FondoEscena {...ajustes} fondoSubido={fondoSubido} vistaFondo={vistaFondo} elegirFondo={elegirFondo} />),
+      info && paso("salida", <SalidaEscena {...ajustes} destino={destino} />),
+      info && paso("calidad", <>
+        <CalidadEscena {...ajustes} info={info} />
+        <AccionCrear e={e} destino={destino} falta={falta} enviando={enviando} guarde={guarde} crear={crear} error={error} />
+      </>),
+    ];
+  }
+
   return (
     <div className="space-y-3">
-      <GrupoVentanas grupo={`crear3d${destino?.escena ?? ""}`} etiqueta={tr("pasos.etiqueta")} porDefecto={plantilla ? "contenido" : "forma"} arriba pasoAPaso items={[
-        { id: "forma", titulo: tr("pasos.forma"), contenido: <Galeria {...ajustes} entendido={entendido} setEntendido={setEntendido} conIa={!!datos?.describirConIa} /> },
-        info && conContenido && paso("contenido", <>
-          {usaArchivo(info.campos) && <ArchivoEscena e={e} info={info} archivoSubido={archivoSubido} vista={vista} elegirArchivo={elegirArchivo} />}
-          <ContenidoEscena {...ajustes} info={info} />
-          {info.campos.includes("datos") && <EditarDatos {...ajustes} filaMala={filaMala} />}
-        </>, !!falta),
-        hay("capas") && e.corte === "objeto" && paso("objeto", <ElegirObjeto e={e} poner={poner} />),
-        hay("datos") && paso("grafico", <TipoDeGrafico {...ajustes} />),
-        hay("personaje") && paso("voz", <EditarVoz e={e} poner={poner} vozSubida={vozSubida} setVozSubida={setVozSubida} />),
-        info && conEstilo && paso("estilo", <EstiloEscena {...ajustes} info={info} archivoSubido={archivoSubido} />),
-        info && hay("superficie", "adornos") && paso("pedestal", <PedestalEscena {...ajustes} info={info} />),
-        info && paso("colores", <ColoresEscena {...ajustes} info={info} propios={propios} setPropios={setPropios} />),
-        info && paso("fondo", <FondoEscena {...ajustes} fondoSubido={fondoSubido} vistaFondo={vistaFondo} elegirFondo={elegirFondo} />),
-        info && paso("salida", <SalidaEscena {...ajustes} destino={destino} />),
-        info && paso("calidad", <>
-          <CalidadEscena {...ajustes} info={info} />
-          <AccionCrear e={e} destino={destino} falta={falta} enviando={enviando} guarde={guarde} crear={crear} error={error} />
-        </>),
-      ]} />
+      <GrupoVentanas grupo={`crear3d${destino?.escena ?? ""}`} etiqueta={tr("pasos.etiqueta")} porDefecto={plantilla ? "contenido" : "forma"} arriba pasoAPaso items={pasos()} />
     </div>
   );
 }

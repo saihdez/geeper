@@ -900,6 +900,30 @@ function NavPasos({ c }: { c: CtxEditor }) {
 
 function PasoVistaPrevia({ c }: { c: CtxEditor }) {
   const { id, te, tf, v, ocupado, setPestana, pasoActivo, modo, irA, fila, p, escenas, render, renderAlDia, enCurso, asistente, recargar, hacer, editarVarias, renderizar, alinearMusica, vectorizarImagen } = c;
+
+  /** El último video creado, con cómo salió y lo que se puede descargar. */
+  function ultimoVideo(render: NonNullable<CtxEditor["render"]>) {
+    return (
+      <>
+        <video key={render.id} src={archivo(`${fila.slug}/${render.ruta}`)} controls preload="metadata" aria-label={te("videoCreado", { v: render.versionNumero })}
+          className={`mx-auto max-h-[70vh] w-full rounded bg-black ${render.perfil === "shorts-9x16" ? "max-w-sm" : ""}`} />
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <Estado valor={render.estado} />
+          <span className="text-tenue">{te("videoLinea", { v: render.versionNumero, forma: nombreFormaT(tf, render.perfil), dur: segundos(render.duracion), seg: segundos(render.segundos) })}</span>
+          {!renderAlDia && <span className="text-amber-300">{te("hayCambiosSinCrear")}</span>}
+          {render.estado === "aprobado"
+            ? <>
+                <a className="boton ml-auto" href={archivo(`${fila.slug}/${render.ruta}`, true)}>{te("descargarMp4")}</a>
+                {render.srt && <a className="boton" title={te("subtitulosAparteTitle")}
+                  href={archivo(`${fila.slug}/${render.ruta.replace(/\.mp4$/, ".srt")}`, true)}>{te("subtitulosAparte")}</a>}
+                {render.informeQc?.master && <a className="boton" href={archivo(`${fila.slug}/${render.informeQc.master}`, true)}>{te("master")}</a>}
+              </>
+            : <span className="ml-auto text-xs text-red-300">{te("noDescarga")}</span>}
+        </div>
+      </>
+    );
+  }
+
   return (
     <>
       {p && (
@@ -931,25 +955,7 @@ function PasoVistaPrevia({ c }: { c: CtxEditor }) {
                   )}
                 </>
               ) : null}
-              {modo !== "vivo" && render && (
-                <>
-                  <video key={render.id} src={archivo(`${fila.slug}/${render.ruta}`)} controls preload="metadata" aria-label={te("videoCreado", { v: render.versionNumero })}
-                    className={`mx-auto max-h-[70vh] w-full rounded bg-black ${render.perfil === "shorts-9x16" ? "max-w-sm" : ""}`} />
-                  <div className="flex flex-wrap items-center gap-2 text-sm">
-                    <Estado valor={render.estado} />
-                    <span className="text-tenue">{te("videoLinea", { v: render.versionNumero, forma: nombreFormaT(tf, render.perfil), dur: segundos(render.duracion), seg: segundos(render.segundos) })}</span>
-                    {!renderAlDia && <span className="text-amber-300">{te("hayCambiosSinCrear")}</span>}
-                    {render.estado === "aprobado"
-                      ? <>
-                          <a className="boton ml-auto" href={archivo(`${fila.slug}/${render.ruta}`, true)}>{te("descargarMp4")}</a>
-                          {render.srt && <a className="boton" title={te("subtitulosAparteTitle")}
-                            href={archivo(`${fila.slug}/${render.ruta.replace(/\.mp4$/, ".srt")}`, true)}>{te("subtitulosAparte")}</a>}
-                          {render.informeQc?.master && <a className="boton" href={archivo(`${fila.slug}/${render.informeQc.master}`, true)}>{te("master")}</a>}
-                        </>
-                      : <span className="ml-auto text-xs text-red-300">{te("noDescarga")}</span>}
-                  </div>
-                </>
-              )}
+              {modo !== "vivo" && render && ultimoVideo(render)}
               {modo !== "vivo" && !render && <p className="text-sm text-tenue">{te("todaviaNo")}</p>}
             </div>
             {render?.informeQc && (

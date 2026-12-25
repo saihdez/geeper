@@ -110,37 +110,42 @@ async function cerrarSinServicio(ruta: string, cuerpo: string | undefined): Prom
   return id ? json({ ...elegidas[0], estado: "descartada" }) : pedirAShady("/prs/lote", { method: "GET" }).then(respuestaJson);
 }
 
+/** Lo que se revisa antes de mandar una acción a un servicio que puede ser de antes; null: se manda. */
+async function antesDePasar(ruta: string, cuerpo: string | undefined): Promise<Response | null> {
+  const previo = (/^tareas\/[a-z0-9]+\/borrar$/.test(ruta) && (await frenoAlBorrar(ruta))) || (await cerrarSinServicio(ruta, cuerpo));
+  if (previo) return previo;
+  if (ruta.startsWith("prs") && cuerpo && /"con"\s*:\s*"(opus|astra)"/.test(cuerpo) && (await viejoYOcupado(67))) return json({ error: SIN_ACTUALIZAR }, 409);
+  // Un servicio de antes las tomaría por un pedido de PR mal escrito.
+  if (/^prs\/lote\/(cuantos|seguir)$/.test(ruta) && (await viejoYOcupado(65))) return json({ error: SIN_ACTUALIZAR }, 409);
+  return null;
+}
+
+/** El servicio respondió 404 aun después de intentar ponerlo al día. */
+async function noLaConoce(r: Response, metodo: string, ruta: string, cuerpo: string | undefined): Promise<Response> {
+  if (ruta === "prs" || ruta === "prs/lote") return json({ error: SIN_ACTUALIZAR }, 409);
+  if (ruta === "harness") return harnessLocal(metodo, cuerpo);
+  // Una acción que un servicio de antes no conoce: se dice eso, no «No existe.».
+  if (metodo === "POST" && (await r.clone().text()).includes('"No existe."') && (await viejoYOcupado())) return json({ error: SIN_ACTUALIZAR }, 409);
+  return respuestaJson(r);
+}
+
 async function pasarAlServicio(req: Request, ruta: string): Promise<Response> {
   const consulta = new URL(req.url).search;
   const cuerpo = req.method === "POST" ? await req.text() : undefined;
-  if (req.method === "POST" && /^tareas\/[a-z0-9]+\/borrar$/.test(ruta)) {
-    const freno = await frenoAlBorrar(ruta);
-    if (freno) return freno;
-  }
-  if (req.method === "POST") {
-    const cerrado = await cerrarSinServicio(ruta, cuerpo);
-    if (cerrado) return cerrado;
-    if (ruta.startsWith("prs") && cuerpo && /"con"\s*:\s*"(opus|astra)"/.test(cuerpo) && (await viejoYOcupado(67))) {
-      return json({ error: SIN_ACTUALIZAR }, 409);
-    }
-    // Un servicio de antes las tomaría por un pedido de PR mal escrito.
-    if (/^prs\/lote\/(cuantos|seguir)$/.test(ruta) && (await viejoYOcupado(65))) return json({ error: SIN_ACTUALIZAR }, 409);
-  }
+  const antes = req.method === "POST" ? await antesDePasar(ruta, cuerpo) : null;
+  if (antes) return antes;
   const otraVez = (method: string) => pedirAShady(`/${ruta}${consulta}`, { method, body: method === "POST" ? cuerpo : undefined });
   // Si la persona cancela o cierra, la charla se corta y suelta la tarjeta.
   let r = await pedirAShady(`/${ruta}${consulta}`, { method: req.method, body: cuerpo, ...(ruta === "charla" ? { signal: req.signal } : {}) });
   if (ruta === "estado" && r.ok) return await estadoActualizado(r);
-  if (r.status === 404 && ruta === "repos/pendientes" && req.method === "GET") {
+  if (r.status !== 404) return respuestaJson(r);
+  if (ruta === "repos/pendientes" && req.method === "GET") {
     if (!(await ponerAlDia())) return json({ error: "Cuando terminen las tareas activas, vuelve a abrir ShadyAI para revisar los cambios pendientes." }, 409);
     r = await otraVez("GET");
   }
   // Un servicio de antes no conoce las rutas nuevas (p. ej. /mapas): se pone al día y se vuelve a pedir.
   if (r.status === 404 && rutaNueva(ruta) && (await ponerAlDia())) r = await otraVez(req.method);
-  if (r.status === 404 && (ruta === "prs" || ruta === "prs/lote")) return json({ error: SIN_ACTUALIZAR }, 409);
-  if (r.status === 404 && ruta === "harness") return harnessLocal(req.method, cuerpo);
-  // Una acción que un servicio de antes no conoce: se dice eso, no «No existe.».
-  if (r.status === 404 && req.method === "POST" && (await r.clone().text()).includes('"No existe."') && (await viejoYOcupado())) return json({ error: SIN_ACTUALIZAR }, 409);
-  return respuestaJson(r);
+  return r.status === 404 ? noLaConoce(r, req.method, ruta, cuerpo) : respuestaJson(r);
 }
 
 async function pasar(req: Request, ctx: { params: Promise<{ ruta: string[] }> }) {

@@ -5,17 +5,15 @@
  */
 import { useContextoShady } from "./shady-contexto";
 import { conRendimiento, Votar } from "./shady-voto";
-import { AccionesTarea, BotonBorrar, CierreTarea, fasesTarea, ListaEventos, puedeSeguirLightning, ResumenTarea, RetomarLightning, type Borrando, type Evento, type Tarea } from "./shady-detalle";
+import { type Tarea } from "./shady-detalle";
 import { EtiquetaRed } from "./shady-red";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { createPortal } from "react-dom";
 import { useLocale, useTranslations } from "next-intl";
 import { useFraseDatos } from "@/i18n/datos";
-import { EsperandoRespuesta, RelojTarea } from "./shady-tiempos";
+import { EsperandoRespuesta } from "./shady-tiempos";
 import { useNombreMotor, useTextosCharla } from "@/i18n/shady";
 import { mediana, sumarTiempo } from "@/servicios/shady/tiempos";
 import { Aviso, Cargando, pedir, postJson } from "./comun";
-import { AvisoDictado, BotonDictar, useDictado } from "./dictado";
 import { CuentasIa } from "./cuentas-ia";
 import { avisarNuevosModelos, MenuModelo, MenuPermisos, modelosApagados } from "./shady-menus";
 import { AUTO_SIN_CENSURA, esSinCensura } from "@/servicios/shady/enrutador";
@@ -24,7 +22,6 @@ import { ImagenDeTrabajo, pedirImagen, VistaImagenes } from "./shady-imagenes";
 import { crearSite, VistaSites } from "./shady-sites";
 import { useRouter } from "next/navigation";
 import { VistaPacks } from "./shady-packs";
-import { VistaPr } from "./shady-pr";
 import { VistaEntregas } from "./shady-entregas";
 import { VistaProgramadas } from "./shady-programadas";
 import { contextoProyecto, elegirProyectoNuevo, tomarProyectoNuevo, useProyectos, VistaProyectos, type ResumenProyecto } from "./shady-proyectos";
@@ -33,35 +30,21 @@ import { TextoIa } from "./media-ficha";
 import { AdministrarRepos } from "./shady-repos";
 import { VisorArchify } from "./shady-visor";
 import { prepararCambio, useCambioPreparado, VistaMapas } from "./shady-mapas";
-import { useMenuBarra, type AccionBarra } from "./shady-skills";
 import { gratisCambio, gruposCambio, useEsperaModelo, type Estado } from "./shady-motor";
-import { conversacionMarkdown, desdeUltimoResumen, mensajeResumen, MINIMO_PARA_RESUMIR, pedidoResumen, tocaResumir, UMBRAL_RESUMEN, usoContexto } from "@/servicios/shady/compactar";
+import { conversacionMarkdown, desdeUltimoResumen, mensajeResumen, MINIMO_PARA_RESUMIR, pedidoResumen, tocaResumir, usoContexto } from "@/servicios/shady/compactar";
 import { BarraShady, elementosHistorial, useHistorial, VistaPlugins, type Vista } from "./shady-historial";
-import { limpiarMejora, pedidoMejora } from "@/servicios/shady/mejorar";
+import { pedidoMejora } from "@/servicios/shady/mejorar";
 import { VERSION_SHADY, ladoDe, MOTORES_CHARLA, NOMBRE_MOTOR, PERMISOS, type ModeloCambio, type MotorCharla, type Permisos } from "@/servicios/shady/texto";
 import { pedidoDesdeCharla, REPO_PC } from "@/servicios/shady/pc";
-import { ACEPTA_ADJUNTO, esMotorLocal, espacioProyecto, presupuestoCharla, viajaPorRed, mensajeConAdjunto, prepararAdjunto, recortarCharla, separarPensamiento, type AdjuntoCharla } from "@/servicios/shady/charla";
+import { esMotorLocal, espacioProyecto, presupuestoCharla, viajaPorRed, mensajeConAdjunto, recortarCharla, separarPensamiento, type AdjuntoCharla } from "@/servicios/shady/charla";
 import { Icono } from "./iconos-secciones";
-import { componiendo } from "@/lib/teclado";
+import { AdjuntarArchivo, Compositor, MedidorContexto, PastillaAgentes } from "./shady-compositor";
+import { DetalleTarea, pedidoConArchivo } from "./shady-tarea";
 
 export type { Estado };
 /** `texto` es lo que recibe el modelo; `visible`, lo que escribió la persona (sin el archivo). */
 // Detectar nuevos proyectos no debe cambiar el destino habitual por orden alfabético.
 const repoInicial = (repos: string[]) => repos.includes("geeper") ? "geeper" : repos[0] ?? "";
-
-export function ColaMensajes({ enCola, local }: { enCola?: string[]; local?: boolean }) {
-  const t = useTranslations("shady.compositor");
-  return (
-      <div role="status" className="max-h-28 overflow-auto rounded-lg bg-fondo text-xs">
-        {!!enCola?.length && <>
-          <p className="px-3 pt-2 font-semibold">{t("cola")} {local && t("colaLocal")}</p>
-          <ol className="list-inside list-decimal px-3 py-2 text-tenue">
-            {enCola.map((m, i) => <li className="truncate" key={i} title={m}>{m}</li>)}
-          </ol>
-        </>}
-      </div>
-  );
-}
 
 export function useColaCharla() {
   const cola = useRef<{ texto: string; ejecutar: (historial: Mensaje[]) => Promise<string | null> }[]>([]);
@@ -87,6 +70,8 @@ export interface Mensaje { rol: "persona" | "ia"; texto: string; motor?: string;
   plan?: string; sinIa?: boolean }
 export type { Tarea };
 export { conRendimiento };
+export { AdjuntarArchivo, ColaMensajes, Compositor, MedidorContexto, SOLO_ICONO } from "./shady-compositor";
+export { DetalleTarea, pedidoConArchivo } from "./shady-tarea";
 
 export { EsperandoRespuesta };
 
@@ -119,39 +104,6 @@ export function MensajePersona({ m }: { m: Mensaje }) {
     <>
       {m.adjunto && <span className="mb-1 flex items-center gap-1 text-xs opacity-80"><Icono ruta="clip" className="size-3.5" /> <span className="min-w-0 truncate">{m.adjunto}</span></span>}
       <span className="whitespace-pre-wrap [overflow-wrap:anywhere]">{m.visible ?? m.texto}</span>
-    </>
-  );
-}
-
-/** El botón del clip y, si ya hay un archivo, su nombre con una × para quitarlo. Sólo archivos de texto o código. */
-export function AdjuntarArchivo({ adjunto, cambiar, fallo, redondo }: { adjunto: AdjuntoCharla | null; cambiar: (a: AdjuntoCharla | null) => void; fallo: (m: string) => void; redondo?: boolean }) {
-  const t = useTranslations("shady.adjunto");
-  const selector = useRef<HTMLInputElement>(null);
-  async function elegido(e: React.ChangeEvent<HTMLInputElement>) {
-    const archivo = e.target.files?.[0];
-    e.target.value = "";
-    if (!archivo) return;
-    if (archivo.size > 1024 * 1024) return fallo(t("muyGrande"));
-    const a = prepararAdjunto(archivo.name, await archivo.text());
-    if (!a) return fallo(t("vacio"));
-    cambiar(a);
-  }
-  return (
-    <>
-      <input ref={selector} data-accion="adjuntar" type="file" accept={ACEPTA_ADJUNTO} className="sr-only" tabIndex={-1} aria-hidden="true" onChange={(e) => void elegido(e)} />
-      {adjunto ? (
-        <span className="inline-flex max-w-full items-center gap-1 rounded bg-white/10 px-2 py-1 text-xs">
-          <Icono ruta="clip" className="size-3.5" />
-          <span className="min-w-0 truncate">{adjunto.nombre}{adjunto.cortado ? t("recortado") : ""}</span>
-          <button type="button" className="px-1" aria-label={t("quitar")} onClick={() => cambiar(null)}>×</button>
-        </span>
-      ) : redondo ? (
-        <button type="button" className="boton-redondo" title={t("adjuntar")} aria-label={t("adjuntar")} onClick={() => selector.current?.click()}>
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg>
-        </button>
-      ) : (
-        <button type="button" className="boton px-2 py-1 text-sm" title={t("adjuntar")} aria-label={t("adjuntar")} onClick={() => selector.current?.click()}><Icono ruta="clip" className="size-4" /></button>
-      )}
     </>
   );
 }
@@ -234,182 +186,6 @@ export function useShady() {
 
 type Modo = "charlar" | "cambiar";
 
-/**
- * El círculo de contexto, como el de Claude Code: se llena con la conversación; al llegar a UMBRAL_RESUMEN
- * se resume sola antes de enviar. Tocarlo resume ahora.
- */
-export function MedidorContexto({ uso, resumir, disabled }: { uso: number; resumir: () => void; disabled?: boolean }) {
-  const t = useTranslations("shady.charla");
-  const usado = Math.round(uso * 100);
-  const libre = Math.max(0, Math.round((UMBRAL_RESUMEN - uso) * 100));
-  const r = 7, largo = 2 * Math.PI * r;
-  const color = uso >= UMBRAL_RESUMEN * 0.9 ? "text-naranja" : "text-tenue";
-  return (
-    <button type="button" className={`boton-redondo ${color}`} disabled={disabled} onClick={resumir}
-      aria-label={t("medidorEtiqueta", { usado })} title={t("medidor", { libre })}>
-      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" className="-rotate-90">
-        <circle cx="9" cy="9" r={r} fill="none" stroke="currentColor" strokeOpacity=".25" strokeWidth="2" />
-        <circle cx="9" cy="9" r={r} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"
-          strokeDasharray={largo} strokeDashoffset={largo * (1 - Math.min(uso / UMBRAL_RESUMEN, 1))} className="transition-[stroke-dashoffset] duration-300 ease-[var(--ease-out)]" />
-      </svg>
-    </button>
-  );
-}
-
-/**
- * La barra para escribir, como la de un editor de código: flota abajo de la página, crece con el texto
- * (hasta un tope) y envía con Enter (Mayúsculas+Enter hace otra línea). Abajo van las pastillas de modo y
- * modelo a la izquierda y la flecha de enviar a la derecha. `enPanel`: fija abajo del panel del asistente.
- */
-export function Compositor({ contextoIA, enPanel, max, id, texto, cambiar, enviar, puedeEnviar: habilitado, ocupado, placeholder, etiqueta, izquierda, derecha, nota, voz: conversarPorVoz, mejorar, fallo, acciones, medidor, detener, enCola, local }: {
-  /** Imágenes pegadas y archivos. Sin esto (pestaña «Asistente») tampoco hay menú de «/». */
-  contextoIA?: ReturnType<typeof useContextoShady>;
-  enPanel?: boolean; max?: number;
-  id: string; texto: string; cambiar: (t: string) => void; enviar: () => void; puedeEnviar: boolean; ocupado?: boolean;
-  placeholder: string; etiqueta: string; izquierda: React.ReactNode; derecha?: React.ReactNode; nota?: React.ReactNode;
-  /** Conversar por voz, junto al dictado. */
-  voz?: React.ReactNode;
-  /** Pide al modelo la instrucción mejorada a partir del borrador. */
-  mejorar?: (borrador: string) => Promise<string>; fallo?: (m: string | null) => void;
-  /** Lo que suma esta pantalla al menú de «/» (además de modelo, plugins y cuentas). */
-  acciones?: AccionBarra[];
-  /** El medidor de contexto, junto a «mejorar». */
-  medidor?: React.ReactNode;
-  enCola?: string[];
-  local?: boolean;
-  detener?: () => void;
-}) {
-  const t = useTranslations("shady.compositor");
-  const { errorLegible } = useTextosCharla();
-  const puedeEnviar = habilitado && !contextoIA?.bloqueado;
-  const area = useRef<HTMLTextAreaElement>(null);
-  const voz = useDictado({ valor: texto, cambiar, campo: area, max });
-  const [mejorando, setMejorando] = useState(false);
-  const [previo, setPrevio] = useState<string | null>(null);
-  async function alMejorar() {
-    if (!mejorar) return;
-    setMejorando(true);
-    fallo?.(null);
-    try {
-      const nuevo = limpiarMejora(await mejorar(texto));
-      if (!nuevo) throw new Error(t("noPude"));
-      setPrevio(texto);
-      cambiar(nuevo);
-      area.current?.focus();
-    } catch (e) {
-      fallo?.(errorLegible(e instanceof Error ? e.message : String(e)));
-    } finally {
-      setMejorando(false);
-    }
-  }
-  // Crece con lo escrito; el tope lo pone el CSS (40 % de la pantalla) y desde ahí se desplaza por dentro.
-  useEffect(() => {
-    const t = area.current;
-    if (!t) return;
-    t.style.height = "auto";
-    // Oculta (panel cerrado u otra pestaña) mide 0: se queda con sus dos líneas.
-    if (t.scrollHeight) t.style.height = `${t.scrollHeight}px`;
-  }, [texto]);
-  const forma = useRef<HTMLFormElement>(null);
-  const tMenu = useTranslations("shady.compositor.acciones");
-  const tPacks = useTranslations("shady.packs");
-  // Abre un control que ya está en la barra (el menú de modelo, las cuentas…): así hace lo mismo que tocarlo.
-  const pulsar = (accion: string) => forma.current?.querySelector<HTMLElement>(`[data-accion="${accion}"]`)?.click();
-  const todas: AccionBarra[] = [
-    { comando: "adjuntar", grupo: "contexto", titulo: tMenu("adjuntar"), detalle: tMenu("adjuntarDetalle"), hacer: () => pulsar("adjuntar") },
-    ...(acciones ?? []),
-    { comando: "modelo", grupo: "modelo", titulo: tMenu("modelo"), detalle: tMenu("modeloDetalle"), hacer: () => pulsar("modelo") },
-    // Estas abren vistas de la página de ShadyAI: en el panel no existen.
-    ...(enPanel ? [] : [
-    { comando: "packs", grupo: "personalizar", titulo: tPacks("titulo"), hacer: () => window.dispatchEvent(new CustomEvent("shady:ir", { detail: { tipo: "packs" } })) },
-    { comando: "plugins", grupo: "personalizar", titulo: tMenu("plugins"), detalle: tMenu("pluginsDetalle"), hacer: () => window.dispatchEvent(new CustomEvent("shady:ir", { detail: { tipo: "plugins" } })) },
-    { comando: "cuentas", grupo: "configuracion", titulo: tMenu("cuentas"), detalle: tMenu("cuentasDetalle"), hacer: () => pulsar("cuentas") },
-    ] satisfies AccionBarra[]),
-  ];
-  const skills = useMenuBarra(contextoIA ? texto : "", cambiar, todas);
-  function alTeclear(e: React.KeyboardEvent<HTMLTextAreaElement>) {
-    if (skills.alTeclear(e)) return;
-    if (e.key !== "Enter" || e.shiftKey || componiendo(e)) return;
-    e.preventDefault();
-    if (puedeEnviar && !ocupado) enviar();
-  }
-
-  return (
-    <div className={enPanel ? "px-3 pb-3 pt-2" : "sticky bottom-0 z-20 -mx-1 bg-gradient-to-t from-fondo via-fondo/90 to-transparent px-1 pb-3 pt-6"}>
-      <ColaMensajes enCola={enCola} local={local} />
-      <form
-        ref={forma}
-        className="compositor relative"
-        onSubmit={(e) => { e.preventDefault(); if (puedeEnviar && !ocupado) enviar(); }}
-      >
-        <label className="sr-only" htmlFor={id}>{etiqueta}</label>
-        {skills.menu}
-        <div className="flex items-start px-2 [&>.boton-redondo]:mt-1.5 [&>.boton-redondo]:shrink-0">
-          {mejorar && (
-            <button
-              type="button"
-              className="boton-redondo"
-              disabled={mejorando || ocupado || texto.trim().length < 3}
-              aria-label={mejorando ? t("mejorando") : t("mejorar")}
-              title={t("mejorar")}
-              onClick={() => void alMejorar()}
-            >
-              {mejorando ? (
-                <span className="size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none" aria-hidden="true" />
-              ) : (
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M6.5 1.5 7.6 4.9 11 6l-3.4 1.1L6.5 10.5 5.4 7.1 2 6l3.4-1.1L6.5 1.5Zm6 7 .6 1.9 1.9.6-1.9.6-.6 1.9-.6-1.9-1.9-.6 1.9-.6.6-1.9Z" /></svg>
-              )}
-            </button>
-          )}
-          <textarea
-            {...skills.atributos}
-            onPaste={contextoIA?.pegar}
-            ref={area}
-            id={id}
-            rows={2}
-            maxLength={max}
-            className="min-w-0 flex-1 px-2! text-base sm:text-sm"
-            value={texto}
-            onChange={(e) => cambiar(e.target.value)}
-            onKeyDown={alTeclear}
-            placeholder={placeholder}
-            readOnly={mejorando}
-            aria-busy={mejorando}
-          />
-          <button type="submit" className="boton-redondo boton-enviar" disabled={ocupado || !puedeEnviar || mejorando}
-            aria-label={ocupado ? t("esperando") : t("enviar")} title={t("enviarTitulo")}>
-              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" /></svg>
-          </button>
-        </div>
-        {contextoIA?.vista}
-        {/* Al enviar (la barra queda vacía) ya no hay a qué volver. */}
-        {previo !== null && texto !== "" && !mejorando && (
-          <p className="px-3.5 pb-1 text-xs text-tenue">
-            {t("mejorado")}{" "}
-            <button type="button" className="text-enlace" onClick={() => { cambiar(previo); setPrevio(null); }}>{t("volver")}</button>
-          </p>
-        )}
-        <AvisoDictado aviso={voz.aviso} className="px-3.5 pb-1" />
-        <div className={`flex flex-wrap items-center px-2 pb-2 ${enPanel ? "gap-1" : "gap-1.5"}`}>
-          {izquierda}
-          {!(enPanel && derecha) && <span className="flex-1" />}
-          {/* En el panel el modelo se achica antes que pasar a otra línea. */}
-          {enPanel && derecha ? <span className="flex min-w-0 flex-1 basis-16 justify-end [&>*]:min-w-0 [&_.pastilla]:max-w-full! [&_.pastilla>.text-tenue]:min-w-0 [&_.pastilla>.text-tenue]:shrink-[99] [&_.pastilla>.text-tenue]:truncate">{derecha}</span> : derecha}
-          {medidor}
-          <BotonDictar {...voz.boton} forma="redondo" disabled={mejorando || ocupado} />
-          {conversarPorVoz}
-          {detener && (
-            <button type="button" className="boton-redondo" aria-label={t("detener")} title={t("detener")} onClick={detener} disabled={ocupado}>
-              <span className="h-2.5 w-2.5 rounded-sm bg-current" aria-hidden="true" />
-            </button>
-          )}
-        </div>
-      </form>
-      {nota && <p className="mt-1.5 px-2 text-center text-[11px] text-tenue">{nota}</p>}
-    </div>
-  );
-}
-
 /** Conversar o Cambiar un repo, arriba y con íconos, como el selector de chat y código de Claude. */
 function SelectorModo({ modo, cambiar }: { modo: Modo; cambiar: (m: Modo) => void }) {
   const t = useTranslations("shady.modo");
@@ -467,20 +243,6 @@ const CLAVE_VISTA = "geeper:shady:vista";
 const CLAVE_PANEL = "geeper:shady:panel";
 const CLAVE_PERMISOS = "geeper:shady:permisos";
 const CLAVE_ULTRACODE = "geeper:shady:ultracode";
-
-/** En el panel, angosto, los permisos van sólo con su ícono (el nombre sigue para el lector de pantalla). */
-export const SOLO_ICONO = "[&_.pastilla>.truncate]:sr-only";
-
-/** Cuántos agentes trabajan: cada cambio en curso y los ayudantes que lanzó. */
-function PastillaAgentes({ n }: { n: number }) {
-  const t = useTranslations("shady.estado");
-  return (
-    <span className="pastilla-sutil" role="status" title={t("agentesTitulo")}>
-      <span className={`size-1.5 rounded-full ${n ? "bg-emerald-400" : "bg-current opacity-40"}`} aria-hidden="true" />
-      <span className="tabular-nums">{t("agentes", { n })}</span>
-    </span>
-  );
-}
 
 /** Una preferencia de esta página guardada en el navegador (sin almacenamiento, dura hasta recargar). */
 const EVENTO_PREFERENCIA = "geeper:shady:preferencia";
@@ -1196,329 +958,6 @@ function ArreglarTodo({ estado, repo, armarPedido, cerrar, alEmpezar }: {
         </span>
       </div>
       {error && <Aviso tipo="error">{error}</Aviso>}
-    </div>
-  );
-}
-
-/** Lo que va en el pedido de un cambio: con un archivo, su contenido va a la IA y en pantalla queda lo escrito. */
-export const pedidoConArchivo = (texto: string, a: AdjuntoCharla | null) => (a ? { pedido: mensajeConAdjunto(texto, a), visible: texto.trim() } : { pedido: texto.trim() });
-
-/** ¿La página está casi al final? (para seguir bajando sola con lo nuevo sin mover a quien está leyendo arriba) */
-const cercaDelFinal = (caja?: Element | null) => {
-  const c = caja ?? document.documentElement;
-  return c.clientHeight + c.scrollTop >= c.scrollHeight - 240;
-};
-
-/**
- * Un cambio pedido: su estado, todo lo que hizo, integrar, probar o descartar, y la misma barra del chat para pedirle
- * más. `cuentas`: en la página de ShadyAI ocupa todo el alto, como una conversación; sin él, va dentro del panel flotante.
- * `lugarBarra`: en el panel, dónde se dibuja la barra para que quede fija abajo. `ejecutar`: hace en Geeper el plan que dejó.
- */
-export function DetalleTarea({ lugarBarra, ejecutar, id, alCambiar, cuentas, alContinuar, estadoMotor, irTablero }: { lugarBarra?: HTMLElement | null; ejecutar?: { con: string; disabled: boolean; hacer: (plan: string) => void }; irTablero?: () => void; estadoMotor: Estado | null; alContinuar: (nueva: Tarea) => void; id: string; alCambiar: () => void; cuentas?: React.ReactNode }) {
-  const enPagina = cuentas !== undefined;
-  const enPanel = lugarBarra !== undefined;
-  /** En el panel se desplaza la caja que la contiene; en la página, la ventana. */
-  const raiz = useRef<HTMLDivElement>(null);
-  const t = useTranslations("shady.detalle");
-  const [eventos, setEventos] = useState<Evento[]>([]);
-  const [tarea, setTarea] = useState<Tarea | null>(null);
-  const [diff, setDiff] = useState<string | null>(null);
-  const [otra, setOtra] = useState("");
-  const [afinando, setAfinando] = useState(false);
-  const { integrada, abierta, trabajando, sinIntegrar, cerrada, conCompositor } = fasesTarea(tarea, afinando);
-  const trabaja = !!trabajando;
-  useEffect(() => {
-    if (afinando) document.getElementById(`otra-${id}`)?.focus();
-  }, [afinando, id]);
-  const nombreMotor = useNombreMotor();
-  const [permisosOtra, setPermisosOtra] = useState<Permisos | null>(null);
-  // Para terminar la tarea con otro modelo (Claude o ChatGPT): la vuelta siguiente retoma lo hecho.
-  const [modeloOtra, setModeloOtra] = useState<string | null>(null);
-  const tCambios = useTranslations("shady.cambios");
-  const idiomaTarea = useLocale() === "en" ? "en" : "es";
-  const [ultracodeOtra, setUltracodeOtra] = useState<boolean | null>(null);
-  const [adjunto, setAdjunto] = useState<AdjuntoCharla | null>(null);
-  const [aviso, setAviso] = useState<{ tipo: "ok" | "error"; texto: string } | null>(null);
-  const fallo = (m: string | null) => setAviso(m ? { tipo: "error", texto: m } : null);
-  const modelo = modeloOtra ?? tarea?.modelo ?? "auto";
-  const { esperarModelo, espera: esperaModelo } = useEsperaModelo(estadoMotor, modelo);
-  const contextoOtra = useContextoShady(modelo, true, fallo, setAdjunto);
-  const tAcc = useTranslations("shady.compositor.acciones");
-  const [enviando, setEnviando] = useState(false);
-  /** Quien conversa por voz espera aquí a que termine la vuelta para oír la respuesta. */
-  const alTerminarVuelta = useRef<((texto: string | null) => void) | null>(null);
-  const seguirAbajo = useRef(true);
-  // El servicio anterior sigue activo hasta que terminen todas sus tareas.
-  const pendientes = useRef<{ enviar: () => Promise<Tarea>; texto: string }[]>([]);
-  const [locales, setLocales] = useState<string[]>([]);
-  const cuantos = useRef(0);
-  /** Sube con cada «Seguir» para volver a mirar mientras trabaja. */
-  const [vuelta, setVuelta] = useState(0);
-
-  useEffect(() => {
-    let vivo = true;
-    let espera: ReturnType<typeof setTimeout>;
-    const traer = async () => {
-      try {
-        const r = await pedir<Tarea & { nuevos: Evento[] }>(`/api/shady/tareas/${id}?desde=${cuantos.current}`);
-        if (!vivo) return;
-        seguirAbajo.current = cuantos.current === 0 || cercaDelFinal(enPanel ? raiz.current?.parentElement : null);
-        cuantos.current += r.nuevos.length;
-        if (r.nuevos.length) setEventos((e) => [...e, ...r.nuevos]);
-        if (pendientes.current.length && r.estado !== "trabajando") {
-          if (r.estado === "lista") {
-            const siguiente = pendientes.current.shift()!;
-            setEnviando(true);
-            try {
-              const actual = await siguiente.enviar();
-              if (vivo) setTarea(actual);
-              setLocales(pendientes.current.map(p => p.texto));
-              return;
-            } catch (err) {
-              pendientes.current.unshift(siguiente);
-              setAviso({ tipo: "error", texto: String(err) });
-            } finally {
-              setEnviando(false);
-              setVuelta(v => v + 1);
-            }
-          }
-          const sinEnviar = pendientes.current.splice(0).map(p => p.texto);
-          setOtra(actual => [...sinEnviar, actual].join("\n"));
-          setLocales([]);
-        }
-        if (r.estado !== "trabajando") {
-          alTerminarVuelta.current?.(r.estado === "lista" ? r.nuevos.findLast((e) => e.tipo === "texto" || (e.tipo === "fin" && e.texto !== "Terminado."))?.texto ?? null : null);
-          alTerminarVuelta.current = null;
-        }
-        setTarea(r);
-        if (r.estado === "trabajando") espera = setTimeout(() => void traer(), 2000);
-        else alCambiar();
-      } catch {
-        if (vivo) espera = setTimeout(() => void traer(), 5000);
-      }
-    };
-    void traer();
-    return () => {
-      vivo = false;
-      clearTimeout(espera);
-    };
-  }, [id, alCambiar, vuelta, enPanel]);
-
-  const esPr = !!tarea?.pr;
-  // En el panel se sabe de entrada si la tarea cambió algo: un plan se ejecuta, no se integra.
-  const [sinCambios, setSinCambios] = useState(false);
-  const mirarCambios = enPanel && !esPr && !tarea?.pc && tarea?.estado === "lista";
-  useEffect(() => {
-    if (!mirarCambios) return;
-    let vivo = true;
-    void pedir<{ diff: string }>(`/api/shady/tareas/${id}/diff`).then((r) => { if (vivo) setSinCambios(!r.diff.trim()); }, () => undefined);
-    return () => { vivo = false; };
-  }, [mirarCambios, id, vuelta]);
-  const plan = ejecutar && !esPr && (tarea?.estado === "lista" || tarea?.estado === "integrada")
-    ? eventos.findLast((e) => e.tipo === "texto" || (e.tipo === "fin" && e.texto !== "Terminado."))?.texto : undefined;
-  // Como en el chat: al abrirla y con lo nuevo, se ve el final.
-  useEffect(() => {
-    if (esPr || !eventos.length || !seguirAbajo.current) return;
-    const caja = enPagina ? document.documentElement : enPanel ? raiz.current?.parentElement : null;
-    caja?.scrollTo({ top: caja.scrollHeight });
-  }, [enPagina, enPanel, esPr, eventos.length]);
-
-  async function accion(que: "integrar" | "descartar" | "detener") {
-    setAviso(null);
-    try {
-      const r = await postJson<{ mensaje?: string; estado?: Tarea["estado"] }>(`/api/shady/tareas/${id}/${que}`, {});
-      setAviso({ tipo: "ok", texto: r.mensaje ?? (que === "descartar" ? t("descartadaAviso") : t("detenida")) });
-      if (que === "detener") {
-        pendientes.current = [];
-        setLocales([]);
-      }
-      alCambiar();
-      const nuevo = r.estado ?? (que === "integrar" ? "integrada" : que === "descartar" ? "descartada" : undefined);
-      setTarea((t) => (t && nuevo ? { ...t, estado: nuevo, prueba: undefined } : t));
-      // Si la IA está juntando las dos versiones, se vuelve a mirar cómo avanza.
-      if (nuevo === "trabajando") setVuelta((v) => v + 1);
-    } catch (e) {
-      setAviso({ tipo: "error", texto: e instanceof Error ? e.message : String(e) });
-    }
-  }
-
-  const [borrando, setBorrando] = useState<Borrando>(null);
-  const [borrada, setBorrada] = useState(false);
-  async function borrar() {
-    setBorrando("borrando");
-    try {
-      await postJson(`/api/shady/tareas/${id}/borrar`, {});
-      setBorrada(true);
-      alCambiar();
-    } catch (e) {
-      setBorrando(null);
-      setAviso({ tipo: "error", texto: e instanceof Error ? e.message : String(e) });
-    }
-  }
-
-  const [preparando, setPreparando] = useState(false);
-  async function probar(parar = false) {
-    setAviso(null);
-    if (!parar) setPreparando(true);
-    try {
-      const r = await postJson<{ url?: string }>(`/api/shady/tareas/${id}/${parar ? "parar-prueba" : "probar"}`, {});
-      setTarea((t) => (t ? { ...t, prueba: parar ? undefined : r.url } : t));
-    } catch (e) {
-      setAviso({ tipo: "error", texto: e instanceof Error ? e.message : String(e) });
-    } finally {
-      setPreparando(false);
-    }
-  }
-
-  async function seguir(que: { pedido: string; visible?: string }, alternativo?: "nemotron-lightning"): Promise<boolean> {
-    const destino = alternativo ?? modeloOtra;
-    setAviso(null);
-    setEnviando(true);
-    try {
-      if (!alternativo && !(await esperarModelo())) return false;
-      const enviar = () => postJson<Tarea>(tarea?.pc ? "/api/shady/pc/tareas" : "/api/shady/tareas", {
-        modo: "cambiar", ...contextoOtra.datos, repo: tarea?.repo ?? "geeper", ...que, tarea: id,
-        ...(integrada ? { continuarIntegrada: true } : {}),
-        ...(permisosOtra && !tarea?.pc ? { permisos: permisosOtra } : {}),
-        ...(ultracodeOtra !== null ? { ultracode: ultracodeOtra } : {}),
-        ...(destino && destino !== tarea?.modelo ? { modelo: destino, cambiarModelo: true } : {}),
-      });
-      try {
-        const actual = await enviar();
-        if (integrada) {
-          alContinuar(actual);
-          alCambiar();
-          return true;
-        }
-        setTarea(actual);
-      } catch (err) {
-        if (integrada && err instanceof Error && err.message.startsWith("Esa tarea ya terminó")) throw new Error(t("actualizarServicio"));
-        if (!(err instanceof Error) || err.message !== "Esa tarea todavía está trabajando." || pendientes.current.length >= 10) throw err;
-        pendientes.current.push({ enviar, texto: que.visible || que.pedido });
-        setLocales(pendientes.current.map(p => p.texto));
-      }
-      setModeloOtra(null);
-      setUltracodeOtra(null);
-      contextoOtra.limpiar();
-      setVuelta((v) => v + 1);
-      return true;
-    } catch (err) {
-      fallo(err instanceof Error ? err.message : String(err));
-      return false;
-    } finally {
-      setEnviando(false);
-    }
-  }
-  async function enviarEscrito() {
-    if (!(await seguir(pedidoConArchivo(otra, adjunto)))) return;
-    setOtra(actual => actual === otra ? "" : actual);
-    setAdjunto(actual => actual === adjunto ? null : actual);
-  }
-  /** Conversar por voz: manda lo dicho y, cuando termina, devuelve lo último que contó (para leerlo). */
-  async function decir(dicho: string): Promise<string | null> {
-    if (dicho.trim().length < 3) return null;
-    const respuesta = new Promise<string | null>((ok) => { alTerminarVuelta.current = ok; });
-    return (await seguir({ pedido: dicho.trim() })) ? respuesta : null;
-  }
-
-  // Un PR se decide aquí mismo, con los mismos botones que en el tablero.
-  if (tarea?.pr && irTablero) return <VistaPr elemento={tarea.pr} tareaInicial={id} volver={irTablero} />;
-  if (borrada) return <p className="mt-2 text-xs text-tenue">{t("borrada")}</p>;
-  const botonBorrar = <BotonBorrar borrando={borrando} cambiar={setBorrando} borrar={() => void borrar()} sinIntegrar={sinIntegrar} />;
-  const verCambios = () => void pedir<{ diff: string }>(`/api/shady/tareas/${id}/diff`).then((r) => setDiff(r.diff));
-
-  /** La acción propia del «/» de la barra: si se puede, resumir la conversación. */
-  function accionesCompositor(uso: number, puedeResumir: boolean) {
-    if (!puedeResumir) return [];
-    return [{ comando: "compact", grupo: "contexto" as const, titulo: tAcc("compact"), detalle: tAcc("compactDetalle"), valor: `${Math.round(uso * 100)} %`, hacer: () => void seguir({ pedido: "/compact" }) }];
-  }
-
-  function izquierdaCompositor(tarea: Tarea, uso: number, puedeResumir: boolean) {
-    return (
-      <>
-        <AdjuntarArchivo redondo adjunto={adjunto} cambiar={setAdjunto} fallo={fallo} />
-        {!tarea.pc && <span className={enPanel ? SOLO_ICONO : undefined}><MenuPermisos valor={permisosOtra ?? tarea.permisos ?? "edits"} cambiar={setPermisosOtra} /></span>}
-        {!integrada && <MedidorContexto uso={uso} disabled={!puedeResumir} resumir={() => void seguir({ pedido: "/compact" })} />}
-        {!enPanel && <PastillaAgentes n={trabaja ? 1 + (tarea.ayudantes ?? 0) : 0} />}
-      </>
-    );
-  }
-
-  function derechaCompositor(tarea: Tarea) {
-    const ultracode = ladoDe(modelo) === "claude" ? { activo: ultracodeOtra ?? !!tarea.ultracode, cambiar: setUltracodeOtra } : undefined;
-    return (
-      <>
-        {cuentas}
-        {estadoMotor && (
-          <MenuModelo etiqueta={tCambios("modelo")} valor={modelo} cambiar={setModeloOtra} ajustes={contextoOtra.ajustes} repo ultracode={ultracode}
-            grupos={gruposCambio(tarea.pc ? { ...estadoMotor, codex: false, codigo: [] } : estadoMotor, tCambios, nombreMotor, idiomaTarea)} />
-        )}
-      </>
-    );
-  }
-
-  /** El texto de ayuda de la barra según si la tarea ya se integró o sigue trabajando. */
-  function placeholderCompositor() {
-    if (integrada) return t("ajuste");
-    return trabaja ? t("durante") : t("otraPlaceholder");
-  }
-
-  function compositorTarea(tarea: Tarea) {
-    const uso = tarea.contexto ? Math.min(1, tarea.contexto.usado / tarea.contexto.tope) : 0;
-    // Claude Code resume al pedírselo; Codex (ChatGPT y los gratis) lo hace solo cuando se llena.
-    const puedeResumir = !!tarea.contexto && !integrada && !trabaja && !enviando && ladoDe(modelo) === "claude" && !modeloOtra;
-    return (
-      <Compositor
-        enPanel={enPanel}
-        contextoIA={contextoOtra}
-        id={`otra-${id}`}
-        etiqueta={t("otraVuelta")}
-        texto={otra}
-        cambiar={setOtra}
-        enviar={() => void enviarEscrito()}
-        detener={trabaja ? () => void accion("detener") : undefined}
-        puedeEnviar={otra.trim().length >= 3 || !!adjunto}
-        ocupado={enviando}
-        enCola={locales.length ? locales : tarea.enCola}
-        local={!!locales.length}
-        placeholder={placeholderCompositor()}
-        nota={integrada ? t("notaContinuar") : undefined}
-        fallo={fallo}
-        mejorar={async (b) => (await postJson<{ texto: string }>("/api/shady/charla", { modo: "charlar", evitar: modelosApagados(), motor: "auto", mensajes: [{ rol: "persona", texto: pedidoMejora(b, "cambiar", tarea.repo) }] })).texto}
-        voz={enPagina && !integrada && <ConversarPorVoz disabled={trabaja || enviando} decir={decir} />}
-        acciones={accionesCompositor(uso, puedeResumir)}
-        izquierda={izquierdaCompositor(tarea, uso, puedeResumir)}
-        derecha={derechaCompositor(tarea)}
-      />
-    );
-  }
-
-  return (
-    <div ref={raiz} className={enPagina || enPanel ? "flex flex-1 flex-col gap-2" : "mt-2 space-y-2"}>
-      {tarea && !enPanel && <ResumenTarea tarea={tarea} trabaja={trabaja} modelos={estadoMotor?.modelos} />}
-      <ListaEventos eventos={eventos} enPagina={enPagina || enPanel} />
-      {esperaModelo}
-      {trabajando && (
-        <div className="flex flex-wrap items-center gap-2">
-          <Cargando>{t("trabajando")}</Cargando>
-          <RelojTarea key={trabajando.inicio} inicio={trabajando.inicio} estimado={trabajando.estimado} />
-        </div>
-      )}
-      {tarea && puedeSeguirLightning(tarea, eventos, estadoMotor?.codigo) && (
-        <RetomarLightning disabled={enviando || !!adjunto || !!otra.trim()} retomar={() => void seguir({ pedido: t("retomarPedido") }, "nemotron-lightning")} />
-      )}
-      {plan && ejecutar && (
-        <div className="space-y-1">
-          <button type="button" className="boton boton-primario w-full" disabled={ejecutar.disabled} onClick={() => ejecutar.hacer(plan)}>{t("ejecutar")}</button>
-          <p className="text-xs text-tenue">{t("ejecutarAyuda", { modelo: ejecutar.con })}</p>
-        </div>
-      )}
-      {abierta && <AccionesTarea tarea={abierta} sinCambios={mirarCambios && sinCambios} conEjecutar={!!plan} diff={diff} verCambios={verCambios} preparando={preparando}
-        probar={(parar) => void probar(parar)} accion={(que) => void accion(que)} botonBorrar={botonBorrar} />}
-      {cerrada && <CierreTarea integrada={integrada} afinando={afinando} enviando={enviando} mostrarContinuar={borrando === null}
-        alternar={() => setAfinando(!afinando)} botonBorrar={botonBorrar} />}
-      {aviso && <Aviso tipo={aviso.tipo}>{aviso.texto}</Aviso>}
-      {conCompositor && (!enPanel ? compositorTarea(conCompositor) : lugarBarra && createPortal(compositorTarea(conCompositor), lugarBarra))}
     </div>
   );
 }

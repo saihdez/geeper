@@ -120,6 +120,31 @@ export function EditorCronograma({ filas, cambiar, contexto, alCambiarHora, form
     );
   }
 
+  function filaMomento(i: number) {
+    const f = filas[i]!;
+    return (
+      <li key={i} className="tarjeta grid gap-2 p-2 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <div className="grid grid-cols-[7.5rem_minmax(0,1fr)_auto] gap-2 sm:grid-cols-[7.5rem_1fr]">
+          <input type="time" aria-label={t("hora")} className="campo" value={f.hora} onChange={(e) => poner(i, { hora: e.target.value })} />
+          <input aria-label={t("titulo")} className="campo" maxLength={60} value={f.titulo} placeholder={t("tituloEjemplo")} onChange={(e) => poner(i, { titulo: e.target.value })} />
+          <button type="button" className="boton px-3 sm:hidden!" aria-expanded={abierta === i} aria-label={t("masDe", { titulo: f.titulo || f.hora })} onClick={() => setAbierta(abierta === i ? null : i)}>⋯</button>
+        </div>
+        <div className={`grid grid-cols-[1fr_auto] gap-2 ${abierta === i ? "" : "max-sm:hidden"} sm:grid-cols-[13rem_1fr_auto]`}>
+          <select aria-label={t("icono")} className="campo" value={f.icono} onChange={(e) => poner(i, { icono: e.target.value as FilaMomento["icono"] })}>
+            <option value="">{t("iconoSolo")}</option>
+            {ICONOS_MOMENTO.map((k) => <option key={k} value={k}>{t(`iconos.${k}`)}</option>)}
+          </select>
+          <textarea aria-label={t("detalle")} className="campo order-last col-span-2 resize-y sm:order-none sm:col-span-1" rows={f.detalle.length > 70 ? 3 : 1} maxLength={240} value={f.detalle} placeholder={t("detalleEjemplo")} onChange={(e) => poner(i, { detalle: e.target.value })} />
+          <div className="flex gap-1">
+            <button type="button" className="boton px-3" aria-label={t("subir")} disabled={i === 0} onClick={() => mover(i, -1)}>↑</button>
+            <button type="button" className="boton px-3" aria-label={t("bajar")} disabled={i === filas.length - 1} onClick={() => mover(i, 1)}>↓</button>
+            <button type="button" className="boton px-3" aria-label={t("quitar")} onClick={() => cambiar(filas.filter((_, j) => j !== i))}>✕</button>
+          </div>
+        </div>
+      </li>
+    );
+  }
+
   return (
     <div className="space-y-2 sm:space-y-3">
       <p className={`text-sm text-tenue ${filas.length ? "max-lg:hidden" : ""}`}>{t("explica")}</p>
@@ -142,27 +167,7 @@ export function EditorCronograma({ filas, cambiar, contexto, alCambiarHora, form
       {pegarCronograma()}
       {filas.length > 0 && (
         <ol className="space-y-2">
-          {pagina.map((i) => ({ f: filas[i]!, i })).map(({ f, i }) => (
-            <li key={i} className="tarjeta grid gap-2 p-2 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-              <div className="grid grid-cols-[7.5rem_minmax(0,1fr)_auto] gap-2 sm:grid-cols-[7.5rem_1fr]">
-                <input type="time" aria-label={t("hora")} className="campo" value={f.hora} onChange={(e) => poner(i, { hora: e.target.value })} />
-                <input aria-label={t("titulo")} className="campo" maxLength={60} value={f.titulo} placeholder={t("tituloEjemplo")} onChange={(e) => poner(i, { titulo: e.target.value })} />
-                <button type="button" className="boton px-3 sm:hidden!" aria-expanded={abierta === i} aria-label={t("masDe", { titulo: f.titulo || f.hora })} onClick={() => setAbierta(abierta === i ? null : i)}>⋯</button>
-              </div>
-              <div className={`grid grid-cols-[1fr_auto] gap-2 ${abierta === i ? "" : "max-sm:hidden"} sm:grid-cols-[13rem_1fr_auto]`}>
-                <select aria-label={t("icono")} className="campo" value={f.icono} onChange={(e) => poner(i, { icono: e.target.value as FilaMomento["icono"] })}>
-                  <option value="">{t("iconoSolo")}</option>
-                  {ICONOS_MOMENTO.map((k) => <option key={k} value={k}>{t(`iconos.${k}`)}</option>)}
-                </select>
-                <textarea aria-label={t("detalle")} className="campo order-last col-span-2 resize-y sm:order-none sm:col-span-1" rows={f.detalle.length > 70 ? 3 : 1} maxLength={240} value={f.detalle} placeholder={t("detalleEjemplo")} onChange={(e) => poner(i, { detalle: e.target.value })} />
-                <div className="flex gap-1">
-                  <button type="button" className="boton px-3" aria-label={t("subir")} disabled={i === 0} onClick={() => mover(i, -1)}>↑</button>
-                  <button type="button" className="boton px-3" aria-label={t("bajar")} disabled={i === filas.length - 1} onClick={() => mover(i, 1)}>↓</button>
-                  <button type="button" className="boton px-3" aria-label={t("quitar")} onClick={() => cambiar(filas.filter((_, j) => j !== i))}>✕</button>
-                </div>
-              </div>
-            </li>
-          ))}
+          {pagina.map(filaMomento)}
         </ol>
       )}
       {botones}

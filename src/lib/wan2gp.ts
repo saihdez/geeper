@@ -944,17 +944,50 @@ function tieneElTurno(pid: number | undefined): boolean {
 /** Tras cerrar un Wan2GP colgado, cuánto se espera a que gpu-solo restaure la IA de MPT antes de cortar todo el grupo. */
 const GRACIA_COLGADO_MS = 60_000;
 
-async function correrWan2gp(op: OpcionesGenerar, tipo: "video" | "imagen" | "audio", lote?: AjustesWan2gp[]): Promise<(string | null)[]> {
-  const { instalacion: i, ajustes, dirCorrida, signal } = op;
-  const inicio = Date.now();
+type TipoCorrida = "video" | "imagen" | "audio";
+
+/** Lo que dejó una corrida que terminó sola; lanza el error que se le muestra a la persona. */
+function resultadoDe({ codigo, senal, salida, out, inicio, tipo, lote, cancelado }: {
+  codigo: number | null; senal: NodeJS.Signals | null; salida: string; out: string; inicio: number; tipo: TipoCorrida; lote?: AjustesWan2gp[]; cancelado: boolean;
+}): (string | null)[] {
+  const vacia = (que: string) => new Error(`Wan2GP dijo que terminó pero no hay ${que} en ${out}.\n\n${colaLog(salida)}`);
+  const r = resumirCorrida(codigo, senal, salida);
+  if (lote) {
+    // Un video que falla no tumba a los demás: se devuelve lo que salió (null en los que no).
+    const ext = { imagen: IMAGENES, audio: AUDIOS, video: MEDIOS }[tipo];
+    const rutas = senal || cancelado ? [] : rutasPorSemilla(salida, lote.map((a) => Number(a.seed)), out, existsSync, ext);
+    if (!rutas.some(Boolean)) throw r.ok ? vacia({ imagen: "imágenes", audio: "audios", video: "videos" }[tipo]) : new Error(r.error);
+    return rutas;
+  }
+  if (!r.ok) throw new Error(r.error);
+  if (tipo === "video") {
+    const ruta = r.ruta && existsSync(r.ruta) ? r.ruta : videoMasNuevo(out);
+    if (!ruta) throw vacia("video");
+    return [ruta];
+  }
+  // Sólo los de esta corrida (si la carpeta se reusó, los viejos no cuentan).
+  const nuevos = archivosDe(out, tipo === "imagen" ? IMAGENES : AUDIOS).filter((f) => statSync(f).mtimeMs >= inicio - 1000);
+  if (!nuevos.length) throw vacia(tipo === "imagen" ? "imágenes" : "audio");
+  return tipo === "imagen" ? nuevos : nuevos.slice(-1);
+}
+
+/** Revisa la instalación y el espacio, y deja los ajustes escritos en la carpeta de la corrida. */
+async function prepararCorrida({ instalacion: i, ajustes, dirCorrida, log }: OpcionesGenerar, lote?: AjustesWan2gp[]) {
   const falta = faltaEnInstalacion(i);
   if (falta) throw new Error(falta);
   await revisarEspacioWan2gp(i, String(ajustes.model_type ?? ""), dirCorrida);
-  await aplicarParchesWan2gp(i.dir, op.log);
+  await aplicarParchesWan2gp(i.dir, log);
   const out = path.join(dirCorrida, "out");
   await fs.mkdir(out, { recursive: true });
   const archivo = path.join(dirCorrida, "ajustes.json");
   await fs.writeFile(archivo, JSON.stringify(lote ? lote.map((a) => conValoresDelModelo(i.dir, a)) : conValoresDelModelo(i.dir, ajustes), null, 2));
+  return { archivo, out };
+}
+
+async function correrWan2gp(op: OpcionesGenerar, tipo: TipoCorrida, lote?: AjustesWan2gp[]): Promise<(string | null)[]> {
+  const { instalacion: i, dirCorrida, signal } = op;
+  const inicio = Date.now();
+  const { archivo, out } = await prepararCorrida(op, lote);
 
   let esperando = false;
   function avisarEspera(quien: string) {
@@ -996,11 +1029,12 @@ async function correrWan2gp(op: OpcionesGenerar, tipo: "video" | "imagen" | "aud
       base = tamanoCarpeta(ckpts);
       alTenerTurno();
     }
-    const medidor = setInterval(() => {
+    function medirDescarga() {
       if (modeloCargado || esperando) return;
       const bajado = tamanoCarpeta(ckpts) - base;
       if (bajado > 0) op.alAvanzar?.({ fase: "descargando", bytes: bajado, avance: 0.02 });
-    }, 2000);
+    }
+    const medidor = setInterval(medirDescarga, 2000);
     const cancelar = () => matarWan2gp(hijo, i, conGpuSolo);
     signal?.addEventListener("abort", cancelar, { once: true });
     let vigilante: ReturnType<typeof setInterval> | undefined;
@@ -1012,7 +1046,7 @@ async function correrWan2gp(op: OpcionesGenerar, tipo: "video" | "imagen" | "aud
         let cerrado = false;
         let colgado: Wan2gpColgado | undefined;
         // Suma ratos quietos en vez de comparar horas: si la PC se suspende, ese tiempo no cuenta.
-        vigilante = setInterval(() => {
+        function vigilar() {
           if (esperando) {
             if (!tieneElTurno(hijo.pid)) return;
             empezarTurno();
@@ -1031,35 +1065,18 @@ async function correrWan2gp(op: OpcionesGenerar, tipo: "video" | "imagen" | "aud
             matarArbol(hijo, { graciaMs: 0 });
             mal(error);
           }, GRACIA_COLGADO_MS).unref();
-        }, cada);
+        }
+        vigilante = setInterval(vigilar, cada);
         hijo.on("error", (e) => mal(new Error(`No arrancó Wan2GP (${i.python}): ${e.message}`)));
         function alCerrar(codigo: number | null, senal: NodeJS.Signals | null) {
           cerrado = true;
           void fs.writeFile(path.join(dirCorrida, "wgp.log"), salida()).catch(() => {});
           if (colgado) return mal(colgado);
-          const r = resumirCorrida(codigo, senal, salida());
-          if (lote) {
-            // Un video que falla no tumba a los demás: se devuelve lo que salió (null en los que no).
-            const ext = tipo === "imagen" ? IMAGENES : tipo === "audio" ? AUDIOS : MEDIOS;
-            const rutas = senal || signal?.aborted ? [] : rutasPorSemilla(salida(), lote.map((a) => Number(a.seed)), out, existsSync, ext);
-            if (!rutas.some(Boolean)) return mal(new Error(r.ok ? `Wan2GP dijo que terminó pero no hay ${tipo === "imagen" ? "imágenes" : tipo === "audio" ? "audios" : "videos"} en ${out}.\n\n${colaLog(salida())}` : r.error));
-            return ok(rutas);
+          try {
+            ok(resultadoDe({ codigo, senal, salida: salida(), out, inicio, tipo, lote, cancelado: !!signal?.aborted }));
+          } catch (e) {
+            mal(e);
           }
-          if (!r.ok) return mal(new Error(r.error));
-          if (tipo === "imagen") {
-            // Sólo las de esta corrida (si la carpeta se reusó, las viejas no cuentan).
-            const imagenes = archivosDe(out, IMAGENES).filter((f) => statSync(f).mtimeMs >= inicio - 1000);
-            if (!imagenes.length) return mal(new Error(`Wan2GP dijo que terminó pero no hay imágenes en ${out}.\n\n${colaLog(salida())}`));
-            return ok(imagenes);
-          }
-          if (tipo === "audio") {
-            const audio = archivosDe(out, AUDIOS).filter((f) => statSync(f).mtimeMs >= inicio - 1000).at(-1);
-            if (!audio) return mal(new Error(`Wan2GP dijo que terminó pero no hay audio en ${out}.\n\n${colaLog(salida())}`));
-            return ok([audio]);
-          }
-          const ruta = r.ruta && existsSync(r.ruta) ? r.ruta : videoMasNuevo(out);
-          if (!ruta) return mal(new Error(`Wan2GP dijo que terminó pero no hay video en ${out}.\n\n${colaLog(salida())}`));
-          ok([ruta]);
         }
         hijo.on("close", alCerrar);
       });

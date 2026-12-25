@@ -23,6 +23,26 @@ function formato(b: Buffer) {
   return "";
 }
 
+type Modelo = { asset?: { version?: string }; scenes?: unknown[]; buffers?: { uri?: string }[]; images?: { uri?: string }[] };
+
+/** La descripción de un glTF 2.0 con escenas (suelto o dentro de un GLB); null si no lo es. */
+function leerModelo(b: Buffer, binario: boolean): Modelo | null {
+  if (binario && (b.readUInt32LE(4) !== 2 || b.readUInt32LE(8) !== b.length || b.toString("ascii", 16, 20) !== "JSON")) return null;
+  const json = JSON.parse(binario ? b.toString("utf8", 20, 20 + b.readUInt32LE(12)) : b.toString("utf8")) as Modelo;
+  return json.asset?.version === "2.0" && json.scenes?.length ? json : null;
+}
+
+function empaquetar(json: Modelo, original: Buffer, binario: boolean) {
+  const texto = Buffer.from(JSON.stringify(json));
+  if (!binario) return texto;
+  const cabecera = Buffer.from(original.subarray(0, 20));
+  const relleno = Buffer.alloc((4 - texto.length % 4) % 4, 32);
+  const listo = Buffer.concat([cabecera, texto, relleno, original.subarray(20 + original.readUInt32LE(12))]);
+  listo.writeUInt32LE(listo.length, 8);
+  listo.writeUInt32LE(texto.length + relleno.length, 12);
+  return listo;
+}
+
 /** Sólo recursos ya recibidos por el visitante. Nunca seguimos URI de un modelo en el servidor. */
 export class RecursosWeb {
   private datos = new Map<string, Buffer>();
@@ -93,35 +113,27 @@ export class RecursosWeb {
       const binario = b.toString("ascii", 0, 4) === "glTF";
       if (!binario && !/\.gltf(\?|$)/i.test(url) && !/^\s*\{/.test(b.toString("utf8", 0, 24))) continue;
       try {
-        if (binario && (b.readUInt32LE(4) !== 2 || b.readUInt32LE(8) !== b.length || b.toString("ascii", 16, 20) !== "JSON")) continue;
-        const json = JSON.parse(binario ? b.toString("utf8", 20, 20 + b.readUInt32LE(12)) : b.toString("utf8"));
-        if (json.asset?.version !== "2.0" || !json.scenes?.length) continue;
-        // Incrusta texturas y buffers para que el visor funcione también desde el ZIP sin red.
-        let bytes = b.length;
-        let modificado = false;
-        for (const parte of [...(json.buffers ?? []), ...(json.images ?? [])]) {
-          if (!parte.uri || /^data:(image\/(png|jpeg|webp)|application\/(octet-stream|gltf-buffer));base64,/i.test(parte.uri)) continue;
-          const dato = this.datos.get(new URL(parte.uri, url).href);
-          if (!dato || (bytes += dato.length) > limite) throw new Error("Recurso 3D incompleto");
-          const ext = formato(dato);
-          const mime = ext ? "image/" + (ext === "jpg" ? "jpeg" : ext) : "application/octet-stream";
-          parte.uri = "data:" + mime + ";base64," + dato.toString("base64");
-          modificado = true;
-        }
-        let listo = b;
-        if (modificado) {
-          const texto = Buffer.from(JSON.stringify(json));
-          if (binario) {
-            const cabecera = Buffer.from(b.subarray(0, 20));
-            const relleno = Buffer.alloc((4 - texto.length % 4) % 4, 32);
-            listo = Buffer.concat([cabecera, texto, relleno, b.subarray(20 + b.readUInt32LE(12))]);
-            listo.writeUInt32LE(listo.length, 8);
-            listo.writeUInt32LE(texto.length + relleno.length, 12);
-          } else listo = texto;
-        }
+        const json = leerModelo(b, binario);
+        if (!json) continue;
+        const listo = this.incrustar(json, url, b.length) ? empaquetar(json, b, binario) : b;
         this.modelos.set(url, this.guardar(listo, binario ? "glb" : "gltf"));
       } catch { /* La escena dibujada se conserva como imagen si falta una dependencia. */ }
     }
+  }
+
+  /** Incrusta texturas y buffers para que el visor funcione también desde el ZIP sin red. true si cambió algo. */
+  private incrustar(json: Modelo, url: string, bytes: number) {
+    let modificado = false;
+    for (const parte of [...(json.buffers ?? []), ...(json.images ?? [])]) {
+      if (!parte.uri || /^data:(image\/(png|jpeg|webp)|application\/(octet-stream|gltf-buffer));base64,/i.test(parte.uri)) continue;
+      const dato = this.datos.get(new URL(parte.uri, url).href);
+      if (!dato || (bytes += dato.length) > limite) throw new Error("Recurso 3D incompleto");
+      const ext = formato(dato);
+      const mime = ext ? "image/" + (ext === "jpg" ? "jpeg" : ext) : "application/octet-stream";
+      parte.uri = "data:" + mime + ";base64," + dato.toString("base64");
+      modificado = true;
+    }
+    return modificado;
   }
 
   async escribir(dir: string) {

@@ -100,41 +100,45 @@ export function PestanaPrueba({ ctx }: { ctx: Ctx }) {
       </div>
   );
 
+  function ideas() {
+    return (
+      <Seccion titulo={t("p1.titulo")} descripcion={t("p1.descripcion")}>
+        <Campo etiqueta={t("ideaBase")}>
+          <select className="campo" value={p.control ?? ""} onChange={(e) => {
+            const v = e.target.value || null;
+            ctx.cambiar((d) => ({ ...d, prueba: { ...d.prueba, control: v, tratamientos: d.prueba.tratamientos.filter((x) => x !== v) } }));
+          }}>
+            <option value="">{t("elige")}</option>
+            {conceptos.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+          </select>
+        </Campo>
+        <div>
+          <span className="etiqueta">{t("ideasCompiten")}</span>
+          <div className="flex flex-wrap gap-2">
+            {conceptos.filter((c) => c.id !== p.control).map((c) => (
+              <Chip key={c.id} activo={p.tratamientos.includes(c.id)} onClick={() => set("tratamientos", p.tratamientos.includes(c.id) ? p.tratamientos.filter((x) => x !== c.id) : [...p.tratamientos, c.id])}>{c.nombre}</Chip>
+            ))}
+          </div>
+          {p.tratamientos.length > 1 && <p className="mt-1 text-xs text-tenue">{t("masDeUna")}</p>}
+        </div>
+        <Campo etiqueta={t("queCambia")} que={QUE.variable}>
+          <select className="campo" value={p.variable} onChange={(e) => set("variable", e.target.value as Prueba["variable"])}>
+            {(Object.keys(VARIABLES_PRUEBA) as (keyof typeof VARIABLES_PRUEBA)[]).map((k) => <option key={k} value={k}>{cat.variable(k)}</option>)}
+          </select>
+        </Campo>
+        {noListos.length > 0 && (
+          <Aviso tipo="alerta">{t("noListos", { nombres: noListos.map((r) => r!.nombre).join("», «") })}</Aviso>
+        )}
+      </Seccion>
+    );
+  }
+
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_22rem]">
       {/* min-w-0: sin esto la tabla de resultados ensancha la columna en el celular. */}
       <div className="min-w-0">
         <Secciones grupo="prueba" etiqueta={t("pasos.etiqueta")} items={[
-          { id: "ideas", titulo: t("pasos.ideas"), aviso: noListos.length > 0, contenido: (
-        <Seccion titulo={t("p1.titulo")} descripcion={t("p1.descripcion")}>
-          <Campo etiqueta={t("ideaBase")}>
-            <select className="campo" value={p.control ?? ""} onChange={(e) => {
-              const v = e.target.value || null;
-              ctx.cambiar((d) => ({ ...d, prueba: { ...d.prueba, control: v, tratamientos: d.prueba.tratamientos.filter((x) => x !== v) } }));
-            }}>
-              <option value="">{t("elige")}</option>
-              {conceptos.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
-            </select>
-          </Campo>
-          <div>
-            <span className="etiqueta">{t("ideasCompiten")}</span>
-            <div className="flex flex-wrap gap-2">
-              {conceptos.filter((c) => c.id !== p.control).map((c) => (
-                <Chip key={c.id} activo={p.tratamientos.includes(c.id)} onClick={() => set("tratamientos", p.tratamientos.includes(c.id) ? p.tratamientos.filter((x) => x !== c.id) : [...p.tratamientos, c.id])}>{c.nombre}</Chip>
-              ))}
-            </div>
-            {p.tratamientos.length > 1 && <p className="mt-1 text-xs text-tenue">{t("masDeUna")}</p>}
-          </div>
-          <Campo etiqueta={t("queCambia")} que={QUE.variable}>
-            <select className="campo" value={p.variable} onChange={(e) => set("variable", e.target.value as Prueba["variable"])}>
-              {(Object.keys(VARIABLES_PRUEBA) as (keyof typeof VARIABLES_PRUEBA)[]).map((k) => <option key={k} value={k}>{cat.variable(k)}</option>)}
-            </select>
-          </Campo>
-          {noListos.length > 0 && (
-            <Aviso tipo="alerta">{t("noListos", { nombres: noListos.map((r) => r!.nombre).join("», «") })}</Aviso>
-          )}
-        </Seccion>
-          ) },
+          { id: "ideas", titulo: t("pasos.ideas"), aviso: noListos.length > 0, contenido: ideas() },
           { id: "gana", titulo: t("pasos.gana"), contenido: (
         <Seccion titulo={t("p2.titulo")}>
           <Campo etiqueta={t("loQueContar")} que={QUE.metrica}>

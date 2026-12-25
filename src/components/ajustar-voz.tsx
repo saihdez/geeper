@@ -49,25 +49,27 @@ export function AjustarVoz({ voz, original, idioma, cambiar, alGuardar }: {
     }
   }
 
+  function control(c: (typeof CONTROLES_VOZ)[number]) {
+    const valor = ajustes[c.id] ?? 0;
+    const menos = t(`controles.${c.id}.menos`);
+    const mas = t(`controles.${c.id}.mas`);
+    const lado = valor < 0 ? menos : mas;
+    return (
+      <div key={c.id}>
+        <label htmlFor={`${id}-${c.id}`} className="text-sm">{t(`controles.${c.id}.nombre`)}</label>
+        <input id={`${id}-${c.id}`} type="range" min={-TOPE_AJUSTE} max={TOPE_AJUSTE} step={1} value={valor} className="block h-8 w-full accent-sky-400"
+          aria-valuetext={valor === 0 ? t("normal") : Math.abs(valor) === TOPE_AJUSTE ? t("mucho", { lado }) : t("unPoco", { lado })}
+          onChange={(e) => cambiar(PREFIJO + ponerAjustes(base, { ...ajustes, [c.id]: Number(e.target.value) }))} />
+        <div className="flex justify-between gap-2 text-xs text-tenue" aria-hidden="true"><span>{menos}</span><span>{mas}</span></div>
+      </div>
+    );
+  }
+
   return (
     <fieldset className="min-w-0 space-y-4 sm:col-span-2">
       <legend className="etiqueta">{t("titulo")}</legend>
       <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
-        {CONTROLES_VOZ.map((c) => {
-          const valor = ajustes[c.id] ?? 0;
-          const menos = t(`controles.${c.id}.menos`);
-          const mas = t(`controles.${c.id}.mas`);
-          const lado = valor < 0 ? menos : mas;
-          return (
-            <div key={c.id}>
-              <label htmlFor={`${id}-${c.id}`} className="text-sm">{t(`controles.${c.id}.nombre`)}</label>
-              <input id={`${id}-${c.id}`} type="range" min={-TOPE_AJUSTE} max={TOPE_AJUSTE} step={1} value={valor} className="block h-8 w-full accent-sky-400"
-                aria-valuetext={valor === 0 ? t("normal") : Math.abs(valor) === TOPE_AJUSTE ? t("mucho", { lado }) : t("unPoco", { lado })}
-                onChange={(e) => cambiar(PREFIJO + ponerAjustes(base, { ...ajustes, [c.id]: Number(e.target.value) }))} />
-              <div className="flex justify-between gap-2 text-xs text-tenue" aria-hidden="true"><span>{menos}</span><span>{mas}</span></div>
-            </div>
-          );
-        })}
+        {CONTROLES_VOZ.map(control)}
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" className="boton" disabled={muestras.creando} onClick={() => void muestras.crear(voz)}>{muestras.creando ? t("preparando") : t("escuchar")}</button>

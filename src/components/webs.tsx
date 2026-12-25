@@ -476,6 +476,25 @@ function TarjetaSeccion({ s, sube, baja, ocupado, hacer }: { s: Seccion; sube: b
   const items: Item[] = editando?.items ?? [];
   const ponerItem = (i: number, c: Partial<Item>) => setEditando({ ...editando, items: items.map((x, j) => (j === i ? { ...x, ...c } : x)) });
 
+  async function guardar({ imagenes: _imagenes, ...textos }: Seccion["datos"]) {
+    const items = textos.items?.map((x) => ({ ...x, puntos: x.puntos?.filter((p) => p.trim()) })).filter((x) => x.titulo.trim() || x.imagen || x.puntos?.length);
+    const limpio = items ? { ...textos, items } : textos;
+    if (await hacer({ accion: "textos", seccion: s.id, datos: limpio }, s.id)) setEditando(null);
+  }
+
+  function campoItem(x: Item, i: number) {
+    return (
+      <fieldset key={i} className="space-y-1 rounded-lg border border-borde p-2">
+        <legend className="etiqueta">{t("punto", { n: i + 1 })}</legend>
+        <input aria-label={t("tituloPunto", { n: i + 1 })} className="campo" maxLength={160} value={x.titulo} onChange={(e) => ponerItem(i, { titulo: e.target.value })} />
+        <textarea aria-label={t("textoPunto", { n: i + 1 })} className="campo" rows={2} maxLength={600} value={x.texto} onChange={(e) => ponerItem(i, { texto: e.target.value })} />
+        {(s.tipo === "precios" || s.tipo === "muestra") && <Campo etiqueta={t(s.tipo === "precios" ? "precio" : "textoArriba")} valor={x.etiqueta} poner={(etiqueta) => ponerItem(i, { etiqueta })} maxLength={60} />}
+        {(s.tipo === "precios" || s.tipo === "muestra" || s.tipo === "detalle") && <Campo etiqueta={t("incluye")} valor={x.puntos?.join("\n")} poner={(v) => ponerItem(i, { puntos: v.split("\n") })} largo />}
+        <button type="button" className="boton" onClick={() => setEditando({ ...editando, items: items.filter((_, j) => j !== i) })}>{t("quitarPunto")}</button>
+      </fieldset>
+    );
+  }
+
   return (
     <div id={`edita-${s.id}`} className="tarjeta space-y-2 p-3">
       <div className="flex items-baseline justify-between gap-2">
@@ -514,26 +533,11 @@ function TarjetaSeccion({ s, sube, baja, ocupado, hacer }: { s: Seccion; sube: b
         </div>
       )}
       {editando && (
-        <form className="space-y-2 border-t border-borde pt-3" onSubmit={async (e) => {
-          e.preventDefault();
-          const { imagenes: _imagenes, ...textos } = editando;
-          const items = textos.items?.map((x) => ({ ...x, puntos: x.puntos?.filter((p) => p.trim()) })).filter((x) => x.titulo.trim() || x.imagen || x.puntos?.length);
-          const limpio = items ? { ...textos, items } : textos;
-          if (await hacer({ accion: "textos", seccion: s.id, datos: limpio }, s.id)) setEditando(null);
-        }}>
+        <form className="space-y-2 border-t border-borde pt-3" onSubmit={(e) => { e.preventDefault(); void guardar(editando); }}>
           {info.campos.map((c) =>
             c === "items" ? (
               <div key={c} className="space-y-2">
-                {items.map((x, i) => (
-                  <fieldset key={i} className="space-y-1 rounded-lg border border-borde p-2">
-                    <legend className="etiqueta">{t("punto", { n: i + 1 })}</legend>
-                    <input aria-label={t("tituloPunto", { n: i + 1 })} className="campo" maxLength={160} value={x.titulo} onChange={(e) => ponerItem(i, { titulo: e.target.value })} />
-                    <textarea aria-label={t("textoPunto", { n: i + 1 })} className="campo" rows={2} maxLength={600} value={x.texto} onChange={(e) => ponerItem(i, { texto: e.target.value })} />
-                    {(s.tipo === "precios" || s.tipo === "muestra") && <Campo etiqueta={t(s.tipo === "precios" ? "precio" : "textoArriba")} valor={x.etiqueta} poner={(etiqueta) => ponerItem(i, { etiqueta })} maxLength={60} />}
-                    {(s.tipo === "precios" || s.tipo === "muestra" || s.tipo === "detalle") && <Campo etiqueta={t("incluye")} valor={x.puntos?.join("\n")} poner={(v) => ponerItem(i, { puntos: v.split("\n") })} largo />}
-                    <button type="button" className="boton" onClick={() => setEditando({ ...editando, items: items.filter((_, j) => j !== i) })}>{t("quitarPunto")}</button>
-                  </fieldset>
-                ))}
+                {items.map(campoItem)}
                 <button type="button" className="boton" disabled={items.length >= 12} onClick={() => setEditando({ ...editando, items: [...items, { titulo: "", texto: "" }] })}>{t("agregarPunto")}</button>
               </div>
             ) : (

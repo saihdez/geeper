@@ -174,9 +174,8 @@ async function vozLatina(ctx: Contexto, voz: Proyecto["voz"], texto: string) {
   }
 }
 
-export async function importarMpt(ctx: Contexto, d: DatosImport): Promise<{ version: number; escenas: number }> {
-  await crearCarpetas(d.slug);
-  const crudo = await copiarTareaMpt(ctx, d.taskId);
+/** El guion de la tarea ya copiada; falla claro si la tarea quedó a medias. */
+async function leerScript(crudo: string): Promise<ScriptMpt> {
   const script = JSON.parse(await fs.readFile(path.join(crudo, "script.json"), "utf8")) as ScriptMpt;
   const fuentes = script.material_sources ?? [];
   if (!fuentes.length || !(await existe(path.join(crudo, "audio.mp3")))) {
@@ -184,50 +183,35 @@ export async function importarMpt(ctx: Contexto, d: DatosImport): Promise<{ vers
   }
   const faltan = imagenesFaltantes(script.search_terms?.length ?? 0, fuentes.length);
   if (faltan) throw new Error(faltan);
-  const assets: Record<string, Asset> = {};
+  return script;
+}
 
-  function datosRegeneracion(f: (typeof fuentes)[number]) {
-    return {
-      tareaMpt: d.taskId,
-      archivoMpt: f.local_file,
-      proveedor: f.provider ?? null,
-      prompt: f.search_term ?? null,
-      modelo: d.modeloImagen ?? null,
-      movimiento: script.params?.image_motion ?? null,
-    };
-  }
-
-  // Clips en el orden de material_sources.
+async function traerClips(ctx: Contexto, d: DatosImport, crudo: string, script: ScriptMpt): Promise<Asset[]> {
   const clips: Asset[] = [];
-  for (const [i, f] of fuentes.entries()) {
+  for (const [i, f] of (script.material_sources ?? []).entries()) {
     const id = `clip-${String(i + 1).padStart(2, "0")}`;
     const ruta = `assets/${id}.mp4`;
     await copiarSiCambia(path.join(crudo, f.local_file), path.join(ctx.dir, ruta));
-    const a = await describirAsset(ctx.dir, ruta, {
+    clips.push(await describirAsset(ctx.dir, ruta, {
       id,
       tipo: "video",
       source: "mpt",
       licencia: licenciaImagenMpt(d.modeloImagen),
-      regenerar: datosRegeneracion(f),
-    });
-    assets[id] = a;
-    clips.push(a);
+      regenerar: {
+        tareaMpt: d.taskId,
+        archivoMpt: f.local_file,
+        proveedor: f.provider ?? null,
+        prompt: f.search_term ?? null,
+        modelo: d.modeloImagen ?? null,
+        movimiento: script.params?.image_motion ?? null,
+      },
+    }));
   }
+  return clips;
+}
 
-  const pedido = await leerPedido(ctx.dir);
-  const vozProyecto: Proyecto["voz"] = { ...d.plantilla.datos.voz, acento: "latino" };
-  // Con una voz elegida en «Nuevo», el guion entero se vuelve a decir después: aquí basta la de MPT.
-  const latina = pedido.voz ? null : await vozLatina(ctx, {
-    ...vozProyecto,
-    voz: String(script.params?.voice_name ?? d.plantilla.datos.mpt.voice_name),
-    velocidad: Number(script.params?.voice_rate) || vozProyecto.velocidad,
-  }, script.script);
-  if (!latina && !pedido.voz) delete vozProyecto.acento;
-
-  // Voz de MPT (Kokoro).
-  const rutaVoz = "assets/voz-mpt.mp3";
-  await copiarSiCambia(path.join(crudo, "audio.mp3"), path.join(ctx.dir, rutaVoz));
-  const voz = latina?.asset ?? await describirAsset(ctx.dir, rutaVoz, {
+async function describirVozMpt(ctx: Contexto, d: DatosImport, script: ScriptMpt, rutaVoz: string): Promise<Asset> {
+  return describirAsset(ctx.dir, rutaVoz, {
     id: "voz-mpt",
     tipo: "audio",
     source: "mpt",
@@ -242,13 +226,10 @@ export async function importarMpt(ctx: Contexto, d: DatosImport): Promise<{ vers
       alineacion: { modelo: `whisper-${MODELO_WHISPER}`, pesos: await huellaPesos(`whisper-${MODELO_WHISPER}`) },
     },
   });
-  assets[voz.id] = voz;
-  const durVoz = voz.duracion ?? (await probar(path.join(ctx.dir, voz.ruta))).duracion;
+}
 
-  const palabras = latina?.palabras ?? await tiemposDeVoz(ctx, path.join(ctx.dir, rutaVoz), script.script, d.plantilla.datos.voz.idioma);
-  const cada = Number(script.params?.video_clip_duration ?? d.plantilla.datos.mpt.video_clip_duration) || 6;
-  const tramos = segmentar(palabras, durVoz, cada);
-
+/** Una escena por tramo de voz, con los clips repartidos en orden. */
+function escenasDe(tramos: ReturnType<typeof segmentar>, voz: Asset, clips: Asset[]) {
   const escenas: Record<string, Escena> = {};
   const clipsVoz = [];
   const clipsVisual = [];
@@ -264,7 +245,57 @@ export async function importarMpt(ctx: Contexto, d: DatosImport): Promise<{ vers
       rango: { inicio: 0, duracion: t.fin - t.inicio },
     });
   }
+  return { escenas, clipsVoz, clipsVisual };
+}
 
+/** Música al ritmo: si la pista tiene pulso estable, empieza donde más cortes caen en pulso. */
+async function alinearMusica(ctx: Contexto, p: Proyecto): Promise<Proyecto> {
+  try {
+    const prop = await proponerMusica(p, ctx.dir);
+    if (prop?.despues) {
+      const alineado = aplicarEdicion(p, prop.edicion);
+      ctx.log(`Música: ${prop.bpm ?? "?"} BPM, empieza en ${prop.edicion.inicio.toFixed(2)} s; cortes en pulso ${prop.despues.enPulso}/${prop.despues.cortes}`);
+      return alineado;
+    }
+    ctx.log("Música sin pulso estable: no se alinean los cortes");
+  } catch (e) {
+    ctx.log(`Aviso: no pude detectar los pulsos de la música (${(e as Error).message}); sigo sin alinear`);
+  }
+  return p;
+}
+
+export async function importarMpt(ctx: Contexto, d: DatosImport): Promise<{ version: number; escenas: number }> {
+  await crearCarpetas(d.slug);
+  const crudo = await copiarTareaMpt(ctx, d.taskId);
+  const script = await leerScript(crudo);
+  const assets: Record<string, Asset> = {};
+
+  // Clips en el orden de material_sources.
+  const clips = await traerClips(ctx, d, crudo, script);
+  for (const a of clips) assets[a.id] = a;
+
+  const pedido = await leerPedido(ctx.dir);
+  const vozProyecto: Proyecto["voz"] = { ...d.plantilla.datos.voz, acento: "latino" };
+  // Con una voz elegida en «Nuevo», el guion entero se vuelve a decir después: aquí basta la de MPT.
+  const latina = pedido.voz ? null : await vozLatina(ctx, {
+    ...vozProyecto,
+    voz: String(script.params?.voice_name ?? d.plantilla.datos.mpt.voice_name),
+    velocidad: Number(script.params?.voice_rate) || vozProyecto.velocidad,
+  }, script.script);
+  if (!latina && !pedido.voz) delete vozProyecto.acento;
+
+  // Voz de MPT (Kokoro).
+  const rutaVoz = "assets/voz-mpt.mp3";
+  await copiarSiCambia(path.join(crudo, "audio.mp3"), path.join(ctx.dir, rutaVoz));
+  const voz = latina?.asset ?? await describirVozMpt(ctx, d, script, rutaVoz);
+  assets[voz.id] = voz;
+  const durVoz = voz.duracion ?? (await probar(path.join(ctx.dir, voz.ruta))).duracion;
+
+  const palabras = latina?.palabras ?? await tiemposDeVoz(ctx, path.join(ctx.dir, rutaVoz), script.script, d.plantilla.datos.voz.idioma);
+  const cada = Number(script.params?.video_clip_duration ?? d.plantilla.datos.mpt.video_clip_duration) || 6;
+  const tramos = segmentar(palabras, durVoz, cada);
+
+  const { escenas, clipsVoz, clipsVisual } = escenasDe(tramos, voz, clips);
   const musica = await elegirMusica(ctx, d.proyectoId, d.plantilla.datos.musica, d.tema);
   const pistas: Proyecto["pistas"] = [
     { id: "visual", tipo: "video", clips: clipsVisual },
@@ -305,18 +336,7 @@ export async function importarMpt(ctx: Contexto, d: DatosImport): Promise<{ vers
   // Reencuadre: dónde está la cara de cada clip (YuNet, CPU). Si falla, sigue sin foco.
   let final = (await conFocos(ctx, proyecto)).p;
   await marcarAuto(ctx.dir); // nace analizado: abrirlo no vuelve a cambiar el encuadre
-  // Música al ritmo: si la pista tiene pulso estable, empieza donde más cortes caen en pulso.
-  if (musica) {
-    try {
-      const prop = await proponerMusica(final, ctx.dir);
-      if (prop?.despues) {
-        final = aplicarEdicion(final, prop.edicion);
-        ctx.log(`Música: ${prop.bpm ?? "?"} BPM, empieza en ${prop.edicion.inicio.toFixed(2)} s; cortes en pulso ${prop.despues.enPulso}/${prop.despues.cortes}`);
-      } else ctx.log("Música sin pulso estable: no se alinean los cortes");
-    } catch (e) {
-      ctx.log(`Aviso: no pude detectar los pulsos de la música (${(e as Error).message}); sigo sin alinear`);
-    }
-  }
+  if (musica) final = await alinearMusica(ctx, final);
   const version = await guardarProyecto(d.proyectoId, final, `Importado de MPT (${d.taskId.slice(0, 8)})`);
   await registrarAssetsEnDb(d.proyectoId, final);
   ctx.log(`Importado: ${tramos.length} escenas, ${palabras.length} palabras, voz ${durVoz.toFixed(1)} s, versión ${version}`);

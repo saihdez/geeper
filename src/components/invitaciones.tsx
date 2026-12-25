@@ -128,6 +128,40 @@ export function VistaInvitacion({ slug }: { slug: string }) {
     </div>
   );
 
+  /** Sin conectar Netlify: los pasos y la dirección que quedó. */
+  const publicarAMano = () => (
+    <details className="rounded-lg border border-white/10 p-3 text-sm">
+    <summary className="cursor-pointer font-medium">{t("aMano")}</summary>
+    <div className="mt-2 space-y-3">
+    <ol className="list-decimal space-y-2 pl-5 text-sm">
+      <li>{t.rich("paso1", { b: (c) => <b>{c}</b> })}</li>
+      <li>{t.rich("paso2", { enlace: (c) => <a className="underline" href="https://app.netlify.com/drop" target="_blank" rel="noopener">{c}</a>, code: (c) => <code>{c}</code> })}</li>
+      <li>{t("paso3")}</li>
+    </ol>
+    <div className="flex flex-wrap gap-2">
+      <input aria-label={t("direccionEtiqueta")} className="campo flex-1" inputMode="url" placeholder={t("direccionEjemplo")} value={urlActual} onChange={(e) => setUrl(e.target.value)} />
+      <button className="boton" disabled={ocupado || !/^https:\/\/\S+\.\S+/.test(urlActual.trim()) || urlActual.trim() === inv.urlPublica} onClick={() => guardarUrl(urlActual.trim())}>
+        {ocupado ? t("guardando") : t("guardarDireccion")}
+      </button>
+      {inv.urlPublica && <button className="boton" disabled={ocupado} onClick={() => guardarUrl(null)}>{t("quitar")}</button>}
+    </div>
+    {falla && <Aviso tipo="error">{falla}</Aviso>}
+    {inv.urlPublica && urlCorregida !== inv.urlPublica && (
+      <Aviso tipo="error">
+        {t("direccionPanel")}
+        <button type="button" className="boton ml-2 mt-2" disabled={ocupado} onClick={() => guardarUrl(urlCorregida)}>{t("usar", { direccion: urlCorregida })}</button>
+      </Aviso>
+    )}
+    {!inv.netlify && <EnlacePropio inv={inv} />}
+    {(resubir || (inv.urlPublica && !inv.netlify)) && (
+      <Aviso tipo="info">
+        {t("ultimoPaso")}
+      </Aviso>
+    )}
+    </div>
+    </details>
+  );
+
   return (
     <div className="grid gap-8 lg:grid-cols-[auto_minmax(0,1fr)]">
       {!angosta && vista}
@@ -166,36 +200,7 @@ export function VistaInvitacion({ slug }: { slug: string }) {
           <h2 className="font-medium max-lg:hidden">{t("compartir")}</h2>
           <p className="text-sm text-tenue">{t("compartirIntro")} {t("privacidad")}</p>
           <PanelNetlify inv={inv} alPublicar={(a) => { setAvisos(a); setResubir(false); void recargar(); }} />
-          <details className="rounded-lg border border-white/10 p-3 text-sm">
-          <summary className="cursor-pointer font-medium">{t("aMano")}</summary>
-          <div className="mt-2 space-y-3">
-          <ol className="list-decimal space-y-2 pl-5 text-sm">
-            <li>{t.rich("paso1", { b: (c) => <b>{c}</b> })}</li>
-            <li>{t.rich("paso2", { enlace: (c) => <a className="underline" href="https://app.netlify.com/drop" target="_blank" rel="noopener">{c}</a>, code: (c) => <code>{c}</code> })}</li>
-            <li>{t("paso3")}</li>
-          </ol>
-          <div className="flex flex-wrap gap-2">
-            <input aria-label={t("direccionEtiqueta")} className="campo flex-1" inputMode="url" placeholder={t("direccionEjemplo")} value={urlActual} onChange={(e) => setUrl(e.target.value)} />
-            <button className="boton" disabled={ocupado || !/^https:\/\/\S+\.\S+/.test(urlActual.trim()) || urlActual.trim() === inv.urlPublica} onClick={() => guardarUrl(urlActual.trim())}>
-              {ocupado ? t("guardando") : t("guardarDireccion")}
-            </button>
-            {inv.urlPublica && <button className="boton" disabled={ocupado} onClick={() => guardarUrl(null)}>{t("quitar")}</button>}
-          </div>
-          {falla && <Aviso tipo="error">{falla}</Aviso>}
-          {inv.urlPublica && urlCorregida !== inv.urlPublica && (
-            <Aviso tipo="error">
-              {t("direccionPanel")}
-              <button type="button" className="boton ml-2 mt-2" disabled={ocupado} onClick={() => guardarUrl(urlCorregida)}>{t("usar", { direccion: urlCorregida })}</button>
-            </Aviso>
-          )}
-          {!inv.netlify && <EnlacePropio inv={inv} />}
-          {(resubir || (inv.urlPublica && !inv.netlify)) && (
-            <Aviso tipo="info">
-              {t("ultimoPaso")}
-            </Aviso>
-          )}
-          </div>
-          </details>
+          {publicarAMano()}
         </section>
           ) },
           !!inv.urlPublica && { id: "qr", titulo: t("secciones.qr"), contenido: (
