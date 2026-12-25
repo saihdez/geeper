@@ -38,7 +38,7 @@ import { BarraShady, elementosHistorial, useHistorial, VistaPlugins, type Vista 
 import { pedidoMejora } from "@/servicios/shady/mejorar";
 import { VERSION_SHADY, ladoDe, MOTORES_CHARLA, NOMBRE_MOTOR, PERMISOS, type ModeloCambio, type MotorCharla, type Permisos } from "@/servicios/shady/texto";
 import { pedidoDesdeCharla, REPO_PC } from "@/servicios/shady/pc";
-import { esMotorLocal, espacioProyecto, presupuestoCharla, viajaPorRed, mensajeConAdjunto, recortarCharla, separarPensamiento, type AdjuntoCharla } from "@/servicios/shady/charla";
+import { esMotorLocal, espacioProyecto, topeCharla, mensajeConAdjunto, recortarCharla, separarPensamiento, type AdjuntoCharla } from "@/servicios/shady/charla";
 import { Icono } from "./iconos-secciones";
 import { AdjuntarArchivo, Compositor, MedidorContexto, PastillaAgentes } from "./shady-compositor";
 import { DetalleTarea, pedidoConArchivo } from "./shady-tarea";
@@ -455,11 +455,8 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
 
   const contextoIA = useContextoShady(motor, false, setError, setAdjunto);
   const tAcc = useTranslations("shady.compositor.acciones");
+  const tope = topeCharla(motor, estado);
   /** Cuánto del espacio para el modelo ya ocupa la conversación (desde el último resumen). */
-  const local = !viajaPorRed(motor, estado);
-  const ventana = estado.modelos?.find(m => m.id === motor)?.contexto
-    ?? (motor.startsWith("basalt:") ? 64000 : /^(gguf|lms):/.test(motor) ? 32768 : undefined);
-  const tope = presupuestoCharla(local, ventana);
   const uso = usoContexto(mensajes, tope);
   const turno = useRef<AbortController | null>(null);
   const cola = useColaCharla();
