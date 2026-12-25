@@ -124,6 +124,13 @@ export function presupuestoCharla(local: boolean, ventana?: number): number {
   return Math.max(0, Math.min(TOPE_CHARLA, (tokens - Math.min(4096, Math.ceil(tokens / 4)) - 512) * 2));
 }
 
+/** Cuánto cabe en una conversación con este modelo: la ventana del catálogo o, si no la dice, la de su motor local. */
+export function topeCharla(motor: string, estado: Parameters<typeof viajaPorRed>[1] & { modelos?: { id: string; contexto?: number }[] }): number {
+  const ventana = estado.modelos?.find(m => m.id === motor)?.contexto
+    ?? (motor.startsWith("basalt:") ? 64000 : /^(gguf|lms):/.test(motor) ? 32768 : undefined);
+  return presupuestoCharla(!viajaPorRed(motor, estado), ventana);
+}
+
 /** El pedido actual tiene prioridad frente al material opcional del proyecto. */
 export function espacioProyecto(tope: number, pedido: string, proyecto: string) {
   const disponible = Math.max(0, tope - pedido.length - 2);

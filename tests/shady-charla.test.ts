@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { espacioProyecto, presupuestoCharla, TOPE_CHARLA, avisoMensajeLargo, errorLegible, esMotorLocal, mensajeConAdjunto, prepararAdjunto, recortarCharla, separarPensamiento, TEXTO_ERROR_CONTEXTO, textoEspera, viajaPorRed } from "@/servicios/shady/charla";
+import { espacioProyecto, presupuestoCharla, TOPE_CHARLA, topeCharla, avisoMensajeLargo, errorLegible, esMotorLocal, mensajeConAdjunto, prepararAdjunto, recortarCharla, separarPensamiento, TEXTO_ERROR_CONTEXTO, textoEspera, viajaPorRed } from "@/servicios/shady/charla";
 
 describe("separarPensamiento", () => {
   it("deja igual una respuesta sin razonamiento", () => {
@@ -126,6 +126,16 @@ describe("presupuesto de la conversación local", () => {
     expect(presupuestoCharla(true, 8192)).toBeGreaterThan(5120);
     expect(presupuestoCharla(false, 4096)).toBe(TOPE_CHARLA);
     expect(presupuestoCharla(true, 64000)).toBe(TOPE_CHARLA);
+  });
+
+  it("usa la ventana del catálogo y, si falta, la de cada motor local", () => {
+    const nada = { nube: false };
+    expect(topeCharla("gguf:x", { ...nada, modelos: [{ id: "gguf:x", contexto: 8192 }] })).toBe(presupuestoCharla(true, 8192));
+    expect(topeCharla("gguf:x", { ...nada, modelos: [{ id: "gguf:x" }] })).toBe(presupuestoCharla(true, 32768));
+    expect(topeCharla("lms:x", nada)).toBe(presupuestoCharla(true, 32768));
+    expect(topeCharla("basalt:x", nada)).toBe(presupuestoCharla(true, 64000));
+    expect(topeCharla("auto", nada)).toBe(presupuestoCharla(true));
+    expect(topeCharla("claude:opus", nada)).toBe(TOPE_CHARLA);
   });
 
   it("conserva el turno actual aunque se recorten el proyecto y el historial", () => {

@@ -24,8 +24,6 @@ import { llamaDisponible } from "../../src/servicios/llama-local";
 import { errorLegible, TEXTO_ERROR_CONTEXTO } from "../../src/servicios/shady/charla";
 import { claveNvidia } from "../../src/servicios/nemotron";
 import { correr } from "../../src/lib/proceso";
-import { rutaBaseDatos } from "../../src/lib/rutas";
-import { backup, DatabaseSync } from "node:sqlite";
 import { escribirPrivado, leerPrivado, noExiste } from "../../src/servicios/redes/archivo-privado";
 import { dirConfig } from "../../src/servicios/redes/config";
 import {
@@ -40,7 +38,8 @@ import { mediana, MUESTRAS } from "../../src/servicios/shady/tiempos";
 import { atenderProgramadas, iniciarProgramadas } from "./programadas";
 import { CARPETAS_PC, instruccionesPc, REPO_PC } from "../../src/servicios/shady/pc";
 import { atenderPublicacion } from "./rutas-publicar";
-import { integrarEncima } from "./integrar";
+import { confirmarCopia, diff, git, integrarEncimaConReintento } from "./copia";
+import { pararPrueba, probar, urlPrueba } from "./prueba";
 import { lotePrs } from "./lote-prs";
 import { copiaDelPr, flujoPr, leerPr, olvidar, refBasePr } from "./prs";
 import { cerrarEnGithub } from "../../src/servicios/shady/cerrar-pr";
@@ -189,10 +188,6 @@ function guardarPronto(t: Tarea) {
     pendientes.delete(t.id);
     guardar(t);
   }, 2000));
-}
-
-async function git(cwd: string, args: string[]) {
-  return correr("git", args, { cwd, permitirFallo: true, timeout: 120_000, signal: null });
 }
 
 /** ¿Está Claude Code en esta computadora? Si no está (otra PC), ShadyAI sigue con lo demás. */
@@ -934,51 +929,8 @@ async function prepararCopia(t: Tarea) {
     .catch((e: unknown) => console.warn("[shady] no pude instalar las dependencias de la copia", e instanceof Error ? e.message : e));
 }
 
-async function diff(t: Tarea): Promise<string> {
-  await git(t.worktree, ["add", "-A", "--intent-to-add"]);
-  const r = await git(t.worktree, ["diff", t.base]);
-  return r.stdout.length > 200_000 ? `${r.stdout.slice(0, 200_000)}\n[…recortado]` : r.stdout;
-}
-
-/** Si alguien hace un commit justo mientras se calcula, se vuelve a intentar un par de veces. */
-async function integrarEncimaConReintento(raiz: string, rama: string, mensaje: string) {
-  let r = await integrarEncima(raiz, rama, mensaje);
-  for (let i = 0; i < 2 && !r.ok && r.motivo === "movido"; i++) r = await integrarEncima(raiz, rama, mensaje);
-  return r;
-}
-
 /** Lo que se le pide al agente cuando su rama choca con cambios nuevos del repo. */
 const RESOLVER = (rama: string) => `Mientras trabajabas, ${rama} recibió otros cambios y ahora chocan con los tuyos: ya empecé a mezclar ${rama} en tu copia y quedaron conflictos (git status los muestra). Resuélvelos conservando lo que ya está en ${rama} y sumando lo tuyo; si los dos hacen lo mismo, quédate con lo de ${rama} y agrega sólo lo que falte. Comprueba que compile (pnpm typecheck si existe). No cambies nada más. ${SIN_GIT_ADD}`;
-
-/** Los hooks pueden imprimir código o secretos. Muestra la causa sin volcar su salida. */
-function motivoCommit(salida: string): string {
-  if (/commit-msg|invalid commit message|commitlint/i.test(salida)) return "El repositorio rechazó el formato del mensaje del commit.";
-  if (/identity unknown|auto-detect email/i.test(salida)) return "Revisa el nombre y el correo de Git en el repositorio.";
-  if (/index\.lock/i.test(salida)) return "El índice de Git está bloqueado. Comprueba si hay otra operación en curso.";
-  if (/pre-commit|lint-staged|eslint|prettier/i.test(salida)) return "Fallaron las validaciones previas al commit del repositorio.";
-  if (/failed to sign|gpg failed/i.test(salida)) return "Git no pudo firmar el commit. Revisa la configuración de firma.";
-  if (/permission denied|read-only file system/i.test(salida)) return "Git no tiene permiso de escritura en la copia de la tarea.";
-  return "Git no pudo guardar los cambios.";
-}
-
-/** Guarda en la rama de la copia lo que el agente dejó sin commit. */
-async function confirmarCopia(t: Tarea, mensaje: string) {
-  const sucio = await git(t.worktree, ["status", "--porcelain"]);
-  if (sucio.codigo !== 0) throw new ErrorPedido("No pude revisar la copia de la tarea.");
-  // Un merge resuelto puede no dejar diferencias y aun así falta cerrarlo.
-  if (sucio.stdout.trim() || (await git(t.worktree, ["rev-parse", "-q", "--verify", "MERGE_HEAD"])).codigo === 0) {
-    const abiertos = (await git(t.worktree, ["diff", "--name-only", "--diff-filter=U", "-z"])).stdout.split("\0").filter(Boolean);
-    if (abiertos.some((f) => existsSync(path.join(t.worktree, f)) && /^(<{7}|>{7}) /m.test(readFileSync(path.join(t.worktree, f), "utf8")))) throw new ErrorPedido("Quedaron choques sin resolver. Pídele a la IA que los termine y vuelve a integrar.");
-    const agregar = await git(t.worktree, ["add", "-A"]);
-    if (agregar.codigo !== 0) throw new ErrorPedido("No pude preparar los cambios de la tarea. La copia sigue disponible.");
-    // El pedido puede empezar en mayúscula, incluir adjuntos o contener datos privados.
-    const guardar = await git(t.worktree, ["commit", "-m", mensaje]);
-    if (guardar.codigo !== 0) {
-      const motivo = motivoCommit(guardar.stderr + "\n" + guardar.stdout);
-      throw new ErrorPedido(`${motivo} Los cambios siguen en la copia de la tarea.`);
-    }
-  }
-}
 
 /**
  * Integra la rama de la tarea en el repo. Si choca con cambios nuevos, mezcla primero esos cambios en la copia
@@ -1050,51 +1002,6 @@ async function terminarIntegracion(t: Tarea, raiz: string): Promise<string> {
   return `Integrado en ${t.ramaBase}. No se subió nada.`;
 }
 
-/** «Probar ahora»: Geeper con los cambios de la tarea, en otro puerto y con una copia de los datos. Una a la vez. */
-const PUERTO_PRUEBA = 3330;
-let prueba: { id: string; proceso: ChildProcess; url: string } | null = null;
-
-function pararPrueba(id?: string) {
-  if (!prueba || (id && prueba.id !== id)) return;
-  try { process.kill(-prueba.proceso.pid!, "SIGTERM"); } catch { /* ya terminó */ }
-  prueba = null;
-}
-
-async function probar(t: Tarea): Promise<string> {
-  if (t.repo !== "geeper") throw new ErrorPedido("«Probar ahora» sólo está para Geeper por ahora.");
-  if (!existsSync(t.worktree)) throw new ErrorPedido("Ya no está la copia aparte de esta tarea.");
-  if (prueba?.id === t.id) return prueba.url;
-  pararPrueba();
-  // Lo que necesita para arrancar (rápido: pnpm reusa lo ya bajado).
-  const instalar = await correr("pnpm", ["install", "--frozen-lockfile", "--prefer-offline"], { cwd: t.worktree, permitirFallo: true, timeout: 600_000, signal: null });
-  if (instalar.codigo !== 0) throw new ErrorPedido(`No pude preparar la prueba: ${instalar.stderr.trim().split("\n").slice(-2).join(" ").slice(0, 300)}`);
-  // Una copia de tus datos: lo que hagas en la prueba no cambia tus proyectos.
-  const datos = path.join(DATOS, "prueba");
-  rmSync(datos, { recursive: true, force: true });
-  mkdirSync(datos, { recursive: true });
-  const db = path.join(datos, "geeper.db");
-  if (existsSync(rutaBaseDatos())) { const origen = new DatabaseSync(rutaBaseDatos(), { readOnly: true }); try { await backup(origen, db); } finally { origen.close(); } }
-  const entorno = { ...process.env, GEEPER_DATA: datos, GEEPER_DB: db, GPU_LOCK: path.join(datos, "gpu.lock"), GEEPER_ARTCRAFT_SIN_PUERTA: "1" };
-  await correr("pnpm", ["exec", "prisma", "db", "push", "--skip-generate", "--accept-data-loss"], { cwd: t.worktree, env: entorno, permitirFallo: true, timeout: 120_000, signal: null });
-  const proceso = spawn("pnpm", ["exec", "next", "dev", "--hostname", "127.0.0.1", "--port", String(PUERTO_PRUEBA)], {
-    cwd: t.worktree, env: entorno, stdio: "ignore", detached: true,
-  });
-  proceso.unref();
-  const url = `http://127.0.0.1:${PUERTO_PRUEBA}`;
-  prueba = { id: t.id, proceso, url };
-  proceso.once("exit", () => { if (prueba?.proceso === proceso) prueba = null; });
-  for (let i = 0; i < 180; i++) {
-    await new Promise((r) => setTimeout(r, 1000));
-    if (prueba?.proceso !== proceso) throw new ErrorPedido("La prueba se cerró al arrancar. Pídele a la IA que revise que Geeper arranque con sus cambios.");
-    try {
-      const r = await fetch(`${url}/api/trabajos/activos`, { signal: AbortSignal.timeout(60_000) });
-      if (r.status < 500) return url;
-    } catch { /* todavía arrancando */ }
-  }
-  pararPrueba(t.id);
-  throw new ErrorPedido("La prueba tardó demasiado en arrancar.");
-}
-
 function pararAgente(t: Tarea) {
   comprobaciones.get(t.id)?.abort();
   delete t.arreglo;
@@ -1148,7 +1055,7 @@ function estimado(modelo: string): number | undefined {
 }
 
 const resumen = (t: Tarea) => ({ id: t.id, repo: t.repo, pc: !!t.pc, rama: t.rama, estado: t.estado, pedido: t.pedidos[0] ?? "", creada: t.creada, eventos: t.eventos.length, modelo: t.modelo, nivel: t.nivel, rapido: !!t.rapido, ultracode: !!t.ultracode, permisos: t.permisos ?? "edits", ayudantes: t.estado === "trabajando" ? (t.ayudantes?.length ?? 0) : 0, ayudantesTotal: t.ayudantesTotal ?? 0,
-  ...(t.estado === "trabajando" ? { inicio: t.inicio, estimado: estimado(t.modelo) } : {}), prueba: prueba?.id === t.id ? prueba.url : undefined,
+  ...(t.estado === "trabajando" ? { inicio: t.inicio, estimado: estimado(t.modelo) } : {}), prueba: urlPrueba(t.id),
   ...(t.cola?.length ? { enCola: t.cola.map(d => textoVisible(d).slice(0, 180)) } : {}),
   ...(t.publicacion ? { urlPr: t.publicacion.url } : {}),
   ...(t.pr ? { pr: { ...t.pr, plan: t.pr.plan?.split("\n", 1)[0], resumen: undefined } } : {}),
