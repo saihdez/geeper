@@ -147,6 +147,56 @@ async function leerPagina(id: string, pagina: string) {
   return Diseno.parse(JSON.parse(await fs.readFile(archivo, "utf8")));
 }
 
+type Piezas = ReturnType<typeof compilar>;
+type Archivos = Record<string, Uint8Array>;
+
+const licenciaVisor = () => fs.readFile(path.join(process.cwd(), "node_modules/@google/model-viewer/LICENSE"));
+
+/** file:// no permite que el visor pida un GLB vecino: se incrusta también en el HTML del ZIP. true si la página usa el visor. */
+async function incrustarModelos(piezas: Piezas, usados: Set<string>, medios: string): Promise<boolean> {
+  if (!piezas.cuerpo.includes("<model-viewer ")) return false;
+  piezas.script += "\n;" + await visorWeb() + "\n";
+  for (const n of usados) if (/\.gl(?:b|tf)$/.test(n) && piezas.cuerpo.includes("medios/" + n)) {
+    const b = await fs.readFile(path.join(medios, n));
+    piezas.cuerpo = piezas.cuerpo.replaceAll("medios/" + n, "data:" + formatos[path.extname(n)] + ";base64," + b.toString("base64"));
+  }
+  return true;
+}
+
+/** Los guiones del arrecife que comparten las páginas interiores: cuándo va cada uno y de dónde sale. En este orden. */
+const GUIONES_OCEANO: [string, (cuerpo: string) => boolean, () => Promise<string>][] = [
+  ["fauna.js", conFauna, leerFauna],
+  ["submarino.js", esServicios, leerSubmarino],
+  ["cielo.js", esContacto, leerCielo],
+  ["oceano.js", esOceanoInterior, leerOceanoInterior],
+  ["hallazgos.js", () => true, leerHallazgos],
+];
+
+/** Las demás páginas de una web copiada, cada una en su HTML. */
+async function sumarPaginas(web: Web, archivos: Archivos, medio: (n: string) => string | null, usados: Set<string>) {
+  const dir = dirWeb(web.id);
+  const marcarContacto = await intencionesDimerso(web.id);
+  const rutas = await fs.readdir(path.join(dir,"paginas")).catch(() => [] as string[]);
+  for (const nombre of rutas) {
+    const pagina = nombre.replace(/\.json$/, "");
+    if (!paginaValida.test(pagina) || pagina === "index.html") continue;
+    const secundaria = await leerPagina(web.id, pagina);
+    const p = piezasDiseno(web, secundaria, medio, FAMILIAS_LOCALES);
+    marcarContacto(p, pagina);
+    // Todas las páginas interiores comparten las fotos y el código del arrecife.
+    if (!p.cuerpo.includes("data-gw-oceano") && pieDimerso(p.cuerpo)) {
+      for (const [guion, aplica, leer] of GUIONES_OCEANO) {
+        if (!aplica(p.cuerpo)) continue;
+        archivos[guion] ??= Buffer.from(await leer());
+        if (archivos[guion].length) p.cuerpo += `\n<script src="${guion}"></script>`;
+      }
+    } else await incluirOceano(p);
+    await incluirDibujos(p);
+    if (await incrustarModelos(p, usados, path.join(dir, "medios"))) archivos["licencia-model-viewer.txt"] ??= await licenciaVisor();
+    archivos[pagina] = Buffer.from(documento(web,p,{letrasCss:""}));
+  }
+}
+
 /** Escribe `sitio/` y `sitio.zip`: lo que se descarga y se publica. No depende de nada de fuera. */
 export async function construirSitio(web: Web): Promise<void> {
   const dir = dirWeb(web.id);
@@ -163,69 +213,19 @@ export async function construirSitio(web: Web): Promise<void> {
   await incluirOceano(piezas);
   await incluirDibujos(piezas);
   const letras = fuentesParaProyecto(piezas.familias);
-  // file:// no permite que el visor pida un GLB vecino. Incrústalo también en el HTML del ZIP.
-  if (piezas.cuerpo.includes("<model-viewer ")) {
-    piezas.script += "\n;" + await visorWeb() + "\n";
-    for (const n of usados) if (/\.gl(?:b|tf)$/.test(n)) {
-      const b = await fs.readFile(path.join(medios, n));
-      piezas.cuerpo = piezas.cuerpo.replaceAll("medios/" + n, "data:" + formatos[path.extname(n)] + ";base64," + b.toString("base64"));
-    }
-  }
-  const archivos: Record<string, Uint8Array> = {
+  const conVisor = await incrustarModelos(piezas, usados, medios);
+  const archivos: Archivos = {
     "index.html": Buffer.from(documento(web, piezas)),
     // fuentes-letra.ts nombra las letras para Hyperframes; aquí cuelgan junto a la hoja.
     "estilos.css": Buffer.from(`${letras.css.split("\n").filter((r) => !r.includes("italic")).join("\n").replaceAll(`${FUENTES_EN_PROYECTO}/`, "fuentes/").replaceAll("font-display: block", "font-display: swap")}\n${piezas.estilos}`),
     "web.js": Buffer.from(piezas.script),
   };
-  if (piezas.cuerpo.includes("<model-viewer ")) {
-    archivos["licencia-model-viewer.txt"] = await fs.readFile(path.join(process.cwd(), "node_modules/@google/model-viewer/LICENSE"));
-  }
+  if (conVisor) archivos["licencia-model-viewer.txt"] = await licenciaVisor();
   if (dibujosDe(piezas.cuerpo).length) archivos["licencia-dibujo.txt"] = Buffer.from(await licenciaDibujos());
   for (const [destino, origen] of Object.entries(letras.archivos)) {
     if (!destino.includes("italic")) archivos[destino.replace(`${FUENTES_EN_PROYECTO}/`, "fuentes/")] = await fs.readFile(origen);
   }
-  if (web.libre) {
-    const marcarContacto = await intencionesDimerso(web.id);
-    const rutas = await fs.readdir(path.join(dir,"paginas")).catch(() => [] as string[]);
-    for (const nombre of rutas) {
-      const pagina = nombre.replace(/\.json$/, "");
-      if (!paginaValida.test(pagina) || pagina === "index.html") continue;
-      const secundaria = await leerPagina(web.id, pagina);
-      const p = piezasDiseno(web, secundaria, medio, FAMILIAS_LOCALES);
-      marcarContacto(p, pagina);
-      // Todas las páginas interiores comparten las fotos y el código del arrecife.
-      if (!p.cuerpo.includes("data-gw-oceano") && pieDimerso(p.cuerpo)) {
-        if (conFauna(p.cuerpo)) {
-          archivos["fauna.js"] ??= Buffer.from(await leerFauna());
-          if (archivos["fauna.js"].length) p.cuerpo += '\n<script src="fauna.js"></script>';
-        }
-        if (esServicios(p.cuerpo)) {
-          archivos["submarino.js"] ??= Buffer.from(await leerSubmarino());
-          if (archivos["submarino.js"].length) p.cuerpo += '\n<script src="submarino.js"></script>';
-        }
-        if (esContacto(p.cuerpo)) {
-          archivos["cielo.js"] ??= Buffer.from(await leerCielo());
-          if (archivos["cielo.js"].length) p.cuerpo += '\n<script src="cielo.js"></script>';
-        }
-        if (esOceanoInterior(p.cuerpo)) {
-          archivos["oceano.js"] ??= Buffer.from(await leerOceanoInterior());
-          if (archivos["oceano.js"].length) p.cuerpo += '\n<script src="oceano.js"></script>';
-        }
-        archivos["hallazgos.js"] ??= Buffer.from(await leerHallazgos());
-        if (archivos["hallazgos.js"].length) p.cuerpo += '\n<script src="hallazgos.js"></script>';
-      } else await incluirOceano(p);
-      await incluirDibujos(p);
-      if (p.cuerpo.includes("<model-viewer ")) {
-        p.script += "\n;" + await visorWeb() + "\n";
-        archivos["licencia-model-viewer.txt"] ??= await fs.readFile(path.join(process.cwd(), "node_modules/@google/model-viewer/LICENSE"));
-        for (const n of usados) if (/\.gl(?:b|tf)$/.test(n) && p.cuerpo.includes("medios/"+n)) {
-          const b = await fs.readFile(path.join(medios,n));
-          p.cuerpo = p.cuerpo.replaceAll("medios/"+n, "data:" + formatos[path.extname(n)] + ";base64," + b.toString("base64"));
-        }
-      }
-      archivos[pagina] = Buffer.from(documento(web,p,{letrasCss:""}));
-    }
-  }
+  if (web.libre) await sumarPaginas(web, archivos, medio, usados);
   for (const n of usados) archivos[`medios/${n}`] = await fs.readFile(path.join(medios, n));
 
   const nuevo = path.join(dir, `.sitio-${randomBytes(4).toString("hex")}`);

@@ -50,6 +50,37 @@ function plantillaDisponible(plantillas: Plantilla[] | undefined, elegida: strin
   return plantillas.find((p) => p.slug === ESTILO_INICIAL)?.slug ?? plantillas.find((p) => !p.negocio)?.slug ?? "";
 }
 
+/** De dónde se parte si no se tocó nada: lo del negocio y, si no hay, lo que sugiere el tema. */
+function puntoDePartida(valores: ReturnType<typeof valoresPara<"nuevo-video">> | null, sugerido: ReturnType<typeof useIdeaVideo>["sugerido"]) {
+  return {
+    formato: valores?.forma ?? sugerido.formato,
+    plantilla: valores?.estilo ?? ESTILO_INICIAL,
+    estilo: valores?.estiloGeneracion ?? sugerido.estilo,
+  };
+}
+
+/** Los temas pedidos: las filas de la tabla, un tema por línea o un solo pedido. */
+function temasPedidos(temas: string, tabla: string, porLinea: boolean) {
+  const filas = tabla.trim() ? leerTabla(tabla).filas : [];
+  const texto = porLinea ? temas : temas.replace(/\s+/g, " ").trim();
+  return { filas, texto, lista: filas.length ? filas.map((f) => f.tema) : texto.split("\n").map((t) => t.trim()).filter(Boolean) };
+}
+
+/** Lo que falta para enviar, como claves de «nuevo»: un clip sólo mira su largo. */
+function clavesFalta(o: { clip: boolean; largoBien: boolean; codigoMal: boolean } & Parameters<typeof faltaNuevo>[0]) {
+  if (o.clip && !o.largoBien) return ["largoClip" as const];
+  return [...faltaNuevo(o), ...(o.codigoMal ? ["codigo" as const] : [])].map((k) => `falta.${k}` as const);
+}
+
+/** Qué tan real se ve: el estilo elegido (o el de partida) y sus ajustes. */
+function useEstiloVideo(partida: EstiloGeneracion) {
+  const [manual, setEstilo] = useState<EstiloGeneracion>();
+  const [ajuste, setSetup] = useState<SetupVideo>();
+  const estilo = manual ?? partida;
+  const setup = ajuste ?? ESTILOS_GENERACION[estilo].setup;
+  return { manual, setEstilo, setSetup, estilo, setup };
+}
+
 export function FormNuevo() {
   const router = useRouter();
   const t = useTranslations("nuevo");
@@ -75,9 +106,10 @@ export function FormNuevo() {
   const tomas = duracionManual ?? sugerido.tomas;
   const { perfil } = usePerfil();
   const valores = negocio && perfil ? valoresPara(perfil, "nuevo-video") : null;
-  const formato = formaManual ?? valores?.forma ?? sugerido.formato;
+  const partida = puntoDePartida(valores, sugerido);
+  const formato = formaManual ?? partida.formato;
   const [plantillaElegida, setPlantilla] = useState<string>();
-  const plantilla = negocio ? plantillaDisponible(datos?.plantillas, plantillaElegida ?? valores?.estilo ?? ESTILO_INICIAL) : VIDEO_LIBRE;
+  const plantilla = negocio ? plantillaDisponible(datos?.plantillas, plantillaElegida ?? partida.plantilla) : VIDEO_LIBRE;
   const [mptTaskId, setMpt] = useState("");
   const [rehacerVoz, setRehacerVoz] = useState(true);
   const guarde = useGuardeAntes();
@@ -86,10 +118,7 @@ export function FormNuevo() {
   // «Crear un video» en su tarjeta (avatares.tsx) lo trae elegido.
   const [avatar, setAvatar] = useState<string | null>(params.get("avatar"));
   const [avanzado] = useModoAvanzado();
-  const [manual, setEstilo] = useState<EstiloGeneracion>();
-  const [ajuste, setSetup] = useState<SetupVideo>();
-  const estilo = manual ?? valores?.estiloGeneracion ?? sugerido.estilo;
-  const setup = ajuste ?? ESTILOS_GENERACION[estilo].setup;
+  const { manual, setEstilo, setSetup, estilo, setup } = useEstiloVideo(partida.estilo);
   const elegirEstilo = (id: EstiloGeneracion) => { setEstilo(id); setSetup(undefined); };
   const personalizado = !mismoSetup(setup, ESTILOS_GENERACION[estilo].setup);
   const [cuerpo, setCuerpo] = useState<"medio" | "completo">("medio");
@@ -102,15 +131,25 @@ export function FormNuevo() {
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const importa = mptTaskId.trim().length > 0;
-  const filas = tabla.trim() && !importa ? leerTabla(tabla).filas : [];
   const lote = porLinea || negocio;
-  const texto = lote ? temas : temas.replace(/\s+/g, " ").trim();
+  const { filas, texto, lista } = temasPedidos(temas, importa ? "" : tabla, lote);
   const clip = !lote && !filas.length && !importa && !narrar && sugerido.clip;
   const accion = PedidoAccion.safeParse({ que: texto, formato, tomas });
-  const lista = filas.length ? filas.map((f) => f.tema) : texto.split("\n").map((t) => t.trim()).filter(Boolean);
   const codigoMal = importa && !CODIGO_MPT.test(mptTaskId.trim());
   const necesitaGpu = !importa;
-  const faltan = clip && !accion.success ? [t("largoClip")] : [...faltaNuevo({ temas: lista.length, necesitaGpu, aceptoGpu: guarde.guardado }), ...(codigoMal ? ["codigo" as const] : [])].map((k) => t(`falta.${k}`));
+  const faltan = clavesFalta({ clip, largoBien: accion.success, codigoMal, temas: lista.length, necesitaGpu, aceptoGpu: guarde.guardado }).map((k) => t(k));
+
+  /** Lo que recibe la API; con un guion importado no viajan ni el estilo ni quién presenta. */
+  function cuerpoPedido() {
+    return {
+      temas: filas.length ? lista.join("\n") : texto, filas: filas.length ? filas : undefined, formato, plantilla, mptTaskId: mptTaskId.trim() || undefined, rehacerVoz,
+      ...(importa ? {} : {
+        avatar: avatar || undefined, estilo, setup: personalizado ? setup : undefined,
+        cuerpo: avatar ? cuerpo : undefined, voz: !avatar && voz ? voz : undefined,
+      }),
+      usarDatos: negocio && usarDatos,
+    };
+  }
 
   async function enviar(e: React.FormEvent) {
     e.preventDefault();
@@ -123,7 +162,7 @@ export function FormNuevo() {
         router.push(`/proyectos/${r.id}`);
         return;
       }
-      const r = await postJson<{ proyectos: { id: string }[] }>("/api/proyectos", { temas: filas.length ? lista.join("\n") : texto, filas: filas.length ? filas : undefined, formato, plantilla, mptTaskId: mptTaskId.trim() || undefined, rehacerVoz, avatar: !importa && avatar ? avatar : undefined, estilo: importa ? undefined : estilo, setup: !importa && personalizado ? setup : undefined, cuerpo: !importa && avatar ? cuerpo : undefined, voz: !importa && !avatar && voz ? voz : undefined, usarDatos: negocio && usarDatos });
+      const r = await postJson<{ proyectos: { id: string }[] }>("/api/proyectos", cuerpoPedido());
       // Las ideas anotadas que ya son un video dejan la lista (sólo si se creó).
       const propietario = negocio && usarDatos && delNegocio?.negocio;
       const creados = new Set(lista.map(llano));
@@ -355,6 +394,34 @@ export function FormNuevo() {
     );
   }
 
+  /** Lo que se va a crear según lo escrito, y cómo cambiarlo. */
+  function planElegido() {
+    return (
+      <div className="flex flex-wrap items-center gap-3 text-sm text-tenue">
+        <span role="status">{clip ? t("planClip", { n: tomas * SEGUNDOS_TOMA }) : t("planVideo", { estilo: tEstilo(`${estilo}.nombre`) })} · {formato}</span>
+        {!lote && sugerido.clip && <button type="button" className="text-enlace underline" onClick={() => setNarrar(!narrar)}>{clip ? t("narrar") : t("crearClip")}</button>}
+        {(manual || formaManual || duracionManual) && <button type="button" className="text-enlace underline" onClick={() => { setFormato(undefined); setTomas(undefined); setEstilo(undefined); setSetup(undefined); }}>{t("automatico")}</button>}
+      </div>
+    );
+  }
+
+  function opcionesVideo() {
+    return (
+      <>
+        {clip ? <details className="tarjeta space-y-3 p-3">
+          <summary className="cursor-pointer text-sm font-medium">{t("ajustes")}</summary>
+          <AjustesClip formato={formato} tomas={tomas} setFormato={setFormato} setTomas={setTomas} />
+        </details> : masOpciones()}
+        {!clip && opcionesGuion()}
+        {necesitaGpu && !clip && (
+          <AvisoTarjeta g={guarde}>
+            {t("avisoGpu")}
+          </AvisoTarjeta>
+        )}
+      </>
+    );
+  }
+
   return (
     <form onSubmit={enviar} className="space-y-5 max-lg:space-y-3">
       <div className="flex flex-wrap items-center gap-2">
@@ -363,23 +430,8 @@ export function FormNuevo() {
       </div>
       {presentadorElegido()}
       {entradaTemas()}
-      {!negocio && !importa && !filas.length && (
-        <div className="flex flex-wrap items-center gap-3 text-sm text-tenue">
-          <span role="status">{clip ? t("planClip", { n: tomas * SEGUNDOS_TOMA }) : t("planVideo", { estilo: tEstilo(`${estilo}.nombre`) })} · {formato}</span>
-          {!lote && sugerido.clip && <button type="button" className="text-enlace underline" onClick={() => setNarrar(!narrar)}>{clip ? t("narrar") : t("crearClip")}</button>}
-          {(manual || formaManual || duracionManual) && <button type="button" className="text-enlace underline" onClick={() => { setFormato(undefined); setTomas(undefined); setEstilo(undefined); setSetup(undefined); }}>{t("automatico")}</button>}
-        </div>
-      )}
-      {clip ? <details className="tarjeta space-y-3 p-3">
-        <summary className="cursor-pointer text-sm font-medium">{t("ajustes")}</summary>
-        <AjustesClip formato={formato} tomas={tomas} setFormato={setFormato} setTomas={setTomas} />
-      </details> : masOpciones()}
-      {!clip && opcionesGuion()}
-      {necesitaGpu && !clip && (
-        <AvisoTarjeta g={guarde}>
-          {t("avisoGpu")}
-        </AvisoTarjeta>
-      )}
+      {!negocio && !importa && !filas.length && planElegido()}
+      {opcionesVideo()}
       {error && <Aviso tipo="error">{error}</Aviso>}
       {botonEnviar()}
     </form>

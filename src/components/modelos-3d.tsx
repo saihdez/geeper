@@ -133,6 +133,17 @@ export function Modelos3d() {
     </div>
   );
 
+  function avisos() {
+    return (
+      <>
+        {fallo && <Aviso tipo="error">{fallo}</Aviso>}
+        {error && <Aviso tipo="error">{t("noSePudoLeer", { error })}</Aviso>}
+        {pedido && datos && !modelos.some((m) => m.token === pedido) && <Aviso tipo="alerta">{t("yaNoEsta")}</Aviso>}
+        {datos && modelos.length === 0 && <p className="text-sm text-tenue">{t("vacio")}</p>}
+      </>
+    );
+  }
+
   return (
     <section className="space-y-3 lg:space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -143,10 +154,7 @@ export function Modelos3d() {
           <input ref={entrada} type="file" accept=".glb,model/gltf-binary" className="hidden" aria-label={t("subir")} onChange={(e) => e.target.files?.[0] && void subir(e.target.files[0])} />
         </div>
       </div>
-      {fallo && <Aviso tipo="error">{fallo}</Aviso>}
-      {error && <Aviso tipo="error">{t("noSePudoLeer", { error })}</Aviso>}
-      {pedido && datos && !modelos.some((m) => m.token === pedido) && <Aviso tipo="alerta">{t("yaNoEsta")}</Aviso>}
-      {datos && modelos.length === 0 && <p className="text-sm text-tenue">{t("vacio")}</p>}
+      {avisos()}
       {/* La lista trae el filtro por marca: sin nada de la marca, igual tiene que verse. */}
       <Secciones grupo="modelos3d" etiqueta={t("titulo")} items={[
         elegido && { id: "modelo", titulo: t("pestanaModelo"), contenido: ficha },

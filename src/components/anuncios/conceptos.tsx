@@ -204,6 +204,73 @@ function Editor({ ctx, c, duplicar, parte }: { ctx: Ctx; c: ConceptoT; duplicar:
   const idea = parte !== "guion";
   const guion = parte !== "idea";
 
+  /** Lo que no hace falta para empezar: por qué importa, datos, dudas y dónde más sale. */
+  function masDetalle() {
+    return (
+      <details className="tarjeta group p-3">
+        <summary className="cursor-pointer select-none font-semibold">
+          {t("masDetalle")} <span className="font-normal text-tenue">{t("masDetalleNota")}</span>
+        </summary>
+        <div className="mt-4 space-y-4">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Campo etiqueta={t("porQueImporta")} que={QUE.insight}>
+              <textarea className="campo min-h-20" value={c.insight} maxLength={600} onChange={(e) => set("insight", e.target.value)} />
+            </Campo>
+            <Campo etiqueta={t("beneficio")} que={QUE.promesa}>
+              <textarea className="campo min-h-20" value={c.promesa} maxLength={300} onChange={(e) => set("promesa", e.target.value)} />
+            </Campo>
+          </div>
+          <Campo etiqueta={t("datosQueUsa")} que={QUE.afirmaciones}>
+            {datos.brief.afirmaciones.length === 0 ? (
+              <p className="text-sm text-tenue">{t("sinDatos")}</p>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {datos.brief.afirmaciones.map((a) => (
+                  <Chip key={a.id} activo={c.pruebas.includes(a.id)} onClick={() => set("pruebas", c.pruebas.includes(a.id) ? c.pruebas.filter((x) => x !== a.id) : [...c.pruebas, a.id])} titulo={a.prueba}>
+                    <span aria-hidden>{a.aprobada ? "✓" : "⏳"}</span>
+                    <span className="max-w-[16rem] truncate">{a.texto || t("sinTexto")}</span>
+                  </Chip>
+                ))}
+              </div>
+            )}
+          </Campo>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Campo etiqueta={t("comoAvanza")} ayuda={t("escenaPorEscena")}>
+              <textarea className="campo min-h-20" value={c.narrativa} maxLength={1500} onChange={(e) => set("narrativa", e.target.value)} />
+            </Campo>
+            <Campo etiqueta={t("dudas")}>
+              <textarea className="campo min-h-20" value={c.objeciones} maxLength={600} onChange={(e) => set("objeciones", e.target.value)} />
+            </Campo>
+          </div>
+          <Campo etiqueta={t("queEsperas")} que={QUE.hipotesis}>
+            <input className="campo" value={c.hipotesis} maxLength={400} onChange={(e) => set("hipotesis", e.target.value)} />
+          </Campo>
+          <div className="grid gap-4 lg:grid-cols-2">
+            <div className="space-y-2">
+              <Campo etiqueta={t("formaOrdenar")} que={QUE.marco}>
+                <select className="campo" value={c.marco} onChange={(e) => set("marco", e.target.value as ConceptoT["marco"])}>
+                  {(Object.keys(MARCOS) as (keyof typeof MARCOS)[]).map((k) => <option key={k} value={k}>{k === "ninguno" ? cat.ninguno : cat.marco(k as IdMarco, MARCOS[k]!.preguntas.length).nombre}</option>)}
+                </select>
+              </Campo>
+              {marco.preguntas.length > 0 && (
+                <>
+                  <ol className="list-decimal space-y-1 pl-5 text-sm text-slate-300">{marco.preguntas.map((q) => <li key={q}>{q}</li>)}</ol>
+                  <p className="rounded-md border border-amber-900/60 bg-amber-950/30 p-2 text-xs text-amber-200">{t.rich("cuidado", { riesgos: marco.riesgos, b: (c) => <b>{c}</b> })}</p>
+                </>
+              )}
+            </div>
+            <div>
+              <span className="etiqueta">{t("tambienEn")}</span>
+              <div className="flex flex-wrap gap-1.5">
+                {ubisBrief.map((u) => <Chip key={u} activo={propias.includes(u)} onClick={() => alternarUbi(u)}>{cat.ubicacion(u)}</Chip>)}
+              </div>
+            </div>
+          </div>
+        </div>
+      </details>
+    );
+  }
+
   return (
     <div className="space-y-3">
       {idea && <div className="tarjeta flex flex-wrap items-center gap-2 p-3">
@@ -247,67 +314,7 @@ function Editor({ ctx, c, duplicar, parte }: { ctx: Ctx; c: ConceptoT; duplicar:
             </div>}
           </section>
 
-          {guion && <details className="tarjeta group p-3">
-            <summary className="cursor-pointer select-none font-semibold">
-              {t("masDetalle")} <span className="font-normal text-tenue">{t("masDetalleNota")}</span>
-            </summary>
-            <div className="mt-4 space-y-4">
-              <div className="grid gap-3 sm:grid-cols-2">
-                <Campo etiqueta={t("porQueImporta")} que={QUE.insight}>
-                  <textarea className="campo min-h-20" value={c.insight} maxLength={600} onChange={(e) => set("insight", e.target.value)} />
-                </Campo>
-                <Campo etiqueta={t("beneficio")} que={QUE.promesa}>
-                  <textarea className="campo min-h-20" value={c.promesa} maxLength={300} onChange={(e) => set("promesa", e.target.value)} />
-                </Campo>
-              </div>
-              <Campo etiqueta={t("datosQueUsa")} que={QUE.afirmaciones}>
-                {datos.brief.afirmaciones.length === 0 ? (
-                  <p className="text-sm text-tenue">{t("sinDatos")}</p>
-                ) : (
-                  <div className="flex flex-wrap gap-2">
-                    {datos.brief.afirmaciones.map((a) => (
-                      <Chip key={a.id} activo={c.pruebas.includes(a.id)} onClick={() => set("pruebas", c.pruebas.includes(a.id) ? c.pruebas.filter((x) => x !== a.id) : [...c.pruebas, a.id])} titulo={a.prueba}>
-                        <span aria-hidden>{a.aprobada ? "✓" : "⏳"}</span>
-                        <span className="max-w-[16rem] truncate">{a.texto || t("sinTexto")}</span>
-                      </Chip>
-                    ))}
-                  </div>
-                )}
-              </Campo>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <Campo etiqueta={t("comoAvanza")} ayuda={t("escenaPorEscena")}>
-                  <textarea className="campo min-h-20" value={c.narrativa} maxLength={1500} onChange={(e) => set("narrativa", e.target.value)} />
-                </Campo>
-                <Campo etiqueta={t("dudas")}>
-                  <textarea className="campo min-h-20" value={c.objeciones} maxLength={600} onChange={(e) => set("objeciones", e.target.value)} />
-                </Campo>
-              </div>
-              <Campo etiqueta={t("queEsperas")} que={QUE.hipotesis}>
-                <input className="campo" value={c.hipotesis} maxLength={400} onChange={(e) => set("hipotesis", e.target.value)} />
-              </Campo>
-              <div className="grid gap-4 lg:grid-cols-2">
-                <div className="space-y-2">
-                  <Campo etiqueta={t("formaOrdenar")} que={QUE.marco}>
-                    <select className="campo" value={c.marco} onChange={(e) => set("marco", e.target.value as ConceptoT["marco"])}>
-                      {(Object.keys(MARCOS) as (keyof typeof MARCOS)[]).map((k) => <option key={k} value={k}>{k === "ninguno" ? cat.ninguno : cat.marco(k as IdMarco, MARCOS[k]!.preguntas.length).nombre}</option>)}
-                    </select>
-                  </Campo>
-                  {marco.preguntas.length > 0 && (
-                    <>
-                      <ol className="list-decimal space-y-1 pl-5 text-sm text-slate-300">{marco.preguntas.map((q) => <li key={q}>{q}</li>)}</ol>
-                      <p className="rounded-md border border-amber-900/60 bg-amber-950/30 p-2 text-xs text-amber-200">{t.rich("cuidado", { riesgos: marco.riesgos, b: (c) => <b>{c}</b> })}</p>
-                    </>
-                  )}
-                </div>
-                <div>
-                  <span className="etiqueta">{t("tambienEn")}</span>
-                  <div className="flex flex-wrap gap-1.5">
-                    {ubisBrief.map((u) => <Chip key={u} activo={propias.includes(u)} onClick={() => alternarUbi(u)}>{cat.ubicacion(u)}</Chip>)}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </details>}
+          {guion && masDetalle()}
         </div>
 
         {parte === "todo" && <div className="space-y-4">

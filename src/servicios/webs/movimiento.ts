@@ -99,16 +99,25 @@ export async function grabarLienzos(page: Page, recursos: RecursosWeb, portada: 
   const preciso = portada && await grabarFondo(page,recursos).catch(()=>null);
   if (preciso) salida.set(preciso.i,preciso.movimiento);
   const videos = await page.evaluate(async ({principal,omitir}) => {
-    const elementos = Array.from(document.querySelectorAll<HTMLCanvasElement>("canvas[data-geeper-pieza]"))
-      .filter(e => e.getAttribute("data-geeper-pieza") !== omitir && e.width >= 120 && e.height >= 80 && e.clientWidth && e.clientHeight).slice(0,3);
-    if (!window.MediaRecorder || !MediaRecorder.isTypeSupported("video/webm;codecs=vp8")) return [];
-    // El fondo de pantalla completa puede seguir el desplazamiento, además de animarse en reposo.
-    const fondo = principal && elementos.find(e => e.clientWidth >= innerWidth*.9 && e.clientHeight >= innerHeight*.9
-      && (getComputedStyle(e).position === "fixed" || getComputedStyle(e.parentElement!).position === "fixed" || e.hasAttribute("data-engine")));
-    const distancia = document.documentElement.scrollHeight - innerHeight;
-    if (fondo) await new Promise(r=>setTimeout(r,2100));
-    return Promise.all(elementos.map(async lienzo => {
-      try {
+    // Métodos y no funciones con nombre: el ayudante que les pone el compilador no existe en el navegador.
+    const grabar = {
+      cabe(e: HTMLCanvasElement) {
+        return e.getAttribute("data-geeper-pieza") !== omitir && e.width >= 120 && e.height >= 80 && e.clientWidth && e.clientHeight;
+      },
+      // El fondo de pantalla completa puede seguir el desplazamiento, además de animarse en reposo.
+      esFondo(e: HTMLCanvasElement) {
+        return e.clientWidth >= innerWidth*.9 && e.clientHeight >= innerHeight*.9
+          && (getComputedStyle(e).position === "fixed" || getComputedStyle(e.parentElement!).position === "fixed" || e.hasAttribute("data-engine"));
+      },
+      async recorrer(distancia: number) {
+        const inicio = performance.now();
+        while (performance.now() - inicio < 12000) {
+          window.scrollTo({top:distancia*(performance.now()-inicio)/12000,behavior:"instant"});
+          await new Promise(r=>setTimeout(r,80));
+        }
+        window.scrollTo({top:0,behavior:"instant"});
+      },
+      async lienzo(lienzo: HTMLCanvasElement, recorrido: number, distancia: number) {
         const pista = lienzo.captureStream(24);
         const grabador = new MediaRecorder(pista,{mimeType:"video/webm;codecs=vp8",videoBitsPerSecond:3000000});
         const trozos: Blob[] = [];
@@ -116,15 +125,7 @@ export async function grabarLienzos(page: Page, recursos: RecursosWeb, portada: 
         const fin = new Promise<void>(r => { grabador.onstop = () => r(); });
         grabador.start(500);
         await new Promise(r=>setTimeout(r,principal ? 7000 : 3200));
-        const recorrido = lienzo === fondo && distancia > innerHeight ? 7 : 0;
-        if (recorrido) {
-          const inicio = performance.now();
-          while (performance.now() - inicio < 12000) {
-            window.scrollTo({top:distancia*(performance.now()-inicio)/12000,behavior:"instant"});
-            await new Promise(r=>setTimeout(r,80));
-          }
-          window.scrollTo({top:0,behavior:"instant"});
-        }
+        if (recorrido) await grabar.recorrer(distancia);
         grabador.stop();
         await fin;
         pista.getTracks().forEach(t=>t.stop());
@@ -137,8 +138,14 @@ export async function grabarLienzos(page: Page, recursos: RecursosWeb, portada: 
           lector.readAsDataURL(datos);
         });
         return {i:Number(lienzo.getAttribute("data-geeper-pieza")),url,recorrido};
-      } catch { return null; }
-    }));
+      },
+    };
+    const elementos = Array.from(document.querySelectorAll<HTMLCanvasElement>("canvas[data-geeper-pieza]")).filter(e => grabar.cabe(e)).slice(0,3);
+    if (!window.MediaRecorder || !MediaRecorder.isTypeSupported("video/webm;codecs=vp8")) return [];
+    const fondo = principal && elementos.find(e => grabar.esFondo(e));
+    const distancia = document.documentElement.scrollHeight - innerHeight;
+    if (fondo) await new Promise(r=>setTimeout(r,2100));
+    return Promise.all(elementos.map(lienzo => grabar.lienzo(lienzo, lienzo === fondo && distancia > innerHeight ? 7 : 0, distancia).catch(() => null)));
   },{principal:portada,omitir:preciso ? String(preciso.i) : ""});
   for (const v of videos) if (v?.url) {
     const bruto = Buffer.from(v.url.split(",")[1] ?? "", "base64");

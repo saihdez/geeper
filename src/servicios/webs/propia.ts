@@ -1,5 +1,5 @@
 import { admiteOceano, marcarOceano } from "./oceano";
-import type { Browser, Page } from "playwright-core";
+import type { Browser, Page, Route } from "playwright-core";
 import { asegurarPublica } from "@/lib/anuncios/marca";
 import { esc } from "@/lib/invitaciones/compilar";
 import { rutaChrome } from "@/lib/navegador";
@@ -18,8 +18,140 @@ const propiedades = ("display visibility pointer-events clip-path position top r
 const propiedadesSalida = [...propiedades, "cursor", "text-decoration-color", "text-decoration-style", "text-decoration-thickness", "text-underline-offset", "text-decoration-skip-ink"];
 
 // Se ejecuta en la pestaña aislada. Conserva el árbol visible y las medidas, nunca el HTML, los scripts o los formularios originales.
+// Va entera al navegador: sus piezas son métodos porque una función con nombre llevaría un ayudante del compilador que allí no existe.
 async function observar({ props, primera }: { props: string[]; primera: boolean }) {
   type Elemento = Element & { computedStyleMap?: () => { get: (p: string) => unknown } };
+  const leer = {
+    letras() {
+      const fuentes: { familia: string; peso: string; estilo: string; rango: string; url: string }[] = [];
+      for (const hoja of document.styleSheets) {
+        try {
+          for (const regla of hoja.cssRules) if (regla instanceof CSSFontFaceRule) {
+            const s = regla.style;
+            const src = /url\(["']?([^"')]+)/.exec(s.getPropertyValue("src"))?.[1];
+            if (src) fuentes.push({ familia: s.fontFamily, peso: s.fontWeight, estilo: s.fontStyle, rango: s.getPropertyValue("unicode-range"), url: new URL(src, hoja.href || location.href).href });
+          }
+        } catch { /* Las hojas de otro origen pueden ser opacas. */ }
+      }
+      return fuentes;
+    },
+    sobra(e: Element, tag: string, c: CSSStyleDeclaration) {
+      return /^(script|style|noscript|link|template|iframe|object|embed|input|textarea|select|audio|source|track|meta)$/.test(tag)
+        || (e.matches('[aria-label="Sonido" i],[aria-label="Sound" i]') && e.querySelector("button") && e.querySelector("p"))
+        || e.matches('[role="dialog"],[role="alertdialog"],dialog') || (c.position === "fixed" && /cookie|consent/i.test(e.id + " " + e.className));
+    },
+    medidas(e: Element, c: CSSStyleDeclaration) {
+      const mapa = (e as Elemento).computedStyleMap?.();
+      const estilos: Record<string, string> = {};
+      for (const p of props) {
+        const relativo = /^(width|height|max-|min-|top$|left$|right$|bottom$|margin-|padding-|grid-template|flex-basis|aspect-ratio)/.test(p);
+        const valor = relativo && mapa && p !== "grid-template-areas" ? String(mapa.get(p)) : c.getPropertyValue(p);
+        if (valor && valor !== "undefined") estilos[p] = valor;
+      }
+      return estilos;
+    },
+    estilos(e: Element, tag: string, c: CSSStyleDeclaration, r: DOMRect, visual: boolean) {
+      const estilos = leer.medidas(e, c);
+      if (c.textDecorationLine !== "none") {
+        for (const p of ["text-decoration-color", "text-decoration-style", "text-decoration-thickness", "text-underline-offset", "text-decoration-skip-ink"]) {
+          estilos[p] = c.getPropertyValue(p);
+        }
+      }
+      if (c.cursor === "pointer") estilos.cursor = "pointer";
+      // Tras el barrido de carga diferida, una cabecera que se esconde al bajar
+      // puede seguir desplazada fuera de la pantalla aunque ya estemos arriba.
+      if (tag === "header" && c.position === "fixed" && r.height && r.bottom <= 1 && e.querySelector("nav")) {
+        estilos.transform = "none";
+      }
+      // Chromium expone flow-root al consultar un -webkit-box con líneas limitadas.
+      if (c.webkitLineClamp !== "none" && c.webkitBoxOrient === "vertical") estilos.display = "-webkit-box";
+      if (visual) {
+        if (estilos.width === "auto" && r.width) estilos.width = r.width + "px";
+        if (estilos.height === "auto" && r.height) estilos.height = r.height + "px";
+      }
+      return estilos;
+    },
+    // Los marcadores generados ocupan una celda real de la cuadrícula.
+    adornos(e: Element, r: DOMRect) {
+      const adornos = [];
+      for (const lado of ["before", "after"]) {
+        const a = getComputedStyle(e, "::" + lado);
+        if (a.content === "none" || a.content === "normal" || a.display === "none") continue;
+        const valores: Record<string,string> = {};
+        for (const p of ["content","display","position","top","right","bottom","left","width","height","margin","border","border-radius","color","background-color","background-image","transform","opacity","z-index","box-shadow","font-size","line-height","font-weight"]) valores[p] = a.getPropertyValue(p);
+        if (a.position === "absolute" && a.left === "0px" && a.right === "0px" && Math.abs(parseFloat(a.width) - r.width) < 1) {
+          valores.width = "100%";
+        }
+        adornos.push({ lado, valores });
+      }
+      return adornos;
+    },
+    fuente(e: Element) {
+      if (e instanceof HTMLImageElement) return e.currentSrc || e.src;
+      return e instanceof HTMLVideoElement ? e.poster : e.getAttribute("src") || "";
+    },
+    lienzo(r: DOMRect) {
+      const lienzo = document.createElement("canvas");
+      lienzo.width = Math.ceil(r.width * 2);
+      lienzo.height = Math.ceil(r.height * 2);
+      return lienzo;
+    },
+    async icono(e: Element, src: string, c: CSSStyleDeclaration, r: DOMRect) {
+      if (!r.width || !r.height || r.width * r.height >= 160000) return "";
+      if (e instanceof HTMLImageElement && /\.svg(?:[?#]|$)/i.test(src)) {
+        try {
+          await e.decode();
+          const lienzo = leer.lienzo(r);
+          lienzo.getContext("2d")!.drawImage(e, 0, 0, lienzo.width, lienzo.height);
+          return lienzo.toDataURL();
+        } catch { /* Si el SVG es de otro origen se intentará una captura. */ }
+      }
+      if (e instanceof SVGSVGElement) {
+        const copia = e.cloneNode(true) as SVGSVGElement;
+        copia.setAttribute("width", String(r.width * 2));
+        copia.setAttribute("height", String(r.height * 2));
+        copia.style.color = c.color;
+        copia.style.fill = c.fill;
+        copia.style.stroke = c.stroke;
+        const img = new Image();
+        img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(copia));
+        try {
+          await img.decode();
+          const lienzo = leer.lienzo(r);
+          lienzo.getContext("2d")!.drawImage(img, 0, 0);
+          return lienzo.toDataURL();
+        } catch { /* Se intenta con la captura de pantalla. */ }
+      }
+      return "";
+    },
+    video(e: Element) {
+      return e instanceof HTMLVideoElement ? {
+        urls: [...new Set([e.currentSrc,e.src,...Array.from(e.querySelectorAll("source"),s=>s.src)].filter(Boolean))],
+        bucle: e.loop, auto: e.autoplay || !e.paused || (e.loop && !e.controls && e.muted),
+      } : undefined;
+    },
+    animaciones(e: Element) {
+      return e.getAnimations().flatMap(animacion => {
+        const efecto = animacion.effect;
+        if (!(efecto instanceof KeyframeEffect) || animacion instanceof CSSTransition) return [];
+        const t = efecto.getTiming();
+        if (!Number(t.duration) || t.iterations === 0) return [];
+        return [{ duracion:Number(t.duration), retardo:t.delay ?? 0, veces:t.iterations === Infinity ? "infinite" : String(t.iterations),
+          direccion:t.direction, relleno:t.fill, curva:t.easing, pseudo:efecto.pseudoElement, cuadros:efecto.getKeyframes() }];
+      });
+    },
+    async nodo(e: Element, tag: string, c: CSSStyleDeclaration, visual: boolean) {
+      const r = e.getBoundingClientRect();
+      const estilos = leer.estilos(e, tag, c, r, visual);
+      const hijos = visual ? [] : Array.from(e.childNodes).map(n => n.nodeType === 3 ? n.textContent ?? "" : indices.get(n as Element) ?? -1);
+      const src = leer.fuente(e);
+      const adornos = leer.adornos(e, r);
+      const icono = await leer.icono(e, src, c, r);
+      return { animaciones: leer.animaciones(e), video: leer.video(e), ascenso: e.hasAttribute("data-dive-ascent"), marca: e.getAttribute("class") || "", adornos, tag, hijos, estilos, src: icono || ( src && URL.canParse(src, document.baseURI) ? new URL(src, document.baseURI).href : ""), alt: e.getAttribute("alt") || "",
+        controles: e.getAttribute("aria-controls") || "", titulo: e.getAttribute("aria-label") || "",
+        href: e instanceof HTMLAnchorElement ? e.href : "", id: e.id, visible: r.width > 0 && r.height > 0 };
+    },
+  };
   const elementos = Array.from(document.querySelectorAll("body,body *"));
   // Los carruseles y menús cambian la cantidad y el orden de nodos al redimensionar.
   const indices = new Map<Element, number>();
@@ -27,115 +159,22 @@ async function observar({ props, primera }: { props: string[]; primera: boolean 
     if (primera) e.setAttribute("data-geeper-pieza", String(i));
     indices.set(e, Number(e.getAttribute("data-geeper-pieza") ?? (1000000 + i)));
   }
-  const fuentes: { familia: string; peso: string; estilo: string; rango: string; url: string }[] = [];
-  for (const hoja of document.styleSheets) {
-    try {
-      for (const regla of hoja.cssRules) if (regla instanceof CSSFontFaceRule) {
-        const s = regla.style;
-        const src = /url\(["']?([^"')]+)/.exec(s.getPropertyValue("src"))?.[1];
-        if (src) fuentes.push({ familia: s.fontFamily, peso: s.fontWeight, estilo: s.fontStyle, rango: s.getPropertyValue("unicode-range"), url: new URL(src, hoja.href || location.href).href });
-      }
-    } catch { /* Las hojas de otro origen pueden ser opacas. */ }
-  }
+  const fuentes = leer.letras();
   const omitidos = new Set<Element>();
   const nodos = [];
   const rutas = new Map<Element, string>();
   for (const [e, i] of indices) {
     const ruta = e.parentElement && e !== document.body ? rutas.get(e.parentElement) + "/" + Array.prototype.indexOf.call(e.parentElement.children, e) : "0";
     rutas.set(e, ruta);
-    const tag = !e.childNodes.length && getComputedStyle(e).maskImage !== "none" ? "svg" : e.localName;
     const c = getComputedStyle(e);
-    if ((e.parentElement && omitidos.has(e.parentElement)) || /^(script|style|noscript|link|template|iframe|object|embed|input|textarea|select|audio|source|track|meta)$/.test(tag)
-        || (e.matches('[aria-label="Sonido" i],[aria-label="Sound" i]') && e.querySelector("button") && e.querySelector("p"))
-        || e.matches('[role="dialog"],[role="alertdialog"],dialog') || (c.position === "fixed" && /cookie|consent/i.test(e.id + " " + e.className))) {
+    const tag = !e.childNodes.length && c.maskImage !== "none" ? "svg" : e.localName;
+    if ((e.parentElement && omitidos.has(e.parentElement)) || leer.sobra(e, tag, c)) {
       omitidos.add(e);
       continue;
     }
     const visual = /^(svg|canvas|video|model-viewer)$/.test(tag);
     if (visual) omitidos.add(e);
-    const r = e.getBoundingClientRect();
-    const mapa = (e as Elemento).computedStyleMap?.();
-    const estilos: Record<string, string> = {};
-    for (const p of props) {
-      const relativo = /^(width|height|max-|min-|top$|left$|right$|bottom$|margin-|padding-|grid-template|flex-basis|aspect-ratio)/.test(p);
-      const valor = relativo && mapa && p !== "grid-template-areas" ? String(mapa.get(p)) : c.getPropertyValue(p);
-      if (valor && valor !== "undefined") estilos[p] = valor;
-    }
-    if (c.textDecorationLine !== "none") {
-      for (const p of ["text-decoration-color", "text-decoration-style", "text-decoration-thickness", "text-underline-offset", "text-decoration-skip-ink"]) {
-        estilos[p] = c.getPropertyValue(p);
-      }
-    }
-    if (c.cursor === "pointer") estilos.cursor = "pointer";
-    // Tras el barrido de carga diferida, una cabecera que se esconde al bajar
-    // puede seguir desplazada fuera de la pantalla aunque ya estemos arriba.
-    if (tag === "header" && c.position === "fixed" && r.height && r.bottom <= 1 && e.querySelector("nav")) {
-      estilos.transform = "none";
-    }
-    // Chromium expone flow-root al consultar un -webkit-box con líneas limitadas.
-    if (c.webkitLineClamp !== "none" && c.webkitBoxOrient === "vertical") estilos.display = "-webkit-box";
-    if (visual) {
-      if (estilos.width === "auto" && r.width) estilos.width = r.width + "px";
-      if (estilos.height === "auto" && r.height) estilos.height = r.height + "px";
-    }
-    const hijos = visual ? [] : Array.from(e.childNodes).map(n => n.nodeType === 3 ? n.textContent ?? "" : indices.get(n as Element) ?? -1);
-    const src = e instanceof HTMLImageElement ? e.currentSrc || e.src : e instanceof HTMLVideoElement ? e.poster : e.getAttribute("src") || "";
-    // Los marcadores generados ocupan una celda real de la cuadrícula.
-    const adornos = [];
-    for (const lado of ["before", "after"]) {
-      const a = getComputedStyle(e, "::" + lado);
-      if (a.content === "none" || a.content === "normal" || a.display === "none") continue;
-      const valores: Record<string,string> = {};
-      for (const p of ["content","display","position","top","right","bottom","left","width","height","margin","border","border-radius","color","background-color","background-image","transform","opacity","z-index","box-shadow","font-size","line-height","font-weight"]) valores[p] = a.getPropertyValue(p);
-      if (a.position === "absolute" && a.left === "0px" && a.right === "0px" && Math.abs(parseFloat(a.width) - r.width) < 1) {
-        valores.width = "100%";
-      }
-      adornos.push({ lado, valores });
-    }
-    let icono = "";
-    if (e instanceof HTMLImageElement && /\.svg(?:[?#]|$)/i.test(src) && r.width && r.height && r.width*r.height < 160000) {
-      try {
-        await e.decode();
-        const lienzo = document.createElement("canvas");
-        lienzo.width = Math.ceil(r.width*2);
-        lienzo.height = Math.ceil(r.height*2);
-        lienzo.getContext("2d")!.drawImage(e,0,0,lienzo.width,lienzo.height);
-        icono = lienzo.toDataURL();
-      } catch { /* Si el SVG es de otro origen se intentará una captura. */ }
-    }
-    if (e instanceof SVGSVGElement && r.width && r.height && r.width * r.height < 160000) {
-      const copia = e.cloneNode(true) as SVGSVGElement;
-      copia.setAttribute("width", String(r.width * 2));
-      copia.setAttribute("height", String(r.height * 2));
-      copia.style.color = c.color;
-      copia.style.fill = c.fill;
-      copia.style.stroke = c.stroke;
-      const img = new Image();
-      img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(copia));
-      try {
-        await img.decode();
-        const lienzo = document.createElement("canvas");
-        lienzo.width = Math.ceil(r.width * 2);
-        lienzo.height = Math.ceil(r.height * 2);
-        lienzo.getContext("2d")!.drawImage(img, 0, 0);
-        icono = lienzo.toDataURL();
-      } catch { /* Se intenta con la captura de pantalla. */ }
-    }
-    const video = e instanceof HTMLVideoElement ? {
-      urls: [...new Set([e.currentSrc,e.src,...Array.from(e.querySelectorAll("source"),s=>s.src)].filter(Boolean))],
-      bucle: e.loop, auto: e.autoplay || !e.paused || (e.loop && !e.controls && e.muted),
-    } : undefined;
-    const animaciones = e.getAnimations().flatMap(animacion => {
-      const efecto = animacion.effect;
-      if (!(efecto instanceof KeyframeEffect) || animacion instanceof CSSTransition) return [];
-      const t = efecto.getTiming();
-      if (!Number(t.duration) || t.iterations === 0) return [];
-      return [{ duracion:Number(t.duration), retardo:t.delay ?? 0, veces:t.iterations === Infinity ? "infinite" : String(t.iterations),
-        direccion:t.direction, relleno:t.fill, curva:t.easing, pseudo:efecto.pseudoElement, cuadros:efecto.getKeyframes() }];
-    });
-    nodos.push({ i, ruta, animaciones, video, ascenso: e.hasAttribute("data-dive-ascent"), marca: e.getAttribute("class") || "", adornos, tag, hijos, estilos, src: icono || ( src && URL.canParse(src, document.baseURI) ? new URL(src, document.baseURI).href : ""), alt: e.getAttribute("alt") || "",
-      controles: e.getAttribute("aria-controls") || "", titulo: e.getAttribute("aria-label") || "",
-      href: e instanceof HTMLAnchorElement ? e.href : "", id: e.id, visible: r.width > 0 && r.height > 0 });
+    nodos.push({ i, ruta, ...await leer.nodo(e, tag, c, visual) });
   }
   const raiz = getComputedStyle(document.documentElement);
   return { nodos, fuentes, suave: raiz.scrollBehavior === "smooth", canal: raiz.scrollbarGutter, fino: raiz.scrollbarWidth === "thin" };
@@ -143,6 +182,8 @@ async function observar({ props, primera }: { props: string[]; primera: boolean 
 
 type Lectura = Awaited<ReturnType<typeof medir>>;
 type Nodo = Lectura["nodos"][number];
+/** El mismo nodo en otro ancho y dónde van las reglas de ese ancho. Siempre en este orden: teléfono, tableta, monitor ancho. */
+type Variante = readonly [Nodo | undefined, Map<string, string[]>];
 const etiquetas = new Set("main article section header footer aside div span p b i u em strong small blockquote figcaption figure nav h1 h2 h3 h4 h5 h6 a img picture br hr ul ol li dl dt dd address time button details summary table tbody thead tr th td pre code label sup sub".split(" "));
 const seguro = (v: string) => !/[;{}<>\\@]|url\s*\(|image-set\s*\(|expression\s*\(/i.test(v);
 const clase = (i: number) => "gw" + i;
@@ -223,23 +264,9 @@ function armar(pc: Lectura, amplia: Lectura, tableta: Lectura, movil: Lectura, a
     }
     for (const [destino,lista] of grupos) secuencias.push(destino+"{animation:"+lista.join(",")+"}");
   }
-  const visitados = new Set<number>();
-  function pintar(i: number, enPicture = false): string {
-    const n = mapa.get(i);
-    if (!n || visitados.has(i)) return "";
-    visitados.add(i);
-    const par = movilDe(n);
-    const mediano = tabletaDe(n);
-    const grande = ampliaDe(n);
-    const variantes = [[par, celular], [mediano, intermedio], [grande, panoramica]] as const;
-    if ([n, par, mediano, grande].every(x => !x || x.estilos.display === "none")) return "";
-    const reglas = estilos(n);
-    if (n.tag === "svg") reglas["background-color"] = "transparent";
-    const selector = "." + clase(i);
-    agregar(escritorio, selector, reglas);
-    animar(n,selector);
-    // Los marcadores de una lista y las capas decorativas también cambian
-    // de tamaño o desaparecen cuando se reorganiza su contenedor.
+  // Los marcadores de una lista y las capas decorativas también cambian
+  // de tamaño o desaparecen cuando se reorganiza su contenedor.
+  function adornar(n: Nodo, selector: string, variantes: Variante[]) {
     for (const lado of ["before","after"]) {
       const pseudo = selector + "::" + lado;
       const base = n.adornos.find(a => a.lado === lado)?.valores;
@@ -256,54 +283,46 @@ function armar(pc: Lectura, amplia: Lectura, tableta: Lectura, movil: Lectura, a
         agregar(destino,pseudo,Object.fromEntries(Object.entries(valores).filter(([k,v]) => /^[a-z-]+$/.test(k) && seguro(v) && base?.[k] !== v)));
       }
     }
-    for (const [otro, destino] of variantes) {
-      if (otro) agregar(destino, selector, Object.fromEntries(Object.entries(estilos(otro)).filter(([k,v]) => reglas[k] !== v && !(k === "background-color" && n.tag === "svg"))));
-    }
+  }
+  function atributos(n: Nodo) {
     const id = /^[a-zA-Z][\w-]{0,100}$/.test(n.id) ? ' id="gw-' + n.id + '"' : "";
     const control = n.tag === "button" && /^[a-zA-Z][\w-]{0,100}$/.test(n.controles) ? ' aria-controls="gw-' + n.controles + '" aria-expanded="false"' : "";
     const cabecera = n.tag === "header" && pc.autoOcultar && n.estilos.position === "fixed" ? ' data-gw-cabecera=""' : "";
     const pie = idiomaPie && n.tag === "footer" && n.id === "mxd-footer" ? ' data-gw-idioma="' + idiomaPie + '"' : "";
-    const attr = 'class="' + clase(i) + '"' + (oceano ? marcarOceano(n.marca, n.ascenso) : "") + id + pie + cabecera + control + (botones.get(i) ?? "") + (n.titulo ? ' aria-label="' + esc(n.titulo) + '"' : "");
-    const foto = archivos.archivo(n.src) || fotos.get(i);
-    if (oceano && n.tag === "canvas" && n.marca.includes("DiveStage_canvas__")) {
-      const fondo = foto ? ' style="background:center/cover url(' + foto + ')"' : "";
-      return `<canvas ${attr} data-gw-oceano="" aria-hidden="true"${fondo}></canvas>`;
-    }
-    if (n.tag === "model-viewer" || (n.tag === "canvas" && !movimiento.has(i))) {
-      const modelo = archivos.modelos.get(n.src) ?? (modelos.length === 1 && !usados.size && !pc.nodos.some(x => x.tag === "model-viewer") ? modelos[0] : undefined);
-      if (modelo) return visor(modelo, attr, foto);
-    }
-    const clip = movimiento.get(i);
-    if (clip) {
-      const poster = foto ? ' poster="' + foto + '"' : "";
-      const auto = clip.auto ? " autoplay" : "";
-      const bucle = clip.bucle ? " loop" : "";
-      const recorrido = clip.recorrido ? ' data-gw-recorrido="' + clip.recorrido + '"' : "";
-      const vertical = clip.movil ? ' data-gw-movil="' + clip.movil + '"' : "";
-      const intermedia = clip.tableta ? ' data-gw-tableta="' + clip.tableta + '"' : "";
-      const pelicula = `<video src="${clip.src}"${vertical}${intermedia} muted playsinline preload="metadata"${recorrido}${poster}${auto}${bucle}`;
-      if (clip.tipo === "demo") return `<div ${attr}>${pelicula} class="gw-demo" role="button" tabindex="0" aria-label="${esc(n.titulo)}"></video><div class="gw-alterna">${n.hijos.map(h => typeof h === "string" ? esc(h) : pintar(h)).join("")}</div></div>`;
-      return `${pelicula} ${attr} ${clip.tipo === "lienzo" ? 'data-gw-fondo="" aria-hidden="true"' : 'controls'}></video>`;
-    }
-    if (/^(img|video|svg|canvas|model-viewer)$/.test(n.tag)) {
-      // La fuente elegida por <picture> o srcset puede cambiar en cada ancho.
-      // Si falta la de escritorio, aprovechar otra variante que sí se descargó.
-      const fuentes = [
-        ["(max-width:760px)", par],
-        ["(min-width:761px) and (max-width:1100px)", mediano],
-        ["(min-width:1920px)", grande],
-      ] as const;
-      const variantesFoto = fuentes.map(([media, nodo]) => ({
-        media, src: nodo && nodo.src !== n.src ? archivos.archivo(nodo.src) : undefined,
-      }));
-      const principal = foto ?? variantesFoto.find(v => v.src)?.src;
-      if (!principal) return `<span ${attr}>${esc(n.alt)}</span>`;
-      const img = `<img ${attr} src="${principal}" alt="${esc(n.alt)}">`;
-      const fuentesHtml = variantesFoto.map(({ media, src }) =>
-        src && src !== principal ? `<source media="${media}" srcset="${src}">` : "").join("");
-      if (!fuentesHtml) return img;
-      return enPicture ? fuentesHtml + img : `<picture style="display:contents">${fuentesHtml}${img}</picture>`;
-    }
+    return 'class="' + clase(n.i) + '"' + (oceano ? marcarOceano(n.marca, n.ascenso) : "") + id + pie + cabecera + control + (botones.get(n.i) ?? "") + (n.titulo ? ' aria-label="' + esc(n.titulo) + '"' : "");
+  }
+  const hijosDe = (n: Nodo, enPicture = false) => n.hijos.map(h => typeof h === "string" ? esc(h) : pintar(h, enPicture)).join("");
+  function modeloDe(n: Nodo) {
+    if (n.tag !== "model-viewer" && (n.tag !== "canvas" || movimiento.has(n.i))) return;
+    return archivos.modelos.get(n.src) ?? (modelos.length === 1 && !usados.size && !pc.nodos.some(x => x.tag === "model-viewer") ? modelos[0] : undefined);
+  }
+  function pelicula(n: Nodo, clip: Movimiento, attr: string, foto: string | undefined) {
+    const poster = foto ? ' poster="' + foto + '"' : "";
+    const auto = clip.auto ? " autoplay" : "";
+    const bucle = clip.bucle ? " loop" : "";
+    const recorrido = clip.recorrido ? ' data-gw-recorrido="' + clip.recorrido + '"' : "";
+    const vertical = clip.movil ? ' data-gw-movil="' + clip.movil + '"' : "";
+    const intermedia = clip.tableta ? ' data-gw-tableta="' + clip.tableta + '"' : "";
+    const video = `<video src="${clip.src}"${vertical}${intermedia} muted playsinline preload="metadata"${recorrido}${poster}${auto}${bucle}`;
+    if (clip.tipo === "demo") return `<div ${attr}>${video} class="gw-demo" role="button" tabindex="0" aria-label="${esc(n.titulo)}"></video><div class="gw-alterna">${hijosDe(n)}</div></div>`;
+    return `${video} ${attr} ${clip.tipo === "lienzo" ? 'data-gw-fondo="" aria-hidden="true"' : 'controls'}></video>`;
+  }
+  function imagen(n: Nodo, attr: string, foto: string | undefined, enPicture: boolean, variantes: Variante[]) {
+    // La fuente elegida por <picture> o srcset puede cambiar en cada ancho.
+    // Si falta la de escritorio, aprovechar otra variante que sí se descargó.
+    const medias = ["(max-width:760px)", "(min-width:761px) and (max-width:1100px)", "(min-width:1920px)"];
+    const variantesFoto = variantes.map(([nodo], i) => ({
+      media: medias[i], src: nodo && nodo.src !== n.src ? archivos.archivo(nodo.src) : undefined,
+    }));
+    const principal = foto ?? variantesFoto.find(v => v.src)?.src;
+    if (!principal) return `<span ${attr}>${esc(n.alt)}</span>`;
+    const img = `<img ${attr} src="${principal}" alt="${esc(n.alt)}">`;
+    const fuentesHtml = variantesFoto.map(({ media, src }) =>
+      src && src !== principal ? `<source media="${media}" srcset="${src}">` : "").join("");
+    if (!fuentesHtml) return img;
+    return enPicture ? fuentesHtml + img : `<picture style="display:contents">${fuentesHtml}${img}</picture>`;
+  }
+  function etiqueta(n: Nodo, attr: string) {
     const tag = etiquetas.has(n.tag) ? n.tag : "div";
     if (tag === "br" || tag === "hr") return "<" + tag + ">";
     let href = "";
@@ -311,7 +330,36 @@ function armar(pc: Lectura, amplia: Lectura, tableta: Lectura, movil: Lectura, a
       const enlace = n.href.startsWith(url.split("#")[0] + "#") ? "#gw-" + n.href.split("#")[1] : n.href;
       href = ' rel="noopener noreferrer" href="' + esc(enlace) + '"';
     }
-    return `<${tag} ${attr}${href}>${n.hijos.map(h => typeof h === "string" ? esc(h) : pintar(h, tag === "picture")).join("")}</${tag}>`;
+    return `<${tag} ${attr}${href}>${hijosDe(n, tag === "picture")}</${tag}>`;
+  }
+  const visitados = new Set<number>();
+  function pintar(i: number, enPicture = false): string {
+    const n = mapa.get(i);
+    if (!n || visitados.has(i)) return "";
+    visitados.add(i);
+    const variantes: Variante[] = [[movilDe(n), celular], [tabletaDe(n), intermedio], [ampliaDe(n), panoramica]];
+    if ([n, ...variantes.map(([otro]) => otro)].every(x => !x || x.estilos.display === "none")) return "";
+    const reglas = estilos(n);
+    if (n.tag === "svg") reglas["background-color"] = "transparent";
+    const selector = "." + clase(i);
+    agregar(escritorio, selector, reglas);
+    animar(n,selector);
+    adornar(n, selector, variantes);
+    for (const [otro, destino] of variantes) {
+      if (otro) agregar(destino, selector, Object.fromEntries(Object.entries(estilos(otro)).filter(([k,v]) => reglas[k] !== v && !(k === "background-color" && n.tag === "svg"))));
+    }
+    const attr = atributos(n);
+    const foto = archivos.archivo(n.src) || fotos.get(i);
+    if (oceano && n.tag === "canvas" && n.marca.includes("DiveStage_canvas__")) {
+      const fondo = foto ? ' style="background:center/cover url(' + foto + ')"' : "";
+      return `<canvas ${attr} data-gw-oceano="" aria-hidden="true"${fondo}></canvas>`;
+    }
+    const modelo = modeloDe(n);
+    if (modelo) return visor(modelo, attr, foto);
+    const clip = movimiento.get(i);
+    if (clip) return pelicula(n, clip, attr, foto);
+    if (/^(img|video|svg|canvas|model-viewer)$/.test(n.tag)) return imagen(n, attr, foto, enPicture, variantes);
+    return etiqueta(n, attr);
   }
   let html = pintar(0);
   // Las mallas de una escena WebGL ya aparecen en el lienzo. Conserva los
@@ -388,6 +436,69 @@ async function leerMenus(page: Page, menus: Map<string,string>) {
   await page.mouse.move(0, 0);
 }
 
+/** Responde un pedido de la página: de lo guardado en la sesión o de la red pública, sin seguir redirecciones. */
+async function atender(route: Route, page: Page, sesion?: SesionSitio) {
+  const req = route.request();
+  if (req.method() !== "GET" || req.resourceType() === "media" || (req.isNavigationRequest() && req.frame() !== page.mainFrame())) return await route.abort();
+  const enCache = sesion?.cache.get(req.url());
+  if (enCache) return await route.fulfill({ ...enCache, headers: { "access-control-allow-origin": "*" } });
+  const destino = new URL(req.url());
+  if (process.env.GEEPER_REPLICAR_LOCAL !== "1") await asegurarPublica(destino);
+  else if (!/^https?:$/.test(destino.protocol)) return await route.abort();
+  // No dejar que el navegador siga redirecciones fuera de la comprobación.
+  const respuesta = await route.fetch({ maxRedirects: 0, timeout: 15000 });
+  try {
+    if (respuesta.status() >= 300 && respuesta.status() < 400) return await route.abort();
+    if (sesion && respuesta.status() === 200 && sesion.cache.size < 300 && ["script","stylesheet","image","font"].includes(req.resourceType())) {
+      const body = await respuesta.body();
+      if (body.length < 900000) sesion.cache.set(req.url(), { body, contentType: respuesta.headers()["content-type"] ?? "application/octet-stream" });
+    }
+    await route.fulfill({ response: respuesta });
+  } finally { await respuesta.dispose(); }
+}
+
+/** Un visor puede posponer la petición hasta el primer clic. Lee sólo sus modelos
+ * declarados, con las mismas restricciones de red que el resto de la página. */
+async function pedirModelos(page: Page, nodos: Nodo[], recursos: RecursosWeb) {
+  const modelos = nodos.filter(n => n.tag === "model-viewer" && recursos.falta(n.src)).map(n => n.src);
+  if (modelos.length) await page.evaluate(async urls => {
+    for (const u of urls) {
+      await fetch(u, { credentials: "omit", signal: AbortSignal.timeout(8000) }).then(r => r.arrayBuffer()).catch(() => {});
+    }
+  }, [...new Set(modelos)].slice(0, 24));
+}
+
+/** Captura lo dibujado (iconos, lienzos) y las fotos que no se pudieron guardar tal cual. */
+async function fotografiar(page: Page, nodos: Nodo[], recursos: RecursosWeb) {
+  const fotos = new Map<number, string>();
+  for (const n of nodos) {
+    if (!n.visible || (n.video && recursos.archivo(n.src)) || n.src.startsWith("data:image/png;") || !(/^(svg|canvas|video|model-viewer)$/.test(n.tag) || (n.tag === "img" && !recursos.archivo(n.src)))) continue;
+    const b = await page.locator(`[data-geeper-pieza="${n.i}"]`).first().screenshot({ omitBackground: true, timeout: 1600 }).catch(() => null);
+    const nombre = b && recursos.foto(b);
+    if (nombre) fotos.set(n.i, nombre);
+  }
+  return fotos;
+}
+
+/** El primer video de la lista que se pudo guardar. */
+async function primerVideo(recursos: RecursosWeb, urls: string[]) {
+  for (const u of urls) {
+    const ruta = await recursos.video(u);
+    if (ruta) return ruta;
+  }
+}
+
+async function videosDeBotones(pestanas: Awaited<ReturnType<typeof leerPestanas>>, recursos: RecursosWeb) {
+  const botones = new Map<number,string>();
+  for (const p of pestanas) {
+    const clip = await primerVideo(recursos, p.urls);
+    if (!clip) continue;
+    const poster = recursos.archivo(p.poster);
+    botones.set(p.i, ` data-gw-video="${clip}" data-gw-texto="${esc(p.descripcion)}"${poster ? ' data-gw-poster="' + poster + '"' : ""}${p.dialogo ? ' data-gw-ampliar=""' : ""}`);
+  }
+  return botones;
+}
+
 export async function copiarPropia(url: string, carpeta: string, sesion?: SesionSitio) {
   const { chromium } = await import("playwright-core");
   const navegador = sesion?.navegador ?? await chromium.launch({ executablePath: rutaChrome() });
@@ -400,27 +511,7 @@ export async function copiarPropia(url: string, carpeta: string, sesion?: Sesion
     const recursos = new RecursosWeb();
     const pendientes: Promise<void>[] = [];
     await page.context().routeWebSocket("**/*", socket => socket.close());
-    await page.context().route("**/*", async route => {
-      try {
-        const req = route.request();
-        if (req.method() !== "GET" || req.resourceType() === "media" || (req.isNavigationRequest() && req.frame() !== page.mainFrame())) return await route.abort();
-        const enCache = sesion?.cache.get(req.url());
-        if (enCache) return await route.fulfill({ ...enCache, headers: { "access-control-allow-origin": "*" } });
-        const destino = new URL(req.url());
-        if (process.env.GEEPER_REPLICAR_LOCAL !== "1") await asegurarPublica(destino);
-        else if (!/^https?:$/.test(destino.protocol)) return await route.abort();
-        // No dejar que el navegador siga redirecciones fuera de la comprobación.
-        const respuesta = await route.fetch({ maxRedirects: 0, timeout: 15000 });
-        try {
-          if (respuesta.status() >= 300 && respuesta.status() < 400) return await route.abort();
-          if (sesion && respuesta.status() === 200 && sesion.cache.size < 300 && ["script","stylesheet","image","font"].includes(req.resourceType())) {
-            const body = await respuesta.body();
-            if (body.length < 900000) sesion.cache.set(req.url(), { body, contentType: respuesta.headers()["content-type"] ?? "application/octet-stream" });
-          }
-          await route.fulfill({ response: respuesta });
-        } finally { await respuesta.dispose(); }
-      } catch { await route.abort().catch(() => {}); }
-    });
+    await page.context().route("**/*", route => atender(route, page, sesion).catch(() => route.abort().catch(() => {})));
     page.on("response", r => pendientes.push(recursos.recibir(r).catch(() => {})));
     const respuesta = await page.goto(url, { waitUntil: "domcontentloaded", timeout: 30000 });
     if (!respuesta?.ok()) throw new Error("No se pudo leer el contenido de la web.");
@@ -434,23 +525,9 @@ export async function copiarPropia(url: string, carpeta: string, sesion?: Sesion
     const demo = regionDemo && await grabarDemo(page,recursos,regionDemo.i).catch(() => null);
     if (demo) movimiento.set(demo.i,demo.movimiento);
     if (sesion?.portada) await leerMenus(page, sesion.menus);
-    // Un visor puede posponer la petición hasta el primer clic. Lee sólo sus modelos
-    // declarados, con las mismas restricciones de red que el resto de la página.
     await Promise.all(pendientes);
-    const modelos = pc.nodos.filter(n => n.tag === "model-viewer" && recursos.falta(n.src)).map(n => n.src);
-    if (modelos.length) await page.evaluate(async urls => {
-      for (const u of urls) {
-        await fetch(u, { credentials: "omit", signal: AbortSignal.timeout(8000) }).then(r => r.arrayBuffer()).catch(() => {});
-      }
-    }, [...new Set(modelos)].slice(0, 24));
-    const fotos = new Map<number, string>();
-
-    for (const n of pc.nodos) {
-      if (!n.visible || (n.video && recursos.archivo(n.src)) || n.src.startsWith("data:image/png;") || !(/^(svg|canvas|video|model-viewer)$/.test(n.tag) || (n.tag === "img" && !recursos.archivo(n.src)))) continue;
-      const b = await page.locator(`[data-geeper-pieza="${n.i}"]`).first().screenshot({ omitBackground: true, timeout: 1600 }).catch(() => null);
-      const nombre = b && recursos.foto(b);
-      if (nombre) fotos.set(n.i, nombre);
-    }
+    await pedirModelos(page, pc.nodos, recursos);
+    const fotos = await fotografiar(page, pc.nodos, recursos);
     const pestanas = await leerPestanas(page);
     // Cada formato recompone la escena. Un recorte del vídeo horizontal
     // puede quitar el modelo del encuadre o encoger los controles.
@@ -479,23 +556,10 @@ export async function copiarPropia(url: string, carpeta: string, sesion?: Sesion
     await Promise.all(pendientes);
     for (const n of videos) {
       if (movimiento.has(n.i)) continue;
-      for (const u of n.video!.urls) {
-        const ruta = await recursos.video(u);
-        if (!ruta) continue;
-        movimiento.set(n.i,{src:ruta,tipo:"video",auto:n.video!.auto,bucle:n.video!.bucle});
-        break;
-      }
+      const ruta = await primerVideo(recursos, n.video!.urls);
+      if (ruta) movimiento.set(n.i,{src:ruta,tipo:"video",auto:n.video!.auto,bucle:n.video!.bucle});
     }
-    const botones = new Map<number,string>();
-    for (const p of pestanas) {
-      for (const u of p.urls) {
-        const clip = await recursos.video(u);
-        if (!clip) continue;
-        const poster = recursos.archivo(p.poster);
-        botones.set(p.i, ` data-gw-video="${clip}" data-gw-texto="${esc(p.descripcion)}"${poster ? ' data-gw-poster="' + poster + '"' : ""}${p.dialogo ? ' data-gw-ampliar=""' : ""}`);
-        break;
-      }
-    }
+    const botones = await videosDeBotones(pestanas, recursos);
     recursos.prepararModelos();
     const diseno = armar(pc, amplia, tableta, movil, recursos, fotos, page.url(),movimiento,botones,oceano);
     await recursos.escribir(carpeta);

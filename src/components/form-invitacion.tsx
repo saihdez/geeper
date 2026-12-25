@@ -726,15 +726,10 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
     }
   }
 
-  async function enviar(e: React.FormEvent) {
-    e.preventDefault();
-    // «Siguiente» es el primer botón de enviar: con Enter se avanza en vez de crear a medias.
-    if (siguiente && (e.nativeEvent as SubmitEvent).submitter?.hasAttribute("data-siguiente")) return irA(siguiente);
-    setEnviando(true);
-    setError(null);
-    const datos = datosFormulario();
+  /** Los datos con la foto y el audio elegidos, como los recibe la API. */
+  function paraGuardar() {
     const fd = new FormData();
-    fd.set("datos", JSON.stringify(datos));
+    fd.set("datos", JSON.stringify(datosFormulario()));
     if (desde && !inicial) fd.set("formulario", desde.formulario);
     if (inicial) fd.set("base", inicial.actualizada);
     if (foto) fd.set("foto", foto);
@@ -746,6 +741,16 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
     }
     if (musicaModo !== "archivo" && tieneAudioPropio) fd.set("quitarAudio", "1");
     if (musicaModo === "libre") fd.set("musicaLibre", pista);
+    return fd;
+  }
+
+  async function enviar(e: React.FormEvent) {
+    e.preventDefault();
+    // «Siguiente» es el primer botón de enviar: con Enter se avanza en vez de crear a medias.
+    if (siguiente && (e.nativeEvent as SubmitEvent).submitter?.hasAttribute("data-siguiente")) return irA(siguiente);
+    setEnviando(true);
+    setError(null);
+    const fd = paraGuardar();
     try {
       const r = await fetch(inicial ? `/api/invitaciones/${inicial.slug}` : "/api/invitaciones", { method: inicial ? "PUT" : "POST", body: fd });
       const d = (await r.json().catch(() => ({}))) as { slug?: string; avisos?: string[]; error?: string };
@@ -779,6 +784,21 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
     confirmar: <CamposConfirmar evento={evento} detalles={detalles} />,
   };
 
+  function botones() {
+    return (
+      <div className="flex flex-wrap items-center gap-2 border-t border-white/10 pt-3 sm:gap-3 sm:pt-4">
+        {anterior && <button type="button" className="boton max-sm:hidden!" onClick={() => irA(anterior)}>{t("atras")}</button>}
+        {siguiente && <button data-siguiente className={`boton ${inicial ? "" : "boton-primario"}`}><span>{t.rich("siguiente", { seccion: t(`pasos.${siguiente}`), largo: (c) => <span className="max-sm:hidden">{c}</span> })}</span></button>}
+        <button type="button" className="boton" disabled={cargandoPrevia} onClick={verPrevia}>{cargandoPrevia ? t("armando") : previa ? t("actualizarVista") : <span>{t.rich("verComoQueda", { largo: (c) => <span className="max-sm:hidden">{c}</span> })}</span>}</button>
+        {(inicial || !siguiente || listo) && (
+          <button className={`boton ${inicial || !siguiente ? "boton-primario" : ""}`} disabled={enviando || !listo} aria-describedby={listo ? undefined : "inv-falta"}>{enviando ? t("creando") : inicial ? t("guardarCambios") : t("crear")}</button>
+        )}
+        {(inicial || !siguiente) && <LineaFalta id="inv-falta" faltan={faltan.map((x) => x.que)} />}
+        {!siguiente && <span className="text-xs text-tenue">{t("tarda")}</span>}
+      </div>
+    );
+  }
+
   return (
     // noValidate: el navegador no puede señalar un campo de una sección que no se ve; lo que falta se dice abajo.
     <form ref={arriba} onSubmit={enviar} noValidate className={`scroll-mt-20 ${previa ? "grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_auto]" : ""}`}>
@@ -800,16 +820,7 @@ export function FormInvitacion({ inicial, desde }: { inicial?: Invitacion; desde
         ))}
 
         {error && <Aviso tipo="error">{error}</Aviso>}
-        <div className="flex flex-wrap items-center gap-2 border-t border-white/10 pt-3 sm:gap-3 sm:pt-4">
-          {anterior && <button type="button" className="boton max-sm:hidden!" onClick={() => irA(anterior)}>{t("atras")}</button>}
-          {siguiente && <button data-siguiente className={`boton ${inicial ? "" : "boton-primario"}`}><span>{t.rich("siguiente", { seccion: t(`pasos.${siguiente}`), largo: (c) => <span className="max-sm:hidden">{c}</span> })}</span></button>}
-          <button type="button" className="boton" disabled={cargandoPrevia} onClick={verPrevia}>{cargandoPrevia ? t("armando") : previa ? t("actualizarVista") : <span>{t.rich("verComoQueda", { largo: (c) => <span className="max-sm:hidden">{c}</span> })}</span>}</button>
-          {(inicial || !siguiente || listo) && (
-            <button className={`boton ${inicial || !siguiente ? "boton-primario" : ""}`} disabled={enviando || !listo} aria-describedby={listo ? undefined : "inv-falta"}>{enviando ? t("creando") : inicial ? t("guardarCambios") : t("crear")}</button>
-          )}
-          {(inicial || !siguiente) && <LineaFalta id="inv-falta" faltan={faltan.map((x) => x.que)} />}
-          {!siguiente && <span className="text-xs text-tenue">{t("tarda")}</span>}
-        </div>
+        {botones()}
       </div>
 
       {previa && (

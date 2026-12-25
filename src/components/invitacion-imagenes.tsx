@@ -319,34 +319,27 @@ export function PanelFoto({ inv, alCambiar, inicial = "" }: { inv: Invitacion; a
     }
   }
 
-  return (
-    <section id="foto-ia" className={`tarjeta space-y-3 p-4 ${inicial ? "ring-2 ring-cyan-600" : ""}`}>
-      <h2 className="font-medium max-lg:hidden">{t("foto.titulo")}</h2>
-      {!ajustando && <p className={`text-sm text-tenue ${modo === "elegir" ? "max-lg:hidden" : ""}`}>{t("foto.intro")}</p>}
-      {fotos.length > 0 && !ajustando && <CrearOElegir modo={modo} cambiar={setParte} n={fotos.length} />}
-      {trabajo ? <Progreso t={trabajo} /> : modo === "crear" && !ajustando && (
-        <>
-          <textarea aria-label={t("foto.describe")} className="campo min-h-20" maxLength={400} value={descripcion} onChange={(e) => setDescripcion(e.target.value)}
-            placeholder={inv.tema ? t("ejemploTema", { idea: inv.tema.idea || inv.tema.nombre }) : t("foto.ejemplo")} />
-          <AvisoTarjeta g={guarde}>{t("foto.tarjeta")}</AvisoTarjeta>
-          <SelectorModelo tarea="invitacion-foto" />
-          <button type="button" className="boton boton-primario" disabled={ocupado || faltan.length > 0} aria-describedby={faltan.length ? guarde.idFalta : undefined} onClick={crear}>
-            {fotos.length ? t("foto.otras") : t("foto.crear")}
-          </button>
-          <LineaFalta id={guarde.idFalta} faltan={faltan} />
-          <p className="text-xs text-tenue">{t("foto.vacio")}</p>
-        </>
-      )}
-      {!trabajo && <Falla t={ultimo} />}
-      {falla && <Aviso tipo="error">{falla}</Aviso>}
-      {ajustando && (
-        <EditorFoto key={ajustando} src={ajustando === "actual" ? `/api/invitaciones/${inv.slug}/foto-original?v=${encodeURIComponent(inv.actualizada)}` : propuesta(inv.slug, ajustando)}
-          ocupado={guardando} alUsar={usarAjustada} alCancelar={() => setAjustando(null)} />
-      )}
-      {inv.foto && !ajustando && (
-        <button type="button" className="boton" onClick={() => setAjustando("actual")}>{t("foto.ajustarActual")}</button>
-      )}
-      {modo === "elegir" && !ajustando && (
+  /** Pedir otras: la idea, el modelo y el botón. */
+  function describirFoto() {
+    return (
+      <>
+        <textarea aria-label={t("foto.describe")} className="campo min-h-20" maxLength={400} value={descripcion} onChange={(e) => setDescripcion(e.target.value)}
+          placeholder={inv.tema ? t("ejemploTema", { idea: inv.tema.idea || inv.tema.nombre }) : t("foto.ejemplo")} />
+        <AvisoTarjeta g={guarde}>{t("foto.tarjeta")}</AvisoTarjeta>
+        <SelectorModelo tarea="invitacion-foto" />
+        <button type="button" className="boton boton-primario" disabled={ocupado || faltan.length > 0} aria-describedby={faltan.length ? guarde.idFalta : undefined} onClick={crear}>
+          {fotos.length ? t("foto.otras") : t("foto.crear")}
+        </button>
+        <LineaFalta id={guarde.idFalta} faltan={faltan} />
+        <p className="text-xs text-tenue">{t("foto.vacio")}</p>
+      </>
+    );
+  }
+
+  /** Las que ya hay, para usar, ajustar o descartar. */
+  function propuestas() {
+    return (
+      <>
         <ul className="grid gap-3 sm:grid-cols-2">
           {pagina.map((f) => (
             <li key={f} className="space-y-1.5">
@@ -359,11 +352,30 @@ export function PanelFoto({ inv, alCambiar, inicial = "" }: { inv: Invitacion; a
             </li>
           ))}
         </ul>
+        {botones}
+        {fotos.length > 1 && (
+          <button type="button" className="text-xs text-tenue underline" onClick={() => void descartar(`/api/invitaciones/${inv.slug}/imagenes?que=foto`, t("foto.confirmarDescartarTodas")).then(() => { setAjustando(null); return recargar(); })}>{t("descartarTodas")}</button>
+        )}
+      </>
+    );
+  }
+
+  return (
+    <section id="foto-ia" className={`tarjeta space-y-3 p-4 ${inicial ? "ring-2 ring-cyan-600" : ""}`}>
+      <h2 className="font-medium max-lg:hidden">{t("foto.titulo")}</h2>
+      {!ajustando && <p className={`text-sm text-tenue ${modo === "elegir" ? "max-lg:hidden" : ""}`}>{t("foto.intro")}</p>}
+      {fotos.length > 0 && !ajustando && <CrearOElegir modo={modo} cambiar={setParte} n={fotos.length} />}
+      {trabajo ? <Progreso t={trabajo} /> : modo === "crear" && !ajustando && describirFoto()}
+      {!trabajo && <Falla t={ultimo} />}
+      {falla && <Aviso tipo="error">{falla}</Aviso>}
+      {ajustando && (
+        <EditorFoto key={ajustando} src={ajustando === "actual" ? `/api/invitaciones/${inv.slug}/foto-original?v=${encodeURIComponent(inv.actualizada)}` : propuesta(inv.slug, ajustando)}
+          ocupado={guardando} alUsar={usarAjustada} alCancelar={() => setAjustando(null)} />
       )}
-      {modo === "elegir" && !ajustando && botones}
-      {modo === "elegir" && !ajustando && fotos.length > 1 && (
-        <button type="button" className="text-xs text-tenue underline" onClick={() => void descartar(`/api/invitaciones/${inv.slug}/imagenes?que=foto`, t("foto.confirmarDescartarTodas")).then(() => { setAjustando(null); return recargar(); })}>{t("descartarTodas")}</button>
+      {inv.foto && !ajustando && (
+        <button type="button" className="boton" onClick={() => setAjustando("actual")}>{t("foto.ajustarActual")}</button>
       )}
+      {modo === "elegir" && !ajustando && propuestas()}
     </section>
   );
 }
@@ -413,6 +425,23 @@ export function PanelFondo({ inv, alCambiar }: { inv: Invitacion; alCambiar: (av
     }
   }
 
+  /** Pedir otros: la idea, el modelo y el botón. */
+  function describirFondo() {
+    return (
+      <>
+        <textarea aria-label={t("fondo.describe")} className="campo min-h-20" maxLength={400} value={descripcion} onChange={(e) => setDescripcion(e.target.value)}
+          placeholder={inv.tema?.idea ? t("ejemploTema", { idea: inv.tema.idea }) : t("fondo.ejemplo")} />
+        <AvisoTarjeta g={guarde}>{t("fondo.tarjeta")}</AvisoTarjeta>
+        <SelectorModelo tarea="invitacion-foto" />
+        <button type="button" className="boton boton-primario" disabled={ocupado || faltan.length > 0} aria-describedby={faltan.length ? guarde.idFalta : undefined} onClick={crear}>
+          {fondos.length ? t("fondo.otros") : t("fondo.crear")}
+        </button>
+        <LineaFalta id={guarde.idFalta} faltan={faltan} />
+        <p className="text-xs text-tenue">{t("fondo.vacio")}</p>
+      </>
+    );
+  }
+
   return (
     <section id="fondo-ia" className="tarjeta space-y-3 p-4">
       <h2 className="font-medium max-lg:hidden">{t("fondo.titulo")}</h2>
@@ -437,19 +466,7 @@ export function PanelFondo({ inv, alCambiar }: { inv: Invitacion; alCambiar: (av
         </div>
       )}
       {modo === "ia" && <p className="text-xs text-tenue">{t("fondo.iaAyuda")}</p>}
-      {modo === "foto" ? null : trabajo ? <Progreso t={trabajo} /> : modo === "ia" && (
-        <>
-          <textarea aria-label={t("fondo.describe")} className="campo min-h-20" maxLength={400} value={descripcion} onChange={(e) => setDescripcion(e.target.value)}
-            placeholder={inv.tema?.idea ? t("ejemploTema", { idea: inv.tema.idea }) : t("fondo.ejemplo")} />
-          <AvisoTarjeta g={guarde}>{t("fondo.tarjeta")}</AvisoTarjeta>
-          <SelectorModelo tarea="invitacion-foto" />
-          <button type="button" className="boton boton-primario" disabled={ocupado || faltan.length > 0} aria-describedby={faltan.length ? guarde.idFalta : undefined} onClick={crear}>
-            {fondos.length ? t("fondo.otros") : t("fondo.crear")}
-          </button>
-          <LineaFalta id={guarde.idFalta} faltan={faltan} />
-          <p className="text-xs text-tenue">{t("fondo.vacio")}</p>
-        </>
-      )}
+      {modo === "foto" ? null : trabajo ? <Progreso t={trabajo} /> : modo === "ia" && describirFondo()}
       {modo === "ia" && !trabajo && <Falla t={ultimo} />}
       {falla && <Aviso tipo="error">{falla}</Aviso>}
       {inv.fondo && (
@@ -529,6 +546,29 @@ export function PanelEfecto({ inv, alCambiar }: { inv: Invitacion; alCambiar: (a
 
   const alternar = (f: string) => setElegidas(marcadas.includes(f) ? marcadas.filter((x) => x !== f) : [...marcadas, f]);
 
+  /** Pedir otras figuras: la idea, cómo se mueven y el botón. */
+  function describirEfecto() {
+    return (
+      <>
+        <textarea aria-label={t("efecto.describe")} className="campo min-h-16" maxLength={300} value={descripcion} onChange={(e) => setDescripcion(e.target.value)}
+          placeholder={t("efecto.ejemplo")} />
+        <label className="block text-sm">
+          <span className="etiqueta">{t("efecto.comoSeMueve")}</span>
+          <select className="campo" value={movimiento} onChange={(e) => setMovimiento(e.target.value as Movimiento | "auto")}>
+            <option value="auto">{t("efecto.automatico")}{descripcion.trim().length > 1 ? ` (${t(`efecto.movimientoCorto.${movimientoDe(descripcion)}`)})` : ""}</option>
+            {MOVIMIENTOS.map((m) => <option key={m} value={m}>{t(`efecto.movimiento.${m}`)}</option>)}
+          </select>
+        </label>
+        <AvisoTarjeta g={guarde}>{t("efecto.tarjeta")}</AvisoTarjeta>
+        <SelectorModelo tarea="invitacion-foto" />
+        <button type="button" className="boton boton-primario" disabled={ocupado || faltan.length > 0 || descripcion.trim().length < 2} aria-describedby={faltan.length ? guarde.idFalta : undefined} onClick={crear}>
+          {figuras.length ? t("efecto.otras") : t("efecto.crear")}
+        </button>
+        <LineaFalta id={guarde.idFalta} faltan={faltan} />
+      </>
+    );
+  }
+
   return (
     <section id="efecto-ia" className="tarjeta space-y-3 p-4">
       <h2 className="font-medium max-lg:hidden">{t("efecto.titulo")}</h2>
@@ -539,25 +579,7 @@ export function PanelEfecto({ inv, alCambiar }: { inv: Invitacion; alCambiar: (a
         <p className="text-sm">{t("efecto.yaUsa", { descripcion: inv.efectoPropio.descripcion })}</p>
       )}
       {figuras.length > 0 && <CrearOElegir modo={modo} cambiar={setParte} n={figuras.length} />}
-      {trabajo ? <Progreso t={trabajo} /> : modo === "crear" && (
-        <>
-          <textarea aria-label={t("efecto.describe")} className="campo min-h-16" maxLength={300} value={descripcion} onChange={(e) => setDescripcion(e.target.value)}
-            placeholder={t("efecto.ejemplo")} />
-          <label className="block text-sm">
-            <span className="etiqueta">{t("efecto.comoSeMueve")}</span>
-            <select className="campo" value={movimiento} onChange={(e) => setMovimiento(e.target.value as Movimiento | "auto")}>
-              <option value="auto">{t("efecto.automatico")}{descripcion.trim().length > 1 ? ` (${t(`efecto.movimientoCorto.${movimientoDe(descripcion)}`)})` : ""}</option>
-              {MOVIMIENTOS.map((m) => <option key={m} value={m}>{t(`efecto.movimiento.${m}`)}</option>)}
-            </select>
-          </label>
-          <AvisoTarjeta g={guarde}>{t("efecto.tarjeta")}</AvisoTarjeta>
-          <SelectorModelo tarea="invitacion-foto" />
-          <button type="button" className="boton boton-primario" disabled={ocupado || faltan.length > 0 || descripcion.trim().length < 2} aria-describedby={faltan.length ? guarde.idFalta : undefined} onClick={crear}>
-            {figuras.length ? t("efecto.otras") : t("efecto.crear")}
-          </button>
-          <LineaFalta id={guarde.idFalta} faltan={faltan} />
-        </>
-      )}
+      {trabajo ? <Progreso t={trabajo} /> : modo === "crear" && describirEfecto()}
       {!trabajo && <Falla t={ultimo} />}
       {falla && <Aviso tipo="error">{falla}</Aviso>}
       {modo === "elegir" && (

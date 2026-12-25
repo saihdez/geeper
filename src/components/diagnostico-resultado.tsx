@@ -126,6 +126,60 @@ function Cuentas({ tienda }: { tienda: boolean }) {
   );
 }
 
+/** El nombre, la nota y cuánto cambió desde la revisión anterior. */
+function LaNota({ d, anterior }: { d: Diagnostico; anterior?: Diagnostico }) {
+  const t = useTranslations("diagnostico");
+  const { nota } = d.resultado;
+  const cambio = nota !== null && anterior?.resultado.nota != null ? nota - anterior.resultado.nota : null;
+  return (
+    <div>
+      <h2 className="break-words text-sm text-tenue">{d.nombre}</h2>
+      {nota === null ? <p className="mt-1">{t("sinNota")}</p> : (
+        <p className="mt-1 flex flex-wrap items-baseline gap-x-3">
+          <span className="text-5xl font-bold tabular-nums tracking-tight" aria-label={t("nota", { n: nota })}>{nota}</span>
+          <span className="text-lg font-medium">{t(`banda.${bandaDe(nota)}`)}</span>
+        </p>
+      )}
+      {cambio !== null && <p className="mt-1 text-sm text-tenue">{t(`cambio.${cambio > 0 ? "sube" : cambio < 0 ? "baja" : "igual"}`, { n: Math.abs(cambio), cuando: haceCuanto(anterior!.creado) })}</p>}
+    </div>
+  );
+}
+
+/** Los videos que más rindieron y, sin ese dato, los más vistos. */
+function VideosCanal({ canal }: { canal: Diagnostico["canal"] }) {
+  const t = useTranslations("diagnostico.canal");
+  const videos = canal?.videos ?? [];
+  const mejores = videos.filter((v) => v.veces !== null).sort((a, b) => b.veces! - a.veces!).slice(0, 4);
+  const clasicos = videos.filter((v) => v.veces === null).sort((a, b) => b.vistas - a.vistas).slice(0, 4);
+  return (
+    <>
+      {!!mejores.length && (
+        <Seccion titulo={t("mejores")} descripcion={t("mejoresTexto")}>
+          <ul className="grid grid-cols-[repeat(auto-fill,minmax(168px,210px))] gap-4">{mejores.map((v) => <Miniatura key={v.id} v={v} />)}</ul>
+        </Seccion>
+      )}
+      {!!clasicos.length && (
+        <Seccion titulo={t("clasicos")} descripcion={t("clasicosTexto")}>
+          <ul className="grid grid-cols-[repeat(auto-fill,minmax(168px,210px))] gap-4">{clasicos.map((v) => <Miniatura key={v.id} v={v} />)}</ul>
+        </Seccion>
+      )}
+    </>
+  );
+}
+
+/** Revisiones que no piden nada, plegadas; sin ninguna, no se dibuja. */
+function ListaRevisiones({ titulo, explica, revisiones }: { titulo: string; explica?: string; revisiones: Revision[] }) {
+  const texto = useTextos();
+  if (!revisiones.length) return null;
+  return (
+    <details className="tarjeta p-4 text-sm">
+      <summary className="cursor-pointer font-semibold">{titulo}</summary>
+      {explica && <p className="mt-3 text-tenue">{explica}</p>}
+      <ul className={`${explica ? "mt-1" : "mt-3"} grid gap-1 sm:grid-cols-2`}>{revisiones.map((r) => <li key={r.id}>{texto(r, "que")}</li>)}</ul>
+    </details>
+  );
+}
+
 export function ResultadoDiagnostico({ d, anterior, ocupado, recargar, borrar, otraVez }: { d: Diagnostico; anterior?: Diagnostico; ocupado: boolean; recargar: () => Promise<unknown>; borrar: () => Promise<void>; otraVez?: () => void }) {
   const t = useTranslations("diagnostico");
   const texto = useTextos();
@@ -155,9 +209,6 @@ export function ResultadoDiagnostico({ d, anterior, ocupado, recargar, borrar, o
   const arreglar = porArreglar(d.tipo, d.revisiones, primero);
   const bien = d.revisiones.filter((r) => r.veredicto === "bien");
   const sinDatos = d.revisiones.filter((r) => r.veredicto === "sinDatos");
-  const cambio = nota !== null && anterior?.resultado.nota != null ? nota - anterior.resultado.nota : null;
-  const mejores = (d.canal?.videos ?? []).filter((v) => v.veces !== null).sort((a, b) => b.veces! - a.veces!).slice(0, 4);
-  const clasicos = (d.canal?.videos ?? []).filter((v) => v.veces === null).sort((a, b) => b.vistas - a.vistas).slice(0, 4);
   const pagina = d.tipo === "web" || d.tipo === "tienda";
   const resumen = () => [
     t("resumen.titulo", { nombre: d.nombre, nota: nota ?? "–" }), d.enlace,
@@ -165,34 +216,46 @@ export function ResultadoDiagnostico({ d, anterior, ocupado, recargar, borrar, o
     ...arreglar.map((r, i) => `${i + 1}. ${texto(r, "que")}\n   ${texto(r, "mal")}\n   ${t("comoArreglar")} ${texto(r, "arreglo")}`),
   ].join("\n");
 
+  /** Una parte del camino, con su nota. */
+  function tramo(a: (typeof areas)[number]) {
+    return (
+      <li key={a.id} className="grid grid-cols-[8.5rem_minmax(0,1fr)_2rem] items-center gap-3 text-sm sm:grid-cols-[10rem_minmax(0,1fr)_2rem]">
+        <span className={a.id === primero ? "font-semibold" : ""}>{t(`areas.${a.id}`)}{a.id === primero && <span className="block text-xs font-medium text-amber-300">{t("empieza")}</span>}</span>
+        {a.nota === null ? <span className="col-span-2 text-xs text-tenue">{t("sinDatos")}</span> : (
+          <>
+            <span className="h-2 overflow-hidden rounded-full bg-borde" aria-hidden="true"><span className={`block h-full rounded-full ${COLOR[bandaDe(a.nota)]}`} style={{ width: `${Math.max(3, a.nota)}%` }} /></span>
+            <span className="text-right tabular-nums">{a.nota}</span>
+          </>
+        )}
+      </li>
+    );
+  }
+
+  function arreglo(r: (typeof arreglar)[number], i: number) {
+    return (
+      <li key={r.id} className="grid grid-cols-[1.5rem_minmax(0,1fr)] gap-x-3 py-4 first:pt-0 last:pb-0">
+        <span className="font-semibold tabular-nums text-tenue">{i + 1}</span>
+        <div className="space-y-1 text-sm">
+          <h4 className="text-base font-medium">{texto(r, "que")} <span className="text-xs font-normal text-tenue">{t(`areas.${r.area}`)}</span></h4>
+          <p>{texto(r, "mal")}</p>
+          {!!r.pruebas?.length && (
+            <ul aria-label={t("loQueLei")} className="space-y-0.5 text-tenue">{r.pruebas.map((p, k) => <li key={k} className="break-words">«{p}»</li>)}</ul>
+          )}
+          <p><b className="font-medium">{t("comoArreglar")}</b> {texto(r, "arreglo")}</p>
+        </div>
+      </li>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <section className="tarjeta grid gap-6 p-4 sm:p-6 md:grid-cols-[minmax(0,1fr)_auto]">
         <div className="min-w-0 space-y-5">
-          <div>
-            <h2 className="break-words text-sm text-tenue">{d.nombre}</h2>
-            {nota === null ? <p className="mt-1">{t("sinNota")}</p> : (
-              <p className="mt-1 flex flex-wrap items-baseline gap-x-3">
-                <span className="text-5xl font-bold tabular-nums tracking-tight" aria-label={t("nota", { n: nota })}>{nota}</span>
-                <span className="text-lg font-medium">{t(`banda.${bandaDe(nota)}`)}</span>
-              </p>
-            )}
-            {cambio !== null && <p className="mt-1 text-sm text-tenue">{t(`cambio.${cambio > 0 ? "sube" : cambio < 0 ? "baja" : "igual"}`, { n: Math.abs(cambio), cuando: haceCuanto(anterior!.creado) })}</p>}
-          </div>
+          <LaNota d={d} anterior={anterior} />
           <div>
             <h3 className="mb-2 text-sm font-medium">{t("camino")}</h3>
             <ol className="space-y-2.5">
-              {areas.map((a) => (
-                <li key={a.id} className="grid grid-cols-[8.5rem_minmax(0,1fr)_2rem] items-center gap-3 text-sm sm:grid-cols-[10rem_minmax(0,1fr)_2rem]">
-                  <span className={a.id === primero ? "font-semibold" : ""}>{t(`areas.${a.id}`)}{a.id === primero && <span className="block text-xs font-medium text-amber-300">{t("empieza")}</span>}</span>
-                  {a.nota === null ? <span className="col-span-2 text-xs text-tenue">{t("sinDatos")}</span> : (
-                    <>
-                      <span className="h-2 overflow-hidden rounded-full bg-borde" aria-hidden="true"><span className={`block h-full rounded-full ${COLOR[bandaDe(a.nota)]}`} style={{ width: `${Math.max(3, a.nota)}%` }} /></span>
-                      <span className="text-right tabular-nums">{a.nota}</span>
-                    </>
-                  )}
-                </li>
-              ))}
+              {areas.map(tramo)}
             </ol>
             {primero && <p className="mt-3 text-sm text-tenue">{t("empiezaPorque", { area: t(`areas.${primero}`) })}</p>}
           </div>
@@ -225,40 +288,18 @@ export function ResultadoDiagnostico({ d, anterior, ocupado, recargar, borrar, o
       <Seccion titulo={t("arreglar")}>
         {!arreglar.length && <p className="text-sm">{t("nadaQueArreglar")}</p>}
         <ol className="divide-y divide-borde">
-          {arreglar.slice(0, todo ? undefined : A_LA_VISTA).map((r, i) => (
-            <li key={r.id} className="grid grid-cols-[1.5rem_minmax(0,1fr)] gap-x-3 py-4 first:pt-0 last:pb-0">
-              <span className="font-semibold tabular-nums text-tenue">{i + 1}</span>
-              <div className="space-y-1 text-sm">
-                <h4 className="text-base font-medium">{texto(r, "que")} <span className="text-xs font-normal text-tenue">{t(`areas.${r.area}`)}</span></h4>
-                <p>{texto(r, "mal")}</p>
-                {!!r.pruebas?.length && (
-                  <ul aria-label={t("loQueLei")} className="space-y-0.5 text-tenue">{r.pruebas.map((p, k) => <li key={k} className="break-words">«{p}»</li>)}</ul>
-                )}
-                <p><b className="font-medium">{t("comoArreglar")}</b> {texto(r, "arreglo")}</p>
-              </div>
-            </li>
-          ))}
+          {arreglar.slice(0, todo ? undefined : A_LA_VISTA).map(arreglo)}
         </ol>
         {!todo && arreglar.length > A_LA_VISTA && <button type="button" className="boton" onClick={() => setTodo(true)}>{t("verMas", { n: arreglar.length - A_LA_VISTA })}</button>}
       </Seccion>
 
       <Ideas d={d} recargar={recargar} />
 
-      {!!mejores.length && (
-        <Seccion titulo={t("canal.mejores")} descripcion={t("canal.mejoresTexto")}>
-          <ul className="grid grid-cols-[repeat(auto-fill,minmax(168px,210px))] gap-4">{mejores.map((v) => <Miniatura key={v.id} v={v} />)}</ul>
-        </Seccion>
-      )}
-
-      {!!clasicos.length && (
-        <Seccion titulo={t("canal.clasicos")} descripcion={t("canal.clasicosTexto")}>
-          <ul className="grid grid-cols-[repeat(auto-fill,minmax(168px,210px))] gap-4">{clasicos.map((v) => <Miniatura key={v.id} v={v} />)}</ul>
-        </Seccion>
-      )}
+      <VideosCanal canal={d.canal} />
 
       {pagina && <Cuentas tienda={d.tipo === "tienda"} />}
-      {!!bien.length && <details className="tarjeta p-4 text-sm"><summary className="cursor-pointer font-semibold">{t("bien", { n: bien.length })}</summary><ul className="mt-3 grid gap-1 sm:grid-cols-2">{bien.map((r) => <li key={r.id}>{texto(r, "que")}</li>)}</ul></details>}
-      {!!sinDatos.length && <details className="tarjeta p-4 text-sm"><summary className="cursor-pointer font-semibold">{t("noPude", { n: sinDatos.length })}</summary><p className="mt-3 text-tenue">{t("noPudeTexto")}</p><ul className="mt-1 grid gap-1 sm:grid-cols-2">{sinDatos.map((r) => <li key={r.id}>{texto(r, "que")}</li>)}</ul></details>}
+      <ListaRevisiones titulo={t("bien", { n: bien.length })} revisiones={bien} />
+      <ListaRevisiones titulo={t("noPude", { n: sinDatos.length })} explica={t("noPudeTexto")} revisiones={sinDatos} />
     </div>
   );
 }

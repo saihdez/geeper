@@ -76,9 +76,28 @@ export function Diagnostico() {
   const actual = datos?.diagnosticos.find((d) => d.id === abierto) ?? visibles?.[0];
   const anterior = actual && datos?.diagnosticos.find((d) => d.estado === "listo" && d.tipo === actual.tipo && d.creado < actual.creado && claveDe(d.enlace) === claveDe(actual.enlace));
 
-  return (
-    <div className="space-y-6">
-      <CabeceraEstudio titulo={t("titulo")} texto={t("texto")} />
+  function camposPerfil() {
+    return (
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Campo etiqueta={t("perfil.oficio")}><input className="campo" maxLength={200} placeholder={t("perfil.oficioEjemplo")} {...campo("oficio")} /></Campo>
+        <Campo etiqueta={t("perfil.nombre")} ayuda={t("perfil.nombreAyuda")}><input className="campo" maxLength={120} {...campo("nombre")} /></Campo>
+        <Campo etiqueta={t("perfil.bio")}><textarea className="campo" rows={4} maxLength={1000} {...campo("bio")} /></Campo>
+        <Campo etiqueta={t("perfil.ganchos")} ayuda={t("perfil.ganchosAyuda")}><textarea className="campo" rows={4} {...campo("ganchos")} /></Campo>
+        <Campo etiqueta={t("perfil.enlaceBio")}><input className="campo" inputMode="url" maxLength={500} value={bioEnlace} onChange={(e) => setEnlaceBio(e.target.value)} /></Campo>
+        <fieldset>
+          <legend className="etiqueta">{t("perfil.numeros")}</legend>
+          <div className="grid grid-cols-3 gap-2">
+            {(["alcance", "visitas", "clics"] as const).map((k) => (
+              <label key={k} className="flex flex-col justify-between gap-1 text-xs text-tenue">{t(`perfil.${k}`)}<input className="campo" inputMode="numeric" maxLength={15} {...campo(k)} /></label>
+            ))}
+          </div>
+        </fieldset>
+      </div>
+    );
+  }
+
+  function pedido() {
+    return (
       <form className="tarjeta space-y-4 p-4" onSubmit={(e) => { e.preventDefault(); if (!falta && !ocupado) void revisar(enlace, que.tipo === "perfil"); }}>
         <div className="flex flex-col gap-2 sm:flex-row">
           <input className="campo min-w-0 flex-1" aria-label={t("enlace")} aria-describedby={idAyuda} inputMode="url" autoCapitalize="none" autoComplete="off" spellCheck={false} maxLength={500}
@@ -86,25 +105,28 @@ export function Diagnostico() {
           <button type="submit" className="boton boton-primario" disabled={falta || ocupado}>{ocupado ? t("revisando") : t("revisar")}</button>
         </div>
         <p id={idAyuda} className="text-sm text-tenue" aria-live="polite">{que ? t(`es.${que.tipo}`, { red: que.red ?? "" }) : t("sinIa")}</p>
-        {que?.tipo === "perfil" && (
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Campo etiqueta={t("perfil.oficio")}><input className="campo" maxLength={200} placeholder={t("perfil.oficioEjemplo")} {...campo("oficio")} /></Campo>
-            <Campo etiqueta={t("perfil.nombre")} ayuda={t("perfil.nombreAyuda")}><input className="campo" maxLength={120} {...campo("nombre")} /></Campo>
-            <Campo etiqueta={t("perfil.bio")}><textarea className="campo" rows={4} maxLength={1000} {...campo("bio")} /></Campo>
-            <Campo etiqueta={t("perfil.ganchos")} ayuda={t("perfil.ganchosAyuda")}><textarea className="campo" rows={4} {...campo("ganchos")} /></Campo>
-            <Campo etiqueta={t("perfil.enlaceBio")}><input className="campo" inputMode="url" maxLength={500} value={bioEnlace} onChange={(e) => setEnlaceBio(e.target.value)} /></Campo>
-            <fieldset>
-              <legend className="etiqueta">{t("perfil.numeros")}</legend>
-              <div className="grid grid-cols-3 gap-2">
-                {(["alcance", "visitas", "clics"] as const).map((k) => (
-                  <label key={k} className="flex flex-col justify-between gap-1 text-xs text-tenue">{t(`perfil.${k}`)}<input className="campo" inputMode="numeric" maxLength={15} {...campo(k)} /></label>
-                ))}
-              </div>
-            </fieldset>
-          </div>
-        )}
+        {que?.tipo === "perfil" && camposPerfil()}
         {fallo && <Aviso tipo="error">{fallo}</Aviso>}
       </form>
+    );
+  }
+
+  function yaHecho(d: Datos) {
+    return (
+      <li key={d.id}>
+        <button type="button" className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm" aria-current={d.id === actual?.id ? "true" : undefined} onClick={() => { setAbierto(d.id); scrollTo({ top: 0 }); }}>
+          <span className="w-8 text-right font-semibold tabular-nums">{d.resultado.nota ?? "–"}</span>
+          <span className={`min-w-0 flex-1 truncate ${d.id === actual?.id ? "font-medium" : ""}`}>{d.nombre}</span>
+          <span className="shrink-0 text-xs text-tenue">{haceCuanto(d.creado)}</span>
+        </button>
+      </li>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <CabeceraEstudio titulo={t("titulo")} texto={t("texto")} />
+      {pedido()}
 
       {deNegocio.barra}
       {!visibles && (error ? <Aviso tipo="error">{error}</Aviso> : <Cargando />)}
@@ -118,15 +140,7 @@ export function Diagnostico() {
         <section className="space-y-2">
           <h2 className="font-semibold">{t("anteriores")}</h2>
           <ul className="tarjeta divide-y divide-borde">
-            {visibles.map((d) => (
-              <li key={d.id}>
-                <button type="button" className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm" aria-current={d.id === actual?.id ? "true" : undefined} onClick={() => { setAbierto(d.id); scrollTo({ top: 0 }); }}>
-                  <span className="w-8 text-right font-semibold tabular-nums">{d.resultado.nota ?? "–"}</span>
-                  <span className={`min-w-0 flex-1 truncate ${d.id === actual?.id ? "font-medium" : ""}`}>{d.nombre}</span>
-                  <span className="shrink-0 text-xs text-tenue">{haceCuanto(d.creado)}</span>
-                </button>
-              </li>
-            ))}
+            {visibles.map(yaHecho)}
           </ul>
         </section>
       )}

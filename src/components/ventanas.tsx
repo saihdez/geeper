@@ -189,46 +189,53 @@ export function GrupoVentanas({ grupo, items, etiqueta, porDefecto, pasoAPaso = 
     });
   };
   if (!lista.length) return null;
+
+  function pestana(x: ItemVentana, n: number) {
+    const sel = x.id === activa;
+    return (
+      <button key={x.id} type="button" role="tab" id={`${grupo}-${x.id}-tab`} aria-selected={sel} aria-controls={`${grupo}-${x.id}-panel`} tabIndex={sel ? 0 : -1}
+        onClick={() => ir(x.id)}
+        onKeyDown={(e) => {
+          const d = e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : e.key === "ArrowUp" || e.key === "ArrowLeft" ? -1 : 0;
+          if (!d) return;
+          e.preventDefault();
+          const otro = lista[(n + d + lista.length) % lista.length]!;
+          ir(otro.id);
+          document.getElementById(`${grupo}-${otro.id}-tab`)?.focus();
+        }}
+        className={arriba ? "segmento" : `flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-left text-sm transition-colors duration-150 lg:w-full ${sel ? "bg-white/10 text-white" : "text-tenue hover:bg-white/5 hover:text-white"}`}>
+        {x.imagen && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={x.imagen} alt="" loading="lazy" className="h-9 w-9 shrink-0 rounded object-cover" />
+        )}
+        <span className="min-w-0">
+          <span className="flex items-center gap-1.5 whitespace-nowrap font-medium">
+            {x.titulo}
+            {x.aviso && <span className="h-2 w-2 shrink-0 rounded-full bg-amber-400" aria-label={t("hayAlgo")} />}
+          </span>
+          {x.detalle && !arriba && <span className="hidden max-w-[13rem] truncate text-xs text-tenue lg:block">{x.detalle}</span>}
+        </span>
+      </button>
+    );
+  }
+
+  function panel(x: ItemVentana) {
+    return (
+      <div key={x.id} role="tabpanel" id={`${grupo}-${x.id}-panel`} aria-labelledby={`${grupo}-${x.id}-tab`} data-ventana={`${grupo}:${x.id}`}
+        hidden={!soloAngosta && x.id !== activa} className={`scroll-mt-28${soloAngosta && x.id !== activa ? " max-lg:hidden" : ""}`}>
+        <div id={anclaDe(x)} data-seccion={x.ancla ? undefined : ""} className="scroll-mt-28 space-y-4">{!x.perezoso || vistas.has(x.id) ? x.contenido : null}</div>
+      </div>
+    );
+  }
+
   return (
     <div className={arriba ? "space-y-4" : "grid items-start gap-4 lg:grid-cols-[var(--ancho-lista)_minmax(0,1fr)]"} style={{ "--ancho-lista": anchoLista } as React.CSSProperties}>
       <div role="tablist" hidden={arriba && lista.length === 1} aria-label={etiqueta} aria-orientation={arriba ? "horizontal" : "vertical"}
         className={arriba ? `segmentado${soloAngosta ? " lg:hidden!" : ""}` : "-mx-1 flex gap-1 overflow-x-auto px-1 pb-1 lg:sticky lg:top-24 lg:mx-0 lg:max-h-[calc(100dvh-8rem)] lg:flex-col lg:overflow-y-auto lg:overflow-x-visible lg:px-0"}>
-        {lista.map((x, n) => {
-          const sel = x.id === activa;
-          return (
-            <button key={x.id} type="button" role="tab" id={`${grupo}-${x.id}-tab`} aria-selected={sel} aria-controls={`${grupo}-${x.id}-panel`} tabIndex={sel ? 0 : -1}
-              onClick={() => ir(x.id)}
-              onKeyDown={(e) => {
-                const d = e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : e.key === "ArrowUp" || e.key === "ArrowLeft" ? -1 : 0;
-                if (!d) return;
-                e.preventDefault();
-                const otro = lista[(n + d + lista.length) % lista.length]!;
-                ir(otro.id);
-                document.getElementById(`${grupo}-${otro.id}-tab`)?.focus();
-              }}
-              className={arriba ? "segmento" : `flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-left text-sm transition-colors duration-150 lg:w-full ${sel ? "bg-white/10 text-white" : "text-tenue hover:bg-white/5 hover:text-white"}`}>
-              {x.imagen && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={x.imagen} alt="" loading="lazy" className="h-9 w-9 shrink-0 rounded object-cover" />
-              )}
-              <span className="min-w-0">
-                <span className="flex items-center gap-1.5 whitespace-nowrap font-medium">
-                  {x.titulo}
-                  {x.aviso && <span className="h-2 w-2 shrink-0 rounded-full bg-amber-400" aria-label={t("hayAlgo")} />}
-                </span>
-                {x.detalle && !arriba && <span className="hidden max-w-[13rem] truncate text-xs text-tenue lg:block">{x.detalle}</span>}
-              </span>
-            </button>
-          );
-        })}
+        {lista.map(pestana)}
       </div>
       <div className={soloAngosta ? `min-w-0 ${columnas ? `lg:grid lg:gap-x-8 lg:gap-y-4 ${columnas}` : "lg:space-y-4"}` : "min-w-0"}>
-        {lista.map((x) => (
-          <div key={x.id} role="tabpanel" id={`${grupo}-${x.id}-panel`} aria-labelledby={`${grupo}-${x.id}-tab`} data-ventana={`${grupo}:${x.id}`}
-            hidden={!soloAngosta && x.id !== activa} className={`scroll-mt-28${soloAngosta && x.id !== activa ? " max-lg:hidden" : ""}`}>
-            <div id={anclaDe(x)} data-seccion={x.ancla ? undefined : ""} className="scroll-mt-28 space-y-4">{!x.perezoso || vistas.has(x.id) ? x.contenido : null}</div>
-          </div>
-        ))}
+        {lista.map(panel)}
         {pasoAPaso && lista.length > 1 && (
           <div className="mt-4 flex items-center gap-2">
             <button type="button" className="boton" disabled={i <= 0} onClick={() => ir(lista[i - 1]!.id)}>{t("anterior")}</button>
