@@ -189,7 +189,7 @@ function Retratos({ vistas, pidiendo, elegir, pedirMas }: { vistas: Vistas; pidi
   );
 }
 
-function Pastillas<T extends string | number>({ nombre, titulo, valor, opciones, elegir }: {
+export function Pastillas<T extends string | number>({ nombre, titulo, valor, opciones, elegir }: {
   nombre: string; titulo: string; valor: T; opciones: [T, string][]; elegir: (v: T) => void;
 }) {
   return (

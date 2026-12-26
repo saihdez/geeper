@@ -15,6 +15,8 @@ const TRAZOS: Record<string, React.ReactNode> = {
   // Clips: tijeras.
   "/clips": <><circle cx="6" cy="6" r="3" /><circle cx="6" cy="18" r="3" /><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12" /></>,
   // Avatares: una persona.
+  // One-shot: un cuadro vertical que se reproduce.
+  "/one-shot": <><rect x="6" y="2.5" width="12" height="19" rx="2" /><path d="M10.5 9v6l4.5-3z" /></>,
   // Video de modelo: una persona con vestido entre dos bordes de pantalla.
   "/video-modelo": <><circle cx="12" cy="4.5" r="2" /><path d="M9.5 9h5l-1 4 2.5 5h-8l2.5-5zM10.5 18v3.5M13.5 18v3.5M3 4v16M21 4v16" /></>,
   "/avatares": <><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6" /></>,

@@ -25,6 +25,7 @@ import { generarPresentador, type OpcionesPresentador } from "@/lib/presentador"
 import { PedidoRehacer, rehacerEscena } from "@/servicios/rehacer";
 import { PedidoAccion } from "@/lib/accion";
 import { crearAccion } from "@/servicios/accion";
+import { crearOneShot, PedidoOneShot } from "@/servicios/one-shot";
 import { crearVideoModelo, MUSICA_MODELO, PedidoModelo } from "@/servicios/video-modelo";
 import { animarEscenasDelVideo } from "@/servicios/animar-escenas";
 import { escenasEnLinea } from "@/lib/linea";
@@ -688,6 +689,12 @@ async function modeloCrear(t: Trabajo, h: Herramientas): Promise<Salida> {
   return { resultado, siguiente: siguienteDe(t.payload, MUSICA_MODELO) };
 }
 
+async function oneShotCrear(t: Trabajo, h: Herramientas): Promise<Salida> {
+  const pedido = PedidoOneShot.parse(t.payload.pedido);
+  const resultado = await crearOneShot(conAvance(h, "Trabajando en tu one-shot"), t.proyectoId!, pedido, String(t.payload.modelo), h.etapa);
+  return { resultado, siguiente: siguienteDe(t.payload, { pedido: { animo: pedido.animo } }) };
+}
+
 async function escenaRehacer(t: Trabajo, h: Herramientas): Promise<Salida> {
   const pedido = PedidoRehacer.parse(t.payload.pedido);
   await h.etapa(pedido.tipo === "persona" ? "Buscando a la persona en cada cuadro" : "Preparando la toma", 0.01);
@@ -874,6 +881,7 @@ export const EJECUTORES: Record<TipoTrabajo, (t: Trabajo, h: Herramientas) => Pr
   "escenas.animar": escenasAnimar,
   "accion.crear": accionCrear,
   "modelo.crear": modeloCrear,
+  "oneshot.crear": oneShotCrear,
   "escena.rehacer": escenaRehacer,
   "workflow.correr": workflowCorrer,
   "escena3d.crear": escena3dCrear,

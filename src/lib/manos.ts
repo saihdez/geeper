@@ -433,6 +433,21 @@ const NUMEROS: Datos = { un: "1", una: "1", dos: "2", tres: "3", cuatro: "4" };
 /** Van antes que las de siempre: «crea un avatar para mis videos» es un avatar, no un video. */
 const ANTES: Mano[] = [
   {
+    id: "oneshot.crear",
+    titulo: "Crear un one-shot",
+    que: "Crea una imagen con IA y la anima en un solo clip continuo, sin cortes, con música si quieres.",
+    destino: "oneShot",
+    tarjeta: true,
+    tarda: "10 a 25 minutos",
+    campos: () => [
+      { clave: "imagen", etiqueta: "¿Qué se ve?", tipo: "largo", requerido: true },
+      { clave: "movimiento", etiqueta: "¿Qué se mueve y cómo va la cámara?", tipo: "largo", requerido: true },
+      { clave: "animo", etiqueta: "Música", tipo: "opcion", opciones: Object.entries(NOMBRE_ANIMO).map(([valor, etiqueta]) => ({ valor, etiqueta })) },
+    ],
+    resumen: (d) => `Crear un one-shot${d.imagen ? ` de «${d.imagen}»` : ""}`,
+    reconocer: (t) => (/\bone[- ]?shot\b/.test(t) && CREAR.test(t) ? SIN_DATOS : null),
+  },
+  {
     id: "modelo.crear",
     titulo: "Crear un video de modelo",
     que: "Crea una modelo o un modelo con IA que posa en un video corto de moda con música.",

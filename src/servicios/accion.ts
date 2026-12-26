@@ -38,7 +38,7 @@ const IMAGEN_POR_DEFECTO = "qwen2512";
 /** Wan 2.2 14B; si no puede, el 5B (menos detalle, pero también se mueve). */
 const MODELOS = ["i2v", "rapido"] as const;
 /** Más detalle que los 480 de siempre; sigue entrando en 16 GB con el manejo de memoria de Wan2GP. */
-const RESOLUCION_ACCION: Record<Formato, string> = { "9:16": "544x960", "16:9": "960x544", "1:1": "720x720" };
+export const RESOLUCION_ACCION: Record<Formato, string> = { "9:16": "544x960", "16:9": "960x544", "1:1": "720x720" };
 /** Sin «blurry»: el desenfoque del movimiento se pide, y se contradicen. */
 const NEGATIVO_ACCION = `${NEGATIVO_REALISTA.replace("blurry, ", "")}, slow motion, static, frozen pose, extra limbs, extra legs, duplicated subject, walking backwards`;
 
@@ -186,7 +186,7 @@ export async function normalizar(video: string, salida: string, formato: Formato
 }
 
 /** Guarda las tomas como un proyecto (una escena por toma, sin voz) con su video ya unido. */
-export async function guardarAccion(ctx: Pick<ContextoPlano, "dir">, proyectoId: string, pedido: Pick<PedidoAccion, "formato">, tomas: { ruta: string; prompt: string }[], nota = "Escena de acción") {
+export async function guardarAccion(ctx: Pick<ContextoPlano, "dir">, proyectoId: string, pedido: Pick<PedidoAccion, "formato">, tomas: { ruta: string; prompt: string; /** La de la imagen de inicio, si limita el uso del video. */ licencia?: string }[], nota = "Escena de acción") {
   const fila = await db.proyecto.findUniqueOrThrow({ where: { id: proyectoId } });
   const { datos } = await obtenerPlantilla(fila.plantilla);
   const assets: Record<string, Asset> = {};
@@ -198,7 +198,7 @@ export async function guardarAccion(ctx: Pick<ContextoPlano, "dir">, proyectoId:
     const [idToma, idSilencio] = [`toma-${e}`, `silencio-${e}`];
     await fs.copyFile(t.ruta, path.join(ctx.dir, "assets", `${idToma}.mp4`));
     const toma = await describirAsset(ctx.dir, `assets/${idToma}.mp4`, {
-      id: idToma, tipo: "video", source: "wan", licencia: "Apache-2.0 (Wan 2.2); generado con WanGP (citar a WanGP si se vende el video)",
+      id: idToma, tipo: "video", source: "wan", licencia: ["Apache-2.0 (Wan 2.2); generado con WanGP (citar a WanGP si se vende el video)", t.licencia].filter(Boolean).join("; "),
       regenerar: { motor: "wan2gp", prompt: t.prompt, origen: "accion" },
     });
     const duracion = toma.duracion;

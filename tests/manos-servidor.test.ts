@@ -63,6 +63,7 @@ vi.mock("@/app/api/proyectos/[id]/render/route", () => ({ POST: h.fake("render")
 vi.mock("@/app/api/proyectos/[id]/traducir/route", () => ({ POST: h.fake("traducir") }));
 vi.mock("@/app/api/proyectos/[id]/voz/route", () => ({ POST: h.fake("voz") }));
 vi.mock("@/app/api/proyectos/route", () => ({ POST: h.fake("proyectos") }));
+vi.mock("@/app/api/one-shot/route", () => ({ POST: h.fake("one-shot") }));
 vi.mock("@/app/api/video-modelo/route", () => ({ POST: h.fake("video-modelo") }));
 vi.mock("@/app/api/webs/route", () => ({ POST: h.fake("webs") }));
 vi.mock("@/app/api/webs/replicar/route", () => ({ POST: h.fake("replicar") }));
@@ -161,6 +162,7 @@ describe("hacerMano: cada mano llama a su ruta y contesta con palabras simples",
     ["shady.pedir", { pedido: "revisa el repo" }, null],
     ["imagen.a3d", { imagen: "i.png" }, null, { imagen: archivo("i.png") }],
     ["modelo.crear", { genero: "hombre" }, null],
+    ["oneshot.crear", { imagen: "un faro", movimiento: "la cámara avanza", animo: "calm" }, null],
   ];
 
   it.each(CASOS.map((c, i) => [`${i}: ${c[0]} ${JSON.stringify(c[1])}`, c] as const))("%s", async (_n, c) => {
