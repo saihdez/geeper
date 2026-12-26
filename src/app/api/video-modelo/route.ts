@@ -1,6 +1,5 @@
 import { enIdioma, json, manejar } from "@/lib/http";
-import { revisarWan2gp } from "@/lib/instalar-wan2gp";
-import { opcionesVideoModelo, PedidoModelo, pedirVideoModelo } from "@/servicios/video-modelo";
+import { exigirWan2gp, opcionesVideoModelo, PedidoModelo, pedirVideoModelo } from "@/servicios/video-modelo";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +17,7 @@ export async function GET() {
 export async function POST(req: Request) {
   return manejar(async () => {
     const pedido = PedidoModelo.parse(await req.json());
-    if (revisarWan2gp().falta) throw new Error("Falta instalar Wan2GP: ve a Sistema y pulsa «Instalar» en «Wan2GP».");
+    exigirWan2gp();
     const p = await pedirVideoModelo(pedido);
     return json({ id: p.id }, 201);
   });

@@ -2163,5 +2163,7 @@ acción», `musica.generar` y `render.entregar`. No hay un camino nuevo para la 
   «interrumpido» y se relanza ese; `modelo.crear` no repite lo que ya está en `build/modelo/`.
 - **«Las mejores» son las de cara más clara** (YuNet, en CPU). No revisa manos ni cuerpo; una foto mala con buena cara puede pasar.
 - **Cada foto es una toma de 5 s sin cortes** con Wan 2.2 I2V 14B. Entre una toma y otra sí hay un corte: parten de fotos distintas.
-- **Temas en lista cerrada, sin texto libre:** la persona siempre es adulta, inventada y va vestida.
+- **Temas y rasgos en listas cerradas, sin texto libre:** la persona siempre es adulta, inventada y va vestida.
+- **Elegir a la persona es opcional:** los retratos son una propuesta de «Avatares» (`avatar.proponer`). El elegido se copia a
+  `build/modelo/retrato.png` al pedir el video, y sólo vale si salió de los mismos rasgos, tema y estilo.
 - Sin medir con la tarjeta: el tiempo que se muestra es una estimación.

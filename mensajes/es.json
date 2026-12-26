@@ -614,7 +614,7 @@
     "quitarAvatar": "Quitar"
   },
   "videoModelo": {
-    "intro": "Pulsa el botón y Geeper hace todo: crea a la persona, le saca fotos en varias poses, anima las {n} mejores y las une con música. Es una persona adulta inventada, siempre vestida.",
+    "intro": "Di cómo quieres a la persona, mira opciones y elige la que más te guste. O pulsa «Crear el video» y Geeper elige por ti. Le saca fotos en varias poses, anima las {n} mejores y las une con música. Es una persona adulta inventada, siempre vestida.",
     "crear": "Crear el video",
     "creando": "Creando…",
     "tarda": "Estimado: unos {min} minutos con la tarjeta de video. Puedes seguir usando Geeper; el video queda en «Mis videos».",
@@ -636,7 +636,77 @@
     "imagenes": "Fotos para elegir",
     "forma": "Forma del video",
     "modelo": "Cómo se anima",
-    "recomendado": "{nombre} (recomendado)"
+    "recomendado": "{nombre} (recomendado)",
+    "persona": "¿Cómo es la persona?",
+    "cualquiera": "Cualquiera",
+    "rasgos": {
+      "edad": {
+        "titulo": "Edad",
+        "veintes": "Unos 25 años",
+        "treintas": "Unos 35 años",
+        "cuarentas": "Unos 45 años",
+        "sesentas": "Más de 60 años"
+      },
+      "origen": {
+        "titulo": "Rasgos",
+        "latino": "Latinos",
+        "europeo": "Europeos",
+        "africano": "Africanos",
+        "asiatico": "Asiáticos",
+        "indio": "Indios",
+        "arabe": "Árabes"
+      },
+      "piel": {
+        "titulo": "Piel",
+        "clara": "Clara",
+        "triguena": "Trigueña",
+        "morena": "Morena",
+        "oscura": "Oscura"
+      },
+      "colorPelo": {
+        "titulo": "Color de pelo",
+        "negro": "Negro",
+        "castano": "Castaño",
+        "rubio": "Rubio",
+        "pelirrojo": "Pelirrojo",
+        "canoso": "Canoso"
+      },
+      "peinado": {
+        "titulo": "Peinado",
+        "corto": "Corto",
+        "medio": "Hasta los hombros",
+        "largo": "Largo y liso",
+        "ondulado": "Largo y ondulado",
+        "rizado": "Rizado",
+        "recogido": "Recogido"
+      },
+      "ojos": {
+        "titulo": "Ojos",
+        "marrones": "Marrones",
+        "verdes": "Verdes",
+        "azules": "Azules",
+        "miel": "Color miel"
+      },
+      "cuerpo": {
+        "titulo": "Cuerpo",
+        "delgado": "Delgado",
+        "atletico": "Atlético",
+        "curvas": "Con curvas",
+        "grande": "Talla grande"
+      }
+    },
+    "verOpciones": "Ver 4 opciones",
+    "verOtras": "Ver otras 4",
+    "pidiendo": "Pidiendo…",
+    "opcionesNota": "Son retratos de la cara y tardan unos minutos. El cuerpo se ve en el video.",
+    "cambiaste": "Cambiaste cómo es la persona. Pide opciones nuevas para verla así.",
+    "enFila": "En la fila: empieza cuando la tarjeta de video quede libre.",
+    "dibujando": "Haciendo los retratos…",
+    "sinOpciones": "No salieron los retratos. Pide otros 4.",
+    "toca": "Toca la que más te guste",
+    "opcion": "Opción {n}",
+    "conElegida": "El video se hace con la opción {n}.",
+    "sinElegida": "Si no eliges una opción, Geeper crea a la persona por ti."
   },
   "accion": {
     "que": "¿Qué tiene que pasar?",
