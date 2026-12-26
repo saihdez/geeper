@@ -44,7 +44,10 @@ export function useRecordado<T>(clave: string | null): T | null {
   return useSyncExternalStore(sinAvisos, () => (clave === null ? null : recordado<T>(clave)), () => null);
 }
 
-/** Sólo para las pruebas. */
+/** Al fallar una pantalla: lo guardado por una versión anterior puede ser la causa, y volvería a romperla. */
 export function olvidarTodo(): void {
   memoria.clear();
+  try {
+    for (const k of Object.keys(window.localStorage)) if (k.startsWith(PREFIJO)) window.localStorage.removeItem(k);
+  } catch { /* sin almacenamiento: no hay nada que olvidar */ }
 }

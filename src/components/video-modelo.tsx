@@ -25,7 +25,8 @@ function leerVistas(): Vistas | null {
 export function PaginaVideoModelo() {
   const titulo = useTranslations("destinos")("videoModelo.titulo");
   const t = useTranslations("comun");
-  const { datos, error } = useSondeo<OpcionesVideoModelo>("/api/video-modelo", 60_000, undefined, { recordar: true });
+  // Sin `recordar`: el formulario arranca con estos datos, y unos de una versión anterior lo rompen.
+  const { datos, error } = useSondeo<OpcionesVideoModelo>("/api/video-modelo", 60_000);
   return (
     <div className="max-w-3xl space-y-3">
       <h1 className="titulo-pagina">{titulo}</h1>

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { AvisarFallo } from "@/components/dialogo-opinion";
 import { useTranslations } from "next-intl";
 import { useEffect } from "react";
+import { olvidarTodo } from "@/lib/recuerdo";
 
 export default function ErrorPagina({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   const t = useTranslations("errores.pagina");
@@ -11,6 +12,7 @@ export default function ErrorPagina({ error, reset }: { error: Error & { digest?
   const pestana = t("pestana");
   useEffect(() => {
     document.title = pestana;
+    olvidarTodo();
     console.error(error);
   }, [error, pestana]);
   return (
