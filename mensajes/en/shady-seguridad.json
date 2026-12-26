@@ -1,6 +1,6 @@
 {
   "titulo": "Security",
-  "pronto": "Looks in each repo for keys saved by mistake, dependencies with known flaws and code someone could take advantage of. It runs by itself once a day and when changes are merged. It doesn't use AI or the graphics card, and nothing leaves this computer.",
+  "pronto": "Looks in each repo for keys saved by mistake, dependencies with known flaws, code someone could take advantage of and private things that would be visible once published. It runs by itself once a day and when changes are merged. It doesn't use AI or the graphics card, and nothing leaves this computer.",
   "falta": "The tools are missing in Linux. Open a Linux terminal and run “skills-seguridad” once.",
   "cargando": "Reading the last check…",
   "vacio": "ShadyAI has no repos yet. Add them in “Code maps”.",
@@ -21,8 +21,12 @@
     "clave": "Keys couldn't be searched this time. What you see about them is from the previous check.",
     "paquete": "Dependencies couldn't be checked this time. What you see about them is from the previous check.",
     "codigo": "The code couldn't be checked this time. What you see about it is from the previous check.",
+    "exposicion": "The code couldn't be checked this time for what becomes visible once published. What you see about it is from the previous check.",
+    "build": "The version ready to publish couldn't be checked this time. What you see about it is from the previous check.",
     "base-vieja": "The list of known flaws is more than a week old. Run “skills-seguridad” in Linux to update it."
   },
+  "publicado": "It also checked the version ready to publish on this computer, made {fecha}.",
+  "sinBuild": "There's no version ready to publish on this computer: what would be visible was checked only in the code.",
   "filtro": "What to see",
   "filtros": {
     "urgente": "Urgent",
@@ -77,6 +81,9 @@
     "redireccion": { "titulo": "It could send people to another website", "pasa": "One of your links could end on a fake page.", "hacer": "Allow only your own destinations." },
     "accion-github": { "titulo": "GitHub actions without a fixed version", "pasa": "If someone changes that action, their code runs in your releases.", "hacer": "Pin each action to an exact version." },
     "agotar": { "titulo": "A request could freeze the app", "pasa": "A very long or crafted text would leave it unresponsive.", "hacer": "Set a limit." },
+    "mapa-publico": { "titulo": "Your original code would be visible", "pasa": "Anyone who opens the site could read the code almost as you wrote it.", "hacer": "Turn off source maps for the browser, or delete them after sending them to Sentry." },
+    "clave-publica": { "titulo": "A private key would reach the browser", "pasa": "Anyone who opens the site could copy it and use it.", "hacer": "Change it in its service and ask for only the server to use it." },
+    "archivo-privado": { "titulo": "A private file would ship with what you publish", "pasa": "Anyone who gets the app or opens the site could read it.", "hacer": "Take it out and, if it had keys, change them." },
     "otro": { "titulo": "Code to look at", "pasa": "It looks like a known problem.", "hacer": "Ask to have it checked." }
   },
   "pedido": "Check and fix what the security check found in the “{repo}” repo.\n\n{lista}\n\nHow:\n- Use the revision-seguridad skill if you have it.\n- These are signals. Before changing anything, read the code and check three things: that it can be reached from a real entry point, that the data is controlled by someone without that permission, and that they would gain something they didn't have. If any fails, don't change it: say which one and the line that shows it.\n- Dependencies: move to the first fixed version without jumping a major version. If another one brings it in, update that one or pin the version. Propose major jumps instead of doing them.\n- Keys: never show, copy or test their value. Take them out of the code and tell me which ones I have to change. Don't rewrite git history.\n- Code: a test that fails because of the problem, the smallest fix, and the test passing. Look for the same pattern in the rest of the repo.\n- Don't silence warnings with exclusion comments. Don't test anything against production or live sites.\n- Run types, lint and the tests for what you touch.\n\nAt the end, in simple words: what you confirmed and fixed, what didn't affect us and why, what you couldn't check and what I have to do.",

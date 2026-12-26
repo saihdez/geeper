@@ -29,6 +29,13 @@ describe("lo común", () => {
     expect(lineaProblema(r.problemas[0]!)).toBe("- [urgente] clave-env: .env.local:1 (sólo en la historia de git)");
     expect(lineaProblema(r.problemas[1]!)).toContain("next (directa): 1.0.0 → 1.0.1, 2.0.0 → sin versión arreglada · GHSA-x");
   });
+  it("lo que queda a la vista al publicar tiene su clase, y dice si no había build que mirar", () => {
+    const expuesto = { ...base, id: "build:mapa-publico", tipo: "codigo", clase: "mapa-publico", nivel: "pronto", texto: "Mapas", lugares: [{ archivo: ".next/static/a.js.map" }] };
+    const con = Revision.parse({ ...CRUDA, publicado: null, problemas: [expuesto] });
+    expect(con.publicado).toBeNull();
+    expect(lineaProblema(con.problemas[0]!)).toBe("- [pronto] build:mapa-publico: .next/static/a.js.map · Mapas");
+    expect(r.publicado).toBeUndefined();
+  });
   it("revisa sola una vez al día, y antes sólo si el código cambió", () => {
     const horas = (n: number) => Date.parse(F) + n * 3_600_000;
     expect(tocaRevisar(null, "abc", horas(0))).toBe(true);

@@ -14,7 +14,7 @@ import type { Vista } from "./shady-historial";
 const URL = "/api/shady/seguridad";
 const FILTROS = [...NIVELES, "descartados", "arreglados"] as const;
 type Filtro = (typeof FILTROS)[number];
-const FALLOS = ["clave", "paquete", "codigo", "base-vieja"] as const;
+const FALLOS = ["clave", "paquete", "codigo", "exposicion", "build", "base-vieja"] as const;
 const COLOR: Record<Nivel, string> = { urgente: "bg-red-900/60 text-red-100", pronto: "bg-amber-900/50 text-amber-100", menor: "bg-white/[.08] text-tenue" };
 /** Lo que sólo queda en la historia de git no se arregla en el código: la clave la cambia la persona. */
 const loArreglaLaIA = (p: Problema) => p.tipo !== "clave" || p.sigue !== false;
@@ -104,6 +104,7 @@ function Detalle({ r, instalado, revisar, pedirCambio, decidir }: {
   r: RepoSeguridad; instalado: boolean; revisar: () => void; pedirCambio: PedirCambio; decidir: (p: Problema, motivo: string | null) => Promise<void>;
 }) {
   const t = useTranslations("shadySeguridad");
+  const fecha = useFecha();
   const n = contar(r.revision);
   const [elegido, setElegido] = useState<Filtro | null>(null);
   const filtro = elegido ?? NIVELES.find((x) => n[x] > 0) ?? "urgente";
@@ -122,7 +123,10 @@ function Detalle({ r, instalado, revisar, pedirCambio, decidir }: {
   return (
     <div className="space-y-4">
       <div className="tarjeta flex flex-wrap items-center justify-between gap-3 p-3">
-        <div className="min-w-0 space-y-1"><Resumen r={r} /></div>
+        <div className="min-w-0 space-y-1">
+          <Resumen r={r} />
+          {r.revision?.publicado !== undefined && <p className="text-xs text-tenue">{r.revision.publicado ? t("publicado", { fecha: fecha(r.revision.publicado) }) : t("sinBuild")}</p>}
+        </div>
         <div className="flex flex-wrap gap-2">
           {importantes.length > 0 && <button type="button" className="boton boton-primario" disabled={r.trabajando} onClick={() => pedir(importantes)}>{t("arreglar", { n: importantes.length })}</button>}
           <BotonRevisar r={r} instalado={instalado} revisar={revisar} />

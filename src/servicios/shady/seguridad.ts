@@ -11,7 +11,8 @@ export const MOTIVOS = ["rotada", "no-aplica", "aceptado"] as const;
 /** Las clases con texto propio en mensajes/<idioma>/shady-seguridad.json; una que no esté se ve como «otro». */
 export const CLASES = [
   "clave-env", "clave-codigo", "clave-ejemplo", "paquete", "pagina", "ordenes", "base", "red-interna", "archivos",
-  "cifrado", "permisos", "datos", "deserializar", "redireccion", "accion-github", "agotar", "otro",
+  "cifrado", "permisos", "datos", "deserializar", "redireccion", "accion-github", "agotar",
+  "mapa-publico", "clave-publica", "archivo-privado", "otro",
 ] as const;
 const Clase = z.enum(CLASES).catch("otro");
 
@@ -31,8 +32,10 @@ export type Problema = z.infer<typeof Problema>;
 
 export const Revision = z.object({
   version: z.literal(1), fecha: z.string(), primera: z.string(), commit: z.string(),
-  /** Lo que no se pudo revisar esta vez: «clave», «paquete», «codigo» o «base-vieja». */
+  /** Lo que no se pudo revisar esta vez: «clave», «paquete», «codigo», «exposicion», «build» o «base-vieja». */
   fallos: z.record(z.string(), z.string()),
+  /** De cuándo es el build que se miró; null si es una web y en esta PC no hay uno. Falta si no es una web o la revisión es de antes. */
+  publicado: z.string().nullish(),
   problemas: z.array(Problema),
   arreglados: z.array(z.object({ id: z.string(), clase: Clase, nombre: z.string(), hasta: z.string() })),
 });

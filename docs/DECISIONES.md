@@ -2131,3 +2131,19 @@ dentro de lo que Geeper ya tenía. Sus once skills y sus dos scripts de Python n
 **Lo que no se usa:** la nota de «qué tan humano» es un texto: son reglas pensadas para el inglés y no predicen lo que dice un detector. Tampoco se
 publica en LinkedIn ni se leen sus comentarios: automatizar una cuenta personal va contra sus condiciones. El carrusel en PDF y el calendario
 semanal no se sumaron: el primero no es video y el segundo ya está en Anuncios.
+
+## 119. Lo que queda a la vista al publicar (2026-12-25, idea de BLA)
+
+**Decisión:** de [BLA](https://github.com/qybaihe/bla) (MIT) se usa sólo la idea de mirar lo que se publica, escrita de nuevo en `revisar-seguridad`.
+BLA ofusca programas para que una IA gaste de más al leerlos; aquí no se ofusca nada.
+
+- **Qué busca:** mapas de código con el código original, claves privadas que llegan al navegador y archivos privados (`.env`, llaves, bases de datos)
+  en `public/` o en un paquete. Sale en ShadyAI → Seguridad, en todos los repos.
+- **Dos miradas.** En el código, siempre (`exposicion:…`). En el build de producción, sólo si hay uno en esta PC (`build:…`): el de Farol, Booka y
+  Delfín lo hace Vercel, así que la pantalla dice cuándo no hubo build. Si el build se borra, lo hallado se conserva.
+- **Lo que es público a propósito no avisa:** la clave «anon» de Supabase, las de Google para el navegador y los mapas de `.next/server`.
+- **En una app instalable se mira el paquete final** y no `.next*/standalone`: ese paso intermedio trae `.env.local`, y el empaquetador lo deja fuera.
+- **El `tipo` sigue siendo «codigo»:** la app instalada lee el mismo archivo con el esquema de antes, y un tipo nuevo le vaciaría la pantalla.
+
+**Lo que no se usa:** la ofuscación. El código de Geeper es público y la parte valiosa de los otros productos corre en el servidor. Además agranda
+los archivos y vuelve ilegibles los errores. Tendría sentido en un programa cerrado que se entregue a clientes.
