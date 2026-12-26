@@ -1,35 +1,36 @@
 "use client";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { graficosNativos } from "@/lib/filmcraft-proyecto";
 import { pedir } from "./comun";
+import { FaltaApp, useAppCraft } from "./instalar-app";
 import { ruta } from "@/lib/web";
 
 interface Manifiesto {
   nombre: string; base: string; otio: string; srt: string | null; medios: { nombre: string; bytes: number; existe: boolean }[];
   avisos?: string[]; graficos?: number;
 }
-interface EstadoApp { instalada: string | null; instalacion?: { fase?: string; detalle?: string } | null }
 
 const MAX = 512 * 1024 * 1024;
 const MB = (b: number) => `${Math.round(b / 1048576)} MB`;
-const EN_CURSO = ["descargando", "verificando", "descomprimiendo"];
 /** Intentos de pasar los gráficos a nativos (cada uno pide a FilmCraft que guarde). */
 const INTENTOS = 5;
 
-/**
- * Le pide a FilmCraft que guarde (Ctrl+S, o ⌘S en Mac) con un evento de teclado en su lienzo: la página es
- * del mismo origen y FilmCraft no tiene otra forma de pedírselo. Lo que guarda llega por `filmcraft:save`.
- */
+/** Pulsa Ctrl+letra (⌘ en Mac) en el lienzo de una app de Media, que es del mismo origen. */
+export function pulsarAtajo(w: Window & typeof globalThis, lienzo: HTMLCanvasElement, letra: string) {
+  const mac = /Mac|iPhone|iPad/.test(navigator.platform);
+  const codigo = letra.toUpperCase().charCodeAt(0);
+  const o = { key: letra, code: `Key${letra.toUpperCase()}`, keyCode: codigo, which: codigo, ctrlKey: !mac, metaKey: mac, bubbles: true, cancelable: true };
+  lienzo.dispatchEvent(new w.KeyboardEvent("keydown", o));
+  lienzo.dispatchEvent(new w.KeyboardEvent("keyup", o));
+}
+
+/** Le pide a FilmCraft que guarde: no tiene otra forma de pedírselo. Lo que guarda llega por `filmcraft:save`. */
 function pedirGuardado(marco: HTMLIFrameElement | null) {
   const w = marco?.contentWindow as (Window & typeof globalThis) | null | undefined;
   const lienzo = w?.document.querySelector("canvas");
-  if (!w || !lienzo) return;
-  const mac = /Mac|iPhone|iPad/.test(navigator.platform);
-  const o = { key: "s", code: "KeyS", keyCode: 83, which: 83, ctrlKey: !mac, metaKey: mac, bubbles: true, cancelable: true };
-  lienzo.dispatchEvent(new w.KeyboardEvent("keydown", o));
-  lienzo.dispatchEvent(new w.KeyboardEvent("keyup", o));
+  if (w && lienzo) pulsarAtajo(w, lienzo, "s");
 }
 
 /**
@@ -43,7 +44,8 @@ function pedirGuardado(marco: HTMLIFrameElement | null) {
 export function AbrirEnFilmcraft({ proyectoId }: { proyectoId: string }) {
   const t = useTranslations("editor.abrirFilmcraft");
   const marco = useRef<HTMLIFrameElement>(null);
-  const [app, setApp] = useState<EstadoApp | null>(null);
+  const estadoApp = useAppCraft("filmcraft");
+  const instalada = Boolean(estadoApp.app?.instalada);
   const [estado, setEstado] = useState(() => t("preparando"));
   const [avisos, setAvisos] = useState<string[]>([]);
   const [guardados, setGuardados] = useState<string[]>([]);
@@ -53,15 +55,6 @@ export function AbrirEnFilmcraft({ proyectoId }: { proyectoId: string }) {
   /** Mientras se pasan los gráficos a nativos: lo que FilmCraft guarda es para eso, no para la carpeta. */
   const convirtiendo = useRef<{ m: Manifiesto; intentos: number; espera?: ReturnType<typeof setTimeout> } | null>(null);
 
-  const revisar = useCallback(() => pedir<EstadoApp>("/api/media/filmcraft").then(setApp, (e: Error) => setError(e.message)), []);
-  useEffect(() => void revisar(), [revisar]);
-  // Mientras se instala, se revisa cada 3 s.
-  useEffect(() => {
-    if (!app || app.instalada || !EN_CURSO.includes(app.instalacion?.fase ?? "")) return;
-    const t = setTimeout(() => void revisar(), 3000);
-    return () => clearTimeout(t);
-  }, [app, revisar]);
-
   useEffect(() => {
     const salir = (e: BeforeUnloadEvent) => { if (sucio.current) e.preventDefault(); };
     addEventListener("beforeunload", salir);
@@ -69,7 +62,7 @@ export function AbrirEnFilmcraft({ proyectoId }: { proyectoId: string }) {
   }, []);
 
   useEffect(() => {
-    if (!app?.instalada) return;
+    if (!instalada) return;
     const mandar = (name: string, bytes: ArrayBuffer) =>
       marco.current?.contentWindow?.postMessage({ type: "filmcraft:open", name, bytes }, location.origin, [bytes]);
 
@@ -161,13 +154,7 @@ export function AbrirEnFilmcraft({ proyectoId }: { proyectoId: string }) {
       removeEventListener("message", alMensaje);
       clearTimeout(convirtiendo.current?.espera);
     };
-  }, [app?.instalada, proyectoId, t]);
-
-  const instalar = () => {
-    setError(null);
-    pedir("/api/media/filmcraft", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" }).then(revisar, (e: Error) => setError(e.message));
-  };
-  const instalando = Boolean(app && !app.instalada && EN_CURSO.includes(app.instalacion?.fase ?? ""));
+  }, [instalada, proyectoId, t]);
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-[#1b1b1b]">
@@ -182,22 +169,10 @@ export function AbrirEnFilmcraft({ proyectoId }: { proyectoId: string }) {
       {avisos.length > 0 && (
         <div className="shrink-0 border-b border-amber-800 bg-amber-950/60 px-3 py-1 text-xs">{avisos.join(" · ")}</div>
       )}
-      {error && !app?.instalada ? (
-        <div className="m-auto max-w-md p-6 text-center text-sm text-red-300">{error}</div>
-      ) : !app ? (
-        <p className="m-auto text-sm text-tenue">{t("revisando")}</p>
-      ) : app.instalada ? (
+      {instalada ? (
         <iframe ref={marco} title="FilmCraft" src={ruta("/craft/filmcraft/index.html?host=parent")} className="w-full flex-1 border-0"
           allow="clipboard-read; clipboard-write; fullscreen" />
-      ) : (
-        <div className="m-auto max-w-md space-y-3 p-6 text-center text-sm">
-          <p>{t("hacePalta")}</p>
-          {instalando ? <p role="status">{app.instalacion?.detalle || t("instalando")}</p> : (
-            <button className="boton boton-primario" onClick={instalar}>{app.instalacion?.fase === "error" ? t("reintentar") : t("instalar")}</button>
-          )}
-          {app.instalacion?.fase === "error" && <p className="text-red-300">{app.instalacion.detalle}</p>}
-        </div>
-      )}
+      ) : <FaltaApp nombre="FilmCraft" estado={estadoApp} />}
     </div>
   );
 }

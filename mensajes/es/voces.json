@@ -338,7 +338,8 @@
     "descargar": "Descargar",
     "quitar": "Quitar",
     "tusVoces": "Tus voces",
-    "tusVocesAyuda": "Las mismas voces de tus avatares. Elige una, edítala, quítala o crea otra."
+    "tusVocesAyuda": "Las mismas voces de tus avatares. Elige una, edítala, quítala o crea otra.",
+    "abrirSoundcraft": "Abrir en SoundCraft"
   },
   "dictado": {
     "listo": "Listo: revisa el texto antes de enviarlo.",

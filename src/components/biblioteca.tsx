@@ -10,6 +10,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import type { Categoria, ElementoBiblioteca } from "@/servicios/biblioteca";
 import { Aviso, postJson, useSondeo } from "./comun";
+import { AbrirEditor } from "./abrir-editor";
 import { AsignarNegocio, useDeNegocio } from "./de-negocio";
 import { CabeceraEstudio } from "./estudio-comun";
 import { useEliminarVarios } from "./eliminar-varios";
@@ -257,6 +258,7 @@ function ListaElementos({ visibles, filtro, nombreDe, carpetas, mover, alAsignar
     const medio = medioDe(e);
     return (
       <>
+        <AbrirEditor e={e} />
         {carpetas.length > 0 && medio && <MoverA medio={medio} carpetas={carpetas} mover={mover} />}
         {alAsignar && <AsignarNegocio clave={e.clave} negocioId={e.negocioId} alCambiar={alAsignar} />}
       </>

@@ -1137,5 +1137,29 @@
       }
     },
     "contar": "Contar un problema o una idea"
+  },
+  "editarMedio": {
+    "abrirEn": "Abrir en {programa}",
+    "propio": {
+      "web": "Diseñar a mano",
+      "invitacion": "Cambiar a mano"
+    },
+    "abriendo": "Abriendo…",
+    "blenderAbierto": "Se abrió en Blender, en esta PC.",
+    "verPagina": "Ver sus opciones",
+    "sinNombre": "Sin nombre",
+    "preparando": "Preparando…",
+    "noSeAbre": "Eso ya no está en la biblioteca o no se puede editar aquí.",
+    "pesaMucho": "Pesa demasiado para abrirlo aquí: el máximo es 512 MB.",
+    "abierto": "Listo para editar en {editor}. Cuando lo exportes, se guarda una copia en tu Biblioteca.",
+    "copia": "{nombre} (editado)",
+    "guardando": "Guardando en tu Biblioteca…",
+    "guardado": "Copia guardada en tu Biblioteca. El original sigue igual.",
+    "descargado": "Se descargó {nombre}: es para seguir editando después.",
+    "noSeGuardo": "No se guardó en la Biblioteca: {mensaje}",
+    "noArranco": "{editor} no pudo arrancar. Recarga la página para intentarlo otra vez. {mensaje}",
+    "confirmarSalir": "Si no exportaste tus últimos cambios, se pierden. ¿Salir igual?",
+    "volver": "← Volver a la Biblioteca",
+    "abiertoVideo": "Listo en {editor}: arrastra el video de la izquierda a la línea de tiempo. Cuando lo exportes, se guarda una copia en tu Biblioteca."
   }
 }

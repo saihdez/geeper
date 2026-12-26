@@ -165,12 +165,7 @@
     "noSeGuardo": "Couldn't save {nombre}: {mensaje}",
     "confirmarSalir": "There are unsaved changes in FilmCraft. Leave anyway?",
     "volver": "← Back to the project",
-    "guardadoCarpeta": "Saved in the project folder: {lista}",
-    "revisando": "Checking FilmCraft…",
-    "hacePalta": "To open the project you need FilmCraft, the video editor in Media. It's free and installs once.",
-    "instalando": "Installing FilmCraft…",
-    "reintentar": "Try again",
-    "instalar": "Install FilmCraft"
+    "guardadoCarpeta": "Saved in the project folder: {lista}"
   },
   "vistaEnVivo": {
     "actualizando": "Updating the preview…",
@@ -1057,5 +1052,12 @@
     "ver": "View",
     "vTrabajos": "Jobs",
     "vTrabajosDet": "What Geeper did or is doing with this video"
+  },
+  "instalarApp": {
+    "revisando": "Checking {nombre}…",
+    "haceFalta": "Opening this needs {nombre}, a Media app. It's free and installs once.",
+    "instalando": "Installing {nombre}…",
+    "reintentar": "Try again",
+    "instalar": "Install {nombre}"
   }
 }

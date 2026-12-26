@@ -1137,5 +1137,29 @@
       }
     },
     "contar": "Report a problem or an idea"
+  },
+  "editarMedio": {
+    "abrirEn": "Open in {programa}",
+    "propio": {
+      "web": "Design by hand",
+      "invitacion": "Edit by hand"
+    },
+    "abriendo": "Opening…",
+    "blenderAbierto": "Opened in Blender, on this PC.",
+    "verPagina": "See its options",
+    "sinNombre": "Untitled",
+    "preparando": "Getting ready…",
+    "noSeAbre": "That is no longer in the library or can't be edited here.",
+    "pesaMucho": "It's too big to open here: the limit is 512 MB.",
+    "abierto": "Ready to edit in {editor}. When you export it, a copy is saved to your Library.",
+    "copia": "{nombre} (edited)",
+    "guardando": "Saving to your Library…",
+    "guardado": "Copy saved to your Library. The original is unchanged.",
+    "descargado": "{nombre} was downloaded: use it to keep editing later.",
+    "noSeGuardo": "It wasn't saved to the Library: {mensaje}",
+    "noArranco": "{editor} couldn't start. Reload the page to try again. {mensaje}",
+    "confirmarSalir": "If you didn't export your latest changes, they'll be lost. Leave anyway?",
+    "volver": "← Back to the Library",
+    "abiertoVideo": "Ready in {editor}: drag the video on the left to the timeline. When you export it, a copy is saved to your Library."
   }
 }

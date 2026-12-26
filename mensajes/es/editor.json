@@ -165,12 +165,7 @@
     "noSeGuardo": "No se pudo guardar {nombre}: {mensaje}",
     "confirmarSalir": "Hay cambios sin guardar en FilmCraft. ¿Salir igual?",
     "volver": "← Volver al proyecto",
-    "guardadoCarpeta": "Guardado en la carpeta del proyecto: {lista}",
-    "revisando": "Revisando FilmCraft…",
-    "hacePalta": "Para abrir el proyecto hace falta FilmCraft, el editor de video de Media. Es gratis y se instala una vez.",
-    "instalando": "Instalando FilmCraft…",
-    "reintentar": "Intentar de nuevo",
-    "instalar": "Instalar FilmCraft"
+    "guardadoCarpeta": "Guardado en la carpeta del proyecto: {lista}"
   },
   "vistaEnVivo": {
     "actualizando": "Actualizando la vista previa…",
@@ -1057,5 +1052,12 @@
     "ver": "Ver",
     "vTrabajos": "Trabajos",
     "vTrabajosDet": "Lo que Geeper hizo o está haciendo con este video"
+  },
+  "instalarApp": {
+    "revisando": "Revisando {nombre}…",
+    "haceFalta": "Para abrirlo hace falta {nombre}, una app de Media. Es gratis y se instala una vez.",
+    "instalando": "Instalando {nombre}…",
+    "reintentar": "Intentar de nuevo",
+    "instalar": "Instalar {nombre}"
   }
 }

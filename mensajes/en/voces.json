@@ -338,7 +338,8 @@
     "descargar": "Download",
     "quitar": "Remove",
     "tusVoces": "Your voices",
-    "tusVocesAyuda": "The same voices your avatars use. Pick one, edit it, remove it or create another."
+    "tusVocesAyuda": "The same voices your avatars use. Pick one, edit it, remove it or create another.",
+    "abrirSoundcraft": "Open in SoundCraft"
   },
   "dictado": {
     "listo": "Done: check the text before sending it.",

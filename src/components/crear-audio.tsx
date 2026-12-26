@@ -8,6 +8,7 @@ import { EnlaceWorkflows } from "@/components/enlace-workflows";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useId, useState } from "react";
+import { rutaEditarMedio } from "./abrir-editor";
 import { AjustarVoz } from "./ajustar-voz";
 import { AvanceMuestras } from "./avance-muestras";
 import { Aviso, Barra, pedir, useSondeo } from "./comun";
@@ -253,6 +254,7 @@ export function CrearAudio() {
                 <audio controls preload="none" src={`/api/audio/${a.token}`} className="h-9 w-full">{t("sinReproductor")}</audio>
                 <div className="flex gap-3 text-xs">
                   <a className="text-acento underline" href={`/api/audio/${a.token}?descargar`} download>{t("descargar")}</a>
+                  <Link className="text-acento underline" href={rutaEditarMedio(a.token, a.nombre)}>{t("abrirSoundcraft")}</Link>
                   <button type="button" className="text-tenue hover:text-red-200" onClick={() => void quitar(a.token, a.nombre)}>{t("quitar")}</button>
                 </div>
               </li>
