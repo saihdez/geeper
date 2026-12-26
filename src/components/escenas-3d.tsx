@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { ModeloLigero } from "./modelo-ligero";
 import { EnlaceWorkflows } from "@/components/enlace-workflows";
 import { SelectorModelo } from "@/components/selector-modelo";
@@ -16,7 +17,9 @@ import { EditarEnBlender } from "./editar-en-blender";
 import { ElegirFoto } from "./elegir-foto";
 import { ElegirLugar } from "./elegir-lugar";
 import { miniaturaCuadrada, type Adornos3d, type Superficie3d } from "@/lib/polyhaven-catalogo";
-import { Escuchar } from "./elegir-voz";
+import type { OpcionVoz } from "@/lib/audio-opciones";
+import { Ideas3d } from "./ideas-3d";
+import { SelectorVoz, useGruposDeVoces } from "./selector-voz";
 import {
   APARATOS_3D, PILAS_3D, CON_AMBIENTE_3D, COLORES_CAPAS_3D, COLORES_LOGO, MAX_CAPAS_3D, DURACION_3D, ESTILOS_3D, FONDOS_3D, INFO_PLANTILLAS, MAX_DATOS_3D, MAX_DIALOGO, MAX_PUNTOS_3D, MOVIMIENTOS_3D, OBJETOS_3D, PALETAS_3D,
   PLANTILLAS_3D, minutosEstimados,
@@ -250,7 +253,7 @@ const inicial = (destino?: Destino3d, plantilla: Plantilla3d | null = null): Est
   escenario: "liso",
   puntos: [],
   dialogo: "",
-  voz: "ef_dora",
+  voz: "kokoro:ef_dora",
   modoVoz: "escribir",
   objeto: "taza",
   capas: COLORES_CAPAS_3D.slice(0, 3).map((color) => ({ nombre: "", color })),
@@ -312,8 +315,8 @@ function ElegirObjeto({ e, poner }: { e: Estado3d; poner: (x: Partial<Estado3d>)
 type Descrita3d = Omit<Estado3d, "paleta" | "formato" | "duracion" | "calidad" | "colores_logo" | "datos" | "salida" | "fondo_salida" | "lugar" | "modoFoto" | "foto_lugar" | "superficie" | "adornos" | "acabado" | "ambiente" | "escenario" | "puntos" | "capas" | "corte"> & { datos: { etiqueta: string; valor: number }[]; explicacion: string; origen: string };
 
 /** Lo que armó la descripción, como ajustes del formulario. Sin cifras no toca las filas que ya hay (función pura). */
-export function ajustesDescritos({ datos, ...resto }: Descrita3d): Partial<Estado3d> & { explicacion: string } {
-  return { ...resto, ...(datos.length ? { datos: datos.map((d) => ({ etiqueta: d.etiqueta, valor: String(d.valor) })) } : {}), paleta: null };
+export function ajustesDescritos({ datos, personaje, dialogo, ...resto }: Descrita3d): Partial<Estado3d> & { explicacion: string } {
+  return { ...resto, ...(resto.plantilla === "personaje" ? { personaje, ...(dialogo ? { dialogo, modoVoz: "escribir" as const } : {}) } : {}), ...(datos.length ? { datos: datos.map((d) => ({ etiqueta: d.etiqueta, valor: String(d.valor) })) } : {}), paleta: null };
 }
 
 /** «Descríbelo y lo armo»: el modelo local elige la plantilla y los ajustes; la persona los revisa abajo. */
@@ -344,14 +347,13 @@ function Describir({ conIa, aplicar }: { conIa: boolean; aplicar: (s: Partial<Es
       <div className="flex flex-wrap gap-1" hidden={!escribiendo && !texto}>
         {ejemplos.map((x) => <button key={x} type="button" className="rounded-full border border-borde px-2 py-0.5 text-xs text-tenue hover:text-white" onClick={() => setTexto(x)}>{x}</button>)}
       </div>
+      <Ideas3d para="escena" texto={texto} poner={setTexto} />
       <button type="button" className="boton" disabled={pensando || texto.trim().length < 3} onClick={() => void armar()}>{pensando ? tr("describir.pensando") : tr("describir.armar")}</button>
       {pensando && conIa && <p className="text-xs text-tenue" aria-live="polite">{tr("describir.leyendo")}</p>}
       {error && <Aviso tipo="error">{error}</Aviso>}
     </details>
   );
 }
-
-interface VozKokoro { voz: string; nombre: string; detalle: string }
 
 /** El personaje: cuál, qué dice y con qué voz (escuchándolas), o una grabación propia. */
 function EditarPersonaje({ e, poner }: { e: Estado3d; poner: (x: Partial<Estado3d>) => void }) {
@@ -387,7 +389,9 @@ function EditarPersonaje({ e, poner }: { e: Estado3d; poner: (x: Partial<Estado3
 /** Qué dice el personaje y con qué voz (o una grabación propia), y los puntos del cartel. */
 function EditarVoz({ e, poner, vozSubida, setVozSubida }: { e: Estado3d; poner: (x: Partial<Estado3d>) => void; vozSubida: File | null; setVozSubida: (f: File | null) => void }) {
   const tr = useTranslations("escenas.escenas3d");
-  const { datos } = useSondeo<{ kokoro: VozKokoro[] }>("/api/voces?idioma=es", 300_000);
+  const { datos, recargar } = useSondeo<{ voces: OpcionVoz[] }>("/api/audio", 300_000);
+  const grupos = useGruposDeVoces(datos?.voces);
+  const elegida = datos?.voces.find((v) => v.id === e.voz);
   return (
     <div className="space-y-4 max-sm:space-y-2">
       <div className="space-y-2">
@@ -405,18 +409,13 @@ function EditarVoz({ e, poner, vozSubida, setVozSubida }: { e: Estado3d; poner: 
                 placeholder={tr("personaje.dialogoEjemplo")} aria-label={tr("personaje.dialogoEtiqueta")} />
               <span className="block text-xs text-tenue">{tr("personaje.letras", { n: e.dialogo.length, max: MAX_DIALOGO, conSeg: e.dialogo.trim() ? "si" : "no", seg: segundosDe(e.dialogo) })}</span>
             </label>
+            <Ideas3d para="dialogo" texto={e.dialogo} poner={(dialogo) => poner({ dialogo })} />
             <p className="text-sm">{tr("personaje.eligeVoz")}</p>
-            <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-              {(datos?.kokoro ?? []).map((k) => (
-                <li key={k.voz} className={`space-y-2 rounded-lg border p-2 ${e.voz === k.voz ? "border-acento bg-acento/10" : "border-borde"}`}>
-                  <button type="button" className="block w-full text-left" aria-pressed={e.voz === k.voz} onClick={() => poner({ voz: k.voz })}>
-                    <span className="block text-sm font-medium">{k.nombre}{e.voz === k.voz ? " ✓" : ""}</span>
-                    <span className="block text-xs text-tenue max-sm:hidden">{k.detalle}</span>
-                  </button>
-                  <Escuchar kokoro={k.voz} latina />
-                </li>
-              ))}
-            </ul>
+            <div className="flex flex-wrap items-center gap-2">
+              <SelectorVoz etiqueta={tr("personaje.eligeVoz")} grupos={grupos} elegida={elegida} elegir={(voz) => poner({ voz })} alCrearMuestras={() => void recargar()} />
+              <Link className="text-xs text-enlace underline" href="/audio">{tr("personaje.masVoces")}</Link>
+            </div>
+            {elegida?.tarjeta && <p className="text-xs text-tenue">{tr("personaje.vozTarjeta")}</p>}
           </>
         ) : (
           <div className="flex flex-wrap items-center gap-3">

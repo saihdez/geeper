@@ -109,6 +109,8 @@ export async function preguntarNemotron(prompt: string, nivel: NivelNube, op: Op
   }
   if (!r.ok) {
     anotarUso("nvidia", m.id, { fallo: true });
+    // Ultra se cae a ratos (404 o 5xx) aunque siga en el catálogo: el rápido responde sin usar la tarjeta.
+    if (nivel === "pensar" && !op.modelo && (r.status === 404 || r.status >= 500)) return preguntarNemotron(prompt, "rapido", op);
     throw new ErrorNube(motivoHttp(r.status));
   }
   const datos = (await r.json().catch(() => null)) as { choices?: { message?: { content?: string | null }; finish_reason?: string }[] } | null;

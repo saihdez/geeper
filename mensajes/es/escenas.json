@@ -552,7 +552,7 @@
       "e1": "Un gráfico de barras: enero 120, febrero 340, marzo 510",
       "e2": "Mi logo girando en metal sobre fondo negro",
       "e3": "Una caja de regalo rosa que revele «¡Sorteo!»",
-      "titulo": "O descríbelo con tus palabras y yo la armo",
+      "titulo": "Descríbelo y la IA la arma: también te da ideas y mejora lo que escribas",
       "placeholder": "Ej.: un título en 3D rojo que diga «Promo 2x1» y que caiga rebotando",
       "etiqueta": "Describe la escena 3D",
       "pensando": "Pensando…",
@@ -581,7 +581,9 @@
       "agregarPunto": "Agregar un punto",
       "puntosExplica": "Salen en un cartel y se resalta el que está diciendo.",
       "puntosEscribir": "Arriba, escribe una frase para cada punto, en el mismo orden.",
-      "puntosGrabar": "En tu grabación, haz una pausa corta antes de cada punto."
+      "puntosGrabar": "En tu grabación, haz una pausa corta antes de cada punto.",
+      "masVoces": "Crear o ajustar una voz",
+      "vozTarjeta": "Esta voz usa la tarjeta de video: suena más natural y tarda un poco más."
     },
     "capas": {
       "titulo": "Las capas, de arriba hacia abajo",
@@ -1153,6 +1155,15 @@
       }
     },
     "tituloPersonaje": "{nombre} que habla",
-    "tituloObjeto": "{nombre} en 3D"
+    "tituloObjeto": "{nombre} en 3D",
+    "ia": {
+      "sugerir": "Dame ideas",
+      "mejorar": "Mejorar lo que escribí",
+      "pensando": "Pensando ideas…",
+      "mejorando": "Mejorando…",
+      "deshacer": "Deshacer",
+      "espera": "La IA está pensando. Puede tardar un minuto.",
+      "elige": "Toca la que más te guste. Después la puedes cambiar."
+    }
   }
 }

@@ -10,6 +10,7 @@ export const TAREAS_IA = {
   ganchos: { tipo: "texto", nube: true },
   "segunda-mirada": { tipo: "texto", nube: true },
   "ideas-tema": { tipo: "texto", nube: true },
+  "ideas-3d": { tipo: "texto", nube: true },
   titulos: { tipo: "texto", nube: true },
   publicacion: { tipo: "texto", nube: true },
   traducir: { tipo: "texto", nube: false },

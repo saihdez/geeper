@@ -42,6 +42,7 @@ const CON_NOMBRE: ReadonlySet<TareaIa> = new Set<TareaIa>([
   "anuncios",
   "lanzamiento",
   "escenas",
+  "ideas-3d",
   "imagen-escena",
   "programas",
   "webs",

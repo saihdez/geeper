@@ -552,7 +552,7 @@
       "e1": "A bar chart: January 120, February 340, March 510",
       "e2": "My logo spinning in metal on a black background",
       "e3": "A pink gift box that reveals \"Giveaway!\"",
-      "titulo": "Or describe it in your own words and I'll build it",
+      "titulo": "Describe it and the AI builds it: it also gives you ideas and improves what you write",
       "placeholder": "E.g.: a red 3D title that says \"2x1 Promo\" and drops with a bounce",
       "etiqueta": "Describe the 3D scene",
       "pensando": "Thinking…",
@@ -581,7 +581,9 @@
       "agregarPunto": "Add a point",
       "puntosExplica": "They show on a sign, and the one being said is highlighted.",
       "puntosEscribir": "Above, write a sentence for each point, in the same order.",
-      "puntosGrabar": "In your recording, make a short pause before each point."
+      "puntosGrabar": "In your recording, make a short pause before each point.",
+      "masVoces": "Create or adjust a voice",
+      "vozTarjeta": "This voice uses the graphics card: it sounds more natural and takes a bit longer."
     },
     "capas": {
       "titulo": "The layers, from top to bottom",
@@ -1153,6 +1155,15 @@
       }
     },
     "tituloPersonaje": "{nombre} talking",
-    "tituloObjeto": "{nombre} in 3D"
+    "tituloObjeto": "{nombre} in 3D",
+    "ia": {
+      "sugerir": "Give me ideas",
+      "mejorar": "Improve what I wrote",
+      "pensando": "Thinking of ideas…",
+      "mejorando": "Improving…",
+      "deshacer": "Undo",
+      "espera": "The AI is thinking. It can take a minute.",
+      "elige": "Tap the one you like best. You can change it afterwards."
+    }
   }
 }

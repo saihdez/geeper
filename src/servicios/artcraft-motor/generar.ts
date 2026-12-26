@@ -37,17 +37,24 @@ export interface Motores {
   ingles?: typeof estiloEnIngles;
 }
 
+type PlanAudio = Extract<Plan, { clase: "audio" }>;
+
+/** Dice `plan.prompt` con su voz, sea rápida, de estudio o guardada, y deja el WAV. Las dos últimas toman su turno de la tarjeta. */
+export async function decirVoz(ctx: ContextoArtcraft, plan: PlanAudio, wav: string, motores: Partial<Motores> = {}): Promise<void> {
+  const voz = plan.voz ?? VOZ_KOKORO;
+  const velocidad = plan.velocidad ?? 1;
+  ctx.log(`Voz: ${motorDelPlan(plan)} (${voz}, velocidad ${velocidad}). Texto: ${plan.prompt}`);
+  if (plan.motorVoz === "wan2gp") await (motores.estudio ?? sintetizarEstudio)(ctx, plan.prompt, voz, velocidad, plan.idioma ?? "es", wav);
+  else if (plan.motorVoz === "voxcpm") await (motores.voxcpm ?? sintetizarVoxcpm)(ctx, plan.prompt, voz, velocidad, wav);
+  else await (motores.voz ?? sintetizarLatina)(plan.prompt, voz, velocidad, wav, ctx.log);
+}
+
 /** Música (ACE-Step por Wan2GP) o voz (Kokoro), en un WAV de la corrida. */
-async function generarSonido(ctx: ContextoArtcraft, plan: Extract<Plan, { clase: "audio" }>, dirCorrida: string, motores: Motores): Promise<string> {
+async function generarSonido(ctx: ContextoArtcraft, plan: PlanAudio, dirCorrida: string, motores: Motores): Promise<string> {
   await fs.mkdir(dirCorrida, { recursive: true });
   const wav = path.join(dirCorrida, plan.modo === "voz" ? "voz.wav" : "musica.wav");
   if (plan.modo === "voz") {
-    const voz = plan.voz ?? VOZ_KOKORO;
-    const velocidad = plan.velocidad ?? 1;
-    ctx.log(`Voz: ${motorDelPlan(plan)} (${voz}, velocidad ${velocidad}). Texto: ${plan.prompt}`);
-    if (plan.motorVoz === "wan2gp") await (motores.estudio ?? sintetizarEstudio)(ctx, plan.prompt, voz, velocidad, plan.idioma ?? "es", wav);
-    else if (plan.motorVoz === "voxcpm") await (motores.voxcpm ?? sintetizarVoxcpm)(ctx, plan.prompt, voz, velocidad, wav);
-    else await (motores.voz ?? sintetizarLatina)(plan.prompt, voz, velocidad, wav, ctx.log);
+    await decirVoz(ctx, plan, wav, motores);
     return wav;
   }
   if (plan.descripcion) {
