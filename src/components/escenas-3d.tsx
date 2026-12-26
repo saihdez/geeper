@@ -1086,7 +1086,7 @@ function TusEscenas({ corridas, ocupadas, recargar }: { corridas: CorridaV[]; oc
   const formato = useFormatter();
   const listas = corridas.filter((c) => !ocupadas.has(c.id));
   const { visibles = [], barra, vacio } = useDeNegocio(listas);
-  const { pagina, botones } = usePaginado(visibles, [3, 1], "", (c) => `escena-${c.id}`);
+  const { pagina, botones } = usePaginado(visibles, [3, 1], "", (c) => `escena-${c.id}`, "geeper:por-ventana:escenas-3d");
   useIrAlAncla(visibles.length > 0);
   if (!listas.length) return <p className="text-sm text-tenue">{tr("ninguna")}</p>;
   async function borrar(id: string) {

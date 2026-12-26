@@ -158,10 +158,6 @@ export async function crearJuego(p: PedidoJuego): Promise<MetaJuego> {
   return meta;
 }
 
-export async function borrarJuego(id: string): Promise<void> {
-  await fs.rm(dirJuego(id), { recursive: true, force: true });
-}
-
 export async function renombrarJuego(id: string, titulo: string): Promise<MetaJuego> {
   const meta = await leerJuego(id);
   const limpio = titulo.trim().slice(0, 80);

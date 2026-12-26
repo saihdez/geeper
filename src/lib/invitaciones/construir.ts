@@ -85,10 +85,6 @@ export async function listarInvitaciones(): Promise<ResumenInvitacion[]> {
   return out.sort((a, b) => b.actualizada.localeCompare(a.actualizada));
 }
 
-export async function borrarInvitacion(slug: string): Promise<void> {
-  await fs.rm(dirInvitacion(slug), { recursive: true, force: true });
-}
-
 // ── Letras ───────────────────────────────────────────────────────────────────────────────────────
 
 /** Chrome reciente: Google Fonts sólo manda woff2 a navegadores que lo entienden. */

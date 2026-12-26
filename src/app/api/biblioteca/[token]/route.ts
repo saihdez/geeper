@@ -1,4 +1,4 @@
-import { ES_TOKEN, leerMedio, quitarMedio, restaurarMedio } from "@/servicios/artcraft-motor/medios";
+import { ES_TOKEN, leerMedio, quitarMedio } from "@/servicios/artcraft-motor/medios";
 import { servirMedio } from "@/servicios/artcraft-motor/servir";
 import { json, manejar } from "@/lib/http";
 
@@ -17,15 +17,6 @@ export async function DELETE(_req: Request, ctx: { params: Promise<{ token: stri
   return manejar(async () => {
     const { token } = await ctx.params;
     if (!ES_TOKEN.test(token) || !(await quitarMedio(token))) throw new Error("Eso ya no está en la biblioteca.");
-    return json({ ok: true });
-  });
-}
-
-/** La devuelve a la biblioteca después de quitarla. */
-export async function PATCH(_req: Request, ctx: { params: Promise<{ token: string }> }) {
-  return manejar(async () => {
-    const { token } = await ctx.params;
-    if (!ES_TOKEN.test(token) || !(await restaurarMedio(token))) throw new Error("Eso ya no se puede recuperar.");
     return json({ ok: true });
   });
 }

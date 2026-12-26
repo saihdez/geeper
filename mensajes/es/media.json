@@ -291,12 +291,12 @@
     "eliminar": {
       "todos": "Elegir todos ({n})",
       "ninguno": "Quitar la selección",
-      "ayuda": "Marca los videos que quieras eliminar.",
+      "ayuda": "Marca lo que quieras eliminar.",
       "elegir": "Elegir «{nombre}»",
-      "boton": "{n, plural, one {Eliminar # video} other {Eliminar # videos}}",
-      "confirmar": "{n, plural, one {¿Mover «{nombre}» a la papelera?} other {¿Mover # videos a la papelera?}}\n\nPuedes recuperar tus videos con «Deshacer» o desde Mis videos.{sueltos, plural, =0 {} one { Uno es un video suelto: ése sólo se recupera con «Deshacer».} other { # son videos sueltos: ésos sólo se recuperan con «Deshacer».}} Lo que ya publicaste en redes sigue ahí.",
+      "boton": "Eliminar ({n})",
+      "confirmar": "{n, plural, one {¿Mover «{nombre}» a la papelera?} other {¿Mover # cosas a la papelera?}}\n\nSi te arrepientes, pulsa «Deshacer» antes de salir de esta página.{videos, plural, =0 {} other { Los videos hechos con «Nuevo video» también se recuperan después, desde Mis videos.}} Lo que ya publicaste o subiste a internet sigue ahí.",
       "avance": "Un momento: {i} de {n}…",
-      "hecho": "{n, plural, one {«{nombre}» está en la papelera.} other {# videos están en la papelera.}}",
+      "hecho": "{n, plural, one {«{nombre}» está en la papelera.} other {# cosas están en la papelera.}}",
       "deshacer": "Deshacer",
       "fallo": "«{nombre}»: {error}"
     }
@@ -687,8 +687,6 @@
     "noSePudoLeer": "No se pudo leer la lista: {error}",
     "deQuienSon": "De quién son",
     "ordenar": "Ordenar",
-    "mostrar": "Mostrar",
-    "porVentana": "por ventana",
     "comoVerlas": "Cómo verlas",
     "enCuadricula": "En cuadrícula",
     "enLista": "En lista",

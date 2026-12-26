@@ -14,7 +14,7 @@ const e = vi.hoisted(() => ({
 vi.mock("react/jsx-runtime", async (original) => (await import("./ayudas/elementos")).anotarJsx(await original<object>()));
 vi.mock("react/jsx-dev-runtime", async (original) => (await import("./ayudas/elementos")).anotarJsx(await original<object>()));
 vi.mock("react", async (original) => ({ ...(await original<object>()), useState: (await import("./ayudas/estado")).useStateGuardado }));
-vi.mock("@/components/media", () => ({ useRecordar: () => [e.ver, e.setVer] }));
+vi.mock("@/components/use-recordar", () => ({ useRecordar: (_: string, inicial: unknown) => (inicial === undefined ? [undefined, vi.fn()] : [e.ver, e.setVer]) }));
 vi.mock("@/components/comun", async (original) => ({
   ...(await original<typeof import("@/components/comun")>()),
   pedir: e.pedir,

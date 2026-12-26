@@ -136,7 +136,7 @@ export function VistaImagenes({ id, pagina = false }: { id?: string; pagina?: bo
   const entradas = useMemo(() => galeriaImagenes(datos, mios, recetas.datos), [datos, mios, recetas.datos]);
   const { barra, visibles, vacio } = useDeNegocio(entradas, { inicial: "todo" });
   const tr = useTranslations("escenas.workflows");
-  const paginas = usePaginado(visibles ?? [], [6, 4]);
+  const paginas = usePaginado(visibles ?? [], [6, 4], "", undefined, "geeper:por-ventana:imagenes");
 
   const crear = useCallback(async () => {
     if (enviando || pedido.trim().length < 3) return;

@@ -616,11 +616,6 @@ export async function cambiarVozAvatar(id: string, voz: VozAvatar | null): Promi
 }
 
 /** Borra el avatar de la biblioteca. Los videos que ya lo usan no cambian (tienen su copia). */
-export async function borrarAvatar(id: string): Promise<void> {
-  await leerAvatar(id);
-  await fs.rm(dirAvatar(id), { recursive: true, force: true });
-}
-
 /** Para la UI: rutas servibles por /api/archivos. */
 export function vistaAvatar(a: Avatar) {
   const v = encodeURIComponent(a.actualizado);

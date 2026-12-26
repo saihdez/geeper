@@ -84,7 +84,7 @@ function Escenario({ trabajo, liviano, recargar, reintentar, enviando }: {
 /** Todo lo pedido, en miniaturas: tocar una la pone en grande. */
 function Pedidos({ trabajos, elegido, elegir }: { trabajos: TrabajoEstudio[]; elegido?: string; elegir: (id: string) => void }) {
   const t = useTranslations("media.foto3d");
-  const { pagina, botones } = usePaginado(trabajos, [12, 4]);
+  const { pagina, botones } = usePaginado(trabajos, [12, 4], "", undefined, "geeper:por-ventana:foto-a-3d");
   return (
     <>
     <ul className="rejilla-miniaturas gap-3 max-sm:gap-2">

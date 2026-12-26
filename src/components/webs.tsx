@@ -46,6 +46,7 @@ export function PaginaWebs() {
   const formato = useFormatter();
   const { datos, error, recargar } = useSondeo<{ webs: Resumen[] }>("/api/webs", 30_000);
   const { visibles, barra, vacio } = useDeNegocio(datos?.webs);
+  const { pagina, botones } = usePaginado(visibles ?? [], [10, 6], "", undefined, "geeper:por-ventana:webs");
   const [borrando, setBorrando] = useState<string | null>(null);
   const [falla, setFalla] = useState<string | null>(null);
 
@@ -79,7 +80,7 @@ export function PaginaWebs() {
       {barra}
       {vacio}
       <ul className="grid gap-3 sm:grid-cols-2">
-        {visibles?.map((w) => (
+        {pagina.map((w) => (
           <li key={w.id} className="tarjeta flex flex-wrap items-center gap-2 p-2 pr-3">
             <Link href={`/webs/${w.id}`} className="flex min-w-0 flex-[1_1_12rem] items-center gap-3 rounded-[10px] p-1 hover:bg-white/5">
               <span className="h-12 w-12 shrink-0 rounded-lg border border-borde" style={{ background: `linear-gradient(135deg, ${(w.marca ?? ESTILOS[w.tema]).fondo} 55%, ${(w.marca ?? ESTILOS[w.tema]).acento} 55%)` }} aria-hidden />
@@ -95,6 +96,7 @@ export function PaginaWebs() {
           </li>
         ))}
       </ul>
+      {botones}
     </div>
   );
 }

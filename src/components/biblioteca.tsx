@@ -12,7 +12,7 @@ import type { Categoria, ElementoBiblioteca } from "@/servicios/biblioteca";
 import { Aviso, postJson, useSondeo } from "./comun";
 import { AsignarNegocio, useDeNegocio } from "./de-negocio";
 import { CabeceraEstudio } from "./estudio-comun";
-import { useEliminarVideos } from "./eliminar-videos";
+import { useEliminarVarios } from "./eliminar-varios";
 import { usePaginado } from "./ventanas";
 import { Icono } from "./iconos-secciones";
 import { BotonMiCarpeta } from "./mi-carpeta";
@@ -240,7 +240,7 @@ function SinResultados({ vista, actual }: { vista: Vista; actual: CategoriaV | u
   );
 }
 
-function ListaElementos({ visibles, filtro, nombreDe, carpetas, mover, alAsignar, videos }: {
+function ListaElementos({ visibles, filtro, nombreDe, carpetas, mover, alAsignar, seleccion }: {
   visibles: ElementoBiblioteca[];
   /** Al cambiar, se vuelve a la primera página. */
   filtro: string;
@@ -250,9 +250,9 @@ function ListaElementos({ visibles, filtro, nombreDe, carpetas, mover, alAsignar
   mover: (medio: string, carpeta: string | null) => void;
   /** Con esto, cada tarjeta deja decir de qué marca es. */
   alAsignar?: () => Promise<unknown>;
-  videos: ReturnType<typeof useEliminarVideos>;
+  seleccion: ReturnType<typeof useEliminarVarios>;
 }) {
-  const { pagina, botones } = usePaginado(visibles, POR_PAGINA, filtro);
+  const { pagina, botones } = usePaginado(visibles, POR_PAGINA, filtro, undefined, "geeper:por-ventana:biblioteca");
   const pie = (e: ElementoBiblioteca) => {
     const medio = medioDe(e);
     return (
@@ -265,7 +265,7 @@ function ListaElementos({ visibles, filtro, nombreDe, carpetas, mover, alAsignar
   return (
     <>
       <ul className="rejilla-tarjetas gap-3 [--min-tarjeta:12.5rem] max-sm:gap-2 max-sm:[--min-tarjeta:9.5rem]">
-        {pagina.map((e) => <Tarjeta key={e.clave} e={e} categoria={nombreDe(e.categoria)} pie={pie(e)} casilla={videos.casilla(e)} marcada={videos.marcado(e)} />)}
+        {pagina.map((e) => <Tarjeta key={e.clave} e={e} categoria={nombreDe(e.categoria)} pie={pie(e)} casilla={seleccion.casilla(e)} marcada={seleccion.marcado(e)} />)}
       </ul>
       {botones}
     </>
@@ -290,8 +290,8 @@ export function Biblioteca() {
   const { carpetas, fallo, organizar } = useCarpetas();
 
   const vista = useMemo<Vista>(() => ({ categoria, enCarpeta, busqueda }), [categoria, enCarpeta, busqueda]);
-  const videos = useEliminarVideos(recargar);
-  const { visibles: suyos, barra, vacio, abierto } = useDeNegocio(videos.quedan(datos?.elementos));
+  const seleccion = useEliminarVarios(recargar);
+  const { visibles: suyos, barra, vacio, abierto } = useDeNegocio(seleccion.quedan(datos?.elementos));
   const elementos = suyos ?? [];
   const visibles = elementosVisibles(elementos, vista, carpetas);
   const resumenes = resumirCategorias(elementos);
@@ -323,7 +323,7 @@ export function Biblioteca() {
     }
     if (visibles.length === 0) return <SinResultados vista={vista} actual={actual} />;
     return (
-      <ListaElementos visibles={visibles} filtro={`${categoria}|${enCarpeta}|${busqueda}|${visibles.length}`} carpetas={carpetas} videos={videos} alAsignar={abierto ? recargar : undefined}
+      <ListaElementos visibles={visibles} filtro={`${categoria}|${enCarpeta}|${busqueda}|${visibles.length}`} carpetas={carpetas} seleccion={seleccion} alAsignar={abierto ? recargar : undefined}
         nombreDe={(id) => (categoria === "menu" ? categorias.find((c) => c.id === id)?.titulo : undefined)}
         mover={(medio, carpeta) => void organizar({ accion: "mover", medio, carpeta })} />
     );
@@ -346,7 +346,7 @@ export function Biblioteca() {
       {error && <Aviso tipo="error">{t("noPudeLeer", { error })}</Aviso>}
       {datos && datos.fallaron.length > 0 && <Aviso tipo="alerta">{t("parteNoLeida")}</Aviso>}
 
-      {!esMenu(vista) && videos.barra(visibles)}
+      {!esMenu(vista) && seleccion.barra(visibles)}
       {resultados()}
       {esMenu(vista) && datos && <BarraCarpetas elementos={elementos} carpetas={carpetas} abrir={(token) => ir(`/biblioteca?carpeta=${token}`)} organizar={organizar} />}
       {categoria === "videos" && <p className="text-sm"><Link href="/videos" className="underline">{t("ordenarVideos")}</Link></p>}

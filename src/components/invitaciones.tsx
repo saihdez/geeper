@@ -12,7 +12,7 @@ import { FormularioDeInvitacion, FormulariosPendientes } from "./invitacion-form
 import { MusicaVistaPrevia } from "./musica-vista-previa";
 import { PanelNetlify } from "./invitacion-netlify";
 import { PanelAvnac } from "./invitacion-avnac";
-import { Secciones, useAngosta } from "./ventanas";
+import { Secciones, useAngosta, usePaginado } from "./ventanas";
 import { PanelEfecto, PanelFondo, PanelFoto, PanelQr } from "./invitacion-imagenes";
 
 interface Resumen {
@@ -33,6 +33,7 @@ export function PaginaInvitaciones() {
   const t = useTranslations("invitaciones.lista");
   const { datos, error, recargar } = useSondeo<{ invitaciones: Resumen[] }>("/api/invitaciones", 30_000, undefined, { recordar: true });
   const { visibles, barra, vacio } = useDeNegocio(datos?.invitaciones);
+  const { pagina, botones } = usePaginado(visibles ?? [], [10, 6], "", undefined, "geeper:por-ventana:invitaciones");
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -50,7 +51,7 @@ export function PaginaInvitaciones() {
       {barra}
       {vacio}
       <ul className="grid gap-3 sm:grid-cols-2">
-        {visibles?.map((i) => {
+        {pagina.map((i) => {
           const c = i.colores;
           return (
             <li key={i.slug}>
@@ -65,6 +66,7 @@ export function PaginaInvitaciones() {
           );
         })}
       </ul>
+      {botones}
     </div>
   );
 }

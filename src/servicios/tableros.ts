@@ -102,6 +102,14 @@ export async function guardarTablero(id: string, datos: unknown): Promise<Tabler
   });
 }
 
+/** Vuelve a poner uno que se eliminó. */
+export async function reponerTablero(t: Tablero): Promise<void> {
+  await cambiar((lista) => {
+    if (lista.length >= MAX_TABLEROS) throw new Error(`Puedes tener hasta ${MAX_TABLEROS} tableros: borra alguno que ya no uses.`);
+    if (!lista.some((x) => x.id === t.id)) lista.push(t);
+  });
+}
+
 export async function borrarTablero(id: string): Promise<boolean> {
   return cambiar((lista) => {
     const i = lista.findIndex((x) => x.id === id);

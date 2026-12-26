@@ -283,7 +283,9 @@
     "hayAlgo": "(there's something to look at)",
     "anterior": "‹ Previous",
     "siguiente": "Next ›",
-    "posicion": "{i} of {n}"
+    "posicion": "{i} of {n}",
+    "mostrar": "Show",
+    "porVentana": "per page"
   },
   "panelAsistente": {
     "prioridad": {

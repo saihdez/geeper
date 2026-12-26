@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { json, jsonError, manejar } from "@/lib/http";
-import { borrarInvitacion, guardarInvitacion, leerInvitacion, ponerUrlPublica, ponerVistaPrevia } from "@/lib/invitaciones/construir";
+import { guardarInvitacion, leerInvitacion, ponerUrlPublica, ponerVistaPrevia } from "@/lib/invitaciones/construir";
 import { leerFormulario } from "@/lib/invitaciones/formulario";
+import { eliminar } from "@/servicios/papelera";
 
 export const dynamic = "force-dynamic";
 type Ctx = { params: Promise<{ slug: string }> };
@@ -45,7 +46,7 @@ export async function PATCH(req: Request, ctx: Ctx) {
 
 export async function DELETE(_req: Request, ctx: Ctx) {
   return manejar(async () => {
-    await borrarInvitacion((await ctx.params).slug);
+    await eliminar(`invitaciones:${(await ctx.params).slug}`);
     return json({ ok: true });
   });
 }

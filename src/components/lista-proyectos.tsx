@@ -8,6 +8,8 @@ import { Aviso, Barra, Cargando, Estado, pedir, useSondeo } from "./comun";
 import { TuSemana, useSemana } from "./tu-semana";
 import { PrimerArranque, PrimerVideo } from "./primer-arranque";
 import { usePerfil } from "./use-perfil";
+import { useEliminarVarios } from "./eliminar-varios";
+import { usePaginado } from "./ventanas";
 import { perfilGenerico } from "@/lib/perfil";
 import { recordar, useRecordado } from "@/lib/recuerdo";
 
@@ -118,7 +120,9 @@ export function ListaProyectos() {
       setBorrando(null);
     }
   }
-  const proyectos = datos?.proyectos.filter((p) => !eliminados.includes(p.id));
+  const seleccion = useEliminarVarios(async () => recargar());
+  const enLista = (p: Fila) => ({ ...p, clave: `videos:${p.id}`, titulo: p.nombre });
+  const proyectos = seleccion.quedan(datos?.proyectos.filter((p) => !eliminados.includes(p.id)).map(enLista));
   const { sinPerfil, sabido } = useSinPerfil(!!perfil, cargando);
   // Lo que va encima de la lista se pide a la vez que ella, y la portada se pinta cuando está todo (o con lo
   // de la última visita): si cada tarjeta entrara por su lado, empujaría la lista hacia abajo.
@@ -127,6 +131,7 @@ export function ListaProyectos() {
   const encimaListo = semana.listo && estudio.listo && sabido;
   const { visibles, barra, vacio } = useDeNegocio(proyectos);
   const lista = encimaListo ? visibles : undefined;
+  const { pagina, botones } = usePaginado(lista ?? [], [10, 6], "", undefined, "geeper:por-ventana:videos");
   // Instalación nueva (sin videos ni perfil): sólo se pide «Tu negocio», en la misma portada.
   if (sinPerfil && proyectos && proyectos.length === 0 && !datos?.papelera?.length && !eliminados.length) {
     return (
@@ -171,13 +176,13 @@ export function ListaProyectos() {
   function videos() {
     return (
       lista && lista.length > 0 && <ul aria-label={tr("listaEtiqueta")} className="rejilla-tarjetas gap-3">
-        {lista.map((p) => {
+        {pagina.map((p) => {
           const t = p.trabajos[0];
           const activo = t && (t.estado === "corriendo" || t.estado === "pendiente");
           const r = p.renders[0];
           return (
             <li key={p.id} className="relative">
-              <Link href={`/proyectos/${p.id}`} className="tarjeta block h-full p-4 pb-10 hover:border-sky-700">
+              <Link href={`/proyectos/${p.id}`} className={`tarjeta block h-full p-4 pb-10 hover:border-sky-700${seleccion.marcado(p) ? " ring-2 ring-acento" : ""}`}>
                 <div className="mb-2 flex items-start justify-between gap-2">
                   <h2 className="min-w-0 font-medium leading-snug">{p.nombre}</h2>
                   <Estado valor={p.estado} />
@@ -203,6 +208,7 @@ export function ListaProyectos() {
                 aria-label={tr("eliminarEtiqueta", { nombre: p.nombre })} onClick={() => void eliminar(p)}>
                 {borrando === p.id ? tr("eliminando") : tr("eliminar")}
               </button>
+              {seleccion.casilla(p, "bottom-0 left-0")}
             </li>
           );
         })}
@@ -232,7 +238,9 @@ export function ListaProyectos() {
       {lista && vacio}
       {lista && !proyectos?.length && perfil && <PrimerVideo perfil={perfil} />}
       {sinVideos()}
+      {lista && <div className="mb-3 space-y-3">{seleccion.barra(lista)}</div>}
       {videos()}
+      {lista && <div className="mt-4">{botones}</div>}
     </section>
   );
 }

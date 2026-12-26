@@ -1,8 +1,8 @@
-import { ocultarTareaWeb, tareasWeb } from "@/servicios/webs/tareas";
 import { z } from "zod";
 import { json, manejar } from "@/lib/http";
 import { Accion } from "@/lib/webs/acciones";
-import { borrarWeb, cambiarWeb, deshacerWeb, hayParaDeshacer, leerWeb, revisarDiseno } from "@/servicios/webs/disco";
+import { cambiarWeb, deshacerWeb, hayParaDeshacer, leerWeb, revisarDiseno } from "@/servicios/webs/disco";
+import { eliminar } from "@/servicios/papelera";
 
 export const dynamic = "force-dynamic";
 type Ctx = { params: Promise<{ id: string }> };
@@ -28,9 +28,7 @@ export async function PATCH(req: Request, ctx: Ctx) {
 
 export async function DELETE(_req: Request, ctx: Ctx) {
   return manejar(async () => {
-    const { id } = await ctx.params;
-    await borrarWeb(id);
-    for (const tarea of tareasWeb()) if (tarea.id === id) ocultarTareaWeb(tarea.tarea);
+    await eliminar(`webs:${(await ctx.params).id}`);
     return json({ ok: true });
   });
 }

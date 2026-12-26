@@ -20,6 +20,7 @@ import { useMemoria } from "./use-memoria";
 import { useEtapaSimple, useFraseServidor } from "@/i18n/textos";
 import { explicarError, ERROR_GENERICO } from "@/lib/textos";
 import { useIrAlAncla } from "./ir-al-ancla";
+import { usePaginado } from "./ventanas";
 
 interface Vista { video: string; poster: string; desde: number; hasta: number }
 interface Candidato { n: number; inicio: number; fin: number; puntaje: number; motivos: string[]; texto?: string; vista?: Vista }
@@ -207,6 +208,7 @@ export function Paso1({ datos, recargar, elegir, trabajoInicial = null }: { dato
   const fallo = trabajo && ["fallido", "interrumpido", "cancelado"].includes(trabajo.estado) ? trabajo : null;
   const conMomentos = datos.fuentes.filter((f) => f.candidatos?.length);
   const { visibles: anteriores = [], barra, vacio } = useDeNegocio(conMomentos);
+  const { pagina, botones } = usePaginado(anteriores, [10, 6], "", (f) => `fuente-${f.id}`, "geeper:por-ventana:clips");
 
   function clipsAnteriores() {
     return (
@@ -216,7 +218,7 @@ export function Paso1({ datos, recargar, elegir, trabajoInicial = null }: { dato
           {barra}
           {vacio}
           <ul className="grid gap-3 sm:grid-cols-2">
-            {anteriores.map((f) => {
+            {pagina.map((f) => {
               const poster = f.candidatos!.find((c) => c.vista)?.vista?.poster;
               return (
                 <li key={f.id} id={`fuente-${f.id}`}>
@@ -234,6 +236,7 @@ export function Paso1({ datos, recargar, elegir, trabajoInicial = null }: { dato
               );
             })}
           </ul>
+          {botones}
         </details>
       )
     );

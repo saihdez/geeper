@@ -1,9 +1,10 @@
 import { z } from "zod";
-import { borrarAvatar, cambiarVozAvatar, deshacerRetoque, elegirRetoque, leerAvatar, PedidoMejoraZ, renombrarAvatar, vistaAvatar, VozAvatar } from "@/lib/avatares";
+import { cambiarVozAvatar, deshacerRetoque, elegirRetoque, leerAvatar, PedidoMejoraZ, renombrarAvatar, vistaAvatar, VozAvatar } from "@/lib/avatares";
 import { encolar } from "@/lib/cola";
 import { db } from "@/lib/db";
 import { json, manejar } from "@/lib/http";
 import { revisarWan2gp } from "@/lib/instalar-wan2gp";
+import { eliminar } from "@/servicios/papelera";
 
 export const dynamic = "force-dynamic";
 
@@ -67,8 +68,7 @@ export async function PATCH(req: Request, ctx: Ctx) {
 
 export async function DELETE(_: Request, ctx: Ctx) {
   return manejar(async () => {
-    const { id } = await ctx.params;
-    await borrarAvatar(id);
+    await eliminar(`avatares:${(await ctx.params).id}`);
     return json({ ok: true });
   });
 }

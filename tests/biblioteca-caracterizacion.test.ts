@@ -11,7 +11,7 @@ const e = vi.hoisted(() => ({
   todo: null as unknown, error: null as string | null, carpetas: null as unknown,
   negocios: null as unknown,
   marcados: [] as string[], listas: 0,
-  push: vi.fn(), postJson: vi.fn(), pedir: vi.fn(), recargar: vi.fn(async () => {}),
+  push: vi.fn(), postJson: vi.fn(), recargar: vi.fn(async () => {}),
 }));
 vi.mock("react/jsx-runtime", async (original) => (await import("./ayudas/elementos")).anotarJsx(await original<object>()));
 vi.mock("react/jsx-dev-runtime", async (original) => (await import("./ayudas/elementos")).anotarJsx(await original<object>()));
@@ -25,7 +25,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: e.push }), useSear
 vi.mock("@/components/use-negocios", () => ({ useNegocios: () => ({ lista: e.negocios, error: null }) }));
 vi.mock("@/components/comun", async (original) => ({
   ...(await original<typeof import("@/components/comun")>()),
-  postJson: e.postJson, pedir: e.pedir,
+  postJson: e.postJson,
   useSondeo: (url: string) => (url === "/api/biblioteca/todo" ? { datos: e.todo, error: e.error, recargar: e.recargar } : { datos: e.carpetas, recargar: e.recargar }),
 }));
 
@@ -162,19 +162,19 @@ describe("Biblioteca: lo que hace", () => {
     expect(e.push).toHaveBeenCalledWith("/biblioteca", { scroll: false });
   });
 
-  it("elimina los videos marcados: cada uno en su lugar, sigue si uno falla y nada sin confirmar", async () => {
+  it("elimina lo marcado, de cualquier tipo: sigue si uno falla y nada sin confirmar", async () => {
     const confirm = vi.fn().mockReturnValueOnce(false).mockReturnValue(true);
     vi.stubGlobal("window", { confirm });
-    e.pedir.mockRejectedValueOnce(new Error("ocupado")).mockResolvedValue({});
+    e.postJson.mockRejectedValueOnce(new Error("ocupado")).mockResolvedValue({});
     const todo = datos([elemento("videos:p1", "videos", "Uno", 1), elemento("medio:m1", "videos", "Dos", 2), elemento("medio:a", "imagenes", "Foto", 3)]);
     pintar({ params: "c=videos", todo, marcados: ["videos:p1", "medio:m1", "medio:a"] });
     expect(pintados.filter((p) => p.props.type === "checkbox").map((p) => p.props.checked)).toEqual([true, true]);
-    pulsar("Eliminar 2 videos");
+    pulsar("Eliminar (2)");
     await espera();
-    expect(e.pedir).not.toHaveBeenCalled();
-    pulsar("Eliminar 2 videos");
+    expect(e.postJson).not.toHaveBeenCalled();
+    pulsar("Eliminar (2)");
     await espera();
-    expect(e.pedir.mock.calls).toEqual([["/api/proyectos/p1", { method: "DELETE" }], ["/api/biblioteca/m1", { method: "DELETE" }]]);
+    expect(e.postJson.mock.calls).toEqual(["videos:p1", "medio:m1"].map((clave) => ["/api/biblioteca/papelera", { accion: "eliminar", clave }]));
     expect(e.recargar).toHaveBeenCalledTimes(1);
   });
 

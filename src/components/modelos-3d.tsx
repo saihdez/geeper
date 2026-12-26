@@ -50,7 +50,7 @@ function Elegido({ m, par, idioma }: { m: Modelo3d; par: Modelo3d | undefined; i
 
 function Miniaturas({ modelos, elegido, elegir }: { modelos: Modelo3d[]; elegido: string | undefined; elegir: (token: string) => void }) {
   const t = useTranslations("media.modelos3d");
-  const { pagina, botones } = usePaginado(modelos, [18, 9]);
+  const { pagina, botones } = usePaginado(modelos, [18, 9], "", undefined, "geeper:por-ventana:modelos-3d");
   return (
     <>
     <ul className="rejilla-mini gap-2" aria-label={t("titulo")}>

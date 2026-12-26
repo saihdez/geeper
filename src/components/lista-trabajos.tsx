@@ -116,7 +116,7 @@ export function ErrorTrabajo({ error }: { error: string }) {
 
 /** Un grupo de a páginas, para que no haya que bajar. */
 function FilasPaginadas({ trabajos, fila }: { trabajos: Trabajo[]; fila: (t: Trabajo) => React.ReactNode }) {
-  const { pagina, botones } = usePaginado(trabajos, [5, 3]);
+  const { pagina, botones } = usePaginado(trabajos, [5, 3], "", undefined, "geeper:por-ventana:trabajos");
   return (
     <>
       <ul className="space-y-2">{pagina.map(fila)}</ul>

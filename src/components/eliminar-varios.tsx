@@ -1,32 +1,29 @@
 "use client";
-/** Eliminar uno o varios videos desde la Biblioteca: se marcan en su tarjeta, van a la papelera y se puede deshacer. */
+/** Eliminar una o varias cosas de una lista: se marcan en su tarjeta, van a la papelera y se puede deshacer. */
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import type { ElementoBiblioteca } from "@/servicios/biblioteca";
-import { Aviso, pedir } from "./comun";
+import { Aviso, postJson } from "./comun";
 
-type Video = Pick<ElementoBiblioteca, "clave" | "titulo" | "categoria">;
-const esSuelto = (v: Video) => v.clave.startsWith("medio:");
-/** Un proyecto de video o un video suelto (hecho con las herramientas): cada uno se guarda en su lugar. */
-const rutaDe = (v: Video) => `/api/${esSuelto(v) ? "biblioteca" : "proyectos"}/${encodeURIComponent(v.clave.slice(v.clave.indexOf(":") + 1))}`;
+type Cosa = Pick<ElementoBiblioteca, "clave" | "titulo">;
 
-export function useEliminarVideos(recargar: () => Promise<unknown>) {
+export function useEliminarVarios(recargar: () => Promise<unknown>) {
   const t = useTranslations("media.biblioteca.eliminar");
   const [marcados, setMarcados] = useState<string[]>([]);
   // Se quitan al instante; la lista del servidor los saca en su próxima vuelta.
-  const [eliminados, setEliminados] = useState<Video[]>([]);
-  const [ultimos, setUltimos] = useState<Video[]>([]);
+  const [eliminados, setEliminados] = useState<Cosa[]>([]);
+  const [ultimos, setUltimos] = useState<Cosa[]>([]);
   const [fallos, setFallos] = useState<string[]>([]);
   const [avance, setAvance] = useState<{ i: number; n: number } | undefined>(undefined);
 
-  /** De a uno: si un video no se puede mover (tiene un trabajo en marcha), los demás siguen. */
-  async function cada(videos: Video[], pedido: RequestInit): Promise<Video[]> {
-    const hechos: Video[] = [];
+  /** De a uno: si algo no se puede mover (un trabajo en marcha lo usa), lo demás sigue. */
+  async function cada(cosas: Cosa[], accion: "eliminar" | "restaurar"): Promise<Cosa[]> {
+    const hechos: Cosa[] = [];
     const errores: string[] = [];
-    for (const [i, v] of videos.entries()) {
-      setAvance({ i: i + 1, n: videos.length });
+    for (const [i, v] of cosas.entries()) {
+      setAvance({ i: i + 1, n: cosas.length });
       try {
-        await pedir(rutaDe(v), pedido);
+        await postJson("/api/biblioteca/papelera", { accion, clave: v.clave });
         hechos.push(v);
       } catch (e) {
         errores.push(t("fallo", { nombre: v.titulo, error: (e as Error).message }));
@@ -36,9 +33,9 @@ export function useEliminarVideos(recargar: () => Promise<unknown>) {
     return hechos;
   }
 
-  async function eliminar(videos: Video[]) {
-    if (!window.confirm(t("confirmar", { n: videos.length, nombre: videos[0]!.titulo, sueltos: videos.filter(esSuelto).length }))) return;
-    const hechos = await cada(videos, { method: "DELETE" });
+  async function eliminar(cosas: Cosa[]) {
+    if (!window.confirm(t("confirmar", { n: cosas.length, nombre: cosas[0]!.titulo, videos: cosas.filter((c) => c.clave.startsWith("videos:")).length }))) return;
+    const hechos = await cada(cosas, "eliminar");
     setEliminados((x) => [...x, ...hechos]);
     setUltimos(hechos);
     setMarcados([]);
@@ -47,7 +44,7 @@ export function useEliminarVideos(recargar: () => Promise<unknown>) {
   }
 
   async function deshacer() {
-    const hechos = await cada(ultimos, { method: "PATCH", body: JSON.stringify({ accion: "restaurar" }) });
+    const hechos = await cada(ultimos, "restaurar");
     setEliminados((x) => x.filter((v) => !hechos.includes(v)));
     setUltimos((x) => x.filter((v) => !hechos.includes(v)));
     await recargar();
@@ -55,24 +52,23 @@ export function useEliminarVideos(recargar: () => Promise<unknown>) {
   }
 
   return {
-    quedan: <T extends Video>(lista: T[] | undefined) => lista?.filter((x) => !eliminados.some((v) => v.clave === x.clave)),
-    marcado: (v: Video) => marcados.includes(v.clave),
-    /** La casilla de la tarjeta; sólo en los videos. */
-    casilla: (v: Video) => v.categoria === "videos" && (
-      <label className="absolute left-0 top-0 grid size-11 cursor-pointer place-items-center">
+    quedan: <T extends Cosa>(lista: T[] | undefined) => lista?.filter((x) => !eliminados.some((v) => v.clave === x.clave)),
+    marcado: (v: Cosa) => marcados.includes(v.clave),
+    /** La casilla de la tarjeta (que tiene que ser `relative`). */
+    casilla: (v: Cosa, donde = "left-0 top-0") => (
+      <label className={`absolute ${donde} grid size-11 cursor-pointer place-items-center`}>
         <input type="checkbox" className="size-5 cursor-pointer accent-[var(--color-acento)]" aria-label={t("elegir", { nombre: v.titulo })} disabled={!!avance}
           checked={marcados.includes(v.clave)} onChange={(e) => { const si = e.target.checked; setMarcados((x) => (si ? [...x, v.clave] : x.filter((c) => c !== v.clave))); }} />
       </label>
     ),
     /** Los botones para la lista que se está viendo: sólo cuentan los marcados que siguen a la vista. */
-    barra: (visibles: Video[]) => {
-      const videos = visibles.filter((v) => v.categoria === "videos");
-      const elegidos = videos.filter((v) => marcados.includes(v.clave));
+    barra: (visibles: Cosa[]) => {
+      const elegidos = visibles.filter((v) => marcados.includes(v.clave));
       return (
         <>
-          {videos.length > 0 && (
+          {visibles.length > 0 && (
             <div className="flex min-h-10 flex-wrap items-center gap-2">
-              {elegidos.length < videos.length && <button type="button" className="boton" disabled={!!avance} onClick={() => setMarcados(videos.map((v) => v.clave))}>{t("todos", { n: videos.length })}</button>}
+              {elegidos.length < visibles.length && <button type="button" className="boton" disabled={!!avance} onClick={() => setMarcados(visibles.map((v) => v.clave))}>{t("todos", { n: visibles.length })}</button>}
               {elegidos.length > 0
                 ? <>
                     <button type="button" className="boton" disabled={!!avance} onClick={() => setMarcados([])}>{t("ninguno")}</button>

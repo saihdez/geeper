@@ -291,12 +291,12 @@
     "eliminar": {
       "todos": "Select all ({n})",
       "ninguno": "Clear selection",
-      "ayuda": "Tick the videos you want to delete.",
+      "ayuda": "Tick what you want to delete.",
       "elegir": "Select \"{nombre}\"",
-      "boton": "{n, plural, one {Delete # video} other {Delete # videos}}",
-      "confirmar": "{n, plural, one {Move \"{nombre}\" to the trash?} other {Move # videos to the trash?}}\n\nYou can get your videos back with \"Undo\" or from My videos.{sueltos, plural, =0 {} one { One is a standalone video: that one can only be recovered with \"Undo\".} other { # are standalone videos: those can only be recovered with \"Undo\".}} Anything already posted online stays there.",
+      "boton": "Delete ({n})",
+      "confirmar": "{n, plural, one {Move \"{nombre}\" to the trash?} other {Move # items to the trash?}}\n\nIf you change your mind, press \"Undo\" before leaving this page.{videos, plural, =0 {} other { Videos made with \"New video\" can also be recovered later, from My videos.}} Anything already posted or uploaded online stays there.",
       "avance": "One moment: {i} of {n}…",
-      "hecho": "{n, plural, one {\"{nombre}\" is in the trash.} other {# videos are in the trash.}}",
+      "hecho": "{n, plural, one {\"{nombre}\" is in the trash.} other {# items are in the trash.}}",
       "deshacer": "Undo",
       "fallo": "\"{nombre}\": {error}"
     }
@@ -687,8 +687,6 @@
     "noSePudoLeer": "Could not read the list: {error}",
     "deQuienSon": "Whose they are",
     "ordenar": "Sort",
-    "mostrar": "Show",
-    "porVentana": "per page",
     "comoVerlas": "How to view them",
     "enCuadricula": "As a grid",
     "enLista": "As a list",

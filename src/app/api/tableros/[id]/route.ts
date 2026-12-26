@@ -1,5 +1,6 @@
 import { json, jsonError, manejar } from "@/lib/http";
-import { borrarTablero, guardarTablero, leerTablero } from "@/servicios/tableros";
+import { guardarTablero, leerTablero } from "@/servicios/tableros";
+import { eliminar } from "@/servicios/papelera";
 
 export const dynamic = "force-dynamic";
 
@@ -16,10 +17,10 @@ export async function PUT(req: Request, ctx: { params: Promise<{ id: string }> }
   return manejar(async () => json({ tablero: await guardarTablero((await ctx.params).id, await req.json()) }));
 }
 
-/** Borra el tablero; las imágenes siguen en la biblioteca. */
+/** Manda el tablero a la papelera; las imágenes siguen en la biblioteca. */
 export async function DELETE(_req: Request, ctx: { params: Promise<{ id: string }> }) {
   return manejar(async () => {
-    if (!(await borrarTablero((await ctx.params).id))) throw new Error("Ese tablero ya no está.");
+    await eliminar(`tableros:${(await ctx.params).id}`);
     return json({ ok: true });
   });
 }

@@ -154,7 +154,7 @@ function Galeria({ destino, filtros, avanzado, objetivo }: {
   const dic = libre(tr);
   const nombreCategoria = useNombreCategoria();
   const { buscar, setBuscar, categoria, setCategoria, filtro, setFiltro, base, lista, categorias } = filtros;
-  const { pagina, botones } = usePaginado(lista, POR_PAGINA, `${objetivo?.id}|${filtro}|${categoria}|${buscar}`);
+  const { pagina, botones } = usePaginado(lista, POR_PAGINA, `${objetivo?.id}|${filtro}|${categoria}|${buscar}`, undefined, "geeper:por-ventana:recetas");
   const n = (f: Filtro) => base.filter((w) => enFiltro(w, f)).length;
   const deGeeper = objetivo?.enlace && !buscar.trim() && (filtro === "recomendadas" || filtro === "local") ? objetivo : undefined;
   return (
@@ -775,7 +775,7 @@ function Resultados({ corridas, trabajos, cambio, editar }: { corridas: CorridaV
   const tr = useTranslations("escenas.workflows");
   // Una corrida «preparada» sin trabajo en marcha pero con uno cortado (se apagó la PC…) también se ve: se puede reintentar.
   const historial = corridas.filter((c) => c.estado !== "preparada" || trabajos.some((t) => t.corrida === c.id) || c.trabajo);
-  const { pagina, botones } = usePaginado(historial, 6);
+  const { pagina, botones } = usePaginado(historial, 6, "", undefined, "geeper:por-ventana:hechos");
   if (!historial.length) return null;
   return (
     <section className="space-y-3">

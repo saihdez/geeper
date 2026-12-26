@@ -17,6 +17,7 @@ import { MAX_LETRA, MAX_TEXTO_VOZ, SEGUNDOS_MUSICA, type OpcionVoz } from "@/lib
 import { SelectorVoz, useGruposDeVoces } from "./selector-voz";
 import { TusVoces } from "./tus-voces";
 import { VerEnBiblioteca } from "./ver-en-biblioteca";
+import { usePaginado } from "./ventanas";
 
 interface DatosAudio {
   musica: { lista: boolean; modeloBajado: boolean };
@@ -48,6 +49,7 @@ export function CrearAudio() {
   const t = useTranslations("voces.crearAudio");
   const { datos, error, recargar } = useSondeo<DatosAudio>("/api/audio", (d) => (d?.trabajos.some((x) => x.estado === "pendiente" || x.estado === "corriendo") ? 2000 : 15_000), ["trabajos"], { recordar: true });
   const { visibles, barra, vacio: nadaSuyo } = useDeNegocio(datos?.audios);
+  const { pagina, botones } = usePaginado(visibles ?? [], [10, 6], "", undefined, "geeper:por-ventana:audio");
   const [modo, setModo] = useState<Modo>("musica");
   const [texto, setTexto] = useState("");
   const [animo, setAnimo] = useState("upbeat");
@@ -242,7 +244,7 @@ export function CrearAudio() {
         {nadaSuyo}
         {!!visibles?.length && (
           <ul className="divide-y divide-borde rounded-[10px] border border-borde">
-            {visibles.map((a) => (
+            {pagina.map((a) => (
               <li key={a.token} className="space-y-2 p-3">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                   <p className="min-w-0 font-medium">{a.nombre}</p>
@@ -257,6 +259,7 @@ export function CrearAudio() {
             ))}
           </ul>
         )}
+        {botones}
       </div>
     );
   }

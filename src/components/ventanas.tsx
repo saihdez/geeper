@@ -6,6 +6,7 @@
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
+import { useRecordar } from "./use-recordar";
 
 /** Lo mismo que `lg:` de las clases: por debajo, la pantalla es de teléfono o tableta y todo va en una columna. */
 const ANGOSTA = "(max-width: 1023.98px)";
@@ -272,14 +273,22 @@ function AnclaInicial({ listo }: { listo: boolean }) {
   return null;
 }
 
+const POR_VENTANA = [10, 25, 50, 100];
+
 /**
- * Una lista larga de a páginas: los elementos de la página en la que se está y los botones para cambiarla. Al cambiar `filtro` se vuelve a la primera; con
- * `ancla` se empieza en la página de lo que pide el «#…» de la dirección. `cuantos` puede ser [en la PC, en el teléfono].
+ * Una lista larga de a páginas: los elementos de la página en la que se está y los botones para cambiarla y para elegir cuántos ver por ventana.
+ * Al cambiar `filtro` se vuelve a la primera; con `ancla` se empieza en la página de lo que pide el «#…» de la dirección. `cuantos` son los que
+ * caben de entrada: puede ser [en la PC, en el teléfono]. Con `recuerdo` (una clave propia) ese navegador recuerda la cantidad elegida.
  */
-export function usePaginado<T>(lista: readonly T[], cuantos: number | readonly [pc: number, angosta: number], filtro = "", ancla?: (x: T) => string): { pagina: T[]; botones: React.ReactNode; irA: (n: number) => void } {
+export function usePaginado<T>(lista: readonly T[], cuantos: number | readonly [pc: number, angosta: number], filtro = "", ancla?: (x: T) => string, recuerdo?: string): { pagina: T[]; botones: React.ReactNode; irA: (n: number) => void } {
   const t = useTranslations("editor.ventanas");
   const angosta = useAngosta();
-  const porPagina = typeof cuantos === "number" ? cuantos : cuantos[angosta ? 1 : 0];
+  const deEntrada = typeof cuantos === "number" ? cuantos : cuantos[angosta ? 1 : 0];
+  const [recordada, recordar] = useRecordar<number | undefined>(recuerdo ?? "geeper:por-ventana", undefined);
+  const [suelta, setSuelta] = useState<number | undefined>(undefined);
+  const opciones = [...new Set([deEntrada, ...POR_VENTANA])].sort((a, b) => a - b);
+  const pedidaPorVentana = recuerdo ? recordada : suelta;
+  const porPagina = pedidaPorVentana && opciones.includes(pedidaPorVentana) ? pedidaPorVentana : deEntrada;
   const [elegida, setElegida] = useState<{ filtro: string; n: number } | null>(null);
   const irA = (n: number) => setElegida({ filtro, n });
   const total = Math.max(1, Math.ceil(lista.length / porPagina));
@@ -288,12 +297,23 @@ export function usePaginado<T>(lista: readonly T[], cuantos: number | readonly [
   return {
     irA,
     pagina: lista.slice(n * porPagina, (n + 1) * porPagina),
-    botones: total > 1 && (
-      <nav className="flex items-center justify-center gap-3" aria-label={t("paginas")}>
-        <button type="button" className="boton" disabled={n === 0} onClick={() => irA(n - 1)}>{t("anterior")}</button>
-        <span className="text-xs tabular-nums text-tenue" role="status">{t("posicion", { i: n + 1, n: total })}</span>
-        <button type="button" className="boton" disabled={n === total - 1} onClick={() => irA(n + 1)}>{t("siguiente")}</button>
-      </nav>
+    botones: lista.length > opciones[0]! && (
+      <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
+        {total > 1 && (
+          <nav className="flex items-center justify-center gap-3" aria-label={t("paginas")}>
+            <button type="button" className="boton" disabled={n === 0} onClick={() => irA(n - 1)}>{t("anterior")}</button>
+            <span className="text-xs tabular-nums text-tenue" role="status">{t("posicion", { i: n + 1, n: total })}</span>
+            <button type="button" className="boton" disabled={n === total - 1} onClick={() => irA(n + 1)}>{t("siguiente")}</button>
+          </nav>
+        )}
+        <label className="flex items-center gap-2 text-xs font-medium text-tenue">
+          {t("mostrar")}
+          <select value={porPagina} onChange={(e) => { (recuerdo ? recordar : setSuelta)(Number(e.target.value)); irA(0); }} className="h-10 rounded-[10px] border border-borde bg-panel px-2 text-base text-texto tabular-nums sm:text-sm">
+            {opciones.map((o) => <option key={o} value={o}>{o}</option>)}
+          </select>
+          {t("porVentana")}
+        </label>
+      </div>
     ),
   };
 }

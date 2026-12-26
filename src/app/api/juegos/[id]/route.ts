@@ -2,8 +2,9 @@ import { z } from "zod";
 import { encolar } from "@/lib/cola";
 import { db } from "@/lib/db";
 import { json, jsonError, manejar } from "@/lib/http";
-import { borrarGrabacion, borrarJuego, faltaParaJuegos, leerJuego, listarGrabaciones, renombrarJuego } from "@/servicios/juegos";
+import { borrarGrabacion, faltaParaJuegos, leerJuego, listarGrabaciones, renombrarJuego } from "@/servicios/juegos";
 import { IdJuego, PedidoCambio } from "@/lib/juegos-texto";
+import { eliminar } from "@/servicios/papelera";
 
 export const dynamic = "force-dynamic";
 
@@ -59,10 +60,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
 
 export async function DELETE(_req: Request, ctx: { params: Promise<{ id: string }> }) {
   return manejar(async () => {
-    const id = IdJuego.parse((await ctx.params).id);
-    await leerJuego(id);
-    if ((await trabajosDe(id)).some(enMarcha)) return await jsonError("No se puede borrar mientras se está haciendo. Cancélalo primero en «Trabajos».", 409);
-    await borrarJuego(id);
+    await eliminar(`juegos:${(await ctx.params).id}`);
     return json({ ok: true });
   });
 }

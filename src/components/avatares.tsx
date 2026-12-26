@@ -77,7 +77,7 @@ export function PaginaAvatares() {
   const { datos, error, recargar } = useSondeo<Datos>("/api/avatares", 5000, ["trabajos"]);
   useIrAlAncla(!!datos?.avatares.length);
   const { visibles, barra, vacio, abierto } = useDeNegocio(datos?.avatares, { siVacio: "todo" });
-  const { pagina, botones } = usePaginado(visibles ?? [], [12, 2], "", (a) => `avatar-${a.id}`);
+  const { pagina, botones } = usePaginado(visibles ?? [], [12, 2], "", (a) => `avatar-${a.id}`, "geeper:por-ventana:avatares");
   const [creando, setCreando] = useState(false);
   const [inicial, setInicial] = useState<EstadoAsistente | null>(null);
   // Al llegar los datos: retomar lo que dice la URL o, si no, las opciones que se están dibujando (UX-13).

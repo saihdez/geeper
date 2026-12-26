@@ -179,7 +179,7 @@ export function Programas() {
 }
 
 function ListaProgramas({ lista, tarjeta }: { lista: Fila[]; tarjeta: (p: Fila) => React.ReactNode }) {
-  const { pagina, botones } = usePaginado(lista, 6);
+  const { pagina, botones } = usePaginado(lista, 6, "", undefined, "geeper:por-ventana:programas");
   return (
     <>
       <ul className="rejilla-tarjetas gap-3 max-sm:gap-2 max-sm:[--min-tarjeta:9rem]">{pagina.map(tarjeta)}</ul>

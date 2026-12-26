@@ -283,7 +283,9 @@
     "hayAlgo": "(hay algo para mirar)",
     "anterior": "‹ Anterior",
     "siguiente": "Siguiente ›",
-    "posicion": "{i} de {n}"
+    "posicion": "{i} de {n}",
+    "mostrar": "Mostrar",
+    "porVentana": "por ventana"
   },
   "panelAsistente": {
     "prioridad": {
