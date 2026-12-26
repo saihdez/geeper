@@ -105,12 +105,12 @@ export async function pedirOneShot(pedido: PedidoOneShot) {
 }
 
 /** El trabajo «oneshot.crear» completo (usa la GPU). */
-export async function crearOneShot(ctx: ContextoPlano, proyectoId: string, pedido: PedidoOneShot, modelo: string, alEmpezar: (etapa: string, avance: number) => Promise<void>, persona?: PersonaOneShot) {
+export async function crearOneShot(ctx: ContextoPlano, proyectoId: string, pedido: PedidoOneShot, modelo: string, alEmpezar: (etapa: string, avance: number, hasta?: number) => Promise<void>, persona?: PersonaOneShot) {
   const dir = path.join(ctx.dir, "build", "one-shot");
   await fs.mkdir(dir, { recursive: true });
 
   const imagen = path.join(dir, "imagen.png");
-  await alEmpezar("Dibujando la imagen", 0.02);
+  await alEmpezar("Dibujando la imagen", 0.02, 0.15);
   await hacer(imagen, async (parcial) => {
     const semilla = randomInt(1_000_000_000);
     const ajustes = persona
@@ -120,7 +120,7 @@ export async function crearOneShot(ctx: ContextoPlano, proyectoId: string, pedid
     await correr(FFMPEG, ["-v", "error", "-y", "-i", ruta!, "-frames:v", "1", parcial]);
   });
 
-  await alEmpezar("Animando la imagen", 0.15);
+  await alEmpezar("Animando la imagen", 0.15, 0.95);
   const deFoto = !persona || DE_FOTO.includes(persona.estilo);
   const prompt = promptOneShot(pedido.movimiento, deFoto);
   const ruta = await filmarToma(ctx, {

@@ -52,3 +52,11 @@ it("en la fila dice a quién espera y no muestra una barra", () => {
   // Lo de otra fila no lo frena.
   expect(pintar(tarea("pendiente", "voz.regenerar", { motor: "voz" }), tarea("corriendo"))).not.toContain("empieza después");
 });
+
+it("calcula cuánto falta por lo que lleva, y no inventa cuando apenas empieza", async () => {
+  const { segundosQueFaltan } = await import("@/components/trabajos-flotantes");
+  const iniciado = new Date(0).toISOString();
+  expect(segundosQueFaltan({ iniciado, progreso: 0.75 }, 600_000)).toBe(200);
+  expect(segundosQueFaltan({ iniciado, progreso: 0.02 }, 600_000)).toBeNull();
+  expect(segundosQueFaltan({ iniciado: null, progreso: 0.5 }, 600_000)).toBeNull();
+});

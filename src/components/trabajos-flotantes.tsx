@@ -11,6 +11,7 @@ interface Trabajo {
   id: string;
   tipo: string;
   motor: string;
+  usaGpu: boolean;
   /** No se pausa ni se repite (gasta una suscripción): sólo se puede detener. */
   soloAMano: boolean;
   nombre: string;
@@ -23,7 +24,7 @@ interface Trabajo {
   terminado: string | null;
   proyecto: { id: string; nombre: string } | null;
 }
-interface Datos { ahora: number; workerVivo: boolean; trabajos: Trabajo[] }
+export interface DatosTareas { ahora: number; workerVivo: boolean; trabajos: Trabajo[] }
 
 const CLAVE = "geeper.tareas.abierto";
 type Accion = "pausar" | "reanudar" | "cancelar" | "relanzar";
@@ -42,6 +43,31 @@ function transcurrido(desde: string | null, ahora: number): string {
   const s = Math.max(0, Math.round((ahora - new Date(desde).getTime()) / 1000));
   if (s >= 48 * 3600) return `${Math.floor(s / 86400)} d ${Math.floor((s % 86400) / 3600)} h`;
   return s < 60 ? `${s} s` : s < 3600 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${Math.floor(s / 3600)} h ${Math.floor((s % 3600) / 60)} min`;
+}
+
+/** Segundos que le faltan, según lo que lleva; null si apenas empieza y no se puede saber. */
+export function segundosQueFaltan({ iniciado, progreso }: Pick<Trabajo, "iniciado" | "progreso">, ahora: number): number | null {
+  if (!iniciado || progreso < 0.05 || progreso >= 1) return null;
+  return Math.max(0, Math.round(((ahora - new Date(iniciado).getTime()) / 1000) * (1 - progreso) / progreso));
+}
+
+/** «faltan unos 4 min», o vacío si todavía no se sabe. */
+export function useFalta() {
+  const tr = useTranslations("flotantes");
+  return (t: Pick<Trabajo, "iniciado" | "progreso">, ahora: number) => {
+    const s = segundosQueFaltan(t, ahora);
+    if (s === null) return "";
+    return s < 60 ? tr("faltaPoco") : s < 3600 ? tr("faltaMin", { n: Math.round(s / 60) }) : tr("faltaHoras", { h: Math.floor(s / 3600), m: Math.floor((s % 3600) / 60) });
+  };
+}
+
+export function BarraTarea({ nombre, progreso }: { nombre: string; progreso: number }) {
+  const pct = Math.round(Math.min(1, Math.max(0, progreso)) * 100);
+  return (
+    <div className="h-1.5 w-full overflow-hidden rounded bg-slate-800" role="progressbar" aria-label={nombre} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+      <div className="h-full w-full origin-left bg-sky-500 transition-transform duration-300 ease-out motion-reduce:transition-none" style={{ transform: `scaleX(${Math.max(pct, 2) / 100})` }} />
+    </div>
+  );
 }
 
 function Botones({ t, hacer, quitar }: { t: Trabajo; hacer: (id: string, accion: Accion) => Promise<void>; quitar: (id: string) => void }) {
@@ -79,6 +105,7 @@ function Fila({ t, ahora, espera, children }: { t: Trabajo; ahora: number; esper
   const nombre = nombreTipo(t.tipo);
   const etapaSimple = useEtapaSimple();
   const explicarError = useExplicarError();
+  const falta = useFalta();
   const texto = t.estado === "pendiente" ? (espera ? tr("esperaA", { nombre: nombreTipo(espera.tipo) }) : t.etapa ? etapaSimple(t.etapa) : tr("enFila"))
     : t.estado === "pausado" ? tr("enPausa")
     : fallo ? (t.error ? explicarError(t.error).simple : tr("fallo"))
@@ -95,14 +122,10 @@ function Fila({ t, ahora, espera, children }: { t: Trabajo; ahora: number; esper
       {t.proyecto && <Link href={`/proyectos/${t.proyecto.id}`} className="block truncate text-xs text-tenue underline hover:text-white" title={t.proyecto.nombre}>{t.proyecto.nombre}</Link>}
       <p className={`line-clamp-2 text-xs ${fallo ? "text-red-300" : hecho ? "text-emerald-300" : "text-tenue"}`}>
         {fallo ? "✗ " : hecho ? "✓ " : ""}{texto}
-        {t.estado === "corriendo" && <span className="tabular-nums text-tenue"> · {transcurrido(t.iniciado, ahora)}</span>}
+        {t.estado === "corriendo" && <span className="tabular-nums text-tenue"> · {[transcurrido(t.iniciado, ahora), falta(t, ahora)].filter(Boolean).join(" · ")}</span>}
       </p>
       {/* Sólo lo que está en marcha lleva barra: en la fila todavía no hay avance que mostrar. */}
-      {t.estado === "corriendo" && (
-        <div className="h-1.5 w-full overflow-hidden rounded bg-slate-800" role="progressbar" aria-label={nombre} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-          <div className="h-full w-full origin-left bg-sky-500 transition-transform duration-300 ease-out motion-reduce:transition-none" style={{ transform: `scaleX(${Math.min(100, Math.max(pct, 2)) / 100})` }} />
-        </div>
-      )}
+      {t.estado === "corriendo" && <BarraTarea nombre={nombre} progreso={t.progreso} />}
       {children}
     </li>
   );
@@ -122,7 +145,7 @@ function PanelFlotante() {
   const tr = useTranslations("flotantes");
   // WEB-13: pide al llegar un aviso de trabajos; sin canal, cada 2 s con tareas y cada 10 s sin ellas.
   // useSondeo ya no pide con la pestaña oculta y se pone al día al volver.
-  const { datos, recargar } = useSondeo<Datos>("/api/trabajos/activos", (d) => (d?.trabajos.length ? 2000 : 10_000), ["trabajos"]);
+  const { datos, recargar } = useSondeo<DatosTareas>("/api/trabajos/activos", (d) => (d?.trabajos.length ? 2000 : 10_000), ["trabajos"]);
   // Lo que se eligió la última vez (no se dibuja nada hasta que llegan datos: no choca con el servidor).
   const [abierto, setAbierto] = useState(() => {
     try {

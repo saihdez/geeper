@@ -218,6 +218,14 @@
     "charlar": "Chat",
     "cambiar": "Change a repo"
   },
+  "tarjeta": {
+    "titulo": "Your message is waiting for the graphics card",
+    "otro": "Another job on this PC is using it. I can't see how long it has left.",
+    "nota": "It sends itself when the card is free. If you don't want to wait, Nemotron can answer now, over the internet.",
+    "notaSola": "It sends itself when the card is free.",
+    "ya": "Answer now",
+    "cambiando": "Switching…"
+  },
   "charla": {
     "continuarCon": "Continue with {modelo}",
     "sinRespuesta": "No response received. Try again.",
@@ -735,7 +743,6 @@
     "imagenesCola": "{pedido} is queued. Track it in Jobs.",
     "imagenesPausa": "{pedido} is paused. Check Jobs.",
     "imagenesSinRegistro": "I could not verify available images for that request. Check Jobs and Library.",
-    "esperaTarjeta": "The GPU is busy. Your message will be sent when it becomes available.",
     "errorConsulta": "I could not check the jobs. Please try again.",
     "noEraEso": "Not what I meant: ask the AI",
     "intro": "What would you like me to do?",

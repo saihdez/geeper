@@ -7,7 +7,7 @@
  */
 import { useContextoShady } from "./shady-contexto";
 import { EtiquetaRed } from "./shady-red";
-import { consultaImagenes, alLiberarGpu, type EstadoImagenes } from "@/lib/estado-imagenes-chat";
+import { consultaImagenes, type EstadoImagenes } from "@/lib/estado-imagenes-chat";
 import { usePlan, EVENTO_SHADY_PEDIR, proponerPlan, TarjetaPlan, tomarPedidoShady, verPedidoShady } from "@/components/plan-asistente";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -18,6 +18,7 @@ import { sinRedundancias } from "@/servicios/shady/duenos";
 import { pedidoMejora } from "@/servicios/shady/mejorar";
 import { MODELOS_CLAUDE, MOTORES_CHARLA, NOMBRE_MOTOR, type MotorCharla } from "@/servicios/shady/texto";
 import { Aviso, Cargando, pedir, postJson } from "./comun";
+import { EsperaTarjeta, useEsperaTarjeta } from "./espera-tarjeta";
 import { elementosHistorial, FILA, grupoFecha, PUNTO, type Marca, type ResumenCharla, type TareaLista } from "./shady-historial";
 import { MenuModelo, MenuPermisos, modelosApagados, nombreCorto } from "./shady-menus";
 import { gruposCambio, useEsperaModelo } from "./shady-motor";
@@ -132,7 +133,7 @@ export function ShadyFlotante({ ruta, pagina, visible, lugarBotones }: { ruta: s
   }, []);
   const [pensando, setPensando] = useState(false);
   const planActual = usePlan();
-  const [esperaGpu, setEsperaGpu] = useState("");
+  const esperaGpu = useEsperaTarjeta();
   const esperaActiva = useRef<AbortController | null>(null);
   useEffect(() => () => esperaActiva.current?.abort(), []);
   const [respondiendo, setRespondiendo] = useState(false);
@@ -385,22 +386,9 @@ export function ShadyFlotante({ ruta, pagina, visible, lugarBotones }: { ruta: s
     setOlvidados(paraEnviar.olvidados);
     const control = new AbortController();
     esperaActiva.current = control;
-    const cuerpo = JSON.stringify({ modo: "charlar", motor, evitar: modelosApagados(), mensajes: paraEnviar.mensajes, ...(!hace && motor === modelo ? contextoIA.datos : {}) });
-    const solicitar = () => pedir<{ texto: string; motor: string }>("/api/shady/charla", {
-      method: "POST", headers: { "content-type": "application/json" }, body: cuerpo, signal: control.signal,
-    });
-    const r = await alLiberarGpu(solicitar, aviso => new Promise<void>((resolve, reject) => {
-      control.signal.throwIfAborted();
-      setEsperaGpu(aviso.startsWith("La tarea de código") ? aviso : t("esperaTarjeta"));
-      const cancelar = () => {
-        clearTimeout(reloj);
-        reject(control.signal.reason);
-      };
-      const reloj = setTimeout(() => {
-        control.signal.removeEventListener("abort", cancelar);
-        resolve();
-      }, 5000);
-      control.signal.addEventListener("abort", cancelar, { once: true });
+    const r = await esperaGpu.atender(motor, control.signal, (motor) => pedir<{ texto: string; motor: string }>("/api/shady/charla", {
+      method: "POST", headers: { "content-type": "application/json" }, signal: control.signal,
+      body: JSON.stringify({ modo: "charlar", motor, evitar: modelosApagados(), mensajes: paraEnviar.mensajes, ...(!hace && motor === modelo ? contextoIA.datos : {}) }),
     })).catch(error => {
       if (control.signal.aborted) {
         setMensajes(mensajes);
@@ -409,7 +397,6 @@ export function ShadyFlotante({ ruta, pagina, visible, lugarBotones }: { ruta: s
       throw error;
     }).finally(() => {
       esperaActiva.current = null;
-      setEsperaGpu("");
     });
     const leida = await postJson<{ texto: string; pasos: Paso[] }>("/api/asistente/manos", { accion: "leer", texto: r.texto }).catch(() => ({ texto: r.texto, pasos: [] as Paso[] }));
     return cerrarTurno([...previos, nuevo, {
@@ -536,11 +523,8 @@ export function ShadyFlotante({ ruta, pagina, visible, lugarBotones }: { ruta: s
           <>
             {estado && !mensajes.length && bienvenida()}
             {charla()}
-            {esperaGpu && <div role="status" className="space-y-2 text-sm">
-              <p>{esperaGpu}</p>
-              <button type="button" className="boton" onClick={() => esperaActiva.current?.abort()}>{tCharla("cancelarEspera")}</button>
-            </div>}
-            {pensando && !esperaGpu && <EsperandoRespuesta local={esMotorLocal(modelo, !!estado?.nube)} />}
+            {esperaGpu.aviso && <EsperaTarjeta espera={esperaGpu} nube={!!estado?.nube && !contextoIA.datos.imagenes?.length} cancelar={() => esperaActiva.current?.abort()} />}
+            {pensando && !esperaGpu.aviso && <EsperandoRespuesta local={esMotorLocal(modelo, !!estado?.nube)} />}
             <AvisoOlvido olvidados={olvidados} nueva={charlaNueva} />
             {fallo && <Aviso tipo="error">{fallo}</Aviso>}
             <div ref={final} />

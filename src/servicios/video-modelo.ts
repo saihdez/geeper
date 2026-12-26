@@ -244,12 +244,12 @@ async function notasDeCara(ctx: ContextoPlano, dir: string, archivos: string[]):
 }
 
 /** El trabajo «modelo.crear» completo (usa la GPU). */
-export async function crearVideoModelo(ctx: ContextoPlano, proyectoId: string, pedido: PedidoModelo, alEmpezar: (etapa: string, avance: number) => Promise<void>) {
+export async function crearVideoModelo(ctx: ContextoPlano, proyectoId: string, pedido: PedidoModelo, alEmpezar: (etapa: string, avance: number, hasta?: number) => Promise<void>) {
   const dir = path.join(ctx.dir, "build", "modelo");
   await fs.mkdir(dir, { recursive: true });
 
   const retrato = path.join(dir, "retrato.png");
-  await alEmpezar("Creando a tu modelo", 0.02);
+  await alEmpezar("Creando a tu modelo", 0.02, 0.12);
   await hacer(retrato, async (parcial) => {
     const propuesta = await propuestaPara(pedido);
     const { tomas } = await generarPropuesta(ctx, propuesta);
@@ -268,7 +268,7 @@ export async function crearVideoModelo(ctx: ContextoPlano, proyectoId: string, p
     const faltan = poses.map((pose, i) => ({ pose, n: i + 1 })).filter(({ n }) => !hechas.includes(`foto-${n}.png`));
     if (!faltan.length) break;
     if (vuelta > 2) throw new Error(`Faltaron ${faltan.length} de ${poses.length} fotos. Pulsa «Volver a intentar»: sólo se hacen las que faltan.`);
-    await alEmpezar(vuelta === 1 ? "Haciendo sus fotos" : "Haciendo las fotos que faltan", 0.12);
+    await alEmpezar(vuelta === 1 ? "Haciendo sus fotos" : "Haciendo las fotos que faltan", 0.12, 0.3);
     const semilla = randomInt(1_000_000_000);
     const rutas = await generarImagenesLote({
       ...ctx, instalacion: instalacionWan2gp(), dirCorrida: path.join(dir, "wan2gp", new Date().toISOString().replace(/[:.]/g, "-")),
@@ -286,7 +286,7 @@ export async function crearVideoModelo(ctx: ContextoPlano, proyectoId: string, p
 
   const tomas: { ruta: string; prompt: string }[] = [];
   for (const [i, n] of elegidas.entries()) {
-    await alEmpezar(`Animando la foto ${i + 1} de ${elegidas.length}`, 0.32 + (0.6 * i) / elegidas.length);
+    await alEmpezar(`Animando la foto ${i + 1} de ${elegidas.length}`, 0.32 + (0.6 * i) / elegidas.length, 0.32 + (0.6 * (i + 1)) / elegidas.length);
     const prompt = promptMovimiento(pedido, poses[n - 1]!.mueve);
     tomas.push({ prompt, ruta: await filmarToma(ctx, { dir, n, prompt, formato: pedido.formato, imagen: foto(n), segundos: SEGUNDOS, modelos: [...new Set([pedido.modelo, "rapido"])] }) });
   }

@@ -9,7 +9,7 @@ const RECIENTE_MS = 20_000;
 /** Lo que falló, se cortó o se detuvo sigue más tiempo, para volver a intentarlo desde ahí mismo. */
 const POR_REINTENTAR_MS = 10 * 60_000;
 
-const nombreDe = (tipo: string) => (TIPOS as Record<string, { nombre: string }>)[tipo]?.nombre ?? "Trabajo de Geeper";
+const tipoDe = (tipo: string) => (TIPOS as Record<string, { nombre: string; usaGpu: boolean }>)[tipo];
 
 /** Tareas en curso (y las que acaban de terminar) para el panel flotante: liviano, se consulta seguido. */
 export async function GET() {
@@ -30,7 +30,7 @@ export async function GET() {
     return json({
       ahora,
       workerVivo: !!latido && ahora - new Date(latido.valor).getTime() < 60_000,
-      trabajos: trabajos.map((t) => ({ ...t, nombre: nombreDe(t.tipo), soloAMano: soloAMano(t.tipo) })),
+      trabajos: trabajos.map((t) => ({ ...t, nombre: tipoDe(t.tipo)?.nombre ?? "Trabajo de Geeper", usaGpu: tipoDe(t.tipo)?.usaGpu ?? false, soloAMano: soloAMano(t.tipo) })),
     });
   });
 }

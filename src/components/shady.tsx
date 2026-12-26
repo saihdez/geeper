@@ -15,6 +15,7 @@ import { EsperandoRespuesta } from "./shady-tiempos";
 import { useNombreMotor, useTextosCharla } from "@/i18n/shady";
 import { mediana, sumarTiempo } from "@/servicios/shady/tiempos";
 import { Aviso, Cargando, pedir, postJson } from "./comun";
+import { EsperaTarjeta, useEsperaTarjeta } from "./espera-tarjeta";
 import { CuentasIa } from "./cuentas-ia";
 import { avisarNuevosModelos, MenuModelo, MenuPermisos, modelosApagados } from "./shady-menus";
 import { AUTO_SIN_CENSURA, esSinCensura } from "@/servicios/shady/enrutador";
@@ -462,6 +463,7 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
   const cola = useColaCharla();
   const borrador = useRef("");
   useEffect(() => () => turno.current?.abort(), []);
+  const esperaGpu = useEsperaTarjeta();
 
   // Una conversación guardada: se trae con sus mensajes y su modelo.
   useEffect(() => {
@@ -620,10 +622,10 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
       const paraEnviar = recortarCharla(desdeUltimoResumen(nuevos).map(({ rol, texto }) => ({ rol, texto })), restante);
       setOlvidados(paraEnviar.olvidados);
       const aEnviar = paraEnviar.mensajes.map((m, i) => i === 0 ? { ...m, texto: prefijo + m.texto } : m);
-      return pedir<RespuestaTurno>("/api/shady/charla", {
+      return esperaGpu.atender(destino, control.signal, (destino) => pedir<RespuestaTurno>("/api/shady/charla", {
         method: "POST", headers: { "content-type": "application/json" }, signal: control.signal,
         body: JSON.stringify({ modo: "charlar", motor: destino, mensajes: aEnviar, ...contextoIA.datos, ...(destino !== motor ? { nivel: undefined, rapido: undefined } : {}), evitar: modelosApagados() }),
-      });
+      }));
     }
 
     function completarTurno(nuevos: Mensaje[], r: RespuestaTurno) {
@@ -725,7 +727,7 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
             </li>
           ))}
           {resumiendo && <li className="px-3 text-sm text-tenue" role="status">{t("resumiendo")}</li>}
-          {pensando && !resumiendo && <li className="px-3"><EsperandoRespuesta local={esMotorLocal(motor, estado.nube)} estimado={estimado} /></li>}
+          {pensando && !resumiendo && !esperaGpu.aviso && <li className="px-3"><EsperandoRespuesta local={esMotorLocal(motor, estado.nube)} estimado={estimado} /></li>}
         </ul>
       )
     );
@@ -809,6 +811,7 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
         onClick={() => { setMotor(alternativa.id); void enviar(undefined, alternativa.id); }}>
         {t("continuarCon", { modelo: alternativa.nombre })}
       </button>}
+      {esperaGpu.aviso && <EsperaTarjeta espera={esperaGpu} nube={!!estado.nube && !contextoIA.datos.imagenes?.length} />}
       {pensando && herramienta === "charlar" && <button type="button" className="boton self-start px-3 py-1 text-sm" onClick={() => turno.current?.abort()}>{t("cancelarEspera")}</button>}
       <div ref={final} />
       {compositorCharla()}

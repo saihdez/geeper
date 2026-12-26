@@ -127,7 +127,7 @@ export async function filmarToma(ctx: ContextoPlano, t: { dir: string; n: number
 }
 
 /** Hace las tomas que falten (usa la GPU). Devuelve sus rutas y con qué modelo salió cada una. */
-async function filmar(ctx: ContextoPlano, pedido: PedidoAccion, dir: string, alEmpezar: (etapa: string, avance: number) => Promise<void>) {
+async function filmar(ctx: ContextoPlano, pedido: PedidoAccion, dir: string, alEmpezar: (etapa: string, avance: number, hasta?: number) => Promise<void>) {
   await fs.mkdir(dir, { recursive: true });
   const instalacion = instalacionWan2gp();
   const rutaPlan = path.join(dir, "plan.json");
@@ -143,7 +143,7 @@ async function filmar(ctx: ContextoPlano, pedido: PedidoAccion, dir: string, alE
   ctx.log(`Plan: ${JSON.stringify(plan)}`);
 
   const cuadro = (n: number) => path.join(dir, `cuadro-${n}.png`);
-  await alEmpezar("Dibujando el primer cuadro", 0.05);
+  await alEmpezar("Dibujando el primer cuadro", 0.05, 0.1);
   await hacer(cuadro(1), async (parcial) => {
     const elegido = await imagenElegida("imagen-video");
     const id = elegido && !modeloImagen(elegido).nube ? elegido : IMAGEN_POR_DEFECTO;
@@ -154,7 +154,7 @@ async function filmar(ctx: ContextoPlano, pedido: PedidoAccion, dir: string, alE
   const faltan: number[] = [];
   for (let n = 2; n <= plan.tomas.length; n++) if (!(await existe(cuadro(n)))) faltan.push(n);
   if (faltan.length) {
-    await alEmpezar("Dibujando las otras tomas", 0.1);
+    await alEmpezar("Dibujando las otras tomas", 0.1, 0.15);
     const semilla = randomInt(1_000_000_000);
     const rutas = await generarImagenesLote({
       ...ctx, instalacion, dirCorrida: path.join(dir, "cuadros", String(semilla)),
@@ -171,7 +171,7 @@ async function filmar(ctx: ContextoPlano, pedido: PedidoAccion, dir: string, alE
   for (const i of plan.tomas.keys()) {
     const n = i + 1;
     const prompt = promptMovimiento(plan, i);
-    await alEmpezar(`Filmando la toma ${n} de ${plan.tomas.length}`, 0.15 + (0.78 * i) / plan.tomas.length);
+    await alEmpezar(`Filmando la toma ${n} de ${plan.tomas.length}`, 0.15 + (0.78 * i) / plan.tomas.length, 0.15 + (0.78 * n) / plan.tomas.length);
     const ruta = await filmarToma(ctx, { dir, n, prompt, formato: pedido.formato, imagen: cuadro(n), segundos: SEGUNDOS_TOMA, modelos: MODELOS, negativo: NEGATIVO_ACCION, i2v: { ...LIGHTNING_ACCION, resolution: RESOLUCION_ACCION[pedido.formato] } });
     tomas.push({ ruta, prompt });
   }
@@ -234,7 +234,7 @@ export async function guardarAccion(ctx: Pick<ContextoPlano, "dir">, proyectoId:
 }
 
 /** El trabajo «accion.crear» completo. */
-export async function crearAccion(ctx: ContextoPlano, proyectoId: string, pedido: PedidoAccion, alEmpezar: (etapa: string, avance: number) => Promise<void>) {
+export async function crearAccion(ctx: ContextoPlano, proyectoId: string, pedido: PedidoAccion, alEmpezar: (etapa: string, avance: number, hasta?: number) => Promise<void>) {
   const tomas = await filmar(ctx, pedido, path.join(ctx.dir, "build", "accion"), alEmpezar);
   await alEmpezar("Uniendo las tomas", 0.95);
   return guardarAccion(ctx, proyectoId, pedido, tomas);

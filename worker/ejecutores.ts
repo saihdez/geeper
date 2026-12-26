@@ -614,6 +614,23 @@ function conAvance(h: Herramientas, verbo: string) {
   };
 }
 
+/**
+ * Para los trabajos de varias etapas: Wan2GP cuenta cada corrida desde cero, así que su avance se reparte en el
+ * tramo de la etapa (`avance` → `hasta`). Así el porcentaje es del trabajo entero, nunca baja y se puede estimar cuánto falta.
+ */
+export function porTramos(h: Herramientas) {
+  let [verbo, desde, fin] = ["Trabajando", 0, 0];
+  let tope = 0;
+  const etapa = (texto: string, avance = 0) => h.etapa(texto, (tope = Math.max(tope, avance)));
+  return {
+    ctx: conAvance({ ...h, etapa: (texto, avance) => etapa(texto.replace(/^Trabajando/, verbo), desde + (fin - desde) * (avance ?? 0)) }, "Trabajando"),
+    empezar: async (texto: string, avance: number, hasta = avance) => {
+      [verbo, desde, fin] = [texto, avance, hasta];
+      await etapa(texto, avance);
+    },
+  };
+}
+
 async function avatarProponer(t: Trabajo, h: Herramientas): Promise<Salida> {
   await h.etapa("Esperando la GPU (pausa la IA de MPT mientras dibuja)", 0.01);
   return { resultado: await generarPropuesta(conAvance(h, "Dibujando"), String(t.payload.propuesta ?? "")) };
@@ -680,18 +697,20 @@ async function escenasAnimar(t: Trabajo, h: Herramientas): Promise<Salida> {
 }
 
 async function accionCrear(t: Trabajo, h: Herramientas): Promise<Salida> {
-  const ctx = conAvance(h, "Filmando tu escena");
-  return { resultado: await crearAccion(ctx, t.proyectoId!, PedidoAccion.parse(t.payload.pedido), h.etapa) };
+  const { ctx, empezar } = porTramos(h);
+  return { resultado: await crearAccion(ctx, t.proyectoId!, PedidoAccion.parse(t.payload.pedido), empezar) };
 }
 
 async function modeloCrear(t: Trabajo, h: Herramientas): Promise<Salida> {
-  const resultado = await crearVideoModelo(conAvance(h, "Trabajando en tu modelo"), t.proyectoId!, PedidoModelo.parse(t.payload.pedido), h.etapa);
+  const { ctx, empezar } = porTramos(h);
+  const resultado = await crearVideoModelo(ctx, t.proyectoId!, PedidoModelo.parse(t.payload.pedido), empezar);
   return { resultado, siguiente: siguienteDe(t.payload, MUSICA_MODELO) };
 }
 
 async function oneShotCrear(t: Trabajo, h: Herramientas): Promise<Salida> {
   const pedido = PedidoOneShot.parse(t.payload.pedido);
-  const resultado = await crearOneShot(conAvance(h, "Trabajando en tu one-shot"), t.proyectoId!, pedido, String(t.payload.modelo), h.etapa, PersonaOneShot.optional().parse(t.payload.persona));
+  const { ctx, empezar } = porTramos(h);
+  const resultado = await crearOneShot(ctx, t.proyectoId!, pedido, String(t.payload.modelo), empezar, PersonaOneShot.optional().parse(t.payload.persona));
   return { resultado, siguiente: siguienteDe(t.payload, { pedido: { animo: pedido.animo } }) };
 }
 

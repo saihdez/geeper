@@ -218,6 +218,14 @@
     "charlar": "Conversar",
     "cambiar": "Cambiar un repo"
   },
+  "tarjeta": {
+    "titulo": "Tu mensaje espera la tarjeta de video",
+    "otro": "La está usando otro trabajo de esta PC. No puedo ver cuánto le falta.",
+    "nota": "Se envía solo cuando se libere. Si no quieres esperar, te responde ahora Nemotron, por internet.",
+    "notaSola": "Se envía solo cuando se libere.",
+    "ya": "Responder ahora",
+    "cambiando": "Cambiando…"
+  },
   "charla": {
     "continuarCon": "Continuar con {modelo}",
     "sinRespuesta": "No se recibió respuesta. Vuelve a intentarlo.",
@@ -735,7 +743,6 @@
     "imagenesCola": "{pedido} está en cola. Puedes seguirlo en Trabajos.",
     "imagenesPausa": "{pedido} está en pausa. Puedes revisarlo en Trabajos.",
     "imagenesSinRegistro": "No puedo confirmar imágenes disponibles para ese pedido. Revisa Trabajos y Biblioteca.",
-    "esperaTarjeta": "La tarjeta está ocupada. Tu mensaje se enviará cuando se libere.",
     "errorConsulta": "No pude consultar los trabajos. Vuelve a intentarlo.",
     "noEraEso": "No era eso: preguntarle a la IA",
     "intro": "¿Qué quieres que haga?",
