@@ -60,6 +60,10 @@
       "titulo": "Model video",
       "palabras": "model video models fashion runway poses sexy clothes posing woman man"
     },
+    "oneShot": {
+      "titulo": "One-shot",
+      "palabras": "one shot continuous take no cuts clip image to video animate photo camera"
+    },
     "crearImagen": {
       "titulo": "Create an image",
       "palabras": "create image generate picture photo drawing illustration poster ai text to image"
@@ -238,6 +242,7 @@
   "herramientas": {
     "nuevo": "From an idea to a video with voice, music and subtitles.",
     "videoModelo": "An AI-made model poses in a short video with music.",
+    "oneShot": "An AI-made image moves in a single clip, with no cuts.",
     "crearImagen": "Write what you want to see and get the image.",
     "audio": "A song, or a voice that reads your text.",
     "clips": "Pull the best moments from a live stream or a recording.",
@@ -612,6 +617,34 @@
     "otrosEstilos": "Identities",
     "presenta": "Presented by {nombre}",
     "quitarAvatar": "Remove"
+  },
+  "oneShot": {
+    "intro": "Describe an image and how it moves. Geeper draws it and animates it in a single clip, with no cuts.",
+    "imagen": "What do we see?",
+    "imagenEjemplo": "A lighthouse on a cliff at sunset, waves breaking below",
+    "movimiento": "What moves, and how does the camera go?",
+    "movimientoEjemplo": "The camera moves slowly toward the lighthouse while waves hit the rocks",
+    "forma": "Video shape",
+    "dura": "Length",
+    "segundos": "{n} seconds",
+    "largo": "Clips over 5 seconds download 2.5 GB the first time.",
+    "musica": "Music (optional)",
+    "sinMusica": "No music",
+    "crear": "Create the clip",
+    "creando": "Creating…",
+    "faltaImagen": "what we see",
+    "faltaMovimiento": "how it moves",
+    "tarda": "Estimate: about {min} minutes with the graphics card. You can keep using Geeper; the video goes to “My videos”.",
+    "animos": {
+      "upbeat": "Upbeat",
+      "calm": "Calm",
+      "lofi": "Relaxed lo-fi",
+      "cinematic": "Epic",
+      "dramatic": "Tense",
+      "corporate": "Professional",
+      "playful": "Playful",
+      "romantic": "Romantic"
+    }
   },
   "videoModelo": {
     "intro": "Say what the person should look like, see options and pick your favorite. Or press “Create the video” and Geeper picks for you. It takes photos in several poses, animates the best {n} and joins them with music. It is an invented adult, always dressed.",

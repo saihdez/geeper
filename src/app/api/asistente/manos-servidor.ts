@@ -6,6 +6,7 @@
 import { POST as crearCampana } from "@/app/api/anuncios/route";
 import { POST as audio } from "@/app/api/audio/route";
 import { POST as crearAvatar } from "@/app/api/avatares/route";
+import { POST as crearOneShot } from "@/app/api/one-shot/route";
 import { POST as crearModelo } from "@/app/api/video-modelo/route";
 import { POST as subirImagen } from "@/app/api/biblioteca/route";
 import { POST as crearEscena3d } from "@/app/api/escenas-3d/route";
@@ -258,6 +259,11 @@ const modeloCrear: Hacer = async ({ d }) => {
   return { texto: "Estoy creando tu video de modelo. Al terminar queda en «Mis videos».", ...enVideo(r.id), ...ESPERAR };
 };
 
+const oneShotCrear: Hacer = async ({ d }) => {
+  const r = await llamar<{ id: string }>(crearOneShot, "/api/one-shot", { imagen: d.imagen, movimiento: d.movimiento, animo: d.animo || undefined });
+  return { texto: "Estoy creando tu one-shot. Al terminar queda en «Mis videos».", ...enVideo(r.id), ...ESPERAR };
+};
+
 const escena3dCrear: Hacer = async ({ d, archivo }) => {
   // «Descríbelo y lo armo»: la misma interpretación que usa la página de Escenas 3D.
   const sugerencia = await interpretarDescripcion(d.descripcion!, (l) => console.info(`[asistente: escena 3D] ${l}`));
@@ -382,7 +388,7 @@ const HACEDORES: Record<string, Hacer> = {
   "video.crear": videoCrear, "video.armar": videoArmar, "video.traducir": videoTraducir, "video.musica": videoMusica,
   "video.voz": videoVoz, "video.publicar": videoPublicar, "clips.buscar": clipsBuscar, "ideas.video": ideasVideo,
   "web.desdeOtra": webDesdeOtra, "web.crear": webCrear, "campana.crear": campanaCrear, "juego.crear": juegoCrear,
-  "app.instalar": appInstalar, "app.abrir": appAbrir, "avatar.crear": avatarCrear, "modelo.crear": modeloCrear, "escena3d.crear": escena3dCrear,
+  "app.instalar": appInstalar, "app.abrir": appAbrir, "avatar.crear": avatarCrear, "modelo.crear": modeloCrear, "oneshot.crear": oneShotCrear, "escena3d.crear": escena3dCrear,
   "invitacion.crear": invitacionCrear, "voz.clonar": vozClonar, "voz.disenar": vozDisenar, "audio.musica": audioMusica,
   "audio.voz": audioVoz, "imagen.crear": imagenCrear, "imagen.fondo": imagenFondo, "imagen.a3d": imagenA3d, "imagen.angulo": imagenAngulo,
   "cuenta.conectar": cuentaConectar, "tablero.crear": tableroCrear, "estilo.crear": estiloCrear, "negocio.crear": negocioCrear,
