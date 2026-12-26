@@ -12,6 +12,7 @@ import type { Categoria, ElementoBiblioteca } from "@/servicios/biblioteca";
 import { Aviso, postJson, useSondeo } from "./comun";
 import { AsignarNegocio, useDeNegocio } from "./de-negocio";
 import { CabeceraEstudio } from "./estudio-comun";
+import { useEliminarVideos } from "./eliminar-videos";
 import { usePaginado } from "./ventanas";
 import { Icono } from "./iconos-secciones";
 import { BotonMiCarpeta } from "./mi-carpeta";
@@ -52,11 +53,11 @@ function MoverA({ medio, carpetas, mover }: { medio: string; carpetas: Carpeta[]
   );
 }
 
-function Tarjeta({ e, categoria, pie }: { e: ElementoBiblioteca; categoria?: string; pie?: React.ReactNode }) {
+function Tarjeta({ e, categoria, pie, casilla, marcada }: { e: ElementoBiblioteca; categoria?: string; pie?: React.ReactNode; casilla?: React.ReactNode; marcada?: boolean }) {
   const idioma = useLocale();
   const externo = e.abrir.startsWith("/api/");
   return (
-    <li className="tarjeta flex flex-col overflow-hidden">
+    <li className={`tarjeta relative flex flex-col overflow-hidden${marcada ? " ring-2 ring-acento" : ""}`}>
       <a href={e.abrir} {...(externo ? { target: "_blank", rel: "noopener" } : {})} className="group block">
         <div className="grid aspect-video place-items-center overflow-hidden bg-black/30">
           {e.miniatura
@@ -71,6 +72,7 @@ function Tarjeta({ e, categoria, pie }: { e: ElementoBiblioteca; categoria?: str
       </a>
       {e.reproducir?.tipo === "audio" && <audio src={e.reproducir.url} controls preload="none" className="w-full px-3 pb-3" />}
       {pie}
+      {casilla}
     </li>
   );
 }
@@ -238,7 +240,7 @@ function SinResultados({ vista, actual }: { vista: Vista; actual: CategoriaV | u
   );
 }
 
-function ListaElementos({ visibles, filtro, nombreDe, carpetas, mover, alAsignar }: {
+function ListaElementos({ visibles, filtro, nombreDe, carpetas, mover, alAsignar, videos }: {
   visibles: ElementoBiblioteca[];
   /** Al cambiar, se vuelve a la primera página. */
   filtro: string;
@@ -248,6 +250,7 @@ function ListaElementos({ visibles, filtro, nombreDe, carpetas, mover, alAsignar
   mover: (medio: string, carpeta: string | null) => void;
   /** Con esto, cada tarjeta deja decir de qué marca es. */
   alAsignar?: () => Promise<unknown>;
+  videos: ReturnType<typeof useEliminarVideos>;
 }) {
   const { pagina, botones } = usePaginado(visibles, POR_PAGINA, filtro);
   const pie = (e: ElementoBiblioteca) => {
@@ -262,7 +265,7 @@ function ListaElementos({ visibles, filtro, nombreDe, carpetas, mover, alAsignar
   return (
     <>
       <ul className="rejilla-tarjetas gap-3 [--min-tarjeta:12.5rem] max-sm:gap-2 max-sm:[--min-tarjeta:9.5rem]">
-        {pagina.map((e) => <Tarjeta key={e.clave} e={e} categoria={nombreDe(e.categoria)} pie={pie(e)} />)}
+        {pagina.map((e) => <Tarjeta key={e.clave} e={e} categoria={nombreDe(e.categoria)} pie={pie(e)} casilla={videos.casilla(e)} marcada={videos.marcado(e)} />)}
       </ul>
       {botones}
     </>
@@ -287,7 +290,8 @@ export function Biblioteca() {
   const { carpetas, fallo, organizar } = useCarpetas();
 
   const vista = useMemo<Vista>(() => ({ categoria, enCarpeta, busqueda }), [categoria, enCarpeta, busqueda]);
-  const { visibles: suyos, barra, vacio, abierto } = useDeNegocio(datos?.elementos);
+  const videos = useEliminarVideos(recargar);
+  const { visibles: suyos, barra, vacio, abierto } = useDeNegocio(videos.quedan(datos?.elementos));
   const elementos = suyos ?? [];
   const visibles = elementosVisibles(elementos, vista, carpetas);
   const resumenes = resumirCategorias(elementos);
@@ -319,7 +323,7 @@ export function Biblioteca() {
     }
     if (visibles.length === 0) return <SinResultados vista={vista} actual={actual} />;
     return (
-      <ListaElementos visibles={visibles} filtro={`${categoria}|${enCarpeta}|${busqueda}|${visibles.length}`} carpetas={carpetas} alAsignar={abierto ? recargar : undefined}
+      <ListaElementos visibles={visibles} filtro={`${categoria}|${enCarpeta}|${busqueda}|${visibles.length}`} carpetas={carpetas} videos={videos} alAsignar={abierto ? recargar : undefined}
         nombreDe={(id) => (categoria === "menu" ? categorias.find((c) => c.id === id)?.titulo : undefined)}
         mover={(medio, carpeta) => void organizar({ accion: "mover", medio, carpeta })} />
     );
@@ -342,6 +346,7 @@ export function Biblioteca() {
       {error && <Aviso tipo="error">{t("noPudeLeer", { error })}</Aviso>}
       {datos && datos.fallaron.length > 0 && <Aviso tipo="alerta">{t("parteNoLeida")}</Aviso>}
 
+      {!esMenu(vista) && videos.barra(visibles)}
       {resultados()}
       {esMenu(vista) && datos && <BarraCarpetas elementos={elementos} carpetas={carpetas} abrir={(token) => ir(`/biblioteca?carpeta=${token}`)} organizar={organizar} />}
       {categoria === "videos" && <p className="text-sm"><Link href="/videos" className="underline">{t("ordenarVideos")}</Link></p>}

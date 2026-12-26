@@ -233,7 +233,7 @@
     "nadaConNombre": "No encontré nada con ese nombre.",
     "todaviaNoHay": "Todavía no hay {categoria}.",
     "todaviaNada": "Todavía no hiciste nada.",
-    "ordenarVideos": "Ordenar, buscar y borrar tus videos en Mis videos",
+    "ordenarVideos": "Recuperar un video eliminado en Mis videos",
     "categorias": {
       "videos": {
         "titulo": "Videos",
@@ -287,6 +287,18 @@
       "confirmar": "¿Borrar la carpeta «{nombre}»? Lo que tiene adentro no se borra: queda sin carpeta.",
       "mover": "Mover a una carpeta",
       "vacia": "Aquí no hay nada todavía. Desde la Biblioteca, elige la carpeta al pie de cada imagen, audio o modelo 3D."
+    },
+    "eliminar": {
+      "todos": "Elegir todos ({n})",
+      "ninguno": "Quitar la selección",
+      "ayuda": "Marca los videos que quieras eliminar.",
+      "elegir": "Elegir «{nombre}»",
+      "boton": "{n, plural, one {Eliminar # video} other {Eliminar # videos}}",
+      "confirmar": "{n, plural, one {¿Mover «{nombre}» a la papelera?} other {¿Mover # videos a la papelera?}}\n\nPuedes recuperar tus videos con «Deshacer» o desde Mis videos.{sueltos, plural, =0 {} one { Uno es un video suelto: ése sólo se recupera con «Deshacer».} other { # son videos sueltos: ésos sólo se recuperan con «Deshacer».}} Lo que ya publicaste en redes sigue ahí.",
+      "avance": "Un momento: {i} de {n}…",
+      "hecho": "{n, plural, one {«{nombre}» está en la papelera.} other {# videos están en la papelera.}}",
+      "deshacer": "Deshacer",
+      "fallo": "«{nombre}»: {error}"
     }
   },
   "clips": {
@@ -941,7 +953,12 @@
     "texto": "Ver todo en la Biblioteca"
   },
   "foto3d": {
-    "pestanas": {"foto": "Foto", "crear": "Crear", "resultado": "Resultado", "hechos": "Hechos"},
+    "pestanas": {
+      "foto": "Foto",
+      "crear": "Crear",
+      "resultado": "Resultado",
+      "hechos": "Hechos"
+    },
     "objeto": {
       "titulo": "De foto a 3D",
       "texto": "Convierte la foto de cualquier cosa (un producto, una persona, un animal, un dibujo) en un modelo 3D que puedes girar, descargar o abrir en Blender.",

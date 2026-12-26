@@ -233,7 +233,7 @@
     "nadaConNombre": "I didn't find anything with that name.",
     "todaviaNoHay": "There are no {categoria} yet.",
     "todaviaNada": "You haven't made anything yet.",
-    "ordenarVideos": "Sort, search and delete your videos in My videos",
+    "ordenarVideos": "Recover a deleted video in My videos",
     "categorias": {
       "videos": {
         "titulo": "Videos",
@@ -287,6 +287,18 @@
       "confirmar": "Delete the folder \"{nombre}\"? What is inside is not deleted: it is left without a folder.",
       "mover": "Move to a folder",
       "vacia": "Nothing here yet. In the Library, choose the folder at the bottom of each image, audio or 3D model."
+    },
+    "eliminar": {
+      "todos": "Select all ({n})",
+      "ninguno": "Clear selection",
+      "ayuda": "Tick the videos you want to delete.",
+      "elegir": "Select \"{nombre}\"",
+      "boton": "{n, plural, one {Delete # video} other {Delete # videos}}",
+      "confirmar": "{n, plural, one {Move \"{nombre}\" to the trash?} other {Move # videos to the trash?}}\n\nYou can get your videos back with \"Undo\" or from My videos.{sueltos, plural, =0 {} one { One is a standalone video: that one can only be recovered with \"Undo\".} other { # are standalone videos: those can only be recovered with \"Undo\".}} Anything already posted online stays there.",
+      "avance": "One moment: {i} of {n}…",
+      "hecho": "{n, plural, one {\"{nombre}\" is in the trash.} other {# videos are in the trash.}}",
+      "deshacer": "Undo",
+      "fallo": "\"{nombre}\": {error}"
     }
   },
   "clips": {
@@ -941,7 +953,12 @@
     "texto": "See everything in the Library"
   },
   "foto3d": {
-    "pestanas": {"foto": "Photo", "crear": "Create", "resultado": "Result", "hechos": "History"},
+    "pestanas": {
+      "foto": "Photo",
+      "crear": "Create",
+      "resultado": "Result",
+      "hechos": "History"
+    },
     "objeto": {
       "titulo": "Photo to 3D",
       "texto": "Turn a photo of anything (a product, a person, an animal, a drawing) into a 3D model you can rotate, download or open in Blender.",

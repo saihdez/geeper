@@ -8,7 +8,7 @@ import { type Disponibles, ID_MUSICA, ID_VIDEO, ID_VOZ, instruccionDeAngulo, lis
 import { generarParaArtcraft, quitarFondoParaArtcraft } from "@/servicios/artcraft-motor/generar";
 import { almacenEnMemoria, almacenOrganizar } from "@/servicios/artcraft-motor/organizar";
 import { categoriaPh, gltfAGlb, type Pieza, piezasGeeper, tokenDePieza } from "@/servicios/artcraft-motor/biblioteca3d";
-import { guardarMedio, leerMedio, listarMedios, type Medio, quitarMedio, renombrarMedio, TIPOS_DE_MEDIO, tipoDeBytes } from "@/servicios/artcraft-motor/medios";
+import { guardarMedio, leerMedio, listarMedios, type Medio, quitarMedio, renombrarMedio, restaurarMedio, TIPOS_DE_MEDIO, tipoDeBytes } from "@/servicios/artcraft-motor/medios";
 import { apuntarAGeeper, conPermisoLocal, conSesionLocal, dejarSesion, permitirArchivosLocales, TEXTO_NUEVO, TEXTO_ORIGINAL } from "@/servicios/artcraft-motor/perfil";
 import { abrirPuertaArtcraft, cerrarPuertaArtcraft, decidir, tramo } from "@/servicios/artcraft-motor/puerta";
 
@@ -445,6 +445,10 @@ describe("ArtCraft con Geeper de motor: los archivos y el worker", () => {
     await expect(guardarMedio({ bytes: Buffer.from("no soy una imagen, de verdad") }, { origen: "subido" })).rejects.toThrow();
     expect(await renombrarMedio(m.token, "  Mi\nfoto  ")).toBe(true);
     expect((await leerMedio(m.token))?.nombre).toBe("Mi foto");
+    expect(await quitarMedio(m.token)).toBe(true);
+    expect((await leerMedio(m.token))?.quitado).toBeTruthy();
+    expect(await restaurarMedio(m.token)).toBe(true);
+    expect((await leerMedio(m.token))?.quitado).toBeUndefined();
     expect(await quitarMedio(m.token)).toBe(true);
     expect((await listarMedios()).find((x) => x.token === m.token)?.quitado).toBeTruthy();
     expect(await leerMedio("../../etc/passwd")).toBeNull();
