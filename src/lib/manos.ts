@@ -7,7 +7,6 @@
  * (también varios pasos encadenados: «crea un video sobre X, tradúcelo al inglés y publícalo») y cómo se arma cada
  * paso para mostrarlo antes de hacerlo. Nada corre sin el «sí» de la persona; publicar pide un segundo «sí».
  */
-import { DURACIONES_ONE_SHOT } from "./one-shot";
 import { z } from "zod";
 import type { IdDestino } from "./destinos";
 
@@ -439,12 +438,12 @@ const ANTES: Mano[] = [
     que: "Crea una imagen con IA y la anima en un solo clip continuo, sin cortes, con música si quieres.",
     destino: "oneShot",
     tarjeta: true,
-    tarda: "10 a 25 minutos; uno de 60 segundos, más de una hora",
+    tarda: "10 a 25 minutos; uno de 1 minuto, más de una hora; uno de 10, unas 14 horas",
     campos: (c) => [
       { clave: "imagen", etiqueta: "¿Qué se ve?", tipo: "largo", requerido: true },
       { clave: "movimiento", etiqueta: "¿Qué se mueve y cómo va la cámara?", tipo: "largo", requerido: true },
       { clave: "animo", etiqueta: "Música", tipo: "opcion", opciones: Object.entries(NOMBRE_ANIMO).map(([valor, etiqueta]) => ({ valor, etiqueta })) },
-      { clave: "duracion", etiqueta: "Más largo", tipo: "opcion", opciones: DURACIONES_ONE_SHOT.map((n) => ({ valor: String(n), etiqueta: `${n} segundos` })) },
+      { clave: "duracion", etiqueta: "Cuánto dura (opcional, p. ej. «30 segundos» o «3 minutos»)", tipo: "texto" },
       { clave: "avatar", etiqueta: "¿Quién sale? (de «Avatares»)", tipo: "opcion", opcionesDe: "avatar.inventado", opciones: c.opciones?.["avatar.inventado"] },
     ],
     resumen: (d) => `Crear un one-shot${d.imagen ? ` de «${d.imagen}»` : ""}`,

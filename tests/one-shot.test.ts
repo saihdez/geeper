@@ -11,7 +11,7 @@ process.env.GEEPER_DATA = dir;
 process.env.GEEPER_DB = path.join(dir, "prueba.db");
 const ffmpeg = (args: string[]) => execFileSync(process.env.GEEPER_FFMPEG ?? "ffmpeg", ["-v", "error", "-y", ...args]);
 
-const g = vi.hoisted(() => ({ imagenes: [] as Record<string, unknown>[], planos: [] as Record<string, unknown>[], cortar: false, listos: ["qwen2512", "flux3"] }));
+const g = vi.hoisted(() => ({ imagenes: [] as Record<string, unknown>[], planos: [] as Record<string, unknown>[], cortar: false, cortarEn: 0, video: "plano.mp4", listos: ["qwen2512", "flux3"] }));
 vi.mock("@/lib/wan2gp", async (original) => ({
   ...(await original<typeof import("@/lib/wan2gp")>()),
   instalacionWan2gp: () => ({}),
@@ -19,8 +19,8 @@ vi.mock("@/lib/wan2gp", async (original) => ({
   generarImagenes: async (o: { ajustes: Record<string, unknown> }) => { g.imagenes.push(o.ajustes); return [path.join(dir, "foto.png")]; },
   generarPlano: async (o: { ajustes: Record<string, unknown> }) => {
     g.planos.push(o.ajustes);
-    if (g.cortar) throw new Error("se cortó");
-    return path.join(dir, "plano.mp4");
+    if (g.cortar || g.planos.length === g.cortarEn) throw new Error("se cortó");
+    return path.join(dir, g.video);
   },
 }));
 
@@ -39,7 +39,7 @@ it("bastan los dos textos: sale vertical, de 5 s y sin música; lo que no existe
   const { PedidoOneShot } = await import("@/servicios/one-shot");
   // En una línea: Wan2GP haría un video por renglón.
   expect(PedidoOneShot.parse(textos)).toEqual({ imagen: "Un faro al atardecer", movimiento: "La cámara avanza. Las olas rompen.", formato: "9:16", segundos: 5 });
-  for (const mal of [{ imagen: " " }, { movimiento: undefined }, { segundos: 20 }, { duracion: 20 }, { animo: "otro" }]) expect(PedidoOneShot.safeParse({ ...textos, ...mal }).success).toBe(false);
+  for (const mal of [{ imagen: " " }, { movimiento: undefined }, { segundos: 20 }, { duracion: 4 }, { duracion: 3601 }, { duracion: 20.5 }, { duracion: NaN }, { animo: "otro" }]) expect(PedidoOneShot.safeParse({ ...textos, ...mal }).success).toBe(false);
 });
 
 it("5 s van en una pasada; 8 y 10 s, en dos que se continúan", async () => {
@@ -52,6 +52,48 @@ it("5 s van en una pasada; 8 y 10 s, en dos que se continúan", async () => {
   const { pasadasOneShot } = await import("@/lib/one-shot");
   expect([5, 8, 10, 15, 30, 60].map(pasadasOneShot)).toEqual([1, 2, 2, 4, 7, 13]);
 });
+
+it("lo que pasa de un minuto va en tramos parejos que suman lo pedido, sin cuadros repetidos ni saltados", async () => {
+  const { minutosOneShot, segundosDe, tramosOneShot } = await import("@/lib/one-shot");
+  const { cuadrosTramo } = await import("@/servicios/one-shot");
+  expect([5, 60, 61, 180, 600].map((s) => tramosOneShot(s).length)).toEqual([1, 1, 2, 3, 10]);
+  for (const s of [61, 100, 181, 600, 3600]) {
+    expect(tramosOneShot(s).reduce((a, b) => a + b)).toBe(s);
+    expect(Math.max(...tramosOneShot(s))).toBeLessThanOrEqual(60);
+  }
+  // El segundo tramo empieza con los 65 cuadros de la cola: el primero nuevo es el 65.
+  expect(cuadrosTramo(0, 60)).toEqual({ inicio: 1, fin: 3840, cola: 3776 });
+  expect(cuadrosTramo(1, 60)).toEqual({ inicio: 65, fin: 3904, cola: 3840 });
+  expect(minutosOneShot(60)).toBe(83);
+  expect(["90", "90 segundos", "3 minutos", "1 min 30 s", "1:30", "1,5 min", "1 hora"].map(segundosDe)).toEqual([90, 90, 180, 90, 90, 90, 3600]);
+  expect(segundosDe("mucho")).toBeNaN();
+});
+
+it("si se corta en el segundo tramo, al relanzar sólo hace ése y une un solo clip del largo pedido", async () => {
+  const { leerProyecto } = await import("@/lib/almacen");
+  const { crearOneShot, PedidoOneShot, pedirOneShot } = await import("@/servicios/one-shot");
+  // Como lo entrega Wan2GP con RIFE x4: 64 por segundo, y alcanza para la cola del tramo anterior.
+  ffmpeg(["-f", "lavfi", "-i", "testsrc=s=36x64:r=64:d=33", "-pix_fmt", "yuv420p", path.join(dir, "largo.mp4")]);
+  const pedido = PedidoOneShot.parse({ ...textos, formato: "1:1", duracion: 61 });
+  const p = await pedirOneShot(pedido);
+  const base = path.join(dir, p.slug, "build", "one-shot");
+  const ctx = { dir: path.join(dir, p.slug), log: () => {} };
+  g.planos = [];
+  g.video = "largo.mp4";
+  g.cortarEn = 2;
+  await expect(crearOneShot(ctx, p.id, pedido, "flux3", async () => {})).rejects.toThrow("se cortó");
+  g.cortarEn = 0;
+  expect(await crearOneShot(ctx, p.id, pedido, "flux3", async () => {})).toMatchObject({ tomas: 1 });
+  g.video = "plano.mp4";
+  expect(g.planos).toHaveLength(3);
+  expect(g.planos[0]).toMatchObject({ image_prompt_type: "S", video_length: 31 * 16 + 1 });
+  expect(g.planos[2]).toMatchObject({ image_prompt_type: "V", video_length: 30 * 16 + 1, video_source: path.join(base, "cola-1.mp4"), video_prompt_type: "KI", image_refs: [path.join(base, "imagen.png")] });
+  const cuadros = execFileSync("ffprobe", ["-v", "error", "-count_frames", "-show_entries", "stream=nb_read_frames,r_frame_rate", "-of", "csv=p=0", path.join(base, "cola-1.mp4")], { encoding: "utf8" });
+  expect(cuadros.trim()).toBe("16/1,17");
+  expect((await leerProyecto(p.slug))!.assets["toma-e01"]!.duracion).toBeCloseTo(61, 0);
+  g.planos = [];
+  g.imagenes = [];
+}, 120_000);
 
 it("con música: una imagen con FLUX, un clip y la cadena; al relanzar no repite la imagen", async () => {
   const { db } = await import("@/lib/db");

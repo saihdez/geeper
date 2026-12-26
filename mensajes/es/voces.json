@@ -129,7 +129,7 @@
         },
         "clip": {
           "titulo": "One-shot",
-          "detalle": "Una sola toma de 5 a 60 segundos, sin cortes."
+          "detalle": "Una sola toma sin cortes, de 5 segundos a varios minutos."
         }
       },
       "noPosa": "«Video de modelo» es sólo para personas creadas ahí y sin retoques."

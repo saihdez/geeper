@@ -5,7 +5,7 @@
  *
  * El trabajo `oneshot.crear` dibuja la imagen y la anima con Wan 2.2 I2V 14B. Si se pidió música, la cadena de la cola
  * sigue con `musica.generar` y `render.entregar`. Todo queda en `build/one-shot/`: al volver a intentar, lo ya hecho
- * no se repite.
+ * no se repite. Lo que pasa de un minuto se filma por tramos, y cada uno sigue desde los últimos cuadros del anterior.
  */
 import { randomInt } from "node:crypto";
 import fs from "node:fs/promises";
@@ -18,13 +18,13 @@ import { db } from "@/lib/db";
 import { Formato } from "@/lib/esquema";
 import { LIGHTNING_ACCION } from "@/lib/lightning";
 import { ajustesImagen, modeloImagen, MODELOS_IMAGEN } from "@/lib/modelos-imagen";
-import { cuadrosOneShot, DURACIONES_ONE_SHOT, SEGUNDOS_ONE_SHOT, TEXTO_ONE_SHOT } from "@/lib/one-shot";
+import { cuadrosOneShot, MAX_ONE_SHOT, MIN_ONE_SHOT, pasadasOneShot, SEGUNDOS_ONE_SHOT, TEXTO_ONE_SHOT, tramosOneShot } from "@/lib/one-shot";
 import { correr } from "@/lib/proceso";
 import { dirDatos, FFMPEG } from "@/lib/rutas";
 import { NEGATIVO_REALISTA, PROMPT_DESENFOQUE } from "@/lib/setup-video";
 import { VIDEO_LIBRE } from "@/lib/video-libre";
 import { estadoModelos, generarImagenes, instalacionWan2gp, type AjustesWan2gp } from "@/lib/wan2gp";
-import { filmarToma, guardarAccion, hacer, RESOLUCION_ACCION } from "./accion";
+import { filmarToma, guardarAccion, hacer, normalizar, RESOLUCION_ACCION } from "./accion";
 import { RESOLUCION_CUADRO } from "./actuar";
 import { imagenElegida } from "./modelos-ia";
 import { PedidoMusica } from "./musica-ia";
@@ -35,13 +35,15 @@ import { DE_FOTO } from "./video-modelo";
 /** En una sola línea: Wan2GP toma cada renglón como otro video. */
 const Texto = z.string().trim().min(3, "Escribe qué se ve y cómo se mueve.").max(TEXTO_ONE_SHOT).transform((s) => s.replace(/\s+/g, " "));
 
+const DURA_MAL = `El clip puede durar de ${MIN_ONE_SHOT} segundos a ${MAX_ONE_SHOT / 60} minutos.`;
+
 export const PedidoOneShot = z.object({
   imagen: Texto,
   movimiento: Texto,
   formato: Formato.default("9:16"),
   segundos: z.literal(SEGUNDOS_ONE_SHOT).default(5),
-  /** Un clip largo; si viene, manda sobre `segundos`. */
-  duracion: z.literal(DURACIONES_ONE_SHOT).optional(),
+  /** Los segundos que se quieran; si viene, manda sobre `segundos`. */
+  duracion: z.number(DURA_MAL).int(DURA_MAL).min(MIN_ONE_SHOT, DURA_MAL).max(MAX_ONE_SHOT, DURA_MAL).optional(),
   /** Sin ánimo, el video sale sin música. */
   animo: PedidoMusica.shape.animo.optional(),
   /** Quién sale, de «Avatares». */
@@ -66,6 +68,29 @@ async function personaElegida(id: string) {
 export function ajustesLargo(segundos: number): AjustesWan2gp {
   if (segundos <= 5) return {};
   return { model_type: "i2v_2_2_svi2pro", video_length: cuadrosOneShot(segundos), sliding_window_size: 81, sliding_window_overlap: 4 };
+}
+
+/** Lo que un tramo le deja al siguiente: 17 cuadros de los 16 por segundo del modelo (SVI pide al menos 9). */
+const COLA = 17;
+/** RIFE ×4 (FLUIDO_X4): de cada cuadro del modelo al próximo hay cuatro. */
+const FLUIDO = 4;
+
+/** Sigue desde el movimiento con que terminó el tramo anterior; la imagen del principio va de guía, para que se aleje menos. */
+export const ajustesSeguir = (segundos: number, cola: string, imagen: string): AjustesWan2gp => ({
+  model_type: "i2v_2_2_svi2pro", video_length: segundos * 16 + 1, sliding_window_size: 81, sliding_window_overlap: 4,
+  // Sin «S», Wan2GP no toma la imagen de inicio: arranca del video.
+  image_prompt_type: "V", video_source: cola, keep_frames_video_source: "",
+  video_prompt_type: "KI", image_refs: [imagen],
+});
+
+/**
+ * Qué cuadros de lo filmado son del tramo. El primero trae la imagen de inicio adelante; los demás, la cola del
+ * anterior. `fin` es el último que se usa: ahí termina también la cola que se le deja al siguiente.
+ */
+export function cuadrosTramo(i: number, segundos: number) {
+  const repetidos = i ? (COLA - 1) * FLUIDO : 0;
+  const fin = repetidos + segundos * 16 * FLUIDO;
+  return { inicio: repetidos + 1, fin, cola: fin - (COLA - 1) * FLUIDO };
 }
 
 export const promptOneShot = (movimiento: string, deFoto = true) =>
@@ -123,11 +148,41 @@ export async function crearOneShot(ctx: ContextoPlano, proyectoId: string, pedid
   await alEmpezar("Animando la imagen", 0.15);
   const deFoto = !persona || DE_FOTO.includes(persona.estilo);
   const prompt = promptOneShot(pedido.movimiento, deFoto);
-  const ruta = await filmarToma(ctx, {
-    dir, n: 1, prompt, formato: pedido.formato, imagen, segundos: pedido.segundos, modelos: ["i2v"],
-    negativo: `${deFoto ? `${NEGATIVO_REALISTA}, ` : ""}scene cut, jump cut, camera shake`,
-    i2v: { ...LIGHTNING_ACCION, resolution: RESOLUCION_ACCION[pedido.formato], ...ajustesLargo(pedido.duracion ?? pedido.segundos) },
-  });
+  const tramos = tramosOneShot(pedido.duracion ?? pedido.segundos);
+  const pasadas = tramos.reduce((n, t) => n + pasadasOneShot(t), 0);
+  const cola = (i: number) => path.join(dir, `cola-${i + 1}.mp4`);
+  const rutas: string[] = [];
+  let hechas = 0;
+  for (const [i, segundos] of tramos.entries()) {
+    const antes = hechas;
+    // El avance es el del clip entero, no el de cada tramo.
+    const avanza: ContextoPlano = tramos.length === 1 ? ctx : {
+      ...ctx,
+      alAvanzar: (a) => ctx.alAvanzar?.({ ...a, avance: (i + a.avance) / tramos.length, ...(a.ventanas && { ventana: antes + (a.ventana ?? 1), ventanas: pasadas }) }),
+    };
+    rutas.push(await filmarToma(avanza, {
+      dir, n: i + 1, prompt, formato: pedido.formato, imagen, segundos: pedido.segundos, modelos: ["i2v"],
+      negativo: `${deFoto ? `${NEGATIVO_REALISTA}, ` : ""}scene cut, jump cut, camera shake`,
+      i2v: { ...LIGHTNING_ACCION, resolution: RESOLUCION_ACCION[pedido.formato], ...(i ? ajustesSeguir(segundos, cola(i - 1), imagen) : ajustesLargo(segundos)) },
+      ...(tramos.length > 1 && {
+        guardar: async (video, parcial, formato) => {
+          const c = cuadrosTramo(i, segundos);
+          await correr(FFMPEG, ["-v", "error", "-y", "-i", video, "-an", "-vf", `trim=start_frame=${c.cola}:end_frame=${c.fin + 1},select=not(mod(n\\,${FLUIDO})),setpts=N/16/TB`, "-r", "16", "-c:v", "libx264", "-crf", "1", "-pix_fmt", "yuv420p", cola(i)]);
+          await normalizar(video, parcial, formato, `start_frame=${c.inicio}:end_frame=${c.fin + 1}`);
+        },
+      }),
+    }));
+    hechas += pasadasOneShot(segundos);
+  }
+  let ruta = rutas[0]!;
+  if (rutas.length > 1) {
+    ruta = path.join(dir, "clip.mp4");
+    await hacer(ruta, async (parcial) => {
+      const lista = path.join(dir, "tramos.txt");
+      await fs.writeFile(lista, rutas.map((r) => `file '${path.basename(r)}'\n`).join(""));
+      await correr(FFMPEG, ["-v", "error", "-y", "-f", "concat", "-i", lista, "-c", "copy", parcial]);
+    });
+  }
 
   await alEmpezar("Guardando el video", 0.95);
   return guardarAccion(ctx, proyectoId, pedido, [{ ruta, prompt, licencia: `imagen de inicio: ${persona ? `${LICENCIA_RETOQUE}; retrato: ${persona.licencia}` : modeloImagen(modelo).licencia}` }], "One-shot");

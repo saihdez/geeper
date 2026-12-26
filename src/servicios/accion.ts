@@ -107,7 +107,7 @@ export async function hacer(destino: string, crear: (parcial: string) => Promise
 }
 
 /** Anima `imagen` en `toma-<n>.mp4` (usa la GPU), si no estaba ya. Si un modelo no puede, prueba con el siguiente. */
-export async function filmarToma(ctx: ContextoPlano, t: { dir: string; n: number; prompt: string; formato: Formato; imagen: string; segundos: number; modelos: readonly string[]; /** Lo que cambia en el I2V 14B (la acción usa más pasos y más resolución). */ i2v?: AjustesWan2gp; negativo?: string }): Promise<string> {
+export async function filmarToma(ctx: ContextoPlano, t: { dir: string; n: number; prompt: string; formato: Formato; imagen: string; segundos: number; modelos: readonly string[]; /** Lo que cambia en el I2V 14B (la acción usa más pasos y más resolución). */ i2v?: AjustesWan2gp; negativo?: string; /** Cómo pasar lo filmado a la toma. */ guardar?: typeof normalizar }): Promise<string> {
   const ruta = path.join(t.dir, `toma-${t.n}.mp4`);
   await hacer(ruta, async (parcial) => {
     for (const id of t.modelos) {
@@ -116,7 +116,7 @@ export async function filmarToma(ctx: ContextoPlano, t: { dir: string; n: number
       const ajustes = { ...ajustesWan2gp(modelo, { prompt: t.prompt, formato: t.formato, segundos: t.segundos, imagen: t.imagen, negativo: t.negativo ?? NEGATIVO_REALISTA }), ...extra };
       try {
         const video = await generarPlano({ ...ctx, instalacion: instalacionWan2gp(), ajustes, dirCorrida: path.join(t.dir, `toma-${t.n}-${id}`) });
-        return await normalizar(video, parcial, t.formato);
+        return await (t.guardar ?? normalizar)(video, parcial, t.formato);
       } catch (e) {
         if (ctx.signal?.aborted || e instanceof Wan2gpColgado || id === t.modelos.at(-1)) throw e;
         ctx.log(`Toma ${t.n}: ${modelo.nombre} no pudo (${e instanceof Error ? e.message.split("\n")[0] : e}); pruebo con el modelo más liviano.`);
@@ -179,9 +179,9 @@ async function filmar(ctx: ContextoPlano, pedido: PedidoAccion, dir: string, alE
 }
 
 /** Todas las tomas al mismo tamaño y a 30 cuadros por segundo, para unirlas sin saltos. El cuadro 0 repite la imagen de inicio. */
-export async function normalizar(video: string, salida: string, formato: Formato) {
+export async function normalizar(video: string, salida: string, formato: Formato, cuadros = "start_frame=1") {
   const { W, H } = metricas(formato);
-  const filtro = `trim=start_frame=1,setpts=PTS-STARTPTS,scale=${W}:${H}:force_original_aspect_ratio=increase:flags=lanczos,crop=${W}:${H},setsar=1,fps=30`;
+  const filtro = `trim=${cuadros},setpts=PTS-STARTPTS,scale=${W}:${H}:force_original_aspect_ratio=increase:flags=lanczos,crop=${W}:${H},setsar=1,fps=30`;
   await ffmpeg(["-i", video, "-an", "-vf", filtro, "-c:v", "libx264", "-crf", "16", "-pix_fmt", "yuv420p", salida]);
 }
 
