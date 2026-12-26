@@ -11,12 +11,12 @@ process.env.GEEPER_DATA = dir;
 process.env.GEEPER_DB = path.join(dir, "prueba.db");
 const ffmpeg = (args: string[]) => execFileSync(process.env.GEEPER_FFMPEG ?? "ffmpeg", ["-v", "error", "-y", ...args]);
 
-const g = vi.hoisted(() => ({ retratos: 0, fotos: [] as number[], planos: [] as Record<string, unknown>[], cortarEn: 0 }));
+const g = vi.hoisted(() => ({ retratos: 0, fotos: [] as number[], planos: [] as Record<string, unknown>[], cortarEn: 0, fotosPerdidas: 0 }));
 vi.mock("@/lib/wan2gp", async (original) => ({
   ...(await original<typeof import("@/lib/wan2gp")>()),
   instalacionWan2gp: () => ({}),
   generarImagenes: async () => { g.retratos++; return Array(4).fill(path.join(dir, "foto.png")); },
-  generarImagenesLote: async (o: { ajustes: unknown[] }) => { g.fotos.push(o.ajustes.length); return o.ajustes.map(() => path.join(dir, "foto.png")); },
+  generarImagenesLote: async (o: { ajustes: unknown[] }) => { g.fotos.push(o.ajustes.length); const salen = o.ajustes.length - g.fotosPerdidas; g.fotosPerdidas = 0; return o.ajustes.map((_, i) => (i < salen ? path.join(dir, "foto.png") : null)); },
   generarPlano: async (o: { ajustes: Record<string, unknown> }) => {
     g.planos.push(o.ajustes);
     if (g.planos.length === g.cortarEn) throw new (await original<typeof import("@/lib/wan2gp")>()).Wan2gpColgado(60_000, "");
@@ -113,8 +113,12 @@ it("con un retrato elegido el video sale de ése, y si cambió cómo es la perso
 
   const p = await pedirVideoModelo({ ...pedido, elegida });
   const retratos = g.retratos;
+  // El lote se corta con 2 de 6 fotos hechas: la segunda vuelta pide sólo las otras 4.
+  g.fotos = [];
+  g.fotosPerdidas = 4;
   await crearVideoModelo({ dir: path.join(dir, p.slug), log: () => {} }, p.id, { ...pedido, elegida }, async () => {});
   expect(g.retratos).toBe(retratos);
+  expect(g.fotos).toEqual([6, 4]);
   expect(await listarAvatares()).toHaveLength(antes[1]! + 1);
   expect(fs.readFileSync(path.join(dir, p.slug, "build", "modelo", "retrato.png"))).toEqual(fs.readFileSync(tercera));
 }, 120_000);

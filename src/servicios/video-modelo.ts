@@ -229,10 +229,13 @@ export async function crearVideoModelo(ctx: ContextoPlano, proyectoId: string, p
 
   const poses = posesPara(pedido.imagenes);
   const foto = (n: number) => path.join(dir, `foto-${n}.png`);
-  const hechas = await fs.readdir(dir);
-  const faltan = poses.map((pose, i) => ({ pose, n: i + 1 })).filter(({ n }) => !hechas.includes(`foto-${n}.png`));
-  if (faltan.length) {
-    await alEmpezar("Haciendo sus fotos", 0.12);
+  // Si el lote se corta con algunas ya hechas (falta de RAM), una segunda vuelta hace sólo las que faltan.
+  for (let vuelta = 1; ; vuelta++) {
+    const hechas = await fs.readdir(dir);
+    const faltan = poses.map((pose, i) => ({ pose, n: i + 1 })).filter(({ n }) => !hechas.includes(`foto-${n}.png`));
+    if (!faltan.length) break;
+    if (vuelta > 2) throw new Error(`Faltaron ${faltan.length} de ${poses.length} fotos. Pulsa «Volver a intentar»: sólo se hacen las que faltan.`);
+    await alEmpezar(vuelta === 1 ? "Haciendo sus fotos" : "Haciendo las fotos que faltan", 0.12);
     const semilla = randomInt(1_000_000_000);
     const rutas = await generarImagenesLote({
       ...ctx, instalacion: instalacionWan2gp(), dirCorrida: path.join(dir, "wan2gp", new Date().toISOString().replace(/[:.]/g, "-")),
@@ -242,8 +245,6 @@ export async function crearVideoModelo(ctx: ContextoPlano, proyectoId: string, p
       const ruta = rutas[i];
       if (ruta) await hacer(foto(n), (parcial) => correr(FFMPEG, ["-v", "error", "-y", "-i", ruta, "-frames:v", "1", parcial]));
     }
-    const sinHacer = rutas.filter((r) => !r).length;
-    if (sinHacer) throw new Error(`Faltaron ${sinHacer} de ${poses.length} fotos. Pulsa «Volver a intentar»: sólo se hacen las que faltan.`);
   }
 
   await alEmpezar("Eligiendo las mejores fotos", 0.3);

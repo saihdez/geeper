@@ -176,6 +176,16 @@ export const ramEquipoGb = () => Math.round(os.totalmem() / 1024 ** 3);
 /** ¿Cabe en la memoria de este equipo? */
 export const cabeEnRam = (m: Pick<ModeloPlano, "ramMinGb">, ram = ramEquipoGb()) => !m.ramMinGb || ram >= m.ramMinGb;
 
+/**
+ * Parte de la RAM que Wan2GP puede fijar para sus pesos (`perc_reserved_mem_max` de mmgp; por defecto, 0,6 en Linux).
+ * Con Qwen Edit eso son 18 GB fijos y 22 en total: en una PC de 32 GB con otras cosas abiertas, earlyoom lo cerraba
+ * a mitad del lote. Se deja fuera el 10 % que vigila earlyoom y 7 GB para lo que Wan2GP usa aparte. Con menos RAM
+ * fija va algo más lento, con el mismo resultado.
+ */
+export function ramFijable(libre = os.freemem(), total = os.totalmem()): string {
+  return Math.min(0.6, Math.max(0.2, (libre - 7 * 1024 ** 3) / total - 0.1)).toFixed(2);
+}
+
 export const MODELO_POR_DEFECTO = "rapido";
 
 export function modeloPlano(id: string): ModeloPlano {
@@ -698,6 +708,7 @@ function lanzar(i: InstalacionWan2gp, argsPedidos: string[], conGpuSolo: boolean
       // wgp.py importa GitPython (sólo lo usa su gestor de plugins); sin Git en el PATH, el import
       // revienta. La app no instala Git, así que se silencia: Geeper no usa los plugins.
       GIT_PYTHON_REFRESH: "quiet",
+      ...(process.platform === "linux" && !process.env.perc_reserved_mem_max && { perc_reserved_mem_max: ramFijable() }),
       PYTORCH_CUDA_ALLOC_CONF: process.env.PYTORCH_CUDA_ALLOC_CONF ?? "expandable_segments:True",
     },
     // Grupo propio en POSIX: cancelar llega a todo el árbol.
