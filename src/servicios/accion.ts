@@ -70,11 +70,31 @@ const existe = (ruta: string) => fs.access(ruta).then(() => true, () => false);
 const ffmpeg = (args: string[]) => correr(FFMPEG, ["-v", "error", "-y", ...args]);
 
 /** Escribe `destino` de una sola vez: un corte a mitad no deja un archivo que parezca terminado. */
-async function hacer(destino: string, crear: (parcial: string) => Promise<unknown>) {
+export async function hacer(destino: string, crear: (parcial: string) => Promise<unknown>) {
   if (await existe(destino)) return;
   const parcial = path.join(path.dirname(destino), `parcial-${path.basename(destino)}`);
   await crear(parcial);
   await fs.rename(parcial, destino);
+}
+
+/** Anima `imagen` en `toma-<n>.mp4` (usa la GPU), si no estaba ya. Si un modelo no puede, prueba con el siguiente. */
+export async function filmarToma(ctx: ContextoPlano, t: { dir: string; n: number; prompt: string; formato: Formato; imagen: string; segundos: number; modelos: readonly string[] }): Promise<string> {
+  const ruta = path.join(t.dir, `toma-${t.n}.mp4`);
+  await hacer(ruta, async (parcial) => {
+    for (const id of t.modelos) {
+      const modelo = modeloPlano(id);
+      const extra = id === "i2v" ? { ...LIGHTNING_I2V, ...FLUIDO_X2 } : {};
+      const ajustes = { ...ajustesWan2gp(modelo, { prompt: t.prompt, formato: t.formato, segundos: t.segundos, imagen: t.imagen, negativo: NEGATIVO_REALISTA }), ...extra };
+      try {
+        const video = await generarPlano({ ...ctx, instalacion: instalacionWan2gp(), ajustes, dirCorrida: path.join(t.dir, `toma-${t.n}-${id}`) });
+        return await normalizar(video, parcial, t.formato);
+      } catch (e) {
+        if (ctx.signal?.aborted || e instanceof Wan2gpColgado || id === t.modelos.at(-1)) throw e;
+        ctx.log(`Toma ${t.n}: ${modelo.nombre} no pudo (${e instanceof Error ? e.message.split("\n")[0] : e}); pruebo con el modelo más liviano.`);
+      }
+    }
+  });
+  return ruta;
 }
 
 /** Hace las tomas que falten (usa la GPU). Devuelve sus rutas y con qué modelo salió cada una. */
@@ -105,23 +125,9 @@ async function filmar(ctx: ContextoPlano, pedido: PedidoAccion, dir: string, alE
   const tomas: { ruta: string; prompt: string }[] = [];
   for (const [i, movimiento] of plan.tomas.entries()) {
     const n = i + 1;
-    const ruta = path.join(dir, `toma-${n}.mp4`);
     const prompt = `${movimiento.replace(/[.\s]+$/, "")}. ${PROMPT_DESENFOQUE}, real footage, true-to-life colors`;
     await alEmpezar(`Filmando la toma ${n} de ${plan.tomas.length}`, 0.1 + (0.8 * i) / plan.tomas.length);
-    await hacer(ruta, async (parcial) => {
-      for (const id of MODELOS) {
-        const modelo = modeloPlano(id);
-        const extra = id === "i2v" ? { ...LIGHTNING_I2V, ...FLUIDO_X2 } : {};
-        const ajustes = { ...ajustesWan2gp(modelo, { prompt, formato: pedido.formato, segundos: SEGUNDOS_TOMA, imagen: cuadro(n), negativo: NEGATIVO_REALISTA }), ...extra };
-        try {
-          const video = await generarPlano({ ...ctx, instalacion, ajustes, dirCorrida: path.join(dir, `toma-${n}-${id}`) });
-          return await normalizar(video, parcial, pedido.formato);
-        } catch (e) {
-          if (ctx.signal?.aborted || e instanceof Wan2gpColgado || id === MODELOS.at(-1)) throw e;
-          ctx.log(`Toma ${n}: ${modelo.nombre} no pudo (${e instanceof Error ? e.message.split("\n")[0] : e}); pruebo con el modelo más liviano.`);
-        }
-      }
-    });
+    const ruta = await filmarToma(ctx, { dir, n, prompt, formato: pedido.formato, imagen: cuadro(n), segundos: SEGUNDOS_TOMA, modelos: MODELOS });
     if (n < plan.tomas.length) await hacer(cuadro(n + 1), (parcial) => ultimoCuadro(ruta, parcial));
     tomas.push({ ruta, prompt });
   }
@@ -139,7 +145,7 @@ export async function normalizar(video: string, salida: string, formato: Formato
 export const ultimoCuadro = (video: string, salida: string) => ffmpeg(["-sseof", "-0.5", "-i", video, "-update", "1", salida]);
 
 /** Guarda las tomas como un proyecto (una escena por toma, sin voz) con su video ya unido. */
-export async function guardarAccion(ctx: Pick<ContextoPlano, "dir">, proyectoId: string, pedido: PedidoAccion, tomas: { ruta: string; prompt: string }[]) {
+export async function guardarAccion(ctx: Pick<ContextoPlano, "dir">, proyectoId: string, pedido: Pick<PedidoAccion, "formato">, tomas: { ruta: string; prompt: string }[], nota = "Escena de acción") {
   const fila = await db.proyecto.findUniqueOrThrow({ where: { id: proyectoId } });
   const { datos } = await obtenerPlantilla(fila.plantilla);
   const assets: Record<string, Asset> = {};
@@ -169,7 +175,7 @@ export async function guardarAccion(ctx: Pick<ContextoPlano, "dir">, proyectoId:
     voz: { ...datos.voz, acento: "latino" }, guion: { texto: "" }, assets, escenas,
     pistas: [{ id: "visual", tipo: "video", clips: visual }, { id: "voz", tipo: "audio", clips: voz }],
   });
-  const version = await guardarProyecto(proyectoId, proyecto, "Escena de acción");
+  const version = await guardarProyecto(proyectoId, proyecto, nota);
   await registrarAssetsEnDb(proyectoId, proyecto);
   const { perfil } = metricas(pedido.formato);
   const ruta = path.join("renders", `v${version}-${perfil}.mp4`);

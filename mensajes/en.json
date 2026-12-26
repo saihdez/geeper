@@ -56,6 +56,10 @@
       "titulo": "New video",
       "palabras": "create make generate topic batch project web page video"
     },
+    "videoModelo": {
+      "titulo": "Model video",
+      "palabras": "model video models fashion runway poses sexy clothes posing woman man"
+    },
     "crearImagen": {
       "titulo": "Create an image",
       "palabras": "create image generate picture photo drawing illustration poster ai text to image"
@@ -233,6 +237,7 @@
   },
   "herramientas": {
     "nuevo": "From an idea to a video with voice, music and subtitles.",
+    "videoModelo": "An AI-made model poses in a short video with music.",
     "crearImagen": "Write what you want to see and get the image.",
     "audio": "A song, or a voice that reads your text.",
     "clips": "Pull the best moments from a live stream or a recording.",
@@ -607,6 +612,31 @@
     "otrosEstilos": "Identities",
     "presenta": "Presented by {nombre}",
     "quitarAvatar": "Remove"
+  },
+  "videoModelo": {
+    "intro": "Press the button and Geeper does it all: creates the person, takes photos in several poses, animates the best {n} and joins them with music. It is an invented adult, always dressed.",
+    "crear": "Create the video",
+    "creando": "Creating…",
+    "tarda": "Estimate: about {min} minutes using the graphics card. You can keep using Geeper; the video goes to “My videos”.",
+    "ajustes": "Settings",
+    "genero": "Who poses?",
+    "generos": {
+      "mujer": "Woman",
+      "hombre": "Man"
+    },
+    "tema": "Theme",
+    "temas": {
+      "sexy": "Sexy and fashion",
+      "elegante": "Elegant",
+      "urbana": "Streetwear",
+      "deportiva": "Sporty",
+      "verano": "Summer"
+    },
+    "estilo": "Look",
+    "imagenes": "Photos to choose from",
+    "forma": "Video shape",
+    "modelo": "How it is animated",
+    "recomendado": "{nombre} (recommended)"
   },
   "accion": {
     "que": "What should happen?",
@@ -995,6 +1025,9 @@
       },
       "modelo3d": {
         "liviano": "Lightening a 3D model"
+      },
+      "modelo": {
+        "crear": "Creating your model video"
       },
       "accion": {
         "crear": "Filming your action scene"

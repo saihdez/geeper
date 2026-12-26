@@ -25,6 +25,7 @@ import { generarPresentador, type OpcionesPresentador } from "@/lib/presentador"
 import { PedidoRehacer, rehacerEscena } from "@/servicios/rehacer";
 import { PedidoAccion } from "@/lib/accion";
 import { crearAccion } from "@/servicios/accion";
+import { crearVideoModelo, MUSICA_MODELO, PedidoModelo } from "@/servicios/video-modelo";
 import { animarEscenasDelVideo } from "@/servicios/animar-escenas";
 import { escenasEnLinea } from "@/lib/linea";
 import { actuarEscena, leerAvatarDelVideo, PedidoActuar, PedidoStreamer, streamerAvatar } from "@/servicios/actuar";
@@ -429,7 +430,7 @@ async function musicaGenerar(t: Trabajo, h: Herramientas): Promise<Salida> {
   await h.etapa("Poniéndola en el video", 0.97);
   const version = await guardarProyecto(t.proyectoId!, r.p, `Música creada: «${r.nombre}»`);
   await registrarAssetsEnDb(t.proyectoId!, r.p);
-  return { resultado: { version, nombre: r.nombre } };
+  return { resultado: { version, nombre: r.nombre }, siguiente: siguienteDe(t.payload, { version }) };
 }
 
 /** Imagen de una escena con IA: crear una nueva o retocar la que se ve, y ponerla en la escena. */
@@ -682,6 +683,11 @@ async function accionCrear(t: Trabajo, h: Herramientas): Promise<Salida> {
   return { resultado: await crearAccion(ctx, t.proyectoId!, PedidoAccion.parse(t.payload.pedido), h.etapa) };
 }
 
+async function modeloCrear(t: Trabajo, h: Herramientas): Promise<Salida> {
+  const resultado = await crearVideoModelo(conAvance(h, "Trabajando en tu modelo"), t.proyectoId!, PedidoModelo.parse(t.payload.pedido), h.etapa);
+  return { resultado, siguiente: siguienteDe(t.payload, MUSICA_MODELO) };
+}
+
 async function escenaRehacer(t: Trabajo, h: Herramientas): Promise<Salida> {
   const pedido = PedidoRehacer.parse(t.payload.pedido);
   await h.etapa(pedido.tipo === "persona" ? "Buscando a la persona en cada cuadro" : "Preparando la toma", 0.01);
@@ -867,6 +873,7 @@ export const EJECUTORES: Record<TipoTrabajo, (t: Trabajo, h: Herramientas) => Pr
   "avatar.escenas": avatarEscenas,
   "escenas.animar": escenasAnimar,
   "accion.crear": accionCrear,
+  "modelo.crear": modeloCrear,
   "escena.rehacer": escenaRehacer,
   "workflow.correr": workflowCorrer,
   "escena3d.crear": escena3dCrear,

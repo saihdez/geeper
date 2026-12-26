@@ -2147,3 +2147,15 @@ BLA ofusca programas para que una IA gaste de más al leerlos; aquí no se ofusc
 
 **Lo que no se usa:** la ofuscación. El código de Geeper es público y la parte valiosa de los otros productos corre en el servidor. Además agranda
 los archivos y vuelve ilegibles los errores. Tendría sentido en un programa cerrado que se entregue a clientes.
+
+## 120. «Video de modelo»: un clic, tres trabajos encadenados (2026-12-25)
+
+**Decisión:** `/video-modelo` (`src/servicios/video-modelo.ts`) usa las piezas que ya había: avatares, Qwen Edit, las tomas de «Una escena de
+acción», `musica.generar` y `render.entregar`. No hay un camino nuevo para la tarjeta.
+
+- **Tres trabajos en la cola:** `modelo.crear` (avatar, fotos, elección y tomas), la música y el video final. Si uno se corta queda
+  «interrumpido» y se relanza ese; `modelo.crear` no repite lo que ya está en `build/modelo/`.
+- **«Las mejores» son las de cara más clara** (YuNet, en CPU). No revisa manos ni cuerpo; una foto mala con buena cara puede pasar.
+- **Cada foto es una toma de 5 s sin cortes** con Wan 2.2 I2V 14B. Entre una toma y otra sí hay un corte: parten de fotos distintas.
+- **Temas en lista cerrada, sin texto libre:** la persona siempre es adulta, inventada y va vestida.
+- Sin medir con la tarjeta: el tiempo que se muestra es una estimación.

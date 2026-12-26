@@ -6,6 +6,7 @@
 import { POST as crearCampana } from "@/app/api/anuncios/route";
 import { POST as audio } from "@/app/api/audio/route";
 import { POST as crearAvatar } from "@/app/api/avatares/route";
+import { POST as crearModelo } from "@/app/api/video-modelo/route";
 import { POST as subirImagen } from "@/app/api/biblioteca/route";
 import { POST as crearEscena3d } from "@/app/api/escenas-3d/route";
 import { POST as estudio } from "@/app/api/estudio/route";
@@ -242,6 +243,11 @@ const avatarCrear: Hacer = async ({ d, archivo }) => {
   return { texto: `Estoy creando ${foto ? "2 versiones" : "4 retratos"} del avatar. En «Avatares» eliges el que más te guste.`, href: "/avatares" };
 };
 
+const modeloCrear: Hacer = async ({ d }) => {
+  const r = await llamar<{ id: string }>(crearModelo, "/api/video-modelo", d.genero ? { genero: d.genero } : {});
+  return { texto: "Estoy creando tu video de modelo. Al terminar queda en «Mis videos».", ...enVideo(r.id), ...ESPERAR };
+};
+
 const escena3dCrear: Hacer = async ({ d, archivo }) => {
   // «Descríbelo y lo armo»: la misma interpretación que usa la página de Escenas 3D.
   const sugerencia = await interpretarDescripcion(d.descripcion!, (l) => console.info(`[asistente: escena 3D] ${l}`));
@@ -366,7 +372,7 @@ const HACEDORES: Record<string, Hacer> = {
   "video.crear": videoCrear, "video.armar": videoArmar, "video.traducir": videoTraducir, "video.musica": videoMusica,
   "video.voz": videoVoz, "video.publicar": videoPublicar, "clips.buscar": clipsBuscar, "ideas.video": ideasVideo,
   "web.desdeOtra": webDesdeOtra, "web.crear": webCrear, "campana.crear": campanaCrear, "juego.crear": juegoCrear,
-  "app.instalar": appInstalar, "app.abrir": appAbrir, "avatar.crear": avatarCrear, "escena3d.crear": escena3dCrear,
+  "app.instalar": appInstalar, "app.abrir": appAbrir, "avatar.crear": avatarCrear, "modelo.crear": modeloCrear, "escena3d.crear": escena3dCrear,
   "invitacion.crear": invitacionCrear, "voz.clonar": vozClonar, "voz.disenar": vozDisenar, "audio.musica": audioMusica,
   "audio.voz": audioVoz, "imagen.crear": imagenCrear, "imagen.fondo": imagenFondo, "imagen.a3d": imagenA3d, "imagen.angulo": imagenAngulo,
   "cuenta.conectar": cuentaConectar, "tablero.crear": tableroCrear, "estilo.crear": estiloCrear, "negocio.crear": negocioCrear,

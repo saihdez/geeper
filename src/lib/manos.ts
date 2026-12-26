@@ -433,6 +433,17 @@ const NUMEROS: Datos = { un: "1", una: "1", dos: "2", tres: "3", cuatro: "4" };
 /** Van antes que las de siempre: «crea un avatar para mis videos» es un avatar, no un video. */
 const ANTES: Mano[] = [
   {
+    id: "modelo.crear",
+    titulo: "Crear un video de modelo",
+    que: "Crea una modelo o un modelo con IA que posa en un video corto de moda con música.",
+    destino: "videoModelo",
+    tarjeta: true,
+    tarda: "unos 45 minutos",
+    campos: () => [{ clave: "genero", etiqueta: "¿Mujer u hombre?", tipo: "opcion", opciones: [{ valor: "mujer", etiqueta: "Mujer" }, { valor: "hombre", etiqueta: "Hombre" }] }],
+    resumen: (d) => `Crear un video de modelo${d.genero ? ` (${d.genero})` : ""}`,
+    reconocer: (t) => (/\bvideos? de (una? )?modelos?\b/.test(t) && !/\b3d\b/.test(t) && CREAR.test(t) ? (/\bhombre\b/.test(t) ? { genero: "hombre" } : SIN_DATOS) : null),
+  },
+  {
     id: "avatar.crear",
     titulo: "Crear un avatar",
     que: "Crea un presentador virtual (un retrato que luego habla en tus videos) desde una descripción o desde una foto tuya.",
