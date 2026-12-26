@@ -1048,6 +1048,27 @@ exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 
 }
 `;
 
+exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 48: modelo.crear {"genero":"hombre"} 1`] = `
+{
+  "llamadas": [
+    {
+      "cuerpo": {
+        "genero": "hombre",
+      },
+      "params": {},
+      "ruta": "video-modelo",
+      "url": "/api/video-modelo",
+    },
+  ],
+  "resultado": {
+    "esperar": true,
+    "href": "/proyectos/undefined",
+    "proyecto": undefined,
+    "texto": "Estoy creando tu video de modelo. Al terminar queda en «Mis videos».",
+  },
+}
+`;
+
 exports[`hacerMano: casos especiales > app.abrir sin escritorio manda a su página de Media 1`] = `
 {
   "llamadas": [

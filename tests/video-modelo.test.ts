@@ -1,0 +1,86 @@
+/** «Video de modelo»: lo recomendado, las poses, la elección y retomar sin repetir (la tarjeta es de mentira). */
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { beforeAll, expect, it, vi } from "vitest";
+import { PLANTILLAS_INICIALES } from "@/lib/plantillas";
+
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), "geeper-modelo-"));
+process.env.GEEPER_DATA = dir;
+process.env.GEEPER_DB = path.join(dir, "prueba.db");
+const ffmpeg = (args: string[]) => execFileSync(process.env.GEEPER_FFMPEG ?? "ffmpeg", ["-v", "error", "-y", ...args]);
+
+const g = vi.hoisted(() => ({ retratos: 0, fotos: [] as number[], planos: [] as Record<string, unknown>[], cortarEn: 0 }));
+vi.mock("@/lib/wan2gp", async (original) => ({
+  ...(await original<typeof import("@/lib/wan2gp")>()),
+  instalacionWan2gp: () => ({}),
+  generarImagenes: async () => { g.retratos++; return Array(4).fill(path.join(dir, "foto.png")); },
+  generarImagenesLote: async (o: { ajustes: unknown[] }) => { g.fotos.push(o.ajustes.length); return o.ajustes.map(() => path.join(dir, "foto.png")); },
+  generarPlano: async (o: { ajustes: Record<string, unknown> }) => {
+    g.planos.push(o.ajustes);
+    if (g.planos.length === g.cortarEn) throw new (await original<typeof import("@/lib/wan2gp")>()).Wan2gpColgado(60_000, "");
+    return path.join(dir, "plano.mp4");
+  },
+}));
+// La cara más clara, en las fotos 2, 3, 5 y 6.
+vi.mock("@/lib/caras", async (original) => ({
+  ...(await original<typeof import("@/lib/caras")>()),
+  detectarCaras: async (_: unknown, assets: { id: string }[]) => Object.fromEntries(assets.map((a) => [a.id, /foto-[2356]\.png/.test(a.id) ? { confianza: 0.95 } : null])),
+}));
+
+beforeAll(async () => {
+  execFileSync(path.join(process.cwd(), "node_modules", ".bin", "prisma"), ["db", "push"], { env: process.env, stdio: "ignore" });
+  const { db } = await import("@/lib/db");
+  const base = PLANTILLAS_INICIALES[0]!;
+  await db.plantilla.create({ data: { slug: base.slug, nombre: base.nombre, datos: base.datos } });
+  ffmpeg(["-f", "lavfi", "-i", "testsrc=s=720x1280:d=1", "-frames:v", "1", path.join(dir, "foto.png")]);
+  ffmpeg(["-f", "lavfi", "-i", "testsrc=s=480x832:r=32:d=1", "-pix_fmt", "yuv420p", path.join(dir, "plano.mp4")]);
+}, 60_000);
+
+it("sin elegir nada sale lo recomendado, y lo que no existe se rechaza", async () => {
+  const { PedidoModelo } = await import("@/servicios/video-modelo");
+  expect(PedidoModelo.parse({})).toEqual({ genero: "mujer", tema: "sexy", estilo: "hiperreal", imagenes: 6, formato: "9:16", modelo: "i2v" });
+  for (const mal of [{ modelo: "otro" }, { imagenes: 3 }, { tema: "libre" }]) expect(PedidoModelo.safeParse(mal).success).toBe(false);
+});
+
+it("todas las personas son adultas y van vestidas, en cada tema y género", async () => {
+  const { descripcionModelo, GENEROS, IDS_TEMAS, PedidoModelo, promptFoto } = await import("@/servicios/video-modelo");
+  for (const genero of GENEROS) for (const tema of IDS_TEMAS) {
+    expect(descripcionModelo({ genero, tema })).toMatch(/^adult (woman|man), \d\d years old.*wearing/);
+    expect(promptFoto(PedidoModelo.parse({ genero, tema }), "standing")).toMatch(/adult (woman|man).*Fully dressed/);
+  }
+});
+
+it("las poses no se repiten y las elegidas conservan su orden", async () => {
+  const { CANTIDADES, elegirMejores, posesPara } = await import("@/servicios/video-modelo");
+  for (const n of CANTIDADES) expect(new Set(posesPara(n)).size).toBe(n);
+  expect(elegirMejores([0.1, 0.9, 0.8, 0.2, 0.9, 0.7], 4)).toEqual([2, 3, 5, 6]);
+  expect(elegirMejores([0, 0, 0, 0, 0], 4)).toEqual([1, 2, 3, 4]);
+});
+
+it("si se corta a mitad, al relanzar sigue desde lo hecho y deja el video para la música y el render", async () => {
+  const { db } = await import("@/lib/db");
+  const { crearVideoModelo, PedidoModelo, pedirVideoModelo } = await import("@/servicios/video-modelo");
+  const { leerProyecto } = await import("@/lib/almacen");
+  const { listarAvatares } = await import("@/lib/avatares");
+  const pedido = PedidoModelo.parse({});
+  const p = await pedirVideoModelo(pedido);
+  expect(await db.trabajo.findFirst({ where: { proyectoId: p.id } })).toMatchObject({
+    tipo: "modelo.crear", motor: "mpt", usaGpu: true, payload: { pedido, cadena: ["musica.generar", "render.entregar"] },
+  });
+
+  const ctx = { dir: path.join(dir, p.slug), log: () => {} };
+  g.cortarEn = 3;
+  await expect(crearVideoModelo(ctx, p.id, pedido, async () => {})).rejects.toThrow("dejó de responder");
+  g.cortarEn = 0;
+  expect(await crearVideoModelo(ctx, p.id, pedido, async () => {})).toMatchObject({ tomas: 4 });
+
+  // Un retrato y un lote de 6 fotos en total; 4 tomas buenas más la que se cortó.
+  expect([g.retratos, g.fotos, g.planos.length]).toEqual([1, [6], 5]);
+  expect(await listarAvatares()).toHaveLength(1);
+  expect(g.planos.map((a) => path.basename(String(a.image_start)))).toEqual(["foto-2.png", "foto-3.png", "foto-5.png", "foto-5.png", "foto-6.png"]);
+  expect(g.planos[0]).toMatchObject({ model_type: "i2v_2_2", resolution: "480x832", video_length: 81 });
+  expect(Object.keys((await leerProyecto(p.slug))!.escenas)).toHaveLength(4);
+  expect(await db.render.count({ where: { proyectoId: p.id } })).toBe(1);
+}, 120_000);
