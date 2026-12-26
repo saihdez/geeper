@@ -6,7 +6,7 @@
 export const OBJETIVOS: { id: string; icono: string; etiquetas: string[]; archivo?: true; recetas?: string[]; enlace?: string }[] = [
   { id: "imagen", icono: "/media", etiquetas: ["Text to Image"], recetas: ["image_z_image_turbo", "image_z_image_turbo_int8"] },
   { id: "cambiarFoto", icono: "/imagen", archivo: true, etiquetas: ["Image Edit", "Inpainting", "Outpainting", "Style Reference", "Style Transfer", "Relight"], recetas: ["image_flux2_klein_image_edit_4b_distilled", "image_moss_image_edit"] },
-  { id: "animarFoto", icono: "/media/filmcraft", archivo: true, etiquetas: ["Image to Video", "FLF2V"], recetas: ["video_wan2_2_5B_ti2v"] },
+  { id: "animarFoto", icono: "/editar/video", archivo: true, etiquetas: ["Image to Video", "FLF2V"], recetas: ["video_wan2_2_5B_ti2v"] },
   { id: "accion", icono: "/videos", etiquetas: ["Text to Video"], enlace: "/nuevo?modo=accion" },
   { id: "mejorarFoto", icono: "lupa", archivo: true, etiquetas: ["Image Upscale"], recetas: ["utility_seedvr2_3b_int8_upscale_image"] },
   { id: "quitarFondo", icono: "/fondo", archivo: true, etiquetas: ["Remove Background"], recetas: ["utility_birefnet_remove_background"] },

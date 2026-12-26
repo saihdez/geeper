@@ -23,7 +23,7 @@ interface CategoriaV {
   titulo: string;
   crear: { texto: string; ruta: string };
 }
-interface Datos {
+export interface Datos {
   categorias: CategoriaV[];
   elementos: ElementoBiblioteca[];
   fallaron: string[];
@@ -37,7 +37,7 @@ const fecha = (iso: string, idioma: string) => {
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) || d.getTime() === 0 ? "" : d.toLocaleDateString(idioma, { day: "numeric", month: "short", year: d.getFullYear() === new Date().getFullYear() ? undefined : "numeric" });
 };
-const sinAcentos = (t: string) => t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+export const sinAcentos = (t: string) => t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
 interface Carpeta { token: string; nombre: string; medios: string[] }
 /** Sólo lo que está guardado como archivo suelto (imágenes, audios, modelos 3D…) puede ir a una carpeta. */
@@ -54,7 +54,7 @@ function MoverA({ medio, carpetas, mover }: { medio: string; carpetas: Carpeta[]
   );
 }
 
-function Tarjeta({ e, categoria, pie, casilla, marcada }: { e: ElementoBiblioteca; categoria?: string; pie?: React.ReactNode; casilla?: React.ReactNode; marcada?: boolean }) {
+export function Tarjeta({ e, categoria, pie, casilla, marcada }: { e: ElementoBiblioteca; categoria?: string; pie?: React.ReactNode; casilla?: React.ReactNode; marcada?: boolean }) {
   const idioma = useLocale();
   const externo = e.abrir.startsWith("/api/");
   return (

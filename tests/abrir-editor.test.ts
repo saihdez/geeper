@@ -56,3 +56,15 @@ it("sin un original de la Biblioteca, sólo se suben imágenes", async () => {
   expect((await subir({})).ok).toBe(false);
   expect((await subir({ de: "m_no-existe" })).ok).toBe(false);
 });
+
+it("cada página de «Editar» ofrece sólo lo que su app abre, y vuelve a esa página", async () => {
+  const { abrirDesde } = await import("@/components/editar-a-mano");
+  const e = (clave: string, categoria: string) => ({ clave, categoria: categoria as "audio", titulo: "Mi cosa", miniatura: "/x" });
+  const foto = e("medio:m_1", "imagenes"), video = e("medio:m_2", "videos"), proyecto = e("videos:abc", "videos"), audio = e("medio:m_3", "audio");
+  expect(abrirDesde("foto", foto)).toBe("/biblioteca/editar?m=m_1&n=Mi+cosa&desde=foto");
+  expect(abrirDesde("video", video)).toContain("desde=video");
+  expect(abrirDesde("video", proyecto)).toBe("/proyectos/abc/filmcraft");
+  expect(abrirDesde("portada", foto)).toBe("/api/biblioteca/m_1");
+  for (const x of [foto, video]) expect(abrirDesde("textos", x)).toContain("desde=textos");
+  for (const [que, x] of [["foto", video], ["video", foto], ["portada", video], ["textos", proyecto], ["foto", audio], ["textos", audio]] as const) expect(abrirDesde(que, x), que).toBeNull();
+});

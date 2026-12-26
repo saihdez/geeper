@@ -232,12 +232,7 @@
     "sinHerramientas": "No tools match.",
     "nuevo": "New",
     "beta": "Beta",
-    "seInstala": "Installs once ({nombre})",
-    "seAbreEn": "Opens in {programa}",
-    "seAbreEnElige": "Opens in {programa}: choose “{donde}”",
-    "abriendo": "{programa} is opening in another window.",
-    "abriendoElige": "{programa} is opening in another window. In its left menu, choose “{donde}”.",
-    "noSePudoAbrir": "Couldn't open it: {error}"
+    "seInstala": "Installs once ({nombre})"
   },
   "herramientas": {
     "nuevo": "From an idea to a video with voice, music and subtitles.",

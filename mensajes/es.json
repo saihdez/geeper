@@ -232,12 +232,7 @@
     "sinHerramientas": "Ninguna herramienta coincide.",
     "nuevo": "Nuevo",
     "beta": "Beta",
-    "seInstala": "Se instala una vez ({nombre})",
-    "seAbreEn": "Se abre en {programa}",
-    "seAbreEnElige": "Se abre en {programa}: elige «{donde}»",
-    "abriendo": "{programa} se está abriendo en otra ventana.",
-    "abriendoElige": "{programa} se está abriendo en otra ventana. En su menú de la izquierda, elige «{donde}».",
-    "noSePudoAbrir": "No se pudo abrir: {error}"
+    "seInstala": "Se instala una vez ({nombre})"
   },
   "herramientas": {
     "nuevo": "De una idea a un video con voz, música y subtítulos.",

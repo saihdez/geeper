@@ -1160,6 +1160,25 @@
     "noArranco": "{editor} no pudo arrancar. Recarga la página para intentarlo otra vez. {mensaje}",
     "confirmarSalir": "Si no exportaste tus últimos cambios, se pierden. ¿Salir igual?",
     "volver": "← Volver a la Biblioteca",
-    "abiertoVideo": "Listo en {editor}: arrastra el video de la izquierda a la línea de tiempo. Cuando lo exportes, se guarda una copia en tu Biblioteca."
+    "abiertoVideo": "Listo en {editor}: arrastra el video de la izquierda a la línea de tiempo. Cuando lo exportes, se guarda una copia en tu Biblioteca.",
+    "volverAtras": "← Volver",
+    "abiertoEfectos": "Listo en {editor}: tu archivo está en el panel «Project», a la izquierda. Arrástralo a la línea de tiempo. Cuando lo exportes, se guarda una copia en tu Biblioteca."
+  },
+  "editarAMano": {
+    "texto": {
+      "foto": "Elige una imagen de tu Biblioteca o sube una. Se abre en {nombre}, y lo que exportes se guarda como copia.",
+      "video": "Elige un video de tu Biblioteca. Se abre en {nombre}, y lo que exportes se guarda como copia.",
+      "portada": "Arma portadas, pósters y piezas para redes en {nombre}. Para usar una de tus imágenes, descárgala y agrégala desde ahí.",
+      "textos": "Elige un video o una imagen para ponerle textos y gráficos que se mueven. Se abre en {nombre}."
+    },
+    "enBlanco": "Abrir {nombre} en blanco",
+    "subir": "Subir una foto",
+    "subiendo": "Subiendo…",
+    "buscar": "Buscar por nombre",
+    "elige": "Elige qué abrir en {nombre}",
+    "bajar": "Tus imágenes",
+    "vacio": "Todavía no hay nada tuyo para abrir aquí.",
+    "descargar": "Descargar",
+    "seAbreEn": "Se abre en {nombre}"
   }
 }

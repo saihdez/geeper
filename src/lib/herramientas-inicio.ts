@@ -15,8 +15,6 @@ interface Tarjeta {
   color: string;
   /** Trazos SVG (atributo `d`) en una caja de 24×24. */
   icono: string;
-  /** Programa de escritorio que se abre en vez de una página. */
-  escritorio?: { app: "artcraft" | "avnac"; donde?: string };
   /** App de /api/media que tiene que estar instalada (para decir «se instala una vez»). */
   app?: string;
   insignia?: "nuevo" | "beta";
@@ -69,7 +67,7 @@ const TARJETAS: Record<IdHerramienta, Tarjeta> = {
   modelos3d: { color: "#22d3ee", icono: I.giro, insignia: "nuevo" },
   angulos: { color: "#a3e635", icono: I.angulos, insignia: "nuevo" },
   fotosDeVideo: { color: "#fb923c", icono: I.cuadros },
-  portada: { color: "#60a5fa", icono: I.pluma, escritorio: { app: "avnac" } },
+  portada: { color: "#60a5fa", icono: I.pluma, app: "avnac" },
   animarTextos: { color: "#f472b6", icono: I.destello, app: "effectcraft" },
   tablero: { color: "#818cf8", icono: I.tablero, insignia: "beta" },
   imagenes: { color: "#94a3b8", icono: I.pasos },

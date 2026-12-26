@@ -1160,6 +1160,25 @@
     "noArranco": "{editor} couldn't start. Reload the page to try again. {mensaje}",
     "confirmarSalir": "If you didn't export your latest changes, they'll be lost. Leave anyway?",
     "volver": "← Back to the Library",
-    "abiertoVideo": "Ready in {editor}: drag the video on the left to the timeline. When you export it, a copy is saved to your Library."
+    "abiertoVideo": "Ready in {editor}: drag the video on the left to the timeline. When you export it, a copy is saved to your Library.",
+    "volverAtras": "← Back",
+    "abiertoEfectos": "Ready in {editor}: your file is in the “Project” panel on the left. Drag it to the timeline. When you export it, a copy is saved to your Library."
+  },
+  "editarAMano": {
+    "texto": {
+      "foto": "Pick an image from your Library or upload one. It opens in {nombre}, and whatever you export is saved as a copy.",
+      "video": "Pick a video from your Library. It opens in {nombre}, and whatever you export is saved as a copy.",
+      "portada": "Build covers, posters and social posts in {nombre}. To use one of your images, download it and add it from there.",
+      "textos": "Pick a video or an image to add moving text and graphics. It opens in {nombre}."
+    },
+    "enBlanco": "Open a blank {nombre}",
+    "subir": "Upload a photo",
+    "subiendo": "Uploading…",
+    "buscar": "Search by name",
+    "elige": "Pick what to open in {nombre}",
+    "bajar": "Your images",
+    "vacio": "Nothing of yours to open here yet.",
+    "descargar": "Download",
+    "seAbreEn": "Opens in {nombre}"
   }
 }

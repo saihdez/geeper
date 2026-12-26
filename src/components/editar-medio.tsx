@@ -20,7 +20,9 @@ const EDITORES = {
   video: { app: "filmcraft", nombre: "FilmCraft", categoria: "videos" },
 } as const;
 type Clase = keyof typeof EDITORES;
-type Editor = (typeof EDITORES)[Clase];
+/** «Animar textos»: el mismo para fotos y videos. */
+const EFECTOS = { app: "effectcraft", nombre: "EffectCraft", categoria: "videos" } as const;
+type Editor = (typeof EDITORES)[Clase] | typeof EFECTOS;
 type Textos = ReturnType<typeof useTranslations<"media.editarMedio">>;
 
 const MAX = 512 * 1024 * 1024;
@@ -182,7 +184,7 @@ async function guardarCopia(nombre: string, datos: Blob, copia: string, token: s
 }
 
 /** El archivo, su editor y la conversación entre los dos. */
-function useEdicion(token: string, titulo: string, t: Textos) {
+function useEdicion(token: string, titulo: string, desde: string | null, t: Textos) {
   const marco = useRef<HTMLIFrameElement>(null);
   const [archivo, setArchivo] = useState<File | null>(null);
   const [estado, setEstado] = useState(() => t("preparando"));
@@ -190,7 +192,7 @@ function useEdicion(token: string, titulo: string, t: Textos) {
   const sucio = useRef(false);
 
   const clase = archivo?.type.split("/")[0] as Clase | undefined;
-  const editor = clase ? EDITORES[clase] : null;
+  const editor = clase ? (desde === "textos" ? EFECTOS : EDITORES[clase]) : null;
   const app = useAppCraft(editor?.app ?? null);
   const instalada = Boolean(app.app?.instalada);
 
@@ -231,7 +233,7 @@ function useEdicion(token: string, titulo: string, t: Textos) {
     }
     return conectar({
       w, archivo, editor, sucio, recibir,
-      abierto: () => setEstado(t(editor.app === "filmcraft" ? "abiertoVideo" : "abierto", { editor: editor.nombre })),
+      abierto: () => setEstado(t(({ filmcraft: "abiertoVideo", effectcraft: "abiertoEfectos" } as const)[editor.app as "filmcraft"] ?? "abierto", { editor: editor.nombre })),
       noArranco: (mensaje) => setError(t("noArranco", { editor: editor.nombre, mensaje })),
     });
   }, [instalada, archivo, editor, titulo, token, t]);
@@ -243,15 +245,17 @@ export function EditarMedio() {
   const t = useTranslations("media.editarMedio");
   const params = useSearchParams();
   const token = params.get("m") ?? "";
+  const desde = params.get("desde");
+  const volverA = desde && /^(foto|video|textos)$/.test(desde) ? `/editar/${desde}` : null;
   const titulo = params.get("n")?.trim() || t("sinNombre");
-  const { marco, sucio, editor, app, instalada, estado, error } = useEdicion(token, titulo, t);
+  const { marco, sucio, editor, app, instalada, estado, error } = useEdicion(token, titulo, desde, t);
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-[#1b1b1b]">
       <div className="flex min-h-10 shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-borde bg-fondo px-3 py-1 text-sm">
-        <Link href={editor ? `/biblioteca?c=${editor.categoria}` : "/biblioteca"} className="text-tenue hover:text-white" onClick={(e) => {
+        <Link href={volverA ?? (editor ? `/biblioteca?c=${editor.categoria}` : "/biblioteca")} className="text-tenue hover:text-white" onClick={(e) => {
           if (sucio.current && !confirm(t("confirmarSalir"))) e.preventDefault();
-        }}>{t("volver")}</Link>
+        }}>{t(volverA ? "volverAtras" : "volver")}</Link>
         {editor && <span className="font-medium">{editor.nombre}</span>}
         <span className="min-w-0 truncate text-tenue">{titulo}</span>
         {!error && <span className="text-xs text-tenue" role="status">{estado}</span>}
@@ -259,7 +263,7 @@ export function EditarMedio() {
       </div>
       {editor && instalada && (
         <iframe ref={marco} title={editor.nombre} className="w-full flex-1 border-0" allow="clipboard-read; clipboard-write; fullscreen"
-          src={ruta(`/craft/${editor.app}/index.html${{ photocraft: "", soundcraft: "?empty", filmcraft: "?host=parent" }[editor.app]}`)} />
+          src={ruta(`/craft/${editor.app}/index.html${{ photocraft: "", soundcraft: "?empty", filmcraft: "?host=parent", effectcraft: "" }[editor.app]}`)} />
       )}
       {editor && !instalada && <FaltaApp nombre={editor.nombre} estado={app} />}
     </div>

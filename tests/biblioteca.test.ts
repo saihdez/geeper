@@ -28,7 +28,6 @@ describe("Biblioteca", () => {
     expect(destinoActual("/webs/abc")?.id).toBe("webs");
     expect(destinoActual("/invitaciones/boda-ana")?.id).toBe("invitaciones");
     expect(DESTINOS.find((d) => d.id === "webs")?.ruta).toBe("/webs/nueva");
-    // «Editar una foto» no se confunde con «Apps» (sin `seccion`, cada una con lo suyo).
-    expect(destinoActual("/media/photocraft")?.id).toBe("editarFoto");
+    expect(destinoActual("/editar/foto")?.id).toBe("editarFoto");
   });
 });

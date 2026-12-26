@@ -46,7 +46,11 @@ describe("secciones de la barra y del buscador", () => {
     for (const r of tresD) expect(de(r), r).toEqual(tresD);
     expect(de("/sistema")).toEqual(["/configuracion", "/sistema"]);
     expect(de("/media")).toEqual(["/media", "/programas"]);
-    for (const r of ["/", "/clips", "/trabajos", "/media/photocraft", "/sistema/web"]) expect(de(r), r).toEqual([]);
+    for (const r of ["/", "/clips", "/trabajos", "/editar/foto", "/sistema/web"]) expect(de(r), r).toEqual([]);
+  });
+
+  it("ninguna entrada abre otra app de una: primero va una página de Geeper", () => {
+    for (const d of DESTINOS) expect(d.ruta, d.id).not.toMatch(/^\/media\/./);
   });
 
   it("no repite rutas", () => {

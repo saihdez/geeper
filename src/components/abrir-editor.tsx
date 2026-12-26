@@ -9,7 +9,8 @@ import { postJson } from "./comun";
 
 type Editor = { programa: "SoundCraft" | "PhotoCraft" | "FilmCraft"; ruta: string } | { propio: "web" | "invitacion"; ruta: string } | { blender: string; cuerpo: Record<string, string>; pagina: string };
 
-export const rutaEditarMedio = (token: string, nombre: string) => `/biblioteca/editar?${new URLSearchParams({ m: token, n: nombre })}`;
+/** `desde`: la página de «Editar» (editar-a-mano.tsx) de donde sale; decide el editor si no es el de siempre, y a dónde se vuelve. */
+export const rutaEditarMedio = (token: string, nombre: string, desde?: string) => `/biblioteca/editar?${new URLSearchParams({ m: token, n: nombre, ...(desde && { desde }) })}`;
 
 /** Con qué se cambia a mano. Null: su tarjeta ya abre donde se edita (avatares, clips, tableros, juegos) o falta terminarlo. */
 export function editorDe(e: Pick<ElementoBiblioteca, "clave" | "categoria" | "titulo" | "miniatura">): Editor | null {

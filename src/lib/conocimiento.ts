@@ -59,7 +59,7 @@ function armar(): Candidata[] {
 }
 
 /** Las apps de Media que ya tienen su propia sección en el menú (PhotoCraft → «Editar una foto»). */
-const APP_CON_SECCION = new Map(DESTINOS.filter((d) => d.ruta.startsWith("/media/")).map((d) => [d.ruta.slice("/media/".length), d.id as IdDestino]));
+const APP_CON_SECCION = new Map<string, IdDestino>([["photocraft", "editarFoto"], ["filmcraft", "editarVideo"], ["avnac", "portada"], ["effectcraft", "animarTextos"]]);
 
 /**
  * Lo que mejor sirve para el pedido, de lo más a lo menos indicado, mezclando secciones, herramientas del video y
