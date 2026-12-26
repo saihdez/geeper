@@ -10,6 +10,7 @@ import { json, manejar } from "@/lib/http";
 import { conNegocio } from "@/lib/pertenencia";
 import { guardarImagenSubida } from "@/lib/imagen-subida";
 import { imagenElegida } from "@/servicios/modelos-ia";
+import { personaDe } from "@/servicios/video-modelo";
 import { revisarWan2gp } from "@/lib/instalar-wan2gp";
 import { LOOKS, LUCES, NOMBRES } from "@/lib/prompt-camara";
 
@@ -36,7 +37,7 @@ export async function GET() {
     const trabajos = [...proponer, ...retocar];
     return json({
       wan2gp: { listo: !w.falta, falta: w.falta, instalando: w.corriendo },
-      avatares: conNegocio(avatares.map(vistaAvatar), (a) => `avatares:${a.id}`),
+      avatares: conNegocio(avatares.map((a) => ({ ...vistaAvatar(a), posa: personaDe(a) !== null })), (a) => `avatares:${a.id}`),
       estilos: Object.entries(ESTILOS).map(([id, e]) => ({ id, nombre: e.nombre, detalle: e.detalle })),
       fondos: Object.entries(FONDOS).map(([id, f]) => ({ id, nombre: f.nombre })),
       luces: Object.keys(LUCES).map((id) => ({ id, nombre: NOMBRES.luz[id as keyof typeof LUCES] })),

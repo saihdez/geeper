@@ -7,13 +7,14 @@
  *
  * Antes se puede decir cómo es la persona y elegirla entre varios retratos (`pedirOpciones`, con las propuestas de
  * «Avatares»). Temas y rasgos son listas cerradas, sin texto libre: siempre es adulta, inventada y va vestida.
+ * Quien salió de aquí queda en «Avatares» y puede volver a posar (`personaDe`).
  */
 import { randomInt } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
 import { crearCarpetas, describirAsset } from "@/lib/almacen";
-import { ajustesEdicion, crearPropuesta, ESTILOS, EstiloZ, generarPropuesta, guardarAvatar, leerPropuesta, LICENCIA_RETOQUE, Pedido, rutaRetrato, type Estilo } from "@/lib/avatares";
+import { ajustesEdicion, crearPropuesta, ESTILOS, EstiloZ, generarPropuesta, guardarAvatar, leerAvatar, leerPropuesta, LICENCIA_RETOQUE, listarAvatares, Pedido, rutaRetrato, type Avatar, type Estilo } from "@/lib/avatares";
 import { detectarCaras } from "@/lib/caras";
 import { encolar } from "@/lib/cola";
 import { db } from "@/lib/db";
@@ -115,6 +116,8 @@ export const PedidoModelo = z.object({
   rasgos: Rasgos.default({}),
   /** El retrato que eligió la persona; sin él, el trabajo hace los suyos y se queda con el de cara más clara. */
   elegida: z.object({ propuesta: z.string().regex(/^[a-z0-9]+$/), toma: z.number().int().min(1).max(40) }).optional(),
+  /** Alguien de «Avatares» que ya posó: manda sobre `elegida`, y su género, sus rasgos y su estilo sobre los del pedido. */
+  avatar: z.string().regex(/^[a-z0-9-]+$/).optional(),
 });
 export type PedidoModelo = z.infer<typeof PedidoModelo>;
 
@@ -132,6 +135,18 @@ export function descripcionModelo(p: Pick<PedidoModelo, "genero" | "tema" | "ras
   return `${quien(p)}, wearing ${t.ropa[p.genero]}, ${t.aire}`;
 }
 
+/**
+ * Cómo es un avatar que puede posar, o null (función pura). Sólo vale quien nació de las listas cerradas de aquí y no
+ * tiene retoques con texto libre: de los demás no se sabe si es una persona adulta e inventada.
+ */
+export function personaDe(a: Pick<Avatar, "origen" | "modelo" | "descripcion" | "estilo" | "versiones">): Pick<PedidoModelo, "genero" | "rasgos" | "estilo"> | null {
+  if (a.origen !== "descripcion" || a.modelo || a.versiones.some((v) => !/^Ampliar ×[\d.]+$/.test(v.nota))) return null;
+  const partes = a.descripcion.split(", ");
+  const genero: Genero = partes[0] === "adult man" ? "hombre" : "mujer";
+  const rasgos = Rasgos.parse(Object.fromEntries(IDS_RASGOS.map((r) => [r, Object.entries(RASGOS[r]).find(([, texto]) => partes.includes(texto))?.[0]])));
+  return IDS_TEMAS.some((tema) => descripcionModelo({ genero, tema, rasgos }) === a.descripcion) ? { genero, rasgos, estilo: a.estilo } : null;
+}
+
 export function promptFoto(p: PedidoModelo, pose: string): string {
   const t = TEMAS[p.tema];
   return [
@@ -143,7 +158,8 @@ export function promptFoto(p: PedidoModelo, pose: string): string {
   ].join(". ");
 }
 
-const DE_FOTO: readonly Estilo[] = ["realista", "natural", "hiperreal", "blanco-negro"];
+/** Los estilos que parecen una foto; en los demás no se pide realismo. */
+export const DE_FOTO: readonly Estilo[] = ["realista", "natural", "hiperreal", "blanco-negro"];
 
 export function promptMovimiento(p: PedidoModelo, mueve: string): string {
   return [
@@ -177,12 +193,29 @@ async function guardarElegida(pedido: PedidoModelo, { propuesta, toma }: NonNull
   if (!pr || pr.foto || pr.pedido.descripcion !== descripcionModelo(pedido) || pr.pedido.estilo !== pedido.estilo) {
     throw new Error("Esa opción ya no corresponde a lo que elegiste: pide opciones nuevas.");
   }
+  // Otro video con la misma opción usa el avatar que ya quedó, sin repetirlo.
+  const retrato = await fs.readFile(path.join(dirDatos(), pr.tomas.find((t) => path.basename(t) === `toma-${toma}.png`) ?? "")).catch(() => null);
+  for (const a of await listarAvatares()) {
+    if (retrato && a.descripcion === pr.pedido.descripcion && retrato.equals(await fs.readFile(rutaRetrato(a.id)).catch(() => Buffer.alloc(0)))) return a;
+  }
   return guardarAvatar(propuesta, toma, `Modelo ${TEMAS[pedido.tema].nombre}`);
+}
+
+async function avatarQuePosa(id: string) {
+  const avatar = await leerAvatar(id);
+  const persona = personaDe(avatar);
+  if (!persona) throw new Error(`«${avatar.nombre}» no puede posar aquí: sólo quien se creó en «Video de modelo» y no tiene retoques.`);
+  return { avatar, persona };
 }
 
 /** Crea el proyecto y lo pone en la fila; la música y el video final siguen solos. */
 export async function pedirVideoModelo(pedido: PedidoModelo) {
-  const avatar = pedido.elegida && (await guardarElegida(pedido, pedido.elegida));
+  let avatar = undefined as Avatar | undefined;
+  if (pedido.avatar) {
+    const quienPosa = await avatarQuePosa(pedido.avatar);
+    avatar = quienPosa.avatar;
+    pedido = { ...pedido, ...quienPosa.persona };
+  } else if (pedido.elegida) avatar = await guardarElegida(pedido, pedido.elegida);
   const nombre = `Video de modelo: ${TEMAS[pedido.tema].nombre}`;
   const slug = slugDe(nombre);
   await crearCarpetas(slug);

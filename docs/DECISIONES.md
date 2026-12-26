@@ -2180,3 +2180,16 @@ acción», `musica.generar` y `render.entregar`. No hay un camino nuevo para la 
   anotada en la toma, y en un proyecto comercial el control de calidad la bloquea.
 - **Sin modelo de reserva:** si Wan 2.2 14B no puede, el trabajo falla y lo dice; el 5B no llega a 10 s.
 - Sin medir con la tarjeta: ni el tiempo ni cómo queda la unión de las dos pasadas. `wgp.py --dry-run` acepta los ajustes.
+
+## 122. Las mismas personas en «Avatares», «Video de modelo» y «One-shot» (2026-12-26)
+
+**Decisión:** «Avatares» es la única lista de personas. Las otras dos páginas eligen de ahí (`ElegirPersona`, `?avatar=`), y la tarjeta de
+cada avatar pregunta qué video se quiere con él. No hay otra biblioteca ni datos nuevos guardados.
+
+- **En «Video de modelo» sólo posa quien se creó ahí y no tiene retoques con texto libre** (`personaDe`; «Ampliar» sí vale). Se reconoce porque
+  su descripción es exactamente una de las que arman las listas cerradas. De los demás no se sabe si son adultos e inventados, y ahí hay temas
+  como «Sexy y moda». Si se cambian esos textos en inglés, los avatares anteriores dejan de reconocerse.
+- **En «One-shot» sale cualquiera que no venga de una foto:** no se pone a una persona real en escenas de texto libre.
+- **La imagen con un avatar sale con Qwen Edit** desde su retrato, no con el modelo de imagen elegido. La licencia del retrato queda en la toma.
+- **El retrato se copia al pedir el video:** retocar o borrar el avatar después no cambia lo que está en la fila.
+- **La misma opción elegida dos veces no repite el avatar.**

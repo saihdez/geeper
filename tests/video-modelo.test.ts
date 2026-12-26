@@ -121,4 +121,22 @@ it("con un retrato elegido el video sale de ése, y si cambió cómo es la perso
   expect(g.fotos).toEqual([6, 4]);
   expect(await listarAvatares()).toHaveLength(antes[1]! + 1);
   expect(fs.readFileSync(path.join(dir, p.slug, "build", "modelo", "retrato.png"))).toEqual(fs.readFileSync(tercera));
+
+  // Otro video con la misma opción no repite el avatar; y ese avatar vuelve a posar con sus rasgos, no con los del pedido.
+  await pedirVideoModelo({ ...pedido, elegida });
+  const avatares = await listarAvatares();
+  expect(avatares).toHaveLength(antes[1]! + 1);
+  const otro = await pedirVideoModelo(PedidoModelo.parse({ avatar: avatares[0]!.id, genero: "hombre", tema: "verano", estilo: "anime" }));
+  expect(await db.trabajo.findFirst({ where: { proyectoId: otro.id } })).toMatchObject({ payload: { pedido: { genero: "mujer", tema: "verano", estilo: "hiperreal", rasgos: { ojos: "verdes" } } } });
+  expect(fs.readFileSync(path.join(dir, otro.slug, "build", "modelo", "retrato.png"))).toEqual(fs.readFileSync(tercera));
 }, 120_000);
+
+it("sólo posa quien salió de las listas de aquí y no tiene retoques con texto libre", async () => {
+  const { descripcionModelo, personaDe } = await import("@/servicios/video-modelo");
+  const como = { genero: "hombre", rasgos: { edad: "cuarentas", peinado: "corto" } } as const;
+  const a = { origen: "descripcion" as const, estilo: "realista" as const, versiones: [] as { archivo: string; nota: string; fecha: string }[], descripcion: descripcionModelo({ ...como, tema: "urbana" }) };
+  const con = (nota: string) => ({ ...a, versiones: [{ archivo: "version-1.png", nota, fecha: "" }] });
+  expect(personaDe(a)).toEqual({ ...como, estilo: "realista" });
+  expect(personaDe(con("Ampliar ×1.5"))).not.toBeNull();
+  for (const mal of [con("más joven"), con("Ampliar ×2 y más joven"), { ...a, origen: "foto" as const }, { ...a, descripcion: "una niña" }, { ...a, descripcion: `${a.descripcion}, child` }]) expect(personaDe(mal)).toBeNull();
+});

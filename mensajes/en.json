@@ -644,7 +644,15 @@
       "corporate": "Professional",
       "playful": "Playful",
       "romantic": "Romantic"
-    }
+    },
+    "quien": "Who appears? (optional)",
+    "nadie": "No one in particular",
+    "quienNota": "Someone from your “Avatars” can appear. The ones you made from a photo are not shown here.",
+    "conPersona": "{nombre}'s face stays the same.",
+    "crearPersona": "Create someone",
+    "escena": "Where is {nombre} and what are they wearing?",
+    "escenaEjemplo": "In a café with morning light, wearing a blue coat and holding a cup",
+    "movimientoPersona": "They raise the cup and smile while the camera slowly moves closer"
   },
   "videoModelo": {
     "intro": "Say what the person should look like, see options and pick your favorite. Or press “Create the video” and Geeper picks for you. It takes photos in several poses, animates the best {n} and joins them with music. It is an invented adult, always dressed.",
@@ -739,7 +747,11 @@
     "toca": "Tap your favorite",
     "opcion": "Option {n}",
     "conElegida": "The video will use option {n}.",
-    "sinElegida": "If you don't pick an option, Geeper creates the person for you."
+    "sinElegida": "If you don't pick an option, Geeper creates the person for you.",
+    "tusPersonas": "Someone who already posed, or a new person?",
+    "personaNueva": "A new person",
+    "conPersona": "The video is made with {nombre}.",
+    "conPersonaNota": "Their face, hair and age stay the same. The clothes and the place come from the theme."
   },
   "accion": {
     "que": "What should happen?",

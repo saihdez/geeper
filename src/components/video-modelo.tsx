@@ -1,9 +1,11 @@
 "use client";
 import { useTranslations } from "next-intl";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import type { OpcionesVideoModelo } from "@/servicios/video-modelo";
+import type { AvatarV } from "./avatares";
 import { Aviso, Barra, postJson, useSondeo } from "./comun";
+import { ElegirPersona } from "./elegir-persona";
 
 const FORMATOS = ["9:16", "16:9", "1:1"] as const;
 
@@ -42,6 +44,11 @@ function FormVideoModelo({ opciones }: { opciones: OpcionesVideoModelo }) {
   const router = useRouter();
   const [vistas, setVistas] = useState(leerVistas);
   const [pedido, setPedido] = useState<Pedido>({ ...opciones.porDefecto, ...vistas?.aspecto });
+  // «Video de modelo» en su tarjeta (avatares.tsx) lo trae elegido.
+  const [avatar, setAvatar] = useState(useSearchParams().get("avatar"));
+  const { datos: lib } = useSondeo<{ avatares: AvatarV[] }>("/api/avatares", 15_000);
+  const personas = lib?.avatares.filter((a) => a.posa) ?? [];
+  const persona = personas.find((a) => a.id === avatar);
   const [pidiendo, setPidiendo] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -85,7 +92,7 @@ function FormVideoModelo({ opciones }: { opciones: OpcionesVideoModelo }) {
     setEnviando(true);
     setError(null);
     try {
-      const r = await postJson<{ id: string }>("/api/video-modelo", { ...pedido, elegida: vigentes?.toma ? { propuesta: vigentes.propuesta, toma: vigentes.toma } : undefined });
+      const r = await postJson<{ id: string }>("/api/video-modelo", { ...pedido, avatar: (lib ? persona?.id : avatar) ?? undefined, elegida: vigentes?.toma ? { propuesta: vigentes.propuesta, toma: vigentes.toma } : undefined });
       router.push(`/proyectos/${r.id}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -98,8 +105,15 @@ function FormVideoModelo({ opciones }: { opciones: OpcionesVideoModelo }) {
       <p className="text-sm text-tenue">{t("intro", { n: elegidas })}</p>
       <section className="tarjeta space-y-5 p-4" aria-labelledby="persona-modelo">
         <h2 id="persona-modelo" className="font-medium">{t("persona")}</h2>
-        <Pastillas nombre="genero" titulo={t("genero")} valor={pedido.genero} opciones={opciones.generos.map((g) => [g, t(`generos.${g}`)])} elegir={(genero) => cambiar({ genero })} />
+        {personas.length > 0 && (
+          <fieldset>
+            <legend className="etiqueta">{t("tusPersonas")}</legend>
+            <ElegirPersona avatares={personas} valor={persona?.id ?? null} elegir={setAvatar} ninguno={t("personaNueva")} />
+          </fieldset>
+        )}
+        {!persona && <Pastillas nombre="genero" titulo={t("genero")} valor={pedido.genero} opciones={opciones.generos.map((g) => [g, t(`generos.${g}`)])} elegir={(genero) => cambiar({ genero })} />}
         <Pastillas nombre="tema" titulo={t("tema")} valor={pedido.tema} opciones={opciones.temas.map((x) => [x, t(`temas.${x}`)])} elegir={(tema) => cambiar({ tema })} />
+        {persona ? <p className="text-sm text-tenue">{t("conPersonaNota")}</p> : (<>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           <div className="col-span-2">
             <label className="etiqueta" htmlFor="modelo-estilo">{t("estilo")}</label>
@@ -126,11 +140,12 @@ function FormVideoModelo({ opciones }: { opciones: OpcionesVideoModelo }) {
             <p className="text-sm text-tenue">{t("opcionesNota")}</p>
           </div>
         )}
+        </>)}
       </section>
       {error && <Aviso tipo="error">{error}</Aviso>}
       <div className="space-y-2">
         <button className="boton boton-primario" disabled={enviando}>{enviando ? t("creando") : t("crear")}</button>
-        <p className="text-sm">{vigentes?.toma ? t("conElegida", { n: vigentes.toma }) : t("sinElegida")}</p>
+        <p className="text-sm">{persona ? t("conPersona", { nombre: persona.nombre }) : vigentes?.toma ? t("conElegida", { n: vigentes.toma }) : t("sinElegida")}</p>
         <p className="text-sm text-tenue">{t("tarda", { min: 15 + pedido.imagenes + elegidas * ((modelo?.minutos ?? 0) + 1) })}</p>
       </div>
       <section className="tarjeta space-y-5 p-4" aria-labelledby="ajustes-modelo">
