@@ -14,6 +14,12 @@ const PUERTO = () => Number(process.env.GEEPER_LMS_PUERTO ?? 1234);
 const CURL = () => process.env.GEEPER_LMS_CURL ?? "/mnt/c/Windows/System32/curl.exe";
 /** Cargar 36 GB del disco no entra en menos que esto. */
 const TOPE_MINIMO_MS = 300_000;
+/** Qué parte del modelo va en la tarjeta cuando entero no cupo: el de 36 GB así usa unos 10 de los 16 y deja lugar a Windows. */
+const PARTE_EN_TARJETA = "0.25";
+/** Así dice LM Studio que el modelo se cayó (casi siempre, sin memoria en la tarjeta). */
+const SE_CAYO = /channel error|crash|terminated|out of memory|insufficient|memoria/i;
+/** Lo que queda en el registro cuando ni con menos en la tarjeta alcanzó. */
+export const SIN_MEMORIA_LMS = "sin memoria en la tarjeta";
 
 /** La ruta de lms.exe; null si no está (otra PC, apagado o en las pruebas). */
 export function rutaLms(): string | null {
@@ -135,14 +141,16 @@ export async function preguntarLmStudio(clave: string, prompt: string, op: Opcio
       correr(lms, ["server", "start"], { timeout: 60_000, signal }),
     );
     op.log?.(`Cargando ${clave} (LM Studio)…`);
-    // En la tarjeta sólo cabe un modelo: se descarga el que hubiera.
-    await descargar();
-    cargado = true;
-    await correr(lms, ["load", clave, "--identifier", clave, "--context-length", String(contexto), "--parallel", "1", "--ttl", "600", "-y"], {
-      timeout: TOPE_MINIMO_MS,
-      signal,
-    });
-    return await conHarness(prompt, op, signal, contexto, async (entrada, signal) => {
+    const cargar = async (...extra: string[]) => {
+      // En la tarjeta sólo cabe un modelo: se descarga el que hubiera.
+      await descargar();
+      cargado = true;
+      await correr(lms, ["load", clave, "--identifier", clave, "--context-length", String(contexto), "--parallel", "1", "--ttl", "600", ...extra, "-y"], {
+        timeout: TOPE_MINIMO_MS,
+        signal,
+      });
+    };
+    const responder = () => conHarness(prompt, op, signal, contexto, async (entrada, signal) => {
       const cuerpo = {
         model: clave,
         messages: [{ role: "user", content: entrada }],
@@ -164,6 +172,20 @@ export async function preguntarLmStudio(clave: string, prompt: string, op: Opcio
       if (!texto.trim()) throw new Error("respuesta vacía");
       return texto;
     });
+    const seCayo = (e: unknown) => !signal.aborted && SE_CAYO.test((e as Error).message);
+    try {
+      await cargar();
+      return await responder();
+    } catch (e) {
+      if (!seCayo(e)) throw e;
+      op.log?.(`LM Studio: ${(e as Error).message}; pruebo con menos en la tarjeta.`);
+    }
+    try {
+      await cargar("--gpu", PARTE_EN_TARJETA);
+      return await responder();
+    } catch (e) {
+      throw seCayo(e) ? new Error(SIN_MEMORIA_LMS) : e;
+    }
   } catch (e) {
     if (op.signal?.aborted) throw op.signal.reason;
     op.log?.(`LM Studio: ${limite.aborted ? "no respondió a tiempo" : (e as Error).message}; sigo con Ollama.`);

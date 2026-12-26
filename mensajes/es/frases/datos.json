@@ -526,6 +526,7 @@
  "datosEligeClaudeOChatgptParaUsar": "Elige Claude o ChatGPT para usar imágenes o ajustar el nivel.",
  "datosNoHayIaLocalEnEsta": "No hay IA local en esta computadora (llama.cpp) ni conexión con Nemotron.",
  "datosLaTarjetaDeVideoEstaOcupada": "La tarjeta de video está ocupada con otro trabajo. Prueba con Nemotron o espera un poco.",
+ "datosLaIaSinMemoriaTarjeta": "La IA de esta computadora se quedó sin memoria en la tarjeta de video, también al probar usando menos. Cierra juegos o programas que la usen y prueba otra vez, o elige otro modelo.",
  "datosLaIaDeEstaComputadoraNo": "La IA de esta computadora no respondió. Prueba otra vez; si la charla ya es larga, empieza una charla nueva.",
  "datosPedidoDemasiadoLargo": "Pedido demasiado largo.",
  "datosRapidosTitulosIdeasYTextosCortos": "Rápidos: títulos, ideas y textos cortos",
