@@ -36,6 +36,9 @@ const casos: Record<keyof typeof especialidades, string> = {
   "signup": "Formulario de registro",
   "site-architecture": "Arquitectura web",
   "sms": "Mensaje de WhatsApp",
+  "linkedin": "Mejora mi perfil de LinkedIn",
+  "comentarios": "Responde estos comentarios",
+  "reutilizar": "Reutiliza este video",
 };
 
 describe("selección de especialidades", () => {

@@ -10,6 +10,7 @@ import { terminosProhibidos } from "@/lib/clips";
 import type { Ficha } from "@/lib/consola-dimerso/contenido";
 import { ultimoJson } from "./ganchos";
 import { fuentesDe, lineasNegocio, type ContextoNegocio } from "@/lib/memoria";
+import { REGLA_NATURAL, textoNatural } from "@/lib/texto-natural";
 import { TIPOS_MENSAJE, type MensajeCliente } from "@/lib/mensajes-clientes";
 
 export interface DatosMensajes {
@@ -37,6 +38,7 @@ export function promptMensajes(d: DatosMensajes): string {
     "- asunto: de 3 a 8 palabras. correo: de 40 a 90 palabras. whatsapp: de 15 a 35 palabras.",
     "- No inventes precios, fechas, plazos, descuentos, cupos ni urgencia: si no está en los datos, no existe. Nada de «se acaba», «últimos» ni «solo hoy».",
     "- No escribas enlaces, direcciones web, correos ni teléfonos, ni huecos como [nombre].",
+    REGLA_NATURAL,
     ...(producto.hechos_del_producto ? [reglaProducto(false)] : []),
     ...lineasNegocio(d.contexto),
   ].join("\n");
@@ -53,7 +55,7 @@ export function inventos(texto: string, fuentes: string): string[] {
   return [...new Set([...texto.matchAll(INVENTABLES)].map((m) => m[0].toLowerCase()).filter((x) => !base.includes(x)))];
 }
 
-const limpiar = (s: string) => s.replace(/https?:\/\/\S+|\bwww\.\S+/gi, "").replace(/[<>]/g, "").replace(/[ \t]+/g, " ").replace(/ +\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+const limpiar = (s: string) => textoNatural(s).replace(/https?:\/\/\S+|\bwww\.\S+/gi, "").replace(/[<>]/g, "").replace(/[ \t]+/g, " ").replace(/ +\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
 
 export function armarMensajes(crudo: string, d: DatosMensajes): MensajeCliente[] {
   const leido = Respuesta.safeParse(ultimoJson(crudo));

@@ -473,5 +473,12 @@
   "sistemaCuentaIaFaltaClaude": "Falta Claude Code en esta computadora.",
   "sistemaCuentaIaFaltaCodex": "Falta Codex en esta computadora.",
   "sistemaActSinRama": "Esta copia no sigue ninguna rama remota.",
-  "sistemaPubYaCerrada": "La publicación ya estaba cerrada ({estado}): no se vuelve a subir"
+  "sistemaPubYaCerrada": "La publicación ya estaba cerrada ({estado}): no se vuelve a subir",
+  "sistemaTxtInvisibles": "El texto trae espacios o caracteres que no se ven, de los que quedan al copiar de una IA.",
+  "sistemaTxtInvisiblesHacer": "Quítalos: no cambia lo que dice.",
+  "sistemaTxtLimpiarTexto": "Limpiar el texto",
+  "sistemaTxtFrasesHechas": "Suena a escrito por una IA: «{frases}».",
+  "sistemaTxtFrasesHechasHacer": "Dilo con tus palabras o cámbialo por un dato concreto.",
+  "sistemaTxtPideReacciones": "Pide «me gusta», etiquetas o comentarios: Facebook muestra menos esas publicaciones.",
+  "sistemaTxtPideReaccionesHacer": "Cámbialo por una pregunta sobre el video."
 }

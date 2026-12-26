@@ -62,7 +62,7 @@ const numero = z.number().int().min(0).max(1e12).optional();
 export const PedidoDiagnostico = z.object({
   enlace: z.string().trim().min(3, "Pega el enlace.").max(500),
   perfil: z.object({
-    nombre: z.string().trim().max(120), bio: z.string().trim().max(1000), oficio: z.string().trim().min(3, "Cuéntame qué vendes o qué haces.").max(200),
+    nombre: z.string().trim().max(220), bio: z.string().trim().max(2600), oficio: z.string().trim().min(3, "Cuéntame qué vendes o qué haces.").max(200),
     enlaceBio: z.string().trim().max(500), ganchos: z.array(z.string().trim().min(1).max(300)).max(12),
     alcance: numero, visitas: numero, clics: numero,
   }).optional(),
@@ -257,7 +257,7 @@ async function dePerfil(p: DatosPerfil, red: string): Promise<Hallado> {
   return {
     tipo: "perfil",
     nombre: `${p.nombre || red} · ${red}`,
-    revisiones: revisarPerfil(p, abre),
+    revisiones: revisarPerfil(p, abre, red),
     cadena: cadenaDe(p),
     textos: [p.nombre, p.bio, ...p.ganchos].filter(Boolean),
   };

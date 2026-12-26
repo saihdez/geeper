@@ -386,6 +386,21 @@
       "que": "Says what to do next",
       "mal": "The bio doesn't invite people to take a step.",
       "arreglo": "End with an action: “Book here 👇”."
+    },
+    "titular": {
+      "que": "A headline that says what you do and for whom",
+      "mal": "Your headline doesn't make clear what you do, for whom or with what result.",
+      "arreglo": "Write “what you do and for whom | one proof | how to start”. You have 220 characters."
+    },
+    "acercaAbre": {
+      "que": "The first two lines of your About",
+      "mal": "They're all people see before “see more”, and they read like a résumé or are empty.",
+      "arreglo": "Open with your customer's problem and what changes with you."
     }
+  },
+  "linkedin": {
+    "nombre": "Your headline",
+    "nombreAyuda": "The line under your name.",
+    "bio": "Your About section"
   }
 }

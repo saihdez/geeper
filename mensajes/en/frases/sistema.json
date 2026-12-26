@@ -473,5 +473,12 @@
   "sistemaCuentaIaFaltaClaude": "Claude Code is missing on this computer.",
   "sistemaCuentaIaFaltaCodex": "Codex is missing on this computer.",
   "sistemaActSinRama": "This copy does not follow any remote branch.",
-  "sistemaPubYaCerrada": "The publication was already closed ({estado}): it will not be uploaded again"
+  "sistemaPubYaCerrada": "The publication was already closed ({estado}): it will not be uploaded again",
+  "sistemaTxtInvisibles": "The text has spaces or characters you can't see, the kind left behind when copying from an AI.",
+  "sistemaTxtInvisiblesHacer": "Remove them: it doesn't change what it says.",
+  "sistemaTxtLimpiarTexto": "Clean the text",
+  "sistemaTxtFrasesHechas": "Sounds like an AI wrote it: “{frases}”.",
+  "sistemaTxtFrasesHechasHacer": "Say it in your own words or swap it for a concrete fact.",
+  "sistemaTxtPideReacciones": "It asks for likes, tags or comments: Facebook shows those posts to fewer people.",
+  "sistemaTxtPideReaccionesHacer": "Swap it for a question about the video."
 }

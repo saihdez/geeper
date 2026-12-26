@@ -9,6 +9,8 @@ import { terminosProhibidos } from "@/lib/clips";
 import { ErrorLlm, pedirJson, type OpcionesLlm } from "./llm-local";
 import { lineasNegocio, sinLoQueNoDice, type ContextoNegocio } from "@/lib/memoria";
 import { bloqueAprendizaje, REGLA_APRENDIZAJE, type Aprendizaje } from "@/lib/estadisticas/aprendizaje";
+import { lineaGanchos } from "@/lib/marketing/ganchos";
+import { textoNatural } from "@/lib/texto-natural";
 import type { Ficha } from "@/lib/consola-dimerso/contenido";
 import { bloqueProducto, reglaProducto } from "@/lib/anuncios/producto-real";
 
@@ -44,8 +46,7 @@ export function promptGanchos(d: PedidoGanchos): string {
     `"""${d.texto.slice(0, 1500)}"""`,
     "",
     "Devuelve SOLO un JSON: {\"ganchos\": [3 textos], \"titulo\": texto}.",
-    "- ganchos: frases de 3 a 9 palabras para los primeros 2 segundos. Fórmulas que funcionan: promesa con número,",
-    "  dato que sorprende, situación («Cuando…»), negación, pregunta, nombrar al creador si se sabe.",
+    `- ganchos: frases de 3 a 9 palabras para los primeros 2 segundos. ${lineaGanchos} Nombra al creador si se sabe.`,
     `- titulo: ${d.react ? "título de reacción: creador + verbo de reacción + a qué reacciona, con 2 o 3 palabras clave en MAYÚSCULAS" : "título corto y descriptivo"}.`,
     "Reglas: describe sólo lo que pasa; NUNCA pongas palabras en boca del creador ni uses comillas; no inventes datos ni números;",
     "nada de «oficial», leaks, «jugar antes», descargas gratis ni trucos de dinero; sin «espera al final» ni «no lo vas a creer»;",
@@ -88,7 +89,7 @@ export function ultimoJson(crudo: string): unknown {
 /** Filtra lo que devolvió el modelo: quita comillas, términos prohibidos, vacíos, largos y repetidos. */
 export function filtrarSugerencias(datos: z.infer<typeof RespuestaGanchos>): Sugerencias {
   const bueno = (s: string, max: number) => {
-    const t = s.replace(/\s+/g, " ").trim();
+    const t = textoNatural(s).replace(/\s+/g, " ").trim();
     if (!t || t.length > max) return null;
     if (/["“”«»]/.test(t)) return null; // una cita sería poner palabras en boca del creador
     if (terminosProhibidos(t).length) return null;

@@ -2111,3 +2111,23 @@ Apache-2.0) y está hecho para atacar sistemas en línea.
 
 **Lo que no se usa:** la plataforma (Docker con acceso al sistema, PostgreSQL y mucho gasto de IA), los escáneres contra sitios en línea ni sus guías
 de ataque. Los PR de copias ajenas y el texto de fuera ya estaban frenados y delimitados en el tablero (§91).
+
+## 118. Textos que no suenan a IA y publicación para LinkedIn (2026-12-25, linkedin-agent-skill de Jake Schincariol)
+
+**Decisión:** de [linkedin-agent-skill](https://github.com/Jakeschincariol/linkedin-agent-skill) (MIT) se usa el método, reescrito en español y
+dentro de lo que Geeper ya tenía. Sus once skills y sus dos scripts de Python no entran.
+
+- **Lo que escribe la IA para publicar** (títulos, descripciones, ganchos y mensajes a clientes) sale sin caracteres invisibles y con comas en vez de
+  rayas (`src/lib/texto-natural.ts`), y el pedido lleva `REGLA_NATURAL`. Los emojis unidos y las banderas se respetan: el original los rompe.
+- **Lo que escribió la persona no se toca solo.** Antes de publicar se avisa de caracteres invisibles (con «Limpiar el texto»), frases hechas y, en
+  Facebook, de pedir «me gusta» o etiquetas. Ninguno impide publicar.
+- **Ganchos:** diez de sus 21 formas (`src/lib/marketing/ganchos.ts`), cada una con lo que la arruina. Quedaron fuera las que piden vivencias que el
+  video quizá no cuenta: llevarían a la IA a inventarlas.
+- **«Texto para LinkedIn»** en Publicar: tres comienzos para elegir, el resto para corregir y el enlace aparte, para el primer comentario. Avisa de
+  las cifras que no están en el video ni en los datos del negocio.
+- **Diagnóstico** de un perfil de LinkedIn: titular y las dos primeras líneas del «Acerca de».
+- **Asistente y ShadyAI:** guías para LinkedIn, responder comentarios y sacar varias publicaciones de un video.
+
+**Lo que no se usa:** la nota de «qué tan humano» es un texto: son reglas pensadas para el inglés y no predicen lo que dice un detector. Tampoco se
+publica en LinkedIn ni se leen sus comentarios: automatizar una cuenta personal va contra sus condiciones. El carrusel en PDF y el calendario
+semanal no se sumaron: el primero no es video y el segundo ya está en Anuncios.

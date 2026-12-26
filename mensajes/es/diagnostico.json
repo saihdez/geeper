@@ -1,6 +1,6 @@
 {
   "titulo": "Diagnóstico",
-  "texto": "Pega el enlace de tu página, tu tienda, tu canal o tu cuenta de Instagram, TikTok o Facebook. Te digo qué está fallando, por dónde empezar y cómo arreglarlo.",
+  "texto": "Pega el enlace de tu página, tu tienda, tu canal o tu cuenta de Instagram, TikTok, Facebook o LinkedIn. Te digo qué está fallando, por dónde empezar y cómo arreglarlo.",
   "enlace": "Enlace",
   "ejemplo": "minegocio.com o youtube.com/@micanal",
   "revisar": "Revisar",
@@ -386,6 +386,21 @@
       "que": "Dice qué hacer ahora",
       "mal": "La presentación no invita a dar un paso.",
       "arreglo": "Termina con una acción: «Reserva aquí 👇»."
+    },
+    "titular": {
+      "que": "Un titular que dice qué haces y para quién",
+      "mal": "Tu titular no deja claro qué haces, para quién ni con qué resultado.",
+      "arreglo": "Escribe «qué haces y para quién | una prueba | cómo empezar». Tienes 220 letras."
+    },
+    "acercaAbre": {
+      "que": "Las dos primeras líneas del «Acerca de»",
+      "mal": "Es lo único que se ve antes de «ver más» y habla de ti como un currículum, o está vacío.",
+      "arreglo": "Empieza por el problema de tu cliente y qué cambia contigo."
     }
+  },
+  "linkedin": {
+    "nombre": "Tu titular",
+    "nombreAyuda": "La línea que sale debajo de tu nombre.",
+    "bio": "Tu «Acerca de»"
   }
 }

@@ -13,6 +13,7 @@ import { textoCreditos, type DatosCreditos } from "./panel-creditos";
 import { descripcionPara, enlaceUsable, REDES_CON_ENLACE, textoParaOtrasRedes } from "@/lib/texto-redes";
 import { usePerfil } from "./use-perfil";
 import { MensajesClientes } from "./mensajes-clientes";
+import { TextoParaLinkedIn } from "./texto-linkedin";
 import { arreglar, bloquea, LIMITES, revisarTexto, type Problema, type TextoPublicacion } from "@/servicios/redes/revision-texto";
 import { UsarDatos } from "./usar-datos";
 import { conPie, esBorradorDeGeeper, leerOpciones, privacidadEfectiva, type OpcionesPublicar } from "@/servicios/redes/opciones";
@@ -200,7 +201,7 @@ function SugerirTexto({ proyectoId, red, v, cambiar }: { proyectoId: string; red
   );
 }
 
-/** Para pegar el texto a mano donde Geeper no publica (LinkedIn, X, un estado de WhatsApp). */
+/** Para pegar el texto a mano donde Geeper no publica (X, un estado de WhatsApp); LinkedIn tiene el suyo. */
 function CopiarTexto({ texto }: { texto: string }) {
   const t = useTranslations("ajustes.publicar.copiar");
   const [estado, setEstado] = useState<"" | "ok" | "error">("");
@@ -494,6 +495,7 @@ export function PanelPublicar({ proyectoId, render, nombre, tema, publicaciones,
           <ListaPublicaciones publicaciones={publicaciones} alCambiar={alCambiar} />
         </div>
       </section>
+    <TextoParaLinkedIn proyectoId={proyectoId} />
     <MensajesClientes proyectoId={proyectoId} />
     </>
   );

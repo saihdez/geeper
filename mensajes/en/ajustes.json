@@ -593,7 +593,7 @@
       "boton": "Copy text",
       "ok": "Copied: paste it along with the video.",
       "error": "Couldn't copy: select the text by hand.",
-      "ayuda": "For LinkedIn, X or your WhatsApp status: download the video and paste the text."
+      "ayuda": "For X or your WhatsApp status: download the video and paste the text. LinkedIn has its own further down."
     },
     "campos": {
       "titulo": "Title ({n}/100)",
@@ -1500,5 +1500,20 @@
     "todo": "Everything",
     "vacio": "Nothing from {nombre} here yet. What you create now will be theirs.",
     "asignar": "Which brand it belongs to"
+  },
+  "linkedin": {
+    "titulo": "Text for LinkedIn",
+    "detalle": "The AI writes it from what your video says. You copy it and post it.",
+    "pensando": "Thinking…",
+    "escribir": "Write the text",
+    "otraVez": "↻ Write it again",
+    "ayuda": "You get three ways to open, and you pick one.",
+    "empieza": "How it opens",
+    "sigue": "How it continues ({n} of {max} characters in total)",
+    "leelo": "Read it and fix it before posting: the AI can make mistakes.",
+    "laPublicacion": "the post",
+    "elEnlace": "the link",
+    "comentario": "Put your link in the first comment, not in the post:",
+    "sinRespaldo": "Check these figures: I didn't find them in your video or your business details ({cifras})."
   }
 }

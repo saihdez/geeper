@@ -76,12 +76,13 @@ export function Diagnostico() {
   const actual = datos?.diagnosticos.find((d) => d.id === abierto) ?? visibles?.[0];
   const anterior = actual && datos?.diagnosticos.find((d) => d.estado === "listo" && d.tipo === actual.tipo && d.creado < actual.creado && claveDe(d.enlace) === claveDe(actual.enlace));
 
-  function camposPerfil() {
+  function camposPerfil(red: string | undefined) {
+    const en = red === "LinkedIn" ? "linkedin" : "perfil";
     return (
       <div className="grid gap-4 sm:grid-cols-2">
         <Campo etiqueta={t("perfil.oficio")}><input className="campo" maxLength={200} placeholder={t("perfil.oficioEjemplo")} {...campo("oficio")} /></Campo>
-        <Campo etiqueta={t("perfil.nombre")} ayuda={t("perfil.nombreAyuda")}><input className="campo" maxLength={120} {...campo("nombre")} /></Campo>
-        <Campo etiqueta={t("perfil.bio")}><textarea className="campo" rows={4} maxLength={1000} {...campo("bio")} /></Campo>
+        <Campo etiqueta={t(`${en}.nombre`)} ayuda={t(`${en}.nombreAyuda`)}><input className="campo" maxLength={220} {...campo("nombre")} /></Campo>
+        <Campo etiqueta={t(`${en}.bio`)}><textarea className="campo" rows={4} maxLength={2600} {...campo("bio")} /></Campo>
         <Campo etiqueta={t("perfil.ganchos")} ayuda={t("perfil.ganchosAyuda")}><textarea className="campo" rows={4} {...campo("ganchos")} /></Campo>
         <Campo etiqueta={t("perfil.enlaceBio")}><input className="campo" inputMode="url" maxLength={500} value={bioEnlace} onChange={(e) => setEnlaceBio(e.target.value)} /></Campo>
         <fieldset>
@@ -105,7 +106,7 @@ export function Diagnostico() {
           <button type="submit" className="boton boton-primario" disabled={falta || ocupado}>{ocupado ? t("revisando") : t("revisar")}</button>
         </div>
         <p id={idAyuda} className="text-sm text-tenue" aria-live="polite">{que ? t(`es.${que.tipo}`, { red: que.red ?? "" }) : t("sinIa")}</p>
-        {que?.tipo === "perfil" && camposPerfil()}
+        {que?.tipo === "perfil" && camposPerfil(que.red)}
         {fallo && <Aviso tipo="error">{fallo}</Aviso>}
       </form>
     );

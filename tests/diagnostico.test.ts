@@ -146,6 +146,16 @@ describe("un perfil", () => {
     for (const id of ["nombreBuscable", "bioDice", "ganchosSaludan", "infoPrivado", "enlaceBio", "bioPaso"]) expect(ver(r, id), id).toBe("mal");
   });
 
+  it("en LinkedIn mira el titular y cómo abre el «Acerca de»", () => {
+    const de = (o: object) => revisarPerfil({ ...base, ...o }, true, "LinkedIn");
+    expect(de({ nombre: "Repostera para bodas | 200 pasteles entregados" }).filter((r) => r.veredicto !== "bien")).toEqual([]);
+    expect(ver(de({ nombre: "Repostera" }), "titular")).toBe("regular");
+    expect(ver(de({ nombre: "CEO" }), "titular")).toBe("mal");
+    expect(ver(de({ bio: "Soy una profesional apasionada.\nPasteles para bodas" }), "acercaAbre")).toBe("mal");
+    expect(ver(de({ ganchos: ["Me complace anunciar mi nuevo puesto"] }), "ganchosSaludan")).toBe("mal");
+    expect(revisarPerfil(base, true).some((r) => r.id === "titular" || r.id === "acercaAbre")).toBe(false);
+  });
+
   it("los tres números sólo si cuadran", () => {
     expect(cadenaDe({ ...base, alcance: 1000, visitas: 50, clics: 0 })).toEqual({ alcance: 1000, visitas: 50, clics: 0 });
     expect(cadenaDe({ ...base, alcance: 10, visitas: 50, clics: 1 })).toBeUndefined();
@@ -178,6 +188,7 @@ it("cada revisión y cada área tienen su explicación, en los dos idiomas", () 
     ...revisarWeb(PAGINA, { ...EXTRAS, html: "cdn.shopify.com" }),
     ...revisarCanal({ descripcion: "", suscriptores: null, listas: null, videos: crudo }, AHORA),
     ...revisarPerfil({ nombre: "", bio: "", oficio: "x", enlaceBio: "", ganchos: [] }, null),
+    ...revisarPerfil({ nombre: "", bio: "", oficio: "x", enlaceBio: "", ganchos: [] }, null, "LinkedIn"),
   ];
   for (const textos of [es, en]) {
     expect(Object.keys(textos.revisiones).sort()).toEqual([...new Set(revisiones.map((r) => r.id))].sort());

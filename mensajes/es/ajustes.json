@@ -593,7 +593,7 @@
       "boton": "Copiar texto",
       "ok": "Copiado: pégalo junto con el video.",
       "error": "No se pudo copiar: selecciona el texto a mano.",
-      "ayuda": "Para LinkedIn, X o tu estado de WhatsApp: descarga el video y pega el texto."
+      "ayuda": "Para X o tu estado de WhatsApp: descarga el video y pega el texto. Para LinkedIn hay uno propio más abajo."
     },
     "campos": {
       "titulo": "Título ({n}/100)",
@@ -1500,5 +1500,20 @@
     "todo": "Todo",
     "vacio": "Todavía no hay nada de {nombre} aquí. Lo que crees ahora será suyo.",
     "asignar": "De qué marca es"
+  },
+  "linkedin": {
+    "titulo": "Texto para LinkedIn",
+    "detalle": "Lo escribe la IA con lo que dice tu video. Tú lo copias y lo publicas.",
+    "pensando": "Pensando…",
+    "escribir": "Escribir el texto",
+    "otraVez": "↻ Escribir otra vez",
+    "ayuda": "Te da tres formas de empezar para que elijas.",
+    "empieza": "Cómo empieza",
+    "sigue": "Cómo sigue ({n} de {max} letras en total)",
+    "leelo": "Léelo y corrígelo antes de publicar: la IA puede equivocarse.",
+    "laPublicacion": "la publicación",
+    "elEnlace": "el enlace",
+    "comentario": "Pon tu enlace en el primer comentario, no en la publicación:",
+    "sinRespaldo": "Revisa estas cifras: no las encontré en tu video ni en los datos de tu negocio ({cifras})."
   }
 }
