@@ -475,4 +475,14 @@ it("Wan2GP fija menos RAM cuando el equipo tiene poca libre", () => {
   expect(ramFijable(25 * gb, 32 * gb)).toBe("0.46");
   expect(ramFijable(9 * gb, 32 * gb)).toBe("0.20");
   expect(ramFijable(60 * gb, 64 * gb)).toBe("0.60");
+  // Un clip largo deja más sin fijar.
+  expect(ramFijable(25 * gb, 32 * gb, 11)).toBe("0.34");
+});
+
+it("si el equipo cierra Wan2GP por falta de RAM, el aviso lo dice", () => {
+  const r = resumirCorrida(241, null, "[1/8] Sliding Window 2/7 - Denoising");
+  expect(r.ok).toBe(false);
+  const { simple, detalle } = explicarError(r.ok ? "" : r.error);
+  expect(simple).toContain("se le acabó la memoria");
+  expect(detalle).toContain("código 241");
 });
