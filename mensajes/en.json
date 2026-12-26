@@ -614,7 +614,7 @@
     "quitarAvatar": "Remove"
   },
   "videoModelo": {
-    "intro": "Press the button and Geeper does it all: creates the person, takes photos in several poses, animates the best {n} and joins them with music. It is an invented adult, always dressed.",
+    "intro": "Say what the person should look like, see options and pick your favorite. Or press “Create the video” and Geeper picks for you. It takes photos in several poses, animates the best {n} and joins them with music. It is an invented adult, always dressed.",
     "crear": "Create the video",
     "creando": "Creating…",
     "tarda": "Estimate: about {min} minutes using the graphics card. You can keep using Geeper; the video goes to “My videos”.",
@@ -636,7 +636,77 @@
     "imagenes": "Photos to choose from",
     "forma": "Video shape",
     "modelo": "How it is animated",
-    "recomendado": "{nombre} (recommended)"
+    "recomendado": "{nombre} (recommended)",
+    "persona": "What does the person look like?",
+    "cualquiera": "Any",
+    "rasgos": {
+      "edad": {
+        "titulo": "Age",
+        "veintes": "About 25",
+        "treintas": "About 35",
+        "cuarentas": "About 45",
+        "sesentas": "Over 60"
+      },
+      "origen": {
+        "titulo": "Features",
+        "latino": "Latin American",
+        "europeo": "European",
+        "africano": "African",
+        "asiatico": "East Asian",
+        "indio": "South Asian",
+        "arabe": "Middle Eastern"
+      },
+      "piel": {
+        "titulo": "Skin",
+        "clara": "Fair",
+        "triguena": "Olive",
+        "morena": "Brown",
+        "oscura": "Dark"
+      },
+      "colorPelo": {
+        "titulo": "Hair color",
+        "negro": "Black",
+        "castano": "Brown",
+        "rubio": "Blonde",
+        "pelirrojo": "Red",
+        "canoso": "Gray"
+      },
+      "peinado": {
+        "titulo": "Hairstyle",
+        "corto": "Short",
+        "medio": "Shoulder length",
+        "largo": "Long and straight",
+        "ondulado": "Long and wavy",
+        "rizado": "Curly",
+        "recogido": "Tied back"
+      },
+      "ojos": {
+        "titulo": "Eyes",
+        "marrones": "Brown",
+        "verdes": "Green",
+        "azules": "Blue",
+        "miel": "Hazel"
+      },
+      "cuerpo": {
+        "titulo": "Body",
+        "delgado": "Slim",
+        "atletico": "Athletic",
+        "curvas": "Curvy",
+        "grande": "Plus size"
+      }
+    },
+    "verOpciones": "See 4 options",
+    "verOtras": "See 4 more",
+    "pidiendo": "Requesting…",
+    "opcionesNota": "These are face portraits and take a few minutes. The body shows in the video.",
+    "cambiaste": "You changed what the person looks like. Ask for new options to see it.",
+    "enFila": "In line: it starts when the graphics card is free.",
+    "dibujando": "Making the portraits…",
+    "sinOpciones": "The portraits did not come out. Ask for 4 more.",
+    "toca": "Tap your favorite",
+    "opcion": "Option {n}",
+    "conElegida": "The video will use option {n}.",
+    "sinElegida": "If you don't pick an option, Geeper creates the person for you."
   },
   "accion": {
     "que": "What should happen?",

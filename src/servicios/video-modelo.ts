@@ -5,18 +5,20 @@
  * cadena de la cola pone la música (`musica.generar`) y arma el video final (`render.entregar`). Todo queda en
  * `build/modelo/`: al volver a intentar, lo ya hecho no se repite.
  *
- * Los temas son una lista cerrada, sin texto libre: la persona siempre es adulta, inventada y va vestida.
+ * Antes se puede decir cómo es la persona y elegirla entre varios retratos (`pedirOpciones`, con las propuestas de
+ * «Avatares»). Temas y rasgos son listas cerradas, sin texto libre: siempre es adulta, inventada y va vestida.
  */
 import { randomInt } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
 import { crearCarpetas, describirAsset } from "@/lib/almacen";
-import { ajustesEdicion, crearPropuesta, ESTILOS, EstiloZ, generarPropuesta, guardarAvatar, LICENCIA_RETOQUE, Pedido, rutaRetrato, type Estilo } from "@/lib/avatares";
+import { ajustesEdicion, crearPropuesta, ESTILOS, EstiloZ, generarPropuesta, guardarAvatar, leerPropuesta, LICENCIA_RETOQUE, Pedido, rutaRetrato, type Estilo } from "@/lib/avatares";
 import { detectarCaras } from "@/lib/caras";
 import { encolar } from "@/lib/cola";
 import { db } from "@/lib/db";
 import { Formato } from "@/lib/esquema";
+import { revisarWan2gp } from "@/lib/instalar-wan2gp";
 import { correr } from "@/lib/proceso";
 import { dirDatos, FFMPEG } from "@/lib/rutas";
 import { PROMPT_DESENFOQUE } from "@/lib/setup-video";
@@ -61,6 +63,25 @@ const TEMAS = {
 export type Tema = keyof typeof TEMAS;
 export const IDS_TEMAS = Object.keys(TEMAS) as [Tema, ...Tema[]];
 
+/** Cómo es la persona, en inglés para el modelo. Lo que no se elige lo decide el modelo. */
+export const RASGOS = {
+  edad: { veintes: "25 years old", treintas: "35 years old", cuarentas: "45 years old", sesentas: "62 years old" },
+  origen: { latino: "Latin American features", europeo: "European features", africano: "African features", asiatico: "East Asian features", indio: "South Asian features", arabe: "Middle Eastern features" },
+  piel: { clara: "fair skin", triguena: "olive skin", morena: "brown skin", oscura: "deep dark skin" },
+  colorPelo: { negro: "black hair", castano: "brown hair", rubio: "blonde hair", pelirrojo: "red hair", canoso: "gray hair" },
+  peinado: { corto: "short hairstyle", medio: "shoulder-length hairstyle", largo: "long straight hairstyle", ondulado: "long wavy hairstyle", rizado: "curly hairstyle", recogido: "hair tied back" },
+  ojos: { marrones: "brown eyes", verdes: "green eyes", azules: "blue eyes", miel: "hazel eyes" },
+  cuerpo: { delgado: "slim healthy build", atletico: "athletic build", curvas: "curvy build", grande: "plus-size build" },
+} as const;
+type Rasgo = keyof typeof RASGOS;
+const IDS_RASGOS = Object.keys(RASGOS) as Rasgo[];
+const unRasgo = <R extends Rasgo>(r: R) => z.enum(Object.keys(RASGOS[r]) as [keyof (typeof RASGOS)[R] & string]).optional();
+const Rasgos = z.object({
+  edad: unRasgo("edad"), origen: unRasgo("origen"), piel: unRasgo("piel"), colorPelo: unRasgo("colorPelo"),
+  peinado: unRasgo("peinado"), ojos: unRasgo("ojos"), cuerpo: unRasgo("cuerpo"),
+});
+type Rasgos = z.infer<typeof Rasgos>;
+
 /** En el orden en que pasarían de verdad. En todas se ve la cara: así se puede elegir y la persona es la misma. */
 const POSES = [
   { foto: "standing tall facing the camera, one hand on the hip", mueve: "shifts their weight from one leg to the other, tilts the head and smiles slightly" },
@@ -91,23 +112,30 @@ export const PedidoModelo = z.object({
   imagenes: z.number().int().min(ELEGIDAS).max(POSES.length).default(6),
   formato: Formato.default("9:16"),
   modelo: z.string().refine((id) => modelosVideoModelo().some((m) => m.id === id), "Ese modelo de animación no está disponible en este equipo.").default("i2v"),
+  rasgos: Rasgos.default({}),
+  /** El retrato que eligió la persona; sin él, el trabajo hace los suyos y se queda con el de cara más clara. */
+  elegida: z.object({ propuesta: z.string().regex(/^[a-z0-9]+$/), toma: z.number().int().min(1).max(40) }).optional(),
 });
 export type PedidoModelo = z.infer<typeof PedidoModelo>;
 
 /** `cantidad` poses repartidas de la primera a la última, sin perder el orden (función pura). */
 export const posesPara = (cantidad: number) => Array.from({ length: cantidad }, (_, i) => POSES[Math.round((i * (POSES.length - 1)) / (cantidad - 1))]!);
 
-const quien = (g: Genero) => (g === "mujer" ? "adult woman, 28 years old, professional fashion model" : "adult man, 30 years old, professional fashion model");
+function quien({ genero, rasgos }: { genero: Genero; rasgos: Rasgos }): string {
+  const edad = rasgos.edad ? RASGOS.edad[rasgos.edad] : genero === "mujer" ? "28 years old" : "30 years old";
+  const otros = IDS_RASGOS.filter((r) => r !== "edad" && rasgos[r]).map((r) => (RASGOS[r] as Record<string, string>)[rasgos[r]!]!);
+  return [genero === "mujer" ? "adult woman" : "adult man", edad, ...otros, "professional fashion model"].join(", ");
+}
 
-export function descripcionModelo(p: Pick<PedidoModelo, "genero" | "tema">): string {
+export function descripcionModelo(p: Pick<PedidoModelo, "genero" | "tema" | "rasgos">): string {
   const t = TEMAS[p.tema];
-  return `${quien(p.genero)}, wearing ${t.ropa[p.genero]}, ${t.aire}`;
+  return `${quien(p)}, wearing ${t.ropa[p.genero]}, ${t.aire}`;
 }
 
 export function promptFoto(p: PedidoModelo, pose: string): string {
   const t = TEMAS[p.tema];
   return [
-    `Show the same ${quien(p.genero)} from the picture, keeping exactly the same face, hairstyle, identity, age and art style`,
+    `Show the same ${quien(p)} from the picture, keeping exactly the same face, hairstyle, identity, age and art style`,
     `New pose: ${pose}`,
     `Fully dressed in ${t.ropa[p.genero]}, the same outfit in every picture`,
     `Place: ${t.lugar}, ${t.aire}`,
@@ -130,11 +158,40 @@ export function elegirMejores(notas: number[], cuantas: number): number[] {
   return notas.map((nota, i) => ({ nota, n: i + 1 })).sort((a, b) => b.nota - a.nota || a.n - b.n).slice(0, cuantas).map((x) => x.n).sort((a, b) => a - b);
 }
 
+export function exigirWan2gp() {
+  if (revisarWan2gp().falta) throw new Error("Falta instalar Wan2GP: ve a Sistema y pulsa «Instalar» en «Wan2GP».");
+}
+
+const propuestaPara = (p: PedidoModelo) => crearPropuesta({ pedido: Pedido.parse({ descripcion: descripcionModelo(p), estilo: p.estilo }) });
+
+/** Pone en la fila los retratos para elegir; el avance se lee en `/api/avatares/propuestas`. */
+export async function pedirOpciones(pedido: PedidoModelo) {
+  const propuesta = await propuestaPara(pedido);
+  const t = await encolar(null, "avatar.proponer", { propuesta });
+  return { propuesta, trabajo: t.id };
+}
+
+/** Pasa a «Avatares» el retrato elegido. Sólo vale si salió de este mismo pedido: así sigue siendo una persona inventada. */
+async function guardarElegida(pedido: PedidoModelo, { propuesta, toma }: NonNullable<PedidoModelo["elegida"]>) {
+  const pr = await leerPropuesta(propuesta);
+  if (!pr || pr.foto || pr.pedido.descripcion !== descripcionModelo(pedido) || pr.pedido.estilo !== pedido.estilo) {
+    throw new Error("Esa opción ya no corresponde a lo que elegiste: pide opciones nuevas.");
+  }
+  return guardarAvatar(propuesta, toma, `Modelo ${TEMAS[pedido.tema].nombre}`);
+}
+
 /** Crea el proyecto y lo pone en la fila; la música y el video final siguen solos. */
 export async function pedirVideoModelo(pedido: PedidoModelo) {
+  const avatar = pedido.elegida && (await guardarElegida(pedido, pedido.elegida));
   const nombre = `Video de modelo: ${TEMAS[pedido.tema].nombre}`;
   const slug = slugDe(nombre);
   await crearCarpetas(slug);
+  // Con el retrato ya puesto, el trabajo se salta ese paso.
+  if (avatar) {
+    const dir = path.join(dirDatos(), slug, "build", "modelo");
+    await fs.mkdir(dir, { recursive: true });
+    await fs.copyFile(rutaRetrato(avatar.id), path.join(dir, "retrato.png"));
+  }
   const p = await db.proyecto.create({ data: { slug, nombre, tema: nombre, formato: pedido.formato, plantilla: VIDEO_LIBRE, estado: "generando" } });
   await encolar(p.id, "modelo.crear", { pedido, cadena: ["musica.generar", "render.entregar"] });
   return p;
@@ -161,7 +218,7 @@ export async function crearVideoModelo(ctx: ContextoPlano, proyectoId: string, p
   const retrato = path.join(dir, "retrato.png");
   await alEmpezar("Creando a tu modelo", 0.02);
   await hacer(retrato, async (parcial) => {
-    const propuesta = await crearPropuesta({ pedido: Pedido.parse({ descripcion: descripcionModelo(pedido), estilo: pedido.estilo }) });
+    const propuesta = await propuestaPara(pedido);
     const { tomas } = await generarPropuesta(ctx, propuesta);
     if (!tomas.length) throw new Error("No salió ningún retrato. Pulsa «Volver a intentar».");
     const [mejor] = elegirMejores(await notasDeCara(ctx, dirDatos(), tomas), 1);
@@ -213,6 +270,7 @@ export const opcionesVideoModelo = () => ({
   elegidas: ELEGIDAS,
   generos: GENEROS,
   temas: IDS_TEMAS,
+  rasgos: IDS_RASGOS.map((id) => ({ id, valores: Object.keys(RASGOS[id]) })),
   cantidades: CANTIDADES,
   estilos: Object.entries(ESTILOS).map(([id, e]) => ({ id: id as Estilo, nombre: e.nombre as string })),
   modelos: modelosVideoModelo().map((m) => ({ id: m.id, nombre: m.nombre, descripcion: m.descripcion, minutos: m.minutos })),

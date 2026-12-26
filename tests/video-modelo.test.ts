@@ -40,16 +40,26 @@ beforeAll(async () => {
 
 it("sin elegir nada sale lo recomendado, y lo que no existe se rechaza", async () => {
   const { PedidoModelo } = await import("@/servicios/video-modelo");
-  expect(PedidoModelo.parse({})).toEqual({ genero: "mujer", tema: "sexy", estilo: "hiperreal", imagenes: 6, formato: "9:16", modelo: "i2v" });
-  for (const mal of [{ modelo: "otro" }, { imagenes: 3 }, { tema: "libre" }]) expect(PedidoModelo.safeParse(mal).success).toBe(false);
+  expect(PedidoModelo.parse({})).toEqual({ genero: "mujer", tema: "sexy", estilo: "hiperreal", imagenes: 6, formato: "9:16", modelo: "i2v", rasgos: {} });
+  for (const mal of [{ modelo: "otro" }, { imagenes: 3 }, { tema: "libre" }, { rasgos: { edad: "15" } }, { rasgos: { ojos: "texto libre" } }]) expect(PedidoModelo.safeParse(mal).success).toBe(false);
 });
 
 it("todas las personas son adultas y van vestidas, en cada tema y género", async () => {
   const { descripcionModelo, GENEROS, IDS_TEMAS, PedidoModelo, promptFoto } = await import("@/servicios/video-modelo");
   for (const genero of GENEROS) for (const tema of IDS_TEMAS) {
-    expect(descripcionModelo({ genero, tema })).toMatch(/^adult (woman|man), \d\d years old.*wearing/);
+    expect(descripcionModelo({ genero, tema, rasgos: {} })).toMatch(/^adult (woman|man), \d\d years old.*wearing/);
     expect(promptFoto(PedidoModelo.parse({ genero, tema }), "standing")).toMatch(/adult (woman|man).*Fully dressed/);
   }
+});
+
+it("los rasgos elegidos llegan al retrato y a las fotos, y caben en la descripción", async () => {
+  const { descripcionModelo, PedidoModelo, promptFoto, RASGOS } = await import("@/servicios/video-modelo");
+  const { MAX_DESCRIPCION } = await import("@/lib/avatares");
+  const p = PedidoModelo.parse({ rasgos: { edad: "cuarentas", colorPelo: "pelirrojo", cuerpo: "curvas" } });
+  for (const texto of [descripcionModelo(p), promptFoto(p, "standing")]) expect(texto).toContain("adult woman, 45 years old, red hair, curvy build, professional");
+  for (const edad of Object.values(RASGOS.edad)) expect(parseInt(edad)).toBeGreaterThanOrEqual(25);
+  const rasgos = Object.fromEntries(Object.entries(RASGOS).map(([r, v]) => [r, Object.keys(v).at(-1)]));
+  expect(descripcionModelo(PedidoModelo.parse({ rasgos })).length).toBeLessThan(MAX_DESCRIPCION);
 });
 
 it("las poses no se repiten y las elegidas conservan su orden", async () => {
@@ -83,4 +93,28 @@ it("si se corta a mitad, al relanzar sigue desde lo hecho y deja el video para l
   expect(g.planos[0]).toMatchObject({ model_type: "i2v_2_2", resolution: "480x832", video_length: 81 });
   expect(Object.keys((await leerProyecto(p.slug))!.escenas)).toHaveLength(4);
   expect(await db.render.count({ where: { proyectoId: p.id } })).toBe(1);
+}, 120_000);
+
+it("con un retrato elegido el video sale de ése, y si cambió cómo es la persona se rechaza sin crear nada", async () => {
+  const { db } = await import("@/lib/db");
+  const { crearVideoModelo, PedidoModelo, pedirOpciones, pedirVideoModelo } = await import("@/servicios/video-modelo");
+  const { generarPropuesta, leerPropuesta, listarAvatares } = await import("@/lib/avatares");
+  const pedido = PedidoModelo.parse({ rasgos: { ojos: "verdes" } });
+  const { propuesta, trabajo } = await pedirOpciones(pedido);
+  expect(await db.trabajo.findUnique({ where: { id: trabajo } })).toMatchObject({ tipo: "avatar.proponer", usaGpu: true, payload: { propuesta } });
+  await generarPropuesta({ dir, log: () => {} }, propuesta);
+  const tercera = path.join(dir, (await leerPropuesta(propuesta))!.tomas[2]!);
+  ffmpeg(["-f", "lavfi", "-i", "color=red:s=720x1280", "-frames:v", "1", tercera]);
+
+  const antes = [await db.proyecto.count(), (await listarAvatares()).length];
+  const elegida = { propuesta, toma: 3 };
+  await expect(pedirVideoModelo({ ...pedido, rasgos: { ojos: "azules" }, elegida })).rejects.toThrow("pide opciones nuevas");
+  expect([await db.proyecto.count(), (await listarAvatares()).length]).toEqual(antes);
+
+  const p = await pedirVideoModelo({ ...pedido, elegida });
+  const retratos = g.retratos;
+  await crearVideoModelo({ dir: path.join(dir, p.slug), log: () => {} }, p.id, { ...pedido, elegida }, async () => {});
+  expect(g.retratos).toBe(retratos);
+  expect(await listarAvatares()).toHaveLength(antes[1]! + 1);
+  expect(fs.readFileSync(path.join(dir, p.slug, "build", "modelo", "retrato.png"))).toEqual(fs.readFileSync(tercera));
 }, 120_000);
