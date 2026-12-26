@@ -81,7 +81,30 @@
       "pelo": "Hazle el pelo más corto",
       "nitido": "Que se vea más nítido"
     },
+    "en3d": {
+      "que": "Geeper dibuja a {nombre} de cuerpo entero, lo pasa a 3D con todo el detalle y le pone un esqueleto para que salude, hable con las manos, camine, baile y celebre.",
+      "limites": "Se mueve el cuerpo entero. La boca, los ojos y los dedos no se mueven por separado.",
+      "enFila": "En fila: empieza cuando la tarjeta de video se libere.",
+      "puedesCerrar": "Puedes cerrar: sigue en segundo plano.",
+      "tarda": "Usa la tarjeta de video durante varios minutos. La primera vez también descarga los modelos que falten.",
+      "hacer": "Hacer en 3D",
+      "otraVez": "Hacerlo otra vez",
+      "fallo": "No se pudo hacer en 3D. Puedes volver a intentarlo.",
+      "queHace": "¿Qué hace?",
+      "movimientos": {
+        "quieto": "Quieto",
+        "saludar": "Saludar",
+        "hablar": "Hablar",
+        "caminar": "Caminar",
+        "bailar": "Bailar",
+        "celebrar": "Celebrar"
+      }
+    },
     "tarjeta": {
+      "hacer3d": "Hacer en 3D",
+      "ver3d": "Ver en 3D",
+      "haciendo3d": "Haciéndolo en 3D: {n} %",
+      "en3d": "{nombre} en 3D",
       "retrato": "Retrato de {nombre}",
       "desdeFoto": "desde una foto",
       "retoquesHechos": "{n, plural, one {# retoque} other {# retoques}}",

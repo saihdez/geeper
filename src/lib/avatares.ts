@@ -21,6 +21,7 @@ import { existsSync } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
+import { MOVIMIENTOS_AVATAR } from "./avatar3d-catalogo";
 import type { Contexto } from "./pasos";
 import { correr } from "./proceso";
 import { LOOKS, LUCES } from "./prompt-camara";
@@ -281,6 +282,8 @@ export const Avatar = z.object({
   versiones: z.array(Version).default([]),
   /** Retoque hecho que espera que la persona elija una opción (o se quede con el actual). */
   retoque: z.object({ corrida: z.string().regex(/^[0-9A-Za-z-]+$/), nota: z.string(), tomas: z.array(z.string().regex(/^toma-\d+\.png$/)), fecha: z.string() }).optional(),
+  /** Su modelo 3D con esqueleto (avatar3d.ts): el archivo está en la Biblioteca. */
+  modelo3d: z.object({ token: z.string(), movimientos: z.array(z.enum(MOVIMIENTOS_AVATAR)), fecha: z.string() }).optional(),
   creado: z.string(),
   actualizado: z.string(),
   licencia: z.string(),
@@ -604,6 +607,11 @@ export async function renombrarAvatar(id: string, nombre: string): Promise<Avata
   const nuevo = { ...a, nombre: n, actualizado: new Date().toISOString() };
   await escribirAvatar(nuevo);
   return nuevo;
+}
+
+/** El retrato no cambia: `actualizado` se queda igual. */
+export async function ponerModelo3d(id: string, modelo3d: NonNullable<Avatar["modelo3d"]>): Promise<void> {
+  await escribirAvatar({ ...(await leerAvatar(id)), modelo3d });
 }
 
 export async function cambiarVozAvatar(id: string, voz: VozAvatar | null): Promise<Avatar> {

@@ -11,6 +11,7 @@ import { valoresPara } from "@/lib/presets";
 import { usePerfil } from "./use-perfil";
 import { SoloAvanzado } from "./solo-avanzado";
 import { useEffect, useMemo, useState } from "react";
+import { Avatar3d, type Modelo3dAvatar } from "./avatar-3d";
 import { Ventana } from "./ventana";
 import { cancelarAlSalir, escribirEstadoAsistente, leerEstadoAsistente, pedidoAvatar, puedeCrearAvatar, volverSeguro, type EstadoAsistente, type TextosAvatar } from "@/lib/asistente-avatar";
 import { Aviso, AvisoTarjeta, Barra, CIRCULO_PASO, CLASE_PASO, LineaFalta, faltanConGuardar, pedir, postJson, useGuardeAntes, useSondeo } from "./comun";
@@ -36,6 +37,7 @@ export interface AvatarV {
   /** Puede salir en «Video de modelo» (personaDe, video-modelo.ts). */
   posa: boolean;
   versiones: { nota: string; fecha: string }[];
+  modelo3d?: Modelo3dAvatar;
 }
 interface Opcion { id: string; nombre: string; detalle?: string }
 interface TrabajoV { id: string; tipo: string; estado: string; etapa: string; progreso: number; error: string | null; avatar: string | null; propuesta: string | null }
@@ -137,7 +139,7 @@ export function PaginaAvatares() {
           {vacio}
           <div className="grid grid-cols-2 gap-3 sm:[grid-template-columns:repeat(auto-fill,minmax(12.5rem,1fr))]">
             {pagina.map((a) => (
-              <Tarjeta key={a.id} avatar={a} conMarca={abierto} listo={datos.wan2gp.listo} trabajo={datos.trabajos.find((x) => (x.tipo === "avatar.retocar" || x.tipo === "avatar.mejorar") && x.avatar === a.id) ?? null} cambio={() => void recargar()} />
+              <Tarjeta key={a.id} avatar={a} conMarca={abierto} listo={datos.wan2gp.listo} trabajo={datos.trabajos.find((x) => (x.tipo === "avatar.retocar" || x.tipo === "avatar.mejorar") && x.avatar === a.id) ?? null} trabajo3d={datos.trabajos.find((x) => x.tipo === "avatar.3d" && x.avatar === a.id) ?? null} cambio={() => void recargar()} />
             ))}
           </div>
           {botones}
@@ -529,12 +531,12 @@ function Crear({ datos, inicial, cerrar, alGuardar }: { datos: Datos; inicial: E
   );
 }
 
-function Tarjeta({ avatar: a, conMarca, listo, trabajo, cambio }: { avatar: AvatarV; conMarca: boolean; listo: boolean; trabajo: TrabajoV | null; cambio: () => void }) {
+function Tarjeta({ avatar: a, conMarca, listo, trabajo, trabajo3d, cambio }: { avatar: AvatarV; conMarca: boolean; listo: boolean; trabajo: TrabajoV | null; trabajo3d: TrabajoV | null; cambio: () => void }) {
   const t = useTranslations("voces.avatares.tarjeta");
   const tr = useTranslations("voces.avatares.retoque");
   const fr = useFraseServidor();
   const tRet = useTranslations("voces.avatares.retoques");
-  const [ventana, setVentana] = useState<"ver" | "retocar" | "mejorar" | "voz" | "retoque" | "video" | null>(null);
+  const [ventana, setVentana] = useState<"ver" | "retocar" | "mejorar" | "voz" | "retoque" | "video" | "3d" | null>(null);
   const [vozGuardada, setVozGuardada] = useState(false);
   const [ampliar, setAmpliar] = useState<number>(AMPLIAR_POR[1]);
   const [renombrando, setRenombrando] = useState(false);
@@ -675,6 +677,9 @@ function Tarjeta({ avatar: a, conMarca, listo, trabajo, cambio }: { avatar: Avat
         {!a.retoque && (a.origen === "foto"
           ? <Link className="boton boton-primario w-full" href={videoCon(a.id)}>{t("crearVideo")}</Link>
           : <button type="button" className="boton boton-primario w-full" onClick={() => abrir("video")}>{t("crearVideo")}</button>)}
+        <button type="button" className="boton w-full" onClick={() => abrir("3d")}>
+          {enCurso(trabajo3d?.estado) ? t("haciendo3d", { n: Math.round(trabajo3d!.progreso * 100) }) : t(a.modelo3d ? "ver3d" : "hacer3d")}
+        </button>
         {a.retoque && !retocando ? (
           <button type="button" className="boton boton-primario w-full" onClick={() => abrir("retoque")}>{t("elegirRetoque")}</button>
         ) : (
@@ -735,6 +740,10 @@ function Tarjeta({ avatar: a, conMarca, listo, trabajo, cambio }: { avatar: Avat
           ))}
         </ul>
         {!a.posa && <p className="text-xs text-tenue">{t("noPosa")}</p>}
+      </Ventana>
+
+      <Ventana abierta={ventana === "3d"} cerrar={() => setVentana(null)} titulo={t("en3d", { nombre: a.nombre })} ancho={a.modelo3d ? "60rem" : "40rem"}>
+        <Avatar3d nombre={a.nombre} retrato={a.retrato} modelo={a.modelo3d} trabajo={trabajo3d} listo={listo} ocupado={ocupado} error={error} pedir={() => void hacer(() => postJson(`/api/avatares/${a.id}`, { en3d: true }))} />
       </Ventana>
 
       {ventanaRetocar()}

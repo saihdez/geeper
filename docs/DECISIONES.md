@@ -2195,3 +2195,17 @@ cada avatar pregunta qué video se quiere con él. No hay otra biblioteca ni dat
 - **La imagen con un avatar sale con Qwen Edit** desde su retrato, no con el modelo de imagen elegido. La licencia del retrato queda en la toma.
 - **El retrato se copia al pedir el video:** retocar o borrar el avatar después no cambia lo que está en la fila.
 - **La misma opción elegida dos veces no repite el avatar.**
+
+## 123. El avatar en 3D con esqueleto y movimientos (2026-12-26)
+
+**Decisión:** «Hacer en 3D», en la tarjeta de cada avatar, son tres pasos en un solo trabajo (`avatar.3d`, `src/servicios/avatar3d.ts`):
+su foto de cuerpo entero con Qwen Edit, la foto a 3D en detalle alto (§86) y el esqueleto con Blender (`py/blender/avatar_vivo.py`).
+
+- **El cuerpo se dibuja con los brazos y las piernas separados y con ropa ceñida.** Con los brazos pegados o una falda larga no se
+  distingue dónde empieza cada parte y el esqueleto deforma la ropa.
+- **El esqueleto es propio y no usa la tarjeta:** 19 huesos puestos según la forma del cuerpo. No se sumó otro modelo de IA para eso.
+  Si no distingue los brazos o las piernas, deja fuera los movimientos que los necesitan; si no reconoce a una persona, lo dice.
+- **Seis movimientos dentro del mismo archivo:** quieto, saludar, hablar, caminar, bailar y celebrar. Salen también en FBX.
+- **Límite conocido:** la boca, los ojos y los dedos no se mueven por separado; para que hable de verdad está el avatar en video.
+- **«Volver a intentar» no repite la tarjeta:** lo hecho de cada pedido se anota en `avatares/<id>/3d/`. «Hacerlo otra vez» empieza de cero.
+- **No se ofrece la «versión liviana»:** perdería los huesos.

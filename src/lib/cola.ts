@@ -53,6 +53,8 @@ export const TIPOS = {
   "avatar.proponer": { motor: "mpt", usaGpu: true, nombre: "Crear avatar" },
   "avatar.retocar": { motor: "mpt", usaGpu: true, nombre: "Retocar avatar" },
   // Mejorar el retrato (post-proceso de Wan2GP): ampliar en CPU, no espera a la tarjeta.
+  // Su modelo 3D con esqueleto y movimientos (avatar3d.ts).
+  "avatar.3d": { motor: "mpt", usaGpu: true, nombre: "Avatar en 3D" },
   "avatar.mejorar": { motor: "voz", usaGpu: false, nombre: "Mejorar avatar" },
   "presentador.generar": { motor: "mpt", usaGpu: true, nombre: "Presentador (avatar que habla)" },
   "avatar.actuar": { motor: "mpt", usaGpu: true, nombre: "Tu avatar en una escena" },

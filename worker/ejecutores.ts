@@ -51,6 +51,7 @@ import { crearLiviano } from "@/servicios/liviano3d";
 import { encolarLiviano } from "@/servicios/artcraft-motor/trabajos";
 import type { PedidoFoto3d } from "@/lib/foto3d-catalogo";
 import type { Avance } from "@/lib/wan2gp";
+import { crearAvatar3d } from "@/servicios/avatar3d";
 import { reencuadrarEscena } from "@/lib/reencuadre";
 import { renderEntregar, versionDeProyecto } from "@/lib/render";
 import { avisarCambioDeCampanas } from "@/servicios/consola-dimerso/enviar";
@@ -643,6 +644,14 @@ async function avatarRetocar(t: Trabajo, h: Herramientas): Promise<Salida> {
   return { resultado: { avatar: a.id, versiones: a.versiones.length } };
 }
 
+/** Su cuerpo en 3D, con esqueleto y movimientos (avatar3d.ts). */
+async function avatarEn3d(t: Trabajo, h: Herramientas): Promise<Salida> {
+  const { ctx, empezar } = porTramos(h);
+  let ultima = "";
+  const avanzar = (a: { etapa: string; avance: number }) => { if (a.etapa !== ultima) void ctx.etapa((ultima = a.etapa), a.avance); };
+  return { resultado: await crearAvatar3d({ ...ctx, avanzar }, t.id, t.payload, empezar) };
+}
+
 /** Mejorar el retrato: es una pasada de post-proceso (ampliar en CPU), no espera la tarjeta. */
 async function avatarMejorar(t: Trabajo, h: Herramientas): Promise<Salida> {
   const a = await mejorarAvatar(h, String(t.payload.avatar ?? ""), mejoraDePayload(t.payload));
@@ -892,6 +901,7 @@ export const EJECUTORES: Record<TipoTrabajo, (t: Trabajo, h: Herramientas) => Pr
   "plano.generar": planoGenerar,
   "avatar.proponer": avatarProponer,
   "avatar.retocar": avatarRetocar,
+  "avatar.3d": avatarEn3d,
   "avatar.mejorar": avatarMejorar,
   "presentador.generar": presentadorGenerar,
   "avatar.actuar": avatarActuar,

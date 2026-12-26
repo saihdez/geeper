@@ -1048,7 +1048,8 @@
         "actuar": "Your avatar in a scene",
         "streamer": "Your avatar as a streamer",
         "escenas": "Your avatar in the new video",
-        "mejorar": "Enhancing your avatar"
+        "mejorar": "Enhancing your avatar",
+        "3d": "Making your avatar in 3D"
       },
       "presentador": {
         "generar": "Your avatar talking"

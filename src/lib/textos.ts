@@ -49,6 +49,7 @@ export const TIPOS_TRABAJO: Record<TipoTrabajo, string> = {
   "artcraft.generar": "Creando lo que pediste en ArtCraft",
   "artcraft.fondo": "Quitando el fondo de una imagen de ArtCraft",
   "foto3d.crear": "Pasando una foto a 3D",
+  "avatar.3d": "Haciendo tu avatar en 3D",
   "modelo3d.liviano": "Aligerando un modelo 3D",
   "artcraft.voz": "Leyendo un texto en voz alta",
   "efectos.preparar": "Preparando los sonidos listos",

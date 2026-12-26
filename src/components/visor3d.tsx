@@ -68,7 +68,7 @@ function mostrarMalla(visor: HTMLElement): () => void {
   };
 }
 
-export function Visor3d({ src, nombre, foto, vista = "objeto", malla = false, className = "aspect-square" }: { src: string; nombre: string; foto?: string; vista?: VistaModelo; /** Ver los triángulos en vez de los colores. */ malla?: boolean; className?: string }) {
+export function Visor3d({ src, nombre, foto, vista = "objeto", malla = false, animacion, className = "aspect-square" }: { src: string; nombre: string; foto?: string; vista?: VistaModelo; /** Ver los triángulos en vez de los colores. */ malla?: boolean; /** El movimiento que hace, si el modelo trae. */ animacion?: string; className?: string }) {
   const t = useTranslations("media.modelos3d");
   const [listo, setListo] = useState(false);
   const [estado, setEstado] = useState<"cargando" | "visto" | "error">("cargando");
@@ -94,17 +94,24 @@ export function Visor3d({ src, nombre, foto, vista = "objeto", malla = false, cl
   }, [listo]);
 
   useEffect(() => {
+    // `autoplay` sólo mira la animación al cargar: al cambiarla hay que darle play. Con «menos movimiento», queda quieta.
+    if (animacion && estado === "visto" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) (ref.current as unknown as { play?: () => void } | null)?.play?.();
+  }, [animacion, estado]);
+
+  useEffect(() => {
     if (malla && estado === "visto" && ref.current) return mostrarMalla(ref.current);
   }, [malla, estado]);
 
   const quieto = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const camara = { ...CAMARA[vista] };
-  if (quieto) delete camara["auto-rotate"];
+  if (quieto || animacion) delete camara["auto-rotate"];
+  // Más lejos: el encuadre sale del modelo quieto, y al levantar los brazos se le cortaban las manos.
+  if (animacion) Object.assign(camara, { "camera-orbit": "15deg 82deg 145%", "max-camera-orbit": "auto auto 200%" });
   return (
     <div className={`relative w-full overflow-hidden rounded-[10px] border border-borde bg-fondo ${className}`}>
       {listo && (
         <ModelViewer ref={ref} src={src} alt={nombre} camera-controls="" interaction-prompt="none" touch-action="pan-y" environment-image="neutral"
-          tone-mapping="neutral" {...camara} style={{ width: "100%", height: "100%", backgroundColor: "transparent" }} />
+          tone-mapping="neutral" {...camara} {...(animacion ? { "animation-name": animacion, "animation-crossfade-duration": "300" } : {})} style={{ width: "100%", height: "100%", backgroundColor: "transparent" }} />
       )}
       {estado !== "visto" && (
         <div className="pointer-events-none absolute inset-0 grid place-items-center">

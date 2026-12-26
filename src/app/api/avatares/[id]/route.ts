@@ -1,9 +1,12 @@
+import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { cambiarVozAvatar, deshacerRetoque, elegirRetoque, leerAvatar, PedidoMejoraZ, renombrarAvatar, vistaAvatar, VozAvatar } from "@/lib/avatares";
+import { versionBlender } from "@/lib/blender";
 import { encolar } from "@/lib/cola";
 import { db } from "@/lib/db";
 import { json, manejar } from "@/lib/http";
 import { revisarWan2gp } from "@/lib/instalar-wan2gp";
+import { listoFoto3d } from "@/servicios/foto3d";
 import { eliminar } from "@/servicios/papelera";
 
 export const dynamic = "force-dynamic";
@@ -26,16 +29,29 @@ export async function GET(_: Request, ctx: Ctx) {
   });
 }
 
+/** Pide su modelo 3D con movimientos (avatar3d.ts), si está todo instalado y no hay otro en camino. */
+async function pedir3d(id: string) {
+  await leerAvatar(id);
+  if (revisarWan2gp().falta) throw new Error("Falta instalar Wan2GP: ve a Sistema y pulsa «Instalar» en «Wan2GP».");
+  if (!listoFoto3d().comfyui) throw new Error("Falta instalar ComfyUI: ve a Sistema y pulsa «Instalar» en «ComfyUI».");
+  if (!(await versionBlender())) throw new Error("Falta Blender: instálalo con un clic en Sistema.");
+  const vivos = await db.trabajo.findMany({ where: { tipo: "avatar.3d", estado: { in: ["pendiente", "corriendo", "pausado"] } }, select: { payload: true } });
+  if (vivos.some((t) => (t.payload as { avatar?: string }).avatar === id)) throw new Error("Su modelo 3D ya está en camino: espera a que termine.");
+  return encolar(null, "avatar.3d", { avatar: id, pedido: randomBytes(6).toString("hex") });
+}
+
 /** Retocar con una instrucción («ponle lentes») o mejorar el retrato (`mejorar`): encola uno u otro. */
 export async function POST(req: Request, ctx: Ctx) {
   return manejar(async () => {
     const { id } = await ctx.params;
+    const cuerpo: unknown = await req.json();
+    if (z.object({ en3d: z.literal(true) }).safeParse(cuerpo).success) return json({ trabajo: (await pedir3d(id)).id }, 201);
     const d = z.object({
       instruccion: z.string().trim().min(3).max(400).optional(),
       semilla: z.number().int().min(0).optional(),
       /** Mejorar el retrato (ampliarlo): pasada corta, no usa la tarjeta. */
       mejorar: PedidoMejoraZ.optional(),
-    }).refine((x) => !!x.mejorar !== !!x.instruccion, { message: "Escribe qué quieres cambiar" }).parse(await req.json());
+    }).refine((x) => !!x.mejorar !== !!x.instruccion, { message: "Escribe qué quieres cambiar" }).parse(cuerpo);
     await leerAvatar(id);
     if (!d.mejorar && revisarWan2gp().falta) throw new Error("Falta instalar Wan2GP: ve a Sistema y pulsa «Instalar» en «Wan2GP».");
     if ((await retoques(id)).some((t) => t.estado !== "fallido")) throw new Error("Ya hay un cambio de retrato en curso para este avatar: espera a que termine.");

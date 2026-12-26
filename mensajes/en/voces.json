@@ -81,7 +81,30 @@
       "pelo": "Make their hair shorter",
       "nitido": "Make it look sharper"
     },
+    "en3d": {
+      "que": "Geeper draws {nombre} full body, turns it into a detailed 3D model and adds a skeleton so it can wave, talk with its hands, walk, dance and celebrate.",
+      "limites": "The whole body moves. The mouth, eyes and fingers don't move separately.",
+      "enFila": "In line: it starts when the graphics card is free.",
+      "puedesCerrar": "You can close this: it keeps going in the background.",
+      "tarda": "It uses the graphics card for several minutes. The first time it also downloads any missing models.",
+      "hacer": "Make in 3D",
+      "otraVez": "Make it again",
+      "fallo": "Couldn't make it in 3D. You can try again.",
+      "queHace": "What does it do?",
+      "movimientos": {
+        "quieto": "Idle",
+        "saludar": "Wave",
+        "hablar": "Talk",
+        "caminar": "Walk",
+        "bailar": "Dance",
+        "celebrar": "Celebrate"
+      }
+    },
     "tarjeta": {
+      "hacer3d": "Make in 3D",
+      "ver3d": "See in 3D",
+      "haciendo3d": "Making it in 3D: {n}%",
+      "en3d": "{nombre} in 3D",
       "retrato": "Portrait of {nombre}",
       "desdeFoto": "from a photo",
       "retoquesHechos": "{n, plural, one {# touch-up} other {# touch-ups}}",
