@@ -7,7 +7,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { ruta } from "@/lib/web";
 import { useAppCraft, FaltaApp } from "./instalar-app";
 import { pedir } from "./comun";
@@ -20,6 +20,8 @@ const EDITORES = {
   video: { app: "filmcraft", nombre: "FilmCraft", categoria: "videos" },
 } as const;
 type Clase = keyof typeof EDITORES;
+type Editor = (typeof EDITORES)[Clase];
+type Textos = ReturnType<typeof useTranslations<"media.editarMedio">>;
 
 const MAX = 512 * 1024 * 1024;
 /** Lo exportado que la Biblioteca sabe guardar; lo demás (el proyecto del editor) se descarga. */
@@ -76,11 +78,111 @@ function abrirConSelector(w: Ventana, lienzo: HTMLCanvasElement, archivo: File):
   return false;
 }
 
-export function EditarMedio() {
-  const t = useTranslations("media.editarMedio");
-  const params = useSearchParams();
-  const token = params.get("m") ?? "";
-  const titulo = params.get("n")?.trim() || t("sinNombre");
+/** Baja el archivo de la Biblioteca, si es de los que tienen editor y no pesa demasiado. */
+async function bajar(token: string, titulo: string, t: Textos): Promise<File> {
+  const r = await fetch(ruta(`/api/biblioteca/${encodeURIComponent(token)}`));
+  const tipo = r.headers.get("content-type") ?? "";
+  if (!r.ok || !(tipo.split("/")[0]! in EDITORES)) throw new Error(t("noSeAbre"));
+  if (Number(r.headers.get("content-length")) > MAX) throw new Error(t("pesaMucho"));
+  const sub = tipo.split("/")[1]!;
+  const datos = await r.blob();
+  const nombre = titulo.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, " ").slice(0, 60).trim();
+  return new File([datos], `${nombre}.${EXTENSION[sub] ?? sub}`, { type: tipo });
+}
+
+/** Lo que hace falta para hablar con el editor abierto en el marco. */
+interface Enlace {
+  w: Ventana;
+  archivo: File;
+  editor: Editor;
+  sucio: RefObject<boolean>;
+  abierto: () => void;
+  noArranco: (mensaje: string) => void;
+  recibir: (nombre: string, leer: Promise<Blob>) => Promise<void>;
+}
+
+/** FilmCraft tiene su propio acuerdo con la página que lo muestra (HOSTING.md); los demás descargan con un enlace. */
+function escucharFilmcraft({ w, archivo, abierto, noArranco, recibir }: Enlace) {
+  async function alMensaje(e: MessageEvent) {
+    if (e.origin !== location.origin || e.source !== w) return;
+    const d = (e.data ?? {}) as { type?: string; name?: string; bytes?: ArrayBuffer; error?: string };
+    if (d.type === "filmcraft:ready") {
+      const bytes = await archivo.arrayBuffer();
+      w.postMessage({ type: "filmcraft:open", name: archivo.name, bytes }, location.origin, [bytes]);
+      abierto();
+    } else if (d.type === "filmcraft:failed") noArranco(d.error ?? "");
+    else if (d.type === "filmcraft:save" && d.name && d.bytes) void recibir(d.name, Promise.resolve(new Blob([d.bytes])));
+  }
+  addEventListener("message", alMensaje);
+  return () => removeEventListener("message", alMensaje);
+}
+
+/** Sigue lo que pasa dentro del editor: si se tocó algo y lo que descarga. Devuelve cómo dejar de escuchar. */
+function escucharDocumento(documento: Document, { sucio, recibir }: Enlace) {
+  function alClic(e: MouseEvent) {
+    const a = (e.target as Element | null)?.closest?.("a");
+    if (!a?.download || !a.href.startsWith("blob:")) return;
+    // El proyecto del editor se descarga como siempre: con eso ya no se pierde nada.
+    sucio.current = false;
+    if (!PARA_LA_BIBLIOTECA.test(a.download)) return;
+    e.preventDefault();
+    void recibir(a.download, fetch(a.href).then((r) => r.blob()));
+  }
+  const tocado = () => { sucio.current = true; };
+  documento.addEventListener("click", alClic, true);
+  for (const x of ["pointerdown", "keydown"]) documento.addEventListener(x, tocado, true);
+  return () => {
+    documento.removeEventListener("click", alClic, true);
+    for (const x of ["pointerdown", "keydown"]) documento.removeEventListener(x, tocado, true);
+  };
+}
+
+/** Espera a que el editor arranque, le entrega el archivo y escucha lo que hace. Devuelve cómo soltarlo todo. */
+function conectar(enlace: Enlace) {
+  const { w, archivo, editor, abierto, noArranco } = enlace;
+  const esFilmcraft = editor.app === "filmcraft";
+  const dejarMensajes = esFilmcraft ? escucharFilmcraft(enlace) : undefined;
+  // El documento del marco cambia al cargar: se escucha en el que quede.
+  let escuchado: Document | undefined;
+  let dejarDocumento: (() => void) | undefined;
+  const desde = Date.now();
+  let cargado = esFilmcraft;
+  const entregar = editor.app === "photocraft" ? abrirConSelector : soltar;
+  const espera = setInterval(() => {
+    const lienzo = w.document.querySelector("canvas");
+    if (lienzo && w.document !== escuchado) {
+      dejarDocumento?.();
+      escuchado = w.document;
+      dejarDocumento = escucharDocumento(escuchado, enlace);
+    }
+    if (!cargado && lienzo && entregar(w, lienzo, archivo)) {
+      cargado = true;
+      abierto();
+    }
+    if (cargado && escuchado) clearInterval(espera);
+    else if (Date.now() - desde > 90_000) {
+      clearInterval(espera);
+      noArranco("");
+    }
+  }, 1000);
+  return () => {
+    clearInterval(espera);
+    dejarDocumento?.();
+    dejarMensajes?.();
+  };
+}
+
+/** Guarda en la Biblioteca lo exportado, como copia; si no se puede, lo descarga para no perderlo. */
+async function guardarCopia(nombre: string, datos: Blob, copia: string, token: string) {
+  const f = new FormData();
+  f.append("archivo", datos, nombre);
+  f.append("nombre", copia);
+  f.append("de", token);
+  await pedir("/api/biblioteca", { method: "POST", body: f }).catch((e: Error) => { descargar(nombre, datos); throw e; });
+}
+
+/** El archivo, su editor y la conversación entre los dos. */
+function useEdicion(token: string, titulo: string, t: Textos) {
   const marco = useRef<HTMLIFrameElement>(null);
   const [archivo, setArchivo] = useState<File | null>(null);
   const [estado, setEstado] = useState(() => t("preparando"));
@@ -94,16 +196,7 @@ export function EditarMedio() {
 
   useEffect(() => {
     let vivo = true;
-    (async () => {
-      const r = await fetch(ruta(`/api/biblioteca/${encodeURIComponent(token)}`));
-      const tipo = r.headers.get("content-type") ?? "";
-      if (!r.ok || !(tipo.split("/")[0]! in EDITORES)) throw new Error(t("noSeAbre"));
-      if (Number(r.headers.get("content-length")) > MAX) throw new Error(t("pesaMucho"));
-      const sub = tipo.split("/")[1]!;
-      const datos = await r.blob();
-      const nombre = titulo.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, " ").slice(0, 60).trim();
-      if (vivo) setArchivo(new File([datos], `${nombre}.${EXTENSION[sub] ?? sub}`, { type: tipo }));
-    })().catch((e: Error) => vivo && setError(e.message));
+    bajar(token, titulo, t).then((f) => { if (vivo) setArchivo(f); }).catch((e: Error) => vivo && setError(e.message));
     return () => { vivo = false; };
   }, [token, titulo, t]);
 
@@ -117,9 +210,8 @@ export function EditarMedio() {
     if (!instalada || !archivo || !editor) return;
     const w = marco.current?.contentWindow as Ventana | null | undefined;
     if (!w) return;
-    const abierto = () => setEstado(t(editor.app === "filmcraft" ? "abiertoVideo" : "abierto", { editor: editor.nombre }));
 
-    /** Lo que el editor entrega: lo exportado va a la Biblioteca; si no se puede guardar, se descarga para no perderlo. */
+    /** Lo que el editor entrega: lo exportado va a la Biblioteca; lo demás se descarga. */
     async function recibir(nombre: string, leer: Promise<Blob>) {
       sucio.current = false;
       try {
@@ -130,74 +222,29 @@ export function EditarMedio() {
           return;
         }
         setEstado(t("guardando"));
-        const f = new FormData();
-        f.append("archivo", datos, nombre);
-        f.append("nombre", t("copia", { nombre: titulo }));
-        f.append("de", token);
-        await pedir("/api/biblioteca", { method: "POST", body: f }).catch((e: Error) => { descargar(nombre, datos); throw e; });
+        await guardarCopia(nombre, datos, t("copia", { nombre: titulo }), token);
         setError(null);
         setEstado(t("guardado"));
       } catch (e) {
         setError(t("noSeGuardo", { mensaje: (e as Error).message }));
       }
     }
-
-    // FilmCraft tiene su propio acuerdo con la página que lo muestra (HOSTING.md); los demás descargan con un enlace.
-    async function alMensaje(e: MessageEvent) {
-      if (e.origin !== location.origin || e.source !== w) return;
-      const d = (e.data ?? {}) as { type?: string; name?: string; bytes?: ArrayBuffer; error?: string };
-      if (d.type === "filmcraft:ready") {
-        const bytes = await archivo!.arrayBuffer();
-        w!.postMessage({ type: "filmcraft:open", name: archivo!.name, bytes }, location.origin, [bytes]);
-        abierto();
-      } else if (d.type === "filmcraft:failed") setError(t("noArranco", { editor: editor!.nombre, mensaje: d.error ?? "" }));
-      else if (d.type === "filmcraft:save" && d.name && d.bytes) void recibir(d.name, Promise.resolve(new Blob([d.bytes])));
-    }
-    function alClic(e: MouseEvent) {
-      const a = (e.target as Element | null)?.closest?.("a");
-      if (!a?.download || !a.href.startsWith("blob:")) return;
-      // El proyecto del editor se descarga como siempre: con eso ya no se pierde nada.
-      sucio.current = false;
-      if (!PARA_LA_BIBLIOTECA.test(a.download)) return;
-      e.preventDefault();
-      void recibir(a.download, fetch(a.href).then((r) => r.blob()));
-    }
-    const tocado = () => { sucio.current = true; };
-
-    let escuchado: Ventana["document"] | undefined;
-    const quitar = () => {
-      escuchado?.removeEventListener("click", alClic, true);
-      for (const x of ["pointerdown", "keydown"]) escuchado?.removeEventListener(x, tocado, true);
-    };
-    if (editor.app === "filmcraft") addEventListener("message", alMensaje);
-    // El documento del marco cambia al cargar: se escucha en el que quede.
-    const desde = Date.now();
-    let cargado = editor.app === "filmcraft";
-    const entregar = editor.app === "photocraft" ? abrirConSelector : soltar;
-    const espera = setInterval(() => {
-      if (w.document !== escuchado && w.document.querySelector("canvas")) {
-        quitar();
-        escuchado = w.document;
-        escuchado.addEventListener("click", alClic, true);
-        for (const x of ["pointerdown", "keydown"]) escuchado.addEventListener(x, tocado, true);
-      }
-      const lienzo = w.document.querySelector("canvas");
-      if (!cargado && lienzo && entregar(w, lienzo, archivo)) {
-        cargado = true;
-        abierto();
-      }
-      if (cargado && escuchado) clearInterval(espera);
-      else if (Date.now() - desde > 90_000) {
-        clearInterval(espera);
-        setError(t("noArranco", { editor: editor.nombre, mensaje: "" }));
-      }
-    }, 1000);
-    return () => {
-      clearInterval(espera);
-      quitar();
-      removeEventListener("message", alMensaje);
-    };
+    return conectar({
+      w, archivo, editor, sucio, recibir,
+      abierto: () => setEstado(t(editor.app === "filmcraft" ? "abiertoVideo" : "abierto", { editor: editor.nombre })),
+      noArranco: (mensaje) => setError(t("noArranco", { editor: editor.nombre, mensaje })),
+    });
   }, [instalada, archivo, editor, titulo, token, t]);
+
+  return { marco, sucio, editor, app, instalada, estado, error };
+}
+
+export function EditarMedio() {
+  const t = useTranslations("media.editarMedio");
+  const params = useSearchParams();
+  const token = params.get("m") ?? "";
+  const titulo = params.get("n")?.trim() || t("sinNombre");
+  const { marco, sucio, editor, app, instalada, estado, error } = useEdicion(token, titulo, t);
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-[#1b1b1b]">
