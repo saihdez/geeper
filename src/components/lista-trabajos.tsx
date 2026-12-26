@@ -132,7 +132,6 @@ export function ListaTrabajos({ proyectoId }: { proyectoId?: string }) {
     [proyectoId ? `trabajos:${proyectoId}` : "trabajos", "motor"],
   );
   const tr = useTranslations("trabajos");
-  const tc = useTranslations("comun");
   const nombreTipo = useNombreTipo();
   const etapaSimple = useEtapaSimple();
   const textoIntentos = useTextoIntentos();
@@ -168,7 +167,7 @@ export function ListaTrabajos({ proyectoId }: { proyectoId?: string }) {
               onClick={() => void accion(t.id, "pausar")}>{tr("pausar")}</button>
           )}
           {t.estado === "pausado" && <BotonReintentar usaGpu={t.usaGpu} texto={tr("reanudar")} className="boton boton-primario" onClick={() => void accion(t.id, "reanudar")} />}
-          {(vivo || t.estado === "pausado") && <button type="button" className="boton boton-peligro" onClick={() => void accion(t.id, "cancelar")}>{tc("cancelar")}</button>}
+          {(vivo || t.estado === "pausado") && <button type="button" className="boton boton-peligro" onClick={() => void accion(t.id, "cancelar")}>{tr(t.estado === "corriendo" ? "detener" : "quitarDeFila")}</button>}
           {/* Un «interrumpido» (lo cortó un reinicio) se cierra sin relanzarlo: queda cancelado. */}
           {t.estado === "interrumpido" && <button type="button" className="boton" title={tr("cerrarAyuda")} onClick={() => void accion(t.id, "cancelar")}>{tr("cerrar")}</button>}
           {avanzado && (
@@ -226,7 +225,13 @@ export function ListaTrabajos({ proyectoId }: { proyectoId?: string }) {
     }
   }
 
-  const conTrabajos = grupos.filter((g) => g.trabajos.length);
+  // Lo de ahora va junto, con lo que está en marcha arriba: así no hay que buscarlo entre pestañas.
+  const de = (id: IdGrupo) => grupos.find((g) => g.id === id)!.trabajos;
+  const conTrabajos = [
+    { id: "ahora" as const, trabajos: [...de("curso"), ...de("pausa"), ...de("turno")] },
+    { id: "atencion" as const, trabajos: de("atencion") },
+    { id: "terminados" as const, trabajos: de("terminados") },
+  ].filter((g) => g.trabajos.length);
   const items = conTrabajos.map((g) => {
     const titulo = <>{tr(`grupos.${g.id}`)} <span className="font-normal text-tenue">({g.trabajos.length})</span></>;
     return { id: g.id, titulo, contenido: (

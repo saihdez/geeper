@@ -1052,7 +1052,8 @@
         "retocar": "Touching up your avatar",
         "actuar": "Your avatar in a scene",
         "streamer": "Your avatar as a streamer",
-        "escenas": "Your avatar in the new video"
+        "escenas": "Your avatar in the new video",
+        "mejorar": "Enhancing your avatar"
       },
       "presentador": {
         "generar": "Your avatar talking"
@@ -1147,6 +1148,9 @@
       },
       "accion": {
         "crear": "Filming your action scene"
+      },
+      "oneshot": {
+        "crear": "Creating your one-shot"
       }
     },
     "tipoOtro": "Geeper job",
@@ -1169,9 +1173,7 @@
       "trabajando": "Working…"
     },
     "grupos": {
-      "curso": "In progress",
-      "turno": "Queued",
-      "pausa": "Paused",
+      "ahora": "Now",
       "atencion": "Attention",
       "terminados": "Done"
     },
@@ -1195,7 +1197,9 @@
     "vacioAccion": "Create a video",
     "vacioEjemplo": "When you create a video, “Putting your video together” shows up with a progress bar, and when it's done it moves to “Done” with a button to watch it.",
     "cambiarLink": "Change the link",
-    "usarGrabacion": "Use my own recording"
+    "usarGrabacion": "Use my own recording",
+    "detener": "Stop",
+    "quitarDeFila": "Remove from line"
   },
   "reporte": {
     "titulo": "Your week in numbers",
@@ -1263,13 +1267,18 @@
     "terminado": "Done",
     "cancelado": "Canceled",
     "trabajando": "Working…",
-    "titulo": "{n, plural, one {1 active task} other {# active tasks}}",
     "terminadas": "Finished tasks",
     "aria": "Tasks in progress",
     "achicar": "▾ shrink",
     "ver": "▴ show",
     "noResponde": "The task processor isn't responding: if nothing moves in a minute, close Geeper and open it again.",
-    "verTodas": "See all jobs"
+    "verTodas": "See all jobs",
+    "ocultar": "Hide",
+    "enPausa": "Paused: press “Resume” to continue",
+    "esperaA": "In line: starts after “{nombre}”",
+    "resumen": "{n} running{espera, plural, =0 {} other { · # in line}}",
+    "pausadas": "{n, plural, one {1 paused task} other {# paused tasks}}",
+    "porReintentar": "Tasks that stopped"
   },
   "motor": {
     "pausa": "<b>Geeper is paused: nothing moves forward.</b> Close it and open it again. What you had in line is still saved.",

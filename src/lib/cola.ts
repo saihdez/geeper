@@ -117,7 +117,7 @@ export const MOTORES = ["mpt", "voz", "render", "red", "tarjeta", "brag", "desca
 export type Motor = (typeof MOTORES)[number];
 
 const PIDELO_DE_NUEVO = "Para volver a hacerlo, pídelo otra vez en «Nuevo video → Desde una carpeta».";
-const soloAMano = (tipo: string) => "soloAMano" in (TIPOS[tipo as TipoTrabajo] ?? {});
+export const soloAMano = (tipo: string) => "soloAMano" in (TIPOS[tipo as TipoTrabajo] ?? {});
 
 export type Payload = Record<string, unknown> & { cadena?: TipoTrabajo[] };
 

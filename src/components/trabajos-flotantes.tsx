@@ -4,13 +4,15 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { useEtapaSimple, useExplicarError, useNombreTipo } from "@/i18n/textos";
-import { AvanceCola } from "./avance-cola";
-import { useSondeo } from "./comun";
+import { Aviso, BotonReintentar, Estado, postJson, useSondeo } from "./comun";
 import { AvisarFallo } from "./dialogo-opinion";
 
 interface Trabajo {
   id: string;
   tipo: string;
+  motor: string;
+  /** No se pausa ni se repite (gasta una suscripción): sólo se puede detener. */
+  soloAMano: boolean;
   nombre: string;
   estado: string;
   etapa: string;
@@ -24,7 +26,16 @@ interface Trabajo {
 interface Datos { ahora: number; workerVivo: boolean; trabajos: Trabajo[] }
 
 const CLAVE = "geeper.tareas.abierto";
+type Accion = "pausar" | "reanudar" | "cancelar" | "relanzar";
 const enCurso = (t: Trabajo) => t.estado === "pendiente" || t.estado === "corriendo";
+const seCorto = (t: Pick<Trabajo, "estado">) => ["fallido", "interrumpido", "cancelado"].includes(t.estado);
+
+const ORDEN = ["corriendo", "pausado", "pendiente", "fallido", "interrumpido", "cancelado"];
+/** Lo que está en marcha siempre arriba; después lo pausado, la fila y lo que se puede volver a intentar. */
+export function ordenarTareas<T extends { estado: string }>(lista: readonly T[]): T[] {
+  const lugar = (t: T) => (ORDEN.indexOf(t.estado) + ORDEN.length + 1) % (ORDEN.length + 1);
+  return [...lista].sort((a, b) => lugar(a) - lugar(b));
+}
 
 function transcurrido(desde: string | null, ahora: number): string {
   if (!desde) return "";
@@ -33,38 +44,66 @@ function transcurrido(desde: string | null, ahora: number): string {
   return s < 60 ? `${s} s` : s < 3600 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${Math.floor(s / 3600)} h ${Math.floor((s % 3600) / 60)} min`;
 }
 
-function Fila({ t, ahora }: { t: Trabajo; ahora: number }) {
+function Botones({ t, hacer, quitar }: { t: Trabajo; hacer: (id: string, accion: Accion) => Promise<void>; quitar: (id: string) => void }) {
+  const tr = useTranslations("flotantes");
+  const tt = useTranslations("trabajos");
+  const [enviando, setEnviando] = useState(false);
+  const pedir = async (accion: Accion) => {
+    setEnviando(true);
+    await hacer(t.id, accion);
+    setEnviando(false);
+  };
+  const clase = "boton px-2.5! py-1! text-xs!";
+  return (
+    <div className="flex flex-wrap items-center gap-2 pt-1">
+      {enCurso(t) && !t.soloAMano && (
+        <button type="button" className={clase} disabled={enviando} title={tt(t.estado === "corriendo" ? "pausarCorriendo" : "pausarPendiente")} onClick={() => void pedir("pausar")}>{tt("pausar")}</button>
+      )}
+      {t.estado === "pausado" && <button type="button" className={`${clase} boton-primario`} disabled={enviando} onClick={() => void pedir("reanudar")}>{tt("reanudar")}</button>}
+      {(enCurso(t) || t.estado === "pausado") && (
+        <button type="button" className={`${clase} boton-peligro`} disabled={enviando} onClick={() => void pedir("cancelar")}>{tt(t.estado === "corriendo" ? "detener" : "quitarDeFila")}</button>
+      )}
+      {seCorto(t) && !t.soloAMano && <BotonReintentar className={`${clase} boton-primario`} disabled={enviando} onClick={() => void pedir("relanzar")} />}
+      {seCorto(t) && <button type="button" className={clase} onClick={() => quitar(t.id)}>{tr("ocultar")}</button>}
+      {(t.estado === "fallido" || t.estado === "interrumpido") && <AvisarFallo trabajoId={t.id} className="text-xs text-tenue underline hover:text-white" />}
+    </div>
+  );
+}
+
+function Fila({ t, ahora, espera, children }: { t: Trabajo; ahora: number; espera?: Trabajo; children: React.ReactNode }) {
   const pct = Math.round(Math.min(1, Math.max(0, t.progreso)) * 100);
   const fallo = t.estado === "fallido" || t.estado === "interrumpido";
   const hecho = t.estado === "hecho";
   const tr = useTranslations("flotantes");
-  const nombre = useNombreTipo()(t.tipo);
+  const nombreTipo = useNombreTipo();
+  const nombre = nombreTipo(t.tipo);
   const etapaSimple = useEtapaSimple();
   const explicarError = useExplicarError();
-  const texto = t.estado === "pendiente" ? (t.etapa ? etapaSimple(t.etapa) : tr("enFila"))
+  const texto = t.estado === "pendiente" ? (espera ? tr("esperaA", { nombre: nombreTipo(espera.tipo) }) : t.etapa ? etapaSimple(t.etapa) : tr("enFila"))
+    : t.estado === "pausado" ? tr("enPausa")
     : fallo ? (t.error ? explicarError(t.error).simple : tr("fallo"))
     : hecho ? tr("terminado")
     : t.estado === "cancelado" ? tr("cancelado")
     : t.etapa ? etapaSimple(t.etapa) : tr("trabajando");
   return (
     <li className="space-y-1 py-2">
-      <div className="flex items-baseline gap-2 text-sm">
-        <span className="shrink-0 font-medium">{nombre}</span>
-        {t.proyecto && <Link href={`/proyectos/${t.proyecto.id}`} className="min-w-0 truncate text-xs text-tenue underline hover:text-white" title={t.proyecto.nombre}>{t.proyecto.nombre}</Link>}
-        <span className="ml-auto shrink-0 text-xs tabular-nums text-tenue">{enCurso(t) ? (t.estado === "corriendo" ? `${pct}%` : "") : ""}</span>
+      <div className="flex items-center gap-2 text-sm">
+        <Estado valor={t.estado} />
+        <span className="min-w-0 truncate font-medium" title={nombre}>{nombre}</span>
+        {t.estado === "corriendo" && <span className="ml-auto shrink-0 text-xs font-medium tabular-nums">{pct}%</span>}
       </div>
+      {t.proyecto && <Link href={`/proyectos/${t.proyecto.id}`} className="block truncate text-xs text-tenue underline hover:text-white" title={t.proyecto.nombre}>{t.proyecto.nombre}</Link>}
       <p className={`line-clamp-2 text-xs ${fallo ? "text-red-300" : hecho ? "text-emerald-300" : "text-tenue"}`}>
         {fallo ? "✗ " : hecho ? "✓ " : ""}{texto}
         {t.estado === "corriendo" && <span className="tabular-nums text-tenue"> · {transcurrido(t.iniciado, ahora)}</span>}
       </p>
-      {fallo && <AvisarFallo trabajoId={t.id} className="text-xs text-tenue underline hover:text-white" />}
-      {enCurso(t) && (
+      {/* Sólo lo que está en marcha lleva barra: en la fila todavía no hay avance que mostrar. */}
+      {t.estado === "corriendo" && (
         <div className="h-1.5 w-full overflow-hidden rounded bg-slate-800" role="progressbar" aria-label={nombre} aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-          {t.estado === "corriendo"
-            ? <div className="h-full w-full origin-left bg-sky-500 transition-transform duration-300 ease-out motion-reduce:transition-none" style={{ transform: `scaleX(${Math.min(100, Math.max(pct, 2)) / 100})` }} />
-            : <div className="h-full w-1/4 animate-pulse bg-slate-600" />}
+          <div className="h-full w-full origin-left bg-sky-500 transition-transform duration-300 ease-out motion-reduce:transition-none" style={{ transform: `scaleX(${Math.min(100, Math.max(pct, 2)) / 100})` }} />
         </div>
       )}
+      {children}
     </li>
   );
 }
@@ -83,7 +122,7 @@ function PanelFlotante() {
   const tr = useTranslations("flotantes");
   // WEB-13: pide al llegar un aviso de trabajos; sin canal, cada 2 s con tareas y cada 10 s sin ellas.
   // useSondeo ya no pide con la pestaña oculta y se pone al día al volver.
-  const { datos } = useSondeo<Datos>("/api/trabajos/activos", (d) => (d?.trabajos.length ? 2000 : 10_000), ["trabajos"]);
+  const { datos, recargar } = useSondeo<Datos>("/api/trabajos/activos", (d) => (d?.trabajos.length ? 2000 : 10_000), ["trabajos"]);
   // Lo que se eligió la última vez (no se dibuja nada hasta que llegan datos: no choca con el servidor).
   const [abierto, setAbierto] = useState(() => {
     try {
@@ -101,10 +140,27 @@ function PanelFlotante() {
     try { localStorage.setItem(CLAVE, v ? "1" : "0"); } catch { /* sin almacenamiento */ }
   };
 
-  const lista = datos?.trabajos ?? [];
+  const nombreTipo = useNombreTipo();
+  const [error, setError] = useState<string | null>(null);
+  const [ocultas, setOcultas] = useState<string[]>([]);
+  async function hacer(id: string, accion: Accion) {
+    setError(null);
+    try {
+      await postJson(`/api/trabajos/${id}`, { accion });
+      await recargar();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  }
+
+  // Una oculta vuelve si se intenta otra vez: ya no es la misma noticia.
+  const lista = ordenarTareas((datos?.trabajos ?? []).filter((t) => !(seCorto(t) && ocultas.includes(t.id))));
   if (!lista.length) return null;
   const activos = lista.filter(enCurso);
-  const titulo = activos.length ? tr("titulo", { n: activos.length }) : tr("terminadas");
+  const corriendo = lista.filter((t) => t.estado === "corriendo");
+  const pausadas = lista.filter((t) => t.estado === "pausado").length;
+  const titulo = activos.length ? tr("resumen", { n: corriendo.length, espera: activos.length - corriendo.length })
+    : pausadas ? tr("pausadas", { n: pausadas }) : lista.some(seCorto) ? tr("porReintentar") : tr("terminadas");
 
   return (
     <aside aria-label={tr("aria")} className="trabajos-flotantes fixed bottom-2 right-4 z-40 w-[min(22rem,calc(100vw-2rem))] md:bottom-4 rounded-xl border border-borde bg-panel/90 shadow-2xl backdrop-blur">
@@ -113,15 +169,25 @@ function PanelFlotante() {
         <span className="font-medium">{titulo}</span>
         <span className="ml-auto text-xs text-tenue">{abierto ? tr("achicar") : tr("ver")}</span>
       </button>
-      {/* En el teléfono, achicado es una sola línea: tapa lo menos posible. */}
-      {activos.length > 0 && <div className={`px-3 pb-3 ${abierto ? "" : "max-md:hidden"}`}><AvanceCola trabajos={activos} /></div>}
+      {/* Achicado también dice qué se está haciendo. En el teléfono es una sola línea: tapa lo menos posible. */}
+      {!abierto && corriendo[0] && (
+        <p className="flex gap-2 px-3 pb-2 text-xs text-tenue max-md:hidden">
+          <span className="min-w-0 truncate">{nombreTipo(corriendo[0].tipo)}</span>
+          <span className="ml-auto tabular-nums">{Math.round(corriendo[0].progreso * 100)}%</span>
+        </p>
+      )}
       {abierto && (
         <div className="border-t border-borde px-3">
           {datos && !datos.workerVivo && activos.length > 0 && (
             <p className="pt-2 text-xs text-amber-300">{tr("noResponde")}</p>
           )}
+          {error && <div className="pt-2"><Aviso tipo="error">{error}</Aviso></div>}
           <ul className="max-h-[50dvh] divide-y divide-borde overflow-y-auto overscroll-contain">
-            {lista.map((t) => <Fila key={t.id} t={t} ahora={datos!.ahora} />)}
+            {lista.map((t) => (
+              <Fila key={t.id} t={t} ahora={datos!.ahora} espera={corriendo.find((c) => c.motor === t.motor)}>
+                <Botones t={t} hacer={hacer} quitar={(id) => setOcultas((o) => [...o, id])} />
+              </Fila>
+            ))}
           </ul>
           <div className="py-2 text-right text-xs"><Link href="/trabajos" className="text-tenue underline hover:text-white">{tr("verTodas")}</Link></div>
         </div>

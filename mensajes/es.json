@@ -1052,7 +1052,8 @@
         "retocar": "Retocando tu avatar",
         "actuar": "Tu avatar en una escena",
         "streamer": "Tu avatar como streamer",
-        "escenas": "Tu avatar en el video nuevo"
+        "escenas": "Tu avatar en el video nuevo",
+        "mejorar": "Mejorando tu avatar"
       },
       "presentador": {
         "generar": "Tu avatar hablando"
@@ -1147,6 +1148,9 @@
       },
       "accion": {
         "crear": "Filmando tu escena de acción"
+      },
+      "oneshot": {
+        "crear": "Creando tu one-shot"
       }
     },
     "tipoOtro": "Trabajo de Geeper",
@@ -1169,9 +1173,7 @@
       "trabajando": "Trabajando…"
     },
     "grupos": {
-      "curso": "En curso",
-      "turno": "En turno",
-      "pausa": "En pausa",
+      "ahora": "Ahora",
       "atencion": "Atención",
       "terminados": "Terminados"
     },
@@ -1195,7 +1197,9 @@
     "vacioAccion": "Crear un video",
     "vacioEjemplo": "Al crear un video aparece «Armando tu video» con una barra que avanza, y al terminar queda en «Terminados» con un botón para verlo.",
     "cambiarLink": "Cambiar el link",
-    "usarGrabacion": "Usar una grabación mía"
+    "usarGrabacion": "Usar una grabación mía",
+    "detener": "Detener",
+    "quitarDeFila": "Quitar de la fila"
   },
   "reporte": {
     "titulo": "Tu semana en números",
@@ -1263,13 +1267,18 @@
     "terminado": "Terminado",
     "cancelado": "Cancelado",
     "trabajando": "Trabajando…",
-    "titulo": "{n, plural, one {1 tarea activa} other {# tareas activas}}",
     "terminadas": "Tareas terminadas",
     "aria": "Tareas en curso",
     "achicar": "▾ achicar",
     "ver": "▴ ver",
     "noResponde": "El procesador de tareas no responde: si no avanza en un minuto, cierra y vuelve a abrir Geeper.",
-    "verTodas": "Ver todas en Trabajos"
+    "verTodas": "Ver todas en Trabajos",
+    "ocultar": "Ocultar",
+    "enPausa": "En pausa: pulsa «Reanudar» para seguir",
+    "esperaA": "En la fila: empieza después de «{nombre}»",
+    "resumen": "{n} en marcha{espera, plural, =0 {} other { · # en la fila}}",
+    "pausadas": "{n, plural, one {1 tarea en pausa} other {# tareas en pausa}}",
+    "porReintentar": "Tareas que se detuvieron"
   },
   "motor": {
     "pausa": "<b>Geeper está en pausa: nada avanza.</b> Ciérralo y ábrelo otra vez. Lo que tenías en la fila sigue guardado.",

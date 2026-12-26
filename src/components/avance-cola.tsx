@@ -6,7 +6,8 @@ import { Barra } from "./comun";
 export function AvanceCola({ trabajos }: { trabajos: { estado: string; progreso: number }[] }) {
   const t = useTranslations("trabajos");
   const avance = avanceTrabajos(trabajos);
-  if (!avance.total) return null;
+  // Con una sola tarea, su propia barra ya lo dice.
+  if (avance.total < 2) return null;
   const etiqueta = t("promedio", { n: avance.ejecutando, espera: avance.pendientes });
   return (
     <div className="space-y-1.5">
