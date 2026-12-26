@@ -10,6 +10,14 @@ describe("Videos sin negocio", () => {
     expect(sugerirVideo("Una toma cuadrada de 30s")).toMatchObject({ clip: true, formato: "1:1", tomas: 3 });
     expect(sugerirVideo("Video sin narración de 8 s")).toMatchObject({ clip: true, tomas: 2 });
   });
+  it("filma lo que se ve pasar aunque no diga «clip»", () => {
+    for (const s of ["un gato corre en un techo y salta a una piscina", "un niño en bicicleta", "Quiero un gato saltando a una piscina desde un techo", "Un perro persigue una pelota en la playa", "a kid riding a bike"]) {
+      expect(sugerirVideo(s), s).toMatchObject({ clip: true, tomas: 2 });
+    }
+    for (const s of ["Cinco razones para correr", "Un consejo: nada te detiene", "Por qué los gatos saltan tan alto", "Explica cómo un gato salta", "Una rutina de 60 segundos para quien corre", "El precio cae en enero"]) {
+      expect(sugerirVideo(s), s).toMatchObject({ clip: false });
+    }
+  });
   it("distingue una explicación narrada y sugiere el acabado", () => {
     expect(sugerirVideo("Explica cómo grabar un clip en 3D")).toMatchObject({ clip: false, estilo: "3d" });
     expect(sugerirVideo("Documental cinematográfico horizontal")).toMatchObject({ clip: false, estilo: "real", formato: "16:9" });

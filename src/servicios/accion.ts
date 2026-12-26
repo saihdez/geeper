@@ -2,28 +2,31 @@
  * «Nuevo → Una escena de acción»: la persona cuenta algo que pasa («un gato corre por un techo y salta a la
  * piscina») y se ve pasar, en video, sin narrador ni fotos con zoom.
  *
- * La IA reparte la acción en tomas de 5 s; un modelo de imagen dibuja el primer cuadro y Wan 2.2 I2V 14B lo
- * anima. Cada toma empieza en el último cuadro de la anterior: así el sujeto y el lugar son los mismos de
- * principio a fin. Todo queda en `build/accion/`: al volver a intentar, lo ya hecho no se repite.
+ * La IA reparte la acción en tomas de 5 s, como se filma de verdad: cada una con su propio cuadro de inicio,
+ * nítido y ya en movimiento. El primero lo dibuja un modelo de imagen; los demás, Qwen Edit a partir de ése, para
+ * que sean el mismo sujeto y el mismo lugar. Wan 2.2 I2V 14B los anima. (Seguir desde el último cuadro de la
+ * toma anterior heredaba el sujeto borroso o tapado por el agua, y la escena se deformaba.) Todo queda en `build/accion/`: al volver a intentar, lo ya hecho no se repite.
  */
 import fs from "node:fs/promises";
 import path from "node:path";
 import { randomInt } from "node:crypto";
 import { z } from "zod";
 import { SEGUNDOS_TOMA, type PedidoAccion } from "@/lib/accion";
+import { ajustesEdicion } from "@/lib/avatares";
 import { crearCarpetas, describirAsset, guardarProyecto, registrarAssetsEnDb } from "@/lib/almacen";
 import { encolar } from "@/lib/cola";
 import { db } from "@/lib/db";
 import { VIDEO_LIBRE } from "@/lib/video-libre";
 import { SCHEMA_VERSION, validarProyecto, type Asset, type Escena, type Formato } from "@/lib/esquema";
 import { metricas } from "@/lib/formatos";
-import { FLUIDO_X2, LIGHTNING_I2V } from "@/lib/lightning";
+import { FLUIDO_X2, FLUIDO_X4, LIGHTNING_ACCION, LIGHTNING_I2V } from "@/lib/lightning";
 import { ajustesImagen, modeloImagen } from "@/lib/modelos-imagen";
 import { obtenerPlantilla } from "@/lib/plantillas";
 import { correr } from "@/lib/proceso";
 import { FFMPEG } from "@/lib/rutas";
 import { NEGATIVO_REALISTA, PROMPT_DESENFOQUE } from "@/lib/setup-video";
-import { ajustesWan2gp, generarImagenes, generarPlano, instalacionWan2gp, modeloPlano, Wan2gpColgado } from "@/lib/wan2gp";
+import { ajustesWan2gp, generarImagenes, generarImagenesLote, generarPlano, instalacionWan2gp, modeloPlano, Wan2gpColgado, type AjustesWan2gp } from "@/lib/wan2gp";
+import { RESOLUCION_CUADRO } from "./actuar";
 import { MODELO_GANCHOS } from "./ganchos";
 import { pedirJson } from "./llm-local";
 import { imagenElegida } from "./modelos-ia";
@@ -34,26 +37,51 @@ import { slugDe } from "./servicios";
 const IMAGEN_POR_DEFECTO = "qwen2512";
 /** Wan 2.2 14B; si no puede, el 5B (menos detalle, pero también se mueve). */
 const MODELOS = ["i2v", "rapido"] as const;
+/** Más detalle que los 480 de siempre; sigue entrando en 16 GB con el manejo de memoria de Wan2GP. */
+const RESOLUCION_ACCION: Record<Formato, string> = { "9:16": "544x960", "16:9": "960x544", "1:1": "720x720" };
+/** Sin «blurry»: el desenfoque del movimiento se pide, y se contradicen. */
+const NEGATIVO_ACCION = `${NEGATIVO_REALISTA.replace("blurry, ", "")}, slow motion, static, frozen pose, extra limbs, extra legs, duplicated subject, walking backwards`;
 
 export const PlanAccion = z.object({
-  /** El primer cuadro, justo antes de la acción (inglés). */
-  inicio: z.string().trim().min(20),
-  /** Qué se mueve en cada toma, en orden (inglés). */
-  tomas: z.array(z.string().trim().min(15)).min(1),
+  /** Quién es, igual en todas las tomas (inglés, como lo demás). */
+  sujeto: z.string().trim().min(5),
+  /** Dónde pasa y qué hay a cada lado, igual en todas las tomas. */
+  lugar: z.string().trim().min(10),
+  /** En orden: la foto con la que empieza cada toma y lo que se mueve en ella. */
+  tomas: z.array(z.object({ cuadro: z.string().trim().min(15), movimiento: z.string().trim().min(15) })).min(1),
 });
 export type PlanAccion = z.infer<typeof PlanAccion>;
 
 export function promptPlanAccion(que: string, tomas: number): string {
   return [
-    `Plan one continuous, photorealistic action scene of exactly ${tomas} shot(s) of ${SEGUNDOS_TOMA} seconds each. Shot 1 starts from a still picture; every later shot starts on the last frame of the previous one, with no cuts.`,
-    'Write "inicio": the still picture just BEFORE the action. Describe the subject in detail (breed, colors, build), its whole body in a ready pose, and the place. Use a wide shot, side view, that already shows everything the action needs, including where it ends (for a jump into a pool: the roof edge AND the pool below), with free space in the direction of the movement.',
-    'Write "tomas": one entry per shot, at most 70 words each. Say only what moves: the subject (named the same way in every shot), the full-body motion step by step with real weight and speed, and its physical effect (splash, dust, ripples). Add one simple camera move that follows the subject.',
-    "Spread the action so the main moment is completed on screen and the last shot shows its result. Each shot must be doable in its seconds.",
-    "English only. Nobody speaks. No text, logos or brands. Do not add people or animals that were not asked for.",
+    `Plan a photorealistic action scene filmed as exactly ${tomas} shot(s) of ${SEGUNDOS_TOMA} seconds each, joined with straight cuts like a real film. Every shot is animated from its own still picture.`,
+    'Write "sujeto": who does the action, with fixed visible details (kind, colors, build, clothes, vehicle).',
+    'Write "lugar": the place, the light, and where each thing is. Everything the action needs must really be there: to jump from a roof into a pool, the water is directly below the roof edge, with no ground in between.',
+    'Write "tomas", one entry per shot, in order:',
+    '- "cuadro": the still picture the shot starts from. The subject is ALREADY in the middle of the action (mid-stride, pedaling, in the air), sharp, whole body visible, never hidden by water, dust or objects. Wide or medium-wide side view with free space ahead and the destination visible.',
+    '- "movimiento": at most 60 words on what moves during those seconds: the body mechanics (legs, paws, wheels, weight), where it goes, and the physical effect (splash, dust, ripples). At real speed, never slow motion. One simple camera move that follows from the side.',
+    tomas === 1
+      ? "The single shot must start close enough to the main moment to complete it on screen."
+      : "Split the action so each shot has one clear movement: first the run or approach, then the main moment, then its result. A jump and its landing in the water belong to the same shot. If the scene has no single main moment (someone riding a bicycle), every shot keeps showing the same activity from another side or distance.",
+    "Do only what the scene asks for. English only. Nobody speaks. No text, logos or brands. Do not add people or animals that were not asked for.",
     `Scene requested: ${JSON.stringify(que)}`,
-    'Answer with JSON only: {"inicio":"...","tomas":["..."]}',
+    'Answer with JSON only: {"sujeto":"...","lugar":"...","tomas":[{"cuadro":"...","movimiento":"..."}]}',
   ].join("\n");
 }
+
+const sinPunto = (s: string) => s.trim().replace(/[.\s]+$/, "");
+
+/** La foto con la que empieza la toma `i` (desde 0). Las que siguen a la primera se dibujan a partir de ella. */
+export function promptCuadro(plan: PlanAccion, i: number): string {
+  const { cuadro } = plan.tomas[i]!;
+  const partes = i === 0
+    ? [cuadro, `Subject: ${sinPunto(plan.sujeto)}`]
+    : [`New photo of the same subject from the picture, seconds later, in the same place with the same light. ${cuadro}`, `Keep the same identity, colors and markings: ${sinPunto(plan.sujeto)}`];
+  return [...partes, `Place: ${sinPunto(plan.lugar)}`, "Real action photograph, fast shutter, sharp subject, correct anatomy, one single picture"].map(sinPunto).join(". ");
+}
+
+export const promptMovimiento = (plan: PlanAccion, i: number) =>
+  `${sinPunto(plan.tomas[i]!.movimiento)}. Subject: ${sinPunto(plan.sujeto)}. One continuous shot at natural real-time speed, continuous fluid motion with real weight, ${PROMPT_DESENFOQUE}, real footage, true-to-life colors`;
 
 /** Crea el proyecto y lo pone en la fila. */
 export async function pedirAccion(pedido: PedidoAccion) {
@@ -78,13 +106,13 @@ export async function hacer(destino: string, crear: (parcial: string) => Promise
 }
 
 /** Anima `imagen` en `toma-<n>.mp4` (usa la GPU), si no estaba ya. Si un modelo no puede, prueba con el siguiente. */
-export async function filmarToma(ctx: ContextoPlano, t: { dir: string; n: number; prompt: string; formato: Formato; imagen: string; segundos: number; modelos: readonly string[] }): Promise<string> {
+export async function filmarToma(ctx: ContextoPlano, t: { dir: string; n: number; prompt: string; formato: Formato; imagen: string; segundos: number; modelos: readonly string[]; /** Lo que cambia en el I2V 14B (la acción usa más pasos y más resolución). */ i2v?: AjustesWan2gp; negativo?: string }): Promise<string> {
   const ruta = path.join(t.dir, `toma-${t.n}.mp4`);
   await hacer(ruta, async (parcial) => {
     for (const id of t.modelos) {
       const modelo = modeloPlano(id);
-      const extra = id === "i2v" ? { ...LIGHTNING_I2V, ...FLUIDO_X2 } : {};
-      const ajustes = { ...ajustesWan2gp(modelo, { prompt: t.prompt, formato: t.formato, segundos: t.segundos, imagen: t.imagen, negativo: NEGATIVO_REALISTA }), ...extra };
+      const extra = id === "i2v" ? { ...LIGHTNING_I2V, ...FLUIDO_X4, ...t.i2v } : FLUIDO_X2;
+      const ajustes = { ...ajustesWan2gp(modelo, { prompt: t.prompt, formato: t.formato, segundos: t.segundos, imagen: t.imagen, negativo: t.negativo ?? NEGATIVO_REALISTA }), ...extra };
       try {
         const video = await generarPlano({ ...ctx, instalacion: instalacionWan2gp(), ajustes, dirCorrida: path.join(t.dir, `toma-${t.n}-${id}`) });
         return await normalizar(video, parcial, t.formato);
@@ -118,17 +146,32 @@ async function filmar(ctx: ContextoPlano, pedido: PedidoAccion, dir: string, alE
   await hacer(cuadro(1), async (parcial) => {
     const elegido = await imagenElegida("imagen-video");
     const id = elegido && !modeloImagen(elegido).nube ? elegido : IMAGEN_POR_DEFECTO;
-    const [ruta] = await generarImagenes({ ...ctx, instalacion, ajustes: ajustesImagen(id, plan.inicio, pedido.formato, randomInt(1_000_000_000)), dirCorrida: path.join(dir, "imagen") });
+    const [ruta] = await generarImagenes({ ...ctx, instalacion, ajustes: ajustesImagen(id, promptCuadro(plan, 0), pedido.formato, randomInt(1_000_000_000)), dirCorrida: path.join(dir, "imagen") });
     await ffmpeg(["-i", ruta!, "-frames:v", "1", parcial]);
   });
 
+  const faltan: number[] = [];
+  for (let n = 2; n <= plan.tomas.length; n++) if (!(await existe(cuadro(n)))) faltan.push(n);
+  if (faltan.length) {
+    await alEmpezar("Dibujando las otras tomas", 0.1);
+    const semilla = randomInt(1_000_000_000);
+    const rutas = await generarImagenesLote({
+      ...ctx, instalacion, dirCorrida: path.join(dir, "cuadros", String(semilla)),
+      ajustes: faltan.map((n) => ({ ...ajustesEdicion(promptCuadro(plan, n - 1), [cuadro(1)], semilla + n), resolution: RESOLUCION_CUADRO[pedido.formato] })),
+    });
+    for (const [i, n] of faltan.entries()) {
+      const ruta = rutas[i];
+      if (ruta) await hacer(cuadro(n), (parcial) => ffmpeg(["-i", ruta, "-frames:v", "1", parcial]));
+    }
+    if (rutas.some((r) => !r)) throw new Error("No salió el dibujo de una de las tomas. Pulsa «Volver a intentar»: sólo se hace lo que falta.");
+  }
+
   const tomas: { ruta: string; prompt: string }[] = [];
-  for (const [i, movimiento] of plan.tomas.entries()) {
+  for (const i of plan.tomas.keys()) {
     const n = i + 1;
-    const prompt = `${movimiento.replace(/[.\s]+$/, "")}. ${PROMPT_DESENFOQUE}, real footage, true-to-life colors`;
-    await alEmpezar(`Filmando la toma ${n} de ${plan.tomas.length}`, 0.1 + (0.8 * i) / plan.tomas.length);
-    const ruta = await filmarToma(ctx, { dir, n, prompt, formato: pedido.formato, imagen: cuadro(n), segundos: SEGUNDOS_TOMA, modelos: MODELOS });
-    if (n < plan.tomas.length) await hacer(cuadro(n + 1), (parcial) => ultimoCuadro(ruta, parcial));
+    const prompt = promptMovimiento(plan, i);
+    await alEmpezar(`Filmando la toma ${n} de ${plan.tomas.length}`, 0.15 + (0.78 * i) / plan.tomas.length);
+    const ruta = await filmarToma(ctx, { dir, n, prompt, formato: pedido.formato, imagen: cuadro(n), segundos: SEGUNDOS_TOMA, modelos: MODELOS, negativo: NEGATIVO_ACCION, i2v: { ...LIGHTNING_ACCION, resolution: RESOLUCION_ACCION[pedido.formato] } });
     tomas.push({ ruta, prompt });
   }
   return tomas;
@@ -140,9 +183,6 @@ export async function normalizar(video: string, salida: string, formato: Formato
   const filtro = `trim=start_frame=1,setpts=PTS-STARTPTS,scale=${W}:${H}:force_original_aspect_ratio=increase:flags=lanczos,crop=${W}:${H},setsar=1,fps=30`;
   await ffmpeg(["-i", video, "-an", "-vf", filtro, "-c:v", "libx264", "-crf", "16", "-pix_fmt", "yuv420p", salida]);
 }
-
-/** El último cuadro (con `-update` queda el último de los que se escriben en el mismo archivo). */
-export const ultimoCuadro = (video: string, salida: string) => ffmpeg(["-sseof", "-0.5", "-i", video, "-update", "1", salida]);
 
 /** Guarda las tomas como un proyecto (una escena por toma, sin voz) con su video ya unido. */
 export async function guardarAccion(ctx: Pick<ContextoPlano, "dir">, proyectoId: string, pedido: Pick<PedidoAccion, "formato">, tomas: { ruta: string; prompt: string }[], nota = "Escena de acción") {

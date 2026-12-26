@@ -10,9 +10,9 @@ export type ObjetivoVideo = { formato: string } & (
 export function pedidoMejoraVideo(idea: string, objetivo: ObjetivoVideo) {
   const clip = objetivo.tipo === "clip";
   const guia = clip ? [
-    `Clip sin sonido de ${objetivo.tomas * SEGUNDOS_TOMA} segundos en ${objetivo.tomas} tramo(s) continuos de ${SEGUNDOS_TOMA} segundos. Máximo 540 caracteres.`,
-    "Describe lo visible en presente. Sitúa al sujeto justo antes de la acción, con espacio para moverse y el destino visible. Especifica una luz coherente y un movimiento de cámara sencillo.",
-    "Describe la trayectoria, el peso y el efecto físico final. Mantén al mismo sujeto y entorno, sin cortes, diálogos, rótulos ni acciones adicionales.",
+    `Clip sin sonido de ${objetivo.tomas * SEGUNDOS_TOMA} segundos en ${objetivo.tomas} toma(s) de ${SEGUNDOS_TOMA} segundos. Máximo 540 caracteres.`,
+    "Describe lo visible en presente. El sujeto ya está en movimiento desde el primer instante, de cuerpo entero, con espacio para moverse y el destino visible. Especifica una luz coherente y un movimiento de cámara sencillo.",
+    "Describe la trayectoria, el peso y el efecto físico final. Mantén al mismo sujeto y entorno, sin diálogos, rótulos ni acciones adicionales.",
   ] : [
     `Video narrado. Estilo elegido: ${objetivo.estilo}. Máximo 450 caracteres.`,
     "Redacta un encargo para el guionista. Concreta el enfoque, un inicio atractivo, una progresión visual y un cierre que resuelva la idea. Evita escribir el guion completo.",

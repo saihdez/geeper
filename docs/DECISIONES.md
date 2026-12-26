@@ -1859,8 +1859,14 @@ son los pasos de §91 (`src/servicios/shady/flujo-prs.ts`) y todo entra en una s
 
 - **Por qué:** al pedir «un gato saltando de un techo a una piscina», «Desde un tema» escribió un anuncio de la marca y «Rápido» movió la
   cámara sobre fotos, con un gato distinto en cada una. Animar esas fotos no lo arreglaba: ninguna mostraba el salto.
-- **Cómo:** la IA reparte la acción en 1 a 3 tomas de 5 s, se dibuja sólo el primer cuadro y Wan 2.2 I2V 14B lo anima; cada toma sigue desde
-  el último cuadro de la anterior. Si el 14B falla, esa toma sale con el 5B.
+- **Cómo (cambiado 2026-12-25):** la IA reparte la acción en 1 a 3 tomas de 5 s y cada una empieza en su propio cuadro, nítido y ya en
+  movimiento. El primero lo dibuja el modelo de imagen y los demás Qwen Edit a partir de ése (mismo sujeto y lugar). Wan 2.2 I2V 14B los anima;
+  si falla, esa toma sale con el 5B.
+- **Por qué no se encadenan las tomas:** antes cada una seguía desde el último cuadro de la anterior. En los videos reales ese cuadro era la
+  salpicadura o el gato en el aire: la toma siguiente salió deforme, y en un caso «salpicó» sobre el piso. Ahora hay un corte entre tomas.
+- **Sin cámara lenta ni tirones:** perfil de 8 pasos y 3 fases de Wan2GP (el primer tramo sin acelerador), 544×960 en vez de 480×832, e
+  interpolación ×4 antes de pasar a 30 cuadros por segundo (de 32 a 30 se perdía un cuadro cada 16).
+- **«Nuevo video» y el asistente lo eligen solos** si el texto cuenta algo que se ve pasar (`sugerirVideo`); se puede cambiar a narrado.
 - **Sin marca, voz ni sonido.** Cada toma es una escena del proyecto: se puede rehacer sola en el editor.
 - **Al volver a intentar** no se repite lo que ya está en `build/accion/`.
 - Sin medir con la tarjeta: el tiempo que se muestra es una estimación. «Desde un tema» sigue en «Rápido», que ahora dice que son fotos.

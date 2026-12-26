@@ -29,6 +29,7 @@ import { POST as render } from "@/app/api/proyectos/[id]/render/route";
 import { POST as traducir } from "@/app/api/proyectos/[id]/traducir/route";
 import { POST as voz } from "@/app/api/proyectos/[id]/voz/route";
 import { POST as crearProyectos } from "@/app/api/proyectos/route";
+import { POST as crearAccion } from "@/app/api/accion/route";
 import { POST as crearWeb } from "@/app/api/webs/route";
 import { POST as replicarWeb } from "@/app/api/webs/replicar/route";
 import { ARTCRAFT } from "@/servicios/artcraft";
@@ -40,7 +41,9 @@ import { APPS_CRAFT } from "@/lib/craft-web";
 import { db } from "@/lib/db";
 import { slugEnUso } from "@/lib/estilo-negocio";
 import { armarPaso, limpiarDatos, manoPorId, type Catalogo, type Datos, type Mano, type ResultadoMano } from "@/lib/manos";
+import { PedidoAccion } from "@/lib/accion";
 import { ESTILO_INICIAL } from "@/lib/presets";
+import { sugerirVideo } from "@/lib/video-libre";
 import { interpretarDescripcion, Pedido3d } from "@/servicios/escenas3d";
 import { obtenerRed } from "@/servicios/redes";
 import { leerOpciones, type OpcionesPublicar } from "@/servicios/redes/opciones";
@@ -123,6 +126,13 @@ const ESPERAR = { esperar: true } as const;
 const enVideo = (p: string) => ({ href: `/proyectos/${p}`, proyecto: p });
 
 const videoCrear: Hacer = async ({ d }) => {
+  // Algo que se ve pasar («un gato corre y salta a la piscina») se filma; lo demás se narra.
+  const idea = sugerirVideo(d.tema ?? "");
+  const escena = idea.clip && PedidoAccion.safeParse({ que: d.tema, formato: d.formato ?? idea.formato, tomas: idea.tomas });
+  if (escena && escena.success) {
+    const { id } = await llamar<{ id: string }>(crearAccion, "/api/accion", escena.data);
+    return { texto: `Empecé a filmar la escena «${d.tema}». La ves avanzar en «En marcha».`, href: `/proyectos/${id}`, proyecto: id, ...ESPERAR };
+  }
   const plantilla = (await slugEnUso()) ?? ESTILO_INICIAL;
   const r = await llamar<{ proyectos: { id: string }[] }>(crearProyectos, "/api/proyectos", { temas: d.tema, formato: d.formato ?? "9:16", plantilla });
   const nuevo = r.proyectos[0]!.id;
