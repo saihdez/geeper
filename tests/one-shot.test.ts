@@ -39,7 +39,7 @@ it("bastan los dos textos: sale vertical, de 5 s y sin música; lo que no existe
   const { PedidoOneShot } = await import("@/servicios/one-shot");
   // En una línea: Wan2GP haría un video por renglón.
   expect(PedidoOneShot.parse(textos)).toEqual({ imagen: "Un faro al atardecer", movimiento: "La cámara avanza. Las olas rompen.", formato: "9:16", segundos: 5 });
-  for (const mal of [{ imagen: " " }, { movimiento: undefined }, { segundos: 20 }, { animo: "otro" }]) expect(PedidoOneShot.safeParse({ ...textos, ...mal }).success).toBe(false);
+  for (const mal of [{ imagen: " " }, { movimiento: undefined }, { segundos: 20 }, { duracion: 20 }, { animo: "otro" }]) expect(PedidoOneShot.safeParse({ ...textos, ...mal }).success).toBe(false);
 });
 
 it("5 s van en una pasada; 8 y 10 s, en dos que se continúan", async () => {
@@ -49,13 +49,15 @@ it("5 s van en una pasada; 8 y 10 s, en dos que se continúan", async () => {
     expect(ajustesLargo(segundos)).toMatchObject({ model_type: "i2v_2_2_svi2pro", video_length: cuadros, sliding_window_size: 81, sliding_window_overlap: 4 });
     expect((cuadros - 81) / (81 - 4)).toBeLessThanOrEqual(1);
   }
+  const { pasadasOneShot } = await import("@/lib/one-shot");
+  expect([5, 8, 10, 15, 30, 60].map(pasadasOneShot)).toEqual([1, 2, 2, 4, 7, 13]);
 });
 
 it("con música: una imagen con FLUX, un clip y la cadena; al relanzar no repite la imagen", async () => {
   const { db } = await import("@/lib/db");
   const { leerProyecto } = await import("@/lib/almacen");
   const { crearOneShot, PedidoOneShot, pedirOneShot } = await import("@/servicios/one-shot");
-  const pedido = PedidoOneShot.parse({ ...textos, segundos: 10, animo: "calm" });
+  const pedido = PedidoOneShot.parse({ ...textos, duracion: 60, animo: "calm" });
   const p = await pedirOneShot(pedido);
   expect(await db.trabajo.findFirst({ where: { proyectoId: p.id } })).toMatchObject({
     tipo: "oneshot.crear", motor: "mpt", usaGpu: true, payload: { pedido, modelo: "flux3", cadena: ["musica.generar", "render.entregar"] },
@@ -70,7 +72,7 @@ it("con música: una imagen con FLUX, un clip y la cadena; al relanzar no repite
   expect(g.imagenes).toHaveLength(1);
   expect(g.imagenes[0]).toMatchObject({ model_type: "flux3_klein", resolution: "896x1600" });
   expect(g.planos).toHaveLength(2);
-  expect(g.planos[1]).toMatchObject({ model_type: "i2v_2_2_svi2pro", resolution: "544x960", video_length: 157, image_start: path.join(ctx.dir, "build", "one-shot", "imagen.png") });
+  expect(g.planos[1]).toMatchObject({ model_type: "i2v_2_2_svi2pro", resolution: "544x960", video_length: 961, image_start: path.join(ctx.dir, "build", "one-shot", "imagen.png") });
   expect(g.planos[1]!.prompt).toMatch(/^La cámara avanza\. Las olas rompen\. One single continuous shot with no cuts/);
 
   const guardado = (await leerProyecto(p.slug))!;
@@ -87,3 +89,32 @@ it("sin música no sigue nada en la fila, y sin FLUX usa el modelo de imagen que
   const p = await pedirOneShot(PedidoOneShot.parse(textos));
   expect(await db.trabajo.findFirst({ where: { proyectoId: p.id } })).toMatchObject({ payload: { modelo: "qwen2512", cadena: [] } });
 });
+
+it("con un avatar la imagen sale de su retrato, aunque después se borre; el de una foto se rechaza sin crear nada", async () => {
+  const { db } = await import("@/lib/db");
+  const { leerProyecto } = await import("@/lib/almacen");
+  const { dirAvatar } = await import("@/lib/avatares");
+  const { crearOneShot, PedidoOneShot, PersonaOneShot, pedirOneShot } = await import("@/servicios/one-shot");
+  const avatar = { nombre: "Sofía", descripcion: "x", estilo: "anime", creado: "", actualizado: "", licencia: "licencia del retrato" };
+  for (const [id, origen] of [["sofia-1", "descripcion"], ["yo-1", "foto"]] as const) {
+    fs.mkdirSync(dirAvatar(id), { recursive: true });
+    fs.writeFileSync(path.join(dirAvatar(id), "avatar.json"), JSON.stringify({ ...avatar, id, origen }));
+    fs.copyFileSync(path.join(dir, "foto.png"), path.join(dirAvatar(id), "retrato.png"));
+  }
+  const antes = await db.proyecto.count();
+  await expect(pedirOneShot(PedidoOneShot.parse({ ...textos, avatar: "yo-1" }))).rejects.toThrow("salió de una foto");
+  expect(await db.proyecto.count()).toBe(antes);
+
+  const pedido = PedidoOneShot.parse({ ...textos, avatar: "sofia-1" });
+  const p = await pedirOneShot(pedido);
+  fs.rmSync(dirAvatar("sofia-1"), { recursive: true });
+  const { payload } = (await db.trabajo.findFirst({ where: { proyectoId: p.id } }))!;
+  const persona = PersonaOneShot.parse((payload as { persona: unknown }).persona);
+  const ctx = { dir: path.join(dir, p.slug), log: () => {} };
+  await crearOneShot(ctx, p.id, pedido, "flux3", async () => {}, persona);
+  expect(g.imagenes.at(-1)).toMatchObject({ model_type: "qwen_image_edit_plus2_20B", resolution: "720x1280", image_refs: [path.join(ctx.dir, "build", "one-shot", "persona.png")] });
+  expect(g.planos.at(-1)!.prompt).toContain("keep the same art style");
+  const licencia = (await leerProyecto(p.slug))!.assets["toma-e01"]!.licencia;
+  expect(licencia).toContain("licencia del retrato");
+  expect(licencia).not.toContain("FLUX");
+}, 120_000);

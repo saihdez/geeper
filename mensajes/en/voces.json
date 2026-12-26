@@ -1,7 +1,7 @@
 {
   "avatares": {
     "titulo": "Avatars",
-    "descripcion": "Create a presenter, realistic or animated, and have them speak in your videos. Make it once and use it whenever you like, at no cost.",
+    "descripcion": "Create a presenter, realistic or animated, and use them in your videos: speaking, posing or appearing in a short clip. Make it once and use it whenever you like, at no cost.",
     "volverAtras": "← Back to your video",
     "guardado": "Done: it's now in \"Your avatars\", right below, and in the Library.",
     "guardadoConVolver": "Now go back to your video and pick it under \"Presenter\".",
@@ -116,7 +116,23 @@
       "noSePudoMejorar": "It couldn't be enhanced. You can try again.",
       "confirmarDeshacer": "Go back to the previous portrait? The current one will be lost.",
       "vozGuardada": "✓ Saved: speaks with the voice {nombre}",
-      "listo": "Done"
+      "listo": "Done",
+      "queVideo": "What video do you want with {nombre}?",
+      "videos": {
+        "habla": {
+          "titulo": "New video",
+          "detalle": "Explains a topic, talking to the camera."
+        },
+        "posa": {
+          "titulo": "Model video",
+          "detalle": "Poses in fashion outfits across several shots, with music."
+        },
+        "clip": {
+          "titulo": "One-shot",
+          "detalle": "A single 5 to 60 second shot, with no cuts."
+        }
+      },
+      "noPosa": "“Model video” is only for people created there and not retouched."
     },
     "retoque": {
       "elige": "Pick the touch-up",

@@ -6,15 +6,15 @@ import { PaginaVideoModelo } from "@/components/video-modelo";
 import { opcionesVideoModelo, RASGOS } from "@/servicios/video-modelo";
 import es from "../mensajes/es.json";
 
-const d = vi.hoisted(() => ({ sondeo: {} as Record<string, object | undefined> }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({}) }));
+const d = vi.hoisted(() => ({ url: "", sondeo: {} as Record<string, object | undefined> }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({}), useSearchParams: () => new URLSearchParams(d.url) }));
 vi.mock("@/components/comun", async (original) => ({ ...(await original<typeof import("@/components/comun")>()), useSondeo: (url: string) => ({ datos: d.sondeo[url] ?? null, error: null }) }));
 afterEach(() => vi.unstubAllGlobals());
 
 const aspecto = { genero: "mujer", tema: "sexy", estilo: "hiperreal", rasgos: { ojos: "verdes" } };
-function pintar(vistas: object | null, avance?: object) {
+function pintar(vistas: object | null, avance?: object, avatares: object[] = []) {
   vi.stubGlobal("localStorage", { getItem: () => JSON.stringify(vistas) });
-  d.sondeo = { "/api/video-modelo": opcionesVideoModelo(), "/api/avatares/propuestas?propuesta=p&trabajo=t": avance };
+  d.sondeo = { "/api/video-modelo": opcionesVideoModelo(), "/api/avatares": { avatares }, "/api/avatares/propuestas?propuesta=p&trabajo=t": avance };
   return renderToStaticMarkup(createElement(PaginaVideoModelo));
 }
 const tomas = [1, 2, 3, 4].map((numero) => ({ numero, url: `/api/archivos/toma-${numero}.png` }));
@@ -50,4 +50,16 @@ it("si los retratos se cortan, lo dice y deja pedir otros", () => {
   const html = pintar({ propuesta: "p", trabajo: "t", aspecto }, { estado: "interrumpido", etapa: "", progreso: 0, tomas: [] });
   expect(html).toContain("No salieron los retratos");
   expect(html).toMatch(/class="boton">Ver otras 4/);
+});
+
+it("con alguien que ya posó sólo se elige el tema; quien no puede posar no aparece", () => {
+  const avatares = [{ id: "ana-1", nombre: "Ana", retrato: "/a.png", posa: true }, { id: "leo-1", nombre: "Leo", retrato: "/l.png", posa: false }];
+  expect(pintar(null, undefined, avatares)).toMatch(/aria-pressed="true"[^>]*>Una persona nueva/);
+  d.url = "avatar=ana-1";
+  const html = pintar(null, undefined, avatares);
+  d.url = "";
+  expect(html).toMatch(/aria-pressed="true"[^>]*><img src="\/a\.png"/);
+  expect(html).toContain("El video se hace con Ana.");
+  expect(html).toContain('name="tema"');
+  expect(html).not.toMatch(/name="genero"|Ver 4 opciones|\/l\.png/);
 });

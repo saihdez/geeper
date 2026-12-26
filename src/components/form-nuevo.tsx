@@ -1,4 +1,5 @@
 "use client";
+import { ElegirPersona } from "./elegir-persona";
 import { MejorarVideo, useIdeaVideo } from "./mejorar-video";
 import { VIDEO_LIBRE } from "@/lib/video-libre";
 import { PedidoAccion, SEGUNDOS_TOMA } from "@/lib/accion";
@@ -235,18 +236,7 @@ export function FormNuevo() {
       !!lib?.avatares.length && !importa && (
         <fieldset className="space-y-2">
           <legend className="etiqueta">{t("avatar")}</legend>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" aria-pressed={!avatar} onClick={() => setAvatar(null)}
-              className="opcion-tarjeta flex h-24 w-20 items-center justify-center text-center text-xs">{t("sinAvatar")}</button>
-            {lib.avatares.map((a) => (
-              <button key={a.id} type="button" aria-pressed={avatar === a.id} onClick={() => setAvatar(a.id)}
-                className="opcion-tarjeta w-20 overflow-hidden">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={a.retrato} alt="" className="h-[4.5rem] w-full object-cover" />
-                <span className="block truncate px-1 text-xs">{a.nombre}</span>
-              </button>
-            ))}
-          </div>
+          <ElegirPersona avatares={lib.avatares} valor={avatar} elegir={setAvatar} ninguno={t("sinAvatar")} />
           {avatar && (
             <div className="flex flex-wrap items-center gap-2 text-sm" role="radiogroup" aria-label={t("comoSale")}>
               <span className="text-xs text-tenue">{t("comoSaleCorto")}</span>

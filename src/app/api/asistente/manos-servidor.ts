@@ -36,7 +36,8 @@ import { POST as replicarWeb } from "@/app/api/webs/replicar/route";
 import { ARTCRAFT } from "@/servicios/artcraft";
 import { opcionesDeVoz } from "@/servicios/audio-estudio";
 import { SEGUNDOS_MUSICA } from "@/lib/audio-opciones";
-import { ESTILOS as ESTILOS_AVATAR, FONDOS as FONDOS_AVATAR } from "@/lib/avatares";
+import { ESTILOS as ESTILOS_AVATAR, FONDOS as FONDOS_AVATAR, listarAvatares } from "@/lib/avatares";
+import { personaDe } from "@/servicios/video-modelo";
 import { AVNAC } from "@/lib/avnac";
 import { APPS_CRAFT } from "@/lib/craft-web";
 import { db } from "@/lib/db";
@@ -80,10 +81,14 @@ async function opcionesDelServidor(): Promise<NonNullable<Catalogo["opciones"]>>
     .catch(() => []);
   const idioma = (i: string) => (i === "es" ? "" : ` (${i})`);
   await cargarAppsPuente();
+  const avatares = await listarAvatares();
+  const comoOpciones = (lista: typeof avatares) => lista.slice(0, 40).map((a) => ({ valor: a.id, etiqueta: a.nombre }));
   const redes = REDES_IDS.filter((r) => { try { return disponible(r) !== null; } catch { return false; } });
   return {
     "avatar.estilo": Object.entries(ESTILOS_AVATAR).map(([valor, e]) => ({ valor, etiqueta: e.nombre })),
     "avatar.fondo": Object.entries(FONDOS_AVATAR).map(([valor, f]) => ({ valor, etiqueta: f.nombre })),
+    "avatar.posa": comoOpciones(avatares.filter((a) => personaDe(a))),
+    "avatar.inventado": comoOpciones(avatares.filter((a) => a.origen === "descripcion")),
     // Primero las de español y las que no esperan la tarjeta.
     voces: [...voces].sort((a, b) => Number(b.idioma === "es") - Number(a.idioma === "es") || Number(a.tarjeta) - Number(b.tarjeta))
       .slice(0, 40).map((v) => ({ valor: v.id, etiqueta: `${v.nombre}${idioma(v.idioma)}` })),
@@ -255,12 +260,12 @@ const avatarCrear: Hacer = async ({ d, archivo }) => {
 };
 
 const modeloCrear: Hacer = async ({ d }) => {
-  const r = await llamar<{ id: string }>(crearModelo, "/api/video-modelo", d.genero ? { genero: d.genero } : {});
+  const r = await llamar<{ id: string }>(crearModelo, "/api/video-modelo", { genero: d.genero || undefined, avatar: d.avatar || undefined });
   return { texto: "Estoy creando tu video de modelo. Al terminar queda en «Mis videos».", ...enVideo(r.id), ...ESPERAR };
 };
 
 const oneShotCrear: Hacer = async ({ d }) => {
-  const r = await llamar<{ id: string }>(crearOneShot, "/api/one-shot", { imagen: d.imagen, movimiento: d.movimiento, animo: d.animo || undefined });
+  const r = await llamar<{ id: string }>(crearOneShot, "/api/one-shot", { imagen: d.imagen, movimiento: d.movimiento, duracion: d.duracion ? Number(d.duracion) : undefined, animo: d.animo || undefined, avatar: d.avatar || undefined });
   return { texto: "Estoy creando tu one-shot. Al terminar queda en «Mis videos».", ...enVideo(r.id), ...ESPERAR };
 };
 

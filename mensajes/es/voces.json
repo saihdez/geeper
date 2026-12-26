@@ -1,7 +1,7 @@
 {
   "avatares": {
     "titulo": "Avatares",
-    "descripcion": "Crea un presentador, realista o animado, y ponlo a hablar en tus videos. Lo haces una vez y lo usas cuando quieras, sin pagar nada.",
+    "descripcion": "Crea un presentador, realista o animado, y úsalo en tus videos: que hable, pose o salga en un clip corto. Lo haces una vez y lo usas cuando quieras, sin pagar nada.",
     "volverAtras": "← Volver a tu video",
     "guardado": "Listo: ya está en «Tus avatares», aquí abajo, y en la Biblioteca.",
     "guardadoConVolver": "Ahora vuelve a tu video y elígelo en «Presentador».",
@@ -116,7 +116,23 @@
       "noSePudoMejorar": "No se pudo mejorar. Puedes volver a intentarlo.",
       "confirmarDeshacer": "¿Volver al retrato anterior? El de ahora se pierde.",
       "vozGuardada": "✓ Guardado: habla con la voz {nombre}",
-      "listo": "Listo"
+      "listo": "Listo",
+      "queVideo": "¿Qué video quieres con {nombre}?",
+      "videos": {
+        "habla": {
+          "titulo": "Nuevo video",
+          "detalle": "Cuenta un tema hablando a cámara."
+        },
+        "posa": {
+          "titulo": "Video de modelo",
+          "detalle": "Posa con ropa de moda en varias tomas, con música."
+        },
+        "clip": {
+          "titulo": "One-shot",
+          "detalle": "Una sola toma de 5 a 60 segundos, sin cortes."
+        }
+      },
+      "noPosa": "«Video de modelo» es sólo para personas creadas ahí y sin retoques."
     },
     "retoque": {
       "elige": "Elige el retoque",

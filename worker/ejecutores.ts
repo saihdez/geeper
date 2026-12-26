@@ -25,7 +25,7 @@ import { generarPresentador, type OpcionesPresentador } from "@/lib/presentador"
 import { PedidoRehacer, rehacerEscena } from "@/servicios/rehacer";
 import { PedidoAccion } from "@/lib/accion";
 import { crearAccion } from "@/servicios/accion";
-import { crearOneShot, PedidoOneShot } from "@/servicios/one-shot";
+import { crearOneShot, PedidoOneShot, PersonaOneShot } from "@/servicios/one-shot";
 import { crearVideoModelo, MUSICA_MODELO, PedidoModelo } from "@/servicios/video-modelo";
 import { animarEscenasDelVideo } from "@/servicios/animar-escenas";
 import { escenasEnLinea } from "@/lib/linea";
@@ -691,7 +691,7 @@ async function modeloCrear(t: Trabajo, h: Herramientas): Promise<Salida> {
 
 async function oneShotCrear(t: Trabajo, h: Herramientas): Promise<Salida> {
   const pedido = PedidoOneShot.parse(t.payload.pedido);
-  const resultado = await crearOneShot(conAvance(h, "Trabajando en tu one-shot"), t.proyectoId!, pedido, String(t.payload.modelo), h.etapa);
+  const resultado = await crearOneShot(conAvance(h, "Trabajando en tu one-shot"), t.proyectoId!, pedido, String(t.payload.modelo), h.etapa, PersonaOneShot.optional().parse(t.payload.persona));
   return { resultado, siguiente: siguienteDe(t.payload, { pedido: { animo: pedido.animo } }) };
 }
 

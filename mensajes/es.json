@@ -628,6 +628,7 @@
     "dura": "Cuánto dura",
     "segundos": "{n} segundos",
     "largo": "Los clips de más de 5 segundos bajan 2,5 GB la primera vez.",
+    "muyLargo": "Cuanto más largo, más puede cambiar la imagen respecto del principio.",
     "musica": "Música (opcional)",
     "sinMusica": "Sin música",
     "crear": "Crear el clip",
@@ -644,7 +645,15 @@
       "corporate": "Profesional",
       "playful": "Divertida",
       "romantic": "Romántica"
-    }
+    },
+    "quien": "¿Quién sale? (opcional)",
+    "nadie": "Nadie en especial",
+    "quienNota": "Puede salir alguien de tus «Avatares». Los que hiciste con una foto no aparecen aquí.",
+    "conPersona": "Se conserva la cara de {nombre}.",
+    "crearPersona": "Crear a alguien",
+    "escena": "¿Dónde está {nombre} y qué lleva puesto?",
+    "escenaEjemplo": "En una cafetería con luz de mañana, con abrigo azul y una taza en la mano",
+    "movimientoPersona": "Levanta la taza y sonríe mientras la cámara se acerca despacio"
   },
   "videoModelo": {
     "intro": "Di cómo quieres a la persona, mira opciones y elige la que más te guste. O pulsa «Crear el video» y Geeper elige por ti. Le saca fotos en varias poses, anima las {n} mejores y las une con música. Es una persona adulta inventada, siempre vestida.",
@@ -739,7 +748,11 @@
     "toca": "Toca la que más te guste",
     "opcion": "Opción {n}",
     "conElegida": "El video se hace con la opción {n}.",
-    "sinElegida": "Si no eliges una opción, Geeper crea a la persona por ti."
+    "sinElegida": "Si no eliges una opción, Geeper crea a la persona por ti.",
+    "tusPersonas": "¿Alguien que ya posó o una persona nueva?",
+    "personaNueva": "Una persona nueva",
+    "conPersona": "El video se hace con {nombre}.",
+    "conPersonaNota": "Se conservan su cara, su pelo y su edad. La ropa y el lugar salen del tema."
   },
   "accion": {
     "que": "¿Qué tiene que pasar?",

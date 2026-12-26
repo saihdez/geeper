@@ -33,6 +33,8 @@ export interface AvatarV {
   /** Retoque hecho que espera la elección de la persona. */
   retoque: { nota: string; opciones: string[] } | null;
   voz?: VozElegida;
+  /** Puede salir en «Video de modelo» (personaDe, video-modelo.ts). */
+  posa: boolean;
   versiones: { nota: string; fecha: string }[];
 }
 interface Opcion { id: string; nombre: string; detalle?: string }
@@ -67,8 +69,8 @@ function guardarEnUrl(e: EstadoAsistente | null) {
   }
 }
 
-/** «Nuevo video» con este avatar ya elegido. */
-const videoCon = (id: string) => `/nuevo?avatar=${encodeURIComponent(id)}`;
+/** La página para hacer un video, con este avatar ya elegido. */
+const videoCon = (id: string, pagina = "/nuevo") => `${pagina}?avatar=${encodeURIComponent(id)}`;
 
 /** Avatares: crear (describirlo o desde una foto), elegir entre varias tomas, nombrarlo y retocarlo. */
 export function PaginaAvatares() {
@@ -532,7 +534,7 @@ function Tarjeta({ avatar: a, conMarca, listo, trabajo, cambio }: { avatar: Avat
   const tr = useTranslations("voces.avatares.retoque");
   const fr = useFraseServidor();
   const tRet = useTranslations("voces.avatares.retoques");
-  const [ventana, setVentana] = useState<"ver" | "retocar" | "mejorar" | "voz" | "retoque" | null>(null);
+  const [ventana, setVentana] = useState<"ver" | "retocar" | "mejorar" | "voz" | "retoque" | "video" | null>(null);
   const [vozGuardada, setVozGuardada] = useState(false);
   const [ampliar, setAmpliar] = useState<number>(AMPLIAR_POR[1]);
   const [renombrando, setRenombrando] = useState(false);
@@ -670,7 +672,9 @@ function Tarjeta({ avatar: a, conMarca, listo, trabajo, cambio }: { avatar: Avat
   function accionesAvatar() {
     return (
       <div className="mt-auto space-y-1.5">
-        {!a.retoque && <Link className="boton boton-primario w-full" href={videoCon(a.id)}>{t("crearVideo")}</Link>}
+        {!a.retoque && (a.origen === "foto"
+          ? <Link className="boton boton-primario w-full" href={videoCon(a.id)}>{t("crearVideo")}</Link>
+          : <button type="button" className="boton boton-primario w-full" onClick={() => abrir("video")}>{t("crearVideo")}</button>)}
         {a.retoque && !retocando ? (
           <button type="button" className="boton boton-primario w-full" onClick={() => abrir("retoque")}>{t("elegirRetoque")}</button>
         ) : (
@@ -717,6 +721,20 @@ function Tarjeta({ avatar: a, conMarca, listo, trabajo, cambio }: { avatar: Avat
           <p role="status" className="min-w-0 text-sm text-verde">{vozGuardada && a.voz ? t("vozGuardada", { nombre: a.voz.nombre }) : ""}</p>
           <button type="button" className="boton boton-primario shrink-0" onClick={() => setVentana(null)}>{t("listo")}</button>
         </div>
+      </Ventana>
+
+      <Ventana abierta={ventana === "video"} cerrar={() => setVentana(null)} titulo={t("queVideo", { nombre: a.nombre })}>
+        <ul className="space-y-2">
+          {([["/nuevo", "habla"], ["/video-modelo", "posa"], ["/one-shot", "clip"]] as const).filter(([, tipo]) => tipo !== "posa" || a.posa).map(([pagina, tipo]) => (
+            <li key={tipo}>
+              <Link href={videoCon(a.id, pagina)} className="opcion-tarjeta p-3">
+                <span className="block font-medium">{t(`videos.${tipo}.titulo`)}</span>
+                <span className="block text-sm text-tenue">{t(`videos.${tipo}.detalle`)}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        {!a.posa && <p className="text-xs text-tenue">{t("noPosa")}</p>}
       </Ventana>
 
       {ventanaRetocar()}
