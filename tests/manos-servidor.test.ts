@@ -163,6 +163,7 @@ describe("hacerMano: cada mano llama a su ruta y contesta con palabras simples",
     ["imagen.a3d", { imagen: "i.png" }, null, { imagen: archivo("i.png") }],
     ["modelo.crear", { genero: "hombre" }, null],
     ["oneshot.crear", { imagen: "un faro", movimiento: "la cámara avanza", animo: "calm" }, null],
+    ["oneshot.crear", { imagen: "un faro", movimiento: "la cámara avanza", duracion: "30" }, null],
   ];
 
   it.each(CASOS.map((c, i) => [`${i}: ${c[0]} ${JSON.stringify(c[1])}`, c] as const))("%s", async (_n, c) => {

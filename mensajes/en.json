@@ -628,6 +628,7 @@
     "dura": "Length",
     "segundos": "{n} seconds",
     "largo": "Clips over 5 seconds download 2.5 GB the first time.",
+    "muyLargo": "The longer the clip, the more the image can drift from how it started.",
     "musica": "Music (optional)",
     "sinMusica": "No music",
     "crear": "Create the clip",

@@ -3,7 +3,7 @@ import { useTranslations } from "next-intl";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { ANIMOS } from "@/lib/animos-musica";
-import { SEGUNDOS_ONE_SHOT, TEXTO_ONE_SHOT } from "@/lib/one-shot";
+import { DURACIONES_ONE_SHOT, pasadasOneShot, SEGUNDOS_ONE_SHOT, TEXTO_ONE_SHOT } from "@/lib/one-shot";
 import { ruta } from "@/lib/web";
 import type { AvatarV } from "./avatares";
 import { Aviso, LineaFalta, postJson, useSondeo } from "./comun";
@@ -11,6 +11,8 @@ import { ElegirPersona } from "./elegir-persona";
 import { Pastillas } from "./video-modelo";
 
 const FORMATOS = ["9:16", "16:9", "1:1"] as const;
+
+const DURA = [...SEGUNDOS_ONE_SHOT, ...DURACIONES_ONE_SHOT] as const;
 
 /** «One-shot»: dos textos y un botón; sale un clip continuo en «Mis videos». */
 export function PaginaOneShot() {
@@ -21,7 +23,7 @@ export function PaginaOneShot() {
   const [imagen, setImagen] = useState("");
   const [movimiento, setMovimiento] = useState("");
   const [formato, setFormato] = useState<(typeof FORMATOS)[number]>("9:16");
-  const [segundos, setSegundos] = useState<(typeof SEGUNDOS_ONE_SHOT)[number]>(5);
+  const [segundos, setSegundos] = useState<(typeof DURA)[number]>(5);
   const [animo, setAnimo] = useState("");
   // «Un solo clip» en su tarjeta (avatares.tsx) lo trae elegido.
   const [avatar, setAvatar] = useState(useSearchParams().get("avatar"));
@@ -37,7 +39,7 @@ export function PaginaOneShot() {
     setEnviando(true);
     setError(null);
     try {
-      const r = await postJson<{ id: string }>("/api/one-shot", { imagen, movimiento, formato, segundos, animo: animo || undefined, avatar: (lib ? persona?.id : avatar) ?? undefined });
+      const r = await postJson<{ id: string }>("/api/one-shot", { imagen, movimiento, formato, ...(segundos > 10 ? { duracion: segundos } : { segundos }), animo: animo || undefined, avatar: (lib ? persona?.id : avatar) ?? undefined });
       router.push(`/proyectos/${r.id}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -68,8 +70,8 @@ export function PaginaOneShot() {
         </div>
         <Pastillas nombre="formato" titulo={t("forma")} valor={formato} opciones={FORMATOS.map((f) => [f, `${tForma(`${f}.nombre`)} ${f}`])} elegir={setFormato} />
         <div>
-          <Pastillas nombre="segundos" titulo={t("dura")} valor={segundos} opciones={SEGUNDOS_ONE_SHOT.map((n) => [n, t("segundos", { n })])} elegir={setSegundos} />
-          {segundos > 5 && <p className="mt-1 text-xs text-tenue">{t("largo")}</p>}
+          <Pastillas nombre="segundos" titulo={t("dura")} valor={segundos} opciones={DURA.map((n) => [n, t("segundos", { n })])} elegir={setSegundos} />
+          {segundos > 5 && <p className="mt-1 text-xs text-tenue">{t("largo")}{segundos > 10 && ` ${t("muyLargo")}`}</p>}
         </div>
         <div>
           <label className="etiqueta" htmlFor="one-shot-musica">{t("musica")}</label>
@@ -82,7 +84,7 @@ export function PaginaOneShot() {
         <div className="space-y-2">
           <button className="boton boton-primario" disabled={enviando || faltan.length > 0} aria-describedby="falta-one-shot">{enviando ? t("creando") : t("crear")}</button>
           <LineaFalta id="falta-one-shot" faltan={faltan} />
-          <p className="text-sm text-tenue">{t("tarda", { min: 5 + (segundos > 5 ? 12 : 6) + (animo ? 3 : 0) })}</p>
+          <p className="text-sm text-tenue">{t("tarda", { min: 5 + 6 * pasadasOneShot(segundos) + (animo ? 3 : 0) })}</p>
         </div>
       </form>
     </div>

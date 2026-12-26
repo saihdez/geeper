@@ -17,6 +17,7 @@ it("al entrar pide los dos textos y trae lo demás elegido", () => {
   expect(html.match(/checked=""/g)).toHaveLength(2);
   expect(html).toMatch(/checked=""\/>Vertical 9:16/);
   expect(html).toMatch(/checked=""\/>5 segundos/);
+  expect(html).toContain("60 segundos");
   expect(html).toContain('<option value="" selected="">Sin música');
   expect(html).toMatch(/<button class="boton boton-primario" disabled=""[^>]*>Crear el clip/);
   expect(html).toContain("qué se ve y cómo se mueve");

@@ -2168,13 +2168,15 @@ acción», `musica.generar` y `render.entregar`. No hay un camino nuevo para la 
   `build/modelo/retrato.png` al pedir el video, y sólo vale si salió de los mismos rasgos, tema y estilo.
 - Sin medir con la tarjeta: el tiempo que se muestra es una estimación.
 
-## 121. «One-shot»: una imagen y un clip continuo de hasta 10 s (2026-12-26)
+## 121. «One-shot»: una imagen y un clip continuo de hasta 60 s (2026-12-26)
 
 **Decisión:** `/one-shot` (`src/servicios/one-shot.ts`) usa las piezas de «Una escena de acción»: `filmarToma`, `guardarAccion`,
 `musica.generar` y `render.entregar`. Un trabajo (`oneshot.crear`) hace la imagen y el clip; con música, siguen la canción y el video final.
 
 - **Más de 5 s con SVI 2 Pro** (LoRA con licencia MIT sobre Wan 2.2 I2V 14B, ya incluido en Wan2GP): la segunda pasada sigue desde el
   movimiento de la primera en la misma corrida. Seguir desde el último cuadro perdería la velocidad y se notaría un tirón. Baja 2,5 GB la primera vez.
+- **15, 30 y 60 s (`duracion`)** usan lo mismo con 4, 7 y 13 pasadas en una corrida, a unos 6 min cada una (sin medir). Si se corta, el clip empieza
+  de cero. Con tantas pasadas la imagen puede irse alejando de la inicial.
 - **«10 segundos» son 9,75 s** (157 cuadros): es lo que entra en dos pasadas. Un cuadro más pediría una tercera.
 - **La imagen sale con FLUX 3** si está en el equipo y no se eligió otro modelo para los videos. Su licencia no permite uso comercial: queda
   anotada en la toma, y en un proyecto comercial el control de calidad la bloquea.

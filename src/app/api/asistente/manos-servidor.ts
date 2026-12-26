@@ -265,7 +265,7 @@ const modeloCrear: Hacer = async ({ d }) => {
 };
 
 const oneShotCrear: Hacer = async ({ d }) => {
-  const r = await llamar<{ id: string }>(crearOneShot, "/api/one-shot", { imagen: d.imagen, movimiento: d.movimiento, animo: d.animo || undefined, avatar: d.avatar || undefined });
+  const r = await llamar<{ id: string }>(crearOneShot, "/api/one-shot", { imagen: d.imagen, movimiento: d.movimiento, duracion: d.duracion ? Number(d.duracion) : undefined, animo: d.animo || undefined, avatar: d.avatar || undefined });
   return { texto: "Estoy creando tu one-shot. Al terminar queda en «Mis videos».", ...enVideo(r.id), ...ESPERAR };
 };
 

@@ -628,6 +628,7 @@
     "dura": "Cuánto dura",
     "segundos": "{n} segundos",
     "largo": "Los clips de más de 5 segundos bajan 2,5 GB la primera vez.",
+    "muyLargo": "Cuanto más largo, más puede cambiar la imagen respecto del principio.",
     "musica": "Música (opcional)",
     "sinMusica": "Sin música",
     "crear": "Crear el clip",

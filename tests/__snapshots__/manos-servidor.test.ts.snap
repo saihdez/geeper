@@ -1092,6 +1092,29 @@ exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 
 }
 `;
 
+exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 50: oneshot.crear {"imagen":"un faro","movimiento":"la cámara avanza","duracion":"30"} 1`] = `
+{
+  "llamadas": [
+    {
+      "cuerpo": {
+        "duracion": 30,
+        "imagen": "un faro",
+        "movimiento": "la cámara avanza",
+      },
+      "params": {},
+      "ruta": "one-shot",
+      "url": "/api/one-shot",
+    },
+  ],
+  "resultado": {
+    "esperar": true,
+    "href": "/proyectos/undefined",
+    "proyecto": undefined,
+    "texto": "Estoy creando tu one-shot. Al terminar queda en «Mis videos».",
+  },
+}
+`;
+
 exports[`hacerMano: casos especiales > app.abrir sin escritorio manda a su página de Media 1`] = `
 {
   "llamadas": [

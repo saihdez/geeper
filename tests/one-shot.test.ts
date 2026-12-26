@@ -39,7 +39,7 @@ it("bastan los dos textos: sale vertical, de 5 s y sin música; lo que no existe
   const { PedidoOneShot } = await import("@/servicios/one-shot");
   // En una línea: Wan2GP haría un video por renglón.
   expect(PedidoOneShot.parse(textos)).toEqual({ imagen: "Un faro al atardecer", movimiento: "La cámara avanza. Las olas rompen.", formato: "9:16", segundos: 5 });
-  for (const mal of [{ imagen: " " }, { movimiento: undefined }, { segundos: 20 }, { animo: "otro" }]) expect(PedidoOneShot.safeParse({ ...textos, ...mal }).success).toBe(false);
+  for (const mal of [{ imagen: " " }, { movimiento: undefined }, { segundos: 20 }, { duracion: 20 }, { animo: "otro" }]) expect(PedidoOneShot.safeParse({ ...textos, ...mal }).success).toBe(false);
 });
 
 it("5 s van en una pasada; 8 y 10 s, en dos que se continúan", async () => {
@@ -49,13 +49,15 @@ it("5 s van en una pasada; 8 y 10 s, en dos que se continúan", async () => {
     expect(ajustesLargo(segundos)).toMatchObject({ model_type: "i2v_2_2_svi2pro", video_length: cuadros, sliding_window_size: 81, sliding_window_overlap: 4 });
     expect((cuadros - 81) / (81 - 4)).toBeLessThanOrEqual(1);
   }
+  const { pasadasOneShot } = await import("@/lib/one-shot");
+  expect([5, 8, 10, 15, 30, 60].map(pasadasOneShot)).toEqual([1, 2, 2, 4, 7, 13]);
 });
 
 it("con música: una imagen con FLUX, un clip y la cadena; al relanzar no repite la imagen", async () => {
   const { db } = await import("@/lib/db");
   const { leerProyecto } = await import("@/lib/almacen");
   const { crearOneShot, PedidoOneShot, pedirOneShot } = await import("@/servicios/one-shot");
-  const pedido = PedidoOneShot.parse({ ...textos, segundos: 10, animo: "calm" });
+  const pedido = PedidoOneShot.parse({ ...textos, duracion: 60, animo: "calm" });
   const p = await pedirOneShot(pedido);
   expect(await db.trabajo.findFirst({ where: { proyectoId: p.id } })).toMatchObject({
     tipo: "oneshot.crear", motor: "mpt", usaGpu: true, payload: { pedido, modelo: "flux3", cadena: ["musica.generar", "render.entregar"] },
@@ -70,7 +72,7 @@ it("con música: una imagen con FLUX, un clip y la cadena; al relanzar no repite
   expect(g.imagenes).toHaveLength(1);
   expect(g.imagenes[0]).toMatchObject({ model_type: "flux3_klein", resolution: "896x1600" });
   expect(g.planos).toHaveLength(2);
-  expect(g.planos[1]).toMatchObject({ model_type: "i2v_2_2_svi2pro", resolution: "544x960", video_length: 157, image_start: path.join(ctx.dir, "build", "one-shot", "imagen.png") });
+  expect(g.planos[1]).toMatchObject({ model_type: "i2v_2_2_svi2pro", resolution: "544x960", video_length: 961, image_start: path.join(ctx.dir, "build", "one-shot", "imagen.png") });
   expect(g.planos[1]!.prompt).toMatch(/^La cámara avanza\. Las olas rompen\. One single continuous shot with no cuts/);
 
   const guardado = (await leerProyecto(p.slug))!;

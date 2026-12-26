@@ -18,7 +18,7 @@ import { db } from "@/lib/db";
 import { Formato } from "@/lib/esquema";
 import { LIGHTNING_ACCION } from "@/lib/lightning";
 import { ajustesImagen, modeloImagen, MODELOS_IMAGEN } from "@/lib/modelos-imagen";
-import { SEGUNDOS_ONE_SHOT, TEXTO_ONE_SHOT } from "@/lib/one-shot";
+import { cuadrosOneShot, DURACIONES_ONE_SHOT, SEGUNDOS_ONE_SHOT, TEXTO_ONE_SHOT } from "@/lib/one-shot";
 import { correr } from "@/lib/proceso";
 import { dirDatos, FFMPEG } from "@/lib/rutas";
 import { NEGATIVO_REALISTA, PROMPT_DESENFOQUE } from "@/lib/setup-video";
@@ -40,6 +40,8 @@ export const PedidoOneShot = z.object({
   movimiento: Texto,
   formato: Formato.default("9:16"),
   segundos: z.literal(SEGUNDOS_ONE_SHOT).default(5),
+  /** Un clip largo; si viene, manda sobre `segundos`. */
+  duracion: z.literal(DURACIONES_ONE_SHOT).optional(),
   /** Sin ánimo, el video sale sin música. */
   animo: PedidoMusica.shape.animo.optional(),
   /** Quién sale, de «Avatares». */
@@ -59,11 +61,11 @@ async function personaElegida(id: string) {
 
 /**
  * Wan 2.2 I2V hace 5 s (81 cuadros) por pasada. Para más, SVI 2 Pro (los mismos pesos y dos LoRA) sigue desde el
- * movimiento de la pasada anterior dentro de la misma corrida: no hay empalme. 157 cuadros es lo que entra en dos.
+ * movimiento de la pasada anterior dentro de la misma corrida: no hay empalme.
  */
 export function ajustesLargo(segundos: number): AjustesWan2gp {
   if (segundos <= 5) return {};
-  return { model_type: "i2v_2_2_svi2pro", video_length: Math.min(segundos * 16 + 1, 157), sliding_window_size: 81, sliding_window_overlap: 4 };
+  return { model_type: "i2v_2_2_svi2pro", video_length: cuadrosOneShot(segundos), sliding_window_size: 81, sliding_window_overlap: 4 };
 }
 
 export const promptOneShot = (movimiento: string, deFoto = true) =>
@@ -124,7 +126,7 @@ export async function crearOneShot(ctx: ContextoPlano, proyectoId: string, pedid
   const ruta = await filmarToma(ctx, {
     dir, n: 1, prompt, formato: pedido.formato, imagen, segundos: pedido.segundos, modelos: ["i2v"],
     negativo: `${deFoto ? `${NEGATIVO_REALISTA}, ` : ""}scene cut, jump cut, camera shake`,
-    i2v: { ...LIGHTNING_ACCION, resolution: RESOLUCION_ACCION[pedido.formato], ...ajustesLargo(pedido.segundos) },
+    i2v: { ...LIGHTNING_ACCION, resolution: RESOLUCION_ACCION[pedido.formato], ...ajustesLargo(pedido.duracion ?? pedido.segundos) },
   });
 
   await alEmpezar("Guardando el video", 0.95);
