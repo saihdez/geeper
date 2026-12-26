@@ -55,17 +55,18 @@ export type PlanAccion = z.infer<typeof PlanAccion>;
 export function promptPlanAccion(que: string, tomas: number): string {
   return [
     `Plan a photorealistic action scene filmed as exactly ${tomas} shot(s) of ${SEGUNDOS_TOMA} seconds each, joined with straight cuts like a real film. Every shot is animated from its own still picture.`,
-    'Write "sujeto": who does the action, with fixed visible details (kind, colors, build, clothes, vehicle).',
-    'Write "lugar": the place, the light, and where each thing is. Everything the action needs must really be there: to jump from a roof into a pool, the water is directly below the roof edge, with no ground in between.',
+    'Write "sujeto": who does the action, with fixed visible details (kind, colors, build; for people also age, hair and clothes; the vehicle and its color). The pictures only know what you write here.',
+    'Write "lugar": the place, the light, and where each thing is. Only what the request names or clearly needs. If the subject jumps, falls or arrives somewhere, that destination is directly in its path, with nothing in between.',
     'Write "tomas", one entry per shot, in order:',
-    '- "cuadro": the still picture the shot starts from. The subject is ALREADY in the middle of the action (mid-stride, pedaling, in the air), sharp, whole body visible, never hidden by water, dust or objects. Wide or medium-wide side view with free space ahead and the destination visible.',
-    '- "movimiento": at most 60 words on what moves during those seconds: the body mechanics (legs, paws, wheels, weight), where it goes, and the physical effect (splash, dust, ripples). At real speed, never slow motion. One simple camera move that follows from the side.',
+    '- "cuadro": the still picture the shot starts from. The subject is ALREADY in the middle of the action and moving, sharp, whole body visible, never hidden behind anything. Wide or medium-wide side view with free space ahead.',
+    '- "movimiento": at most 60 words on what moves during those seconds: the body mechanics and weight, where it goes, and the real physical effect on what it touches. At real speed, never slow motion. One simple camera move that follows from the side.',
     tomas === 1
       ? "The single shot must start close enough to the main moment to complete it on screen."
-      : "Split the action so each shot has one clear movement: first the run or approach, then the main moment, then its result. A jump and its landing in the water belong to the same shot. If the scene has no single main moment (someone riding a bicycle), every shot keeps showing the same activity from another side or distance.",
-    "Do only what the scene asks for. English only. Nobody speaks. No text, logos or brands. Do not add people or animals that were not asked for.",
+      : "Split the action so each shot has one clear movement: the approach, then the main moment with its result. A jump and its complete landing belong to the same shot. If the request only names an ongoing activity, every shot keeps showing that same activity from another distance: do not invent a jump, an accident or an ending.",
+    "Keep the subject moving in the same screen direction (for example always left to right) and at full speed in every shot: it never stops, turns back or slows down unless the scene asks for it.",
+    "Do only what the scene asks for. Write every value in English, even if the request is in another language. Nobody speaks. No text, logos or brands. Do not add people or animals that were not asked for.",
     `Scene requested: ${JSON.stringify(que)}`,
-    'Answer with JSON only: {"sujeto":"...","lugar":"...","tomas":[{"cuadro":"...","movimiento":"..."}]}',
+    `Answer with JSON only, with exactly ${tomas} item(s) in "tomas": ${JSON.stringify({ sujeto: "...", lugar: "...", tomas: Array.from({ length: tomas }, () => ({ cuadro: "...", movimiento: "..." })) })}`,
   ].join("\n");
 }
 

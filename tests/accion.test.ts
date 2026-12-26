@@ -65,7 +65,10 @@ it("cada toma empieza en su propio cuadro, con el mismo sujeto y lugar", async (
   }
   expect(promptCuadro(plan, 0)).not.toContain("same subject from the picture");
   expect(promptCuadro(plan, 1)).toContain("same subject from the picture");
-  expect(promptPlanAccion("un niño en bicicleta", 3)).toContain("exactly 3 shot(s)");
+  const pedido = promptPlanAccion("un niño en bicicleta", 3);
+  expect(pedido).toContain("exactly 3 shot(s)");
+  // Un ejemplo del techo y la piscina se colaba en otras escenas: el niño terminaba saltando al agua.
+  expect(pedido).not.toMatch(/pool|roof|water|splash/i);
 });
 
 it("encola videos narrados y recortes libres sin asignarlos a ninguna identidad", async () => {
