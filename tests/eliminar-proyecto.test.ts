@@ -42,6 +42,27 @@ describe("eliminar un proyecto", () => {
     expect(await db.trabajo.count({ where: { proyectoId: "borrame" } })).toBe(1);
   });
 
+  it("si volvió a la lista con restos, se elimina igual y se restaura el video de verdad", async () => {
+    await crear("vuelto");
+    const primera = await m.eliminarProyecto("vuelto");
+    await db.proyecto.update({ where: { id: "vuelto" }, data: { estado: "fallido" } });
+    fs.mkdirSync(path.join(dirProyecto("vuelto"), "logs"), { recursive: true });
+    fs.renameSync(primera.papelera!, `${primera.papelera}-antes`);
+    await db.sistema.update({ where: { clave: "papelera.proyecto.vuelto" }, data: { valor: JSON.stringify({ nombre: `${path.basename(primera.papelera!)}-antes`, estado: "ensamblado" }) } });
+    await m.eliminarProyecto("vuelto");
+    expect(fs.existsSync(dirProyecto("vuelto"))).toBe(false);
+    await m.restaurarProyecto("vuelto");
+    expect(fs.existsSync(path.join(dirProyecto("vuelto"), "geeper.json"))).toBe(true);
+    expect((await db.proyecto.findUniqueOrThrow({ where: { id: "vuelto" } })).estado).toBe("ensamblado");
+  });
+
+  it("un trabajo de un video en la papelera no se vuelve a intentar", async () => {
+    await crear("tirado");
+    const t = await db.trabajo.create({ data: { proyectoId: "tirado", tipo: "render.entregar", motor: "render", estado: "fallido", payload: {} } });
+    await m.eliminarProyecto("tirado");
+    await expect((await import("@/lib/cola")).relanzar(t.id)).rejects.toThrow(/papelera/);
+  });
+
   it("no se puede con un trabajo en la fila o corriendo; el proyecto queda igual", async () => {
     await crear("ocupado");
     await db.trabajo.create({ data: { proyectoId: "ocupado", tipo: "render.entregar", motor: "render", estado: "corriendo", payload: {} } });

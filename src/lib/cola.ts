@@ -291,7 +291,8 @@ export function conIntentoAnterior(
  */
 export async function relanzar(id: string) {
   const RELANZABLES = ["fallido", "interrumpido", "cancelado"];
-  const t = await db.trabajo.findUnique({ where: { id }, select: { tipo: true, estado: true, error: true, etapa: true, log: true, iniciado: true, terminado: true, anteriores: true } });
+  const t = await db.trabajo.findUnique({ where: { id }, select: { tipo: true, estado: true, error: true, etapa: true, log: true, iniciado: true, terminado: true, anteriores: true, proyecto: { select: { estado: true } } } });
+  if (t?.proyecto?.estado === "papelera") throw new Error("Ese video está en la papelera. Restáuralo desde Mis videos y vuelve a intentar.");
   if (t && soloAMano(t.tipo)) throw new Error(PIDELO_DE_NUEVO);
   if (!t || !RELANZABLES.includes(t.estado)) throw new Error("Sólo se relanzan trabajos fallidos, interrumpidos o cancelados");
   const r = await db.trabajo.updateMany({

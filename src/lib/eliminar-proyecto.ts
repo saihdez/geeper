@@ -59,7 +59,13 @@ async function mover(id: string, restaurar: boolean) {
         }
         const nombre = existsSync(carpeta) ? nombreEnPapelera(p.slug) : null;
         papelera = nombre ? path.join(dirPapelera(), nombre) : null;
-        await tx.sistema.create({ data: { clave, valor: JSON.stringify({ nombre, estado: p.estado }) } });
+        // Con nota de una papelera anterior, el video es el de esa carpeta y ésta sólo tiene restos: la nota no se pisa.
+        const nota = await tx.sistema.findUnique({ where: { clave } });
+        const anterior = nota && (JSON.parse(nota.valor) as { nombre: string | null }).nombre;
+        if (!anterior || !existsSync(path.join(dirPapelera(), path.basename(anterior)))) {
+          const valor = JSON.stringify({ nombre, estado: p.estado });
+          await tx.sistema.upsert({ where: { clave }, create: { clave, valor }, update: { valor } });
+        }
         await tx.proyecto.update({ where: { id }, data: { estado: "papelera" } });
       }
       if (papelera) {

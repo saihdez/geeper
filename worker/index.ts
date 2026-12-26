@@ -149,8 +149,8 @@ async function correrUno(motor: Motor): Promise<boolean> {
     if (apagando) await fallar(t.id, workerId, "Interrumpido: el worker se apagó a mitad. Relánzalo cuando quieras.", "interrumpido");
     else if (!ctrl.signal.aborted) {
       await fallar(t.id, workerId, tapar(e instanceof Error ? e.message : String(e)));
-      // Una publicación fallida no cambia el estado del proyecto (el render sigue entregado).
-      if (proyecto && t.motor !== "red") await db.proyecto.update({ where: { id: proyecto.id }, data: { estado: "fallido" } }).catch(() => undefined);
+      // Una publicación fallida no cambia el estado del proyecto (el render sigue entregado), y lo que está en la papelera no vuelve a la lista.
+      if (proyecto && t.motor !== "red") await db.proyecto.updateMany({ where: { id: proyecto.id, estado: { not: "papelera" } }, data: { estado: "fallido" } }).catch(() => undefined);
     }
     avisar(`${motor}: ${t.tipo} ${t.id} ${ctrl.signal.aborted ? "detenido" : "falló"}: ${e instanceof Error ? e.message.split("\n")[0] : e}`);
   };

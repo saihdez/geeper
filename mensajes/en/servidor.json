@@ -152,6 +152,7 @@
   "faltaUnaPiezaDelEstudioPara": "A studio piece is missing to remove backgrounds: System → “Prepare studio”.",
   "elEsquemaTieneRefOllamaNo": "The schema has $ref: Ollama does not convert it well to grammar; simplify it.",
   "soloSeRelanzanTrabajosFallidosInterrumpidos": "Only failed, interrupted, or canceled jobs are relaunched",
+  "eseVideoEstaEnLaPapelera": "That video is in the trash. Restore it from My videos and try again.",
   "esteVideoNoSePuedePausar": "This video cannot be paused; if you want, cancel it.",
   "soloSePausanTrabajosEnCola": "Only queued or running jobs can be paused",
   "elTrabajoCambioMientrasTantoVuelve": "The job changed while waiting; try again",

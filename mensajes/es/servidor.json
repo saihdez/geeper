@@ -152,6 +152,7 @@
   "faltaUnaPiezaDelEstudioPara": "Falta una pieza del estudio para quitar fondos: Sistema → «Preparar el estudio».",
   "elEsquemaTieneRefOllamaNo": "El esquema tiene $ref: Ollama no lo convierte bien en gramática; simplifícalo.",
   "soloSeRelanzanTrabajosFallidosInterrumpidos": "Sólo se relanzan trabajos fallidos, interrumpidos o cancelados",
+  "eseVideoEstaEnLaPapelera": "Ese video está en la papelera. Restáuralo desde Mis videos y vuelve a intentar.",
   "esteVideoNoSePuedePausar": "Este video no se puede pausar; si quieres, cancélalo.",
   "soloSePausanTrabajosEnCola": "Sólo se pausan trabajos en cola o en curso",
   "elTrabajoCambioMientrasTantoVuelve": "El trabajo cambió mientras tanto; vuelve a intentarlo",
