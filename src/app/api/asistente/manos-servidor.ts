@@ -7,6 +7,7 @@ import { POST as crearCampana } from "@/app/api/anuncios/route";
 import { POST as audio } from "@/app/api/audio/route";
 import { POST as crearAvatar } from "@/app/api/avatares/route";
 import { POST as crearOneShot } from "@/app/api/one-shot/route";
+import { segundosDe } from "@/lib/one-shot";
 import { POST as crearModelo } from "@/app/api/video-modelo/route";
 import { POST as subirImagen } from "@/app/api/biblioteca/route";
 import { POST as crearEscena3d } from "@/app/api/escenas-3d/route";
@@ -265,7 +266,7 @@ const modeloCrear: Hacer = async ({ d }) => {
 };
 
 const oneShotCrear: Hacer = async ({ d }) => {
-  const r = await llamar<{ id: string }>(crearOneShot, "/api/one-shot", { imagen: d.imagen, movimiento: d.movimiento, duracion: d.duracion ? Number(d.duracion) : undefined, animo: d.animo || undefined, avatar: d.avatar || undefined });
+  const r = await llamar<{ id: string }>(crearOneShot, "/api/one-shot", { imagen: d.imagen, movimiento: d.movimiento, duracion: d.duracion ? segundosDe(d.duracion) : undefined, animo: d.animo || undefined, avatar: d.avatar || undefined });
   return { texto: "Estoy creando tu one-shot. Al terminar queda en «Mis videos».", ...enVideo(r.id), ...ESPERAR };
 };
 
