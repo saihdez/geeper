@@ -1,0 +1,20 @@
+{
+  "tv": {
+    "titulo": "Televisor",
+    "intro": "Mira canales en vivo desde esta página, sin instalar nada y gratis siempre. Pega el link de una lista de canales o elige un archivo .m3u: la lista se queda guardada en este navegador.",
+    "comoSacaLaLista": "Si tus canales están en Xuper TV, comparte su lista desde esa app y pega aquí el texto que aparece; también sirve elegir el archivo .m3u que ya tengas.",
+    "pegarLink": "Pega un link de lista (.m3u o .m3u8)",
+    "traer": "Ver los canales",
+    "elegirArchivo": "Elegir un archivo",
+    "quitarLista": "Quitar la lista",
+    "listaGuardada": "La lista guardada en este navegador: {n} canales.",
+    "canales": "{n} canales",
+    "buscar": "Buscar un canal o un grupo",
+    "sinGrupo": "Sin grupo",
+    "vacio": "Todavía no hay ninguna lista de canales en este navegador.",
+    "vacioEjemplo": "Con la lista puesta se ven los canales por grupo y con su buscador, y al tocar uno empieza a verse aquí mismo.",
+    "nadaQueCoincide": "Ningún canal coincide con lo que escribiste. Prueba con menos palabras.",
+    "noEncontrado": "No se leyó ningún canal en ese texto o link. Revisa que sea una lista .m3u completa.",
+    "noReproduce": "Este navegador no abre el canal «{nombre}». Vuelve a intentar con otro canal de la lista, o copia su link y pruébalo en otro reproductor."
+  }
+}
