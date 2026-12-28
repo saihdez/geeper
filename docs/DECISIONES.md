@@ -2469,7 +2469,7 @@ Claude Code puede leer la documentación de la versión que el repo tiene instal
 | video-use | «Medir el archivo terminado»: el QC avisa de pantalla en negro (≥ 0,3 s) y de partes mudas (≥ 2 s), sin bloquear. En 7 videos ya hechos no dio falsas alarmas y encontró uno con 3 s mudos al final |
 | claude-video | «Primero los subtítulos que ya trae el video»: al buscar momentos se puntúa todo el material por lo que se dice y por las risas anotadas (`src/lib/habla-fuente.ts`), sin transcribirlo. Whisper sigue afinando los bordes |
 | ffmpeg-skill | Herramienta de los agentes en todos los repos, no de la app: Geeper ya hace lo mismo por su cuenta |
-| HyperFrames | Sigue en 0.9.27. La 0.10.79 se probó aparte, sin tarjeta, con 6 s de un proyecto: abre, revisa y sale casi igual (SSIM 0,984). Completa el `check` que faltaba en §135; quedan un proyecto entero con audio y las pruebas de `/novedades`. Publica varias versiones por día y algunas corrigen cuadros negros de la anterior |
+| HyperFrames | Sigue en 0.9.27. La 0.10.79 se probó aparte, sin tarjeta, con 6 s de un proyecto: abre, revisa y sale parecido, no idéntico (SSIM 0,961 en todos los fotogramas). Completa el `check` que faltaba en §135; quedan un proyecto entero con audio y las pruebas de `/novedades`. Publica varias versiones por día y algunas corrigen cuadros negros de la anterior |
 | Whisper | Sin cambios: el repo de OpenAI no publica desde junio de 2025 y whisper.cpp con `medium` da los mejores tiempos medidos (`MODELOS.md`) |
 
 - **Fuera de la app:** `skills-video` (timer diario) mantiene `ffmpeg-skill` y `mirar-video`, que le da a cualquier agente los fotogramas y el texto de un video con el
@@ -2481,6 +2481,11 @@ Claude Code puede leer la documentación de la versión que el repo tiene instal
 
 **Qué es NOCA** (github.com/NVIDIA/NOCA, Apache-2.0, revisado en `0807956`): un agente de investigación que maneja escritorios enteros desde
 una máquina virtual y un contenedor aparte. No se instala: pide otra máquina encendida y Geeper ya tiene una pantalla propia por programa (§85).
+- **«Segunda mirada» también ve el video:** hasta seis imágenes de la revisión del último video, si es de la versión actual. Sólo las recibe la IA de esta
+  PC («Automático» u Ollama); con un modelo de internet o de llama.cpp van únicamente las palabras, y la pantalla lo dice. Si el modelo no puede con ellas,
+  se repite sin imágenes.
+- **«Arreglar todo» corrige un final mudo** poniendo una canción libre acorde al tema (`musicaQueFalta`), como en los videos nuevos. No lo hace si ya hay
+  música, si es un clip de una grabación o si el estilo va sin música: ahí decide la persona.
 Se tomaron sus reglas; el código es propio y no suma dependencias.
 
 **Decisión 1: el asistente de los programas ve la pantalla y usa el ratón y el teclado** (`src/lib/pantalla-control.ts`, `src/lib/pantalla-rfb.ts`).
