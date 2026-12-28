@@ -17,6 +17,7 @@ import { PYTHON_CLIPS } from "@/lib/fuentes";
 import { db } from "@/lib/db";
 import { existeClave, rutaClave } from "./redes/cifrado";
 import { ErrorArchivoPrivado } from "./redes/archivo-privado";
+import { chequearSkills } from "./skills-al-dia";
 import { leerConfig, rutaRedes, type ConfigRedes } from "./redes/config";
 import { revisarPrivados } from "./redes/privados";
 import { cargarAppsPuente } from "./redes/puente";
@@ -72,6 +73,8 @@ export async function diagnosticar(): Promise<Chequeo[]> {
     await chequearAlineacion(),
     ...await diagnosticarRedes(),
   ];
+  const skills = chequearSkills();
+  if (skills) c.push(skills);
   // En la app de escritorio, lo que se arregla con «Preparar el estudio» también entra en «Arreglar todo».
   for (const x of c) if (!x.reparo && x.arreglo === PREPARAR && (!x.ok || x.aviso)) x.reparo = "estudio";
   return c;

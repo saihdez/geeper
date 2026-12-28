@@ -9,6 +9,7 @@ const { plataforma, correr, apiViva, trabajo } = vi.hoisted(() => ({
   trabajo: vi.fn(async (): Promise<null | { tipo: string }> => null),
 }));
 vi.mock("@/lib/plataforma", () => plataforma);
+vi.mock("@/servicios/skills-al-dia", () => ({ chequearSkills: () => null }));
 vi.mock("@/lib/proceso", () => ({ correr }));
 vi.mock("@/lib/mpt", () => ({ apiViva }));
 vi.mock("@/lib/db", () => ({ db: { trabajo: { findFirst: trabajo }, cuenta: { count: async () => 0 } } }));
