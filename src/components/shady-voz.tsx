@@ -22,6 +22,8 @@ const TOPE_MS = 45_000;
 const SEGUIR_MS = 5000;
 /** Un audio que no avanza en este tiempo se da por terminado. */
 const QUIETO_MS = 3000;
+/** El sonido del navegador parado este tiempo: se avisa en vez de seguir «escuchando» sin oír. */
+const SIN_SONIDO_MS = 5000;
 const CLAVE_VOZ = "geeper:geepy:voz";
 
 /** Una frase con una voz de Geeper; null si no se pudo (la dice la voz del sistema). */
@@ -90,7 +92,12 @@ export function ConversarPorVoz({ nombre = "ShadyAI", decir, disabled, alTermina
     analizador.fftSize = 1024;
     audio.createMediaStreamSource(flujo).connect(analizador);
     const muestras = new Float32Array(analizador.fftSize);
+    let iba = -1;
+    let desde = performance.now();
     const reloj = setInterval(() => {
+      // Si el navegador pierde la salida de sonido (unos audífonos que se desconectan), su reloj se para y el micrófono da puro silencio.
+      if (audio.currentTime !== iba) { iba = audio.currentTime; desde = performance.now(); }
+      else if (performance.now() - desde > SIN_SONIDO_MS) { setAviso(t("sinSonido")); return terminar(); }
       analizador.getFloatTimeDomainData(muestras);
       let suma = 0;
       for (const m of muestras) suma += m * m;
@@ -148,6 +155,8 @@ export function ConversarPorVoz({ nombre = "ShadyAI", decir, disabled, alTermina
     const f = new FormData();
     f.append("audio", audio, audio.type.includes("ogg") ? "voz.ogg" : audio.type.includes("mp4") ? "voz.m4a" : "voz.webm");
     f.append("idioma", idioma.slice(0, 2));
+    // Sin esto, whisper escribe «Geepy» como «Happy» o «GEPI».
+    f.append("glosario", `${nombre}, Geeper`);
     const { texto } = await pedir<{ texto: string }>("/api/dictado", { method: "POST", body: f });
     return texto.trim();
   }

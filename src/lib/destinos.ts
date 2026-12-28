@@ -50,6 +50,7 @@ export const DESTINOS: Destino[] = [
   { id: "invitaciones", ruta: "/invitaciones/nueva", seccion: "/invitaciones", grupo: "crear", dentroDe: "webs" },
   { id: "webs", ruta: "/webs/nueva", seccion: "/webs", grupo: "crear", enMenu: "websInvitaciones" },
   { id: "juegos", ruta: "/juegos", grupo: "crear" },
+  { id: "tv", ruta: "/tv", grupo: "crear" },
   { id: "tablero", ruta: "/tablero", grupo: "crear", dentroDe: "crearImagen" },
   { id: "imagenes", ruta: "/workflows", grupo: "crear" },
   { id: "editarFoto", ruta: "/editar/foto", grupo: "editar", dentroDe: "crearImagen" },
@@ -76,7 +77,6 @@ export const DESTINOS: Destino[] = [
   { id: "lugar3d", ruta: "/lugar-3d", grupo: "aparte", dentroDe: "escenas3d" },
   { id: "configuracion", ruta: "/configuracion", grupo: "aparte" },
   { id: "sistema", ruta: "/sistema", grupo: "aparte", dentroDe: "configuracion" },
-  { id: "tv", ruta: "/tv", grupo: "aparte" },
   { id: "trabajos", ruta: "/trabajos", grupo: "aparte" },
 ];
 

@@ -35,6 +35,9 @@ export function respuestaHablada(dicho: string): "si" | "no" | null {
   return palabras.some((p) => SI.has(p)) ? "si" : null;
 }
 
+/** Whisper oye mal un «sí» suelto («Se iba», «Se…»): algo tan corto tras una pregunta no es un pedido nuevo, se vuelve a preguntar. */
+export const respuestaDudosa = (dicho: string): boolean => dicho.replace(/[^\p{L}]/gu, "").length <= 5;
+
 const CONSULTA = /\[\[\s*conectores\s*:\s*([\s\S]+?)\]\]/i;
 
 /** Lo que se le suma al pedido cuando se dijo por voz. `conectores`: si se pueden consultar las cuentas de la persona. */

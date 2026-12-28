@@ -20,7 +20,7 @@ import { MODELOS_CLAUDE, MOTORES_CHARLA, NOMBRE_MOTOR, type MotorCharla } from "
 import { Aviso, Cargando, pedir, postJson } from "./comun";
 import { useEnEstaPc } from "./islote";
 import { ConversarPorVoz } from "./shady-voz";
-import { guiaGeepy, respuestaHablada, separarConsulta } from "@/lib/geepy";
+import { guiaGeepy, respuestaDudosa, respuestaHablada, separarConsulta } from "@/lib/geepy";
 import { EsperaTarjeta, useEsperaTarjeta } from "./espera-tarjeta";
 import { elementosHistorial, FILA, grupoFecha, PUNTO, type Marca, type ResumenCharla, type TareaLista } from "./shady-historial";
 import { MenuModelo, MenuPermisos, modelosApagados, nombreCorto } from "./shady-menus";
@@ -324,7 +324,9 @@ export function ShadyFlotante({ ruta, pagina, visible, lugarBotones }: { ruta: s
     if (ocupadaCharla || !valor.startsWith("hablar:")) return null;
     const nuevo: Mensaje = { rol: "persona", texto: dicho };
     const antes = planPropuesto();
-    const decision = antes && mensajes.at(-1)?.plan === antes.id ? respuestaHablada(dicho) : null;
+    const preguntado = antes && mensajes.findLast((m) => m.plan)?.plan === antes.id;
+    const decision = preguntado ? respuestaHablada(dicho) : null;
+    if (preguntado && !decision && respuestaDudosa(dicho)) return t("geepyRepite");
     if (antes && decision) {
       if (decision === "no") cancelarPlan(antes.id);
       const texto = t(decision === "no" ? "geepyCancelado" : aprobarHablando(antes.id, proyecto) ? "geepyEmpece" : "geepyEnPantalla");

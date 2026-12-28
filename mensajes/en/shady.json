@@ -760,7 +760,8 @@
     "modoHacer": "Uses Geeper for you: videos, websites, images, publishing…",
     "modoCambiar": "Changes how Geeper works or looks",
     "notaCambio": "This changes Geeper itself. Check the request and send it.",
-    "geepyPregunta": "Should I do it?",
+    "geepyPregunta": "Should I do it? Say “yes, do it” or “no, thanks”.",
+    "geepyRepite": "I didn't catch that. Say “yes, do it” or “no, thanks”.",
     "geepyEmpece": "Done, I've started. You can follow it right here.",
     "geepyEnPantalla": "I need you to review and approve this one on the screen.",
     "geepyCancelado": "Okay, I won't do it.",
@@ -1069,6 +1070,7 @@
     "pensando": "Thinking",
     "hablando": "Answering",
     "terminar": "End",
+    "sinSonido": "The browser lost its sound and I stopped hearing you. Check your headphones or speakers and start again.",
     "sinMicrofono": "This browser can't use the microphone.",
     "permiso": "I don't have permission to use the microphone. Allow it and try again."
   },

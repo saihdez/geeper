@@ -2872,6 +2872,10 @@ Win+Alt; guarda memorias, recordatorios, portapapeles y calendarios en la PC. C�
 
 - **La voz queda abierta mientras se conversa** y se cierra a los 3 minutos: abrir Kokoro en cada frase tardaba 2,7 s; abierto, de 0,4 a 0,8 s. Si no está lista, habla la del sistema.
 - **El «sí» hablado** aprueba sólo si es la frase entera («bueno» solo, no) y el plan está completo. Publicar, o un paso con permiso aparte, se aprueba en la pantalla.
+- **Whisper oye mal un «sí» suelto** («Se iba»). Geepy pide «sí, hazlo» o «no, gracias», y ante algo de cinco letras o menos vuelve a preguntar. No se le da «sí» como pista a whisper:
+  podría escribirlo al oír un ruido, y eso aprobaría un plan. El nombre «Geepy» sí va de pista.
+- **«¿Para qué sirve Clips?» no es una orden** (`PREGUNTA` en `manos.ts`): la contesta el modelo en vez de proponer un plan. Vale también al escribir.
+- **Si el navegador pierde el sonido,** el micrófono da silencio sin avisar: a los 5 s Geepy lo dice y termina, en vez de seguir «escuchando».
 - **Las cuentas (correo, calendario, archivos, notas)** se consultan con los conectores del Claude Code de la persona, sólo desde la PC y sólo para leer: Claude recibe una lista
   cerrada de herramientas de lectura, sin terminal ni archivos, y lo demás se niega (`dontAsk`). Cargar todos los conectores costaba unos 616.000 tokens por pregunta; con ToolSearch se cargan los que hacen falta.
 - **Lo que sale de esas cuentas no viaja al modelo del panel**, que puede ser de otra empresa: se ve y se oye, y al modelo le llega sólo un aviso de que se consultó.

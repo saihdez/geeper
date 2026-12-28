@@ -11,6 +11,12 @@ const sin = { hayVideo: false };
 const con = { hayVideo: true };
 const ids = (texto: string, x = sin, cat = c) => entenderPedido(texto, cat, x).map((p) => p.mano);
 
+it("una pregunta sobre una herramienta no es una orden; un tema que empieza igual, sí", () => {
+  for (const q of ["¿Para qué sirve la sección de Clips?", "Hola, Geepy, ¿para qué sirve la sección de clips?", "O la Geepy para que sirve la sección de clips.", "¿Cómo funciona Clips?", "Qué es un clip"]) expect(ids(q), q).toEqual([]);
+  expect(ids("Crea un video sobre cómo funciona un motor")).toEqual(["video.crear"]);
+  expect(ids("Saca clips de https://youtu.be/abc")).toEqual(["clips.buscar"]);
+});
+
 describe("manos: reconocer pedidos sin IA", () => {
   it("crear un video con su tema, tal como lo escribió", () => {
     const [p] = entenderPedido("Crea un video sobre cómo hacer pan casero", c, sin);

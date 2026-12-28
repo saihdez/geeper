@@ -760,7 +760,8 @@
     "modoHacer": "Usa Geeper por ti: videos, webs, imágenes, publicar…",
     "modoCambiar": "Cambia cómo funciona o cómo se ve Geeper",
     "notaCambio": "Esto cambia Geeper por dentro. Revisa el pedido y envíalo.",
-    "geepyPregunta": "¿Lo hago?",
+    "geepyPregunta": "¿Lo hago? Di «sí, hazlo» o «no, gracias».",
+    "geepyRepite": "No te entendí bien. Di «sí, hazlo» o «no, gracias».",
     "geepyEmpece": "Listo, ya empecé. Puedes ver cómo va aquí mismo.",
     "geepyEnPantalla": "Para esto necesito que lo revises y lo apruebes en la pantalla.",
     "geepyCancelado": "De acuerdo, no lo hago.",
@@ -1069,6 +1070,7 @@
     "pensando": "Pensando",
     "hablando": "Respondiendo",
     "terminar": "Terminar",
+    "sinSonido": "Se cortó el sonido del navegador y dejé de oírte. Revisa los audífonos o parlantes y vuelve a empezar.",
     "sinMicrofono": "Este navegador no permite usar el micrófono.",
     "permiso": "No tengo permiso para usar el micrófono. Actívalo y vuelve a intentar."
   },

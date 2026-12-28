@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { frasesParaLeer, guiaGeepy, respuestaHablada, separarConsulta } from "@/lib/geepy";
+import { frasesParaLeer, guiaGeepy, respuestaDudosa, respuestaHablada, separarConsulta } from "@/lib/geepy";
 import { LECTURA_CONECTORES } from "@/servicios/geepy-conectores";
 import { argsPregunta } from "@/servicios/claude-texto";
 import { aprobarHablando, guardarPlan, planPropuesto, type PasoPlan } from "@/components/plan-asistente";
@@ -23,6 +23,11 @@ describe("el «sí» hablado", () => {
   it.each(["Sí.", "Dale, hazlo", "Sí, por favor.", "ok sí", "Yes, go ahead"])("aprueba: %s", (x) => expect(respuestaHablada(x)).toBe("si"));
   it.each(["No.", "No, gracias", "Todavía no", "Cancélalo", "No, not now", "sí no"])("rechaza: %s", (x) => expect(respuestaHablada(x)).toBe("no"));
   it.each(["Bueno", "Listo", "Sí, pero con otra foto", "Hazlo en azul", "", "¿Qué video es ese?"])("no decide: «%s»", (x) => expect(respuestaHablada(x)).toBeNull());
+});
+
+it("un «sí» mal oído se vuelve a preguntar; un pedido, no", () => {
+  expect(["Se iba.", "Se...", "SAVE", "Nose."].map(respuestaDudosa)).toEqual([true, true, true, true]);
+  expect(["Hazlo en azul", "Otra foto"].map(respuestaDudosa)).toEqual([false, false]);
 });
 
 describe("aprobar un plan hablando", () => {

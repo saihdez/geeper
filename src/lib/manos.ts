@@ -974,8 +974,12 @@ function partirPedido(texto: string): string[] {
   return partes.map((p) => p.trim()).filter(Boolean).slice(0, 5);
 }
 
+/** «¿Para qué sirve Clips?» nombra una herramienta pero no la pide. Sólo al empezar: «un video sobre cómo funciona…» sí es una orden. */
+const PREGUNTA = /^(.{0,16}\bgeepy )?((hola|oye|hey|geeper|y) )*(para que (sirve|es|se usa)|que (es|hace|significa)|como (funciona|se usa))\b/;
+
 /** Reconoce sin IA uno o varios pasos en el pedido. Vacío si no es una orden que Geeper sepa hacer. */
 export function entenderPedido(texto: string, c: Catalogo, op: { hayVideo: boolean }): Paso[] {
+  if (PREGUNTA.test(normalizar(texto))) return [];
   const reconocer = (partes: string[]): Paso[] | null => {
     const pasos: Paso[] = [];
     let hayVideo = op.hayVideo;
