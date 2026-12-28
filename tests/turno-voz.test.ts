@@ -58,6 +58,6 @@ describe("interrumpir", () => {
 });
 
 it("reconoce una frase a medias", () => {
-  for (const si of ["Quiero que el título sea...", "ponlo en azul y", "Haz un video para.", "primero, eh", "make it blue and", "tres cosas:"]) expect(fraseIncompleta(si), si).toBe(true);
+  for (const si of ["Quiero que el título sea...", "Quiero que el título sea", "ponlo en azul y", "Haz un video para.", "primero, eh", "make it blue and", "tres cosas:"]) expect(fraseIncompleta(si), si).toBe(true);
   for (const no of ["Ponlo en azul.", "¿Qué es eso que?", "hazlo más grande", "sí", ""]) expect(fraseIncompleta(no), no).toBe(false);
 });

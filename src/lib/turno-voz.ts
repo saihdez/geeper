@@ -69,7 +69,7 @@ export function crearInterrupcion() {
 }
 
 /** Palabras con las que nadie termina una frase, en español y en inglés. */
-const SIGUE = new Set(("y e o u ni pero porque aunque que si como cuando donde mientras con sin de del al para por en entre desde hasta hacia sobre según el la los las un una unos unas mi tu su mis tus sus "
+const SIGUE = new Set(("y e o u ni pero porque aunque que si como cuando donde mientras con sin de del al para por en entre desde hasta hacia sobre según sea sean el la los las un una unos unas mi tu su mis tus sus "
   + "and or but because although that if when where while with without of to for in on from by the a an my your his her their").split(" "));
 const MULETILLA = /^(eh+|em+|este|mmm*|um+|uh+)$/;
 
