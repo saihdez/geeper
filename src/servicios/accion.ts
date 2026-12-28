@@ -19,13 +19,14 @@ import { db } from "@/lib/db";
 import { VIDEO_LIBRE } from "@/lib/video-libre";
 import { SCHEMA_VERSION, validarProyecto, type Asset, type Escena, type Formato } from "@/lib/esquema";
 import { metricas } from "@/lib/formatos";
+import { ajustesGuia, crearGuia, pasosCamara } from "@/lib/guia-camara";
 import { FLUIDO_X2, FLUIDO_X4, LIGHTNING_ACCION, LIGHTNING_I2V } from "@/lib/lightning";
 import { ajustesImagen, modeloImagen } from "@/lib/modelos-imagen";
 import { obtenerPlantilla } from "@/lib/plantillas";
 import { correr } from "@/lib/proceso";
 import { dirProyecto, FFMPEG } from "@/lib/rutas";
 import { NEGATIVO_REALISTA, PROMPT_DESENFOQUE } from "@/lib/setup-video";
-import { ajustesWan2gp, generarImagenes, generarImagenesLote, generarPlano, instalacionWan2gp, modeloPlano, Wan2gpColgado, type AjustesWan2gp } from "@/lib/wan2gp";
+import { ajustesWan2gp, cuadrosPara, generarImagenes, generarImagenesLote, generarPlano, instalacionWan2gp, modeloPlano, Wan2gpColgado, type AjustesWan2gp } from "@/lib/wan2gp";
 import { RESOLUCION_CUADRO } from "./actuar";
 import { MODELO_GANCHOS } from "./ganchos";
 import { pedirJson, type OpcionesLlm } from "./llm-local";
@@ -44,8 +45,8 @@ const NEGATIVO_ACCION = `${NEGATIVO_REALISTA.replace("blurry, ", "")}, slow moti
 
 const opciones = (o: object) => Object.keys(o).map((k) => `"${k}"`).join("|");
 const FORMA = (tomas: number) => ({
-  sujeto: "...", lugar: "...", maqueta: { figura: "...", largo: 0, cosas: [{ forma: "...", x: 0, z: 0, ancho: 0, alto: 0, fondo: 0 }] },
-  tomas: Array.from({ length: tomas }, () => ({ cuadro: "...", movimiento: "...", camara: { plano: "...", altura: "...", mueve: "..." }, recorrido: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }] })),
+  sujeto: "...", lugar: "...", maqueta: { figura: "...", largo: 0, cosas: [{ forma: "...", x: 0, z: 0, ancho: 0, alto: 0, fondo: 0 }], otros: [{ quien: "...", figura: "...", largo: 0 }] },
+  tomas: Array.from({ length: tomas }, () => ({ cuadro: "...", movimiento: "...", camara: { plano: "...", altura: "...", mueve: "..." }, recorrido: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }], otros: [[{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }]] })),
 });
 
 export function promptPlanAccion(que: string, tomas: number): string {
@@ -58,7 +59,8 @@ export function promptPlanAccion(que: string, tomas: number): string {
     '- "movimiento": at most 60 words on what moves during those seconds: the body mechanics and weight, where it goes, and the real physical effect on what it touches. At real speed, never slow motion. Do not mention the camera here.',
     `- "camara": {"plano": ${opciones(PLANOS_TOMA)}, "altura": ${opciones(ALTURAS_TOMA)}, "mueve": ${opciones(MOVIMIENTOS_TOMA)}}. Pick what shows this moment best; "sigue" (tracking alongside) for a subject that travels. Consecutive shots differ in "plano" or "altura".`,
     '- "recorrido": 2 to 6 points {"x","y","z"} in meters, equally spaced in time, with the path of the subject\'s feet or wheels in this shot. x is screen left to right, y is height above the ground, z is toward the viewer. Same coordinates in every shot; the next shot goes on from about where the last one ended.',
-    `Write "maqueta", the same place as simple blocks for a rehearsal: "figura" (exactly one of these words: ${FIGURAS.join("|")}; "animal" for any four-legged animal, "ave" for birds), "largo" (its longest side in meters, real size) and "cosas" (at most 6 fixed things that matter: "forma" ${COSAS.join("|")}, center "x" and "z", "ancho" along x, "alto", "fondo" along z). Things rest on the ground. If the subject moves on top of something raised, include it as a "bloque" right under its path, and y is the height of that block.`,
+    `Write "maqueta", the same place as simple blocks for a rehearsal: "figura" (what the subject is, exactly one of these words: ${FIGURAS.join("|")}; "animal" for a cat, a dog or any four-legged animal, "ave" for birds, "persona" only for people, "moto" for a motorcycle), "largo" (its longest side in meters, real size) and "cosas" (at most 6 fixed things that matter: "forma" ${COSAS.join("|")}, center "x" and "z", "ancho" along x, "alto", "fondo" along z). Things rest on the ground. If the subject moves on top of something raised, include it as a "bloque" right under its path, and y is the height of that block.`,
+    'Everything else that travels goes in "otros" of "maqueta", at most 2: {"quien" (what it is and its look, in English), "figura" with the same words, "largo"}. If the request names two moving things (one chases the other, two race, someone throws a ball), one is the subject and the other MUST be in "otros"; only when nothing else moves is it []. Then "otros" of every shot has one path for each of them, in the same order, written like "recorrido" (a list of lists of points): a pursuer stays behind the subject, a rival beside it with a smaller z. Describe them in "cuadro" and "movimiento" too.',
     tomas === 1
       ? "The single shot must start close enough to the main moment to complete it on screen."
       : "Split the action so each shot has one clear movement: the approach, then the main moment with its result. A jump and its complete landing belong to the same shot. If the request only names an ongoing activity, every shot keeps showing that same activity from another distance: do not invent a jump, an accident or an ending.",
@@ -119,9 +121,11 @@ export async function hacer(destino: string, crear: (parcial: string) => Promise
   await fs.rename(parcial, destino);
 }
 
+const rutaToma = (dir: string, n: number) => path.join(dir, `toma-${n}.mp4`);
+
 /** Anima `imagen` en `toma-<n>.mp4` (usa la GPU), si no estaba ya. Si un modelo no puede, prueba con el siguiente. */
 export async function filmarToma(ctx: ContextoPlano, t: { dir: string; n: number; prompt: string; formato: Formato; imagen: string; segundos: number; modelos: readonly string[]; /** Lo que cambia en el I2V 14B (la acción usa más pasos y más resolución). */ i2v?: AjustesWan2gp; negativo?: string; /** Cómo pasar lo filmado a la toma. */ guardar?: typeof normalizar }): Promise<string> {
-  const ruta = path.join(t.dir, `toma-${t.n}.mp4`);
+  const ruta = rutaToma(t.dir, t.n);
   await hacer(ruta, async (parcial) => {
     for (const id of t.modelos) {
       const modelo = modeloPlano(id);
@@ -146,6 +150,20 @@ export async function planDeProyecto(id: string): Promise<{ plan: PlanEnsayado; 
   if (!p) return null;
   const crudo = await fs.readFile(path.join(dirProyecto(p.slug), "build", "accion", PLAN), "utf8").catch(() => null);
   return crudo ? { plan: conEnsayo(PlanAccion.parse(JSON.parse(crudo))), formato: p.formato as Formato } : null;
+}
+
+/** Lo que hace que Wan siga la cámara del ensayo en la toma `i`. Si no se puede, se filma como siempre. */
+async function guiaDe(ctx: ContextoPlano, plan: PlanAccion, i: number, foto: string, dir: string): Promise<AjustesWan2gp> {
+  const modelo = modeloPlano("i2v");
+  try {
+    const g = await crearGuia(foto, dir, pasosCamara(conEnsayo(plan), i, cuadrosPara(modelo, SEGUNDOS_TOMA)), modelo.fps, ctx);
+    ctx.log(`Toma ${i + 1}: la cámara sigue el ensayo (${Math.round(g.atado * 100)} % del cuadro).`);
+    return ajustesGuia(g);
+  } catch (e) {
+    if (ctx.signal?.aborted) throw e;
+    ctx.log(`Toma ${i + 1}: no pude copiar la cámara del ensayo (${e instanceof Error ? e.message.split("\n")[0] : e}); la filmo con su descripción.`);
+    return {};
+  }
 }
 
 /** Hace las tomas que falten (usa la GPU). Devuelve sus rutas y con qué modelo salió cada una. */
@@ -191,7 +209,8 @@ async function filmar(ctx: ContextoPlano, pedido: PedidoAccion, dir: string, alE
     const n = i + 1;
     const prompt = promptMovimiento(plan, i);
     await alEmpezar(`Filmando la toma ${n} de ${plan.tomas.length}`, 0.15 + (0.78 * i) / plan.tomas.length, 0.15 + (0.78 * n) / plan.tomas.length);
-    const ruta = await filmarToma(ctx, { dir, n, prompt, formato: pedido.formato, imagen: cuadro(n), segundos: SEGUNDOS_TOMA, modelos: MODELOS, negativo: NEGATIVO_ACCION, i2v: { ...LIGHTNING_ACCION, resolution: RESOLUCION_ACCION[pedido.formato] } });
+    const guia = pedido.seguirCamara && !(await existe(rutaToma(dir, n))) ? await guiaDe(ctx, plan, i, cuadro(n), path.join(dir, `guia-${n}`)) : {};
+    const ruta = await filmarToma(ctx, { dir, n, prompt, formato: pedido.formato, imagen: cuadro(n), segundos: SEGUNDOS_TOMA, modelos: MODELOS, negativo: NEGATIVO_ACCION, i2v: { ...LIGHTNING_ACCION, resolution: RESOLUCION_ACCION[pedido.formato], ...guia } });
     tomas.push({ ruta, prompt });
   }
   return tomas;

@@ -8,6 +8,8 @@
   "espera": "The AI is planning the shots. If the graphics card is busy, it may ask you to try again later.",
   "listo": "Colors and shapes are placeholders. It is filmed with these movements and this camera.",
   "filmar": "Film this rehearsal",
+  "seguir": "Copy this camera movement (experimental)",
+  "seguirExplica": "The video follows the rehearsal camera more closely. If your scene does not allow it, it is filmed as usual.",
   "filmando": "This is how the scene and the camera move. Your video, with its real look, replaces this rehearsal when it is done.",
   "dibujo": "Animated rehearsal with simple shapes, in {n, plural, one {1 shot} other {# shots}}",
   "tomas": "Rehearsal shots",

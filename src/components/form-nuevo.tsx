@@ -139,7 +139,7 @@ export function FormNuevo() {
   const { filas, texto, lista } = temasPedidos(temas, importa ? "" : tabla, lote);
   const clip = !lote && !filas.length && !importa && !narrar && sugerido.clip;
   const ensayo = useEnsayo(texto, tomas);
-  const accion = PedidoAccion.safeParse({ que: texto, formato, tomas, plan: ensayo.plan });
+  const accion = PedidoAccion.safeParse({ que: texto, formato, tomas, ...ensayo.pedido });
   const codigoMal = importa && !CODIGO_MPT.test(mptTaskId.trim());
   const necesitaGpu = !importa;
   const faltan = clavesFalta({ clip, largoBien: accion.success, codigoMal, temas: lista.length, necesitaGpu, aceptoGpu: guarde.guardado }).map((k) => t(k));

@@ -15,7 +15,9 @@ const OPCIONES = { mueve: Object.keys(MOVIMIENTOS_TOMA), plano: Object.keys(PLAN
 export function useEnsayo(que: string, tomas: number) {
   const clave = JSON.stringify([que.trim(), tomas]);
   const [hecho, guardar] = useState<{ clave: string; plan: PlanEnsayado } | null>(null);
-  return { que, tomas, plan: hecho?.clave === clave ? hecho.plan : undefined, poner: (plan: PlanEnsayado) => guardar({ clave, plan }), quitar: () => guardar(null) };
+  const [seguir, setSeguir] = useState(false);
+  const plan = hecho?.clave === clave ? hecho.plan : undefined;
+  return { que, tomas, plan, seguir, setSeguir, /** Lo que se suma al pedido de filmar. */ pedido: plan ? { plan, seguirCamara: seguir } : {}, poner: (plan: PlanEnsayado) => guardar({ clave, plan }), quitar: () => guardar(null) };
 }
 
 /** «Ver un ensayo»: la escena con formas simples, para elegir la cámara antes de filmar. */
@@ -46,6 +48,12 @@ export function EnsayoEscena({ ensayo, formato, enviando }: { ensayo: ReturnType
       </div>
       {error && <Aviso tipo="error">{error}</Aviso>}
       {plan && <VisorEnsayo plan={plan} formato={formato} alCambiar={ensayo.poner} />}
+      {plan && (
+        <label className="flex min-h-10 cursor-pointer items-start gap-2 text-sm">
+          <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-[var(--color-acento)]" checked={ensayo.seguir} disabled={enviando} onChange={(e) => ensayo.setSeguir(e.target.checked)} />
+          <span>{t("seguir")}<span className="block text-xs text-tenue">{t("seguirExplica")}</span></span>
+        </label>
+      )}
     </section>
   );
 }

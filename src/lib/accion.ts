@@ -1,6 +1,6 @@
 /** «Nuevo → Una escena de acción»: lo que se pide y su plan (lo usan el formulario, el ensayo, la API y el trabajo «accion.crear»). */
 import { z } from "zod";
-import { CamaraToma, completarEnsayo, Maqueta, Recorrido, type TomaEnsayo } from "./ensayo";
+import { CamaraToma, completarEnsayo, figuraDe, Maqueta, Recorrido, type TomaEnsayo } from "./ensayo";
 import { Formato } from "./esquema";
 
 /** Segundos de cada toma: el tope del modelo de video. */
@@ -17,7 +17,7 @@ export const PlanAccion = z.object({
   /** En orden: la foto con la que empieza cada toma y lo que se mueve en ella. */
   tomas: z.array(z.object({
     cuadro: z.string().trim().min(15).max(2000), movimiento: z.string().trim().min(15).max(2000),
-    recorrido: Recorrido.optional().catch(undefined), camara: CamaraToma.optional().catch(undefined),
+    recorrido: Recorrido.optional().catch(undefined), otros: z.array(Recorrido).max(2).optional().catch(undefined), camara: CamaraToma.optional().catch(undefined),
   })).min(1).max(TOMAS_ACCION.length),
 });
 export type PlanAccion = z.infer<typeof PlanAccion>;
@@ -26,7 +26,9 @@ export type PlanEnsayado = Omit<PlanAccion, "maqueta" | "tomas"> & { maqueta: Ma
 
 /** El plan con su ensayo completo y ordenado. */
 export function conEnsayo(plan: PlanAccion): PlanEnsayado {
-  const { maqueta, tomas } = completarEnsayo(plan.maqueta, plan.tomas);
+  const { maqueta, tomas } = completarEnsayo(plan.maqueta && {
+    ...plan.maqueta, figura: figuraDe(plan.sujeto, plan.maqueta.figura), otros: plan.maqueta.otros.map((o) => ({ ...o, figura: figuraDe(o.quien, o.figura) })),
+  }, plan.tomas);
   return { ...plan, maqueta, tomas: plan.tomas.map((t, i) => ({ ...t, ...tomas[i]! })) };
 }
 
@@ -41,5 +43,7 @@ export const PedidoEnsayo = Base.omit({ formato: true });
 export const PedidoAccion = Base.extend({
   /** El del ensayo que la persona vio: se filma ése, sin pensarlo otra vez. */
   plan: PlanAccion.optional(),
+  /** Que el modelo de video copie el movimiento de cámara del ensayo (guia-camara.ts), no sólo su descripción. */
+  seguirCamara: z.boolean().optional(),
 }).refine((p) => !p.plan || p.plan.tomas.length === p.tomas, "El ensayo no es de esta duración. Haz otro o quítalo.");
 export type PedidoAccion = z.infer<typeof PedidoAccion>;

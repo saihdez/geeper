@@ -2401,8 +2401,13 @@ aparte que ocuparía memoria todo el día, y lo que faltaba cabía en código pr
   compilador en cada PC. No usa WebGL ni dependencias.
 - **La IA se equivoca con las coordenadas y se corrige sola:** un dato malo no descarta el resto, se pone el techo que falta debajo del sujeto, se
   aparta lo que lo tapa y dos tomas seguidas no repiten encuadre. Si una toma cambia de lado en pantalla, se pide el plan una vez más.
-- **Límites:** se mueve un solo sujeto (en una persecución no se ve al perseguido) y no hay salpicaduras ni gestos.
-- **La maqueta no se le da al modelo de video.** Guiarlo con ella (VACE) copiaría las cajas y no se ha medido con la tarjeta.
+- **Hasta tres en movimiento:** el sujeto (naranja) y dos más (violeta), por si uno persigue o compite. Nunca tapan al sujeto ni se esconden detrás,
+  y de lejos la cámara los incluye. Si la figura que elige la IA contradice su propia descripción, manda la descripción (`figuraDe`).
+- **Límites:** no hay salpicaduras ni gestos.
+- **«Copiar el movimiento de esta cámara» (en prueba, apagado de fábrica):** Wan recibe, además de la frase, un video guía (`src/lib/guia-camara.ts`,
+  `py/guia_camara.py`). No es la maqueta, que copiaría las cajas: es la foto real de la toma movida según su profundidad con la cámara del ensayo, y el
+  sujeto libre. Usa «Time to Move» de Wan2GP con el Wan 2.2 I2V ya instalado; VACE pedía bajar unos 37 GB. La guía manda en 2 de 8 pasos. Se hace
+  con el procesador y, si la foto no da para eso, la toma se filma como siempre. Sin medir con la tarjeta: hasta comparar, no se prende sola.
 - **Mientras se filma**, la página del proyecto muestra el ensayo, también si se pidió desde el chat.
 - **En los demás repos:** comando y skill `ensayo-camara` (el motor en C++, sólo por procesador); los pone al día `skills-ensayo`.
 

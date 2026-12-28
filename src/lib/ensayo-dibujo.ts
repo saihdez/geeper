@@ -11,6 +11,8 @@ type Marco = (p: V) => V;
 type Cara = { p: V[]; color: Color; /** Sin luz: la sombra. */ plano?: boolean; sujeto?: boolean; /** Techo a cuadros, como el piso: sin eso no se nota el avance. */ cuadros?: boolean };
 
 const SUJETO: Color = [240, 98, 45];
+/** Los demás que se mueven. */
+const OTRO: Color = [124, 88, 196];
 const DETALLE: Color = [255, 226, 190];
 const OSCURO: Color = [44, 52, 68];
 const BLOQUE: Color = [104, 134, 156];
@@ -21,12 +23,12 @@ const HORIZONTE: Color = [214, 210, 196];
 const SUELO: Color = [168, 166, 152];
 const SOL: V = [0.5, 0.74, 0.45];
 
-const resta = (a: V, b: V): V => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-const punto = (a: V, b: V) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+export const resta = (a: V, b: V): V => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+export const punto = (a: V, b: V) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cruz = (a: V, b: V): V => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const unitario = (a: V): V => { const n = Math.hypot(...a) || 1; return [a[0] / n, a[1] / n, a[2] / n]; };
 const mezcla = (a: V, b: V, u: number): V => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u];
-const deV = (p: Punto): V => [p.x, p.y, p.z];
+export const deV = (p: Punto): V => [p.x, p.y, p.z];
 
 const LADOS = [[0, 1, 3, 2], [4, 6, 7, 5], [0, 4, 5, 1], [2, 3, 7, 6], [0, 2, 6, 4], [1, 5, 7, 3]] as const;
 function caja(m: Marco, c: V, t: V, color: Color): Cara[] {
@@ -77,6 +79,8 @@ function cosas(m: Maqueta): Cara[] {
   const mundo: Marco = (p) => p;
   return m.cosas.flatMap((c) => {
     if (c.forma === "agua") return caja(mundo, [c.x, 0.02, c.z], [c.ancho, 0.04, c.fondo], AGUA);
+    // Sin altura es el mismo piso: parpadearía contra él.
+    if (c.forma === "bloque" && c.alto < 0.05) return [];
     if (c.forma === "bloque") return caja(mundo, [c.x, c.alto / 2, c.z], [c.ancho, c.alto, c.fondo], BLOQUE).map((x, k) => ({ ...x, cuadros: k === 3 }));
     return [...caja(mundo, [c.x, c.alto * 0.2, c.z], [c.alto * 0.07, c.alto * 0.4, c.alto * 0.07], OSCURO), ...bola(mundo, [c.x, c.alto * 0.68, c.z], [c.ancho, c.alto * 0.64, c.fondo], COPA)];
   });
@@ -84,8 +88,15 @@ function cosas(m: Maqueta): Cara[] {
 
 /** Todo lo que se ve en el momento `u` de la toma, sin el suelo. */
 function caras(e: Ensayo, i: number, u: number, segundos: number): Cara[] {
-  const { recorrido } = e.tomas[i]!;
-  const { largo, figura: tipo } = e.maqueta;
+  const { recorrido, otros } = e.tomas[i]!;
+  return [
+    ...cosas(e.maqueta), ...enMovimiento(e.maqueta, e.maqueta, recorrido, u, segundos).map((c) => ({ ...c, sujeto: !c.plano })),
+    ...otros.flatMap((r, j) => enMovimiento(e.maqueta, e.maqueta.otros[j]!, r, u, segundos).map((c) => (c.color === SUJETO ? { ...c, color: OTRO } : c))),
+  ];
+}
+
+/** Una figura en su lugar del recorrido, con su sombra. */
+function enMovimiento(m: Maqueta, { figura: tipo, largo }: Pick<Maqueta, "figura" | "largo">, recorrido: Punto[], u: number, segundos: number): Cara[] {
   const p = posicion(recorrido, u);
   const [a, b] = [posicion(recorrido, u - 0.02), posicion(recorrido, u + 0.02)];
   const v = resta(deV(b), deV(a));
@@ -104,25 +115,30 @@ function caras(e: Ensayo, i: number, u: number, segundos: number): Cara[] {
     return [p.x + largo * (x1 * cr + z * sr), p.y + largo * y1, p.z + largo * (-x1 * sr + z * cr)];
   };
   // La sombra cae recta: así se entiende a qué altura va.
-  const piso = apoyo(e.maqueta, p) + 0.05;
+  const piso = apoyo(m, p) + 0.05;
   const radio = largo * 0.42;
   const sombra: Cara = { p: Array.from({ length: 16 }, (_, k) => [p.x + Math.cos((k * Math.PI) / 8) * radio, piso, p.z + Math.sin((k * Math.PI) / 8) * radio * 0.5] as const), color: [66, 68, 76], plano: true };
-  return [...cosas(e.maqueta), sombra, ...figura(tipo, marco, fase).map((c) => ({ ...c, sujeto: true }))];
+  return [sombra, ...figura(tipo, marco, fase)];
 }
 
 export interface Lienzo { ancho: number; alto: number; rgba: Uint8ClampedArray<ArrayBuffer>; inverso: Float32Array; }
 export const nuevoLienzo = (ancho: number, alto: number): Lienzo => ({ ancho, alto, rgba: new Uint8ClampedArray(ancho * alto * 4), inverso: new Float32Array(ancho * alto) });
 
-/** Pinta el cuadro en `l.rgba` y devuelve cuántos puntos ocupa el sujeto a la vista. */
-export function dibujar(l: Lienzo, e: Ensayo, i: number, u: number, segundos: number): number {
-  const { ancho: W, alto: H, rgba, inverso } = l;
+/** La cámara en el momento `u`: dónde está, sus tres direcciones y a qué mira. */
+export function ejes(e: Ensayo, i: number, u: number) {
   const { ojo, mira } = camaraEn(e, i, u);
   const o = deV(ojo);
   const frente = unitario(resta(deV(mira), o));
   const derecha = unitario(cruz(frente, [0, 1, 0]));
-  const arriba = cruz(derecha, frente);
+  return { o, derecha, arriba: cruz(derecha, frente), frente, mira: deV(mira) };
+}
+
+/** Pinta el cuadro en `l.rgba` y devuelve cuántos puntos ocupa el sujeto a la vista. */
+export function dibujar(l: Lienzo, e: Ensayo, i: number, u: number, segundos: number): number {
+  const { ancho: W, alto: H, rgba, inverso } = l;
+  const { o, derecha, arriba, frente, mira } = ejes(e, i, u);
   const foco = Math.min(W, H) / 2 / Math.tan(MEDIA_APERTURA);
-  const lejos = Math.hypot(...resta(deV(mira), o)) * 5;
+  const lejos = Math.hypot(...resta(mira, o)) * 5;
   const cerca = e.maqueta.largo * 0.05;
   const niebla = (inv: number) => { const n = 1 / (1 + lejos * inv); return n * n; };
   const celda = Math.max(0.5, e.maqueta.largo);

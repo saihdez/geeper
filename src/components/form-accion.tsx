@@ -31,7 +31,7 @@ export function FormAccion() {
     setEnviando(true);
     setError(null);
     try {
-      const r = await postJson<{ id: string }>("/api/accion", { que, formato, tomas, plan: ensayo.plan });
+      const r = await postJson<{ id: string }>("/api/accion", { que, formato, tomas, ...ensayo.pedido });
       router.push(`/proyectos/${r.id}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
