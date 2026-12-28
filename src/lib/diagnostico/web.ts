@@ -78,11 +78,23 @@ const MEDICION: [string, RegExp][] = [
   ["Google Tag Manager", /googletagmanager\.com\/gtm/],
   ["Píxel de Meta", /connect\.facebook\.net|fbq\(/],
   ["Píxel de TikTok", /analytics\.tiktok\.com/],
+  ["Google Ads", /googletagmanager\.com\/gtag\/js\?id=AW-|googleadservices\.com|gtag\(\s*["']config["']\s*,\s*["']AW-/],
+  ["LinkedIn Ads", /snap\.licdn\.com/],
+  ["Pinterest Ads", /s\.pinimg\.com\/ct\//],
+  ["Snapchat Ads", /sc-static\.net\/scevent/],
+  ["Reddit Ads", /redditstatic\.com\/ads/],
+  ["Microsoft Ads", /bat\.bing\.com/],
+  ["X Ads", /static\.ads-twitter\.com/],
   ["Plausible", /plausible\.io\/js/],
   ["Clarity", /clarity\.ms\/tag/],
   ["Vercel Analytics", /@vercel\/analytics|\/_vercel\/insights/],
   ["Cloudflare", /static\.cloudflareinsights\.com/],
 ];
+
+/** Los que siguen a la persona por otras páginas para mostrarle anuncios: en Europa hay que pedir permiso antes. */
+const DE_ANUNCIOS = /^Píxel| Ads$/;
+/** Google con el permiso negado de entrada (Consent Mode) o un gestor de permisos conocido. */
+const ESPERA_PERMISO = /gtag\(\s*["']consent["']\s*,\s*["']default["']|cookiebot|onetrust|cookieyes|usercentrics|iubenda|didomi|complianz|klaro/i;
 
 export interface Huella { plataforma: string | null; tienda: boolean; medicion: string[] }
 
@@ -135,13 +147,16 @@ export interface Extras {
 const nombre = (src: string) => decodeURIComponent(src.split(/[?#]/)[0]!.split("/").pop() || src).slice(0, 60);
 const mb = (b: number) => Math.round(b / 104_857.6) / 10;
 
-function encuentran(h: HechosWeb, huella: Huella): Revision[] {
+function encuentran(h: HechosWeb, huella: Huella, html: string): Revision[] {
+  const pide = h.botones.some((b) => PIDE_PERMISO.test(b.texto));
+  const anuncios = huella.medicion.filter((m) => DE_ANUNCIOS.test(m));
   return [
     { id: "tituloGoogle", area: "encuentran", peso: 2, veredicto: !h.titulo || GENERICO.test(h.titulo) ? "mal" : si(h.titulo.length <= 65, "regular"), valores: { n: h.titulo.length }, pruebas: [h.titulo].filter(Boolean) },
     { id: "descripcionGoogle", area: "encuentran", peso: 2, veredicto: !h.descripcion ? "mal" : si(h.descripcion.length >= 50, "regular"), pruebas: [h.descripcion].filter(Boolean) },
     { id: "datosGoogle", area: "encuentran", peso: 1, veredicto: si(h.datos.length > 0) },
     { id: "alCompartir", area: "encuentran", peso: 1, veredicto: si(h.imagenCompartir) },
-    { id: "medicion", area: "encuentran", peso: 2, veredicto: huella.medicion.length ? "bien" : h.botones.some((b) => PIDE_PERMISO.test(b.texto)) ? "sinDatos" : "mal", pruebas: huella.medicion },
+    { id: "medicion", area: "encuentran", peso: 2, veredicto: huella.medicion.length ? "bien" : pide ? "sinDatos" : "mal", pruebas: huella.medicion },
+    ...(anuncios.length ? [{ id: "permisoAnuncios", area: "encuentran", peso: 1, veredicto: si(pide || ESPERA_PERMISO.test(html), "regular"), pruebas: anuncios } satisfies Revision] : []),
   ];
 }
 
@@ -212,11 +227,11 @@ const DE_VENTA = new Set(["medicion", "hablaDelCliente", "precios", "opiniones",
 export function revisarWeb(h: HechosWeb, x: Extras, huella = huellaDe(x.html, h)): Revision[] {
   if (h.pideClave && !huella.tienda) {
     const puerta: Revision = { id: "paginaPublica", area: "entienden", peso: 3, veredicto: h.texto.length >= 500 ? "bien" : "regular" };
-    return [...encuentran(h, huella), ...carga(h, x), ...entienden(h, x), puerta, ...confian(h, x), ...contactan(h)]
+    return [...encuentran(h, huella, x.html), ...carga(h, x), ...entienden(h, x), puerta, ...confian(h, x), ...contactan(h)]
       .map((r) => (DE_VENTA.has(r.id) ? { ...r, veredicto: "sinDatos", pruebas: [] } : r));
   }
   return [
-    ...encuentran(h, huella), ...carga(h, x), ...entienden(h, x), ...confian(h, x), ...contactan(h),
+    ...encuentran(h, huella, x.html), ...carga(h, x), ...entienden(h, x), ...confian(h, x), ...contactan(h),
     ...(huella.tienda ? compran(h, x.producto) : []),
   ];
 }

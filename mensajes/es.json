@@ -1326,7 +1326,18 @@
     "pocos": "pocos datos todavía",
     "anotar": "Anotar números",
     "mejor": "«{titulo}» es el que mejor funcionó aquí: repite ese mensaje en tu próximo video.",
-    "repetir": "Repetir lo que funcionó"
+    "repetir": "Repetir lo que funcionó",
+    "comparar": {
+      "nivel": {
+        "alto": "Vas por encima de lo normal en {red}.",
+        "normal": "Vas como la mayoría en {red}.",
+        "bajo": "Vas por debajo de lo normal en {red}."
+      },
+      "frase": "De cada 100 que ven tus videos, reaccionan {tuyo}; lo típico es {normal}.",
+      "zona": "La mitad de las cuentas está entre {bajo} y {alto}.",
+      "ritmo": "Publicas {tuyo} por semana; lo típico es {normal}.",
+      "fuente": "Fuente: The Zernio Social Report"
+    }
   },
   "flotantes": {
     "enFila": "En la fila, esperando su turno",

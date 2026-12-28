@@ -1326,7 +1326,18 @@
     "pocos": "not much data yet",
     "anotar": "Enter numbers",
     "mejor": "“{titulo}” is the one that worked best here: repeat that message in your next video.",
-    "repetir": "Repeat what worked"
+    "repetir": "Repeat what worked",
+    "comparar": {
+      "nivel": {
+        "alto": "You're above normal on {red}.",
+        "normal": "You're in line with most accounts on {red}.",
+        "bajo": "You're below normal on {red}."
+      },
+      "frase": "Out of every 100 people who watch your videos, {tuyo} react; {normal} is typical.",
+      "zona": "Half of all accounts are between {bajo} and {alto}.",
+      "ritmo": "You post {tuyo} a week; {normal} is typical.",
+      "fuente": "Source: The Zernio Social Report"
+    }
   },
   "flotantes": {
     "enFila": "In line, waiting its turn",

@@ -708,12 +708,10 @@
       "descripcion": "Descripción y hashtags ({n}/5000)",
       "usarEnDemas": "Usar este texto en las demás",
       "privacidad": "Privacidad",
-      "programar": "Programar (opcional, hora local)",
       "shorts": "En los Shorts, YouTube elige la portada desde su app: la tuya no se sube.",
       "usarPortada": "Usar la portada del video en YouTube",
       "portadaVerificado": "YouTube la acepta si el canal está verificado por teléfono.",
-      "sinPortada": "Sin portada: YouTube elegirá una imagen del video. Puedes crearla arriba, en «Portada del video».",
-      "youtubeProgramar": "YouTube sólo programa videos privados: elige «Privado»."
+      "sinPortada": "Sin portada: YouTube elegirá una imagen del video. Puedes crearla arriba, en «Portada del video»."
     },
     "confirmarLicencia": "La revisión marcó un aviso de licencia en este video. ¿Publicar igual en público?",
     "encoladas": "{n, plural, one {1 publicación en cola} other {# publicaciones en cola}}. El avance se ve abajo y en Trabajos.",
@@ -741,7 +739,35 @@
     "confirmarPublicar": "¿Publicar ahora en {cuenta}? Sale público al terminar la subida.",
     "publicarBorrador": "Publicar",
     "subiendoBorrador": "Se está subiendo. Saldrá público al terminar.",
-    "guardadasBorrador": "{n, plural, one {1 quedó como borrador en Geeper: publícalo cuando quieras, aquí abajo.} other {# quedaron como borrador en Geeper: publícalos cuando quieras, aquí abajo.}}"
+    "guardadasBorrador": "{n, plural, one {1 quedó como borrador en Geeper: publícalo cuando quieras, aquí abajo.} other {# quedaron como borrador en Geeper: publícalos cuando quieras, aquí abajo.}}",
+    "programadas": "{n, plural, one {1 publicación programada} other {# publicaciones programadas}}. La ves aquí abajo y puedes cancelarla hasta que salga.",
+    "programarEn": "Programar en {n, plural, one {1 cuenta} other {# cuentas}}",
+    "cuando": {
+      "titulo": "¿Cuándo sale?",
+      "ahora": {
+        "nombre": "Ahora",
+        "desc": "Se sube apenas pulses el botón."
+      },
+      "buena": {
+        "nombre": "A buena hora",
+        "desc": "Geeper elige cuándo conviene en cada cuenta."
+      },
+      "elijo": {
+        "nombre": "Yo elijo",
+        "desc": "Pones el día y la hora."
+      },
+      "horaDe": "Día y hora para {cuenta}",
+      "porque": {
+        "tuyos": "Según cómo les fue a tus videos",
+        "general": "Cuando más se ven los videos en esta red",
+        "parejo": "Aquí la hora casi no cambia nada"
+      },
+      "buscando": "Buscando la mejor hora…",
+      "borrador": "Queda como borrador en Geeper, sin hora",
+      "youtubePublico": "A esa hora YouTube lo pone público.",
+      "pcEncendida": "Deja la PC encendida y Geeper abierto a esa hora. En YouTube no hace falta después de subir el video. Si pasan más de 6 horas, Geeper te avisa y tú decides si sale.",
+      "fuente": "Horas de referencia: <enlace>The Zernio Social Report</enlace>."
+    }
   },
   "mensajesClientes": {
     "tipos": {

@@ -2673,3 +2673,22 @@ gitleaks cuáles faltaban de verdad. Se suman a §117, sin pantalla nueva: salen
 - **`revisar-seguridad --probar-claves`** comprueba cada regla con una clave inventada. Una versión nueva de gitleaks que no pase no reemplaza a la que hay.
 
 **Se descartó** su escáner (se salta toda línea con `${` o `todo`), su informe y sus agentes: repiten lo que ya hay y gastan IA.
+
+## 142. Publicar a buena hora en las cuatro redes, y qué se usó de Zernio (2026-12-28)
+
+[Zernio](https://github.com/zernio-dev) vende una API para publicar en redes. Se revisaron sus 14 repos públicos.
+
+**Se usa**
+- `social-media-benchmarks` (CC BY 4.0, con cita): las horas en que rinde más cada red y lo normal de interacción y de ritmo. Están copiadas como tabla en el código:
+  Geeper no llama a Zernio. Son promedios de sus clientes, así que lo propio de la cuenta pesa en cuanto hay 8 videos medidos.
+- `social-media-api-best-practices` (sin licencia, sólo la idea): el error 2207051 de Instagram y los píxeles que mira el Diagnóstico.
+- `ad-conversion-tracking` (MIT): skill para todos los repos de la PC, con `skills-conversiones`, sin las partes que llevan a su servicio.
+
+**Se descartó**
+- Su API, SDK, CLI, MCP, plugin, `latewiz`, `unified-inbox`, `zernflow` y `ads-dashboard`: necesitan su servicio de pago, y Geeper ya publica directo en las redes.
+- `is-bleeding`: publica en una página abierta el informe de cada sitio que revisa. El Diagnóstico avisa en local si hay píxeles de anuncios sin aviso de permiso a la vista.
+- `madison` (Apache-2.0): sus reglas para leer pruebas de anuncios ya están en `src/lib/anuncios/lectura.ts`.
+
+**Decisiones**
+- Donde la red no programa, espera Geeper y no se busca un servicio en la nube: cuesta US$0 a cambio de tener la PC encendida.
+- Con más de 6 h de atraso no se publica solo: una promoción vencida hace más daño que un aviso. Es el mismo margen de «Aprueba la semana».

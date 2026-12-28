@@ -175,6 +175,30 @@ describe("publicar en Instagram", () => {
     expect(new URLSearchParams(pub.body).get("creation_id")).toBe("cont9");
   });
 
+  describe("si Instagram dice «acción bloqueada» (2207051)", () => {
+    const bloqueo = (despues: string) => {
+      vi.useFakeTimers({ toFake: ["setTimeout"] });
+      let publicado = false;
+      simular((l) => {
+        if (l.url.includes("/cont9?")) return json({ status_code: publicado ? despues : "FINISHED" });
+        if (l.url.endsWith("/1784/media_publish")) {
+          publicado = true;
+          return json({ error: { message: "Action is blocked", code: 4279009, error_subcode: 2207051 } }, 400);
+        }
+        return json({ data: [{ id: "nuestro", permalink: "https://instagram.com/reel/A", timestamp: "2026-11-18T12:00:05+0000" }] });
+      });
+      const r = instagram.publicar!(cuentaIg, sesion, meta("publico")).catch((e: unknown) => e);
+      return vi.advanceTimersByTimeAsync(6_000).then(() => r).finally(() => vi.useRealTimers());
+    };
+    it("y el Reel salió igual, se da por publicado", async () => {
+      expect(await bloqueo("PUBLISHED")).toEqual({ idExterno: "nuestro", url: "https://instagram.com/reel/A" });
+    });
+    it("y no salió, falla con el motivo", async () => {
+      expect(String(await bloqueo("FINISHED"))).toContain("Action is blocked");
+      expect(llamadas.filter((l) => l.url.endsWith("media_publish"))).toHaveLength(1);
+    });
+  });
+
   it("iniciarSubida crea un contenedor REELS reanudable con caption", async () => {
     simular(() => json({ id: "cont9", uri: "https://rupload.facebook.com/ig-api-upload/v27.0/cont9" }));
     const s = await instagram.iniciarSubida(cuentaIg, { ruta: "/x.mp4", bytes: 10, perfil: "shorts-9x16", duracion: 5 }, meta("publico"));

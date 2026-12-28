@@ -94,6 +94,16 @@ describe("una web", () => {
     expect(ver(r, "privacidad")).toBe("mal");
   });
 
+  it("con píxeles de anuncios mira si pide permiso; sin ellos no opina", () => {
+    const con = (html: string, botones = PAGINA.botones) => ver(revisarWeb({ ...PAGINA, botones }, { ...EXTRAS, html }), "permisoAnuncios");
+    const pixel = '<script src="https://connect.facebook.net/en_US/fbevents.js"></script>';
+    expect(con(EXTRAS.html)).toBeUndefined();
+    expect(con(pixel)).toBe("regular");
+    expect(con(pixel, [...PAGINA.botones, { texto: "Aceptar todas las cookies", arriba: false }])).toBe("bien");
+    expect(con(`${pixel}<script>gtag('consent', 'default', {})</script>`)).toBe("bien");
+    expect(huellaDe('<script src="https://www.googletagmanager.com/gtag/js?id=AW-123"></script>', PAGINA).medicion).toContain("Google Ads");
+  });
+
   it("cuenta «tú» con tilde", () => {
     const r = revisarWeb({ ...PAGINA, texto: "Tú eliges, tú decides, tú mandas. Somos rápidos. Nosotros cumplimos." }, EXTRAS);
     expect(r.find((x) => x.id === "hablaDelCliente")).toMatchObject({ veredicto: "bien", valores: { ti: 3, nosotros: 2 } });
@@ -242,7 +252,7 @@ it("cada revisión y cada área tienen su explicación, en los dos idiomas", () 
   const crudo: VideoCrudo[] = [video(1)];
   const revisiones = [
     ...revisarBuscadores(BUSCADA),
-    ...revisarWeb(PAGINA, { ...EXTRAS, html: "cdn.shopify.com" }),
+    ...revisarWeb(PAGINA, { ...EXTRAS, html: "cdn.shopify.com connect.facebook.net" }),
     ...revisarWeb({ ...PAGINA, pideClave: true }, EXTRAS),
     ...revisarCanal({ descripcion: "", suscriptores: null, listas: null, videos: crudo }, AHORA),
     ...revisarPerfil({ nombre: "", bio: "", oficio: "x", enlaceBio: "", ganchos: [] }, null),

@@ -2,6 +2,7 @@ import { soloAMano, TIPOS } from "@/lib/cola";
 import { tareasWeb } from "@/servicios/webs/tareas";
 import { db } from "@/lib/db";
 import { json, manejar } from "@/lib/http";
+import { PROGRAMADO } from "@/servicios/redes/publicar";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +23,9 @@ export async function GET() {
           { estado: { in: ["pendiente", "corriendo", "pausado"] } },
           { terminado: { gte: new Date(ahora - RECIENTE_MS) } },
           { estado: { in: ["fallido", "interrumpido", "cancelado"] }, actualizado: { gte: new Date(ahora - POR_REINTENTAR_MS) } },
-        ] },
+        ],
+        // Lo que espera su hora (puede ser en días) no es una tarea en marcha: se ve en Trabajos y en su video.
+        NOT: { estado: "pendiente", etapa: { startsWith: PROGRAMADO } } },
         orderBy: { creado: "asc" },
         select: { id: true, tipo: true, motor: true, estado: true, etapa: true, progreso: true, error: true, creado: true, iniciado: true, terminado: true, proyecto: { select: { id: true, nombre: true } } },
       }),

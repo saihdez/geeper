@@ -436,6 +436,11 @@
       "que": "Says what it is before signing in",
       "mal": "The address opens a sign-in screen and doesn't say what it is.",
       "arreglo": "Add three or four sentences next to the form: what it does, who it's for and how to get it."
+    },
+    "permisoAnuncios": {
+      "que": "Permission for ads",
+      "mal": "It uses ad pixels and I didn't see it ask for permission first.",
+      "arreglo": "Add a cookie notice with “Accept” and “Reject”, and make the pixels wait for the answer. It's required in Europe."
     }
   },
   "linkedin": {

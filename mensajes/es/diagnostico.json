@@ -436,6 +436,11 @@
       "que": "Dice qué es antes de entrar",
       "mal": "La dirección abre una pantalla para entrar y no cuenta qué es.",
       "arreglo": "Agrega junto al formulario tres o cuatro frases: qué hace, para quién es y cómo se pide."
+    },
+    "permisoAnuncios": {
+      "que": "Permiso para los anuncios",
+      "mal": "Usa píxeles de anuncios y no vi que pida permiso antes.",
+      "arreglo": "Agrega un aviso de cookies con «Aceptar» y «Rechazar», y que los píxeles esperen la respuesta. En Europa es obligatorio."
     }
   },
   "linkedin": {

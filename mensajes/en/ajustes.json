@@ -708,12 +708,10 @@
       "descripcion": "Description and hashtags ({n}/5000)",
       "usarEnDemas": "Use this text in the others",
       "privacidad": "Privacy",
-      "programar": "Schedule (optional, local time)",
       "shorts": "On Shorts, YouTube picks the cover from its app: yours isn't uploaded.",
       "usarPortada": "Use the video's cover on YouTube",
       "portadaVerificado": "YouTube accepts it if the channel is verified by phone.",
-      "sinPortada": "No cover: YouTube will pick an image from the video. You can create one above, in «Video cover».",
-      "youtubeProgramar": "YouTube only schedules private videos: choose «Private»."
+      "sinPortada": "No cover: YouTube will pick an image from the video. You can create one above, in «Video cover»."
     },
     "confirmarLicencia": "The review flagged a license warning on this video. Publish publicly anyway?",
     "encoladas": "{n, plural, one {1 post queued} other {# posts queued}}. Progress shows below and in Jobs.",
@@ -741,7 +739,35 @@
     "confirmarPublicar": "Publish now on {cuenta}? It goes public when the upload ends.",
     "publicarBorrador": "Publish",
     "subiendoBorrador": "Uploading. It will be public when it finishes.",
-    "guardadasBorrador": "{n, plural, one {1 stayed as a draft in Geeper: publish it whenever you want, below.} other {# stayed as drafts in Geeper: publish them whenever you want, below.}}"
+    "guardadasBorrador": "{n, plural, one {1 stayed as a draft in Geeper: publish it whenever you want, below.} other {# stayed as drafts in Geeper: publish them whenever you want, below.}}",
+    "programadas": "{n, plural, one {1 post scheduled} other {# posts scheduled}}. See it below; you can cancel until it goes out.",
+    "programarEn": "Schedule on {n, plural, one {1 account} other {# accounts}}",
+    "cuando": {
+      "titulo": "When does it go out?",
+      "ahora": {
+        "nombre": "Now",
+        "desc": "It uploads as soon as you press the button."
+      },
+      "buena": {
+        "nombre": "At a good time",
+        "desc": "Geeper picks what suits each account."
+      },
+      "elijo": {
+        "nombre": "I choose",
+        "desc": "You set the day and time."
+      },
+      "horaDe": "Day and time for {cuenta}",
+      "porque": {
+        "tuyos": "Based on how your videos did",
+        "general": "When videos get the most views on this network",
+        "parejo": "The time barely matters here"
+      },
+      "buscando": "Finding the best time…",
+      "borrador": "Stays as a draft in Geeper, with no time",
+      "youtubePublico": "YouTube makes it public at that time.",
+      "pcEncendida": "Keep the PC on and Geeper open at that time. YouTube doesn't need it once the video is uploaded. If more than 6 hours go by, Geeper tells you and you decide whether it goes out.",
+      "fuente": "Reference times: <enlace>The Zernio Social Report</enlace>."
+    }
   },
   "mensajesClientes": {
     "tipos": {
