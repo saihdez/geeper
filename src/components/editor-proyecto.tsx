@@ -6,6 +6,7 @@ import { Plegado, SoloAvanzado } from "./solo-avanzado";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Aviso, Barra, BotonReintentar, Estado, archivo, fecha, haceCuanto, numero, pedir, postJson, segundos, useSondeo } from "./comun";
+import { EnsayoProyecto } from "./ensayo-escena";
 import { ACCEPT_IMAGEN, esVector } from "@/lib/formatos-vector";
 import { useExplicarError, useFraseServidor } from "@/i18n/textos";
 import { useFraseDatos } from "@/i18n/datos";
@@ -861,9 +862,12 @@ function AvisoCreacion({ c }: { c: CtxEditor }) {
         if (c.fase === "pausa") return <Aviso tipo="info">{te("pausaCreacion")}</Aviso>;
         if (activos.some((t) => t.tipo === "proyecto.traducir")) return <Aviso tipo="info">{te("traduciendo")}</Aviso>;
         return (
-          <Aviso tipo="info">
-            {te("haciendoTu", { ahora: c.trabajo?.etapa && c.fase === "en-curso" ? te("ahoraEtapa", { etapa: c.trabajo.etapa }) : "" })}
-          </Aviso>
+          <>
+            <Aviso tipo="info">
+              {te("haciendoTu", { ahora: c.trabajo?.etapa && c.fase === "en-curso" ? te("ahoraEtapa", { etapa: c.trabajo.etapa }) : "" })}
+            </Aviso>
+            {activos.some((x) => x.tipo === "accion.crear") && <EnsayoProyecto id={fila.id} />}
+          </>
         );
       })()}
     </>

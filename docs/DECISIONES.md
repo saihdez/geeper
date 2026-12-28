@@ -2373,3 +2373,19 @@ aparte que ocuparía memoria todo el día, y lo que faltaba cabía en código pr
 - **El umbral de voz sale del ruido del lugar** (lo más bajo que se oyó en 3 s), no de un número fijo: con un ventilador no se daba cuenta
   de que la persona había callado. Para interrumpir hay que hablar bastante más fuerte que la voz de Geeper en los parlantes.
 - **El lote de clips no inventa ganchos**: pedirlos a la IA usa la tarjeta; se agregan después en el editor.
+
+## 132. El ensayo de una escena de acción (2026-12-27, idea de cpp-motion-guide)
+
+**Decisión:** «Una escena de acción» puede verse antes con formas simples («Ver un ensayo»), y lo que se ve es lo que se filma.
+
+- **Por qué:** cada toma cuesta unos 6 minutos de tarjeta, y hasta verla no se sabía si la cámara y los cortes funcionaban.
+- **Un solo plan:** la IA que reparte las tomas escribe también la maqueta, el recorrido y la cámara (`src/lib/ensayo.ts`). La cámara va en
+  opciones cerradas y de ahí sale la frase para la imagen y el video (`fraseCamara`). Con ensayo, el trabajo usa ese plan y no lo piensa otra vez.
+- **Lo dibuja el procesador en el navegador** (`src/lib/ensayo-dibujo.ts`), portado de cpp-motion-guide (Chase AI, MIT). Su motor en C++ pediría un
+  compilador en cada PC. No usa WebGL ni dependencias.
+- **La IA se equivoca con las coordenadas y se corrige sola:** un dato malo no descarta el resto, se pone el techo que falta debajo del sujeto, se
+  aparta lo que lo tapa y dos tomas seguidas no repiten encuadre. Si una toma cambia de lado en pantalla, se pide el plan una vez más.
+- **Límites:** se mueve un solo sujeto (en una persecución no se ve al perseguido) y no hay salpicaduras ni gestos.
+- **La maqueta no se le da al modelo de video.** Guiarlo con ella (VACE) copiaría las cajas y no se ha medido con la tarjeta.
+- **Mientras se filma**, la página del proyecto muestra el ensayo, también si se pidió desde el chat.
+- **En los demás repos:** comando y skill `ensayo-camara` (el motor en C++, sólo por procesador); los pone al día `skills-ensayo`.

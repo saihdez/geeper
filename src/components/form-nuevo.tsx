@@ -4,6 +4,8 @@ import { MejorarVideo, useIdeaVideo } from "./mejorar-video";
 import { VIDEO_LIBRE } from "@/lib/video-libre";
 import { PedidoAccion, SEGUNDOS_TOMA } from "@/lib/accion";
 import { AjustesClip } from "./form-accion";
+import { EnsayoEscena, useEnsayo } from "./ensayo-escena";
+import type { Formato } from "@/lib/esquema";
 import { IdeasTema } from "@/components/ideas-tema";
 import { SelectorModelo } from "@/components/selector-modelo";
 import { useTranslations } from "next-intl";
@@ -86,6 +88,7 @@ export function FormNuevo() {
   const router = useRouter();
   const t = useTranslations("nuevo");
   const tComun = useTranslations("comun");
+  const tEnsayo = useTranslations("ensayo");
   const tEstilo = useTranslations("estilos");
   const tForma = useTranslations("formas");
   const tiempos = useTiempos();
@@ -135,7 +138,8 @@ export function FormNuevo() {
   const lote = porLinea || negocio;
   const { filas, texto, lista } = temasPedidos(temas, importa ? "" : tabla, lote);
   const clip = !lote && !filas.length && !importa && !narrar && sugerido.clip;
-  const accion = PedidoAccion.safeParse({ que: texto, formato, tomas });
+  const ensayo = useEnsayo(texto, tomas);
+  const accion = PedidoAccion.safeParse({ que: texto, formato, tomas, plan: ensayo.plan });
   const codigoMal = importa && !CODIGO_MPT.test(mptTaskId.trim());
   const necesitaGpu = !importa;
   const faltan = clavesFalta({ clip, largoBien: accion.success, codigoMal, temas: lista.length, necesitaGpu, aceptoGpu: guarde.guardado }).map((k) => t(k));
@@ -377,7 +381,7 @@ export function FormNuevo() {
       <div className="space-y-1">
         {!plantilla && <a href={ruta("/negocios#estilos")} className="text-enlace underline">{t("creaTuyo")}</a>}
         <button className="boton boton-primario" disabled={enviando || !plantilla || faltan.length > 0} aria-describedby={faltan.length ? guarde.idFalta : undefined}>
-          {enviando ? t("creando") : clip ? t("crearClip") : importa ? t("importar") : lista.length > 1 ? t("crearN", { n: lista.length }) : t("crear")}
+          {enviando ? t("creando") : clip ? (ensayo.plan ? tEnsayo("filmar") : t("crearClip")) : importa ? t("importar") : lista.length > 1 ? t("crearN", { n: lista.length }) : t("crear")}
         </button>
         <LineaFalta id={guarde.idFalta} faltan={faltan} />
       </div>
@@ -402,6 +406,7 @@ export function FormNuevo() {
           <summary className="cursor-pointer text-sm font-medium">{t("ajustes")}</summary>
           <AjustesClip formato={formato} tomas={tomas} setFormato={setFormato} setTomas={setTomas} />
         </details> : masOpciones()}
+        {clip && <EnsayoEscena ensayo={ensayo} formato={formato as Formato} enviando={enviando} />}
         {!clip && opcionesGuion()}
         {necesitaGpu && !clip && (
           <AvisoTarjeta g={guarde}>

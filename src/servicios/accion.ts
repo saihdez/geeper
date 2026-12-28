@@ -10,9 +10,9 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { randomInt } from "node:crypto";
-import { z } from "zod";
-import { SEGUNDOS_TOMA, type PedidoAccion } from "@/lib/accion";
+import { conEnsayo, PlanAccion, SEGUNDOS_TOMA, type PedidoAccion, type PlanEnsayado } from "@/lib/accion";
 import { ajustesEdicion } from "@/lib/avatares";
+import { ALTURAS_TOMA, COSAS, FIGURAS, fraseCamara, MOVIMIENTOS_TOMA, PLANOS_TOMA, tomasAlReves } from "@/lib/ensayo";
 import { crearCarpetas, describirAsset, guardarProyecto, registrarAssetsEnDb } from "@/lib/almacen";
 import { encolar } from "@/lib/cola";
 import { db } from "@/lib/db";
@@ -23,12 +23,12 @@ import { FLUIDO_X2, FLUIDO_X4, LIGHTNING_ACCION, LIGHTNING_I2V } from "@/lib/lig
 import { ajustesImagen, modeloImagen } from "@/lib/modelos-imagen";
 import { obtenerPlantilla } from "@/lib/plantillas";
 import { correr } from "@/lib/proceso";
-import { FFMPEG } from "@/lib/rutas";
+import { dirProyecto, FFMPEG } from "@/lib/rutas";
 import { NEGATIVO_REALISTA, PROMPT_DESENFOQUE } from "@/lib/setup-video";
 import { ajustesWan2gp, generarImagenes, generarImagenesLote, generarPlano, instalacionWan2gp, modeloPlano, Wan2gpColgado, type AjustesWan2gp } from "@/lib/wan2gp";
 import { RESOLUCION_CUADRO } from "./actuar";
 import { MODELO_GANCHOS } from "./ganchos";
-import { pedirJson } from "./llm-local";
+import { pedirJson, type OpcionesLlm } from "./llm-local";
 import { imagenElegida } from "./modelos-ia";
 import type { ContextoPlano } from "./plano";
 import { slugDe } from "./servicios";
@@ -42,15 +42,11 @@ export const RESOLUCION_ACCION: Record<Formato, string> = { "9:16": "544x960", "
 /** Sin «blurry»: el desenfoque del movimiento se pide, y se contradicen. */
 const NEGATIVO_ACCION = `${NEGATIVO_REALISTA.replace("blurry, ", "")}, slow motion, static, frozen pose, extra limbs, extra legs, duplicated subject, walking backwards`;
 
-export const PlanAccion = z.object({
-  /** Quién es, igual en todas las tomas (inglés, como lo demás). */
-  sujeto: z.string().trim().min(5),
-  /** Dónde pasa y qué hay a cada lado, igual en todas las tomas. */
-  lugar: z.string().trim().min(10),
-  /** En orden: la foto con la que empieza cada toma y lo que se mueve en ella. */
-  tomas: z.array(z.object({ cuadro: z.string().trim().min(15), movimiento: z.string().trim().min(15) })).min(1),
+const opciones = (o: object) => Object.keys(o).map((k) => `"${k}"`).join("|");
+const FORMA = (tomas: number) => ({
+  sujeto: "...", lugar: "...", maqueta: { figura: "...", largo: 0, cosas: [{ forma: "...", x: 0, z: 0, ancho: 0, alto: 0, fondo: 0 }] },
+  tomas: Array.from({ length: tomas }, () => ({ cuadro: "...", movimiento: "...", camara: { plano: "...", altura: "...", mueve: "..." }, recorrido: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }] })),
 });
-export type PlanAccion = z.infer<typeof PlanAccion>;
 
 export function promptPlanAccion(que: string, tomas: number): string {
   return [
@@ -59,14 +55,17 @@ export function promptPlanAccion(que: string, tomas: number): string {
     'Write "lugar": the place, the light, and where each thing is. Only what the request names or clearly needs. If the subject jumps, falls or arrives somewhere, that destination is directly in its path, with nothing in between.',
     'Write "tomas", one entry per shot, in order:',
     '- "cuadro": the still picture the shot starts from. The subject is ALREADY in the middle of the action and moving, sharp, whole body visible, never hidden behind anything. Wide or medium-wide side view with free space ahead.',
-    '- "movimiento": at most 60 words on what moves during those seconds: the body mechanics and weight, where it goes, and the real physical effect on what it touches. At real speed, never slow motion. One simple camera move that follows from the side.',
+    '- "movimiento": at most 60 words on what moves during those seconds: the body mechanics and weight, where it goes, and the real physical effect on what it touches. At real speed, never slow motion. Do not mention the camera here.',
+    `- "camara": {"plano": ${opciones(PLANOS_TOMA)}, "altura": ${opciones(ALTURAS_TOMA)}, "mueve": ${opciones(MOVIMIENTOS_TOMA)}}. Pick what shows this moment best; "sigue" (tracking alongside) for a subject that travels. Consecutive shots differ in "plano" or "altura".`,
+    '- "recorrido": 2 to 6 points {"x","y","z"} in meters, equally spaced in time, with the path of the subject\'s feet or wheels in this shot. x is screen left to right, y is height above the ground, z is toward the viewer. Same coordinates in every shot; the next shot goes on from about where the last one ended.',
+    `Write "maqueta", the same place as simple blocks for a rehearsal: "figura" (exactly one of these words: ${FIGURAS.join("|")}; "animal" for any four-legged animal, "ave" for birds), "largo" (its longest side in meters, real size) and "cosas" (at most 6 fixed things that matter: "forma" ${COSAS.join("|")}, center "x" and "z", "ancho" along x, "alto", "fondo" along z). Things rest on the ground. If the subject moves on top of something raised, include it as a "bloque" right under its path, and y is the height of that block.`,
     tomas === 1
       ? "The single shot must start close enough to the main moment to complete it on screen."
       : "Split the action so each shot has one clear movement: the approach, then the main moment with its result. A jump and its complete landing belong to the same shot. If the request only names an ongoing activity, every shot keeps showing that same activity from another distance: do not invent a jump, an accident or an ending.",
     "Keep the subject moving in the same screen direction (for example always left to right) and at full speed in every shot: it never stops, turns back or slows down unless the scene asks for it.",
     "Do only what the scene asks for. Write every value in English, even if the request is in another language. Nobody speaks. No text, logos or brands. Do not add people or animals that were not asked for.",
     `Scene requested: ${JSON.stringify(que)}`,
-    `Answer with JSON only, with exactly ${tomas} item(s) in "tomas": ${JSON.stringify({ sujeto: "...", lugar: "...", tomas: Array.from({ length: tomas }, () => ({ cuadro: "...", movimiento: "..." })) })}`,
+    `Answer with JSON only, with exactly ${tomas} item(s) in "tomas": ${JSON.stringify(FORMA(tomas))}`,
   ].join("\n");
 }
 
@@ -74,15 +73,29 @@ const sinPunto = (s: string) => s.trim().replace(/[.\s]+$/, "");
 
 /** La foto con la que empieza la toma `i` (desde 0). Las que siguen a la primera se dibujan a partir de ella. */
 export function promptCuadro(plan: PlanAccion, i: number): string {
-  const { cuadro } = plan.tomas[i]!;
+  const { cuadro, camara } = plan.tomas[i]!;
   const partes = i === 0
     ? [cuadro, `Subject: ${sinPunto(plan.sujeto)}`]
     : [`New photo of the same subject from the picture, seconds later, in the same place with the same light. ${cuadro}`, `Keep the same identity, colors and markings: ${sinPunto(plan.sujeto)}`];
-  return [...partes, `Place: ${sinPunto(plan.lugar)}`, "Real action photograph, fast shutter, sharp subject, correct anatomy, one single picture"].map(sinPunto).join(". ");
+  return [...partes, ...(camara ? [`${PLANOS_TOMA[camara.plano]}, ${ALTURAS_TOMA[camara.altura]}`] : []), `Place: ${sinPunto(plan.lugar)}`, "Real action photograph, fast shutter, sharp subject, correct anatomy, one single picture"].map(sinPunto).join(". ");
 }
 
-export const promptMovimiento = (plan: PlanAccion, i: number) =>
-  `${sinPunto(plan.tomas[i]!.movimiento)}. Subject: ${sinPunto(plan.sujeto)}. One continuous shot at natural real-time speed, continuous fluid motion with real weight, ${PROMPT_DESENFOQUE}, real footage, true-to-life colors`;
+export function promptMovimiento(plan: PlanAccion, i: number): string {
+  const { movimiento, camara } = plan.tomas[i]!;
+  return `${sinPunto(movimiento)}. ${camara ? `${fraseCamara(camara)}. ` : ""}Subject: ${sinPunto(plan.sujeto)}. One continuous shot at natural real-time speed, continuous fluid motion with real weight, ${PROMPT_DESENFOQUE}, real footage, true-to-life colors`;
+}
+
+/** Reparte la acción en tomas, con su ensayo. Si una toma va hacia el lado contrario que las demás, lo pide una vez más. */
+export async function planearAccion({ que, tomas }: Pick<PedidoAccion, "que" | "tomas">, op: Partial<OpcionesLlm> = {}): Promise<PlanEnsayado> {
+  const esquema = PlanAccion.refine((x) => x.tomas.length === tomas, `Tienen que ser ${tomas} tomas`);
+  const pedir = async (extra = "") => conEnsayo((await pedirJson(MODELO_GANCHOS, promptPlanAccion(que, tomas) + extra, esquema, {
+    tarea: "planear la escena de acción", nube: "pensar", eleccion: "guion", temperatura: 0.5, ...op,
+  })).datos);
+  const plan = await pedir();
+  if (!tomasAlReves(plan).length) return plan;
+  const otro = await pedir("\nYour previous answer changed the screen direction between shots. The path must advance toward the same side (x) in every shot.").catch(() => plan);
+  return tomasAlReves(otro).length ? plan : otro;
+}
 
 /** Crea el proyecto y lo pone en la fila. */
 export async function pedirAccion(pedido: PedidoAccion) {
@@ -126,18 +139,24 @@ export async function filmarToma(ctx: ContextoPlano, t: { dir: string; n: number
   return ruta;
 }
 
+const PLAN = "plan.json";
+/** El plan de un video que se está filmando, para mirar su ensayo mientras tanto. Null si aún no hay. */
+export async function planDeProyecto(id: string): Promise<{ plan: PlanEnsayado; formato: Formato } | null> {
+  const p = await db.proyecto.findUnique({ where: { id }, select: { slug: true, formato: true } });
+  if (!p) return null;
+  const crudo = await fs.readFile(path.join(dirProyecto(p.slug), "build", "accion", PLAN), "utf8").catch(() => null);
+  return crudo ? { plan: conEnsayo(PlanAccion.parse(JSON.parse(crudo))), formato: p.formato as Formato } : null;
+}
+
 /** Hace las tomas que falten (usa la GPU). Devuelve sus rutas y con qué modelo salió cada una. */
 async function filmar(ctx: ContextoPlano, pedido: PedidoAccion, dir: string, alEmpezar: (etapa: string, avance: number, hasta?: number) => Promise<void>) {
   await fs.mkdir(dir, { recursive: true });
   const instalacion = instalacionWan2gp();
-  const rutaPlan = path.join(dir, "plan.json");
+  const rutaPlan = path.join(dir, PLAN);
   await alEmpezar("Pensando la escena", 0.01);
   await hacer(rutaPlan, async (parcial) => {
-    const esquema = PlanAccion.refine((x) => x.tomas.length === pedido.tomas, `Tienen que ser ${pedido.tomas} tomas`);
-    const r = await pedirJson(MODELO_GANCHOS, promptPlanAccion(pedido.que, pedido.tomas), esquema, {
-      tarea: "planear la escena de acción", nube: "pensar", eleccion: "guion", esperarGpu: true, temperatura: 0.5, signal: ctx.signal, avisar: ctx.log,
-    });
-    await fs.writeFile(parcial, JSON.stringify(r.datos, null, 2));
+    const plan = pedido.plan ? conEnsayo(pedido.plan) : await planearAccion(pedido, { esperarGpu: true, signal: ctx.signal, avisar: ctx.log });
+    await fs.writeFile(parcial, JSON.stringify(plan, null, 2));
   });
   const plan = PlanAccion.parse(JSON.parse(await fs.readFile(rutaPlan, "utf8")));
   ctx.log(`Plan: ${JSON.stringify(plan)}`);

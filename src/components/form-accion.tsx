@@ -4,14 +4,16 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { SEGUNDOS_TOMA, TOMAS_ACCION } from "@/lib/accion";
+import type { Formato } from "@/lib/esquema";
 import { Aviso, LineaFalta, postJson } from "./comun";
+import { EnsayoEscena, useEnsayo } from "./ensayo-escena";
 
 const FORMATOS = ["9:16", "16:9", "1:1"] as const;
 
 /** «Nuevo video → Una escena de acción»: se cuenta lo que pasa y se ve pasar, sin narrador. */
 export function FormAccion() {
   const t = useTranslations("accion");
-
+  const tEnsayo = useTranslations("ensayo");
   const router = useRouter();
   const idea = useIdeaVideo();
   const { texto: que, cambiar: setQue, sugerido } = idea;
@@ -19,6 +21,7 @@ export function FormAccion() {
   const [duracionManual, setTomas] = useState<number>();
   const formato = formaManual ?? sugerido.formato;
   const tomas = duracionManual ?? sugerido.tomas;
+  const ensayo = useEnsayo(que, tomas);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const faltan = que.trim().length < 8 ? [t("faltaQue")] : [];
@@ -28,7 +31,7 @@ export function FormAccion() {
     setEnviando(true);
     setError(null);
     try {
-      const r = await postJson<{ id: string }>("/api/accion", { que, formato, tomas });
+      const r = await postJson<{ id: string }>("/api/accion", { que, formato, tomas, plan: ensayo.plan });
       router.push(`/proyectos/${r.id}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -45,9 +48,10 @@ export function FormAccion() {
         <MejorarVideo idea={idea} objetivo={{ tipo: "clip", formato, tomas }} enviando={enviando} />
       </div>
       <AjustesClip formato={formato} tomas={tomas} setFormato={setFormato} setTomas={setTomas} />
+      <EnsayoEscena ensayo={ensayo} formato={formato as Formato} enviando={enviando} />
       {error && <Aviso tipo="error">{error}</Aviso>}
       <div className="space-y-1">
-        <button className="boton boton-primario" disabled={enviando || faltan.length > 0} aria-describedby="falta-accion">{enviando ? t("creando") : t("crear")}</button>
+        <button className="boton boton-primario" disabled={enviando || faltan.length > 0} aria-describedby="falta-accion">{enviando ? t("creando") : ensayo.plan ? tEnsayo("filmar") : t("crear")}</button>
         <LineaFalta id="falta-accion" faltan={faltan} />
       </div>
     </form>
