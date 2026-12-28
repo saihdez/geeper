@@ -12,7 +12,7 @@ export const MOTIVOS = ["rotada", "no-aplica", "aceptado"] as const;
 export const CLASES = [
   "clave-env", "clave-codigo", "clave-ejemplo", "paquete", "pagina", "ordenes", "base", "red-interna", "archivos",
   "cifrado", "permisos", "datos", "deserializar", "redireccion", "accion-github", "agotar",
-  "mapa-publico", "clave-publica", "archivo-privado", "otro",
+  "mapa-publico", "clave-publica", "archivo-privado", "sin-lock", "otro",
 ] as const;
 const Clase = z.enum(CLASES).catch("otro");
 

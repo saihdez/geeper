@@ -84,6 +84,7 @@
     "mapa-publico": { "titulo": "Your original code would be visible", "pasa": "Anyone who opens the site could read the code almost as you wrote it.", "hacer": "Turn off source maps for the browser, or delete them after sending them to Sentry." },
     "clave-publica": { "titulo": "A private key would reach the browser", "pasa": "Anyone who opens the site could copy it and use it.", "hacer": "Change it in its service and ask for only the server to use it." },
     "archivo-privado": { "titulo": "A private file would ship with what you publish", "pasa": "Anyone who gets the app or opens the site could read it.", "hacer": "Take it out and, if it had keys, change them." },
+    "sin-lock": { "titulo": "Dependencies without a fixed version", "pasa": "Each install could bring a different version, and known problems in those dependencies cannot be checked.", "hacer": "Save in git the list of versions the installer creates (the lockfile)." },
     "otro": { "titulo": "Code to look at", "pasa": "It looks like a known problem.", "hacer": "Ask to have it checked." }
   },
   "skills": {

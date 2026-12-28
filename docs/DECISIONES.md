@@ -2635,3 +2635,17 @@ destacan, cuáles ya usan todos y cuáles evitar. Eso entra en los pedidos a la 
 recomendado queda para cuando haya videos publicados.
 
 Los demás proyectos usan el comando `que-funciona` y la skill del mismo nombre, que corren este mismo código.
+
+## 145. Más claves a la vista y dependencias sin versión fija (2026-12-28, ideas de cyber-neo)
+
+[cyber-neo](https://github.com/soyenriquerocha/cyber-neo) (MIT, © 2026 Enrique Rocha) es una skill de revisión de seguridad. De sus 81 patrones de claves, se probó con
+gitleaks cuáles faltaban de verdad. Se suman a §117, sin pantalla nueva: salen en ShadyAI → Seguridad.
+
+- **13 reglas propias** en `~/.local/lib/revisar-seguridad.gitleaks.toml`, sumadas a las de gitleaks: direcciones de base con contraseña, Discord, secretos de webhooks,
+  Firebase, Azure y contraseñas literales, más Supabase, Resend, OpenRouter, NVIDIA, Groq y Vercel, que cyber-neo tampoco trae. Valen para el código, la historia de git,
+  lo que se publica y el aviso al commitear.
+- **Una contraseña literal sola no es «urgente»** (acierta por la forma del texto). No cuentan esta PC, los dominios de ejemplo, el relleno ni los datos de demostración.
+- **«Dependencias sin versión fija»** (`sin-lock`): un `package.json` sin lockfile en su carpeta ni más arriba. Sin él, osv-scanner no revisa nada y no lo decía.
+- **`revisar-seguridad --probar-claves`** comprueba cada regla con una clave inventada. Una versión nueva de gitleaks que no pase no reemplaza a la que hay.
+
+**Se descartó** su escáner (se salta toda línea con `${` o `todo`), su informe y sus agentes: repiten lo que ya hay y gastan IA.

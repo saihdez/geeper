@@ -1100,3 +1100,8 @@ Las reglas del original que reemplazan un pedido por otro distinto no se trajero
 
 Sólo el método, escrito de nuevo: comparar cada video con lo normal de su cuenta, separar oportunidad de costumbre y avisar si se copia una frase. Está en «Qué
 funciona» (`docs/DECISIONES.md` §143). No se copió código ni se usan Apify o Gemini.
+
+## cyber-neo (soyenriquerocha/cyber-neo, MIT, © 2026 Enrique Rocha) — revisión 2026-12-28 (commit `499b62e`)
+
+Sólo la idea, escrita de nuevo en `revisar-seguridad`: detectar direcciones de base con contraseña, avisos de Discord, secretos de webhooks y contraseñas
+literales, y avisar si faltan las versiones fijas de las dependencias (`docs/DECISIONES.md` §145). Ni su escáner ni sus agentes se usan.
