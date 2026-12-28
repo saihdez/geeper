@@ -2462,7 +2462,7 @@ Claude Code puede leer la documentación de la versión que el repo tiene instal
 |---|---|---|
 | Agent Skills (Addy Osmani) | La idea de no bajar la vara, hecha comprobación | Sus 26 skills repiten las que hay |
 | Context7 | `docs-al-dia` | No había nada que lo hiciera |
-| Graphify | Fuera | En una muestra de Geeper no vio 45 de 147 archivos que nombran la función; varios eran usos reales (`await import`). `git grep` los ve |
+| Graphify | `quien-usa` | Solo no alcanza: no vio 45 de 147 archivos que nombran la función, y varios eran usos reales (`await import`). Por eso los usos directos salen de `git grep` y del grafo sólo lo que se afecta de rebote |
 | 21st | Fuera | Buscar pide cuenta, y gratis son dos copias al día. Ya están `astryx` y `bits` |
 | Strix | Fuera | Pide Docker y mandar el código a un modelo; ataca una app encendida. Ya está `revisar-seguridad` |
 
