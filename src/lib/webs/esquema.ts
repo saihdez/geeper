@@ -108,6 +108,8 @@ export const Web = z.object({
   elegido: z.boolean().optional(),
   /** Se diseña a mano en el editor visual: el sitio sale de `diseno.json` (diseno.ts). */
   libre: z.boolean().optional(),
+  /** Procedencia inicial, independiente de las ediciones posteriores. */
+  partida: z.enum(["copia", "repositorio"]).optional(),
   /**
    * Salió de otra web, capturada con el replicador de Craft Anything (webs/replica.ts). Sus fotos quedan
    * en `referencia/`. `propia`: la persona dijo que esa web es suya y se copiaron sus textos.

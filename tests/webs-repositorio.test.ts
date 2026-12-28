@@ -58,6 +58,7 @@ it("genera una web independiente incluso sin GPU y no publica los datos de la ba
   expect(vi.mocked(pedirJson).mock.calls[0]?.[3].eleccion).toBeUndefined();
   expect(ia).toBe(false);
   const web = await adaptarDesdeRepo({ ...pedido, baseId: base.id }, datos, null);
+  expect(web.partida).toBe("repositorio");
   const zip = unzipSync(await fs.readFile(path.join(dirWeb(web.id), "sitio.zip")));
   const html = strFromU8(zip["index.html"]!);
   expect(html).toContain("Agenda del equipo");

@@ -684,6 +684,40 @@ function Limpieza({ web, ocupado, hacer }: { web: Web; ocupado: boolean; hacer: 
   );
 }
 
+type RevisionSitio = Awaited<ReturnType<typeof import("@/servicios/webs/disco").revisarSitio>>;
+
+function FilaRevision({ web, p }: { web: Web; p: RevisionSitio["paginas"][number] }) {
+  const t = useTranslations("shadySites");
+  return <li className="space-y-1 break-words py-2">
+    <a className="text-enlace underline" href={ruta(urlVista(web, "&pagina=" + p.archivo))} target="_blank" rel="noopener">{p.archivo}</a>
+    {p.precios && <span> · {t("conPrecios")}</span>}
+    {!!p.contactos.length && <p>{t("verContactos")} · {p.contactos.join(", ")}</p>}
+    {!!p.externos.length && <p>{t("verEnlaces")} · {p.externos.join(", ")}</p>}
+    {!!p.faltan.length && <p className="font-medium">{t("verFaltantes")} · {p.faltan.join(", ")}</p>}
+  </li>;
+}
+
+function RevisionPaginas({ web }: { web: Web }) {
+  const t = useTranslations("shadySites");
+  const comun = useTranslations("comun");
+  const { datos, error, recargar } = useSondeo<RevisionSitio>(`/api/webs/${web.id}?revision=1`, 600_000);
+  if (error) return <Aviso tipo="error">{error} <button type="button" className="boton" onClick={() => void recargar()}>{comun("volverAIntentar")}</button></Aviso>;
+  if (!datos) return <p role="status">{comun("cargando")}</p>;
+  const faltan = datos.paginas.filter(p => p.faltan.length).length;
+  return <div className="space-y-2 text-sm">
+    {web.partida && <p>{t(web.partida === "copia" ? "heredada" : "adaptada")}</p>}
+    {datos.faltaInicio && <Aviso tipo="error">{t("sinInicio")}</Aviso>}
+    {!!faltan && <Aviso tipo="error">{t("faltantes", { n: faltan })}</Aviso>}
+    {!!datos.omitidas && <p>{t("omitidasRevision", { n: datos.omitidas })}</p>}
+    <details open={!!faltan}>
+      <summary className="cursor-pointer">{t("comprobar", { n: datos.paginas.length })}</summary>
+      <ul className="max-h-72 divide-y divide-borde overflow-auto">
+        {datos.paginas.map(p => <FilaRevision key={p.archivo} web={web} p={p} />)}
+      </ul>
+    </details>
+  </div>;
+}
+
 function Publicar({ web, revision, ocupado, hacer, irA, borrar }: { web: Web; revision: { relleno?: boolean; adornos?: boolean }; ocupado: boolean; hacer: Hacer; irA: () => void; borrar: () => void }) {
   const t = useTranslations("invitaciones.webPublicar");
   const cw = useCatalogoWebs();
@@ -696,6 +730,7 @@ function Publicar({ web, revision, ocupado, hacer, irA, borrar }: { web: Web; re
       <section className="tarjeta space-y-2 p-4">
         <h2 className="font-medium">{web.negocio.nombre} · {web.negocio.idioma.toUpperCase()}</h2>
         <p className="text-sm text-tenue">{sites("revision")}</p>
+        <RevisionPaginas key={web.actualizada} web={web} />
         {web.origen && <p className="break-all text-sm">{sites("origenWeb", { nombre: web.origen.titulo || web.origen.url })}</p>}
         <p className="break-words text-sm">{[web.negocio.correo, web.negocio.whatsapp].filter(Boolean).join(" · ")}</p>
         <a className="boton" target="_blank" rel="noopener" href={ruta('/api/webs/' + web.id + '/vista')}>{sites("verla")}</a>

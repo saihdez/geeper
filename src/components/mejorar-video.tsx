@@ -23,16 +23,26 @@ export function useIdeaVideo(inicial = "") {
   return { texto, cambiar, sugerido, aplicar, deshacer: original === null ? null : () => cambiar(original) };
 }
 
-export type PuenteIdea = { texto: string; recibir: (texto: string, intercambiar?: boolean) => void };
+export type PuenteIdea = { texto: string; recibir: (texto: string) => void };
 
-/** Sólo transfiere una idea libre a un formulario sin borrador ni texto independiente. */
 export function usePuenteIdea(ref: React.Ref<PuenteIdea> | undefined, idea: ReturnType<typeof useIdeaVideo>, bloqueado: boolean) {
-  useImperativeHandle(ref, () => ({
-    texto: bloqueado ? "" : idea.texto,
-    recibir(texto, intercambiar) {
-      if (!bloqueado && (intercambiar || !idea.texto) && texto.trim() && texto.length <= 600) idea.cambiar(texto);
-    },
-  }));
+  useImperativeHandle(ref, () => ({ texto: bloqueado ? "" : idea.texto, recibir: texto => { if (!bloqueado) idea.cambiar(texto); } }));
+}
+
+const cabe = (texto: string) => texto.length <= 600 && !!texto.trim();
+
+/** Devuelve true si hay que ofrecer el intercambio. Un destino vacío recibe la idea al cambiar de modo. */
+export function transferirIdea(origen: PuenteIdea | null, destino: PuenteIdea | null, confirmar = false) {
+  if (!origen || !destino || !cabe(origen.texto)) return false;
+  if (!destino.texto && !confirmar) {
+    destino.recibir(origen.texto);
+    return false;
+  }
+  if (!cabe(destino.texto) || origen.texto === destino.texto) return false;
+  if (!confirmar) return true;
+  origen.recibir(destino.texto);
+  destino.recibir(origen.texto);
+  return false;
 }
 
 type Props = {

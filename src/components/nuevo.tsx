@@ -1,6 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
-import type { PuenteIdea } from "./mejorar-video";
+import { transferirIdea, type PuenteIdea } from "./mejorar-video";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -22,18 +22,14 @@ export function Nuevo() {
   const accion = useRef<PuenteIdea>(null);
   const [ofrecerCambio, ofrecer] = useState(false);
   function intercambiar() {
-    const a = tema.current, b = accion.current;
-    if (a?.texto.trim() && b?.texto.trim() && a.texto.length <= 600 && b.texto.length <= 600) {
-      a.recibir(b.texto, true);
-      b.recibir(a.texto, true);
-    }
+    transferirIdea(tema.current, accion.current, true);
     ofrecer(false);
   }
   function elegir(id: (typeof MODOS)[number]["id"]) {
-    const a = tema.current?.texto, b = accion.current?.texto;
-    ofrecer(!!a && !!b && a !== b && a.length <= 600 && b.length <= 600 && (id === "tema" || id === "accion"));
-    if (modo === "tema" && id === "accion") accion.current?.recibir(tema.current?.texto ?? "");
-    if (modo === "accion" && id === "tema") tema.current?.recibir(accion.current?.texto ?? "");
+    if (id === modo) return;
+    if (modo === "tema" && id === "accion") ofrecer(transferirIdea(tema.current, accion.current));
+    else if (modo === "accion" && id === "tema") ofrecer(transferirIdea(accion.current, tema.current));
+    else ofrecer(false);
     router.replace(id === "tema" ? "/nuevo" : `/nuevo?modo=${id}`, { scroll: false });
   }
   return (

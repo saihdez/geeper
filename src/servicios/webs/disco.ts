@@ -366,7 +366,7 @@ export function crearDesdeBase(entrada: z.input<typeof DesdeBase>, propietario?:
         }
       }
       if (original.libre && !await leerDiseno(id)) throw new Error("Falta el diseño de la base.");
-      const copia = Web.parse({ ...original, id, negocio: { ...original.negocio, nombre }, actualizada: new Date().toISOString() });
+      const copia = Web.parse({ ...original, id, partida: "copia", negocio: { ...original.negocio, nombre }, actualizada: new Date().toISOString() });
       await construirSitio(copia);
       anotarNegocio(`webs:${id}`, propietario);
       await escribirAtomico(path.join(dir, "web.json"), JSON.stringify(copia, null, 2));
@@ -625,6 +625,51 @@ export async function vistaPlantilla(id: string, plantilla: string): Promise<str
   return documento(web, piezas, { letrasCss: await letrasIncrustadas(css, archivos) });
 }
 
+// Sólo se inspeccionan los archivos de salida. Nunca se solicita una dirección del HTML.
+function referencias(contenido: string, css: string) {
+  const enlaces = contenido.matchAll(/\s(?:href|src|poster)\s*=\s*["']([^"']+)["']/gi);
+  const recursos = (css + contenido).matchAll(/url\(\s*["']?([^"')\s]+)["']?\s*\)/gi);
+  return new Set([...enlaces, ...recursos].map(m => m[1]!));
+}
+
+function revisarPagina(archivo: string, html: string, archivos: Set<string>, css: string) {
+  const faltan = new Set<string>();
+  const externos = new Set<string>();
+  const contactos = new Set<string>();
+  const contenido = html.replace(/(<script\b[^>]*>)[\s\S]*?<\/script>/gi, "$1");
+  for (const valor of referencias(contenido, css)) {
+    if (/^(?:mailto|tel):/i.test(valor)) contactos.add(valor.split("?")[0]!.replace(/^\w+:/, ""));
+    else if (/^(?:https?:)?\/\//i.test(valor)) {
+      const url = URL.parse(valor, "https://local.invalid");
+      if (!url) continue;
+      if (url.hostname === "wa.me") contactos.add(url.pathname.slice(1));
+      else externos.add(url.hostname);
+    } else if (!/^\w+:/.test(valor)) {
+      const ruta = valor.split(/[?#]/)[0]!.replace(/^\.?\//, "");
+      if (ruta && !archivos.has(ruta)) faltan.add(ruta.slice(0, 160));
+    }
+  }
+  const texto = contenido.replace(/<style\b[^>]*>[\s\S]*?<\/style>|<[^>]*>/gi, " ");
+  for (const [correo] of texto.matchAll(/[\w.+-]+@[\w.-]+\.[a-z]{2,}/gi)) contactos.add(correo);
+  const precios = /(?:[₡$€]|\b(?:USD|CRC|EUR))\s*\d|\d\s*(?:€|USD|CRC|EUR)\b/i.test(texto);
+  return { archivo, precios, contactos: [...contactos], externos: [...externos], faltan: [...faltan] };
+}
+
+export async function revisarSitio(web: Web) {
+  const dir = path.join(dirWeb(web.id), "sitio");
+  const archivos = new Set<string>();
+  for (const f of await fs.readdir(dir, { recursive: true, withFileTypes: true })) {
+    if (f.isFile()) archivos.add(path.relative(dir, path.join(f.parentPath, f.name)).split(path.sep).join("/"));
+  }
+  const css = archivos.has("estilos.css") ? await fs.readFile(path.join(dir, "estilos.css"), "utf8") : "";
+  const paginas = [];
+  for (const archivo of [...archivos].sort()) {
+    if (!paginaValida.test(archivo)) continue;
+    paginas.push(revisarPagina(archivo, await fs.readFile(path.join(dir, archivo), "utf8"), archivos, archivo === "index.html" ? css : ""));
+  }
+  return { paginas, omitidas: (await coberturaDe(web.id))?.omitidas, faltaInicio: !archivos.has("index.html") };
+}
+
 /** Qué queda por mirar en el diseño a mano: textos o fotos de ejemplo, y emojis o «!!» (en una copia de su propia web, no). */
 export async function revisarDiseno(web: Web): Promise<{ relleno: boolean; adornos: boolean }> {
   const html = web.libre ? (await leerDiseno(web.id))?.html ?? "" : "";
@@ -726,7 +771,7 @@ export function adaptarDesdeRepo(pedido: PedidoRepo, contenido: ContenidoRepo, p
     const { fuentes, diseno } = portadaRepo(base, modelo, pedido, contenido);
     const negocio = NegocioWeb.parse({ nombre: pedido.nombre, descripcion: contenido.descripcion,
       color: base.negocio.color, correo: pedido.correo });
-    const web = Web.parse({ id, negocio, version: VERSION, objetivo: "escriban",
+    const web = Web.parse({ id, negocio, partida: "repositorio", version: VERSION, objetivo: "escriban",
       estilo: { tema: base.estilo.tema, movimiento: "suave" }, libre: true, elegido: true,
       secciones: seccionesIniciales(negocio, "escriban"), actualizada: new Date().toISOString() });
     await fs.mkdir(dir);

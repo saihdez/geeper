@@ -6,13 +6,19 @@ El objetivo es llegar de una idea al resultado sin repetir datos ni tener que co
 
 | Fase | Cambios aplicados o comprobados | Falta para el cierre |
 | --- | --- | --- |
-| 1 | Video pide aclarar la voz y permite intercambiar textos. One-shot pliega opciones. Configuración explica el alcance y avisa si se sustituye un modelo. | Validar todos los pedidos contra una API de prueba y aclarar la diferencia en los avisos de sustitución. |
-| 2 | Trabajos enlaza webs y sesiones abiertas de código. Se conserva el negocio de la web y su avance local. Se comprobó el reinicio tras dos horas y el doble clic durante el envío en una pestaña. Video, clip y Sites avisan al cambiar de negocio con texto editado. | Comprobar la continuidad entre dos negocios y varias pestañas con tareas simultáneas, cuota y GPU. |
-| 3 | Sites permite separar la dirección de las instrucciones y pagina resultados. La adaptación admite un repositorio sugerido. Publicar muestra idioma, origen y contactos disponibles. | Clasificar cada página y contacto heredado y comprobar recursos, precios y enlaces de cada salida. |
-| 4 | Cuentas, descargas y modelos se agrupan en IA. Se conservan los enlaces previos. Se eliminó un título duplicado en Workflows. | Probar el traspaso real de material en los diez recorridos, el regreso desde diagnóstico y los controles compartidos de los editores. |
-| 5 | Pasaron 175 pruebas en 22 archivos. Se midieron 54 rutas en Chromium a 1440 × 900 y 390 × 844 sin desbordamiento horizontal del documento tras repetir las rutas que fallaron al cargar. | Completar la evaluación de accesibilidad, dispositivos, usuarios y rendimiento descrita abajo. |
+| 1 | Se comprobó en Chromium el intercambio de borradores y la solicitud para un clip horizontal de quince segundos. Se recibieron tres tomas y el texto original en una API simulada. | Extender la comparación a los demás perfiles de generación. |
+| 2 | En dos pestañas con dos negocios simulados se comprobó cancelar el cambio, cambiar, recargar y aislar borradores. Se probó el reinicio tras dos horas y el doble clic durante el envío. | Medir la recuperación con tareas reales simultáneas y cuota agotada. |
+| 3 | La revisión antes de publicar enumera páginas, archivos locales ausentes, precios detectados, contactos, dominios externos y omisiones conocidas. Las webs nuevas distinguen copia de adaptación desde repositorio. | Revisar manualmente la exactitud de los datos y las interacciones que requieren JavaScript o servicios externos. |
+| 4 | Se verificaron las cinco rutas directas y la conservación del proyecto y la escena en las cinco opciones de recetas. Seis editores abren el diagnóstico en otra pestaña. | Comprobar los resultados generados con cada motor instalado y la edición de archivos, personas y versiones. |
+| 5 | Tras el recorrido inicial de 54 entradas a dos tamaños, se repitieron nueve rutas en español oscuro e inglés claro a 320, 390 y 1440 px con movimiento reducido. Ninguna de las 54 combinaciones mostró desbordamiento del documento ni alertas visibles. | Lector de pantalla, zoom real, dispositivos físicos y evaluación con usuarios. |
 
-En la simulación de fallos de modelos, las dos primeras ejecuciones agotaron el tiempo buscando el aviso. Al mantener el fallo por tarea en las consultas repetidas, se recuperaron los nueve selectores. Tras simular un error de guardado se restauró el valor anterior y se contaron ocho de nueve avisos de sustitución esperados. Queda pendiente determinar si la diferencia está en la interfaz o en la medición.
+**Comprobaciones del conjunto.** Vitest ejecutó 15 146 pruebas con éxito y omitió 21. Pasaron TypeScript, ESLint y el control de duplicación y complejidad de los cambios. Next.js generó las 59 páginas estáticas en una copia aislada. Turbopack emitió 56 advertencias sobre el rastreo de rutas de archivos al empaquetar.
+
+**Configuración de IA.** Los nueve controles visibles incluían ocho selectores de modelo y el tamaño de la página. Los ocho mostraron el aviso de sustitución. Tras simular un error al guardar se recuperó el valor anterior y permaneció el aviso. Se verificó el cambio de modalidad de video con teclado.
+
+**GPU.** La RTX 5080 codificó con NVENC un patrón sintético de 720 × 1280 en H.264 a 30 cuadros por segundo. FFprobe confirmó 150 cuadros en 5 segundos. La ejecución con el bloqueo de Geeper duró 1,356 segundos. Esta medición cubre la codificación. La calidad de los modelos generativos sigue pendiente.
+
+**Alcance de la revisión de webs.** Se lee el sitio compilado localmente. La herramienta reconoce referencias estáticas y muestra dominios sin contactar con ellos. El campo opcional `partida` del archivo `web.json` registra cómo nació la web. Las copias antiguas sin este dato conservan su formato. La procedencia no determina qué textos se han modificado después.
 
 ## 1. Control sobre el resultado inicial · En curso
 
@@ -21,7 +27,7 @@ En la simulación de fallos de modelos, las dos primeras ejecuciones agotaron el
 - [x] Transferir la idea libre al pulsar la otra modalidad si cabe y el destino está vacío. Mantener ambos textos si son distintos. Compactar los controles de Clip sin voz.
 - [x] Mantener visibles los selectores de modelos al fallar la carga. En Configuración, agrupar los reintentos de filas fallidas. Diferenciar Descargas de Modelos por tarea.
 - [x] Resolver instrucciones contradictorias de voz con una pregunta. Dar una opción explícita de intercambio entre borradores existentes. Probar duraciones escritas en palabras, minutos y decimales antes de ampliar la detección.
-- [ ] Mostrar el modelo efectivo, el alcance de la preferencia y la razón de una sustitución. Verificar recuperación parcial, elección desconectada y error al guardar. Revisar la primera vista de One-shot.
+- [x] Mostrar el modelo efectivo, el alcance de la preferencia y la razón de una sustitución. Verificar recuperación parcial, elección desconectada y error al guardar. Revisar la primera vista de One-shot.
 
 **Cierre**. Cada caso de la sección 1 de la auditoría tiene prueba de regresión y verificación en ambos tamaños. Comparar lo anunciado con el pedido recibido por una API de prueba. Garantizar que un fallo de consulta nunca autorice un cambio de proveedor.
 

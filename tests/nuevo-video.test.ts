@@ -203,3 +203,18 @@ it("ofrece la mejora sin enviar el formulario desde idea y clip", () => {
   params.set("tema", "Primera idea\nSegunda idea");
   expect(pintar().match(/Mejorar con ShadyAI/g)).toHaveLength(1);
 });
+
+it("sólo intercambia dos borradores distintos y válidos tras confirmarlo", async () => {
+  const { transferirIdea } = await import("@/components/mejorar-video");
+  const a = { texto: "Idea", recibir: vi.fn() };
+  const b = { texto: "Escena", recibir: vi.fn() };
+  expect(transferirIdea(a, b)).toBe(true);
+  expect(transferirIdea(a, { ...b, texto: " " })).toBe(false);
+  expect(transferirIdea(a, { ...b, texto: "x".repeat(601) }, true)).toBe(false);
+  expect(transferirIdea(a, null, true)).toBe(false);
+  expect(a.recibir).not.toHaveBeenCalled();
+  expect(b.recibir).not.toHaveBeenCalled();
+  transferirIdea(a, b, true);
+  expect(a.recibir).toHaveBeenCalledWith("Escena");
+  expect(b.recibir).toHaveBeenCalledWith("Idea");
+});

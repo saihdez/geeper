@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { useTextoEspera } from "@/i18n/paneles";
-import { Aviso, AvisoTarjeta, Barra, LineaFalta, faltanConGuardar, postJson, useGuardeAntes, useSondeo } from "./comun";
+import { EnlaceDiagnostico, Aviso, AvisoTarjeta, Barra, LineaFalta, faltanConGuardar, postJson, useGuardeAntes, useSondeo } from "./comun";
 import { useMotorVivo } from "./motor";
 
 interface AvatarV { id: string; nombre: string; retrato: string; estiloNombre: string }
@@ -212,7 +212,7 @@ export function PanelRehacer({ proyectoId, escena, numero, ocupado, miniatura }:
     return (
       abierto && datos && (
         <div className="mt-3 space-y-4 rounded border border-borde p-3">
-          {!datos.wan2gp.listo && <Aviso tipo="alerta">{t.rich("faltaWan", { a: (c) => <Link className="underline" href="/sistema">{c}</Link> })}</Aviso>}
+          {!datos.wan2gp.listo && <Aviso tipo="alerta">{t.rich("faltaWan", { a: (c) => <EnlaceDiagnostico>{c}</EnlaceDiagnostico> })}</Aviso>}
           {trabajo ? (
             <div className="space-y-1">
               <p className="text-xs">{trabajo.estado === "pendiente" ? textoEspera(motorVivo) : trabajo.etapa || tp("trabajando")}</p>

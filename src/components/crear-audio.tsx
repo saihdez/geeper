@@ -11,7 +11,7 @@ import { useId, useState } from "react";
 import { rutaEditarMedio } from "./abrir-editor";
 import { AjustarVoz } from "./ajustar-voz";
 import { AvanceMuestras } from "./avance-muestras";
-import { Aviso, Barra, pedir, useSondeo } from "./comun";
+import { EnlaceDiagnostico, Aviso, Barra, pedir, useSondeo } from "./comun";
 import { useDeNegocio } from "./de-negocio";
 import { haceCuanto } from "@/lib/formato";
 import { MAX_LETRA, MAX_TEXTO_VOZ, SEGUNDOS_MUSICA, type OpcionVoz } from "@/lib/audio-opciones";
@@ -322,7 +322,7 @@ export function CrearAudio() {
         {selectorVocesPropias()}
 
         {modo === "musica" && datos && !datos.musica.lista && (
-          <Aviso tipo="alerta">{t.rich("faltaProgramaMusica", { enlace: (c) => <Link className="underline" href="/sistema">{c}</Link> })}</Aviso>
+          <Aviso tipo="alerta">{t.rich("faltaProgramaMusica", { enlace: (c) => <EnlaceDiagnostico>{c}</EnlaceDiagnostico> })}</Aviso>
         )}
         {modo === "musica" && datos?.musica.lista && !datos.musica.modeloBajado && (
           <p className="text-xs text-tenue">{t("primeraCancion")}</p>
@@ -330,7 +330,7 @@ export function CrearAudio() {
         {modo === "musica" && datos?.musica.lista && <p className="text-xs text-tenue">{t("musicaUsaTarjeta")}</p>}
         {modo === "voz" && vozElegida?.tarjeta && <p className="text-xs text-tenue">{t("vozUsaTarjeta")}</p>}
         {modo === "voz" && datos?.vozRapida === false && vozElegida?.motor === "kokoro" && (
-          <Aviso tipo="alerta">{t.rich("faltanVocesRapidas", { enlace: (c) => <Link className="underline" href="/sistema">{c}</Link> })}</Aviso>
+          <Aviso tipo="alerta">{t.rich("faltanVocesRapidas", { enlace: (c) => <EnlaceDiagnostico>{c}</EnlaceDiagnostico> })}</Aviso>
         )}
       </form>
     );

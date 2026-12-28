@@ -4,7 +4,6 @@
  * Es también la página «Crear una imagen» del menú (/imagen).
  * También exporta `pedirImagen` y `<ImagenDeTrabajo>` para usarlos desde la conversación.
  */
-import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useExplicarError } from "@/i18n/textos";
@@ -14,7 +13,7 @@ import { ideasValidas, segundosDesde, segundosEstimados, TEMAS_IDEAS, textoSegun
 import { galeriaImagenes } from "./galeria-imagenes";
 import { useDeNegocio } from "./de-negocio";
 import { DestinoCtx, Eliminar, TarjetaCorrida, UsarEnVideo, useRecetasSeccion } from "./workflows";
-import { archivo, useSondeo } from "./comun";
+import { EnlaceDiagnostico, archivo, useSondeo } from "./comun";
 import { CabeceraEstudio } from "./estudio-comun";
 import { useAngosta, usePaginado } from "./ventanas";
 
@@ -200,7 +199,7 @@ export function VistaImagenes({ id, pagina = false }: { id?: string; pagina?: bo
         {fallo !== null && <p role="alert" className="text-sm text-red-300">{fallo || t("trabajo.fallido")}</p>}
         {sinWan && (
           <p className="text-sm text-amber-200">
-            {t("falta")} <Link className="underline" href="/sistema">{t("abrirSistema")}</Link>
+            {t("falta")} <EnlaceDiagnostico>{t("abrirSistema")}</EnlaceDiagnostico>
           </p>
         )}
         <p className="text-xs text-tenue">{t("aviso")}</p>
