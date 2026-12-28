@@ -94,7 +94,7 @@ describe("ShadyAI", () => {
     const asistente = JSON.stringify({ type: "assistant", message: { content: [{ type: "text", text: "Miro el código" }, { type: "tool_use", name: "Bash", input: { command: "pnpm test" } }, { type: "tool_use", name: "Edit", input: { file_path: "src/a.ts" } }] } });
     expect(leerEventoClaude(asistente)).toEqual([
       { tipo: "texto", texto: "Miro el código" },
-      { tipo: "herramienta", texto: "Corre: pnpm test" },
+      { tipo: "herramienta", texto: "Corre: pnpm test", comando: "pnpm test" },
       { tipo: "herramienta", texto: "Cambia src/a.ts" },
     ]);
     expect(leerEventoClaude(JSON.stringify({ type: "result", result: "Listo", is_error: false }))).toEqual([{ tipo: "fin", texto: "Listo" }]);

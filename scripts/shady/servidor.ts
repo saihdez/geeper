@@ -36,6 +36,7 @@ import { cambiarPacks, estadoPacks, prepararPack } from "../../src/servicios/sha
 import { leerSkill } from "../../src/servicios/shady/complementos";
 import { mediana, MUESTRAS } from "../../src/servicios/shady/tiempos";
 import { atenderProgramadas, iniciarProgramadas } from "./programadas";
+import { fallosEnLinea, type Prueba, pruebasDe } from "../../src/servicios/shady/evidencia";
 import { CARPETAS_PC, instruccionesPc, REPO_PC } from "../../src/servicios/shady/pc";
 import { atenderPublicacion } from "./rutas-publicar";
 import { confirmarCopia, diff, git, integrarEncimaConReintento } from "./copia";
@@ -115,6 +116,8 @@ interface Tarea {
   tokens?: Tokens;
   /** Total anterior al hilo actual, por si se cambia de modelo o cuenta. */
   tokensAnteriores?: Tokens;
+  /** Lo pedido y si quedó probado, de la última vuelta (evidencia.ts). */
+  pruebas?: Prueba[];
   pedidos: string[];
   estado: "trabajando" | "lista" | "error" | "integrada" | "descartada";
   eventos: EventoShady[];
@@ -217,6 +220,7 @@ const SEGUIR = "Te interrumpieron a mitad del trabajo (se cerró el programa). S
 
 function vuelta(t: Tarea, pedido: string, nueva: boolean, imagenes: Contexto["imagenes"], seguir = false, anotado = false, probadas = new Set<string>()) {
   t.estado = "trabajando";
+  t.pruebas = undefined;
   t.preparando = undefined;
   if (anotado) {
     // El pedido ya quedó anotado al crear la tarea (mientras se instalaban las dependencias).
@@ -295,6 +299,10 @@ function correrAgente(t: Tarea, pedido: string, nueva: boolean, imagenes: Contex
       if (a.empiezan.length || a.terminan.length) {
         t.ayudantes = [...(t.ayudantes ?? []).filter((id) => !a.terminan.includes(id)), ...a.empiezan];
         t.ayudantesTotal = (t.ayudantesTotal ?? 0) + a.empiezan.length;
+      }
+      for (const id of fallosEnLinea(l)) {
+        const e = t.eventos.findLast((x) => x.id === id);
+        if (e) e.fallo = true;
       }
       return leerEventoClaude(l);
     }
@@ -395,6 +403,7 @@ function correrAgente(t: Tarea, pedido: string, nueva: boolean, imagenes: Contex
     const fallo = codigo !== 0 || terminoConError;
     if (codigo !== 0 && !terminoConError) t.eventos.push({ tipo: "error", texto: `${quien} terminó con código ${codigo}. ${errores.trim().split("\n").slice(-3).join(" ")}` });
     t.estado = fallo ? "error" : "lista";
+    t.pruebas = (!fallo && t.permisos !== "plan" && pruebasDe(t.eventos)) || undefined;
     if (avisoSinUso) t.eventos.push({ tipo: "aviso", texto: avisoSinUso });
     const medido = Number.isFinite(inicio);
     // Sólo las vueltas que terminaron bien sirven para estimar las próximas.
@@ -1060,6 +1069,7 @@ const resumen = (t: Tarea) => ({ id: t.id, repo: t.repo, pc: !!t.pc, rama: t.ram
   ...(t.publicacion ? { urlPr: t.publicacion.url } : {}),
   ...(t.pr ? { pr: { ...t.pr, plan: t.pr.plan?.split("\n", 1)[0], resumen: undefined } } : {}),
   ...(t.tokens ? { tokens: t.tokens } : {}),
+  ...(t.pruebas ? { pruebas: t.pruebas } : {}),
   ...(t.contexto ? { contexto: t.contexto } : {}) });
 
 async function leerCuerpo(req: http.IncomingMessage): Promise<unknown> {

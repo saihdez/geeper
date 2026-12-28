@@ -8,7 +8,7 @@ import { REPOS, type Elemento, type Github, type Producto } from "@/servicios/sh
 import { cerradoEnGithub, decisionesPr, momentoPr, planNoConviene, publicaAlSubir, SOLO_PR, type ConQuien, type DecisionPr, type FasePr, type MomentoPr as Momento, type PrTarea } from "@/servicios/shady/prs";
 import { Aviso, CIRCULO_PASO, CLASE_PASO, pedir, postJson } from "./comun";
 import { NotasMarkdown } from "./media-ficha";
-import { ListaEventos, type Evento, type Tarea } from "./shady-detalle";
+import { ListaEventos, PruebasTarea, type Evento, type Tarea } from "./shady-detalle";
 
 export const NOMBRES: Record<Producto, string> = { farol: "Farol", booka: "Booka", delfin: "Delfín", rumbo: "Rumbo", geeper: "Geeper" };
 const pasos = ["plan", "cambios", "integrar"] as const;
@@ -256,6 +256,7 @@ export function VistaPr({ elemento: e, tareaInicial, volver }: { elemento: Eleme
 
       {momento && pr && <TarjetaMomento pr={pr} momento={momento} control={control} />}
       {pr && <NotasPr pr={pr} />}
+      {tarea?.pruebas && decide && <PruebasTarea pruebas={tarea.pruebas} />}
       {pr && decide && !cerradoEnGithub(pr) && <PedirAjuste control={control} />}
       {decide && !(pr && cerradoEnGithub(pr)) && <ElegirQuien control={control} />}
       {!!eventos.length && <details><summary className="cursor-pointer text-sm text-tenue">{t("detalle")}</summary><div className="mt-2"><ListaEventos eventos={eventos} enPagina={false} /></div></details>}

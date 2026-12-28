@@ -128,8 +128,10 @@ describe("apps nocturnas (LoopCraft, StencilCraft)", () => {
     if (SISTEMA === "linux") expect(programa("anicraft")).toBe(path.join(ESTUDIO, "anicraft-escritorio", "actual", "bin", "anicraft"));
   });
 
-  it("sin «Abrir con asistente» hasta que publiquen su CLI con herramientas", () => {
-    expect(appConChat("loopcraft")).toBeNull();
+  it("las nocturnas admiten asistencia por pantalla y el taller con IA propia queda fuera", () => {
+    expect(appConChat("loopcraft")?.nocturna).toBeTruthy();
+    expect(appConChat("craft-anything")).toBeNull();
+    expect(appConChat("no-existe")).toBeNull();
     expect(appConChat("filmcraft")?.nombre).toBe("FilmCraft");
   });
 });
@@ -141,7 +143,7 @@ describe("apps que se compilan (FontCraft)", () => {
     expect(fontcraft.compilar?.commit).toMatch(/^[0-9a-f]{40}$/);
     expect(paginaRelease(fontcraft)).toBe("https://github.com/storytold/fontcraft");
     expect(programa("fontcraft")).toBe(path.join(ESTUDIO, "fontcraft-escritorio", "actual", exe("fontcraft")));
-    expect(appConChat("fontcraft")).toBeNull();
+    expect(appConChat("fontcraft")).toEqual(fontcraft);
   });
 
   it("encuentra cargo de rustup aunque no esté en el PATH", () => {

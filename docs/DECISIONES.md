@@ -2482,3 +2482,32 @@ Claude Code puede leer la documentación de la versión que el repo tiene instal
   Whisper de esta PC. No se usan Gemini, Groq ni OpenAI, que esos repos proponen por defecto.
 - **No se instaló video-use:** pide ElevenLabs, que es de pago, y su trabajo lo cubren la skill `geeper` y las dos de arriba.
 - **Los fundidos en los cortes no cambian:** ya son de 15 ms.
+
+## 137. La IA ve y usa los programas, y «terminado» pide pruebas (2026-12-27, ideas de NOCA de NVIDIA)
+
+**Qué es NOCA** (github.com/NVIDIA/NOCA, Apache-2.0, revisado en `0807956`): un agente de investigación que maneja escritorios enteros desde
+una máquina virtual y un contenedor aparte. No se instala: pide otra máquina encendida y Geeper ya tiene una pantalla propia por programa (§85).
+Se tomaron sus reglas; el código es propio y no suma dependencias.
+
+**Decisión 1: el asistente de los programas ve la pantalla y usa el ratón y el teclado** (`src/lib/pantalla-control.ts`, `src/lib/pantalla-rfb.ts`).
+Antes sólo servían los programas con canal de control. Ahora también LoopCraft, StencilCraft, FontCraft y NoteCraft, y los demás pueden
+comprobar a la vista lo que hicieron. Si hay canal de control, se prefiere: es exacto y gasta menos.
+
+- **Cada tanda va atada a la captura que la IA vio.** Si donde va a tocar ya cambió algo, no lo hace y vuelve a mirar.
+- **Lo delicado espera el «sí»** (borrar, sobrescribir, enviar, publicar, pagar), con esas acciones exactas. Qué es delicado lo dice la IA: es
+  una ayuda, no un candado. Alt+F4 y Ctrl+Q sí están bloqueados siempre.
+- **Si la persona toca el programa, la IA suelta el control** y sigue cuando pasan tres segundos sin tocarlo.
+- **Tope de 80 tandas por pedido.** Fuera de un pedido, las herramientas no hacen nada. Sólo escuchan en 127.0.0.1 y con clave.
+- **La captura se pide por franjas:** TigerVNC corta la conexión si junta más de 32 MB sin enviar, y la pantalla inicial pesa 44.
+- **Un programa que ya estaba abierto no se cierra** para ponerle el asistente: se usa mirándolo, y no se pierde lo que tenía sin guardar.
+- **Fuera:** Craft Anything (trae su propia IA), ArtCraft, Avnac y los programas en su propia ventana. Los modelos de esta PC tampoco: el
+  chat de programas corre con Claude Code o Codex.
+
+**Decisión 2: en ShadyAI, «terminado» se comprueba sin IA** (`src/servicios/shady/evidencia.ts`), en todos los repos y en «Esta PC». El agente cierra con
+una línea por cada cosa pedida y el comando que la prueba; ShadyAI mira si ese comando corrió, después del último cambio, sin error y sin
+una tubería que esconda el fallo. No impide integrar: lo muestra antes de decidir.
+
+- **Límite:** los cambios de archivos hechos con un comando (`sed`) no cuentan como «último cambio».
+
+**Se descartó:** su planificador con varios agentes (Claude Code y Codex ya planifican), su registro en SQLite (los pasos ya quedan en el chat) y su
+bloqueo de escritura con Landlock (Codex ya trae el suyo).

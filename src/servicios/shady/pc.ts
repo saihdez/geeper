@@ -1,4 +1,5 @@
 import { separarPensamiento } from "./charla";
+import { COMPROBAR } from "./evidencia";
 
 /**
  * El modo «Esta PC» de ShadyAI: una tarea que trabaja directo en la computadora (instalar y configurar
@@ -25,6 +26,7 @@ export function instruccionesPc(carpetas?: string[]): string {
     ...(carpetas ? [`Empiezas en una carpeta vacía: usa rutas completas. Sólo puedes escribir en: ${carpetas.join(", ")}. Si hace falta otra, dale el comando al dueño. No hagas git push.`] : []),
     "Ahorra contexto: filtra las salidas largas de los comandos (| tail -40).",
     "Al terminar, resume en español simple qué instalaste o cambiaste, dónde quedó, cómo se usa y qué falta que haga el dueño.",
+    COMPROBAR,
   ].join(" ");
 }
 

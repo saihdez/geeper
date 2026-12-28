@@ -24,4 +24,12 @@ describe("asistente de programas", () => {
     expect(a).not.toContain("--dangerously-skip-permissions");
     expect(a.slice(-2)).toEqual(["--session-id", "s"]);
   });
+  it("ve y usa la pantalla sólo si el programa está dentro de Geeper", () => {
+    const con = (ve?: "tambien" | "solo") => argsChat({ pedido: "hola", config: "/p/mcp.json", nombre: "LoopCraft", carpeta: "/d", sesion: "s", nueva: true, ve });
+    const permitidas = (a: string[]) => a[a.indexOf("--allowedTools") + 1];
+    expect(permitidas(con("tambien"))).toBe("mcp__programa,mcp__pantalla");
+    expect(permitidas(con("solo"))).toBe("mcp__pantalla");
+    expect(con().join(" ")).not.toContain("«pantalla»");
+    expect(con("solo").join(" ")).not.toContain("«programa»");
+  });
 });

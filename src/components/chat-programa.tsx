@@ -18,7 +18,34 @@ interface Estado {
   claude: boolean;
   carpeta: string;
 }
-interface Mensaje { de: "tu" | "ia" | "paso" | "error"; texto: string }
+interface Requisito { que: string; estado: "cumplido" | "no_cumplido" | "sin_comprobar"; foto?: string }
+interface Mensaje { de: "tu" | "ia" | "paso" | "error"; texto: string; requisitos?: Requisito[] }
+/** Una línea de la respuesta: los pasos del asistente y lo que hace en la pantalla (programa-chat.ts). */
+interface EventoChat { tipo: string; texto: string; x: number; y: number; requisitos: Requisito[] }
+
+const COLOR_REQUISITO = { cumplido: "text-emerald-300", no_cumplido: "text-red-300", sin_comprobar: "text-amber-300" } as const;
+
+/** Lo que se pidió, una línea por cosa, con la captura donde se ve. */
+function Comprobado({ requisitos }: { requisitos: Requisito[] }) {
+  const t = useTranslations("shady.chatPrograma");
+  return (
+    <ul className="tarjeta space-y-2 p-3" aria-label={t("comprobado")}>
+      {requisitos.map((r, i) => (
+        <li key={i}>
+          <span className={`text-xs font-medium ${COLOR_REQUISITO[r.estado]}`}>{t(`requisito.${r.estado}`)}</span>
+          <p className="break-words">{r.que}</p>
+          {r.foto && (
+            <details>
+              <summary className="cursor-pointer text-xs text-tenue">{t("verCaptura")}</summary>
+              {/* eslint-disable-next-line @next/next/no-img-element -- una captura en memoria, sin archivo que optimizar */}
+              <img src={r.foto} alt={r.que} className="mt-1 w-full rounded border border-borde" />
+            </details>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 const url = (app: string) => ruta(`/api/programa-chat/${app}`);
 
@@ -48,6 +75,10 @@ function Chat({ app }: { app: string }) {
   const corte = useRef<AbortController | null>(null);
   const fin = useRef<HTMLDivElement>(null);
   const intentado = useRef(false);
+  /** La acción delicada que espera el «sí» de la persona. */
+  const [permiso, setPermiso] = useState<string | null>(null);
+  /** El último lugar que tocó el asistente, para mostrarlo encima del programa. */
+  const [toque, setToque] = useState<{ x: number; y: number; n: number } | null>(null);
   const error = fallo ?? errorLectura;
 
   const hacer = useCallback(async (accion: "instalar" | "abrir") => {
@@ -67,7 +98,13 @@ function Chat({ app }: { app: string }) {
     void Promise.resolve().then(() => hacer("abrir"));
   }, [estado, hacer]);
 
-  useEffect(() => fin.current?.scrollIntoView({ block: "end" }), [mensajes]);
+  // Con llaves: en Chromium nuevo devuelve una promesa y React no la admite como limpieza.
+  useEffect(() => { fin.current?.scrollIntoView({ block: "end" }); }, [mensajes]);
+
+  async function responder(si: boolean) {
+    setPermiso(null);
+    await pedir(url(app), { method: "POST", body: JSON.stringify({ accion: "permiso", si }) }).catch((e: unknown) => setFallo(e instanceof Error ? e.message : String(e)));
+  }
 
   async function enviar() {
     const pedido = texto.trim();
@@ -96,9 +133,15 @@ function Chat({ app }: { app: string }) {
         const lineas = (resto + value).split("\n");
         resto = lineas.pop() ?? "";
         for (const l of lineas) {
-          const e = JSON.parse(l) as { tipo: string; texto: string };
+          const e = JSON.parse(l) as EventoChat;
           if (e.tipo === "texto") agregar({ de: "ia", texto: (dicho = e.texto) });
           else if (e.tipo === "herramienta") agregar({ de: "paso", texto: e.texto.replace(/^mcp__programa__/, "").replaceAll("_", " ") });
+          else if (e.tipo === "toque") setToque((a) => ({ x: e.x, y: e.y, n: (a?.n ?? 0) + 1 }));
+          else if (e.tipo === "permiso") setPermiso(e.texto);
+          else if (e.tipo === "permiso-cerrado") setPermiso(null);
+          else if (e.tipo === "cedido") agregar({ de: "paso", texto: t("cedido") });
+          else if (e.tipo === "aviso") agregar({ de: "error", texto: e.texto });
+          else if (e.tipo === "comprobado") agregar({ de: "ia", texto: "", requisitos: e.requisitos });
           else if (e.tipo === "error") agregar({ de: "error", texto: e.texto });
           else if (e.tipo === "fin" && e.texto !== dicho) agregar({ de: "ia", texto: e.texto });
         }
@@ -107,6 +150,8 @@ function Chat({ app }: { app: string }) {
       agregar({ de: "error", texto: corte.current.signal.aborted ? t("detenido") : e instanceof Error ? e.message : String(e) });
     } finally {
       setOcupado(false);
+      setPermiso(null);
+      setToque(null);
     }
   }
 
@@ -134,7 +179,7 @@ function Chat({ app }: { app: string }) {
     return (
       <div className="tarjeta min-h-0 flex-1 space-y-2 overflow-y-auto p-3 text-sm" aria-live="polite">
         {!mensajes.length && <p className="text-tenue">{t("ejemplo")}</p>}
-        {mensajes.map((m, i) => (
+        {mensajes.map((m, i) => m.requisitos ? <Comprobado key={i} requisitos={m.requisitos} /> : (
           <p
             key={i}
             className={
@@ -144,14 +189,14 @@ function Chat({ app }: { app: string }) {
             {m.de === "paso" ? `· ${m.texto}` : m.de === "error" ? fr(m.texto, true) : m.texto}
           </p>
         ))}
-        {ocupado && <Cargando>{t("trabajando")}</Cargando>}
+        {ocupado && <Cargando>{t(vista ? "usando" : "trabajando")}</Cargando>}
         <div ref={fin} />
       </div>
     );
   }
 
   const chat = (
-    <div className="flex h-[calc(100dvh-4rem)] min-w-0 flex-col gap-3">
+    <div className="flex h-[calc(100dvh-6.5rem)] min-w-0 flex-col gap-3">
       <div>
         <h1 className="titulo-pagina">{t("titulo", { nombre: estado.nombre })}</h1>
         <p className="text-xs text-tenue">{t("ayuda", { carpeta: estado.carpeta })}</p>
@@ -160,6 +205,16 @@ function Chat({ app }: { app: string }) {
       {!estado.claude && <Aviso tipo="error">{t("sinMotor")}</Aviso>}
       {estadoPrograma(estado)}
       {historialChat()}
+      {permiso && (
+        <div className="tarjeta space-y-2 border-amber-400/60 p-3 text-sm" role="alertdialog" aria-label={t("permiso")}>
+          <p className="font-medium">{t("permiso")}</p>
+          <p className="break-words">{permiso}</p>
+          <div className="flex gap-2">
+            <button type="button" className="boton boton-primario" onClick={() => void responder(true)}>{t("permisoSi")}</button>
+            <button type="button" className="boton" onClick={() => void responder(false)}>{t("permisoNo")}</button>
+          </div>
+        </div>
+      )}
       <SelectorModelo tarea="programa-chat" />
       <form
         className="flex gap-2"
@@ -190,8 +245,12 @@ function Chat({ app }: { app: string }) {
   // El programa a la izquierda y el chat a la derecha; en el teléfono, uno debajo del otro.
   return (
     <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_24rem]">
-      <iframe title={estado.nombre} src={`http://127.0.0.1:${vista}/`} className="h-[60dvh] w-full rounded-[10px] border border-borde bg-[#1b1b1b] lg:h-[calc(100dvh-4rem)]"
-        allow="clipboard-read; clipboard-write; fullscreen" />
+      <div className="relative">
+        <iframe title={estado.nombre} src={`http://127.0.0.1:${vista}/`} className={`h-[60dvh] w-full rounded-[10px] border bg-[#1b1b1b] lg:h-[calc(100dvh-6.5rem)] ${ocupado ? "border-sky-400" : "border-borde"}`}
+          allow="clipboard-read; clipboard-write; fullscreen" />
+        {/* El borde del marco mide 1 px: los toques se ubican sobre lo de adentro. */}
+        {toque && <div className="pointer-events-none absolute inset-px" aria-hidden="true"><span key={toque.n} className="toque-ia" style={{ left: `${toque.x * 100}%`, top: `${toque.y * 100}%` }} /></div>}
+      </div>
       {chat}
     </div>
   );

@@ -113,6 +113,7 @@ cambiar código, reinícialo (lo que corría queda «interrumpido»).
 | Sumar o cambiar un menú, llamado, pie o la 404 de las webs que crea Geeper | `src/lib/webs/variantes.ts`, `src/lib/webs/no-encontrada.ts` y `docs/DECISIONES.md` §129. Qué versión conviene y dónde ver ejemplos: skill `referencias-ui` |
 | Sumar movimiento a las webs que crea Geeper | `src/lib/webs/efectos.ts` y `docs/DECISIONES.md` §112. Efectos propios: aquí no se copian componentes de React Bits (licencia) |
 | Tocar «Una escena de acción» o su ensayo (cámara, tomas, maqueta) | `docs/DECISIONES.md` §100 y §132; `src/lib/ensayo.ts`. Para ensayar una pieza hecha con código: skill `ensayo-camara` |
+| Tocar el asistente que ve y usa los programas, o las pruebas de «terminado» de ShadyAI | `docs/DECISIONES.md` §137; código en `src/lib/pantalla-control.ts` y `src/servicios/shady/evidencia.ts` |
 | PhotoCraft / EffectCraft | `docs/PHOTOCRAFT.md`, `docs/EFFECTCRAFT.md` |
 | Elegir qué app Craft conviene, o cómo se hace algo en una (menús, atajos, IA por MCP, problemas) | `docs/craft-wiki/README.md` y luego la página de esa app (copia de craft.wiki; `pnpm craft-wiki` la actualiza). El asistente de la app usa `src/lib/craft-wiki.ts`. Para los flujos de ArtCraft (lienzo 2D, editor 3D, imagen → objeto 3D): `docs/artcraft-tutoriales.md` (sale de `src/lib/artcraft-tutoriales.ts`) |
 | Pasar fotos a 3D o tocar el visor y los modelos 3D | `docs/DECISIONES.md` §86; código en `src/servicios/foto3d.ts`, `src/servicios/modelos3d.ts` y `src/lib/foto3d-*.ts` |

@@ -168,8 +168,13 @@ async function abrirNuevo(p: Programa, donde: Donde): Promise<Apertura> {
 
 /** Si el programa está abierto dentro de Geeper, el puerto de su vista. */
 export function integradaAbierta(id: string): number | null {
+  return pantallaDe(id)?.puerto ?? null;
+}
+
+/** La pantalla del programa abierto dentro de Geeper, o null. */
+export function pantallaDe(id: string): Pantalla | null {
   const a = abiertas.get(id);
-  return a && a.pantalla.viva() && vivo(a.app) ? a.pantalla.puerto : null;
+  return a && a.pantalla.viva() && vivo(a.app) ? a.pantalla : null;
 }
 
 /** Si Geeper abrió el programa en su propia ventana y sigue abierto. */

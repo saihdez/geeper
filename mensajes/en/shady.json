@@ -902,6 +902,18 @@
     "arreglar": "Ask it to fix this",
     "pedido": "Fix the cause, without skipping tests or silencing errors."
   },
+  "pruebas": {
+    "titulo": "What you asked for",
+    "comprobado": "Checked",
+    "fallo": "The check failed",
+    "sin_comprobar": "Not checked",
+    "motivo": {
+      "no_corrio": "That command did not run.",
+      "antes": "It was tested before the last change.",
+      "filtrado": "Its output was filtered, so a failure could be hidden."
+    },
+    "ninguna": "It changed files without saying how it checked them. Ask it to test before you merge."
+  },
   "chatPrograma": {
     "preparando": "Getting the assistant ready…",
     "titulo": "{nombre} assistant",
@@ -917,7 +929,19 @@
     "detener": "Stop",
     "detenido": "Stopped.",
     "enviar": "Send",
-    "noEnviado": "Could not send."
+    "noEnviado": "Could not send.",
+    "comprobado": "What you asked for",
+    "requisito": {
+      "cumplido": "Checked",
+      "no_cumplido": "Not done",
+      "sin_comprobar": "Not checked"
+    },
+    "verCaptura": "See the result",
+    "cedido": "You have control. I'll continue when you stop using the program.",
+    "permiso": "Should I do this?",
+    "permisoSi": "Yes, do it",
+    "permisoNo": "No",
+    "usando": "Using the program. Click it to take control."
   },
   "estado": {
     "agentes": "{n, plural, =0 {No agents} one {# agent} other {# agents}}",

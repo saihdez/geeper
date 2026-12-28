@@ -6,6 +6,7 @@
 import { guiaDelPedido } from "@/lib/marketing/guias";
 import { mapaParaCharla } from "./ahorro";
 import { esSinCensura } from "./enrutador";
+import { COMPROBAR } from "./evidencia";
 import { Contexto, INICIO_RESUMEN, MAX_MENSAJE, opcionesClaude } from "./contexto";
 import { z } from "zod";
 
@@ -16,7 +17,7 @@ export const PUERTO_SHADY_APP = 3323;
  * Sube cada vez que el servicio aprende algo que la página usa (rutas o campos nuevos). Si Geeper encuentra
  * corriendo uno más viejo, lo reinicia solo (cliente.ts), siempre que no haya un cambio trabajando (15: Mapas de código; 17: la charla con Claude lee los repos y las tareas instalan antes de empezar).
  */
-export const VERSION_SHADY = 76;
+export const VERSION_SHADY = 77;
 
 /** Motores para conversar. «auto» = Nemotron Ultra si hay clave; si no, la IA local. */
 export const MOTORES_CHARLA = ["auto", "nemotron-ultra", "nemotron-lightning", "local"] as const;
@@ -143,7 +144,7 @@ export function instruccionesClaude(ultracode = false): string {
     "Sigue el CLAUDE.md/AGENTS.md del repo. Las dependencias ya están instaladas; si aun así falta node_modules, `pnpm install --frozen-lockfile --prefer-offline --reporter=silent`.",
     AHORRO, NANO, DOCS, INTERFAZ, DISENO, ...(ultracode ? [] : [SOLO]),
     "No subas nada, no toques datos reales ni la GPU, no leas secretos. Al terminar, haz commit en esta rama (Conventional Commits en español)",
-    "y resume en español simple qué cambiaste, qué probaste y qué falta probar.",
+    "y resume en español simple qué cambiaste, qué probaste y qué falta probar.", COMPROBAR,
   ].join(" ");
 }
 
@@ -175,7 +176,7 @@ export function instruccionesCodex(rama: string): string {
     `ShadyAI, copia aislada (rama ${rama}). La persona decide si integra tus cambios.`,
     "Sigue AGENTS.md/CLAUDE.md. Sin red ni instalaciones que la requieran.", AHORRO, NANO, INTERFAZ, DISENO, SOLO,
     "No subas nada, no toques datos reales ni la GPU, no leas secretos (.env*, claves, ~/.ssh, ~/.config). No hagas commit: ShadyAI guarda tus cambios.",
-    "Al terminar, resume en español simple qué cambiaste, qué probaste y qué falta probar.",
+    "Al terminar, resume en español simple qué cambiaste, qué probaste y qué falta probar.", COMPROBAR,
   ].join(" ");
 }
 
@@ -213,6 +214,10 @@ export function argsClaude(o: Contexto & { pedido: string; rama: string; modelo:
 export interface EventoShady {
   tipo: "texto" | "herramienta" | "fin" | "error" | "aviso";
   texto: string;
+  /** De un comando: entero, el id de su herramienta y si falló (evidencia.ts). */
+  comando?: string;
+  id?: string;
+  fallo?: boolean;
 }
 
 /**
@@ -241,9 +246,9 @@ export function leerEventoClaude(linea: string): EventoShady[] {
   }
   if (e.type === "assistant" && Array.isArray(e.message?.content)) {
     const out: EventoShady[] = [];
-    for (const b of e.message.content as { type?: string; text?: string; name?: string; input?: Record<string, unknown> }[]) {
+    for (const b of e.message.content as { type?: string; id?: string; text?: string; name?: string; input?: Record<string, unknown> }[]) {
       if (b.type === "text" && b.text?.trim()) out.push({ tipo: "texto", texto: b.text.trim() });
-      if (b.type === "tool_use" && b.name) out.push({ tipo: "herramienta", texto: resumenHerramienta(b.name, b.input ?? {}) });
+      if (b.type === "tool_use" && b.name) out.push({ tipo: "herramienta", texto: resumenHerramienta(b.name, b.input ?? {}), ...(b.name === "Bash" && typeof b.input?.command === "string" ? { comando: b.input.command.slice(0, 2000), id: b.id } : {}) });
     }
     return out;
   }

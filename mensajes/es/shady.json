@@ -902,6 +902,18 @@
     "arreglar": "Pídele que lo arregle",
     "pedido": "Arregla la causa, sin saltarte pruebas ni callar errores."
   },
+  "pruebas": {
+    "titulo": "Lo que pediste",
+    "comprobado": "Comprobado",
+    "fallo": "La prueba falló",
+    "sin_comprobar": "Sin comprobar",
+    "motivo": {
+      "no_corrio": "Ese comando no corrió.",
+      "antes": "Se probó antes del último cambio.",
+      "filtrado": "Su salida se filtró: no se sabe si falló."
+    },
+    "ninguna": "Cambió archivos y no dijo cómo lo comprobó. Pídele que lo pruebe antes de integrar."
+  },
   "chatPrograma": {
     "preparando": "Preparando el asistente…",
     "titulo": "Asistente de {nombre}",
@@ -917,7 +929,19 @@
     "detener": "Detener",
     "detenido": "Detenido.",
     "enviar": "Enviar",
-    "noEnviado": "No se pudo enviar."
+    "noEnviado": "No se pudo enviar.",
+    "comprobado": "Lo que pediste",
+    "requisito": {
+      "cumplido": "Comprobado",
+      "no_cumplido": "No quedó",
+      "sin_comprobar": "Sin comprobar"
+    },
+    "verCaptura": "Ver cómo quedó",
+    "cedido": "Te dejo el control. Sigo cuando sueltes el programa.",
+    "permiso": "¿Hago esto?",
+    "permisoSi": "Sí, hazlo",
+    "permisoNo": "No",
+    "usando": "Usando el programa. Tócalo si quieres tomar el control."
   },
   "estado": {
     "agentes": "{n, plural, =0 {Sin agentes} one {# agente} other {# agentes}}",

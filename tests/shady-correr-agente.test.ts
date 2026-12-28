@@ -1,3 +1,4 @@
+import { fallosEnLinea, pruebasDe } from "@/servicios/shady/evidencia";
 import { EventEmitter } from "node:events";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
@@ -21,7 +22,7 @@ function iniciar(otra: string | { cuenta: string; modelo: string; nombre: string
   const procesos = new Map();
   const vuelta = vi.fn();
   runInNewContext(codigo + '\ncorrerAgente(tarea, "pedido", nueva, []);', {
-    tarea, nueva, procesos, vuelta, MUESTRAS: 10, ladoDe: () => "claude", skillDelMensaje: vi.fn(), guiaDelPedido: vi.fn(),
+    fallosEnLinea, pruebasDe, tarea, nueva, procesos, vuelta, MUESTRAS: 10, ladoDe: () => "claude", skillDelMensaje: vi.fn(), guiaDelPedido: vi.fn(),
     programaClaude: vi.fn(), argsClaude: vi.fn(), entornoClaude: vi.fn(), entornoDeCuenta: vi.fn(),
     comoAbrir: () => ({}), prepararPack: vi.fn(), archivoMcp: vi.fn(), spawn: () => hijo,
     guardar: vi.fn(), consumoHilo: vi.fn(), probadasPorTarea: new Map(), rendimiento: {}, registrar: vi.fn(),

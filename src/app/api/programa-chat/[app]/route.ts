@@ -3,7 +3,7 @@ import { contextoIdioma } from "@/lib/catalogos-idioma";
 import { instalacionEscritorio, instalarEscritorio, versionEscritorio } from "@/lib/craft-escritorio";
 import { json, jsonError, manejar } from "@/lib/http";
 import { modeloElegido } from "@/servicios/modelos-ia";
-import { abrirConControl, appConChat, carpetaProgramas, estaAbierto, pedirAlPrograma, rutaClaude, vistaAbierta } from "@/servicios/programa-chat";
+import { abrirConControl, appConChat, carpetaProgramas, estaAbierto, type EventoPrograma, pedirAlPrograma, responderPermiso, rutaClaude, usarPantalla, vistaAbierta } from "@/servicios/programa-chat";
 import { rutaCodex } from "@/servicios/chatgpt-texto";
 
 export const dynamic = "force-dynamic";
@@ -12,6 +12,7 @@ const Pedido = z.discriminatedUnion("accion", [
   z.object({ accion: z.literal("instalar") }).strict(),
   z.object({ accion: z.literal("abrir"), donde: z.enum(["dentro", "ventana"]).default("dentro") }).strict(),
   z.object({ accion: z.literal("pedir"), texto: z.string().min(1).max(4000), sesion: z.string().uuid(), nueva: z.boolean() }).strict(),
+  z.object({ accion: z.literal("permiso"), si: z.boolean() }).strict(),
 ]);
 
 type Ctx = { params: Promise<{ app: string }> };
@@ -44,6 +45,7 @@ export async function POST(req: Request, ctx: Ctx) {
       await abrirConControl(a, d.donde);
       return json({ ok: true });
     }
+    if (d.accion === "permiso") return json({ ok: responderPermiso(a.app, d.si) });
     const { frase } = await contextoIdioma();
     const { proceso: p, leer, quien } = pedirAlPrograma(a, d.texto, d.sesion, d.nueva, await modeloElegido("programa-chat"));
     const flujo = new ReadableStream<Uint8Array>({
@@ -51,9 +53,11 @@ export async function POST(req: Request, ctx: Ctx) {
         let resto = "";
         let errores = "";
         let cerrado = false;
-        const mandar = (lineas: string[]) => {
-          for (const l of lineas) for (const e of leer(l)) if (!cerrado) c.enqueue(new TextEncoder().encode(`${JSON.stringify(e)}\n`));
+        const enviar = (e: EventoPrograma) => {
+          if (!cerrado) c.enqueue(new TextEncoder().encode(`${JSON.stringify(e)}\n`));
         };
+        const mandar = (lineas: string[]) => lineas.forEach((l) => leer(l).forEach(enviar));
+        const manos = usarPantalla(a.app, enviar);
         p.stdout!.on("data", (b: Buffer) => {
           resto += b.toString("utf8");
           const lineas = resto.split("\n");
@@ -63,15 +67,17 @@ export async function POST(req: Request, ctx: Ctx) {
         p.stderr!.on("data", (b: Buffer) => (errores = (errores + b.toString("utf8")).slice(-1000)));
         p.on("close", (codigo) => {
           mandar(resto ? [resto] : []);
-          if (codigo !== 0 && !cerrado) {
+          if (manos.detener().sinComprobar) enviar({ tipo: "aviso", texto: frase("No comprobó cómo quedó: revísalo en el programa.") });
+          if (codigo !== 0) {
             const texto = errores.trim().split("\n").slice(-2).join(" ") || frase(`${quien} no pudo responder. Revisa que tengas la sesión iniciada.`);
-            c.enqueue(new TextEncoder().encode(`${JSON.stringify({ tipo: "error", texto })}\n`));
+            enviar({ tipo: "error", texto });
           }
           if (!cerrado) c.close();
           cerrado = true;
         });
         req.signal.addEventListener("abort", () => {
           cerrado = true;
+          manos.detener();
           p.kill();
         });
       },

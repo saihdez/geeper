@@ -4,7 +4,7 @@ import { AtajosTarea } from "./shady-atajos";
 import { atajosDe, type Atajo } from "@/servicios/shady/atajos";
 /** Una tarea de código de ShadyAI: lo que va haciendo, la barra para pedirle más y cómo se cierra. */
 import { useContextoShady } from "./shady-contexto";
-import { AccionesTarea, BotonBorrar, CierreTarea, fasesTarea, ListaEventos, puedeSeguirLightning, ResumenTarea, RetomarLightning, type Borrando, type Evento, type Tarea } from "./shady-detalle";
+import { AccionesTarea, BotonBorrar, CierreTarea, fasesTarea, ListaEventos, PruebasTarea, puedeSeguirLightning, ResumenTarea, RetomarLightning, type Borrando, type Evento, type Tarea } from "./shady-detalle";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocale, useTranslations } from "next-intl";
@@ -382,6 +382,7 @@ export function DetalleTarea({ lugarBarra, ejecutar, id, alCambiar, cuentas, alC
       {tarea && !enPanel && <ResumenTarea tarea={tarea} trabaja={trabaja} modelos={estadoMotor?.modelos} />}
       <ListaEventos eventos={eventos} enPagina={enPagina || enPanel} />
       <AtajosTarea atajos={cambios.atajos} disabled={enviando || !!adjunto || !!otra.trim()} pedir={(que) => void seguir(que)} />
+      {tarea?.pruebas && !trabaja && <PruebasTarea pruebas={tarea.pruebas} />}
       {esperaModelo}
       {avance()}
       {cierre()}
