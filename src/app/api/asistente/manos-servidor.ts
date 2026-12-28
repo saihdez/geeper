@@ -24,6 +24,8 @@ import { POST as crearJuego } from "@/app/api/juegos/route";
 import { POST as instalarWeb } from "@/app/api/media/[app]/route";
 import { POST as escritorio } from "@/app/api/media/[app]/escritorio/route";
 import { POST as musicaIa } from "@/app/api/proyectos/[id]/musica-ia/route";
+import { POST as efecto } from "@/app/api/proyectos/[id]/efecto/route";
+import { POST as sonidosSolos } from "@/app/api/proyectos/[id]/sonidos-solos/route";
 import { publicarRender } from "@/servicios/publicar-render";
 import { vistaCuenta } from "@/servicios/marketing/autorizacion";
 import { sha256Texto, jsonEstable } from "@/lib/archivos";
@@ -58,6 +60,8 @@ import { opcionesDeCuentas } from "@/servicios/redes/opciones-cuenta";
 import { disponible } from "@/servicios/redes/config";
 import { cargarAppsPuente } from "@/servicios/redes/puente";
 import { REDES_IDS } from "@/servicios/redes/tipos";
+import { efectosLibres } from "@/lib/audio-libre";
+import { buscarSonidos } from "@/lib/sonidos-palabras";
 import { listarGuardadas, vozInstalada } from "@/lib/voces";
 
 type Ruta = (req: Request, ctx: { params: Promise<Record<string, string>> }) => Promise<Response>;
@@ -163,6 +167,19 @@ const videoTraducir: Hacer = async ({ d, p }) => {
 const videoMusica: Hacer = async ({ d, p }) => {
   await llamar(musicaIa, `/api/proyectos/${p}/musica-ia`, { animo: d.animo, descripcion: d.descripcion }, { id: p });
   return { texto: "Estoy componiendo la música; al terminar queda puesta en el video.", ...enVideo(p), ...ESPERAR };
+};
+
+const videoSonidos: Hacer = async ({ d, p }) => {
+  if (!d.sonido) {
+    const r = await llamar<{ puestos: number }>(sonidosSolos, `/api/proyectos/${p}/sonidos-solos`, {}, { id: p });
+    return { texto: `Listo: puse ${r.puestos} ${r.puestos === 1 ? "sonido" : "sonidos"}. Escúchalo en «En vivo»; si alguno no te gusta, quítalo en «Efectos de sonido».`, ...enVideo(p) };
+  }
+  const s = buscarSonidos(efectosLibres(), d.sonido)[0];
+  if (!s) throw new Error(`No encontré un sonido de «${d.sonido}». En «Efectos de sonido» puedes buscar otro o crearlo.`);
+  const segundo = Number((d.segundo ?? "0").replace(",", "."));
+  if (!Number.isFinite(segundo) || segundo < 0) throw new Error("Escribe el segundo con un número, por ejemplo 12.");
+  await llamar(efecto, `/api/proyectos/${p}/efecto`, { libre: s.id, inicio: segundo }, { id: p });
+  return { texto: `Listo: «${s.nombre}» suena en el segundo ${String(segundo).replace(".", ",")}. Escúchalo en «En vivo».`, ...enVideo(p) };
 };
 
 const videoVoz: Hacer = async ({ p }) => {
@@ -416,7 +433,7 @@ const shadyPedir: Hacer = async ({ d }) =>
 
 /** Qué hace cada mano, por su id (las ids salen de `manos.ts`). */
 const HACEDORES: Record<string, Hacer> = {
-  "video.crear": videoCrear, "video.armar": videoArmar, "video.traducir": videoTraducir, "video.musica": videoMusica,
+  "video.crear": videoCrear, "video.armar": videoArmar, "video.traducir": videoTraducir, "video.musica": videoMusica, "video.sonidos": videoSonidos,
   "video.voz": videoVoz, "video.publicar": videoPublicar, "clips.buscar": clipsBuscar, "ideas.video": ideasVideo,
   "web.desdeOtra": webDesdeOtra, "web.crear": webCrear, "pagina.revisar": paginaRevisar, "clientes.buscar": clientesBuscar, "cuenta.seguir": cuentaSeguir, "gente.pregunta": gentePregunta, "campana.crear": campanaCrear, "juego.crear": juegoCrear,
   "app.instalar": appInstalar, "app.abrir": appAbrir, "avatar.crear": avatarCrear, "modelo.crear": modeloCrear, "oneshot.crear": oneShotCrear, "escena3d.crear": escena3dCrear,

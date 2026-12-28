@@ -34,7 +34,7 @@ export function useAsistente(proyectoId: string, version: number | undefined) {
   return { datos, listo: datos !== null || error !== null };
 }
 
-export function PanelAsistente({ proyectoId, datos, version, ocupado, editarVarias, renderizar, alinearMusica, volverA }: {
+export function PanelAsistente({ proyectoId, datos, version, ocupado, editarVarias, renderizar, alinearMusica, ponerSonidos, volverA }: {
   proyectoId: string;
   /** Las recomendaciones; las pide el editor junto con el video (useAsistente), así llegan a la vez. */
   datos: DatosAsistente | null;
@@ -43,6 +43,7 @@ export function PanelAsistente({ proyectoId, datos, version, ocupado, editarVari
   editarVarias: (eds: object[]) => Promise<void>;
   renderizar: () => Promise<void>;
   alinearMusica: () => Promise<void>;
+  ponerSonidos: () => Promise<void>;
   /** Vuelve a una versión anterior (queda como versión nueva). */
   volverA: (numero: number) => Promise<void>;
 }) {
@@ -108,10 +109,11 @@ export function PanelAsistente({ proyectoId, datos, version, ocupado, editarVari
   const conTexto = (eds: object[], texto: string): object[] =>
     JSON.parse(JSON.stringify(eds), (_k, v: unknown) => (typeof v === "string" ? v.replaceAll("{texto}", texto) : v)) as object[];
   const hacer = async (r: Recomendacion) => {
-    if (r.ediciones?.length || r.accion === "alinearMusica") setHecho({ titulo: t("hechoTitulo", { titulo: fr(r.titulo) }), antes: version });
+    if (r.ediciones?.length || r.accion === "alinearMusica" || r.accion === "sonidosSolos") setHecho({ titulo: t("hechoTitulo", { titulo: fr(r.titulo) }), antes: version });
     if (r.ediciones?.length) return editarVarias(r.ediciones);
     if (r.accion === "renderizar") return renderizar();
     if (r.accion === "alinearMusica") return alinearMusica();
+    if (r.accion === "sonidosSolos") return ponerSonidos();
   };
   /** Lleva a la parte de la página y la marca un momento, para que se vea dónde hay que mirar. */
   const irA = (e: React.MouseEvent, destino: string) => {
@@ -170,7 +172,7 @@ export function PanelAsistente({ proyectoId, datos, version, ocupado, editarVari
       <div className="mt-2 flex flex-wrap gap-2">
         {puedeHacer && (
           <button type="button" className="boton boton-primario py-1 text-sm" disabled={ocupado} onClick={() => void hacer(r)}>
-            {r.accion === "renderizar" ? t("armar") : r.accion === "alinearMusica" ? t("alinear") : t("hacerlo")}
+            {r.accion === "renderizar" ? t("armar") : r.accion === "alinearMusica" ? t("alinear") : r.accion === "sonidosSolos" ? t("ponerlos") : t("hacerlo")}
           </button>
         )}
         {r.ir && <a className="boton py-1 text-sm" href={r.ir} onClick={(e) => irA(e, r.ir!)}>{puedeHacer || r.opciones || r.escribir ? t("verDonde") : t("irAhi")}</a>}

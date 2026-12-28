@@ -218,6 +218,27 @@ const BASICAS: Mano[] = [
     },
   },
   {
+    id: "video.sonidos",
+    titulo: "Poner efectos de sonido en el video",
+    que: "Pone sonidos solos (cambios de escena, textos y lo que nombra la voz) o uno en particular (lluvia, puerta, aplausos…) en el segundo que digas.",
+    destino: "video",
+    usaProyecto: true,
+    tarjeta: false,
+    tarda: "un momento",
+    campos: () => [
+      { clave: "sonido", etiqueta: "¿Qué sonido? (vacío = los pongo yo donde van)", tipo: "texto" },
+      { clave: "segundo", etiqueta: "¿En qué segundo? (vacío = al principio)", tipo: "texto" },
+    ],
+    resumen: (d) => d.sonido ? `Poner el sonido «${d.sonido}»${d.segundo ? ` en el segundo ${d.segundo}` : " al principio"}` : "Poner efectos de sonido en los cambios de escena, los textos y lo que nombra la voz",
+    reconocer: (t, original, _c, x) => {
+      if (!/\b(sonidos?|efectos? de sonido)\b/.test(t) || !/\b(pon|ponle|ponme|agrega|agregale|anade|anadele|mete|metele|quiero|suma|sumale)\b/.test(t)) return null;
+      if (!x.hayVideo && !/\b(al|del|el|este|mi) video\b/.test(t)) return null;
+      const segundo = /\bsegundo (\d+(?:[.,]\d+)?)\b/.exec(t)?.[1] ?? /\b(\d+) segundos?\b/.exec(t)?.[1];
+      const sonido = despuesDe(original, /\b(?:un |el )?(?:sonido|efecto de sonido) (?:de |del |a )(?:una? |la |el |los |las )?/i)?.replace(/\s+(?:en el segundo|a los|al video|en el video|al (?:principio|inicio)).*$/i, "").slice(0, 80);
+      return { ...(sonido ? { sonido } : {}), ...(segundo ? { segundo: segundo.replace(",", ".") } : {}) };
+    },
+  },
+  {
     id: "video.voz",
     titulo: "Rehacer la voz",
     que: "Vuelve a grabar la voz del video con el guion actual (sirve después de cambiar el texto).",

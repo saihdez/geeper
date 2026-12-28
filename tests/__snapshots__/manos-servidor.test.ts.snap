@@ -1194,6 +1194,49 @@ exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 
 }
 `;
 
+exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 55: video.sonidos {} 1`] = `
+{
+  "llamadas": [
+    {
+      "cuerpo": {},
+      "params": {
+        "id": "p1",
+      },
+      "ruta": "sonidosSolos",
+      "url": "/api/proyectos/p1/sonidos-solos",
+    },
+  ],
+  "resultado": {
+    "href": "/proyectos/p1",
+    "proyecto": "p1",
+    "texto": "Listo: puse 4 sonidos. Escúchalo en «En vivo»; si alguno no te gusta, quítalo en «Efectos de sonido».",
+  },
+}
+`;
+
+exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 56: video.sonidos {"sonido":"aplausos","segundo":"4,5"} 1`] = `
+{
+  "llamadas": [
+    {
+      "cuerpo": {
+        "inicio": 4.5,
+        "libre": "r-applause-audience",
+      },
+      "params": {
+        "id": "p1",
+      },
+      "ruta": "efecto",
+      "url": "/api/proyectos/p1/efecto",
+    },
+  ],
+  "resultado": {
+    "href": "/proyectos/p1",
+    "proyecto": "p1",
+    "texto": "Listo: «Aplausos del público» suena en el segundo 4,5. Escúchalo en «En vivo».",
+  },
+}
+`;
+
 exports[`hacerMano: casos especiales > app.abrir sin escritorio manda a su página de Media 1`] = `
 {
   "llamadas": [

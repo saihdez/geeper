@@ -13,7 +13,7 @@ import type { FondoNuevo } from "./generar";
 
 export const TIPO_ARTCRAFT = "artcraft.generar" as const;
 export const TIPO_FONDO = "artcraft.fondo";
-/** Una voz de Kokoro: corre en el procesador, así que no espera a la tarjeta. */
+/** Una voz de Kokoro o un sonido ya hecho: van con el procesador, así que no esperan a la tarjeta. */
 export const TIPO_VOZ = "artcraft.voz" as const;
 const TIPOS_PLAN = [TIPO_ARTCRAFT, TIPO_VOZ];
 /** Un modelo 3D desde una foto (foto3d.ts): ComfyUI, con toda la tarjeta. */
@@ -23,9 +23,9 @@ export const TIPOS_MOTOR = [...TIPOS_PLAN, TIPO_FONDO, TIPO_FOTO3D];
 export const TIPO_LIVIANO = "modelo3d.liviano" as const;
 export const TIPOS_ESTUDIO = [...TIPOS_MOTOR, TIPO_LIVIANO];
 
-/** En qué fila va un plan: la voz de Kokoro en la del procesador; lo demás espera la tarjeta. */
+/** En qué fila va un plan: la voz de Kokoro y los sonidos en la del procesador; lo demás espera la tarjeta. */
 export const tipoDelPlan = (plan: Plan): typeof TIPO_ARTCRAFT | typeof TIPO_VOZ =>
-  plan.clase === "audio" && plan.modo === "voz" && (plan.motorVoz ?? "kokoro") === "kokoro" ? TIPO_VOZ : TIPO_ARTCRAFT;
+  plan.clase === "audio" && (plan.modo === "sonido" || (plan.modo === "voz" && (plan.motorVoz ?? "kokoro") === "kokoro")) ? TIPO_VOZ : TIPO_ARTCRAFT;
 
 /** Lo que ArtCraft vuelve a ver al abrirse: los de la última semana. Los más viejos ya los cerró. */
 const DIAS_A_LA_VISTA = 7;

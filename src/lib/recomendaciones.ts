@@ -32,7 +32,7 @@ export interface Recomendacion {
   /** Se aplica con un clic (ya validadas contra este proyecto). */
   ediciones?: Edicion[];
   /** Acción del editor que no es una edición. */
-  accion?: "renderizar" | "alinearMusica";
+  accion?: "renderizar" | "alinearMusica" | "sonidosSolos";
   /** Ancla de la página donde se decide (p. ej. `#escena-e02`). */
   ir?: string;
   /** Usa la GPU (va por la cola y pide confirmar). */
@@ -343,6 +343,10 @@ function recomendarSonido({ p, escenas, esClip }: ContextoVideo, peorCps: number
   } else if (musica && !p.marcadores.some((m) => m.tipo === "pulso") && escenas.length > 2) {
     out.push({ id: "ritmo-musica", prioridad: "idea", area: "sonido", titulo: "Haz que los cortes caigan al ritmo de la música",
       porque: "Geeper busca los pulsos y mueve la música para que los cambios de escena coincidan. Se nota aunque no se sepa por qué.", accion: "alinearMusica" });
+  }
+  if (!esClip && escenas.length > 2 && !p.pistas.some((x) => /^efectos/.test(x.id) && x.clips.length)) {
+    out.push({ id: "sonidos", prioridad: "idea", area: "sonido", titulo: "El video no tiene efectos de sonido",
+      porque: "Un barrido suave en los cambios de escena, un pop en los textos y las cosas que nombra la voz (lluvia, una puerta, un perro) hacen que se sienta terminado. Entran al instante y los puedes quitar.", accion: "sonidosSolos" });
   }
   if (peorCps > 17 && !esClip && p.voz.velocidad > 0.85 && pista(p, "voz").clips.every((c) => p.assets[c.asset]?.source !== "archivo")) {
     out.push({ id: "voz-rapida", prioridad: "idea", area: "subtitulos", titulo: "Los subtítulos pasan muy rápido",

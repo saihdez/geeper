@@ -63,6 +63,11 @@ export async function enIdioma(texto: string): Promise<string> {
   }
 }
 
+/** El nombre de algo que ya trae los dos idiomas. */
+export async function nombreEnIdioma(x: { nombre: string; en: string }): Promise<string> {
+  return (await idiomaActual()) === "en" ? x.en : x.nombre;
+}
+
 /** `{ error }` con su estado, en el idioma de la interfaz: para las rutas que responden sin lanzar. */
 export async function jsonError(error: string, status: number) {
   return json({ error: await enIdioma(error) }, status);

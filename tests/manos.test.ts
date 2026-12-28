@@ -121,6 +121,9 @@ describe("manos: lo que en la app es un formulario", () => {
   it("música suelta sin video; con un video abierto va al video", () => {
     expect(uno("crea una canción alegre sobre el verano")).toMatchObject({ mano: "audio.musica", datos: { animo: "upbeat" } });
     expect(uno("ponle música tranquila", con)!.mano).toBe("video.musica");
+    expect(uno("ponle efectos de sonido", con)).toMatchObject({ mano: "video.sonidos", datos: {} });
+    expect(uno("agrega un sonido de lluvia en el segundo 12", con)).toMatchObject({ mano: "video.sonidos", datos: { sonido: "lluvia", segundo: "12" } });
+    expect(uno("ponle sonidos")?.mano).not.toBe("video.sonidos");
     expect(uno("ponle música tranquila")!.mano).not.toBe("video.musica");
   });
 

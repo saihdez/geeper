@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { faltaDecodificador } from "@/servicios/artcraft";
 import { crearApi, type Dependencias, estadoParaArtcraft, type Pedido, type TrabajoMotor } from "@/servicios/artcraft-motor/api";
 import { type Disponibles, ID_MUSICA, ID_VIDEO, ID_VOZ, instruccionDeAngulo, listaAudio, listaImagen, listaVideo, PedidoInvalido, type Plan, planDeAudio, planDeImagen, planDeVideo, tamanoParecido } from "@/servicios/artcraft-motor/catalogo";
+import { tipoDelPlan, TIPO_VOZ } from "../src/servicios/artcraft-motor/trabajos";
 import { generarParaArtcraft, quitarFondoParaArtcraft } from "@/servicios/artcraft-motor/generar";
 import { almacenEnMemoria, almacenOrganizar } from "@/servicios/artcraft-motor/organizar";
 import { categoriaPh, gltfAGlb, type Pieza, piezasGeeper, tokenDePieza } from "@/servicios/artcraft-motor/biblioteca3d";
@@ -94,7 +95,8 @@ describe("ArtCraft con Geeper de motor: el catálogo", () => {
     const audio = listaAudio(TODO).models as { model: string; is_disabled?: boolean; full_name?: string }[];
     expect(audio.find((m) => m.model === ID_MUSICA)).toMatchObject({ is_disabled: false, full_name: expect.stringContaining("ACE-Step") });
     expect(audio.find((m) => m.model === ID_VOZ)).toMatchObject({ is_disabled: false, full_name: expect.stringContaining("Kokoro") });
-    expect(audio.find((m) => m.model === "suno_sounds")?.is_disabled).toBe(true);
+    expect(audio.find((m) => m.model === "suno_sounds")).toMatchObject({ is_disabled: false, full_name: expect.stringContaining("Sonidos reales") });
+    expect(audio.find((m) => m.model === "suno_remix")?.is_disabled).toBe(true);
     expect((listaAudio({ ...TODO, musica: false }).models as { model: string; is_disabled?: boolean }[]).find((m) => m.model === ID_MUSICA)?.is_disabled).toBe(true);
   });
 
@@ -103,7 +105,10 @@ describe("ArtCraft con Geeper de motor: el catálogo", () => {
     expect(planDeAudio({ model: ID_MUSICA, prompt: "Te quiero ver", style_prompt: "pop, guitarra" }, TODO)).toMatchObject({ letra: "Te quiero ver", estilo: "pop, guitarra" });
     expect(planDeAudio({ model: ID_MUSICA, prompt: "olas", style_prompt: "lofi", is_instrumental: true }, TODO)).toMatchObject({ letra: "[Instrumental]", estilo: "instrumental, no vocals, lofi, olas" });
     expect(planDeAudio({ model: ID_VOZ, prompt: "Hola", speed: 5 }, TODO)).toMatchObject({ modo: "voz", velocidad: 2 });
-    expect(() => planDeAudio({ model: "suno_sounds", prompt: "trueno" }, TODO)).toThrow(/efectos de sonido/);
+    const trueno = planDeAudio({ model: "suno_sounds", prompt: "trueno lejano" }, TODO);
+    expect(trueno).toMatchObject({ modo: "sonido", sonido: "r-thunder-distant", nombre: "Trueno lejano" });
+    expect(tipoDelPlan(trueno)).toBe(TIPO_VOZ);
+    expect(() => planDeAudio({ model: "suno_sounds", prompt: "zzzz" }, TODO)).toThrow(/No hay un sonido así/);
     expect(() => planDeAudio({ model: "suno_remix", prompt: "x" }, TODO)).toThrow(/sólo con texto/);
     expect(() => planDeAudio({ model: ID_MUSICA, prompt: " " }, TODO)).toThrow(PedidoInvalido);
     expect(() => planDeAudio({ model: ID_VOZ, prompt: "x" }, { ...TODO, voz: false })).toThrow(/voz/);

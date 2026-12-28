@@ -1,6 +1,7 @@
 /**
- * Música y efectos de sonido libres que vienen con Geeper (`audio-libre/`): 24 pistas en bucle y 88
- * efectos, CC0-1.0, sintetizados por código (sin muestras ni grabaciones de terceros). Salen de la
+ * Música y efectos de sonido libres que vienen con Geeper (`audio-libre/`). Dos fuentes: los sonidos reales de
+ * `reales/` (puertas, animales, lluvia, cocina…), hechos con earshot (`py/sonidos_reales.py`) a partir de
+ * grabaciones de dominio público; y 24 pistas en bucle y 88 efectos, CC0-1.0, sintetizados por código (sin muestras ni grabaciones de terceros). Salen de la
  * biblioteca de audio de Doory (shaongitbd/doory, `backend/data/audio/`), ver audio-libre/LEEME.md.
  * Sólo se copiaron los archivos de audio y sus datos (CC0); ningún código de Doory, que tiene otra licencia.
  *
@@ -16,8 +17,10 @@ import { origenClip } from "./clips";
 import { aplicarEdicion, registrarAsset } from "./ediciones";
 import { ANIMO_ES, ANIMOS, animoSugerido, LICENCIA_LIBRE, PREFIJO_LIBRE, SIN_MUSICA } from "./animos-musica";
 import { validarProyecto, type Proyecto } from "./esquema";
-import { escenasEnLinea } from "./linea";
-import { RAIZ_REPO } from "./rutas";
+import { escenasEnLinea, todosLosGrupos } from "./linea";
+import { correr } from "./proceso";
+import { FFMPEG, RAIZ_REPO } from "./rutas";
+import { normalizarSonido, sonidosNombrados, type Nombrado } from "./sonidos-palabras";
 
 /**
  * Los mismos de efectos-sonido.ts (una prueba lo revisa). No se importan de ahí porque ese módulo trae
@@ -36,11 +39,28 @@ const Pista = z.object({
   tags: z.array(z.string()).default([]),
   durationMs: z.number().positive(),
   sha256: z.string().regex(/^[a-f0-9]{64}$/),
+  lufs: z.number().default(-17),
   mood: z.string().optional(),
   bpm: z.number().optional(),
   archivo: z.string().regex(/^(musica|efectos)\/[a-z0-9-]+\.ogg$/),
 });
 const Biblioteca = z.object({ pistas: z.array(Pista) });
+const Reales = z.object({
+  sonidos: z.array(z.object({
+    id: z.string().regex(/^r-[a-z0-9-]+$/),
+    grupo: z.string(),
+    nombre: z.string(),
+    en: z.string(),
+    palabras: z.array(z.string()),
+    oye: z.array(z.string()),
+    ms: z.number().positive(),
+    picoMs: z.number().min(0),
+    lufs: z.number(),
+    sha256: z.string().regex(/^[a-f0-9]{64}$/),
+    archivo: z.string().regex(/^reales\/r-[a-z0-9-]+\.ogg$/),
+  })),
+});
+export const LICENCIA_REAL = "CC0-1.0 (hecho con earshot desde grabaciones de dominio público; github.com/Leonxlnx/earshot)";
 
 export const GRUPOS_EFECTO = {
   transicion: "Para pasar de escena",
@@ -50,6 +70,15 @@ export const GRUPOS_EFECTO = {
   aviso: "Avisos y tecnología",
   comico: "Cómicos",
   ambiente: "Naturaleza y ambiente",
+  fondo: "Ambientes de fondo",
+  casa: "La casa",
+  cocina: "Cocina y comida",
+  oficina: "Oficina y papel",
+  personas: "Personas",
+  animales: "Animales",
+  calle: "Calle y transporte",
+  accion: "Acción, deporte y taller",
+  juego: "Juegos",
 } as const;
 export type GrupoEfecto = keyof typeof GRUPOS_EFECTO;
 
@@ -151,6 +180,16 @@ export interface SonidoLibre {
   nombre: string;
   /** Efectos: su grupo; música: su ánimo (clave de ANIMOS). */
   grupo: string;
+  /** Nombre en inglés. */
+  en: string;
+  /** Para el buscador (sonidos-palabras.ts): nombre normalizado, «|» y las demás palabras. */
+  busca: string;
+  /** Lo que dice la voz cuando este sonido viene al caso. */
+  oye: string[];
+  /** Segundo en que suena más fuerte, para que caiga justo en el corte. Sin valor: no está medido. */
+  pico?: number;
+  lufs: number;
+  licencia: string;
   segundos: number;
   bpm?: number;
   sha256: string;
@@ -163,17 +202,33 @@ let cache: { dir: string; sonidos: SonidoLibre[] } | null = null;
 /** Lo que trae `audio-libre/biblioteca.json`. Si falta la carpeta (instalación vieja), lista vacía. */
 export function sonidosLibres(): SonidoLibre[] {
   if (cache?.dir === DIR_AUDIO_LIBRE) return cache.sonidos;
-  let crudo: unknown;
-  try {
-    crudo = JSON.parse(readFileSync(path.join(DIR_AUDIO_LIBRE, "biblioteca.json"), "utf8"));
-  } catch {
-    return [];
-  }
-  const sonidos = Biblioteca.parse(crudo).pistas.map((p): SonidoLibre => {
+  const leer = (nombre: string): unknown => {
+    try {
+      return JSON.parse(readFileSync(path.join(DIR_AUDIO_LIBRE, nombre), "utf8"));
+    } catch {
+      return null;
+    }
+  };
+  const biblioteca = leer("biblioteca.json");
+  if (!biblioteca) return [];
+  const busca = (nombre: string, otras: string[]) => `${normalizarSonido(nombre)}|${normalizarSonido(otras.join(" "))}`;
+  const seg = (ms: number) => Math.round(ms / 100) / 10;
+  const sonidos = Biblioteca.parse(biblioteca).pistas.map((p): SonidoLibre => {
     const musica = p.kind === "music";
     const [nombre, grupo] = musica ? [p.title, p.mood ?? "upbeat"] : (NOMBRES_EFECTO[p.id] ?? [p.title, "aviso"]);
-    return { id: p.id, tipo: musica ? "musica" : "efecto", nombre, grupo, segundos: Math.round(p.durationMs / 100) / 10, bpm: p.bpm, sha256: p.sha256, archivo: p.archivo };
+    return {
+      id: p.id, tipo: musica ? "musica" : "efecto", nombre, en: p.title, grupo, busca: busca(nombre, [p.title, ...p.tags]), oye: [], lufs: p.lufs,
+      licencia: LICENCIA_LIBRE, segundos: seg(p.durationMs), bpm: p.bpm, sha256: p.sha256, archivo: p.archivo,
+    };
   });
+  const reales = leer("reales.json");
+  if (reales) {
+    // Delante de los sintetizados: ante el mismo pedido, gana el que suena de verdad.
+    sonidos.unshift(...Reales.parse(reales).sonidos.map((r): SonidoLibre => ({
+      id: r.id, tipo: "efecto", nombre: r.nombre, en: r.en, grupo: r.grupo, busca: busca(r.nombre, [r.en, ...r.palabras, ...r.oye]), oye: r.oye, pico: r.picoMs / 1000, lufs: r.lufs,
+      licencia: LICENCIA_REAL, segundos: seg(r.ms), sha256: r.sha256, archivo: r.archivo,
+    })));
+  }
   cache = { dir: DIR_AUDIO_LIBRE, sonidos };
   return sonidos;
 }
@@ -200,20 +255,38 @@ export function musicaLibre(animo: string | null): SonidoLibre[] {
     .sort((a, b) => a.id.localeCompare(b.id));
 }
 
-/** Copia un efecto libre al proyecto y lo pone en la pista «efectos» en `inicio` (no guarda). */
-export async function agregarEfectoLibre(dir: string, p: Proyecto, s: SonidoLibre, inicio: number): Promise<Proyecto> {
-  const id = `libre-${s.id}`;
+/** Un ambiente (lluvia, café, bosque) va debajo de la voz: más bajo que un efecto puntual. */
+export const VOLUMEN_FONDO = 0.45;
+export const esFondo = (s: SonidoLibre) => s.grupo === "fondo";
+
+/**
+ * Deja el sonido en los assets del proyecto y devuelve el proyecto con él registrado. Con `segundos`, dura justo
+ * eso: un ambiente se repite sin que se note la unión y uno puntual se corta, los dos con entrada y salida suaves.
+ */
+async function traerSonido(dir: string, p: Proyecto, s: SonidoLibre, segundos = esFondo(s) ? s.segundos : undefined): Promise<{ p: Proyecto; asset: string }> {
+  const ajustar = segundos !== undefined && (esFondo(s) || segundos < s.segundos);
+  const id = `libre-${s.id}${ajustar ? `-${Math.round(segundos * 1000)}` : ""}`;
   const ruta = `assets/${id}.ogg`;
   await fs.mkdir(path.join(dir, "assets"), { recursive: true });
-  await fs.copyFile(rutaSonidoLibre(s), path.join(dir, ruta));
+  if (ajustar) {
+    const salida = Math.min(esFondo(s) ? 1.5 : 0.4, segundos / 3);
+    const filtro = [
+      ...(esFondo(s) ? ["aresample=48000", "aloop=loop=-1:size=2000000000", `afade=t=in:d=${Math.min(0.6, segundos / 3).toFixed(3)}`] : []),
+      `atrim=0:${segundos.toFixed(3)}`, `afade=t=out:st=${(segundos - salida).toFixed(3)}:d=${salida.toFixed(3)}`,
+    ];
+    await correr(FFMPEG, ["-v", "error", "-y", "-i", rutaSonidoLibre(s), "-af", filtro.join(","), "-c:a", "libopus", "-b:a", "96k", path.join(dir, ruta)]);
+  } else await fs.copyFile(rutaSonidoLibre(s), path.join(dir, ruta));
   const asset = await describirAsset(dir, ruta, {
-    id,
-    tipo: "audio",
-    source: "archivo",
-    licencia: LICENCIA_LIBRE,
-    regenerar: { efecto: s.nombre, bibliotecaLibre: s.archivo, sha256: s.sha256 },
+    id, tipo: "audio", source: "archivo", licencia: s.licencia,
+    regenerar: { efecto: s.nombre, bibliotecaLibre: s.archivo, sha256: s.sha256, ...(ajustar ? { segundos } : {}) },
   });
-  return aplicarEdicion(registrarAsset(p, asset), { tipo: "agregarClipLibre", pista: PISTA_EFECTOS, asset: id, inicio: Math.max(0, inicio), desde: 0, volumen: VOLUMEN_EFECTO });
+  return { p: registrarAsset(p, asset), asset: id };
+}
+
+/** Pone un efecto libre en la pista «efectos» en `inicio`; con `segundos`, dura eso (no guarda). */
+export async function agregarEfectoLibre(dir: string, original: Proyecto, s: SonidoLibre, inicio: number, segundos?: number): Promise<Proyecto> {
+  const { p, asset } = await traerSonido(dir, original, s, segundos);
+  return aplicarEdicion(p, { tipo: "agregarClipLibre", pista: PISTA_EFECTOS, asset, inicio: Math.max(0, inicio), desde: 0, volumen: esFondo(s) ? VOLUMEN_FONDO : VOLUMEN_EFECTO });
 }
 
 /** Volumen de la música si el proyecto no tenía (el de los estilos va de 0,12 a 0,16). */
@@ -278,27 +351,64 @@ export async function musicaQueFalta(dir: string, p: Proyecto, carpeta: string |
 
 /** Pista de los sonidos que pone «Poner sonidos solos»: se quitan juntos, sin tocar los elegidos a mano. */
 export const PISTA_SONIDOS_SOLOS = "efectos-auto";
-/** Un whoosh suave en cada cambio de escena (un poco antes, para que el corte caiga en su centro). */
-export const SONIDO_CAMBIO = { id: "whoosh-soft", antes: 0.25, volumen: 0.4 };
+/**
+ * Los que se turnan en los cambios de escena: el mismo whoosh diez veces seguidas suena a plantilla. Todos suaves, y
+ * cada uno entra antes para que su momento más fuerte caiga en el corte.
+ */
+export const SONIDOS_CAMBIO = ["r-whoosh-cloth", "r-swipe-velvet", "r-whoosh-sweep"];
+export const VOLUMEN_CAMBIO = 0.4;
 /** Un pop pequeño cuando aparece un texto en pantalla. */
-export const SONIDO_TEXTO = { id: "pop-small", antes: 0, volumen: 0.5 };
+export const SONIDO_TEXTO = { id: "r-pop-bubble", volumen: 0.35 };
+/** Lo que nombra la voz suena por debajo de ella y no más de unos segundos. */
+export const VOLUMEN_NOMBRADO = 0.35;
+const MAX_NOMBRADO = 4;
+const MAX_FONDO_NOMBRADO = 10;
 
-/** Cuándo suena cada sonido solo: los cambios de escena y los textos en pantalla, sin repetir el mismo instante. */
-export function momentosSonidosSolos(p: Proyecto, conCambios = true): { id: string; inicio: number; volumen: number }[] {
-  let cambios: number[] = [];
+export interface MomentoSonido { id: string; inicio: number; volumen: number; segundos?: number }
+export interface OpcionesSolos {
+  /** Un barrido en cada cambio de escena. */
+  cambios?: boolean;
+  /** Las cosas que nombra la voz: `true` = todas las que encuentre; una lista = sólo esas. */
+  nombrados?: boolean | readonly string[];
+}
+
+/** Las cosas que nombra la voz y tienen un sonido real («la lluvia», «un perro»). Sólo en español. */
+export function nombradosEnVideo(p: Proyecto): Nombrado[] {
+  if (!p.voz.idioma.toLowerCase().startsWith("es")) return [];
   try {
-    if (conCambios) cambios = escenasEnLinea(p).slice(1).map((e) => e.inicio);
+    return sonidosNombrados(todosLosGrupos(p).flatMap((g) => g.fichas), efectosLibres());
+  } catch {
+    return []; // Sin escenas no hay palabras.
+  }
+}
+
+/** Cuándo suena cada sonido solo: lo que nombra la voz, los cambios de escena y los textos en pantalla, sin amontonarse. */
+export function momentosSonidosSolos(p: Proyecto, { cambios = true, nombrados = true }: OpcionesSolos = {}): MomentoSonido[] {
+  let escenas: { inicio: number; duracion: number }[] = [];
+  try {
+    escenas = escenasEnLinea(p);
   } catch {
     // Un clip de un video largo puede no tener escenas: sólo los textos.
   }
-  const out = [
-    ...cambios.map((t) => ({ id: SONIDO_CAMBIO.id, inicio: Math.max(0, t - SONIDO_CAMBIO.antes), volumen: SONIDO_CAMBIO.volumen })),
-    ...p.textos.map((x) => ({ id: SONIDO_TEXTO.id, inicio: Math.max(0, x.inicio - SONIDO_TEXTO.antes), volumen: SONIDO_TEXTO.volumen })),
-  ].sort((a, b) => a.inicio - b.inicio);
-  // Dos sonidos a menos de medio segundo se pisan: queda el primero (se compara con el último que quedó).
-  const quedan: typeof out = [];
-  for (const m of out) if (!quedan.length || m.inicio - quedan[quedan.length - 1]!.inicio >= 0.5) quedan.push(m);
-  return quedan;
+  const dichos = nombrados === false ? [] : nombradosEnVideo(p).filter((n) => nombrados === true || nombrados.includes(n.id));
+  const deVoz = dichos.map((n): MomentoSonido => {
+    const s = sonidoLibre(n.id)!;
+    const escena = escenas.findLast((e) => e.inicio <= n.inicio + 0.05);
+    const queda = escena ? escena.inicio + escena.duracion - n.inicio : MAX_NOMBRADO;
+    const segundos = esFondo(s) ? Math.min(MAX_FONDO_NOMBRADO, Math.max(3, queda)) : Math.min(MAX_NOMBRADO, s.segundos);
+    return { id: n.id, inicio: n.inicio, volumen: VOLUMEN_NOMBRADO, segundos: Math.round(segundos * 10) / 10 };
+  });
+  const disponibles = SONIDOS_CAMBIO.map(sonidoLibre).filter((s) => !!s);
+  // `cae`: cuándo se oye de verdad. Un barrido empieza antes que su corte, pero lo que se nota es el corte.
+  const deCambio = !cambios || !disponibles.length ? [] : escenas.slice(1).map((e, i) => {
+    const s = disponibles[i % disponibles.length]!;
+    return { cae: e.inicio, m: { id: s.id, inicio: Math.max(0, e.inicio - (s.pico ?? 0)), volumen: VOLUMEN_CAMBIO } };
+  });
+  const deTexto = p.textos.map((x) => ({ cae: x.inicio, m: { ...SONIDO_TEXTO, inicio: x.inicio } }));
+  // Dos sonidos a menos de medio segundo se pisan: manda lo que nombra la voz, después el corte y al final el texto.
+  const quedan: { cae: number; m: MomentoSonido }[] = [];
+  for (const x of [...deVoz.map((m) => ({ cae: m.inicio, m })), ...deCambio, ...deTexto]) if (quedan.every((q) => Math.abs(q.cae - x.cae) >= 0.5)) quedan.push(x);
+  return quedan.map((x) => x.m).sort((a, b) => a.inicio - b.inicio);
 }
 
 /** Sin los sonidos que puso «Poner sonidos solos». No guarda. */
@@ -308,19 +418,21 @@ export function quitarSonidosSolos(original: Proyecto): Proyecto {
   return validarProyecto(p);
 }
 
-/** Pone (o vuelve a poner) los sonidos solos; sin `conCambios`, sólo en los textos. Devuelve el proyecto y cuántos puso. No guarda. */
-export async function ponerSonidosSolos(dir: string, original: Proyecto, conCambios = true): Promise<{ p: Proyecto; puestos: number }> {
+/** Pone (o vuelve a poner) los sonidos solos. Devuelve el proyecto y cuántos puso. No guarda. */
+export async function ponerSonidosSolos(dir: string, original: Proyecto, op: OpcionesSolos = {}): Promise<{ p: Proyecto; puestos: number }> {
   let p = quitarSonidosSolos(original);
-  const momentos = momentosSonidosSolos(p, conCambios);
-  await fs.mkdir(path.join(dir, "assets"), { recursive: true });
-  for (const id of new Set(momentos.map((m) => m.id))) {
-    const s = sonidoLibre(id);
-    if (!s) throw new Error(`Falta el sonido libre «${id}» (audio-libre/).`);
-    const asset = `libre-${s.id}`;
-    const ruta = `assets/${asset}.ogg`;
-    await fs.copyFile(rutaSonidoLibre(s), path.join(dir, ruta));
-    p = registrarAsset(p, await describirAsset(dir, ruta, { id: asset, tipo: "audio", source: "archivo", licencia: LICENCIA_LIBRE, regenerar: { efecto: s.nombre, bibliotecaLibre: s.archivo, sha256: s.sha256 } }));
+  const momentos = momentosSonidosSolos(p, op);
+  const traidos = new Map<string, string>();
+  for (const m of momentos) {
+    const clave = `${m.id} ${m.segundos ?? ""}`;
+    if (!traidos.has(clave)) {
+      const s = sonidoLibre(m.id);
+      if (!s) throw new Error(`Falta el sonido libre «${m.id}» (audio-libre/).`);
+      const r = await traerSonido(dir, p, s, m.segundos);
+      p = r.p;
+      traidos.set(clave, r.asset);
+    }
+    p = aplicarEdicion(p, { tipo: "agregarClipLibre", pista: PISTA_SONIDOS_SOLOS, asset: traidos.get(clave)!, inicio: m.inicio, desde: 0, volumen: m.volumen });
   }
-  for (const m of momentos) p = aplicarEdicion(p, { tipo: "agregarClipLibre", pista: PISTA_SONIDOS_SOLOS, asset: `libre-${m.id}`, inicio: m.inicio, desde: 0, volumen: m.volumen });
   return { p, puestos: momentos.length };
 }

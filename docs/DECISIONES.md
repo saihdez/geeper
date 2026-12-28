@@ -2721,3 +2721,21 @@ como versión 1 y guarda encima la «Edición automática». Todo en procesador,
 
 **Se descartó:** Remotion (el destino es Hyperframes), Gemini y Apify (de pago), stickers y memes, acelerar la voz, y buscar claves a la vista en grabaciones de
 pantalla (pide un lector de texto en imágenes, una dependencia nueva).
+
+## 147. Sonidos reales que se ponen solos (2026-12-28, con earshot)
+
+[earshot](https://github.com/Leonxlnx/earshot) (MIT, commit `613c867`) hace sonidos en el procesador, muchos aprendidos de grabaciones de dominio público. Los 88 efectos
+de Doory eran sintetizados y faltaban las cosas de todos los días: una puerta, un perro, lluvia, una sartén.
+
+- **Geeper no instala earshot.** Lleva 307 sonidos ya hechos en `audio-libre/reales/` (9,5 MB, CC0), así funcionan también en Windows y macOS. La lista se escribe a
+  mano en `audio-libre/reales.tsv` y `py/sonidos_reales.py` la rehace entera en medio minuto; ninguno entra si earshot le encuentra un defecto.
+- **Solos, en una pulsación** (`momentosSonidosSolos` en `src/lib/audio-libre.ts`): un barrido cuyo punto más fuerte cae en el corte, un pop en cada texto y lo que
+  nombra la voz («perro», «lluvia», «aplausos»). Van bajos. Si dos caen a menos de medio segundo queda uno: primero lo nombrado, después el corte y al final el texto.
+- **Lo nombrado** (`src/lib/sonidos-palabras.ts`): cada sonido una vez, separados 5 s, hasta 8 por video y sólo con voz en español. La persona los oye y desmarca antes.
+- **Buscar escribiendo**, en español o inglés. Los ambientes se repiten sin corte y duran lo que se elija. Crear con la tarjeta queda para lo que no existe.
+- **También** en el asistente («ponle efectos de sonido», «agrega un sonido de lluvia en el segundo 12»), en los juegos nuevos (`public/assets/sfx/`) y en ArtCraft.
+- **En «Tu grabación, editada sola»** sólo suena el pop de los textos: ahí manda lo que ya se oye en la grabación.
+- **Para otros proyectos:** el comando y la skill `earshot`; el timer `skills-earshot` los actualiza cada día y vuelve atrás si la versión nueva no pasa la prueba.
+
+**Se descartó** su modo con Gemini, su MCP y su plugin (de pago o repetidos), y su mezclador dentro de Geeper: el render ya nivela.
+**Sin comprobar:** nadie los ha escuchado uno por uno; earshot mide defectos, no gusto.

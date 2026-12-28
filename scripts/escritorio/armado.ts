@@ -95,6 +95,7 @@ export function faltantesApp(app: string): string[] {
     path.join("node_modules", "gsap", "dist", "gsap.min.js"),
     path.join("docs", "fuentes.json"),
     path.join("audio-libre", "biblioteca.json"),
+    path.join("audio-libre", "reales.json"),
     "esquema.sql",
     path.join("standalone", "server.js"),
     "main.cjs",

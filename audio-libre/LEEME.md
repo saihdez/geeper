@@ -16,3 +16,12 @@ dar crédito.
 Para actualizar: bajar la versión nueva de Doory, copiar `backend/data/audio/{music,sfx}` aquí como
 `musica/` y `efectos/`, regenerar `biblioteca.json` y correr `pnpm vitest run tests/audio-libre.test.ts`
 (comprueba los sha256 y que cada efecto tenga nombre en español).
+
+## Sonidos reales (`reales/`)
+
+307 sonidos de todos los días (puertas, animales, lluvia, cocina, calle…), 9,5 MB, también CC0-1.0. Los hace
+[earshot](https://github.com/Leonxlnx/earshot) (MIT, commit `613c867`), en parte a partir de grabaciones de dominio público: `reales/CREDITOS.md`.
+
+- **`reales.tsv`** es la lista, escrita a mano: diseño de earshot, grupo, nombre, nombre en inglés, palabras para buscarlo y lo que dice la voz.
+- **`py/sonidos_reales.py`** los rehace todos y escribe `reales.json` (duración, momento más fuerte, volumen y sha256). Se corre con el Python de
+  earshot: `~/.local/share/uv/tools/earshot/bin/python -I py/sonidos_reales.py`.

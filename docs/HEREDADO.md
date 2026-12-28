@@ -1117,3 +1117,14 @@ Edita videos de alguien hablando con Remotion. Detalle de la decisión: `docs/DE
 | `estilo/referencia.ts` (medir el ritmo de un video) | **Traída la idea** a `src/lib/ritmo-grabacion.ts` |
 | Aprender de las correcciones; original siempre recuperable | **Traída la idea** (`partesQueSobran`, versión 1) |
 | Remotion, Gemini, Apify, stickers, texto a la vista en la pantalla | **No** |
+
+## earshot (Leonxlnx/earshot, MIT) — revisión 2026-12-28 (commit `613c867`)
+
+Hace, busca y mide sonidos sin tarjeta. Detalle de la decisión: `docs/DECISIONES.md` §147.
+
+| Pieza | Estado en Geeper |
+|---|---|
+| Catálogo de 922 diseños | **Traídos 307 sonidos ya hechos** a `audio-libre/reales/` (`py/sonidos_reales.py`); créditos en `reales/CREDITOS.md` |
+| Estudio de sonido en movimiento (pocos, y el pico en el corte) | **Traída la idea** a `momentosSonidosSolos` |
+| `make`, `find`, `match`, `measure` | **Fuera de Geeper**: comando y skill `earshot` para los agentes |
+| `llm` (Gemini), MCP y plugin | **No** |

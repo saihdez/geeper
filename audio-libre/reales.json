@@ -1,0 +1,5573 @@
+{
+ "origen": {
+  "repo": "Leonxlnx/earshot",
+  "version": "1.0.0"
+ },
+ "sonidos": [
+  {
+   "id": "r-whoosh-soft",
+   "diseno": "whoosh/soft",
+   "grupo": "transicion",
+   "nombre": "Paso de aire suave",
+   "en": "Soft air whoosh",
+   "palabras": [
+    "whoosh",
+    "barrido",
+    "cambio"
+   ],
+   "oye": [],
+   "ms": 390,
+   "picoMs": 240,
+   "lufs": -14.0,
+   "sha256": "db463127ee6232a673453bbd523862283d2e49007767228263169de7b7f419ba",
+   "archivo": "reales/r-whoosh-soft.ogg"
+  },
+  {
+   "id": "r-whoosh-airy",
+   "diseno": "whoosh/airy",
+   "grupo": "transicion",
+   "nombre": "Paso de aire ligero",
+   "en": "Light air whoosh",
+   "palabras": [
+    "whoosh",
+    "barrido"
+   ],
+   "oye": [],
+   "ms": 3024,
+   "picoMs": 1500,
+   "lufs": -14.0,
+   "sha256": "4a1313278bddd70d97ad5d353400129ecd75f89b14db7170d1a9da70ae93dabb",
+   "archivo": "reales/r-whoosh-airy.ogg"
+  },
+  {
+   "id": "r-whoosh-cloth",
+   "diseno": "whoosh/cloth",
+   "grupo": "transicion",
+   "nombre": "Tela que pasa",
+   "en": "Cloth whoosh",
+   "palabras": [
+    "whoosh",
+    "barrido",
+    "trapo"
+   ],
+   "oye": [],
+   "ms": 397,
+   "picoMs": 280,
+   "lufs": -16.8,
+   "sha256": "99086f39e55b4776a3ad8a3ca2f78d50337ea02d135d2ce67b61a2ec99c8345a",
+   "archivo": "reales/r-whoosh-cloth.ogg"
+  },
+  {
+   "id": "r-whoosh-sweep",
+   "diseno": "whoosh/sweep",
+   "grupo": "transicion",
+   "nombre": "Barrido de escoba al aire",
+   "en": "Broom sweep whoosh",
+   "palabras": [
+    "whoosh",
+    "rapido"
+   ],
+   "oye": [],
+   "ms": 422,
+   "picoMs": 300,
+   "lufs": -14.0,
+   "sha256": "f26dd2a2a1a7336a42f293a81538c988fa8b7d5244aeb8ecbdffca831359de85",
+   "archivo": "reales/r-whoosh-sweep.ogg"
+  },
+  {
+   "id": "r-whoosh-fast",
+   "diseno": "whoosh/fast",
+   "grupo": "transicion",
+   "nombre": "Vara rápida en el aire",
+   "en": "Fast stick whoosh",
+   "palabras": [
+    "whoosh",
+    "veloz"
+   ],
+   "oye": [],
+   "ms": 305,
+   "picoMs": 40,
+   "lufs": -19.0,
+   "sha256": "c122071e2c0f5bcb6eb41c122951a0f435f3e64ccb1d94d21ce6fa23c6ff0315",
+   "archivo": "reales/r-whoosh-fast.ogg"
+  },
+  {
+   "id": "r-whoosh-long",
+   "diseno": "whoosh/long",
+   "grupo": "transicion",
+   "nombre": "Paso de aire largo",
+   "en": "Long whoosh",
+   "palabras": [
+    "whoosh",
+    "lento"
+   ],
+   "oye": [],
+   "ms": 2912,
+   "picoMs": 1590,
+   "lufs": -14.0,
+   "sha256": "a16eaa0456f0312a2e74f9b1666bb4c13e4dcccfbb77b0ec42cc959948ac7f4f",
+   "archivo": "reales/r-whoosh-long.ogg"
+  },
+  {
+   "id": "r-whoosh-deep",
+   "diseno": "whoosh/deep",
+   "grupo": "transicion",
+   "nombre": "Paso de aire grave",
+   "en": "Deep whoosh",
+   "palabras": [
+    "whoosh",
+    "cine"
+   ],
+   "oye": [],
+   "ms": 1804,
+   "picoMs": 540,
+   "lufs": -14.0,
+   "sha256": "b87cad151c915a22e3d4ee8d1ce3b3582f0570da6c20ca21d7587ea8198d1bac",
+   "archivo": "reales/r-whoosh-deep.ogg"
+  },
+  {
+   "id": "r-whoosh-heavy",
+   "diseno": "whoosh/heavy",
+   "grupo": "transicion",
+   "nombre": "Paso de aire pesado",
+   "en": "Heavy whoosh",
+   "palabras": [
+    "whoosh",
+    "fuerte"
+   ],
+   "oye": [],
+   "ms": 827,
+   "picoMs": 540,
+   "lufs": -14.1,
+   "sha256": "134f9a88431df2957073e0ef5ff74407be7a8326f3d0fe5e51caa263d0dca109",
+   "archivo": "reales/r-whoosh-heavy.ogg"
+  },
+  {
+   "id": "r-swipe-velvet",
+   "diseno": "swipe/velvet",
+   "grupo": "transicion",
+   "nombre": "Deslizar terciopelo",
+   "en": "Velvet swipe",
+   "palabras": [
+    "suave",
+    "barrido"
+   ],
+   "oye": [],
+   "ms": 1176,
+   "picoMs": 300,
+   "lufs": -15.8,
+   "sha256": "dd9dcc4225881e2ef2c990501e58845b56c6949582d0ad522b6b6fbc5187feac",
+   "archivo": "reales/r-swipe-velvet.ogg"
+  },
+  {
+   "id": "r-slide-paper",
+   "diseno": "slide/paper",
+   "grupo": "transicion",
+   "nombre": "Papel que se desliza",
+   "en": "Paper slide",
+   "palabras": [
+    "hoja",
+    "barrido"
+   ],
+   "oye": [],
+   "ms": 316,
+   "picoMs": 230,
+   "lufs": -15.1,
+   "sha256": "a7cac3f47662e327c10e0d45bb5f2745c233e2abd24e9b0832d7ae54535c029f",
+   "archivo": "reales/r-slide-paper.ogg"
+  },
+  {
+   "id": "r-rise-breath",
+   "diseno": "rise/breath",
+   "grupo": "transicion",
+   "nombre": "Aire que sube",
+   "en": "Rising breath",
+   "palabras": [
+    "subida",
+    "tension"
+   ],
+   "oye": [],
+   "ms": 1500,
+   "picoMs": 1420,
+   "lufs": -14.0,
+   "sha256": "718051f30ed34fd7dd6e0705a2ee668711d5f655d69625947f9701dca9ea657e",
+   "archivo": "reales/r-rise-breath.ogg"
+  },
+  {
+   "id": "r-rise-tension",
+   "diseno": "rise/tension",
+   "grupo": "transicion",
+   "nombre": "Subida de tensión",
+   "en": "Tension riser",
+   "palabras": [
+    "suspenso",
+    "riser"
+   ],
+   "oye": [],
+   "ms": 4523,
+   "picoMs": 3430,
+   "lufs": -14.0,
+   "sha256": "c8564697157407e2d235004388bfa72a0f8275145aa3ff41b487bfbc5af6ef37",
+   "archivo": "reales/r-rise-tension.ogg"
+  },
+  {
+   "id": "r-rise-reverse",
+   "diseno": "rise/reverse",
+   "grupo": "transicion",
+   "nombre": "Subida al revés",
+   "en": "Reverse rise",
+   "palabras": [
+    "riser"
+   ],
+   "oye": [],
+   "ms": 1381,
+   "picoMs": 1330,
+   "lufs": -14.0,
+   "sha256": "84990b46b295f7d17df1c93de44165ff35ae96226076e627dcd15aa584612b95",
+   "archivo": "reales/r-rise-reverse.ogg"
+  },
+  {
+   "id": "r-fall-air",
+   "diseno": "fall/air",
+   "grupo": "transicion",
+   "nombre": "Aire que baja",
+   "en": "Falling air",
+   "palabras": [
+    "bajada"
+   ],
+   "oye": [],
+   "ms": 1912,
+   "picoMs": 40,
+   "lufs": -14.0,
+   "sha256": "d6dc92a17554621938a8ccb3dc2561e954f1723d4389d8b747a1fde4312c4d5e",
+   "archivo": "reales/r-fall-air.ogg"
+  },
+  {
+   "id": "r-swell-air",
+   "diseno": "swell/air",
+   "grupo": "transicion",
+   "nombre": "Crecida de aire",
+   "en": "Air swell",
+   "palabras": [
+    "subida"
+   ],
+   "oye": [],
+   "ms": 5059,
+   "picoMs": 1640,
+   "lufs": -14.0,
+   "sha256": "05e365d706597db7adcdde307917685a60cbef832f29fe5d88d6f8b14f7a5cf0",
+   "archivo": "reales/r-swell-air.ogg"
+  },
+  {
+   "id": "r-swell-cymbal",
+   "diseno": "swell/cymbal",
+   "grupo": "transicion",
+   "nombre": "Platillo que crece",
+   "en": "Cymbal swell",
+   "palabras": [
+    "crecida",
+    "riser"
+   ],
+   "oye": [],
+   "ms": 5984,
+   "picoMs": 4760,
+   "lufs": -14.0,
+   "sha256": "b131e841d2abb7d16228c31768f130fe3cd1cbade33687e820fae3d5d513bbb1",
+   "archivo": "reales/r-swell-cymbal.ogg"
+  },
+  {
+   "id": "r-stop-tape",
+   "diseno": "stop/tape",
+   "grupo": "transicion",
+   "nombre": "Cinta que se frena",
+   "en": "Tape stop",
+   "palabras": [
+    "freno",
+    "disco",
+    "pausa"
+   ],
+   "oye": [],
+   "ms": 1346,
+   "picoMs": 70,
+   "lufs": -14.0,
+   "sha256": "bb6b7c177e8cc684029562e84ff66491f3ca42258b079b444e964a279181a578",
+   "archivo": "reales/r-stop-tape.ogg"
+  },
+  {
+   "id": "r-record-scratch",
+   "diseno": "record/scratch",
+   "grupo": "comico",
+   "nombre": "Disco rayado",
+   "en": "Record scratch",
+   "palabras": [
+    "vinilo",
+    "dj",
+    "freno"
+   ],
+   "oye": [],
+   "ms": 1046,
+   "picoMs": 810,
+   "lufs": -15.4,
+   "sha256": "6a6df9a41656c7756e4b609262a0a5734120af5fcc370e37cba158b10ffebcec",
+   "archivo": "reales/r-record-scratch.ogg"
+  },
+  {
+   "id": "r-thump-door",
+   "diseno": "thump/door",
+   "grupo": "golpe",
+   "nombre": "Puerta que cae (golpe corto)",
+   "en": "Short door thump",
+   "palabras": [
+    "golpe",
+    "corto"
+   ],
+   "oye": [],
+   "ms": 196,
+   "picoMs": 20,
+   "lufs": -19.7,
+   "sha256": "83d44eff47dada11cfa413847f4476bdbf0d871f124f7aa24be5119635c53b6c",
+   "archivo": "reales/r-thump-door.ogg"
+  },
+  {
+   "id": "r-thump-book",
+   "diseno": "thump/book",
+   "grupo": "golpe",
+   "nombre": "Libro que cae",
+   "en": "Book thump",
+   "palabras": [
+    "golpe",
+    "seco"
+   ],
+   "oye": [],
+   "ms": 149,
+   "picoMs": 10,
+   "lufs": -19.3,
+   "sha256": "b0240adbd404f15883f51460d68a86c3b945d202ad2808552376cdcbb1d4e37d",
+   "archivo": "reales/r-thump-book.ogg"
+  },
+  {
+   "id": "r-title-bag",
+   "diseno": "title/bag",
+   "grupo": "golpe",
+   "nombre": "Golpe para un título",
+   "en": "Title hit",
+   "palabras": [
+    "bolsa",
+    "pesado"
+   ],
+   "oye": [],
+   "ms": 464,
+   "picoMs": 240,
+   "lufs": -14.1,
+   "sha256": "cf9a6fcb0da1a96e4ce2483328b7fada76dea0ba8d25b4ac79d40ed0e5f8f69b",
+   "archivo": "reales/r-title-bag.ogg"
+  },
+  {
+   "id": "r-title-door",
+   "diseno": "title/door",
+   "grupo": "golpe",
+   "nombre": "Portazo para un título",
+   "en": "Title door hit",
+   "palabras": [
+    "golpe"
+   ],
+   "oye": [],
+   "ms": 463,
+   "picoMs": 270,
+   "lufs": -14.4,
+   "sha256": "68a507ce848fd9f52128cc4bde1268ac553c8a00eb2a89d514f2ce998a0800c2",
+   "archivo": "reales/r-title-door.ogg"
+  },
+  {
+   "id": "r-slam-door",
+   "diseno": "slam/door",
+   "grupo": "golpe",
+   "nombre": "Portazo fuerte",
+   "en": "Door slam",
+   "palabras": [
+    "puerta",
+    "golpe"
+   ],
+   "oye": [],
+   "ms": 506,
+   "picoMs": 160,
+   "lufs": -14.4,
+   "sha256": "4617b7b9683d410f2e83e1a4e1996fda95da5d5afe41a0986c4a24c2da9f379d",
+   "archivo": "reales/r-slam-door.ogg"
+  },
+  {
+   "id": "r-logo-bag",
+   "diseno": "logo/bag",
+   "grupo": "golpe",
+   "nombre": "Golpe de cierre (logo)",
+   "en": "Logo hit",
+   "palabras": [
+    "final",
+    "marca"
+   ],
+   "oye": [],
+   "ms": 472,
+   "picoMs": 290,
+   "lufs": -14.3,
+   "sha256": "6672b6b86ceece4dbd439432305c36c2e0b8d9b2c3118f9b9f66a08592152e66",
+   "archivo": "reales/r-logo-bag.ogg"
+  },
+  {
+   "id": "r-logo-bloom",
+   "diseno": "logo/bloom",
+   "grupo": "logro",
+   "nombre": "Cierre que florece (logo)",
+   "en": "Logo bloom",
+   "palabras": [
+    "final",
+    "marca",
+    "acorde"
+   ],
+   "oye": [],
+   "ms": 3968,
+   "picoMs": 280,
+   "lufs": -14.0,
+   "sha256": "3f23e079841dfc975a6c04c48ec5fb081eb2b34abc27bd3b2cca0039d6e44cc6",
+   "archivo": "reales/r-logo-bloom.ogg"
+  },
+  {
+   "id": "r-boom-heavy",
+   "diseno": "boom/heavy",
+   "grupo": "golpe",
+   "nombre": "Golpe grave y pesado",
+   "en": "Heavy boom",
+   "palabras": [
+    "bum"
+   ],
+   "oye": [],
+   "ms": 2037,
+   "picoMs": 470,
+   "lufs": -14.0,
+   "sha256": "37540f66b450a5d392ac01cb8b68f587512d9e8a6e8762d13aeb88c2a9806b30",
+   "archivo": "reales/r-boom-heavy.ogg"
+  },
+  {
+   "id": "r-boom-wide",
+   "diseno": "boom/wide",
+   "grupo": "golpe",
+   "nombre": "Golpe grave de cine",
+   "en": "Cinematic boom",
+   "palabras": [
+    "bum",
+    "trailer"
+   ],
+   "oye": [],
+   "ms": 4562,
+   "picoMs": 130,
+   "lufs": -14.0,
+   "sha256": "430f92329c50764f1a7f052aea81b1121c4c379705bc6f70447a10d053adf780",
+   "archivo": "reales/r-boom-wide.ogg"
+  },
+  {
+   "id": "r-impact-car",
+   "diseno": "impact/car",
+   "grupo": "golpe",
+   "nombre": "Golpe de metal (auto)",
+   "en": "Car impact",
+   "palabras": [
+    "choque"
+   ],
+   "oye": [],
+   "ms": 526,
+   "picoMs": 250,
+   "lufs": -17.9,
+   "sha256": "7523f7c8dd988a0d114bb4197ce6c543370321b5a5328c01e0998b1e6270affe",
+   "archivo": "reales/r-impact-car.ogg"
+  },
+  {
+   "id": "r-impact-deep",
+   "diseno": "impact/deep",
+   "grupo": "golpe",
+   "nombre": "Impacto profundo",
+   "en": "Deep impact",
+   "palabras": [
+    "trailer",
+    "cine"
+   ],
+   "oye": [],
+   "ms": 6258,
+   "picoMs": 10,
+   "lufs": -14.0,
+   "sha256": "820659b3bc5dc31d81c4fb571689465a5ae637138e7993b8badabd7eeb84bce6",
+   "archivo": "reales/r-impact-deep.ogg"
+  },
+  {
+   "id": "r-impact-metal",
+   "diseno": "impact/metal",
+   "grupo": "golpe",
+   "nombre": "Impacto metálico",
+   "en": "Metal impact",
+   "palabras": [
+    "trailer"
+   ],
+   "oye": [],
+   "ms": 4794,
+   "picoMs": 10,
+   "lufs": -14.0,
+   "sha256": "a36f671ed6b87722ce18645047e5f11d93e8f30b1718808eda09f2aeb1d66c5e",
+   "archivo": "reales/r-impact-metal.ogg"
+  },
+  {
+   "id": "r-impact-blast",
+   "diseno": "impact/blast",
+   "grupo": "golpe",
+   "nombre": "Estallido de cine",
+   "en": "Cinematic blast",
+   "palabras": [
+    "explosion",
+    "trailer"
+   ],
+   "oye": [],
+   "ms": 5360,
+   "picoMs": 40,
+   "lufs": -14.0,
+   "sha256": "7fad1e0da4cd1787d91418c9687024f2f008c5ac96f46465acb62095e8d900fd",
+   "archivo": "reales/r-impact-blast.ogg"
+  },
+  {
+   "id": "r-timpani-hit",
+   "diseno": "timpani/hit",
+   "grupo": "golpe",
+   "nombre": "Timbal",
+   "en": "Timpani hit",
+   "palabras": [
+    "tambor",
+    "orquesta"
+   ],
+   "oye": [],
+   "ms": 4073,
+   "picoMs": 20,
+   "lufs": -14.0,
+   "sha256": "3178239863c49dba7fc6deb4acda4133181c1f47428b05d8ff6c4ae1ebefcc0c",
+   "archivo": "reales/r-timpani-hit.ogg"
+  },
+  {
+   "id": "r-bass-drum-orchestral",
+   "diseno": "bass_drum/orchestral",
+   "grupo": "golpe",
+   "nombre": "Bombo de orquesta",
+   "en": "Orchestral bass drum",
+   "palabras": [
+    "tambor"
+   ],
+   "oye": [],
+   "ms": 4564,
+   "picoMs": 0,
+   "lufs": -14.0,
+   "sha256": "b7d3c805689896f1b30577101ffafad3b5fad7736122b272d4d568a801000a9a",
+   "archivo": "reales/r-bass-drum-orchestral.ogg"
+  },
+  {
+   "id": "r-gong-hit",
+   "diseno": "gong/hit",
+   "grupo": "golpe",
+   "nombre": "Gong",
+   "en": "Gong",
+   "palabras": [
+    "campana",
+    "oriental"
+   ],
+   "oye": [
+    "gong"
+   ],
+   "ms": 7051,
+   "picoMs": 500,
+   "lufs": -14.0,
+   "sha256": "6522118dd139e8d44b002b9f26ce87219b02905423ef950189769eac1134d580",
+   "archivo": "reales/r-gong-hit.ogg"
+  },
+  {
+   "id": "r-roll-drum",
+   "diseno": "roll/drum",
+   "grupo": "golpe",
+   "nombre": "Redoble de tambor real",
+   "en": "Drum roll",
+   "palabras": [
+    "suspenso",
+    "anuncio"
+   ],
+   "oye": [
+    "redoble"
+   ],
+   "ms": 5975,
+   "picoMs": 4730,
+   "lufs": -14.0,
+   "sha256": "083a333d799735d067a1e1fa9937af74ba849c0883e437369463ed5a173dc8fa",
+   "archivo": "reales/r-roll-drum.ogg"
+  },
+  {
+   "id": "r-drop-sack",
+   "diseno": "drop/sack",
+   "grupo": "golpe",
+   "nombre": "Saco que cae",
+   "en": "Sack drop",
+   "palabras": [
+    "golpe"
+   ],
+   "oye": [],
+   "ms": 215,
+   "picoMs": 20,
+   "lufs": -15.5,
+   "sha256": "a4aaa91ab8191cb5ca34aba4d06263c023a415f5a01055b8d86fc118d5362384",
+   "archivo": "reales/r-drop-sack.ogg"
+  },
+  {
+   "id": "r-heavy-drop-floor",
+   "diseno": "heavy_drop/floor",
+   "grupo": "golpe",
+   "nombre": "Algo pesado al piso",
+   "en": "Heavy drop",
+   "palabras": [
+    "caida"
+   ],
+   "oye": [],
+   "ms": 1525,
+   "picoMs": 20,
+   "lufs": -15.2,
+   "sha256": "6a9fa64126a467292e131a93a398eca28a8b192ee2f2a5c7eee1bd2823e41910",
+   "archivo": "reales/r-heavy-drop-floor.ogg"
+  },
+  {
+   "id": "r-sting-soft",
+   "diseno": "sting/soft",
+   "grupo": "golpe",
+   "nombre": "Remate suave",
+   "en": "Soft sting",
+   "palabras": [
+    "final"
+   ],
+   "oye": [],
+   "ms": 2273,
+   "picoMs": 10,
+   "lufs": -14.0,
+   "sha256": "dbaf48236da861ab8132bb99795f38dd5db9bd51c1eb9f9ebe7863a64eeec642",
+   "archivo": "reales/r-sting-soft.ogg"
+  },
+  {
+   "id": "r-shine-blade",
+   "diseno": "shine/blade",
+   "grupo": "logro",
+   "nombre": "Brillo de filo",
+   "en": "Blade shine",
+   "palabras": [
+    "destello"
+   ],
+   "oye": [],
+   "ms": 358,
+   "picoMs": 170,
+   "lufs": -14.0,
+   "sha256": "20319de6aedbc7badcd40db7b2e2186319882904383c1eb490f10abe5a9c22e9",
+   "archivo": "reales/r-shine-blade.ogg"
+  },
+  {
+   "id": "r-shine-glint",
+   "diseno": "shine/glint",
+   "grupo": "logro",
+   "nombre": "Destello metálico",
+   "en": "Metal glint",
+   "palabras": [
+    "brillo"
+   ],
+   "oye": [],
+   "ms": 1149,
+   "picoMs": 10,
+   "lufs": -14.0,
+   "sha256": "6ebe73b37177c777d8d4d5e9345868cd382af3c1bc0c20af4185a7e9f7fa0db1",
+   "archivo": "reales/r-shine-glint.ogg"
+  },
+  {
+   "id": "r-sparkle-burst",
+   "diseno": "sparkle/burst",
+   "grupo": "logro",
+   "nombre": "Chispas",
+   "en": "Sparkle burst",
+   "palabras": [
+    "brillo",
+    "magia"
+   ],
+   "oye": [],
+   "ms": 787,
+   "picoMs": 50,
+   "lufs": -14.0,
+   "sha256": "70a0485870bcf3590f2b55eed2a693fc67ab6e2a3ff29e8cfbfb3bfeebc263aa",
+   "archivo": "reales/r-sparkle-burst.ogg"
+  },
+  {
+   "id": "r-success-rise",
+   "diseno": "success/rise",
+   "grupo": "logro",
+   "nombre": "Éxito: tres notas",
+   "en": "Success, three notes",
+   "palabras": [
+    "correcto",
+    "bien",
+    "logrado"
+   ],
+   "oye": [],
+   "ms": 1846,
+   "picoMs": 190,
+   "lufs": -14.0,
+   "sha256": "7df3073db9508e06a68517f283cf68b378923c0a4169eca5f677d92bd654dc12",
+   "archivo": "reales/r-success-rise.ogg"
+  },
+  {
+   "id": "r-success-shutter",
+   "diseno": "success/shutter",
+   "grupo": "logro",
+   "nombre": "Listo (obturador)",
+   "en": "Done shutter",
+   "palabras": [
+    "correcto"
+   ],
+   "oye": [],
+   "ms": 360,
+   "picoMs": 60,
+   "lufs": -15.2,
+   "sha256": "cbb8e183af6e32d12805533e22953d7559481254eaea6b84f1c515229ac13ac9",
+   "archivo": "reales/r-success-shutter.ogg"
+  },
+  {
+   "id": "r-win-fanfare",
+   "diseno": "win/fanfare",
+   "grupo": "logro",
+   "nombre": "Fanfarria de victoria",
+   "en": "Win fanfare",
+   "palabras": [
+    "ganar",
+    "premio",
+    "triunfo"
+   ],
+   "oye": [
+    "victoria"
+   ],
+   "ms": 2902,
+   "picoMs": 680,
+   "lufs": -14.0,
+   "sha256": "48e79627724463b83920d9b230887b05a876071a048ff9f03cfe912e3a1c3726",
+   "archivo": "reales/r-win-fanfare.ogg"
+  },
+  {
+   "id": "r-level-up-fanfare",
+   "diseno": "level_up/fanfare",
+   "grupo": "logro",
+   "nombre": "Subiste de nivel",
+   "en": "Level up",
+   "palabras": [
+    "ganar",
+    "juego"
+   ],
+   "oye": [],
+   "ms": 2599,
+   "picoMs": 330,
+   "lufs": -14.0,
+   "sha256": "ea92b8b4ea7b5c664456d1f411db116c7b704738bb493397aea8e61f6639df9f",
+   "archivo": "reales/r-level-up-fanfare.ogg"
+  },
+  {
+   "id": "r-purchase-chime",
+   "diseno": "purchase/chime",
+   "grupo": "logro",
+   "nombre": "Compra hecha",
+   "en": "Purchase chime",
+   "palabras": [
+    "venta",
+    "pago"
+   ],
+   "oye": [],
+   "ms": 2020,
+   "picoMs": 280,
+   "lufs": -14.0,
+   "sha256": "b0b48f153e8d8cdd1a176924771b873fb153e87ecc5643a1df195735ab62aed4",
+   "archivo": "reales/r-purchase-chime.ogg"
+  },
+  {
+   "id": "r-cash-register-open",
+   "diseno": "cash_register/open",
+   "grupo": "logro",
+   "nombre": "Caja registradora",
+   "en": "Cash register",
+   "palabras": [
+    "dinero",
+    "venta",
+    "plata",
+    "ganancias",
+    "tienda"
+   ],
+   "oye": [
+    "caja registradora",
+    "ventas",
+    "ganancias"
+   ],
+   "ms": 2890,
+   "picoMs": 2200,
+   "lufs": -15.2,
+   "sha256": "d781e6e6cffd26b9aabcc23a8e07789f9f03ca7789234291008117de5849c121",
+   "archivo": "reales/r-cash-register-open.ogg"
+  },
+  {
+   "id": "r-coins-handful",
+   "diseno": "coins/handful",
+   "grupo": "logro",
+   "nombre": "Puñado de monedas",
+   "en": "Handful of coins",
+   "palabras": [
+    "dinero",
+    "plata"
+   ],
+   "oye": [
+    "monedas"
+   ],
+   "ms": 1238,
+   "picoMs": 340,
+   "lufs": -14.0,
+   "sha256": "9e6e7df2616f706eef1cc278f2226ce9cb416d7003b4e0e12fdf31822401bbf7",
+   "archivo": "reales/r-coins-handful.ogg"
+  },
+  {
+   "id": "r-coin-drop",
+   "diseno": "coin/drop",
+   "grupo": "logro",
+   "nombre": "Moneda que cae",
+   "en": "Coin drop",
+   "palabras": [
+    "dinero",
+    "plata"
+   ],
+   "oye": [
+    "moneda"
+   ],
+   "ms": 963,
+   "picoMs": 0,
+   "lufs": -14.0,
+   "sha256": "01bc54ff924f795aa219df89e42dcda83d37fa16892ca422790e111ae8ac8b56",
+   "archivo": "reales/r-coin-drop.ogg"
+  },
+  {
+   "id": "r-notify-knock",
+   "diseno": "notify/knock",
+   "grupo": "aviso",
+   "nombre": "Aviso: dos toques",
+   "en": "Notification knock",
+   "palabras": [
+    "notificacion"
+   ],
+   "oye": [],
+   "ms": 401,
+   "picoMs": 10,
+   "lufs": -16.1,
+   "sha256": "21a22fac33d875029cea82b1d5bdcf1bfd2927a1dcaebb6a5ea1ffc6d303445d",
+   "archivo": "reales/r-notify-knock.ogg"
+  },
+  {
+   "id": "r-notify-lift",
+   "diseno": "notify/lift",
+   "grupo": "aviso",
+   "nombre": "Aviso suave de dos notas",
+   "en": "Gentle notification",
+   "palabras": [
+    "notificacion"
+   ],
+   "oye": [],
+   "ms": 1292,
+   "picoMs": 150,
+   "lufs": -14.0,
+   "sha256": "3f334e5dbfbb387f25e24b355b6411b1d5908bcefbf2d76b936afa1f36eaa0b5",
+   "archivo": "reales/r-notify-lift.ogg"
+  },
+  {
+   "id": "r-error-knock",
+   "diseno": "error/knock",
+   "grupo": "aviso",
+   "nombre": "Error: toque seco",
+   "en": "Error knock",
+   "palabras": [
+    "mal",
+    "fallo"
+   ],
+   "oye": [],
+   "ms": 579,
+   "picoMs": 190,
+   "lufs": -14.6,
+   "sha256": "9645650a0c38fc64b3e1e1fe72eafbf459a1310b87503b810d31fa0fc67cf3a2",
+   "archivo": "reales/r-error-knock.ogg"
+  },
+  {
+   "id": "r-error-fall",
+   "diseno": "error/fall",
+   "grupo": "aviso",
+   "nombre": "Error: dos notas que bajan",
+   "en": "Error, falling notes",
+   "palabras": [
+    "mal",
+    "fallo"
+   ],
+   "oye": [],
+   "ms": 523,
+   "picoMs": 80,
+   "lufs": -14.0,
+   "sha256": "89da28e86565d2259b7b7338280a045aaf98d96e4a542cb3fb9c07f0c086f099",
+   "archivo": "reales/r-error-fall.ogg"
+  },
+  {
+   "id": "r-buzzer-deny",
+   "diseno": "buzzer/deny",
+   "grupo": "aviso",
+   "nombre": "Respuesta incorrecta",
+   "en": "Wrong answer buzzer",
+   "palabras": [
+    "error",
+    "concurso",
+    "mal"
+   ],
+   "oye": [
+    "incorrecto"
+   ],
+   "ms": 368,
+   "picoMs": 50,
+   "lufs": -14.1,
+   "sha256": "bc4fdd82ee0a933bf7d771ab43316cfbfcaf08f01bb8419b2cb55d101c0a8f86",
+   "archivo": "reales/r-buzzer-deny.ogg"
+  },
+  {
+   "id": "r-countdown-beep",
+   "diseno": "countdown/beep",
+   "grupo": "aviso",
+   "nombre": "Cuenta regresiva: pitido",
+   "en": "Countdown beep",
+   "palabras": [
+    "conteo"
+   ],
+   "oye": [],
+   "ms": 377,
+   "picoMs": 20,
+   "lufs": -14.0,
+   "sha256": "5ca2a61acd25bcec41942a4a742c319723e7c20de06b6ff88b94efd0c691a7e2",
+   "archivo": "reales/r-countdown-beep.ogg"
+  },
+  {
+   "id": "r-countdown-go",
+   "diseno": "countdown/go",
+   "grupo": "aviso",
+   "nombre": "Cuenta regresiva: ¡ya!",
+   "en": "Countdown go",
+   "palabras": [
+    "conteo"
+   ],
+   "oye": [],
+   "ms": 765,
+   "picoMs": 40,
+   "lufs": -14.0,
+   "sha256": "57a502e2c9d7bc744c0d0c42b07e3188d93d26898b435721870ba792f51de49a",
+   "archivo": "reales/r-countdown-go.ogg"
+  },
+  {
+   "id": "r-glitch-burst",
+   "diseno": "glitch/burst",
+   "grupo": "aviso",
+   "nombre": "Falla digital",
+   "en": "Glitch burst",
+   "palabras": [
+    "error",
+    "interferencia"
+   ],
+   "oye": [],
+   "ms": 723,
+   "picoMs": 340,
+   "lufs": -16.5,
+   "sha256": "41fff0c85ff0c54ff2777ef375271578ec674084a4c7e56f0180f464c6f602e6",
+   "archivo": "reales/r-glitch-burst.ogg"
+  },
+  {
+   "id": "r-glitch-scramble",
+   "diseno": "glitch/scramble",
+   "grupo": "aviso",
+   "nombre": "Falla de datos",
+   "en": "Data glitch",
+   "palabras": [
+    "error",
+    "computadora"
+   ],
+   "oye": [],
+   "ms": 588,
+   "picoMs": 510,
+   "lufs": -14.0,
+   "sha256": "11820768f7aa0c6ad492456556c33f073caf7abed803db5bea84721d00dedcaf",
+   "archivo": "reales/r-glitch-scramble.ogg"
+  },
+  {
+   "id": "r-click-mouse",
+   "diseno": "click/mouse",
+   "grupo": "aparecer",
+   "nombre": "Clic de ratón",
+   "en": "Mouse click",
+   "palabras": [
+    "computadora"
+   ],
+   "oye": [
+    "clic",
+    "un click"
+   ],
+   "ms": 190,
+   "picoMs": 0,
+   "lufs": -20.1,
+   "sha256": "50bfa470c0a050cda6532817aeee3b4caa43bfb2ea727f3f5bbbad16b89498a0",
+   "archivo": "reales/r-click-mouse.ogg"
+  },
+  {
+   "id": "r-tick-key",
+   "diseno": "tick/key",
+   "grupo": "aparecer",
+   "nombre": "Tecla cortita",
+   "en": "Short key tick",
+   "palabras": [
+    "clic"
+   ],
+   "oye": [],
+   "ms": 70,
+   "picoMs": 0,
+   "lufs": -20.4,
+   "sha256": "becae87d3b2d2cf3798d5f4d9ec514dc3cd8593d4dae38fda4b697044ab59d4b",
+   "archivo": "reales/r-tick-key.ogg"
+  },
+  {
+   "id": "r-toggle-key-down",
+   "diseno": "toggle/key_down",
+   "grupo": "aparecer",
+   "nombre": "Tecla que baja",
+   "en": "Key down",
+   "palabras": [
+    "clic"
+   ],
+   "oye": [],
+   "ms": 238,
+   "picoMs": 30,
+   "lufs": -18.7,
+   "sha256": "61e021f154ad85ef1a38a80d01c6c88927efba53d25b185c4cb95e8a60e42e5b",
+   "archivo": "reales/r-toggle-key-down.ogg"
+  },
+  {
+   "id": "r-pop-mouth",
+   "diseno": "pop/mouth",
+   "grupo": "aparecer",
+   "nombre": "Pop con la boca",
+   "en": "Mouth pop",
+   "palabras": [
+    "aparecer"
+   ],
+   "oye": [],
+   "ms": 592,
+   "picoMs": 10,
+   "lufs": -17.6,
+   "sha256": "0387d7ab687214bdea37c90998b140d77919a8597f9ec6e28fbf387c9db5e868",
+   "archivo": "reales/r-pop-mouth.ogg"
+  },
+  {
+   "id": "r-pop-bubble",
+   "diseno": "pop/bubble",
+   "grupo": "aparecer",
+   "nombre": "Burbujita",
+   "en": "Bubble pop",
+   "palabras": [
+    "aparecer"
+   ],
+   "oye": [],
+   "ms": 319,
+   "picoMs": 10,
+   "lufs": -14.6,
+   "sha256": "25560a14aab15c7162a9b21c487dfeca2ee0eeae1038e39f008465655367f712",
+   "archivo": "reales/r-pop-bubble.ogg"
+  },
+  {
+   "id": "r-pop-soft",
+   "diseno": "pop/soft",
+   "grupo": "aparecer",
+   "nombre": "Pop suave",
+   "en": "Soft pop",
+   "palabras": [
+    "aparecer"
+   ],
+   "oye": [],
+   "ms": 274,
+   "picoMs": 20,
+   "lufs": -14.6,
+   "sha256": "9fb0f69a66dcd603fe0b1b11c9b023e85349dcc1ba506a75cf86ce19bf90b9d4",
+   "archivo": "reales/r-pop-soft.ogg"
+  },
+  {
+   "id": "r-cork-bottle",
+   "diseno": "cork/bottle",
+   "grupo": "aparecer",
+   "nombre": "Corcho de botella",
+   "en": "Bottle cork",
+   "palabras": [
+    "vino",
+    "champan",
+    "celebrar",
+    "pop"
+   ],
+   "oye": [
+    "descorchar"
+   ],
+   "ms": 649,
+   "picoMs": 30,
+   "lufs": -14.0,
+   "sha256": "f5038708318b58def49553d423f3ecfa84fb8a770f0885b7162fcf86c621a222",
+   "archivo": "reales/r-cork-bottle.ogg"
+  },
+  {
+   "id": "r-snap-finger",
+   "diseno": "snap/finger",
+   "grupo": "aparecer",
+   "nombre": "Chasquido de dedos real",
+   "en": "Finger snap",
+   "palabras": [
+    "dedos"
+   ],
+   "oye": [
+    "chasquido"
+   ],
+   "ms": 178,
+   "picoMs": 20,
+   "lufs": -21.4,
+   "sha256": "272cc219f6e70487961e447481f10e08ec37bb365cbd4fd64e5aa6dfe116ff9f",
+   "archivo": "reales/r-snap-finger.ogg"
+  },
+  {
+   "id": "r-clap-hands",
+   "diseno": "clap/hands",
+   "grupo": "aparecer",
+   "nombre": "Una palmada",
+   "en": "Single clap",
+   "palabras": [
+    "aplauso"
+   ],
+   "oye": [],
+   "ms": 283,
+   "picoMs": 10,
+   "lufs": -19.7,
+   "sha256": "2ee2e32af2485dc848e41ad71407416b067c4a4f8728c45d95a69b1624c04375",
+   "archivo": "reales/r-clap-hands.ogg"
+  },
+  {
+   "id": "r-bubblewrap-pop",
+   "diseno": "bubblewrap/pop",
+   "grupo": "aparecer",
+   "nombre": "Plástico de burbujas",
+   "en": "Bubble wrap pop",
+   "palabras": [
+    "aparecer"
+   ],
+   "oye": [],
+   "ms": 372,
+   "picoMs": 20,
+   "lufs": -17.3,
+   "sha256": "b91cb6ee3516b0a5585bf07d0a6b149b97ce0abfb52f2a07e0f9e621c709dc44",
+   "archivo": "reales/r-bubblewrap-pop.ogg"
+  },
+  {
+   "id": "r-page-turn",
+   "diseno": "page/turn",
+   "grupo": "oficina",
+   "nombre": "Pasar una página",
+   "en": "Page turn",
+   "palabras": [
+    "hoja",
+    "libro",
+    "leer"
+   ],
+   "oye": [
+    "pagina"
+   ],
+   "ms": 1112,
+   "picoMs": 410,
+   "lufs": -18.5,
+   "sha256": "d2bb7ebcf0588afaf147e3ce094bfd74771b199bd156c178a5bf8d97ea881ebc",
+   "archivo": "reales/r-page-turn.ogg"
+  },
+  {
+   "id": "r-paper-ball",
+   "diseno": "paper/ball",
+   "grupo": "oficina",
+   "nombre": "Hacer bola un papel",
+   "en": "Paper crumple",
+   "palabras": [
+    "arrugar"
+   ],
+   "oye": [],
+   "ms": 1890,
+   "picoMs": 360,
+   "lufs": -16.0,
+   "sha256": "58c005b9c44639b0641d561934d0a247d8199de543c2bcd647d844d26fed37ff",
+   "archivo": "reales/r-paper-ball.ogg"
+  },
+  {
+   "id": "r-paper-rip",
+   "diseno": "paper/rip",
+   "grupo": "oficina",
+   "nombre": "Rasgar papel",
+   "en": "Paper rip",
+   "palabras": [
+    "romper"
+   ],
+   "oye": [],
+   "ms": 1031,
+   "picoMs": 240,
+   "lufs": -14.0,
+   "sha256": "edbbb9a67ab87b219bb60e8e4224a775a8a70f35466b9a3f888bac84c32b7635",
+   "archivo": "reales/r-paper-rip.ogg"
+  },
+  {
+   "id": "r-envelope-tear",
+   "diseno": "envelope/tear",
+   "grupo": "oficina",
+   "nombre": "Abrir un sobre",
+   "en": "Open an envelope",
+   "palabras": [
+    "carta"
+   ],
+   "oye": [
+    "un sobre"
+   ],
+   "ms": 2421,
+   "picoMs": 1560,
+   "lufs": -14.0,
+   "sha256": "cbe59ee205400a2c7519116abcc6b6065def3c378dd74c67f296659b52116649",
+   "archivo": "reales/r-envelope-tear.ogg"
+  },
+  {
+   "id": "r-book-shut",
+   "diseno": "book/shut",
+   "grupo": "oficina",
+   "nombre": "Cerrar un libro",
+   "en": "Close a book",
+   "palabras": [
+    "leer"
+   ],
+   "oye": [],
+   "ms": 322,
+   "picoMs": 20,
+   "lufs": -21.8,
+   "sha256": "d6c3fb3365af465a3b6628d76499b3e011ae2ce3981caf2b9cdba63bd81544bd",
+   "archivo": "reales/r-book-shut.ogg"
+  },
+  {
+   "id": "r-pencil-write",
+   "diseno": "pencil/write",
+   "grupo": "oficina",
+   "nombre": "Escribir con lápiz",
+   "en": "Pencil writing",
+   "palabras": [
+    "escribir"
+   ],
+   "oye": [
+    "lapiz",
+    "escribe a mano"
+   ],
+   "ms": 3050,
+   "picoMs": 2660,
+   "lufs": -14.0,
+   "sha256": "6efd03b94aa967ac8004c424e7f691915cbbff6f7ecdb1c009a0a0d23fad8e50",
+   "archivo": "reales/r-pencil-write.ogg"
+  },
+  {
+   "id": "r-marker-whiteboard",
+   "diseno": "marker/whiteboard",
+   "grupo": "oficina",
+   "nombre": "Marcador en pizarra",
+   "en": "Whiteboard marker",
+   "palabras": [
+    "escribir",
+    "pizarron"
+   ],
+   "oye": [
+    "pizarra",
+    "pizarron"
+   ],
+   "ms": 3992,
+   "picoMs": 700,
+   "lufs": -14.0,
+   "sha256": "a326a05288037f171bfd76a1f46f534ba3afb07c46e6951a0b07b01cc1658ac5",
+   "archivo": "reales/r-marker-whiteboard.ogg"
+  },
+  {
+   "id": "r-stamp-press",
+   "diseno": "stamp/press",
+   "grupo": "oficina",
+   "nombre": "Sello",
+   "en": "Rubber stamp",
+   "palabras": [
+    "aprobado"
+   ],
+   "oye": [
+    "sellar"
+   ],
+   "ms": 358,
+   "picoMs": 0,
+   "lufs": -18.3,
+   "sha256": "123e64b0f169437e6161ae35682b622b9ecff8a0a4b5376ad753651439e25926",
+   "archivo": "reales/r-stamp-press.ogg"
+  },
+  {
+   "id": "r-stapler-desk",
+   "diseno": "stapler/desk",
+   "grupo": "oficina",
+   "nombre": "Grapadora",
+   "en": "Stapler",
+   "palabras": [
+    "engrapadora",
+    "corchetera"
+   ],
+   "oye": [],
+   "ms": 260,
+   "picoMs": 20,
+   "lufs": -17.7,
+   "sha256": "1f942552accd80c768be55421f3ba8d5d44eedeca7c67048bfc3e912875e58bc",
+   "archivo": "reales/r-stapler-desk.ogg"
+  },
+  {
+   "id": "r-tape-roll",
+   "diseno": "tape/roll",
+   "grupo": "oficina",
+   "nombre": "Cinta de embalar",
+   "en": "Packing tape",
+   "palabras": [
+    "paquete",
+    "caja",
+    "envio"
+   ],
+   "oye": [
+    "empacar",
+    "embalar"
+   ],
+   "ms": 3032,
+   "picoMs": 1570,
+   "lufs": -14.0,
+   "sha256": "0162bb99507dc81324ba08735f4adab94bb792c8b9bde9c63d24d48479c93af9",
+   "archivo": "reales/r-tape-roll.ogg"
+  },
+  {
+   "id": "r-scissors-cut",
+   "diseno": "scissors/cut",
+   "grupo": "oficina",
+   "nombre": "Tijeras",
+   "en": "Scissors",
+   "palabras": [
+    "cortar",
+    "recortar"
+   ],
+   "oye": [
+    "tijeras",
+    "tijera"
+   ],
+   "ms": 1334,
+   "picoMs": 990,
+   "lufs": -15.1,
+   "sha256": "9a8d2a51c44507ea9108a7684f3eaf787601e7f913a78eca3c77fb1c27f98ebb",
+   "archivo": "reales/r-scissors-cut.ogg"
+  },
+  {
+   "id": "r-type-run",
+   "diseno": "type/run",
+   "grupo": "oficina",
+   "nombre": "Teclear en la computadora",
+   "en": "Typing run",
+   "palabras": [
+    "teclado",
+    "escribir"
+   ],
+   "oye": [
+    "teclado",
+    "teclear"
+   ],
+   "ms": 1353,
+   "picoMs": 1200,
+   "lufs": -21.3,
+   "sha256": "eae5b352189b2572f8cfd012cc99cc398049a7c4da410c261326fd531125f218",
+   "archivo": "reales/r-type-run.ogg"
+  },
+  {
+   "id": "r-keyboard-space",
+   "diseno": "keyboard/space",
+   "grupo": "oficina",
+   "nombre": "Teclado de computadora",
+   "en": "Computer keyboard",
+   "palabras": [
+    "teclear",
+    "escribir"
+   ],
+   "oye": [],
+   "ms": 906,
+   "picoMs": 20,
+   "lufs": -17.3,
+   "sha256": "d8d35d1caee3b375591e9100ab17138c3acdf7bbd0e9d4d34aa4815f74c1f0a5",
+   "archivo": "reales/r-keyboard-space.ogg"
+  },
+  {
+   "id": "r-typewriter-key",
+   "diseno": "typewriter/key",
+   "grupo": "oficina",
+   "nombre": "Máquina de escribir (tecla)",
+   "en": "Typewriter key",
+   "palabras": [
+    "teclado",
+    "antiguo"
+   ],
+   "oye": [
+    "maquina de escribir"
+   ],
+   "ms": 723,
+   "picoMs": 350,
+   "lufs": -14.3,
+   "sha256": "6aa7fd78c3abd54d6d7fb10eb62c3e1b584b5ea0b0d9e8834a6507486649be0c",
+   "archivo": "reales/r-typewriter-key.ogg"
+  },
+  {
+   "id": "r-camera-shutter",
+   "diseno": "camera/shutter",
+   "grupo": "oficina",
+   "nombre": "Foto con cámara real",
+   "en": "Real camera shutter",
+   "palabras": [
+    "obturador",
+    "fotografia"
+   ],
+   "oye": [
+    "una foto",
+    "fotografia"
+   ],
+   "ms": 394,
+   "picoMs": 100,
+   "lufs": -14.7,
+   "sha256": "3c65f7b11785bd5ee647292214b03345c44b9f2ff9e0c3d7782f00a324389232",
+   "archivo": "reales/r-camera-shutter.ogg"
+  },
+  {
+   "id": "r-clapperboard-clap",
+   "diseno": "clapperboard/clap",
+   "grupo": "oficina",
+   "nombre": "Claqueta",
+   "en": "Clapperboard",
+   "palabras": [
+    "cine",
+    "accion",
+    "pelicula"
+   ],
+   "oye": [
+    "claqueta"
+   ],
+   "ms": 413,
+   "picoMs": 20,
+   "lufs": -19.1,
+   "sha256": "f0c156fdbc1ed97cff97901a5533412a343bfb331aa77132bf47cae9a6808aef",
+   "archivo": "reales/r-clapperboard-clap.ogg"
+  },
+  {
+   "id": "r-phone-ring",
+   "diseno": "phone/ring",
+   "grupo": "oficina",
+   "nombre": "Teléfono que suena",
+   "en": "Phone ringing",
+   "palabras": [
+    "llamada",
+    "timbre"
+   ],
+   "oye": [
+    "telefono"
+   ],
+   "ms": 1564,
+   "picoMs": 920,
+   "lufs": -14.0,
+   "sha256": "0d0304fd0cdf6743e3f9643f7c9f36c8b43c3f04180792f3e08e0837db67935e",
+   "archivo": "reales/r-phone-ring.ogg"
+  },
+  {
+   "id": "r-phone-vibrate",
+   "diseno": "phone/vibrate",
+   "grupo": "oficina",
+   "nombre": "Celular que vibra",
+   "en": "Phone vibrating",
+   "palabras": [
+    "movil",
+    "telefono",
+    "mensaje"
+   ],
+   "oye": [
+    "celular",
+    "movil"
+   ],
+   "ms": 1639,
+   "picoMs": 380,
+   "lufs": -14.0,
+   "sha256": "de776706f9f0572af12c3645e873e942f574947eb7c520249181e3ec7ab69e37",
+   "archivo": "reales/r-phone-vibrate.ogg"
+  },
+  {
+   "id": "r-fax-machine",
+   "diseno": "fax/machine",
+   "grupo": "oficina",
+   "nombre": "Fax",
+   "en": "Fax machine",
+   "palabras": [
+    "impresora",
+    "modem",
+    "antiguo"
+   ],
+   "oye": [
+    "fax"
+   ],
+   "ms": 7119,
+   "picoMs": 3070,
+   "lufs": -14.0,
+   "sha256": "94c34c7cf8200667175d505dbcb28ddb00455fbb3c0b04b9b69607db878b6658",
+   "archivo": "reales/r-fax-machine.ogg"
+  },
+  {
+   "id": "r-hard-drive-spin",
+   "diseno": "hard_drive/spin",
+   "grupo": "oficina",
+   "nombre": "Disco duro",
+   "en": "Hard drive",
+   "palabras": [
+    "computadora"
+   ],
+   "oye": [],
+   "ms": 8156,
+   "picoMs": 1220,
+   "lufs": -14.0,
+   "sha256": "13b094b4b8281dd36160736d1a0c6269315d464bd2218cb26433f011a54d1550",
+   "archivo": "reales/r-hard-drive-spin.ogg"
+  },
+  {
+   "id": "r-office-chair-roll",
+   "diseno": "office_chair/roll",
+   "grupo": "oficina",
+   "nombre": "Silla de oficina",
+   "en": "Office chair",
+   "palabras": [
+    "ruedas"
+   ],
+   "oye": [],
+   "ms": 7055,
+   "picoMs": 4760,
+   "lufs": -14.0,
+   "sha256": "ef92405dbd65f22b5d4f8bc063191322fbd6077653ca1fac23e20e3a0278194c",
+   "archivo": "reales/r-office-chair-roll.ogg"
+  },
+  {
+   "id": "r-shredder-paper",
+   "diseno": "shredder/paper",
+   "grupo": "oficina",
+   "nombre": "Trituradora de papel",
+   "en": "Paper shredder",
+   "palabras": [
+    "destruir"
+   ],
+   "oye": [],
+   "ms": 6547,
+   "picoMs": 3180,
+   "lufs": -14.0,
+   "sha256": "ff151102e31203db7f00207177764f54a242e0ddcfe403f855c2d4c574a1ba0f",
+   "archivo": "reales/r-shredder-paper.ogg"
+  },
+  {
+   "id": "r-clock-mechanical",
+   "diseno": "clock/mechanical",
+   "grupo": "oficina",
+   "nombre": "Reloj: un tic",
+   "en": "Clock tick",
+   "palabras": [
+    "tiempo"
+   ],
+   "oye": [],
+   "ms": 459,
+   "picoMs": 60,
+   "lufs": -14.2,
+   "sha256": "325af6fcc5bec1d766efb42e6deb5f9f2bc62beb2980a87771edb5256965387c",
+   "archivo": "reales/r-clock-mechanical.ogg"
+  },
+  {
+   "id": "r-clock-ticktock",
+   "diseno": "clock/ticktock",
+   "grupo": "fondo",
+   "nombre": "Tic-tac de reloj",
+   "en": "Clock ticking",
+   "palabras": [
+    "tiempo",
+    "espera"
+   ],
+   "oye": [
+    "reloj"
+   ],
+   "ms": 12000,
+   "picoMs": 3030,
+   "lufs": -22.9,
+   "sha256": "7e4255296224934fefef34ba480d6e6b3673b3b3c8e82c2e2c959d11265270ec",
+   "archivo": "reales/r-clock-ticktock.ogg"
+  },
+  {
+   "id": "r-door-knock",
+   "diseno": "door/knock",
+   "grupo": "casa",
+   "nombre": "Tocar la puerta",
+   "en": "Door knock",
+   "palabras": [
+    "golpear",
+    "llamar"
+   ],
+   "oye": [
+    "tocan la puerta",
+    "toca la puerta",
+    "tocar la puerta"
+   ],
+   "ms": 393,
+   "picoMs": 20,
+   "lufs": -16.8,
+   "sha256": "5af05a264a205da8cf6a7d2a51c716035eea3f0307e6db85e8f0818bc4260f3e",
+   "archivo": "reales/r-door-knock.ogg"
+  },
+  {
+   "id": "r-door-shut",
+   "diseno": "door/shut",
+   "grupo": "casa",
+   "nombre": "Cerrar una puerta",
+   "en": "Door shutting",
+   "palabras": [
+    "portazo"
+   ],
+   "oye": [],
+   "ms": 2116,
+   "picoMs": 1000,
+   "lufs": -20.4,
+   "sha256": "fba2bcb937cea52a9b59d799c6d41a52bc0fd977118e5a8a83e232f793e65700",
+   "archivo": "reales/r-door-shut.ogg"
+  },
+  {
+   "id": "r-door-opening",
+   "diseno": "door/opening",
+   "grupo": "casa",
+   "nombre": "Abrir una puerta",
+   "en": "Door opening",
+   "palabras": [
+    "entrar"
+   ],
+   "oye": [
+    "abre la puerta",
+    "abrir la puerta"
+   ],
+   "ms": 2196,
+   "picoMs": 120,
+   "lufs": -22.0,
+   "sha256": "0a384bfffeb1a20eb58cb8d577785f2465e8c26be91a25eb8393a293ca6ef02b",
+   "archivo": "reales/r-door-opening.ogg"
+  },
+  {
+   "id": "r-door-creak",
+   "diseno": "door/creak",
+   "grupo": "casa",
+   "nombre": "Puerta que rechina",
+   "en": "Creaky door",
+   "palabras": [
+    "chirrido",
+    "miedo",
+    "terror"
+   ],
+   "oye": [],
+   "ms": 3022,
+   "picoMs": 1660,
+   "lufs": -15.3,
+   "sha256": "519e1881d628af93d97a5a7485402b209d740dac84c3a7b0a3a0ae313fd1014f",
+   "archivo": "reales/r-door-creak.ogg"
+  },
+  {
+   "id": "r-doorbell-ring",
+   "diseno": "doorbell/ring",
+   "grupo": "casa",
+   "nombre": "Timbre de casa",
+   "en": "Doorbell",
+   "palabras": [
+    "puerta",
+    "ding",
+    "dong"
+   ],
+   "oye": [
+    "timbre"
+   ],
+   "ms": 2573,
+   "picoMs": 180,
+   "lufs": -14.0,
+   "sha256": "bd9aaee000436437589c5e1911c400ea789b1ccc7f8b7a7902184a4fdb279436",
+   "archivo": "reales/r-doorbell-ring.ogg"
+  },
+  {
+   "id": "r-lock-key",
+   "diseno": "lock/key",
+   "grupo": "casa",
+   "nombre": "Llave en la cerradura",
+   "en": "Key in a lock",
+   "palabras": [
+    "abrir",
+    "cerrar",
+    "seguridad"
+   ],
+   "oye": [
+    "cerradura",
+    "candado"
+   ],
+   "ms": 741,
+   "picoMs": 490,
+   "lufs": -14.4,
+   "sha256": "ddae0a2fb3714200f02c8c7ac8d17b7997d4b94d7fd2cdd2ffbc8038b03b2ce4",
+   "archivo": "reales/r-lock-key.ogg"
+  },
+  {
+   "id": "r-keys-bunch",
+   "diseno": "keys/bunch",
+   "grupo": "casa",
+   "nombre": "Manojo de llaves",
+   "en": "Bunch of keys",
+   "palabras": [
+    "llavero"
+   ],
+   "oye": [
+    "llaves"
+   ],
+   "ms": 4199,
+   "picoMs": 1580,
+   "lufs": -15.4,
+   "sha256": "7eac4453153e0b89f65f08348c60c29ce220d9bf823bcddd4b4190df27356276",
+   "archivo": "reales/r-keys-bunch.ogg"
+  },
+  {
+   "id": "r-drawer-wood",
+   "diseno": "drawer/wood",
+   "grupo": "casa",
+   "nombre": "Cajón de madera",
+   "en": "Wooden drawer",
+   "palabras": [
+    "mueble",
+    "abrir"
+   ],
+   "oye": [],
+   "ms": 1420,
+   "picoMs": 800,
+   "lufs": -17.3,
+   "sha256": "0b1a65fc0448a7841b7a3a32f840a9a26dfc5599cda97e1311a1bb2eea4717e7",
+   "archivo": "reales/r-drawer-wood.ogg"
+  },
+  {
+   "id": "r-window-open",
+   "diseno": "window/open",
+   "grupo": "casa",
+   "nombre": "Abrir una ventana",
+   "en": "Window opening",
+   "palabras": [
+    "casa"
+   ],
+   "oye": [],
+   "ms": 4010,
+   "picoMs": 2510,
+   "lufs": -15.1,
+   "sha256": "02e430b8e7fdff327bdc12aa119d6d69e3c9fdd4a64c00ae450a0a24c3557b12",
+   "archivo": "reales/r-window-open.ogg"
+  },
+  {
+   "id": "r-curtain-draw",
+   "diseno": "curtain/draw",
+   "grupo": "casa",
+   "nombre": "Correr una cortina",
+   "en": "Curtain drawn",
+   "palabras": [
+    "ventana"
+   ],
+   "oye": [
+    "cortina",
+    "cortinas"
+   ],
+   "ms": 3447,
+   "picoMs": 2400,
+   "lufs": -23.1,
+   "sha256": "f85a98e4d16101d6b00ea1d268f326363b67f166fd4fb1e6d1b810900752f68a",
+   "archivo": "reales/r-curtain-draw.ogg"
+  },
+  {
+   "id": "r-switch-lamp",
+   "diseno": "switch/lamp",
+   "grupo": "casa",
+   "nombre": "Interruptor de luz",
+   "en": "Light switch",
+   "palabras": [
+    "lampara",
+    "clic",
+    "encender"
+   ],
+   "oye": [
+    "enciende la luz",
+    "apaga la luz"
+   ],
+   "ms": 592,
+   "picoMs": 80,
+   "lufs": -16.1,
+   "sha256": "f879f5518d284fab0f9d849e81d263c4a6ad156db388d328f1464c0c8c255e5c",
+   "archivo": "reales/r-switch-lamp.ogg"
+  },
+  {
+   "id": "r-match-light",
+   "diseno": "match/light",
+   "grupo": "casa",
+   "nombre": "Encender un fósforo",
+   "en": "Lighting a match",
+   "palabras": [
+    "cerillo",
+    "fuego"
+   ],
+   "oye": [
+    "fosforo",
+    "cerillo"
+   ],
+   "ms": 2010,
+   "picoMs": 80,
+   "lufs": -19.8,
+   "sha256": "f4b8da249ee342b8f154ca9a8de12f56630c815207ad253e36ff30cd162137e4",
+   "archivo": "reales/r-match-light.ogg"
+  },
+  {
+   "id": "r-lighter-flick",
+   "diseno": "lighter/flick",
+   "grupo": "casa",
+   "nombre": "Encendedor",
+   "en": "Lighter",
+   "palabras": [
+    "fuego"
+   ],
+   "oye": [],
+   "ms": 461,
+   "picoMs": 130,
+   "lufs": -16.4,
+   "sha256": "58272a9dab6c0b927ee96e9cd6aa7f10b43d0fcdb4b11b045fe3c8d009a66274",
+   "archivo": "reales/r-lighter-flick.ogg"
+  },
+  {
+   "id": "r-garage-door-open",
+   "diseno": "garage_door/open",
+   "grupo": "casa",
+   "nombre": "Portón de garaje",
+   "en": "Garage door",
+   "palabras": [
+    "cochera",
+    "auto"
+   ],
+   "oye": [],
+   "ms": 8999,
+   "picoMs": 7380,
+   "lufs": -14.3,
+   "sha256": "629a7b745f24b4806fa9b1a40d7dfa209a9d0a4bab966684f5fde064c2f5ecf6",
+   "archivo": "reales/r-garage-door-open.ogg"
+  },
+  {
+   "id": "r-broom-sweep",
+   "diseno": "broom/sweep",
+   "grupo": "casa",
+   "nombre": "Barrer",
+   "en": "Sweeping",
+   "palabras": [
+    "escoba",
+    "limpiar"
+   ],
+   "oye": [
+    "barrer",
+    "escoba"
+   ],
+   "ms": 1384,
+   "picoMs": 850,
+   "lufs": -14.0,
+   "sha256": "6ac6835131cf03e96ddc36aae25d58731e3c57b95ea72634301eae8b7101b96f",
+   "archivo": "reales/r-broom-sweep.ogg"
+  },
+  {
+   "id": "r-vacuum-cleaner",
+   "diseno": "vacuum/cleaner",
+   "grupo": "casa",
+   "nombre": "Aspiradora",
+   "en": "Vacuum cleaner",
+   "palabras": [
+    "limpiar"
+   ],
+   "oye": [
+    "aspiradora"
+   ],
+   "ms": 4572,
+   "picoMs": 1050,
+   "lufs": -14.0,
+   "sha256": "3cbefff78c8cfe7f42f082df0830ec5391514d1a7615ce7d7ee9e1f087301214",
+   "archivo": "reales/r-vacuum-cleaner.ogg"
+  },
+  {
+   "id": "r-toilet-flush",
+   "diseno": "toilet/flush",
+   "grupo": "casa",
+   "nombre": "Descarga del baño",
+   "en": "Toilet flush",
+   "palabras": [
+    "inodoro"
+   ],
+   "oye": [
+    "inodoro"
+   ],
+   "ms": 3794,
+   "picoMs": 1340,
+   "lufs": -14.0,
+   "sha256": "3e914b6640ae2bf41536ee2df9fe79724a727e7c24237ecd4bdf0db559e329ef",
+   "archivo": "reales/r-toilet-flush.ogg"
+  },
+  {
+   "id": "r-faucet-run",
+   "diseno": "faucet/run",
+   "grupo": "casa",
+   "nombre": "Llave de agua abierta",
+   "en": "Running faucet",
+   "palabras": [
+    "grifo",
+    "canilla",
+    "lavar"
+   ],
+   "oye": [
+    "grifo",
+    "canilla"
+   ],
+   "ms": 4027,
+   "picoMs": 750,
+   "lufs": -14.9,
+   "sha256": "e0a09b32c0f4d8ed5b0422525d00156dedc5b394780b4ac74ded1305a11f944f",
+   "archivo": "reales/r-faucet-run.ogg"
+  },
+  {
+   "id": "r-drain-gurgle",
+   "diseno": "drain/gurgle",
+   "grupo": "casa",
+   "nombre": "Agua por el desagüe",
+   "en": "Drain gurgle",
+   "palabras": [
+    "cañeria"
+   ],
+   "oye": [
+    "desague"
+   ],
+   "ms": 6207,
+   "picoMs": 5700,
+   "lufs": -14.0,
+   "sha256": "2ec0999766a9eec368875f48b6a6781486170a050b3a97221830b4aa257afaeb",
+   "archivo": "reales/r-drain-gurgle.ogg"
+  },
+  {
+   "id": "r-shower-run",
+   "diseno": "shower/run",
+   "grupo": "fondo",
+   "nombre": "Ducha",
+   "en": "Shower",
+   "palabras": [
+    "bano",
+    "agua",
+    "regadera"
+   ],
+   "oye": [
+    "ducha",
+    "regadera"
+   ],
+   "ms": 12000,
+   "picoMs": 550,
+   "lufs": -22.0,
+   "sha256": "11d97afbdb88d9c4cb1f32186822459aedc304bf097028e9798fa0010d297cf3",
+   "archivo": "reales/r-shower-run.ogg"
+  },
+  {
+   "id": "r-zipper-jacket",
+   "diseno": "zipper/jacket",
+   "grupo": "casa",
+   "nombre": "Cierre de chaqueta",
+   "en": "Jacket zipper",
+   "palabras": [
+    "cremallera",
+    "ropa"
+   ],
+   "oye": [
+    "cremallera"
+   ],
+   "ms": 1611,
+   "picoMs": 780,
+   "lufs": -14.0,
+   "sha256": "041085cb6ae2eb8d65a51bf70bffb68b2fdc4adedd33195e674aaf5a3f83f439",
+   "archivo": "reales/r-zipper-jacket.ogg"
+  },
+  {
+   "id": "r-velcro-rip",
+   "diseno": "velcro/rip",
+   "grupo": "casa",
+   "nombre": "Velcro",
+   "en": "Velcro",
+   "palabras": [
+    "abrir"
+   ],
+   "oye": [
+    "velcro"
+   ],
+   "ms": 831,
+   "picoMs": 520,
+   "lufs": -14.0,
+   "sha256": "5b3259357c52ac9107aeceaec3231b4de145f610fc47bdeffed1200782a7ec55",
+   "archivo": "reales/r-velcro-rip.ogg"
+  },
+  {
+   "id": "r-spray-can-spray",
+   "diseno": "spray_can/spray",
+   "grupo": "casa",
+   "nombre": "Aerosol",
+   "en": "Spray can",
+   "palabras": [
+    "pintura",
+    "grafiti"
+   ],
+   "oye": [
+    "aerosol",
+    "spray"
+   ],
+   "ms": 1355,
+   "picoMs": 1120,
+   "lufs": -14.0,
+   "sha256": "16cc2ba63806b2ff7b3854f6dec90fdc0593d6433fc061d637dcb7cbd1498922",
+   "archivo": "reales/r-spray-can-spray.ogg"
+  },
+  {
+   "id": "r-toy-squeak",
+   "diseno": "toy/squeak",
+   "grupo": "comico",
+   "nombre": "Juguete de goma",
+   "en": "Squeaky toy",
+   "palabras": [
+    "pato",
+    "gracioso"
+   ],
+   "oye": [],
+   "ms": 565,
+   "picoMs": 80,
+   "lufs": -14.0,
+   "sha256": "8939101ba23ae60a86675f9e9acd2b6a001a6f8c31e473ab8b4cfff38a7b583f",
+   "archivo": "reales/r-toy-squeak.ogg"
+  },
+  {
+   "id": "r-balloon-burst",
+   "diseno": "balloon/burst",
+   "grupo": "comico",
+   "nombre": "Globo que explota",
+   "en": "Balloon burst",
+   "palabras": [
+    "fiesta"
+   ],
+   "oye": [
+    "globo"
+   ],
+   "ms": 350,
+   "picoMs": 20,
+   "lufs": -19.8,
+   "sha256": "4ec890133db1f1c466dc4c91229886146d53de02b8cc331d04be6951e6c3c5e6",
+   "archivo": "reales/r-balloon-burst.ogg"
+  },
+  {
+   "id": "r-party-popper-pop",
+   "diseno": "party_popper/pop",
+   "grupo": "comico",
+   "nombre": "Lanzaconfeti",
+   "en": "Party popper",
+   "palabras": [
+    "fiesta",
+    "celebrar"
+   ],
+   "oye": [
+    "confeti"
+   ],
+   "ms": 635,
+   "picoMs": 110,
+   "lufs": -15.9,
+   "sha256": "591ea5feba326de3105565e56f23895b61f3ec75dcc8db5343b67137f3c332c5",
+   "archivo": "reales/r-party-popper-pop.ogg"
+  },
+  {
+   "id": "r-bed-creak",
+   "diseno": "bed/creak",
+   "grupo": "casa",
+   "nombre": "Cama que cruje",
+   "en": "Creaky bed",
+   "palabras": [
+    "dormir"
+   ],
+   "oye": [],
+   "ms": 4022,
+   "picoMs": 3620,
+   "lufs": -16.1,
+   "sha256": "ee20bcd1682d61b1b3e1748def87f5ab1af95f9777d3318026dbafeab70ee161",
+   "archivo": "reales/r-bed-creak.ogg"
+  },
+  {
+   "id": "r-drink-pour",
+   "diseno": "drink/pour",
+   "grupo": "cocina",
+   "nombre": "Servir una bebida",
+   "en": "Pouring a drink",
+   "palabras": [
+    "vaso",
+    "agua",
+    "jugo"
+   ],
+   "oye": [
+    "bebida",
+    "sirve el"
+   ],
+   "ms": 4860,
+   "picoMs": 2710,
+   "lufs": -16.8,
+   "sha256": "e700960fb59d19788f23f192d710c96f5932fea60490c94c7856d2df411a0e0e",
+   "archivo": "reales/r-drink-pour.ogg"
+  },
+  {
+   "id": "r-can-open",
+   "diseno": "can/open",
+   "grupo": "cocina",
+   "nombre": "Abrir una lata",
+   "en": "Opening a can",
+   "palabras": [
+    "refresco",
+    "soda",
+    "cerveza"
+   ],
+   "oye": [
+    "lata",
+    "refresco"
+   ],
+   "ms": 734,
+   "picoMs": 430,
+   "lufs": -14.2,
+   "sha256": "06889791827fbd67c8c497d3a8f15395e2c8d7365f5d4bd2b67d5aa3176f849f",
+   "archivo": "reales/r-can-open.ogg"
+  },
+  {
+   "id": "r-bottle-open",
+   "diseno": "bottle/open",
+   "grupo": "cocina",
+   "nombre": "Destapar una botella",
+   "en": "Opening a bottle",
+   "palabras": [
+    "refresco",
+    "cerveza"
+   ],
+   "oye": [
+    "cerveza"
+   ],
+   "ms": 941,
+   "picoMs": 50,
+   "lufs": -14.0,
+   "sha256": "008b64702ae7df2bc4f0b5e78e4099608e6ddfc48e2c3c48b3f8f0b9e2511c7b",
+   "archivo": "reales/r-bottle-open.ogg"
+  },
+  {
+   "id": "r-glass-cheers",
+   "diseno": "glass/cheers",
+   "grupo": "cocina",
+   "nombre": "Brindis",
+   "en": "Cheers",
+   "palabras": [
+    "copas",
+    "salud",
+    "celebrar"
+   ],
+   "oye": [
+    "brindis",
+    "brindar"
+   ],
+   "ms": 795,
+   "picoMs": 100,
+   "lufs": -14.0,
+   "sha256": "264dd16d46dfcb7ad06f353c9e32180975437e565694fd552cf33512968293f8",
+   "archivo": "reales/r-glass-cheers.ogg"
+  },
+  {
+   "id": "r-ice-cubes",
+   "diseno": "ice/cubes",
+   "grupo": "cocina",
+   "nombre": "Hielo en el vaso",
+   "en": "Ice cubes",
+   "palabras": [
+    "bebida",
+    "fria"
+   ],
+   "oye": [
+    "hielo"
+   ],
+   "ms": 443,
+   "picoMs": 130,
+   "lufs": -14.6,
+   "sha256": "6d14dee957962f1567abde056f08521131065bf26e6c894ab119625948ed28eb",
+   "archivo": "reales/r-ice-cubes.ogg"
+  },
+  {
+   "id": "r-glass-break",
+   "diseno": "glass/break",
+   "grupo": "cocina",
+   "nombre": "Vidrio que se rompe",
+   "en": "Glass breaking",
+   "palabras": [
+    "romper",
+    "cristal"
+   ],
+   "oye": [
+    "vidrio roto",
+    "se rompe"
+   ],
+   "ms": 776,
+   "picoMs": 60,
+   "lufs": -16.1,
+   "sha256": "09232708175aa3a2c0f8df7addb9e729ca475118f8e3b115ba443f5c9bbea1fb",
+   "archivo": "reales/r-glass-break.ogg"
+  },
+  {
+   "id": "r-plate-break",
+   "diseno": "plate/break",
+   "grupo": "cocina",
+   "nombre": "Plato que se rompe",
+   "en": "Plate breaking",
+   "palabras": [
+    "romper"
+   ],
+   "oye": [],
+   "ms": 1360,
+   "picoMs": 100,
+   "lufs": -14.0,
+   "sha256": "a4e3b1d75e2b6a0353ed4d150f88d5877b04f75e3338fa0657d243641a407495",
+   "archivo": "reales/r-plate-break.ogg"
+  },
+  {
+   "id": "r-cutlery-plate",
+   "diseno": "cutlery/plate",
+   "grupo": "cocina",
+   "nombre": "Cubiertos y plato",
+   "en": "Cutlery on a plate",
+   "palabras": [
+    "comer",
+    "tenedor",
+    "restaurante"
+   ],
+   "oye": [
+    "cubiertos",
+    "tenedor"
+   ],
+   "ms": 465,
+   "picoMs": 80,
+   "lufs": -14.0,
+   "sha256": "49842a9ff5c47a17899dff53a4bb274150d47921781f216668b8cfffa0b677b6",
+   "archivo": "reales/r-cutlery-plate.ogg"
+  },
+  {
+   "id": "r-knife-slice",
+   "diseno": "knife/slice",
+   "grupo": "cocina",
+   "nombre": "Cortar con cuchillo",
+   "en": "Knife slice",
+   "palabras": [
+    "picar",
+    "cocina"
+   ],
+   "oye": [],
+   "ms": 612,
+   "picoMs": 20,
+   "lufs": -14.0,
+   "sha256": "2f45faf41397036f9d0669dd050de9093fb196d36e35886c26b34f0e1d2adb95",
+   "archivo": "reales/r-knife-slice.ogg"
+  },
+  {
+   "id": "r-knife-chop",
+   "diseno": "knife/chop",
+   "grupo": "cocina",
+   "nombre": "Picar en la tabla",
+   "en": "Chopping",
+   "palabras": [
+    "cortar",
+    "cocina",
+    "verdura"
+   ],
+   "oye": [
+    "picar",
+    "cuchillo"
+   ],
+   "ms": 595,
+   "picoMs": 50,
+   "lufs": -19.6,
+   "sha256": "acf46da9f6c907af898351b3d1750c5f9ec24f45327491ba4af9585ace6c3048",
+   "archivo": "reales/r-knife-chop.ogg"
+  },
+  {
+   "id": "r-egg-crack",
+   "diseno": "egg/crack",
+   "grupo": "cocina",
+   "nombre": "Romper un huevo",
+   "en": "Cracking an egg",
+   "palabras": [
+    "cocina"
+   ],
+   "oye": [
+    "huevo",
+    "huevos"
+   ],
+   "ms": 866,
+   "picoMs": 110,
+   "lufs": -15.1,
+   "sha256": "bcdb819f504af73a4313b8c72b02198122491bd36146fcf6bfd6461943b2dca3",
+   "archivo": "reales/r-egg-crack.ogg"
+  },
+  {
+   "id": "r-whisk-beat",
+   "diseno": "whisk/beat",
+   "grupo": "cocina",
+   "nombre": "Batir a mano",
+   "en": "Whisking",
+   "palabras": [
+    "cocina",
+    "batidor"
+   ],
+   "oye": [
+    "batir"
+   ],
+   "ms": 3849,
+   "picoMs": 3380,
+   "lufs": -17.7,
+   "sha256": "b4f65502471e1aa65265f3994c99eaf63518a2202ecd4a75db41f91e8e39f851",
+   "archivo": "reales/r-whisk-beat.ogg"
+  },
+  {
+   "id": "r-pan-sizzle",
+   "diseno": "pan/sizzle",
+   "grupo": "cocina",
+   "nombre": "Freír en la sartén",
+   "en": "Pan sizzle",
+   "palabras": [
+    "cocinar",
+    "aceite",
+    "carne"
+   ],
+   "oye": [
+    "sarten",
+    "freir"
+   ],
+   "ms": 4042,
+   "picoMs": 1310,
+   "lufs": -14.0,
+   "sha256": "1cd7beb4371e3640edd97e8b97c54067f4f5f534d0cb664ea5b810b0eca22959",
+   "archivo": "reales/r-pan-sizzle.ogg"
+  },
+  {
+   "id": "r-pot-boil",
+   "diseno": "pot/boil",
+   "grupo": "cocina",
+   "nombre": "Olla que hierve",
+   "en": "Boiling pot",
+   "palabras": [
+    "agua",
+    "cocinar"
+   ],
+   "oye": [
+    "hervir",
+    "hierve"
+   ],
+   "ms": 3568,
+   "picoMs": 1760,
+   "lufs": -14.0,
+   "sha256": "a7baa6825256077febdcf00d81349d46d212b45aa895dff8b3932f994cbbbcc2",
+   "archivo": "reales/r-pot-boil.ogg"
+  },
+  {
+   "id": "r-kettle-whistle",
+   "diseno": "kettle/whistle",
+   "grupo": "cocina",
+   "nombre": "Tetera que silba",
+   "en": "Whistling kettle",
+   "palabras": [
+    "te",
+    "agua"
+   ],
+   "oye": [
+    "tetera"
+   ],
+   "ms": 5955,
+   "picoMs": 5590,
+   "lufs": -14.0,
+   "sha256": "9832bff275aea362f11a7e13f870bee3e8b946353ffbed9e9c8c92c91dbf5e45",
+   "archivo": "reales/r-kettle-whistle.ogg"
+  },
+  {
+   "id": "r-gas-stove-ignite",
+   "diseno": "gas_stove/ignite",
+   "grupo": "cocina",
+   "nombre": "Encender la cocina",
+   "en": "Lighting the stove",
+   "palabras": [
+    "estufa",
+    "hornalla",
+    "gas"
+   ],
+   "oye": [
+    "estufa"
+   ],
+   "ms": 2057,
+   "picoMs": 210,
+   "lufs": -20.5,
+   "sha256": "4a0a8e2281b1789dc65c6ecdb2b6afb6d3a980d3914d9a7180fee2d87b79d87a",
+   "archivo": "reales/r-gas-stove-ignite.ogg"
+  },
+  {
+   "id": "r-coffee-machine-brew",
+   "diseno": "coffee_machine/brew",
+   "grupo": "cocina",
+   "nombre": "Máquina de café",
+   "en": "Coffee machine",
+   "palabras": [
+    "cafetera",
+    "espresso"
+   ],
+   "oye": [
+    "cafe",
+    "cafetera"
+   ],
+   "ms": 6513,
+   "picoMs": 530,
+   "lufs": -14.4,
+   "sha256": "2c429940f11972b3fc9411ffaaf03f792d07eb1566c4f8da08a00cea341461b9",
+   "archivo": "reales/r-coffee-machine-brew.ogg"
+  },
+  {
+   "id": "r-spoon-stir",
+   "diseno": "spoon/stir",
+   "grupo": "cocina",
+   "nombre": "Revolver con cuchara",
+   "en": "Stirring",
+   "palabras": [
+    "taza",
+    "te"
+   ],
+   "oye": [
+    "cuchara"
+   ],
+   "ms": 2066,
+   "picoMs": 1590,
+   "lufs": -19.3,
+   "sha256": "7bcaf0192b509b0358d98f8368408daa61b4c78dd719a42b9291a4114a089c44",
+   "archivo": "reales/r-spoon-stir.ogg"
+  },
+  {
+   "id": "r-toaster-pop",
+   "diseno": "toaster/pop",
+   "grupo": "cocina",
+   "nombre": "Tostadora",
+   "en": "Toaster",
+   "palabras": [
+    "pan",
+    "desayuno"
+   ],
+   "oye": [
+    "tostadora"
+   ],
+   "ms": 840,
+   "picoMs": 110,
+   "lufs": -14.3,
+   "sha256": "0f099738c5589747e7f30da5523ae32acb4a2d1d9edaeb3ee94b905c3ed09789",
+   "archivo": "reales/r-toaster-pop.ogg"
+  },
+  {
+   "id": "r-microwave-close",
+   "diseno": "microwave/close",
+   "grupo": "cocina",
+   "nombre": "Cerrar el microondas",
+   "en": "Closing the microwave",
+   "palabras": [
+    "cocina"
+   ],
+   "oye": [],
+   "ms": 743,
+   "picoMs": 40,
+   "lufs": -16.4,
+   "sha256": "b0e0ff89b45406d8e8315e190c02c233e09ff394f3cf6e5d7c7c67deff919095",
+   "archivo": "reales/r-microwave-close.ogg"
+  },
+  {
+   "id": "r-microwave-run",
+   "diseno": "microwave/run",
+   "grupo": "cocina",
+   "nombre": "Microondas andando",
+   "en": "Microwave running",
+   "palabras": [
+    "cocina"
+   ],
+   "oye": [
+    "microondas"
+   ],
+   "ms": 6914,
+   "picoMs": 5100,
+   "lufs": -19.8,
+   "sha256": "3d147ad6dbfd4d9ee072863d29bb88af8c4d1e0323aa0864a32aa16de146bf74",
+   "archivo": "reales/r-microwave-run.ogg"
+  },
+  {
+   "id": "r-blender-run",
+   "diseno": "blender/run",
+   "grupo": "cocina",
+   "nombre": "Licuadora",
+   "en": "Blender",
+   "palabras": [
+    "batido",
+    "jugo"
+   ],
+   "oye": [
+    "licuadora"
+   ],
+   "ms": 4089,
+   "picoMs": 1640,
+   "lufs": -14.0,
+   "sha256": "d23874454199af4c176211f25881f5a1dd269320cb5a22349ffa3af621d4ba8b",
+   "archivo": "reales/r-blender-run.ogg"
+  },
+  {
+   "id": "r-apple-bite",
+   "diseno": "apple/bite",
+   "grupo": "cocina",
+   "nombre": "Morder una manzana",
+   "en": "Apple bite",
+   "palabras": [
+    "comer",
+    "fruta"
+   ],
+   "oye": [
+    "manzana"
+   ],
+   "ms": 562,
+   "picoMs": 260,
+   "lufs": -15.4,
+   "sha256": "6b9e0520ab4704da74b4ed2705f2f67cb821727d089742eb1752401bdda490ab",
+   "archivo": "reales/r-apple-bite.ogg"
+  },
+  {
+   "id": "r-crisp-packet-rustle",
+   "diseno": "crisp_packet/rustle",
+   "grupo": "cocina",
+   "nombre": "Bolsa de papitas",
+   "en": "Crisp packet",
+   "palabras": [
+    "snack",
+    "comer"
+   ],
+   "oye": [
+    "papitas"
+   ],
+   "ms": 3946,
+   "picoMs": 2390,
+   "lufs": -17.6,
+   "sha256": "114004cd421f14700629b7b1bf997304e61caead15bfea2fb77224362b610d53",
+   "archivo": "reales/r-crisp-packet-rustle.ogg"
+  },
+  {
+   "id": "r-dishwasher-run",
+   "diseno": "dishwasher/run",
+   "grupo": "fondo",
+   "nombre": "Lavavajillas",
+   "en": "Dishwasher",
+   "palabras": [
+    "platos"
+   ],
+   "oye": [
+    "lavavajillas"
+   ],
+   "ms": 12000,
+   "picoMs": 8500,
+   "lufs": -22.0,
+   "sha256": "d11f1d2441e0f0adf3321c7efc50188caa5764d830c5bc672ca7606bd8b872f4",
+   "archivo": "reales/r-dishwasher-run.ogg"
+  },
+  {
+   "id": "r-fridge-hum",
+   "diseno": "fridge/hum",
+   "grupo": "fondo",
+   "nombre": "Zumbido de nevera",
+   "en": "Fridge hum",
+   "palabras": [
+    "refrigerador",
+    "heladera",
+    "cocina"
+   ],
+   "oye": [],
+   "ms": 12000,
+   "picoMs": 11020,
+   "lufs": -22.0,
+   "sha256": "d2472d29ada075155e9f456a056415bfd6d38fbd63af336b3eb2f51965598840",
+   "archivo": "reales/r-fridge-hum.ogg"
+  },
+  {
+   "id": "r-washing-machine-spin",
+   "diseno": "washing_machine/spin",
+   "grupo": "fondo",
+   "nombre": "Lavadora",
+   "en": "Washing machine",
+   "palabras": [
+    "ropa",
+    "lavar"
+   ],
+   "oye": [
+    "lavadora"
+   ],
+   "ms": 12000,
+   "picoMs": 10130,
+   "lufs": -22.0,
+   "sha256": "1771d98a445080e0b8a83935fa145edb46323322860c7ea619e13622f577d445",
+   "archivo": "reales/r-washing-machine-spin.ogg"
+  },
+  {
+   "id": "r-applause-audience",
+   "diseno": "applause/audience",
+   "grupo": "personas",
+   "nombre": "Aplausos del público",
+   "en": "Audience applause",
+   "palabras": [
+    "aplaudir",
+    "teatro"
+   ],
+   "oye": [
+    "aplausos",
+    "aplauso"
+   ],
+   "ms": 3500,
+   "picoMs": 1240,
+   "lufs": -14.0,
+   "sha256": "05cb752651bf4199d03a747a590f8617b63c1ecd93033d1ed2c9675c2324c9ef",
+   "archivo": "reales/r-applause-audience.ogg"
+  },
+  {
+   "id": "r-crowd-cheer",
+   "diseno": "crowd/cheer",
+   "grupo": "personas",
+   "nombre": "Público que celebra",
+   "en": "Crowd cheering",
+   "palabras": [
+    "estadio",
+    "gol",
+    "ovacion"
+   ],
+   "oye": [
+    "gol",
+    "ovacion"
+   ],
+   "ms": 4554,
+   "picoMs": 3330,
+   "lufs": -14.6,
+   "sha256": "870f470bc636ea09028d1a221f5f771b656998179aac98c1d6366a7d1cdc9d17",
+   "archivo": "reales/r-crowd-cheer.ogg"
+  },
+  {
+   "id": "r-crowd-boo",
+   "diseno": "crowd/boo",
+   "grupo": "personas",
+   "nombre": "Público que abuchea",
+   "en": "Crowd booing",
+   "palabras": [
+    "mal"
+   ],
+   "oye": [],
+   "ms": 4062,
+   "picoMs": 3450,
+   "lufs": -14.0,
+   "sha256": "ce5c925e914b0029080747393864e6ef1a9abc86219d1ae2362ae96cfdda117f",
+   "archivo": "reales/r-crowd-boo.ogg"
+  },
+  {
+   "id": "r-laugh-crowd",
+   "diseno": "laugh/crowd",
+   "grupo": "personas",
+   "nombre": "Risas del público",
+   "en": "Crowd laughter",
+   "palabras": [
+    "comedia",
+    "chiste"
+   ],
+   "oye": [
+    "risas",
+    "chiste"
+   ],
+   "ms": 3050,
+   "picoMs": 730,
+   "lufs": -14.0,
+   "sha256": "f43b85f786260684d4b6a56c42565fca19916d7ddaae5eda646f35cdd4b89a06",
+   "archivo": "reales/r-laugh-crowd.ogg"
+  },
+  {
+   "id": "r-laugh-person",
+   "diseno": "laugh/person",
+   "grupo": "personas",
+   "nombre": "Una persona se ríe",
+   "en": "Person laughing",
+   "palabras": [
+    "risa",
+    "carcajada"
+   ],
+   "oye": [
+    "carcajada"
+   ],
+   "ms": 1833,
+   "picoMs": 150,
+   "lufs": -14.0,
+   "sha256": "1e25895cd6d9bb8bc8b510f5b7552dd991f895e442f724d1dd5d76d49884f25f",
+   "archivo": "reales/r-laugh-person.ogg"
+  },
+  {
+   "id": "r-gasp-breath",
+   "diseno": "gasp/breath",
+   "grupo": "personas",
+   "nombre": "Respiro de sorpresa",
+   "en": "Gasp",
+   "palabras": [
+    "asombro",
+    "susto"
+   ],
+   "oye": [],
+   "ms": 716,
+   "picoMs": 290,
+   "lufs": -14.0,
+   "sha256": "16bd9a64d22165e51b226a74d8462471f6ac17aee72723959ae36a3b0f682c43",
+   "archivo": "reales/r-gasp-breath.ogg"
+  },
+  {
+   "id": "r-scream-person",
+   "diseno": "scream/person",
+   "grupo": "personas",
+   "nombre": "Grito",
+   "en": "Scream",
+   "palabras": [
+    "miedo",
+    "terror",
+    "susto"
+   ],
+   "oye": [
+    "grito"
+   ],
+   "ms": 1865,
+   "picoMs": 490,
+   "lufs": -14.0,
+   "sha256": "a9c95946300794faa8f33c88a2eaa2369ab1c8323ce965a3810023e7b553bea2",
+   "archivo": "reales/r-scream-person.ogg"
+  },
+  {
+   "id": "r-cough-person",
+   "diseno": "cough/person",
+   "grupo": "personas",
+   "nombre": "Tos",
+   "en": "Cough",
+   "palabras": [
+    "enfermo"
+   ],
+   "oye": [
+    "tos"
+   ],
+   "ms": 1981,
+   "picoMs": 310,
+   "lufs": -14.0,
+   "sha256": "01f0fddf471aab6ad0d4fcbdee34c0236b60f4371532bae271b6484cdb03c48c",
+   "archivo": "reales/r-cough-person.ogg"
+  },
+  {
+   "id": "r-sneeze-person",
+   "diseno": "sneeze/person",
+   "grupo": "personas",
+   "nombre": "Estornudo",
+   "en": "Sneeze",
+   "palabras": [
+    "resfriado"
+   ],
+   "oye": [
+    "estornudo"
+   ],
+   "ms": 1196,
+   "picoMs": 60,
+   "lufs": -15.0,
+   "sha256": "012ca2435a34f3ae5b3f7cf589bc043beeda832b8dc189f662f1bf5ce9d048e1",
+   "archivo": "reales/r-sneeze-person.ogg"
+  },
+  {
+   "id": "r-yawn-person",
+   "diseno": "yawn/person",
+   "grupo": "personas",
+   "nombre": "Bostezo",
+   "en": "Yawn",
+   "palabras": [
+    "sueno",
+    "cansado"
+   ],
+   "oye": [
+    "bostezo"
+   ],
+   "ms": 3025,
+   "picoMs": 130,
+   "lufs": -15.4,
+   "sha256": "041966f9ed324a4b178f20169cc29026082c2ffb52c4dd29af4f3b3c8598bb8d",
+   "archivo": "reales/r-yawn-person.ogg"
+  },
+  {
+   "id": "r-sigh-person",
+   "diseno": "sigh/person",
+   "grupo": "personas",
+   "nombre": "Suspiro",
+   "en": "Sigh",
+   "palabras": [
+    "cansado"
+   ],
+   "oye": [
+    "suspiro"
+   ],
+   "ms": 2589,
+   "picoMs": 270,
+   "lufs": -14.0,
+   "sha256": "1dd110077f787ace9b6bac8dda5644c2cf766ef447f790cbfca94ca55e24361f",
+   "archivo": "reales/r-sigh-person.ogg"
+  },
+  {
+   "id": "r-snore-person",
+   "diseno": "snore/person",
+   "grupo": "personas",
+   "nombre": "Ronquido",
+   "en": "Snoring",
+   "palabras": [
+    "dormir"
+   ],
+   "oye": [
+    "ronquido",
+    "ronca"
+   ],
+   "ms": 4124,
+   "picoMs": 1070,
+   "lufs": -14.0,
+   "sha256": "c9f0b16e300f89e589f98de9452121c86ca525f749b1e98b3da157698db73583",
+   "archivo": "reales/r-snore-person.ogg"
+  },
+  {
+   "id": "r-burp-person",
+   "diseno": "burp/person",
+   "grupo": "comico",
+   "nombre": "Eructo",
+   "en": "Burp",
+   "palabras": [
+    "gracioso"
+   ],
+   "oye": [],
+   "ms": 729,
+   "picoMs": 380,
+   "lufs": -14.0,
+   "sha256": "b002b42e7da6299f00cdd6a97542b490a70e628e1f4149fc70dcadd2e5bd4f88",
+   "archivo": "reales/r-burp-person.ogg"
+  },
+  {
+   "id": "r-hiccup-person",
+   "diseno": "hiccup/person",
+   "grupo": "personas",
+   "nombre": "Hipo",
+   "en": "Hiccup",
+   "palabras": [
+    "gracioso"
+   ],
+   "oye": [],
+   "ms": 1370,
+   "picoMs": 170,
+   "lufs": -14.0,
+   "sha256": "ba2c2df3cb37a226270333f1031a743b621ce1032dc0edcc0446a50509521478",
+   "archivo": "reales/r-hiccup-person.ogg"
+  },
+  {
+   "id": "r-kiss-lips",
+   "diseno": "kiss/lips",
+   "grupo": "personas",
+   "nombre": "Beso",
+   "en": "Kiss",
+   "palabras": [
+    "amor"
+   ],
+   "oye": [
+    "un beso"
+   ],
+   "ms": 329,
+   "picoMs": 70,
+   "lufs": -15.3,
+   "sha256": "8eb04979574d7879b4cbeb6107b6a950b683e251b0fd9e4bbc66c9a3990c0bb7",
+   "archivo": "reales/r-kiss-lips.ogg"
+  },
+  {
+   "id": "r-baby-cry",
+   "diseno": "baby/cry",
+   "grupo": "personas",
+   "nombre": "Bebé que llora",
+   "en": "Baby crying",
+   "palabras": [
+    "llanto"
+   ],
+   "oye": [
+    "bebe"
+   ],
+   "ms": 3517,
+   "picoMs": 280,
+   "lufs": -14.0,
+   "sha256": "6dfa656aa22ae27f0746790b1207845810330d6f06093e18461cea64f75ab4b3",
+   "archivo": "reales/r-baby-cry.ogg"
+  },
+  {
+   "id": "r-heart-beat",
+   "diseno": "heart/beat",
+   "grupo": "personas",
+   "nombre": "Latidos del corazón",
+   "en": "Heartbeat",
+   "palabras": [
+    "corazon",
+    "tension"
+   ],
+   "oye": [
+    "latidos"
+   ],
+   "ms": 3450,
+   "picoMs": 980,
+   "lufs": -15.2,
+   "sha256": "f2c3c8ab041f7ea8c73d078f85396ba44e931e2c0713fec68401bab97d2ade1f",
+   "archivo": "reales/r-heart-beat.ogg"
+  },
+  {
+   "id": "r-whistle-person",
+   "diseno": "whistle/person",
+   "grupo": "personas",
+   "nombre": "Silbido",
+   "en": "Whistle",
+   "palabras": [
+    "silbar",
+    "llamar"
+   ],
+   "oye": [
+    "silbido"
+   ],
+   "ms": 1030,
+   "picoMs": 560,
+   "lufs": -14.0,
+   "sha256": "1f9bece7efd4bc1f34026937961f13e01a0af1c1bb92a71418bc36e6ab492cbb",
+   "archivo": "reales/r-whistle-person.ogg"
+  },
+  {
+   "id": "r-whistle-referee",
+   "diseno": "whistle/referee",
+   "grupo": "personas",
+   "nombre": "Silbato de árbitro",
+   "en": "Referee whistle",
+   "palabras": [
+    "futbol",
+    "deporte",
+    "partido"
+   ],
+   "oye": [
+    "arbitro",
+    "silbato"
+   ],
+   "ms": 539,
+   "picoMs": 200,
+   "lufs": -14.0,
+   "sha256": "627eb4208facad8b5b1b0a4230dfac796071d438d107970b8c4fdeb3183c3c47",
+   "archivo": "reales/r-whistle-referee.ogg"
+  },
+  {
+   "id": "r-step-heels",
+   "diseno": "step/heels",
+   "grupo": "personas",
+   "nombre": "Pasos con tacones",
+   "en": "Heels walking",
+   "palabras": [
+    "caminar",
+    "zapatos"
+   ],
+   "oye": [
+    "tacones"
+   ],
+   "ms": 1983,
+   "picoMs": 20,
+   "lufs": -20.7,
+   "sha256": "eb93d062dd533bc0f4bea086c10bdaf3e586951bdf858e5c75c66cb744becc69",
+   "archivo": "reales/r-step-heels.ogg"
+  },
+  {
+   "id": "r-step-leaves",
+   "diseno": "step/leaves",
+   "grupo": "personas",
+   "nombre": "Pasos en hojas secas",
+   "en": "Steps on leaves",
+   "palabras": [
+    "caminar",
+    "bosque"
+   ],
+   "oye": [],
+   "ms": 4283,
+   "picoMs": 70,
+   "lufs": -14.0,
+   "sha256": "6942f31e2b8e76a2ebd33e727c073fabd29fbf756a86cc63a7d79283961f8dcf",
+   "archivo": "reales/r-step-leaves.ogg"
+  },
+  {
+   "id": "r-step-pebbles",
+   "diseno": "step/pebbles",
+   "grupo": "personas",
+   "nombre": "Pasos en grava",
+   "en": "Steps on gravel",
+   "palabras": [
+    "caminar",
+    "piedras"
+   ],
+   "oye": [],
+   "ms": 3545,
+   "picoMs": 90,
+   "lufs": -15.3,
+   "sha256": "04ef7b3030d7ef030c02c30d32a3a2949dd6ab358d06af827cdcf8ba32a66164",
+   "archivo": "reales/r-step-pebbles.ogg"
+  },
+  {
+   "id": "r-step-puddle",
+   "diseno": "step/puddle",
+   "grupo": "personas",
+   "nombre": "Pasos en un charco",
+   "en": "Steps in a puddle",
+   "palabras": [
+    "caminar",
+    "lluvia"
+   ],
+   "oye": [
+    "charco"
+   ],
+   "ms": 2353,
+   "picoMs": 600,
+   "lufs": -16.2,
+   "sha256": "5011fdbe53fd54bc65f576e0853cc523d578a6c9c3680b3319c440e41b9df90c",
+   "archivo": "reales/r-step-puddle.ogg"
+  },
+  {
+   "id": "r-step-floorboard",
+   "diseno": "step/floorboard",
+   "grupo": "personas",
+   "nombre": "Pasos en madera",
+   "en": "Steps on wood",
+   "palabras": [
+    "caminar",
+    "piso"
+   ],
+   "oye": [
+    "pasos"
+   ],
+   "ms": 2425,
+   "picoMs": 650,
+   "lufs": -17.8,
+   "sha256": "e01d8b52a175e45ef4612e5a7c2c8b29943e9c1c1cc08d07d89fc17f69656b25",
+   "archivo": "reales/r-step-floorboard.ogg"
+  },
+  {
+   "id": "r-dog-bark",
+   "diseno": "dog/bark",
+   "grupo": "animales",
+   "nombre": "Perro que ladra",
+   "en": "Dog bark",
+   "palabras": [
+    "ladrido"
+   ],
+   "oye": [
+    "perro",
+    "perros",
+    "ladrido"
+   ],
+   "ms": 464,
+   "picoMs": 130,
+   "lufs": -14.1,
+   "sha256": "076d176c6596fe41bbae18fc4cbcd785aacf1583976d37414be02291691c9bf9",
+   "archivo": "reales/r-dog-bark.ogg"
+  },
+  {
+   "id": "r-dog-small",
+   "diseno": "dog/small",
+   "grupo": "animales",
+   "nombre": "Perro chico",
+   "en": "Small dog",
+   "palabras": [
+    "ladrido",
+    "cachorro"
+   ],
+   "oye": [],
+   "ms": 680,
+   "picoMs": 140,
+   "lufs": -14.0,
+   "sha256": "0b31d998d0fffe1e6934d96d62e533c14d9a991e64068dc25cec9ba7a35b44ab",
+   "archivo": "reales/r-dog-small.ogg"
+  },
+  {
+   "id": "r-puppy-whimper",
+   "diseno": "puppy/whimper",
+   "grupo": "animales",
+   "nombre": "Cachorro que llora",
+   "en": "Puppy whimper",
+   "palabras": [
+    "perro"
+   ],
+   "oye": [
+    "cachorro"
+   ],
+   "ms": 2118,
+   "picoMs": 450,
+   "lufs": -15.2,
+   "sha256": "cdddba2110f3196a0fa6b83b6343a20d1357491615e333e6c8245c225529230c",
+   "archivo": "reales/r-puppy-whimper.ogg"
+  },
+  {
+   "id": "r-cat-meow",
+   "diseno": "cat/meow",
+   "grupo": "animales",
+   "nombre": "Gato que maúlla",
+   "en": "Cat meow",
+   "palabras": [
+    "maullido"
+   ],
+   "oye": [
+    "gato",
+    "gatos",
+    "maullido"
+   ],
+   "ms": 1390,
+   "picoMs": 500,
+   "lufs": -14.0,
+   "sha256": "4e58b4dd89194f39a4c9fa249a7f5d8575afd0063eeca1136948ee39e491ebf4",
+   "archivo": "reales/r-cat-meow.ogg"
+  },
+  {
+   "id": "r-cat-purr",
+   "diseno": "cat/purr",
+   "grupo": "animales",
+   "nombre": "Gato que ronronea",
+   "en": "Cat purr",
+   "palabras": [
+    "ronroneo"
+   ],
+   "oye": [
+    "ronronea"
+   ],
+   "ms": 2873,
+   "picoMs": 2180,
+   "lufs": -14.7,
+   "sha256": "4b8fddf38e4a886a4cf968f4db8b346d1fffba48920c5be1e7073fd15137ebc5",
+   "archivo": "reales/r-cat-purr.ogg"
+  },
+  {
+   "id": "r-chirp-robin",
+   "diseno": "chirp/robin",
+   "grupo": "animales",
+   "nombre": "Pájaro que canta",
+   "en": "Bird singing",
+   "palabras": [
+    "ave",
+    "petirrojo"
+   ],
+   "oye": [
+    "pajaro",
+    "pajaros"
+   ],
+   "ms": 2126,
+   "picoMs": 740,
+   "lufs": -14.0,
+   "sha256": "07ce58ecb0f4e3030908ad3bd350b3afe5c4bac9d172f035085d7b4da597619f",
+   "archivo": "reales/r-chirp-robin.ogg"
+  },
+  {
+   "id": "r-crow-caw",
+   "diseno": "crow/caw",
+   "grupo": "animales",
+   "nombre": "Cuervo",
+   "en": "Crow",
+   "palabras": [
+    "ave",
+    "miedo"
+   ],
+   "oye": [
+    "cuervo"
+   ],
+   "ms": 1447,
+   "picoMs": 320,
+   "lufs": -14.0,
+   "sha256": "9f024ad658918779a82461b9d1dbcd1b6431b89f595ff851359b244fe7d86eab",
+   "archivo": "reales/r-crow-caw.ogg"
+  },
+  {
+   "id": "r-owl-hoot",
+   "diseno": "owl/hoot",
+   "grupo": "animales",
+   "nombre": "Búho",
+   "en": "Owl",
+   "palabras": [
+    "noche",
+    "ave",
+    "lechuza"
+   ],
+   "oye": [
+    "buho"
+   ],
+   "ms": 1125,
+   "picoMs": 550,
+   "lufs": -14.0,
+   "sha256": "fa60dc6cfebc8a46d454b23d0b4d46f4f99c3f5f87587a581ace245d2a409acc",
+   "archivo": "reales/r-owl-hoot.ogg"
+  },
+  {
+   "id": "r-parrot-squawk",
+   "diseno": "parrot/squawk",
+   "grupo": "animales",
+   "nombre": "Loro",
+   "en": "Parrot",
+   "palabras": [
+    "ave",
+    "papagayo"
+   ],
+   "oye": [
+    "loro"
+   ],
+   "ms": 2536,
+   "picoMs": 830,
+   "lufs": -14.0,
+   "sha256": "2fab199e79b8b90d8981cfb4dde899e1d04e69e491a2ce46d078df3c25f11cf4",
+   "archivo": "reales/r-parrot-squawk.ogg"
+  },
+  {
+   "id": "r-rooster-crow",
+   "diseno": "rooster/crow",
+   "grupo": "animales",
+   "nombre": "Gallo",
+   "en": "Rooster",
+   "palabras": [
+    "amanecer",
+    "manana",
+    "granja"
+   ],
+   "oye": [
+    "gallo"
+   ],
+   "ms": 1710,
+   "picoMs": 550,
+   "lufs": -14.0,
+   "sha256": "b678f425fbaf1ae684c9a275510fe9a6dc7dd6eb2c46b7b53e5c72307b89507a",
+   "archivo": "reales/r-rooster-crow.ogg"
+  },
+  {
+   "id": "r-chicken-cluck",
+   "diseno": "chicken/cluck",
+   "grupo": "animales",
+   "nombre": "Gallina",
+   "en": "Chicken",
+   "palabras": [
+    "granja",
+    "pollo"
+   ],
+   "oye": [
+    "gallina",
+    "gallinas"
+   ],
+   "ms": 685,
+   "picoMs": 360,
+   "lufs": -14.0,
+   "sha256": "412a7e5c9a8ed7d3073be5280ebc9ccb9addfb265bbc77d9120b3eb6391e35d8",
+   "archivo": "reales/r-chicken-cluck.ogg"
+  },
+  {
+   "id": "r-duck-quack",
+   "diseno": "duck/quack",
+   "grupo": "animales",
+   "nombre": "Pato",
+   "en": "Duck",
+   "palabras": [
+    "granja"
+   ],
+   "oye": [
+    "pato"
+   ],
+   "ms": 423,
+   "picoMs": 90,
+   "lufs": -14.3,
+   "sha256": "8d3a47bc52e44b43be9e65e45bb39da80171335466adceb4998964bb15151957",
+   "archivo": "reales/r-duck-quack.ogg"
+  },
+  {
+   "id": "r-horse-trot",
+   "diseno": "horse/trot",
+   "grupo": "animales",
+   "nombre": "Caballo al trote",
+   "en": "Horse trotting",
+   "palabras": [
+    "galope",
+    "cascos"
+   ],
+   "oye": [
+    "caballo",
+    "caballos"
+   ],
+   "ms": 2590,
+   "picoMs": 1260,
+   "lufs": -20.7,
+   "sha256": "69355eebfd46a8baf88b426e97908732736f06eff65664fdcaf06f72c904c619",
+   "archivo": "reales/r-horse-trot.ogg"
+  },
+  {
+   "id": "r-horse-neigh",
+   "diseno": "horse/neigh",
+   "grupo": "animales",
+   "nombre": "Relincho",
+   "en": "Horse neigh",
+   "palabras": [
+    "caballo"
+   ],
+   "oye": [
+    "relincho"
+   ],
+   "ms": 1651,
+   "picoMs": 1020,
+   "lufs": -14.0,
+   "sha256": "306399bf4d8291b55d9f115d1aeef4dbe917b792ee60f01dc9193d750e7d8a9d",
+   "archivo": "reales/r-horse-neigh.ogg"
+  },
+  {
+   "id": "r-cow-moo",
+   "diseno": "cow/moo",
+   "grupo": "animales",
+   "nombre": "Vaca",
+   "en": "Cow",
+   "palabras": [
+    "granja"
+   ],
+   "oye": [
+    "vaca",
+    "vacas"
+   ],
+   "ms": 2753,
+   "picoMs": 2140,
+   "lufs": -14.0,
+   "sha256": "f6969bc9c30bd20632dac2b570cdc068a42829b8be4398fd12760c34e52152d4",
+   "archivo": "reales/r-cow-moo.ogg"
+  },
+  {
+   "id": "r-sheep-bleat",
+   "diseno": "sheep/bleat",
+   "grupo": "animales",
+   "nombre": "Oveja",
+   "en": "Sheep",
+   "palabras": [
+    "granja"
+   ],
+   "oye": [
+    "oveja",
+    "ovejas"
+   ],
+   "ms": 778,
+   "picoMs": 290,
+   "lufs": -14.0,
+   "sha256": "b1393903746d978eee43fa0e6030d92b22887bc92ed05560d9c3f204a9cd6940",
+   "archivo": "reales/r-sheep-bleat.ogg"
+  },
+  {
+   "id": "r-pig-oink",
+   "diseno": "pig/oink",
+   "grupo": "animales",
+   "nombre": "Cerdo",
+   "en": "Pig",
+   "palabras": [
+    "granja",
+    "chancho"
+   ],
+   "oye": [
+    "cerdo"
+   ],
+   "ms": 631,
+   "picoMs": 60,
+   "lufs": -14.1,
+   "sha256": "8d3a877c2c02425f58734bc962d5fcbdf870af32419f60f58a3d2be666cb931c",
+   "archivo": "reales/r-pig-oink.ogg"
+  },
+  {
+   "id": "r-lion-roar",
+   "diseno": "lion/roar",
+   "grupo": "animales",
+   "nombre": "León que ruge",
+   "en": "Lion roar",
+   "palabras": [
+    "rugido",
+    "selva"
+   ],
+   "oye": [
+    "leon",
+    "rugido"
+   ],
+   "ms": 2013,
+   "picoMs": 150,
+   "lufs": -14.0,
+   "sha256": "85dfbfce67f3df614c11e24cb33435f9e0ec75e9d12f214a13f85c0ed2293be7",
+   "archivo": "reales/r-lion-roar.ogg"
+  },
+  {
+   "id": "r-wolf-howl",
+   "diseno": "wolf/howl",
+   "grupo": "animales",
+   "nombre": "Lobo que aúlla",
+   "en": "Wolf howl",
+   "palabras": [
+    "aullido",
+    "noche",
+    "luna"
+   ],
+   "oye": [
+    "lobo",
+    "lobos"
+   ],
+   "ms": 4438,
+   "picoMs": 700,
+   "lufs": -14.0,
+   "sha256": "cd2d1926136b6cf3538ce3b8f955b5dd9da3759c9dd41629721ac1e7a04b12a7",
+   "archivo": "reales/r-wolf-howl.ogg"
+  },
+  {
+   "id": "r-bear-growl",
+   "diseno": "bear/growl",
+   "grupo": "animales",
+   "nombre": "Oso que gruñe",
+   "en": "Bear growl",
+   "palabras": [
+    "bosque"
+   ],
+   "oye": [],
+   "ms": 5852,
+   "picoMs": 3450,
+   "lufs": -14.0,
+   "sha256": "61ff6a3aa03cb46ec58bb8cfcf04948a0176577d4af58634979928c68b40050b",
+   "archivo": "reales/r-bear-growl.ogg"
+  },
+  {
+   "id": "r-elephant-trumpet",
+   "diseno": "elephant/trumpet",
+   "grupo": "animales",
+   "nombre": "Elefante",
+   "en": "Elephant",
+   "palabras": [
+    "selva",
+    "africa"
+   ],
+   "oye": [
+    "elefante"
+   ],
+   "ms": 1941,
+   "picoMs": 390,
+   "lufs": -14.0,
+   "sha256": "2eb69e94d60b2f42d099610e19a000f44d44860149f4f35f0a84527956a9e2aa",
+   "archivo": "reales/r-elephant-trumpet.ogg"
+  },
+  {
+   "id": "r-monkey-screech",
+   "diseno": "monkey/screech",
+   "grupo": "animales",
+   "nombre": "Mono",
+   "en": "Monkey",
+   "palabras": [
+    "selva",
+    "chimpance"
+   ],
+   "oye": [
+    "mono",
+    "monos"
+   ],
+   "ms": 6025,
+   "picoMs": 2930,
+   "lufs": -14.3,
+   "sha256": "7bbb1ccb9cdea7fddea5996367f0252da9dd616e43314f09f2ead8eff8d93012",
+   "archivo": "reales/r-monkey-screech.ogg"
+  },
+  {
+   "id": "r-frog-croak",
+   "diseno": "frog/croak",
+   "grupo": "animales",
+   "nombre": "Rana",
+   "en": "Frog",
+   "palabras": [
+    "lago",
+    "noche"
+   ],
+   "oye": [
+    "rana",
+    "sapo"
+   ],
+   "ms": 909,
+   "picoMs": 540,
+   "lufs": -14.0,
+   "sha256": "0359ac3cb2573ac01097a21ee5e27b6044457aa84739b413fa6459240962fea8",
+   "archivo": "reales/r-frog-croak.ogg"
+  },
+  {
+   "id": "r-bee-buzz",
+   "diseno": "bee/buzz",
+   "grupo": "animales",
+   "nombre": "Abeja",
+   "en": "Bee",
+   "palabras": [
+    "zumbido",
+    "miel"
+   ],
+   "oye": [
+    "abeja",
+    "abejas"
+   ],
+   "ms": 2367,
+   "picoMs": 350,
+   "lufs": -14.0,
+   "sha256": "f99f37d20bde935cf865e02e0e412cba80dc99dab9c21f210cc507c08b5b7e9e",
+   "archivo": "reales/r-bee-buzz.ogg"
+  },
+  {
+   "id": "r-fly-buzz",
+   "diseno": "fly/buzz",
+   "grupo": "animales",
+   "nombre": "Mosca",
+   "en": "Fly",
+   "palabras": [
+    "zumbido",
+    "insecto"
+   ],
+   "oye": [
+    "una mosca"
+   ],
+   "ms": 4054,
+   "picoMs": 280,
+   "lufs": -14.9,
+   "sha256": "00232502643b5ab99e02f2796dfd7e8fa6606677a8d79e5979b7e3d3f655f59f",
+   "archivo": "reales/r-fly-buzz.ogg"
+  },
+  {
+   "id": "r-mosquito-buzz",
+   "diseno": "mosquito/buzz",
+   "grupo": "animales",
+   "nombre": "Mosquito",
+   "en": "Mosquito",
+   "palabras": [
+    "zumbido",
+    "insecto"
+   ],
+   "oye": [
+    "mosquito",
+    "mosquitos"
+   ],
+   "ms": 5150,
+   "picoMs": 2960,
+   "lufs": -14.0,
+   "sha256": "543f8ee2fae9b37e1a26ac4f8da7740d27ef2685e67aef15fec4c4c092432581",
+   "archivo": "reales/r-mosquito-buzz.ogg"
+  },
+  {
+   "id": "r-snake-rattle",
+   "diseno": "snake/rattle",
+   "grupo": "animales",
+   "nombre": "Serpiente de cascabel",
+   "en": "Rattlesnake",
+   "palabras": [
+    "vibora",
+    "desierto"
+   ],
+   "oye": [
+    "serpiente"
+   ],
+   "ms": 1380,
+   "picoMs": 1170,
+   "lufs": -14.0,
+   "sha256": "4285dfc24536b3000c1f675c31c74a0d46f3d222f8543fbe524616ecc60ccb20",
+   "archivo": "reales/r-snake-rattle.ogg"
+  },
+  {
+   "id": "r-wings-flap",
+   "diseno": "wings/flap",
+   "grupo": "animales",
+   "nombre": "Aleteo",
+   "en": "Wing flap",
+   "palabras": [
+    "volar",
+    "ave"
+   ],
+   "oye": [],
+   "ms": 1974,
+   "picoMs": 530,
+   "lufs": -16.8,
+   "sha256": "9a58e39dc4b562abbddb995c9a668988aaba390589f7daafea607e67af427186",
+   "archivo": "reales/r-wings-flap.ogg"
+  },
+  {
+   "id": "r-car-engine-start",
+   "diseno": "car_engine/start",
+   "grupo": "calle",
+   "nombre": "Arrancar un auto",
+   "en": "Car starting",
+   "palabras": [
+    "motor",
+    "carro",
+    "coche",
+    "encender"
+   ],
+   "oye": [
+    "motor"
+   ],
+   "ms": 3642,
+   "picoMs": 1300,
+   "lufs": -14.0,
+   "sha256": "fde699bceee1b57d75156b0b30fa1e0a792c826a5cfe626fdaab5141a5f78b2d",
+   "archivo": "reales/r-car-engine-start.ogg"
+  },
+  {
+   "id": "r-car-horn-honk",
+   "diseno": "car_horn/honk",
+   "grupo": "calle",
+   "nombre": "Bocina de auto",
+   "en": "Car horn",
+   "palabras": [
+    "claxon",
+    "pito",
+    "trafico"
+   ],
+   "oye": [
+    "bocina",
+    "claxon"
+   ],
+   "ms": 963,
+   "picoMs": 320,
+   "lufs": -14.0,
+   "sha256": "c12668a0d1cdb624ccfcddb5090ca53aa94b1d063a46b9d09cc3da5c8f317f87",
+   "archivo": "reales/r-car-horn-honk.ogg"
+  },
+  {
+   "id": "r-car-door-slam",
+   "diseno": "car_door/slam",
+   "grupo": "calle",
+   "nombre": "Puerta de auto",
+   "en": "Car door",
+   "palabras": [
+    "cerrar",
+    "carro",
+    "coche"
+   ],
+   "oye": [],
+   "ms": 716,
+   "picoMs": 30,
+   "lufs": -17.3,
+   "sha256": "a43634f21cec17385a279a3918093638a6fa45fc0de0bc4f3cba6871d08a1e1b",
+   "archivo": "reales/r-car-door-slam.ogg"
+  },
+  {
+   "id": "r-pass-car",
+   "diseno": "pass/car",
+   "grupo": "calle",
+   "nombre": "Auto que pasa",
+   "en": "Car passing",
+   "palabras": [
+    "carro",
+    "coche",
+    "carretera"
+   ],
+   "oye": [
+    "carretera",
+    "autopista"
+   ],
+   "ms": 5965,
+   "picoMs": 2950,
+   "lufs": -14.0,
+   "sha256": "90a3928f33e20d7b33c5afb9c4c4e0f54786728672d1f6fe4ffa5d0a8364f4ed",
+   "archivo": "reales/r-pass-car.ogg"
+  },
+  {
+   "id": "r-tyres-screech",
+   "diseno": "tyres/screech",
+   "grupo": "calle",
+   "nombre": "Frenada de llantas",
+   "en": "Tyre screech",
+   "palabras": [
+    "frenar",
+    "derrape",
+    "neumatico"
+   ],
+   "oye": [
+    "frenazo"
+   ],
+   "ms": 2075,
+   "picoMs": 390,
+   "lufs": -14.0,
+   "sha256": "c67955549756ad42c22da10e27cc266d652767ca20ed19609747bd35c08bf5ec",
+   "archivo": "reales/r-tyres-screech.ogg"
+  },
+  {
+   "id": "r-turn-signal-tick",
+   "diseno": "turn_signal/tick",
+   "grupo": "calle",
+   "nombre": "Direccional del auto",
+   "en": "Turn signal",
+   "palabras": [
+    "intermitente"
+   ],
+   "oye": [],
+   "ms": 3528,
+   "picoMs": 2260,
+   "lufs": -17.8,
+   "sha256": "c4a60b49df39b547ac9786aa04166152468c22eeb0e22a7e2ba904d8266ee599",
+   "archivo": "reales/r-turn-signal-tick.ogg"
+  },
+  {
+   "id": "r-wipers-sweep",
+   "diseno": "wipers/sweep",
+   "grupo": "calle",
+   "nombre": "Limpiaparabrisas",
+   "en": "Wipers",
+   "palabras": [
+    "auto",
+    "lluvia"
+   ],
+   "oye": [],
+   "ms": 6057,
+   "picoMs": 1300,
+   "lufs": -16.4,
+   "sha256": "09cc6605a957168bd43e2148b78d4a489ce29644f277f024dc5bb647b879f252",
+   "archivo": "reales/r-wipers-sweep.ogg"
+  },
+  {
+   "id": "r-motorcycle-pass",
+   "diseno": "motorcycle/pass",
+   "grupo": "calle",
+   "nombre": "Moto que pasa",
+   "en": "Motorcycle passing",
+   "palabras": [
+    "motocicleta"
+   ],
+   "oye": [
+    "moto",
+    "motocicleta"
+   ],
+   "ms": 5373,
+   "picoMs": 3330,
+   "lufs": -14.0,
+   "sha256": "7d8a14f8afb34a4d514ae8f7c71fd65f02cc798b7315396259ff37c0d80e6a5c",
+   "archivo": "reales/r-motorcycle-pass.ogg"
+  },
+  {
+   "id": "r-truck-reverse",
+   "diseno": "truck/reverse",
+   "grupo": "calle",
+   "nombre": "Camión en reversa",
+   "en": "Truck reversing",
+   "palabras": [
+    "pitido"
+   ],
+   "oye": [
+    "camion"
+   ],
+   "ms": 7968,
+   "picoMs": 2190,
+   "lufs": -14.0,
+   "sha256": "d342fdfbd59bec0f1c4e75eebc0be95c506e6257d3373675db7cbd1caca05093",
+   "archivo": "reales/r-truck-reverse.ogg"
+  },
+  {
+   "id": "r-siren-pass",
+   "diseno": "siren/pass",
+   "grupo": "calle",
+   "nombre": "Sirena que pasa",
+   "en": "Siren passing",
+   "palabras": [
+    "policia",
+    "ambulancia",
+    "emergencia"
+   ],
+   "oye": [
+    "sirena",
+    "ambulancia",
+    "policia"
+   ],
+   "ms": 6017,
+   "picoMs": 3080,
+   "lufs": -14.0,
+   "sha256": "a337b7a97c123cfcd3e314ec964cfa80c2b2c363c51c83d9213bef4945c239a0",
+   "archivo": "reales/r-siren-pass.ogg"
+  },
+  {
+   "id": "r-helicopter-rotor",
+   "diseno": "helicopter/rotor",
+   "grupo": "calle",
+   "nombre": "Helicóptero",
+   "en": "Helicopter",
+   "palabras": [
+    "volar"
+   ],
+   "oye": [
+    "helicoptero"
+   ],
+   "ms": 4486,
+   "picoMs": 3050,
+   "lufs": -14.0,
+   "sha256": "83bf3c31a47fd8f3c17a6f9765ee36bb7428a759c29ee6c52c0138bd319d8cb8",
+   "archivo": "reales/r-helicopter-rotor.ogg"
+  },
+  {
+   "id": "r-pass-jet",
+   "diseno": "pass/jet",
+   "grupo": "calle",
+   "nombre": "Avión que pasa",
+   "en": "Jet passing",
+   "palabras": [
+    "volar",
+    "viaje"
+   ],
+   "oye": [
+    "avion",
+    "vuelo"
+   ],
+   "ms": 6008,
+   "picoMs": 2110,
+   "lufs": -14.0,
+   "sha256": "a7b9fb28fb6e10f6bf42757436c0e0046a998116a69a5d5365ef0d7775459761",
+   "archivo": "reales/r-pass-jet.ogg"
+  },
+  {
+   "id": "r-train-pass",
+   "diseno": "train/pass",
+   "grupo": "calle",
+   "nombre": "Tren que pasa",
+   "en": "Train passing",
+   "palabras": [
+    "viaje"
+   ],
+   "oye": [
+    "tren"
+   ],
+   "ms": 4979,
+   "picoMs": 2000,
+   "lufs": -14.0,
+   "sha256": "82fda6fcf180d7c1fe2203739caf380b169818c780c8a6a07e1c1b075858ea58",
+   "archivo": "reales/r-train-pass.ogg"
+  },
+  {
+   "id": "r-train-horn",
+   "diseno": "train/horn",
+   "grupo": "calle",
+   "nombre": "Bocina de tren",
+   "en": "Train horn",
+   "palabras": [
+    "viaje"
+   ],
+   "oye": [],
+   "ms": 3444,
+   "picoMs": 610,
+   "lufs": -14.0,
+   "sha256": "0bc2fcd3771cbca9023c1f5652b629f64bac829c988b2250742a3112850b4f81",
+   "archivo": "reales/r-train-horn.ogg"
+  },
+  {
+   "id": "r-subway-arrive",
+   "diseno": "subway/arrive",
+   "grupo": "calle",
+   "nombre": "Metro que llega",
+   "en": "Subway arriving",
+   "palabras": [
+    "estacion",
+    "subte"
+   ],
+   "oye": [],
+   "ms": 8074,
+   "picoMs": 5440,
+   "lufs": -14.0,
+   "sha256": "093734d1bdcdf179083c26275d293b98f592b7fb0c77318537b6267d40253d1e",
+   "archivo": "reales/r-subway-arrive.ogg"
+  },
+  {
+   "id": "r-ship-horn-blast",
+   "diseno": "ship_horn/blast",
+   "grupo": "calle",
+   "nombre": "Bocina de barco",
+   "en": "Ship horn",
+   "palabras": [
+    "puerto",
+    "viaje"
+   ],
+   "oye": [
+    "crucero",
+    "un barco"
+   ],
+   "ms": 6099,
+   "picoMs": 340,
+   "lufs": -14.0,
+   "sha256": "62d55ca5134137369fa62f6c9d4a9dc4bb5f6a0fb355ef723e25500a5b7fb566",
+   "archivo": "reales/r-ship-horn-blast.ogg"
+  },
+  {
+   "id": "r-motorboat-run",
+   "diseno": "motorboat/run",
+   "grupo": "calle",
+   "nombre": "Lancha",
+   "en": "Motorboat",
+   "palabras": [
+    "mar",
+    "lago",
+    "bote"
+   ],
+   "oye": [
+    "lancha"
+   ],
+   "ms": 6194,
+   "picoMs": 1250,
+   "lufs": -14.0,
+   "sha256": "9ae164fe2f0175959e0218c65b8e16c9b31d21175c78cec5fc46c6dcd526f2d3",
+   "archivo": "reales/r-motorboat-run.ogg"
+  },
+  {
+   "id": "r-bicycle-bell-ring",
+   "diseno": "bicycle_bell/ring",
+   "grupo": "calle",
+   "nombre": "Timbre de bicicleta",
+   "en": "Bicycle bell",
+   "palabras": [
+    "bici"
+   ],
+   "oye": [
+    "bicicleta",
+    "bici"
+   ],
+   "ms": 2797,
+   "picoMs": 270,
+   "lufs": -14.0,
+   "sha256": "c0c95a88c042348f4a17b9eeb729cb457efb7987acc59c142b57dd4263c099b4",
+   "archivo": "reales/r-bicycle-bell-ring.ogg"
+  },
+  {
+   "id": "r-bicycle-freewheel",
+   "diseno": "bicycle/freewheel",
+   "grupo": "calle",
+   "nombre": "Bicicleta rodando",
+   "en": "Bicycle freewheel",
+   "palabras": [
+    "bici",
+    "rueda"
+   ],
+   "oye": [],
+   "ms": 2535,
+   "picoMs": 1890,
+   "lufs": -14.0,
+   "sha256": "48a720935f8c89c6a374540912855e8cb6320705d93fdbd84b351e272c34231c",
+   "archivo": "reales/r-bicycle-freewheel.ogg"
+  },
+  {
+   "id": "r-skateboard-roll",
+   "diseno": "skateboard/roll",
+   "grupo": "calle",
+   "nombre": "Patineta",
+   "en": "Skateboard",
+   "palabras": [
+    "skate"
+   ],
+   "oye": [
+    "patineta"
+   ],
+   "ms": 6918,
+   "picoMs": 2350,
+   "lufs": -14.0,
+   "sha256": "bfd8c3d3fa758f45cacd301413be7e930742365e7c61da1337ec19da718a0902",
+   "archivo": "reales/r-skateboard-roll.ogg"
+  },
+  {
+   "id": "r-elevator-ding",
+   "diseno": "elevator/ding",
+   "grupo": "calle",
+   "nombre": "Ascensor",
+   "en": "Elevator ding",
+   "palabras": [
+    "elevador",
+    "hotel"
+   ],
+   "oye": [
+    "ascensor",
+    "elevador"
+   ],
+   "ms": 1905,
+   "picoMs": 0,
+   "lufs": -14.0,
+   "sha256": "97554ec1d827ce568c73a55dd45cb5cf5bf2614b91e2c89770c1377b85bed845",
+   "archivo": "reales/r-elevator-ding.ogg"
+  },
+  {
+   "id": "r-rocket-launch",
+   "diseno": "rocket/launch",
+   "grupo": "calle",
+   "nombre": "Cohete que despega",
+   "en": "Rocket launch",
+   "palabras": [
+    "espacio",
+    "lanzamiento"
+   ],
+   "oye": [
+    "cohete",
+    "despegue"
+   ],
+   "ms": 7955,
+   "picoMs": 5200,
+   "lufs": -14.0,
+   "sha256": "35c8feb02f579dfc87abe3a5d5b3b21cbcc396764fe7b91f09d442d81c7844a1",
+   "archivo": "reales/r-rocket-launch.ogg"
+  },
+  {
+   "id": "r-hammer-nail",
+   "diseno": "hammer/nail",
+   "grupo": "accion",
+   "nombre": "Martillar un clavo",
+   "en": "Hammering a nail",
+   "palabras": [
+    "construir",
+    "obra"
+   ],
+   "oye": [
+    "martillo"
+   ],
+   "ms": 2165,
+   "picoMs": 1120,
+   "lufs": -23.2,
+   "sha256": "c08fa8d30adc5d59a1d3e4386d71395838f64920910cda287d1b09a36acfc4ce",
+   "archivo": "reales/r-hammer-nail.ogg"
+  },
+  {
+   "id": "r-saw-wood",
+   "diseno": "saw/wood",
+   "grupo": "accion",
+   "nombre": "Serrucho",
+   "en": "Hand saw",
+   "palabras": [
+    "madera",
+    "carpinteria"
+   ],
+   "oye": [
+    "serrucho"
+   ],
+   "ms": 2776,
+   "picoMs": 2120,
+   "lufs": -14.7,
+   "sha256": "beb97bac584bfd43b9c9b49d651b1148d9df0eb6f82b10501360d08eb67fd00e",
+   "archivo": "reales/r-saw-wood.ogg"
+  },
+  {
+   "id": "r-drill-electric",
+   "diseno": "drill/electric",
+   "grupo": "accion",
+   "nombre": "Taladro",
+   "en": "Electric drill",
+   "palabras": [
+    "obra",
+    "herramienta"
+   ],
+   "oye": [
+    "taladro"
+   ],
+   "ms": 3888,
+   "picoMs": 500,
+   "lufs": -14.0,
+   "sha256": "61ac367f80a2baa6384e264fd633abef0dcd87e190dea436e92930021b7a17cf",
+   "archivo": "reales/r-drill-electric.ogg"
+  },
+  {
+   "id": "r-grinder-angle",
+   "diseno": "grinder/angle",
+   "grupo": "accion",
+   "nombre": "Esmeril",
+   "en": "Angle grinder",
+   "palabras": [
+    "metal",
+    "obra"
+   ],
+   "oye": [],
+   "ms": 7108,
+   "picoMs": 2140,
+   "lufs": -14.0,
+   "sha256": "ddfe3f6625fa98d37494921df05607a008504ca4aa5fb9bedee9bccc86b4ec03",
+   "archivo": "reales/r-grinder-angle.ogg"
+  },
+  {
+   "id": "r-chainsaw-cut",
+   "diseno": "chainsaw/cut",
+   "grupo": "accion",
+   "nombre": "Motosierra",
+   "en": "Chainsaw",
+   "palabras": [
+    "arbol",
+    "madera"
+   ],
+   "oye": [
+    "motosierra"
+   ],
+   "ms": 6483,
+   "picoMs": 5160,
+   "lufs": -14.0,
+   "sha256": "c477b66ba58a2461bcef8630ea77643d2caf4da460bcb0e679ce1098e8889437",
+   "archivo": "reales/r-chainsaw-cut.ogg"
+  },
+  {
+   "id": "r-jackhammer-burst",
+   "diseno": "jackhammer/burst",
+   "grupo": "accion",
+   "nombre": "Martillo neumático",
+   "en": "Jackhammer",
+   "palabras": [
+    "obra",
+    "calle"
+   ],
+   "oye": [],
+   "ms": 5983,
+   "picoMs": 430,
+   "lufs": -14.0,
+   "sha256": "a02b6d6c6d22a09a85e3e268895020df202d55f243b89ff42dba5638bb18b5cd",
+   "archivo": "reales/r-jackhammer-burst.ogg"
+  },
+  {
+   "id": "r-lawn-mower-run",
+   "diseno": "lawn_mower/run",
+   "grupo": "accion",
+   "nombre": "Cortadora de césped",
+   "en": "Lawn mower",
+   "palabras": [
+    "jardin",
+    "pasto"
+   ],
+   "oye": [],
+   "ms": 6553,
+   "picoMs": 2780,
+   "lufs": -14.0,
+   "sha256": "d368c366bac10bed277c1549c678a110d0f7a44439324bb42bc5cb5f09f0cdc3",
+   "archivo": "reales/r-lawn-mower-run.ogg"
+  },
+  {
+   "id": "r-hose-spray",
+   "diseno": "hose/spray",
+   "grupo": "accion",
+   "nombre": "Manguera",
+   "en": "Garden hose",
+   "palabras": [
+    "regar",
+    "jardin",
+    "agua"
+   ],
+   "oye": [
+    "manguera"
+   ],
+   "ms": 6039,
+   "picoMs": 1500,
+   "lufs": -14.0,
+   "sha256": "76884d60e23913d121aa79bc02d58c6be680160fd5bd2431453657bc50209a9f",
+   "archivo": "reales/r-hose-spray.ogg"
+  },
+  {
+   "id": "r-sprinkler-tick",
+   "diseno": "sprinkler/tick",
+   "grupo": "accion",
+   "nombre": "Aspersor",
+   "en": "Sprinkler",
+   "palabras": [
+    "riego",
+    "jardin"
+   ],
+   "oye": [],
+   "ms": 6080,
+   "picoMs": 5000,
+   "lufs": -14.2,
+   "sha256": "e2765fc9537513d38d9062db056eb48a1b5798cbc8dcb3441e122ec5f8b393e2",
+   "archivo": "reales/r-sprinkler-tick.ogg"
+  },
+  {
+   "id": "r-tree-fall",
+   "diseno": "tree/fall",
+   "grupo": "accion",
+   "nombre": "Árbol que cae",
+   "en": "Tree falling",
+   "palabras": [
+    "bosque"
+   ],
+   "oye": [],
+   "ms": 8978,
+   "picoMs": 1850,
+   "lufs": -14.0,
+   "sha256": "d6e8c63c817397c669531d2c995f6783c44caa9096538bc4409e734b4abf6ce3",
+   "archivo": "reales/r-tree-fall.ogg"
+  },
+  {
+   "id": "r-explosion-near",
+   "diseno": "explosion/near",
+   "grupo": "accion",
+   "nombre": "Explosión cercana",
+   "en": "Near explosion",
+   "palabras": [
+    "bomba"
+   ],
+   "oye": [
+    "explosion"
+   ],
+   "ms": 1487,
+   "picoMs": 10,
+   "lufs": -16.5,
+   "sha256": "9e6510138f2cda5674cb4df6e3120638e75e786a64754b1fa5a53d03ce54f294",
+   "archivo": "reales/r-explosion-near.ogg"
+  },
+  {
+   "id": "r-explosion-far",
+   "diseno": "explosion/far",
+   "grupo": "accion",
+   "nombre": "Explosión lejana",
+   "en": "Far explosion",
+   "palabras": [
+    "bomba",
+    "guerra"
+   ],
+   "oye": [],
+   "ms": 4305,
+   "picoMs": 2180,
+   "lufs": -14.0,
+   "sha256": "79fdd0ea04cccadf08b583c38e308994c463cf25af2f34d5771f1103c4b599cd",
+   "archivo": "reales/r-explosion-far.ogg"
+  },
+  {
+   "id": "r-gunshot-rifle",
+   "diseno": "gunshot/rifle",
+   "grupo": "accion",
+   "nombre": "Disparo",
+   "en": "Gunshot",
+   "palabras": [
+    "arma"
+   ],
+   "oye": [
+    "disparo"
+   ],
+   "ms": 2500,
+   "picoMs": 320,
+   "lufs": -14.2,
+   "sha256": "9a89cb29fe044cd1ff9919b9e1793876f7c01c12f4c33803c05066fa1b3b3866",
+   "archivo": "reales/r-gunshot-rifle.ogg"
+  },
+  {
+   "id": "r-sword-draw",
+   "diseno": "sword/draw",
+   "grupo": "accion",
+   "nombre": "Desenvainar una espada",
+   "en": "Drawing a sword",
+   "palabras": [
+    "caballero"
+   ],
+   "oye": [
+    "espada"
+   ],
+   "ms": 1679,
+   "picoMs": 390,
+   "lufs": -14.0,
+   "sha256": "b6c57710be17a1c08c7467813359b0c15d18023a0d254467cb6a903134748c57",
+   "archivo": "reales/r-sword-draw.ogg"
+  },
+  {
+   "id": "r-clash-sword",
+   "diseno": "clash/sword",
+   "grupo": "accion",
+   "nombre": "Choque de espadas",
+   "en": "Sword clash",
+   "palabras": [
+    "pelea"
+   ],
+   "oye": [],
+   "ms": 552,
+   "picoMs": 70,
+   "lufs": -15.0,
+   "sha256": "37675e8343ad7d7c75c1b497121dcdaace514dc5a1d5ceb5341aee56baab6de6",
+   "archivo": "reales/r-clash-sword.ogg"
+  },
+  {
+   "id": "r-bow-shot",
+   "diseno": "bow/shot",
+   "grupo": "accion",
+   "nombre": "Disparo con arco",
+   "en": "Bow shot",
+   "palabras": [
+    "flecha"
+   ],
+   "oye": [
+    "flecha"
+   ],
+   "ms": 290,
+   "picoMs": 40,
+   "lufs": -17.1,
+   "sha256": "90ed50aa071e1aa9e3b82ae0f3dfaeaf9947f96ce1e22f48ca1f171600339b77",
+   "archivo": "reales/r-bow-shot.ogg"
+  },
+  {
+   "id": "r-whip-crack",
+   "diseno": "whip/crack",
+   "grupo": "accion",
+   "nombre": "Latigazo",
+   "en": "Whip crack",
+   "palabras": [
+    "golpe"
+   ],
+   "oye": [],
+   "ms": 985,
+   "picoMs": 210,
+   "lufs": -15.8,
+   "sha256": "77381627378a2db4326cbd91e00ba750b0de097ddb07924094287ec6810391ab",
+   "archivo": "reales/r-whip-crack.ogg"
+  },
+  {
+   "id": "r-punch-body",
+   "diseno": "punch/body",
+   "grupo": "accion",
+   "nombre": "Puñetazo",
+   "en": "Punch",
+   "palabras": [
+    "pelea",
+    "golpe",
+    "boxeo"
+   ],
+   "oye": [
+    "punetazo"
+   ],
+   "ms": 390,
+   "picoMs": 80,
+   "lufs": -16.9,
+   "sha256": "afa6cdbc330658d42c4ed729fd212da2332156b770dff36e314d35afd5bbc94f",
+   "archivo": "reales/r-punch-body.ogg"
+  },
+  {
+   "id": "r-anvil-strike",
+   "diseno": "anvil/strike",
+   "grupo": "accion",
+   "nombre": "Yunque",
+   "en": "Anvil",
+   "palabras": [
+    "herrero",
+    "metal"
+   ],
+   "oye": [],
+   "ms": 1062,
+   "picoMs": 10,
+   "lufs": -16.0,
+   "sha256": "ebfa233f8351b40724a91d6fbb916b919a6d3274c5bd2f8c624d5b2ef205b64c",
+   "archivo": "reales/r-anvil-strike.ogg"
+  },
+  {
+   "id": "r-metal-drop",
+   "diseno": "metal/drop",
+   "grupo": "accion",
+   "nombre": "Metal que cae",
+   "en": "Metal drop",
+   "palabras": [
+    "golpe"
+   ],
+   "oye": [],
+   "ms": 1046,
+   "picoMs": 120,
+   "lufs": -14.0,
+   "sha256": "9002e95f2e9845bfcecbab42cb6b1435a1f898c04af715a267e6065393ab1ada",
+   "archivo": "reales/r-metal-drop.ogg"
+  },
+  {
+   "id": "r-chain-rattle",
+   "diseno": "chain/rattle",
+   "grupo": "accion",
+   "nombre": "Cadenas",
+   "en": "Chains",
+   "palabras": [
+    "metal"
+   ],
+   "oye": [
+    "cadenas"
+   ],
+   "ms": 1585,
+   "picoMs": 250,
+   "lufs": -14.0,
+   "sha256": "ee81b2b5f7819104f8b4b2629f60cd7415cd9ed8a704d14b41c81974f0e539a8",
+   "archivo": "reales/r-chain-rattle.ogg"
+  },
+  {
+   "id": "r-ball-bounce",
+   "diseno": "ball/bounce",
+   "grupo": "accion",
+   "nombre": "Pelota que rebota",
+   "en": "Ball bounce",
+   "palabras": [
+    "deporte",
+    "balon"
+   ],
+   "oye": [],
+   "ms": 248,
+   "picoMs": 10,
+   "lufs": -20.1,
+   "sha256": "dfffbc44bdc4ad7402c42f9dd4d0a402573191ebcde0baceb8e3ac28fd8254b4",
+   "archivo": "reales/r-ball-bounce.ogg"
+  },
+  {
+   "id": "r-ball-kick",
+   "diseno": "ball/kick",
+   "grupo": "accion",
+   "nombre": "Patear una pelota",
+   "en": "Ball kick",
+   "palabras": [
+    "futbol",
+    "balon"
+   ],
+   "oye": [
+    "futbol"
+   ],
+   "ms": 301,
+   "picoMs": 30,
+   "lufs": -18.4,
+   "sha256": "e92d89dae9240431f5be052f3cf6fc47f0603fec717047e63d25cd1892210914",
+   "archivo": "reales/r-ball-kick.ogg"
+  },
+  {
+   "id": "r-ping-pong-rally",
+   "diseno": "ping_pong/rally",
+   "grupo": "accion",
+   "nombre": "Ping-pong",
+   "en": "Ping-pong",
+   "palabras": [
+    "tenis",
+    "de",
+    "mesa",
+    "deporte"
+   ],
+   "oye": [
+    "ping pong"
+   ],
+   "ms": 3114,
+   "picoMs": 540,
+   "lufs": -25.9,
+   "sha256": "4d93b453d7917b4be5b1fa429a39b4a3ffce35401675331491cd484be8a20309",
+   "archivo": "reales/r-ping-pong-rally.ogg"
+  },
+  {
+   "id": "r-golf-swing",
+   "diseno": "golf/swing",
+   "grupo": "accion",
+   "nombre": "Golpe de golf",
+   "en": "Golf swing",
+   "palabras": [
+    "deporte"
+   ],
+   "oye": [
+    "golf"
+   ],
+   "ms": 749,
+   "picoMs": 230,
+   "lufs": -14.3,
+   "sha256": "fb49176dbfceacb5a6e6054c99423d3b3cbd2290312da7bf27489a602212f99c",
+   "archivo": "reales/r-golf-swing.ogg"
+  },
+  {
+   "id": "r-dice-throw",
+   "diseno": "dice/throw",
+   "grupo": "accion",
+   "nombre": "Tirar los dados",
+   "en": "Dice throw",
+   "palabras": [
+    "juego",
+    "azar",
+    "suerte"
+   ],
+   "oye": [
+    "dados"
+   ],
+   "ms": 1018,
+   "picoMs": 90,
+   "lufs": -21.0,
+   "sha256": "09264b6f4935167600eeedc67b86590d68386c0a44727f6372a05b59a4a96cd0",
+   "archivo": "reales/r-dice-throw.ogg"
+  },
+  {
+   "id": "r-cards-shuffle",
+   "diseno": "cards/shuffle",
+   "grupo": "accion",
+   "nombre": "Barajar cartas",
+   "en": "Shuffling cards",
+   "palabras": [
+    "naipes",
+    "juego"
+   ],
+   "oye": [
+    "baraja"
+   ],
+   "ms": 1238,
+   "picoMs": 980,
+   "lufs": -14.4,
+   "sha256": "8ae3ae7c9e9c45eea939248d37ada8172f6747f7ae97148f8117de5f6ffa8af5",
+   "archivo": "reales/r-cards-shuffle.ogg"
+  },
+  {
+   "id": "r-fire-whoosh",
+   "diseno": "fire/whoosh",
+   "grupo": "ambiente",
+   "nombre": "Llamarada",
+   "en": "Burst of flame",
+   "palabras": [
+    "fuego",
+    "incendio"
+   ],
+   "oye": [],
+   "ms": 1728,
+   "picoMs": 390,
+   "lufs": -14.0,
+   "sha256": "4c2cda0adca32a36682082a497e6261caa71da3d506494a97a486394ed14ba15",
+   "archivo": "reales/r-fire-whoosh.ogg"
+  },
+  {
+   "id": "r-thunder-crack",
+   "diseno": "thunder/crack",
+   "grupo": "ambiente",
+   "nombre": "Trueno cercano",
+   "en": "Thunder crack",
+   "palabras": [
+    "rayo",
+    "tormenta",
+    "relampago"
+   ],
+   "oye": [
+    "trueno",
+    "relampago"
+   ],
+   "ms": 7007,
+   "picoMs": 620,
+   "lufs": -14.0,
+   "sha256": "d1a9b265d9508a14f3121fdb4f06d0b5cf7f6a1364d67d3e570855a6fddd7665",
+   "archivo": "reales/r-thunder-crack.ogg"
+  },
+  {
+   "id": "r-thunder-distant",
+   "diseno": "thunder/distant",
+   "grupo": "ambiente",
+   "nombre": "Trueno lejano",
+   "en": "Distant thunder",
+   "palabras": [
+    "tormenta",
+    "lluvia"
+   ],
+   "oye": [
+    "tormenta"
+   ],
+   "ms": 7651,
+   "picoMs": 2410,
+   "lufs": -14.0,
+   "sha256": "ca878d62ffcc246329734096f86f42e4100914ad4e1a8a9655b17f29db08fce9",
+   "archivo": "reales/r-thunder-distant.ogg"
+  },
+  {
+   "id": "r-splash-big",
+   "diseno": "splash/big",
+   "grupo": "ambiente",
+   "nombre": "Chapuzón",
+   "en": "Big splash",
+   "palabras": [
+    "agua",
+    "piscina"
+   ],
+   "oye": [
+    "piscina",
+    "chapuzon"
+   ],
+   "ms": 1343,
+   "picoMs": 0,
+   "lufs": -18.1,
+   "sha256": "047c94644a13c6fbe35c189b719049a1a3853b38738d2dac2b5a91aa12b05601",
+   "archivo": "reales/r-splash-big.ogg"
+  },
+  {
+   "id": "r-water-plop",
+   "diseno": "water/plop",
+   "grupo": "ambiente",
+   "nombre": "Algo cae al agua",
+   "en": "Water plop",
+   "palabras": [
+    "gota"
+   ],
+   "oye": [],
+   "ms": 1294,
+   "picoMs": 140,
+   "lufs": -14.8,
+   "sha256": "bebd6d9f2d825a5ff6f49388106ffe46a761f3ccb2efd9e653caf627ab949c74",
+   "archivo": "reales/r-water-plop.ogg"
+  },
+  {
+   "id": "r-water-pour",
+   "diseno": "water/pour",
+   "grupo": "ambiente",
+   "nombre": "Verter agua",
+   "en": "Pouring water",
+   "palabras": [
+    "vaso"
+   ],
+   "oye": [],
+   "ms": 2364,
+   "picoMs": 820,
+   "lufs": -14.0,
+   "sha256": "ebb35ce1f1fb56c6ef1e32a56913e4953a8ba3e91f72403b58785a9ed4ebefd5",
+   "archivo": "reales/r-water-pour.ogg"
+  },
+  {
+   "id": "r-bubble-rise",
+   "diseno": "bubble/rise",
+   "grupo": "ambiente",
+   "nombre": "Burbujas que suben",
+   "en": "Rising bubbles",
+   "palabras": [
+    "agua"
+   ],
+   "oye": [
+    "burbujas"
+   ],
+   "ms": 892,
+   "picoMs": 380,
+   "lufs": -14.0,
+   "sha256": "92c8d7a4e0782a10885730764e55a2edbea6287c60851cbb0cd6d2df2548aa1b",
+   "archivo": "reales/r-bubble-rise.ogg"
+  },
+  {
+   "id": "r-wind-trees",
+   "diseno": "wind/trees",
+   "grupo": "fondo",
+   "nombre": "Viento en los árboles",
+   "en": "Wind in the trees",
+   "palabras": [
+    "hojas",
+    "bosque"
+   ],
+   "oye": [
+    "viento"
+   ],
+   "ms": 12000,
+   "picoMs": 2660,
+   "lufs": -22.0,
+   "sha256": "5f0a3c99df015b162ac8949a57cd4ac246f3cb436b4394a2b82ef750f205910f",
+   "archivo": "reales/r-wind-trees.ogg"
+  },
+  {
+   "id": "r-wind-gale",
+   "diseno": "wind/gale",
+   "grupo": "fondo",
+   "nombre": "Viento fuerte",
+   "en": "Gale",
+   "palabras": [
+    "tormenta",
+    "frio"
+   ],
+   "oye": [],
+   "ms": 12000,
+   "picoMs": 10340,
+   "lufs": -22.0,
+   "sha256": "ea8766824093411c89d24f26381943e6f80daddb8025e58cf06cde99de46a7ec",
+   "archivo": "reales/r-wind-gale.ogg"
+  },
+  {
+   "id": "r-rain-street",
+   "diseno": "rain/street",
+   "grupo": "fondo",
+   "nombre": "Lluvia en la calle",
+   "en": "Rain on the street",
+   "palabras": [
+    "agua",
+    "mojado"
+   ],
+   "oye": [
+    "lluvia",
+    "llueve",
+    "lloviendo"
+   ],
+   "ms": 12000,
+   "picoMs": 4050,
+   "lufs": -22.0,
+   "sha256": "c4d0cab8d775791e8c38256e2b41786665affedb5d23b826a59f6a1a7b9c2482",
+   "archivo": "reales/r-rain-street.ogg"
+  },
+  {
+   "id": "r-rain-window",
+   "diseno": "rain/window",
+   "grupo": "fondo",
+   "nombre": "Lluvia en la ventana",
+   "en": "Rain on a window",
+   "palabras": [
+    "casa",
+    "dormir"
+   ],
+   "oye": [],
+   "ms": 12000,
+   "picoMs": 8380,
+   "lufs": -22.0,
+   "sha256": "c3ba9f82d53d7404c60c54a44ba60ae575fd26dd5520a07cb8bf86806f2af6f1",
+   "archivo": "reales/r-rain-window.ogg"
+  },
+  {
+   "id": "r-rain-tin-roof",
+   "diseno": "rain/tin_roof",
+   "grupo": "fondo",
+   "nombre": "Lluvia en techo de lámina",
+   "en": "Rain on a tin roof",
+   "palabras": [
+    "zinc",
+    "casa"
+   ],
+   "oye": [],
+   "ms": 12000,
+   "picoMs": 3260,
+   "lufs": -22.0,
+   "sha256": "a1397d50886d8aa58559179a12d00f28a0546bd172923a1f7d11f98087185c17",
+   "archivo": "reales/r-rain-tin-roof.ogg"
+  },
+  {
+   "id": "r-rain-umbrella",
+   "diseno": "rain/umbrella",
+   "grupo": "fondo",
+   "nombre": "Lluvia en un paraguas",
+   "en": "Rain on an umbrella",
+   "palabras": [
+    "mojado"
+   ],
+   "oye": [
+    "paraguas"
+   ],
+   "ms": 12000,
+   "picoMs": 4860,
+   "lufs": -22.5,
+   "sha256": "adf113d754650f673f992680a293cc0307e61904ad9d22b9cc4bb4cb3df22c16",
+   "archivo": "reales/r-rain-umbrella.ogg"
+  },
+  {
+   "id": "r-hail-roof",
+   "diseno": "hail/roof",
+   "grupo": "fondo",
+   "nombre": "Granizo en el techo",
+   "en": "Hail on a roof",
+   "palabras": [
+    "tormenta"
+   ],
+   "oye": [
+    "granizo"
+   ],
+   "ms": 12000,
+   "picoMs": 10830,
+   "lufs": -22.0,
+   "sha256": "c8138b15fd1018a1eb8d826672429c83cf076a04dde203ffff1b7511371a6168",
+   "archivo": "reales/r-hail-roof.ogg"
+  },
+  {
+   "id": "r-waves-sand",
+   "diseno": "waves/sand",
+   "grupo": "fondo",
+   "nombre": "Olas en la arena",
+   "en": "Waves on sand",
+   "palabras": [
+    "mar",
+    "playa",
+    "oceano"
+   ],
+   "oye": [
+    "playa",
+    "olas",
+    "el mar"
+   ],
+   "ms": 12000,
+   "picoMs": 2820,
+   "lufs": -22.0,
+   "sha256": "e50f14f0da4c529894d659751b8c36decc0cadd58c0e805164a912259785e19a",
+   "archivo": "reales/r-waves-sand.ogg"
+  },
+  {
+   "id": "r-waves-rocks",
+   "diseno": "waves/rocks",
+   "grupo": "fondo",
+   "nombre": "Olas en las rocas",
+   "en": "Waves on rocks",
+   "palabras": [
+    "mar",
+    "costa"
+   ],
+   "oye": [],
+   "ms": 12000,
+   "picoMs": 1210,
+   "lufs": -22.0,
+   "sha256": "9936d02a9d636cfdb78602349aea0e69913d233214fc4f68dc16d4f04e162461",
+   "archivo": "reales/r-waves-rocks.ogg"
+  },
+  {
+   "id": "r-stream-brook",
+   "diseno": "stream/brook",
+   "grupo": "fondo",
+   "nombre": "Arroyo",
+   "en": "Brook",
+   "palabras": [
+    "rio",
+    "agua",
+    "naturaleza"
+   ],
+   "oye": [
+    "arroyo",
+    "rio"
+   ],
+   "ms": 12000,
+   "picoMs": 640,
+   "lufs": -22.0,
+   "sha256": "c29c23e13bc8f2d9a369f5aedba7dc7c6092ede8aaed1b93d5a33f123bd58604",
+   "archivo": "reales/r-stream-brook.ogg"
+  },
+  {
+   "id": "r-forest-morning",
+   "diseno": "forest/morning",
+   "grupo": "fondo",
+   "nombre": "Bosque de mañana",
+   "en": "Forest in the morning",
+   "palabras": [
+    "pajaros",
+    "naturaleza"
+   ],
+   "oye": [
+    "bosque"
+   ],
+   "ms": 12000,
+   "picoMs": 1700,
+   "lufs": -22.0,
+   "sha256": "c509cf7b9b33f1c5d3126d09aec6ae3f3b7e55e2f484a8412afb281e45fbe3a3",
+   "archivo": "reales/r-forest-morning.ogg"
+  },
+  {
+   "id": "r-night-crickets",
+   "diseno": "night/crickets",
+   "grupo": "fondo",
+   "nombre": "Noche con grillos",
+   "en": "Night crickets",
+   "palabras": [
+    "campo"
+   ],
+   "oye": [
+    "grillos"
+   ],
+   "ms": 12000,
+   "picoMs": 6000,
+   "lufs": -22.0,
+   "sha256": "16ab2207c455f43353a37e7bf2c3cf8db059c21beb8ddf959161056ee83fe345",
+   "archivo": "reales/r-night-crickets.ogg"
+  },
+  {
+   "id": "r-jungle-night",
+   "diseno": "jungle/night",
+   "grupo": "fondo",
+   "nombre": "Selva de noche",
+   "en": "Jungle at night",
+   "palabras": [
+    "animales"
+   ],
+   "oye": [
+    "selva"
+   ],
+   "ms": 12000,
+   "picoMs": 7540,
+   "lufs": -22.0,
+   "sha256": "628fb2302558878a540459085e297179c48aa7164cfc3b9c841101cb0d551447",
+   "archivo": "reales/r-jungle-night.ogg"
+  },
+  {
+   "id": "r-fire-camp",
+   "diseno": "fire/camp",
+   "grupo": "fondo",
+   "nombre": "Fogata",
+   "en": "Campfire",
+   "palabras": [
+    "fuego",
+    "lena",
+    "camping"
+   ],
+   "oye": [
+    "fogata",
+    "chimenea"
+   ],
+   "ms": 12000,
+   "picoMs": 1100,
+   "lufs": -22.2,
+   "sha256": "98b5ee1225d377ef8394bc4d0eeaf171f761c68918f3e04ca4ae48b6f4dd2663",
+   "archivo": "reales/r-fire-camp.ogg"
+  },
+  {
+   "id": "r-city-street",
+   "diseno": "city/street",
+   "grupo": "fondo",
+   "nombre": "Calle de ciudad",
+   "en": "City street",
+   "palabras": [
+    "trafico",
+    "autos"
+   ],
+   "oye": [
+    "trafico"
+   ],
+   "ms": 12000,
+   "picoMs": 7840,
+   "lufs": -22.0,
+   "sha256": "172c763419a4e249345d1d5676b0dce73da8712b436c675d9649b26f290bb0b4",
+   "archivo": "reales/r-city-street.ogg"
+  },
+  {
+   "id": "r-city-distant",
+   "diseno": "city/distant",
+   "grupo": "fondo",
+   "nombre": "Ciudad a lo lejos",
+   "en": "Distant city",
+   "palabras": [
+    "trafico"
+   ],
+   "oye": [],
+   "ms": 12000,
+   "picoMs": 7920,
+   "lufs": -22.0,
+   "sha256": "b8d9d5e45f1c8295ce4a556367c261c5d4a603719884c2de5c05bb68ade59228",
+   "archivo": "reales/r-city-distant.ogg"
+  },
+  {
+   "id": "r-cafe-busy",
+   "diseno": "cafe/busy",
+   "grupo": "fondo",
+   "nombre": "Cafetería llena",
+   "en": "Busy café",
+   "palabras": [
+    "restaurante",
+    "gente"
+   ],
+   "oye": [
+    "cafeteria",
+    "restaurante"
+   ],
+   "ms": 12000,
+   "picoMs": 7510,
+   "lufs": -22.0,
+   "sha256": "f408eab54ab7362ecf09cb892bdda3af74b6c8a146a337aab81c6cc33961f2a0",
+   "archivo": "reales/r-cafe-busy.ogg"
+  },
+  {
+   "id": "r-factory-workshop",
+   "diseno": "factory/workshop",
+   "grupo": "fondo",
+   "nombre": "Taller",
+   "en": "Workshop",
+   "palabras": [
+    "fabrica",
+    "maquinas"
+   ],
+   "oye": [
+    "fabrica",
+    "taller"
+   ],
+   "ms": 12000,
+   "picoMs": 7070,
+   "lufs": -22.0,
+   "sha256": "dc55831a7273e98f7f3966a5e8012c135a51b8d33e4c33ccd010a5fad6a471d8",
+   "archivo": "reales/r-factory-workshop.ogg"
+  },
+  {
+   "id": "r-underwater-deep",
+   "diseno": "underwater/deep",
+   "grupo": "fondo",
+   "nombre": "Bajo el agua",
+   "en": "Underwater",
+   "palabras": [
+    "mar",
+    "buceo"
+   ],
+   "oye": [
+    "bajo el agua",
+    "buceo"
+   ],
+   "ms": 12000,
+   "picoMs": 7150,
+   "lufs": -22.4,
+   "sha256": "4ad9028dd7e12ce3c7566997b4be4b891e31a0bdc20300b5809335594ea54671",
+   "archivo": "reales/r-underwater-deep.ogg"
+  },
+  {
+   "id": "r-space-hum-ship",
+   "diseno": "space_hum/ship",
+   "grupo": "fondo",
+   "nombre": "Nave espacial",
+   "en": "Spaceship hum",
+   "palabras": [
+    "espacio",
+    "futuro"
+   ],
+   "oye": [
+    "nave espacial"
+   ],
+   "ms": 12000,
+   "picoMs": 5120,
+   "lufs": -22.0,
+   "sha256": "56901925d61305cdb7e01970d9459ee630dfb396ac9c92f1eb2878b3fe1375c3",
+   "archivo": "reales/r-space-hum-ship.ogg"
+  },
+  {
+   "id": "r-room-tone-quiet",
+   "diseno": "room_tone/quiet",
+   "grupo": "fondo",
+   "nombre": "Cuarto en silencio",
+   "en": "Quiet room",
+   "palabras": [
+    "habitacion"
+   ],
+   "oye": [],
+   "ms": 12000,
+   "picoMs": 2250,
+   "lufs": -22.0,
+   "sha256": "daf56b8f8ca305c6aa456d584711691d3562ab2c1e5a3c487e3a70016d6b2a1e",
+   "archivo": "reales/r-room-tone-quiet.ogg"
+  },
+  {
+   "id": "r-crackle-vinyl",
+   "diseno": "crackle/vinyl",
+   "grupo": "fondo",
+   "nombre": "Vinilo antiguo",
+   "en": "Vinyl crackle",
+   "palabras": [
+    "disco",
+    "retro"
+   ],
+   "oye": [
+    "vinilo"
+   ],
+   "ms": 12000,
+   "picoMs": 3160,
+   "lufs": -23.7,
+   "sha256": "3ff89b07f37546b7ba63586660a138b20e09fa459fe379f7449779d15ea7a4db",
+   "archivo": "reales/r-crackle-vinyl.ogg"
+  },
+  {
+   "id": "r-jump-soft",
+   "diseno": "jump/soft",
+   "grupo": "juego",
+   "nombre": "Salto",
+   "en": "Jump",
+   "palabras": [
+    "saltar",
+    "brincar"
+   ],
+   "oye": [],
+   "ms": 427,
+   "picoMs": 0,
+   "lufs": -14.0,
+   "sha256": "e2a7f16fb5e22bd064fbd9867a83fd95227c3438a9400c029ab16533fa087187",
+   "archivo": "reales/r-jump-soft.ogg"
+  },
+  {
+   "id": "r-jump-spring",
+   "diseno": "jump/spring",
+   "grupo": "juego",
+   "nombre": "Salto con resorte",
+   "en": "Spring jump",
+   "palabras": [
+    "saltar",
+    "rebote"
+   ],
+   "oye": [],
+   "ms": 708,
+   "picoMs": 0,
+   "lufs": -14.3,
+   "sha256": "3b70b21b17bf527d70f9ca91dd2259f224997486531f6180386af05c4c132821",
+   "archivo": "reales/r-jump-spring.ogg"
+  },
+  {
+   "id": "r-jump-chip",
+   "diseno": "jump/chip",
+   "grupo": "juego",
+   "nombre": "Salto de 8 bits",
+   "en": "8-bit jump",
+   "palabras": [
+    "saltar",
+    "retro"
+   ],
+   "oye": [],
+   "ms": 304,
+   "picoMs": 0,
+   "lufs": -14.0,
+   "sha256": "28d701251c7c0713fc865c1f39caa0ed9eea417ecd4d18ac945ca7d7988829f5",
+   "archivo": "reales/r-jump-chip.ogg"
+  },
+  {
+   "id": "r-dash-air",
+   "diseno": "dash/air",
+   "grupo": "juego",
+   "nombre": "Impulso rápido",
+   "en": "Dash",
+   "palabras": [
+    "correr"
+   ],
+   "oye": [],
+   "ms": 545,
+   "picoMs": 160,
+   "lufs": -14.1,
+   "sha256": "bbadaf5ebffcb632998478662a9746cf02cbafcadd08e33379bfcf7b2f0f200c",
+   "archivo": "reales/r-dash-air.ogg"
+  },
+  {
+   "id": "r-coin-chip",
+   "diseno": "coin/chip",
+   "grupo": "juego",
+   "nombre": "Moneda de 8 bits",
+   "en": "8-bit coin",
+   "palabras": [
+    "retro",
+    "dinero",
+    "premio"
+   ],
+   "oye": [],
+   "ms": 570,
+   "picoMs": 0,
+   "lufs": -14.0,
+   "sha256": "d61b5eb056220b2f7ece3322d544239e20d46017685f6caa586afbb550e85633",
+   "archivo": "reales/r-coin-chip.ogg"
+  },
+  {
+   "id": "r-gem-sparkle",
+   "diseno": "gem/sparkle",
+   "grupo": "juego",
+   "nombre": "Gema",
+   "en": "Gem",
+   "palabras": [
+    "diamante",
+    "premio"
+   ],
+   "oye": [],
+   "ms": 1012,
+   "picoMs": 140,
+   "lufs": -14.0,
+   "sha256": "669ac3aecf619d76d311d2450b94dbfd9cca37f471f75a14eb41036f44a89dd6",
+   "archivo": "reales/r-gem-sparkle.ogg"
+  },
+  {
+   "id": "r-pickup-blip",
+   "diseno": "pickup/blip",
+   "grupo": "juego",
+   "nombre": "Recoger algo",
+   "en": "Pickup",
+   "palabras": [
+    "tomar",
+    "objeto"
+   ],
+   "oye": [],
+   "ms": 455,
+   "picoMs": 70,
+   "lufs": -14.1,
+   "sha256": "68d162507479421fec369aa880894c6b7ea50fc62022103eadd433b97e5b3fc1",
+   "archivo": "reales/r-pickup-blip.ogg"
+  },
+  {
+   "id": "r-hit-punch",
+   "diseno": "hit/punch",
+   "grupo": "juego",
+   "nombre": "Golpe que acierta",
+   "en": "Hit",
+   "palabras": [
+    "pelea"
+   ],
+   "oye": [],
+   "ms": 314,
+   "picoMs": 10,
+   "lufs": -15.8,
+   "sha256": "7d8200802a8c058fb4a00adcd96843cf034d0d62b2a3dcdae5246566e95291bd",
+   "archivo": "reales/r-hit-punch.ogg"
+  },
+  {
+   "id": "r-hit-crit",
+   "diseno": "hit/crit",
+   "grupo": "juego",
+   "nombre": "Golpe crítico",
+   "en": "Critical hit",
+   "palabras": [
+    "pelea",
+    "fuerte"
+   ],
+   "oye": [],
+   "ms": 590,
+   "picoMs": 50,
+   "lufs": -14.0,
+   "sha256": "6ed0a0ec7b3cbd2775cc091195299bba691f445dfcc566cbd954166e6b421f81",
+   "archivo": "reales/r-hit-crit.ogg"
+  },
+  {
+   "id": "r-hurt-thud",
+   "diseno": "hurt/thud",
+   "grupo": "juego",
+   "nombre": "Te golpearon",
+   "en": "Hurt",
+   "palabras": [
+    "dano",
+    "perder",
+    "vida"
+   ],
+   "oye": [],
+   "ms": 408,
+   "picoMs": 10,
+   "lufs": -16.4,
+   "sha256": "9fa5652244c278fd656d30b6f3b5d822e8680be644ac359e271e2affd8837223",
+   "archivo": "reales/r-hurt-thud.ogg"
+  },
+  {
+   "id": "r-hurt-chip",
+   "diseno": "hurt/chip",
+   "grupo": "juego",
+   "nombre": "Daño de 8 bits",
+   "en": "8-bit hurt",
+   "palabras": [
+    "retro",
+    "perder",
+    "vida"
+   ],
+   "oye": [],
+   "ms": 316,
+   "picoMs": 0,
+   "lufs": -14.1,
+   "sha256": "1cb148cf2e087f2a370bd0f928253a40faae3da8afc01610ff5c2f65180b1f27",
+   "archivo": "reales/r-hurt-chip.ogg"
+  },
+  {
+   "id": "r-shield-block",
+   "diseno": "shield/block",
+   "grupo": "juego",
+   "nombre": "Escudo que bloquea",
+   "en": "Shield block",
+   "palabras": [
+    "defensa"
+   ],
+   "oye": [],
+   "ms": 685,
+   "picoMs": 0,
+   "lufs": -14.8,
+   "sha256": "b73feb7eaa16905003f76f7f13539218b8af86dae67acfc5ca233f0448b9af0b",
+   "archivo": "reales/r-shield-block.ogg"
+  },
+  {
+   "id": "r-laser-chip",
+   "diseno": "laser/chip",
+   "grupo": "juego",
+   "nombre": "Láser de 8 bits",
+   "en": "8-bit laser",
+   "palabras": [
+    "retro",
+    "disparo"
+   ],
+   "oye": [],
+   "ms": 282,
+   "picoMs": 0,
+   "lufs": -14.0,
+   "sha256": "4a79fbac8f5a6dbba08b9b6f83ee14ae031648d97b9e926960dd0ec728d21983",
+   "archivo": "reales/r-laser-chip.ogg"
+  },
+  {
+   "id": "r-laser-pulse",
+   "diseno": "laser/pulse",
+   "grupo": "juego",
+   "nombre": "Disparo láser",
+   "en": "Laser pulse",
+   "palabras": [
+    "nave"
+   ],
+   "oye": [],
+   "ms": 1167,
+   "picoMs": 0,
+   "lufs": -14.0,
+   "sha256": "00253e26341e51794781b1839f985c6ff9c54c50238491735164069a74ec5038",
+   "archivo": "reales/r-laser-pulse.ogg"
+  },
+  {
+   "id": "r-shot-pistol",
+   "diseno": "shot/pistol",
+   "grupo": "juego",
+   "nombre": "Disparo de juego",
+   "en": "Game gunshot",
+   "palabras": [
+    "pistola"
+   ],
+   "oye": [],
+   "ms": 654,
+   "picoMs": 10,
+   "lufs": -14.0,
+   "sha256": "f723eb5377e3347c611a0de37c744933f2fc677e62b732929eec3a32c74ef02d",
+   "archivo": "reales/r-shot-pistol.ogg"
+  },
+  {
+   "id": "r-explosion-chip",
+   "diseno": "explosion/chip",
+   "grupo": "juego",
+   "nombre": "Explosión de 8 bits",
+   "en": "8-bit explosion",
+   "palabras": [
+    "retro"
+   ],
+   "oye": [],
+   "ms": 1091,
+   "picoMs": 0,
+   "lufs": -14.0,
+   "sha256": "4096370d1bb31c8a3accd992fa83231cb9821a3bd042954d0f79971434263223",
+   "archivo": "reales/r-explosion-chip.ogg"
+  },
+  {
+   "id": "r-break-crate",
+   "diseno": "break/crate",
+   "grupo": "juego",
+   "nombre": "Caja que se rompe",
+   "en": "Crate breaking",
+   "palabras": [
+    "madera"
+   ],
+   "oye": [],
+   "ms": 545,
+   "picoMs": 20,
+   "lufs": -14.0,
+   "sha256": "a8daec7e568b2e1644596a9b3a4c08ffeeef96ffb3ae0fe9448797fd9093f411",
+   "archivo": "reales/r-break-crate.ogg"
+  },
+  {
+   "id": "r-chest-open",
+   "diseno": "chest/open",
+   "grupo": "juego",
+   "nombre": "Cofre que se abre",
+   "en": "Chest opening",
+   "palabras": [
+    "tesoro",
+    "premio"
+   ],
+   "oye": [],
+   "ms": 1394,
+   "picoMs": 380,
+   "lufs": -14.0,
+   "sha256": "7d707c4e54d0421eff9209466a0b4aa2e7453dc7e82375dddb55d0d6e081764b",
+   "archivo": "reales/r-chest-open.ogg"
+  },
+  {
+   "id": "r-teleport-in",
+   "diseno": "teleport/in",
+   "grupo": "juego",
+   "nombre": "Teletransporte",
+   "en": "Teleport",
+   "palabras": [
+    "magia",
+    "portal"
+   ],
+   "oye": [],
+   "ms": 1116,
+   "picoMs": 20,
+   "lufs": -14.0,
+   "sha256": "fe8e6fc4109bd8983851800206445f8e4a425e9b92214d64fd1c7e73f52d01a0",
+   "archivo": "reales/r-teleport-in.ogg"
+  },
+  {
+   "id": "r-magic-cast",
+   "diseno": "magic/cast",
+   "grupo": "juego",
+   "nombre": "Hechizo",
+   "en": "Magic cast",
+   "palabras": [
+    "magia",
+    "varita"
+   ],
+   "oye": [],
+   "ms": 1698,
+   "picoMs": 500,
+   "lufs": -14.0,
+   "sha256": "4e1dfa0c26a9d60a58c7efb1b0319f5122fd69241bb9e0308f50ad78080f1027",
+   "archivo": "reales/r-magic-cast.ogg"
+  },
+  {
+   "id": "r-heal-chime",
+   "diseno": "heal/chime",
+   "grupo": "juego",
+   "nombre": "Recuperar vida",
+   "en": "Heal",
+   "palabras": [
+    "curar",
+    "salud"
+   ],
+   "oye": [],
+   "ms": 2592,
+   "picoMs": 370,
+   "lufs": -14.0,
+   "sha256": "3f6332cd6c75bc44de9c8233ff4c098b86daa5256ab2669979f3846781376d96",
+   "archivo": "reales/r-heal-chime.ogg"
+  },
+  {
+   "id": "r-power-up-chip",
+   "diseno": "power_up/chip",
+   "grupo": "juego",
+   "nombre": "Poder de 8 bits",
+   "en": "8-bit power-up",
+   "palabras": [
+    "retro",
+    "mejora"
+   ],
+   "oye": [],
+   "ms": 666,
+   "picoMs": 10,
+   "lufs": -14.0,
+   "sha256": "f4bdf2013797c679b60cc097a25d1ba4f7106793ede66e7a6a0a26535e919d9e",
+   "archivo": "reales/r-power-up-chip.ogg"
+  },
+  {
+   "id": "r-one-up-chip",
+   "diseno": "one_up/chip",
+   "grupo": "juego",
+   "nombre": "Vida extra",
+   "en": "Extra life",
+   "palabras": [
+    "retro",
+    "8",
+    "bits"
+   ],
+   "oye": [],
+   "ms": 832,
+   "picoMs": 340,
+   "lufs": -14.0,
+   "sha256": "be5bb8bbc0462aa222d8a8aacd95ded0890b89398a3f5ba34ab6183d1bb1f6df",
+   "archivo": "reales/r-one-up-chip.ogg"
+  },
+  {
+   "id": "r-checkpoint-chime",
+   "diseno": "checkpoint/chime",
+   "grupo": "juego",
+   "nombre": "Punto de control",
+   "en": "Checkpoint",
+   "palabras": [
+    "guardar",
+    "avance"
+   ],
+   "oye": [],
+   "ms": 2835,
+   "picoMs": 230,
+   "lufs": -14.0,
+   "sha256": "d64a390a488938824bb1705b71d850abafb54660f757a28ca32e077a2a3ac355",
+   "archivo": "reales/r-checkpoint-chime.ogg"
+  },
+  {
+   "id": "r-secret-reveal",
+   "diseno": "secret/reveal",
+   "grupo": "juego",
+   "nombre": "Secreto descubierto",
+   "en": "Secret revealed",
+   "palabras": [
+    "misterio"
+   ],
+   "oye": [],
+   "ms": 1957,
+   "picoMs": 270,
+   "lufs": -14.0,
+   "sha256": "293d165f1aca96a50743215dd0486246fef4030cc61666678aaea7c392fa8d75",
+   "archivo": "reales/r-secret-reveal.ogg"
+  },
+  {
+   "id": "r-menu-move",
+   "diseno": "menu/move",
+   "grupo": "juego",
+   "nombre": "Mover en el menú",
+   "en": "Menu move",
+   "palabras": [
+    "elegir"
+   ],
+   "oye": [],
+   "ms": 244,
+   "picoMs": 10,
+   "lufs": -14.0,
+   "sha256": "558f5d642990499d0c0d8458f92f7eff7db644908b3d9416ea0cac15a5bbfd77",
+   "archivo": "reales/r-menu-move.ogg"
+  },
+  {
+   "id": "r-menu-select",
+   "diseno": "menu/select",
+   "grupo": "juego",
+   "nombre": "Elegir en el menú",
+   "en": "Menu select",
+   "palabras": [
+    "aceptar"
+   ],
+   "oye": [],
+   "ms": 2063,
+   "picoMs": 60,
+   "lufs": -14.0,
+   "sha256": "dafaf4f4664a9005314cad670525557d065a2a9c8e7b2b13cd4c38037a669aee",
+   "archivo": "reales/r-menu-select.ogg"
+  },
+  {
+   "id": "r-menu-back",
+   "diseno": "menu/back",
+   "grupo": "juego",
+   "nombre": "Volver en el menú",
+   "en": "Menu back",
+   "palabras": [
+    "atras"
+   ],
+   "oye": [],
+   "ms": 1782,
+   "picoMs": 20,
+   "lufs": -14.0,
+   "sha256": "dca0738c6e4f739cbb4f74e6f0bb88b59c69e8d946f44457fdcb6333b2866911",
+   "archivo": "reales/r-menu-back.ogg"
+  },
+  {
+   "id": "r-win-chip",
+   "diseno": "win/chip",
+   "grupo": "juego",
+   "nombre": "Victoria de 8 bits",
+   "en": "8-bit win",
+   "palabras": [
+    "ganar",
+    "retro"
+   ],
+   "oye": [],
+   "ms": 1778,
+   "picoMs": 730,
+   "lufs": -14.0,
+   "sha256": "9733bd7981d27b926dd1a8f4c065e3671f1390fd333d59dc76fe2af79e17068c",
+   "archivo": "reales/r-win-chip.ogg"
+  },
+  {
+   "id": "r-lose-descend",
+   "diseno": "lose/descend",
+   "grupo": "juego",
+   "nombre": "Perdiste",
+   "en": "You lose",
+   "palabras": [
+    "derrota",
+    "fin"
+   ],
+   "oye": [],
+   "ms": 3358,
+   "picoMs": 610,
+   "lufs": -14.0,
+   "sha256": "5dfcef998a43bd926fbf0022044d83fc58621087bba8cf786a016c302b1b54fb",
+   "archivo": "reales/r-lose-descend.ogg"
+  },
+  {
+   "id": "r-lose-chip",
+   "diseno": "lose/chip",
+   "grupo": "juego",
+   "nombre": "Derrota de 8 bits",
+   "en": "8-bit lose",
+   "palabras": [
+    "perder",
+    "retro",
+    "fin"
+   ],
+   "oye": [],
+   "ms": 1630,
+   "picoMs": 190,
+   "lufs": -14.0,
+   "sha256": "1679018c268a160120564b8c9fda96cb478a54cd5869970f9e4474fec7745b60",
+   "archivo": "reales/r-lose-chip.ogg"
+  }
+ ]
+}

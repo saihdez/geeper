@@ -20,6 +20,7 @@ const h = vi.hoisted(() => {
     traducir: { proyecto: { id: "tr1", nombre: "Hecho" } },
     ideas: { ideas: ["uno", "dos"] },
     replicar: { id: "w1" },
+    sonidosSolos: { puestos: 4 },
     webs: { id: "w2" },
     anuncios: { campana: { id: "ca1" } },
     juegos: { juego: "j1" },
@@ -59,6 +60,8 @@ vi.mock("@/app/api/ideas-tema/route", () => ({ POST: h.fake("ideas") }));
 vi.mock("@/app/api/juegos/route", () => ({ POST: h.fake("juegos") }));
 vi.mock("@/app/api/media/[app]/route", () => ({ POST: h.fake("instalarWeb") }));
 vi.mock("@/app/api/media/[app]/escritorio/route", () => ({ POST: h.fake("escritorio") }));
+vi.mock("@/app/api/proyectos/[id]/efecto/route", () => ({ POST: h.fake("efecto") }));
+vi.mock("@/app/api/proyectos/[id]/sonidos-solos/route", () => ({ POST: h.fake("sonidosSolos") }));
 vi.mock("@/app/api/proyectos/[id]/musica-ia/route", () => ({ POST: h.fake("musicaIa") }));
 vi.mock("@/servicios/publicar-render", () => ({
   publicarRender: async (id: string, cuerpo: unknown) => {
@@ -174,6 +177,8 @@ describe("hacerMano: cada mano llama a su ruta y contesta con palabras simples",
     ["clientes.buscar", { giro: "belleza", zona: "Heredia, Costa Rica" }, null],
     ["gente.pregunta", { tema: "barbería" }, null],
     ["cuenta.seguir", { cuenta: "@platzi", red: "youtube" }, null],
+    ["video.sonidos", {}, "p1"],
+    ["video.sonidos", { sonido: "aplausos", segundo: "4,5" }, "p1"],
   ];
 
   it.each(CASOS.map((c, i) => [`${i}: ${c[0]} ${JSON.stringify(c[1])}`, c] as const))("%s", async (_n, c) => {

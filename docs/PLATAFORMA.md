@@ -64,7 +64,7 @@ Tarjeta: «no» no la usa; «al crear», sólo al crear algo con IA; «sí», la
 | Editar lo que se dice | en el video | Cambiar el texto, los subtítulos, quitar palabras o silencios y reordenar escenas. | Para corregir o acortar sin rehacer el video. | no (al momento; crear el video de nuevo ~1 min) |
 | Voz del video | en el video | Elegir otra voz escuchándola, clonar la tuya o diseñar una nueva. | Si la voz no convence. | al crear |
 | Música | en el video | Elegir o crear música, ajustar su volumen y que los cortes sigan el ritmo. | Para darle energía al video. | al crear |
-| Efectos de sonido | en el video | Agregar sonidos (incluidos, ya creados o descritos con palabras) en un momento exacto. | Para remarcar momentos. | al crear |
+| Efectos de sonido | en el video | Casi 400 sonidos listos (puertas, animales, lluvia, cocina, golpes…) que se buscan escribiendo, o puestos solos en los cambios de escena, los textos y lo que nombra la voz. | Para remarcar momentos y dar ambiente. | al crear |
 | Imagen con IA | en el video | Retocar con una instrucción la imagen de una escena o dibujar una nueva. | Si una imagen no encaja. | sí (~1 min) |
 | Añadir efecto animado | en el video | Efectos en movimiento (flechas, brillos, marcos) elegidos viéndolos. | Para destacar algo sin abrir otro programa. | no |
 | Planos de lanzamiento | en el video | Pantallas listas (precio, características, llamada a la acción) para poner sobre una escena. | En videos de producto o lanzamiento. | no |
@@ -130,6 +130,7 @@ botones). Se pueden encadenar: «crea un video sobre X, tradúcelo al inglés y 
 | Terminar el video | `video.armar` | en el video | Arma la versión final del video abierto para verla, descargarla o publicarla. | sí |
 | Hacer otra versión en otro idioma | `video.traducir` | en el video | Crea una copia del video en otro idioma (inglés, portugués, francés, italiano o español) con la voz y los subtítulos traducidos. | sí |
 | Crear música nueva para el video | `video.musica` | en el video | Compone música original para el video con el ánimo que pidas (alegre, tranquila, épica…) y la pone debajo. | sí |
+| Poner efectos de sonido en el video | `video.sonidos` | en el video | Pone sonidos solos (cambios de escena, textos y lo que nombra la voz) o uno en particular (lluvia, puerta, aplausos…) en el segundo que digas. | no |
 | Rehacer la voz | `video.voz` | en el video | Vuelve a grabar la voz del video con el guion actual (sirve después de cambiar el texto). | sí |
 | Publicar el video | `video.publicar` | Cuentas | Sube la versión final aprobada del video a una red conectada (YouTube, TikTok, Instagram…), con su nombre de título. | no |
 | Sacar clips de un video largo | `clips.buscar` | Clips | Busca los mejores momentos de un video largo (enlace de YouTube, Twitch… o un archivo) para convertirlos en clips cortos. | sí |

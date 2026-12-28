@@ -24,13 +24,14 @@ import { comandoGpuSolo } from "@/lib/gpu-solo";
 import { abrirPuente, motorLlama, type Dibujar, type MotorTexto } from "./juegos-puente";
 import {
   ajustesAgente, erroresDelJuego, etapaDeHerramienta, IdJuego, leerEventos, MetaJuego, MOTORES_JUEGO, pantallaVacia,
-  problemasParaAgente, promptAgente, reglasGeeper, slugJuego, tituloProvisional,
+  problemasParaAgente, promptAgente, reglasGeeper, slugJuego, SONIDOS_JUEGO, tituloProvisional,
   type MotorJuego, type PedidoJuego,
 } from "@/lib/juegos-texto";
 import { pausarParaWan, reanudarLuego } from "@/lib/liberar-mpt";
 import { LLAMA_MODELO, LLAMA_SERVER, QWEN4_GGUF } from "./llama-local";
 import { abrirNavegador, rutaChrome } from "@/lib/navegador";
 import { ESCRITORIO, pythonDeVenv } from "@/lib/plataforma";
+import { rutaSonidoLibre, sonidoLibre } from "@/lib/audio-libre";
 import { correr, matarArbol, type Registro } from "@/lib/proceso";
 import { dirDatos, ESTUDIO, FFMPEG, GPU_SOLO_BIN } from "@/lib/rutas";
 import { faltaEnInstalacion, generarImagenes, instalacionWan2gp } from "@/lib/wan2gp";
@@ -218,11 +219,23 @@ async function tomarTarjeta(descripcion: string, a: Ayudas): Promise<{ soltar():
   };
 }
 
-/** Deja la carpeta lista para el agente: ajustes cerrados, prompt de sistema y dependencias enlazadas. */
+/** Los efectos de sonido ya hechos, en MP3 (lo leen todos los navegadores). Los que ya están no se tocan. */
+export async function ponerSonidosDeJuego(codigo: string): Promise<void> {
+  const dir = path.join(codigo, "public", "assets", "sfx");
+  await fs.mkdir(dir, { recursive: true });
+  await Promise.all(Object.entries(SONIDOS_JUEGO).map(async ([clave, id]) => {
+    const s = sonidoLibre(id);
+    const salida = path.join(dir, `${clave}.mp3`);
+    if (s && !existsSync(salida)) await correr(FFMPEG, ["-v", "error", "-y", "-i", rutaSonidoLibre(s), "-c:a", "libmp3lame", "-q:a", "4", salida], { timeout: 60_000 });
+  }));
+}
+
+/** Deja la carpeta lista para el agente: sonidos, ajustes cerrados, prompt de sistema y dependencias enlazadas. */
 async function prepararCarpeta(id: string): Promise<{ sistema: string; casa: string }> {
   const dir = dirJuego(id);
   const codigo = dirCodigo(id);
   await fs.mkdir(path.join(codigo, ".qwen"), { recursive: true });
+  await ponerSonidosDeJuego(codigo);
   const umbral = Math.round(((CONTEXTO * 0.75) / LIMITE_OPENGAME) * 100) / 100;
   await fs.writeFile(path.join(codigo, ".qwen", "settings.json"), JSON.stringify(ajustesAgente({ plantillas: PLANTILLAS_JUEGO, docs: DOCS_JUEGO, umbralCompresion: umbral }), null, 2));
   // El prompt con el que OpenGame se evaluó, con las rutas de esta PC, más las reglas de Geeper.

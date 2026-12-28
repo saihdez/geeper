@@ -78,7 +78,7 @@ export async function editarGrabacion(
 
   await h.etapa("Quitando lo que sobra", 0.8);
   const { p: dirigido, hecho } = dirigir(entera, { ritmo, sin: o.sin, idioma: o.idioma, db: await dbPorSegundo(path.join(h.dir, "assets", "voz-tramo.wav")) });
-  const { p, puestos } = o.sin.includes("sonidos") ? { p: dirigido, puestos: 0 } : await ponerSonidosSolos(h.dir, dirigido, false);
+  const { p, puestos } = o.sin.includes("sonidos") ? { p: dirigido, puestos: 0 } : await ponerSonidosSolos(h.dir, dirigido, { cambios: false, nombrados: false });
   const final: HechoDirector = { ...hecho, sonidos: puestos, ...(sinEjemplo ? { sinEjemplo } : {}) };
   h.signal?.throwIfAborted();
   const editado: Proyecto = { ...p, origen: { ...p.origen, director: final } };

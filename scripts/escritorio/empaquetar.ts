@@ -262,7 +262,7 @@ async function main() {
   fs.writeFileSync(path.join(APP, "esquema.sql"), esquema.slice(esquema.indexOf("--")));
   copiar(path.join(REPO, "py"), path.join(APP, "py"));
   fs.rmSync(path.join(APP, "py", "__pycache__"), { recursive: true, force: true });
-  // Música y efectos libres (CC0, src/lib/audio-libre.ts): unos 7 MB.
+  // Música y efectos libres (CC0, src/lib/audio-libre.ts): unos 17 MB.
   copiar(path.join(REPO, "audio-libre"), path.join(APP, "audio-libre"));
   // Efectos animados en pixel art (MIT, src/lib/efectos-animados.ts): unos 8 MB.
   copiar(path.join(REPO, "efectos-animados"), path.join(APP, "efectos-animados"));

@@ -401,6 +401,9 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes, 
       } else if (r.accion === "alinearMusica") {
         const x = await postJson<{ cambio: boolean; motivo?: string }>(`/api/proyectos/${proyectoId}/musica`, {});
         decir(x.cambio ? { de: "asistente", texto: t("listoMusica"), deshacer: { proyecto: proyectoId, version: antes } } : { de: "asistente", texto: x.motivo ?? t("noMusica"), error: true });
+      } else if (r.accion === "sonidosSolos") {
+        await postJson(`/api/proyectos/${proyectoId}/sonidos-solos`, {});
+        decir({ de: "asistente", texto: t("listoRec", { titulo: fr(r.titulo) }), deshacer: { proyecto: proyectoId, version: antes } });
       } else if (r.escribir) {
         irA("#asistente-titulo");
         decir({ de: "asistente", texto: t(r.escribir.sugerir ? "escribirloSugerir" : "escribirlo", { etiqueta: r.escribir.etiqueta }) });
@@ -459,7 +462,7 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes, 
                   {r.opciones
                     ? r.opciones.map((o) => <button key={o.etiqueta} type="button" className="boton py-0.5 text-xs" disabled={haciendo} onClick={() => void conEspera(() => hacerRecomendacion(r, o.ediciones))}>{o.etiqueta}</button>)
                     : <button type="button" className="boton boton-primario py-0.5 text-xs" disabled={haciendo} onClick={() => void conEspera(() => hacerRecomendacion(r))}>
-                        {r.ediciones?.length ? t("hacerlo") : r.accion === "renderizar" ? t("armar") : r.accion === "alinearMusica" ? t("alinear") : r.escribir ? t("escribir") : t("llevame")}
+                        {r.ediciones?.length ? t("hacerlo") : r.accion === "renderizar" ? t("armar") : r.accion === "alinearMusica" ? t("alinear") : r.accion === "sonidosSolos" ? t("ponerlos") : r.escribir ? t("escribir") : t("llevame")}
                       </button>}
                   {r.gpu && <span className="self-center text-xs text-amber-300">{t("usaTarjeta")}</span>}
                 </div>

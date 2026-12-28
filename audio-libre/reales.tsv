@@ -1,0 +1,308 @@
+# diseño de earshot	grupo	nombre	name	palabras para buscar	lo que dice la voz (sonidos solos)
+whoosh/soft	transicion	Paso de aire suave	Soft air whoosh	whoosh barrido cambio
+whoosh/airy	transicion	Paso de aire ligero	Light air whoosh	whoosh barrido
+whoosh/cloth	transicion	Tela que pasa	Cloth whoosh	whoosh barrido trapo
+whoosh/sweep	transicion	Barrido de escoba al aire	Broom sweep whoosh	whoosh rapido
+whoosh/fast	transicion	Vara rápida en el aire	Fast stick whoosh	whoosh veloz
+whoosh/long	transicion	Paso de aire largo	Long whoosh	whoosh lento
+whoosh/deep	transicion	Paso de aire grave	Deep whoosh	whoosh cine
+whoosh/heavy	transicion	Paso de aire pesado	Heavy whoosh	whoosh fuerte
+swipe/velvet	transicion	Deslizar terciopelo	Velvet swipe	suave barrido
+slide/paper	transicion	Papel que se desliza	Paper slide	hoja barrido
+rise/breath	transicion	Aire que sube	Rising breath	subida tension
+rise/tension	transicion	Subida de tensión	Tension riser	suspenso riser
+rise/reverse	transicion	Subida al revés	Reverse rise	riser
+fall/air	transicion	Aire que baja	Falling air	bajada
+swell/air	transicion	Crecida de aire	Air swell	subida
+swell/cymbal	transicion	Platillo que crece	Cymbal swell	crecida riser
+stop/tape	transicion	Cinta que se frena	Tape stop	freno disco pausa
+record/scratch	comico	Disco rayado	Record scratch	vinilo dj freno
+thump/door	golpe	Puerta que cae (golpe corto)	Short door thump	golpe corto
+thump/book	golpe	Libro que cae	Book thump	golpe seco
+title/bag	golpe	Golpe para un título	Title hit	bolsa pesado
+title/door	golpe	Portazo para un título	Title door hit	golpe
+slam/door	golpe	Portazo fuerte	Door slam	puerta golpe
+logo/bag	golpe	Golpe de cierre (logo)	Logo hit	final marca
+logo/bloom	logro	Cierre que florece (logo)	Logo bloom	final marca acorde
+boom/heavy	golpe	Golpe grave y pesado	Heavy boom	bum
+boom/wide	golpe	Golpe grave de cine	Cinematic boom	bum trailer
+impact/car	golpe	Golpe de metal (auto)	Car impact	choque
+impact/deep	golpe	Impacto profundo	Deep impact	trailer cine
+impact/metal	golpe	Impacto metálico	Metal impact	trailer
+impact/blast	golpe	Estallido de cine	Cinematic blast	explosion trailer
+timpani/hit	golpe	Timbal	Timpani hit	tambor orquesta
+bass_drum/orchestral	golpe	Bombo de orquesta	Orchestral bass drum	tambor
+gong/hit	golpe	Gong	Gong	campana oriental	gong
+roll/drum	golpe	Redoble de tambor real	Drum roll	suspenso anuncio	redoble
+drop/sack	golpe	Saco que cae	Sack drop	golpe
+heavy_drop/floor	golpe	Algo pesado al piso	Heavy drop	caida
+sting/soft	golpe	Remate suave	Soft sting	final
+shine/blade	logro	Brillo de filo	Blade shine	destello
+shine/glint	logro	Destello metálico	Metal glint	brillo
+sparkle/burst	logro	Chispas	Sparkle burst	brillo magia
+success/rise	logro	Éxito: tres notas	Success, three notes	correcto bien logrado
+success/shutter	logro	Listo (obturador)	Done shutter	correcto
+win/fanfare	logro	Fanfarria de victoria	Win fanfare	ganar premio triunfo	victoria
+level_up/fanfare	logro	Subiste de nivel	Level up	ganar juego
+purchase/chime	logro	Compra hecha	Purchase chime	venta pago
+cash_register/open	logro	Caja registradora	Cash register	dinero venta plata ganancias tienda	caja registradora,ventas,ganancias
+coins/handful	logro	Puñado de monedas	Handful of coins	dinero plata	monedas
+coin/drop	logro	Moneda que cae	Coin drop	dinero plata	moneda
+notify/knock	aviso	Aviso: dos toques	Notification knock	notificacion
+notify/lift	aviso	Aviso suave de dos notas	Gentle notification	notificacion
+error/knock	aviso	Error: toque seco	Error knock	mal fallo
+error/fall	aviso	Error: dos notas que bajan	Error, falling notes	mal fallo
+buzzer/deny	aviso	Respuesta incorrecta	Wrong answer buzzer	error concurso mal	incorrecto
+countdown/beep	aviso	Cuenta regresiva: pitido	Countdown beep	conteo
+countdown/go	aviso	Cuenta regresiva: ¡ya!	Countdown go	conteo
+glitch/burst	aviso	Falla digital	Glitch burst	error interferencia
+glitch/scramble	aviso	Falla de datos	Data glitch	error computadora
+click/mouse	aparecer	Clic de ratón	Mouse click	computadora	clic,un click
+tick/key	aparecer	Tecla cortita	Short key tick	clic
+toggle/key_down	aparecer	Tecla que baja	Key down	clic
+pop/mouth	aparecer	Pop con la boca	Mouth pop	aparecer
+pop/bubble	aparecer	Burbujita	Bubble pop	aparecer
+pop/soft	aparecer	Pop suave	Soft pop	aparecer
+cork/bottle	aparecer	Corcho de botella	Bottle cork	vino champan celebrar pop	descorchar
+snap/finger	aparecer	Chasquido de dedos real	Finger snap	dedos	chasquido
+clap/hands	aparecer	Una palmada	Single clap	aplauso
+bubblewrap/pop	aparecer	Plástico de burbujas	Bubble wrap pop	aparecer
+page/turn	oficina	Pasar una página	Page turn	hoja libro leer	pagina
+paper/ball	oficina	Hacer bola un papel	Paper crumple	arrugar
+paper/rip	oficina	Rasgar papel	Paper rip	romper
+envelope/tear	oficina	Abrir un sobre	Open an envelope	carta	un sobre
+book/shut	oficina	Cerrar un libro	Close a book	leer
+pencil/write	oficina	Escribir con lápiz	Pencil writing	escribir	lapiz,escribe a mano
+marker/whiteboard	oficina	Marcador en pizarra	Whiteboard marker	escribir pizarron	pizarra,pizarron
+stamp/press	oficina	Sello	Rubber stamp	aprobado	sellar
+stapler/desk	oficina	Grapadora	Stapler	engrapadora corchetera
+tape/roll	oficina	Cinta de embalar	Packing tape	paquete caja envio	empacar,embalar
+scissors/cut	oficina	Tijeras	Scissors	cortar recortar	tijeras,tijera
+type/run	oficina	Teclear en la computadora	Typing run	teclado escribir	teclado,teclear
+keyboard/space	oficina	Teclado de computadora	Computer keyboard	teclear escribir
+typewriter/key	oficina	Máquina de escribir (tecla)	Typewriter key	teclado antiguo	maquina de escribir
+camera/shutter	oficina	Foto con cámara real	Real camera shutter	obturador fotografia	una foto,fotografia
+clapperboard/clap	oficina	Claqueta	Clapperboard	cine accion pelicula	claqueta
+phone/ring	oficina	Teléfono que suena	Phone ringing	llamada timbre	telefono
+phone/vibrate	oficina	Celular que vibra	Phone vibrating	movil telefono mensaje	celular,movil
+fax/machine	oficina	Fax	Fax machine	impresora modem antiguo	fax
+hard_drive/spin	oficina	Disco duro	Hard drive	computadora
+office_chair/roll	oficina	Silla de oficina	Office chair	ruedas
+shredder/paper	oficina	Trituradora de papel	Paper shredder	destruir
+clock/mechanical	oficina	Reloj: un tic	Clock tick	tiempo
+clock/ticktock	fondo	Tic-tac de reloj	Clock ticking	tiempo espera	reloj
+door/knock	casa	Tocar la puerta	Door knock	golpear llamar	tocan la puerta,toca la puerta,tocar la puerta
+door/shut	casa	Cerrar una puerta	Door shutting	portazo
+door/opening	casa	Abrir una puerta	Door opening	entrar	abre la puerta,abrir la puerta
+door/creak	casa	Puerta que rechina	Creaky door	chirrido miedo terror
+doorbell/ring	casa	Timbre de casa	Doorbell	puerta ding dong	timbre
+lock/key	casa	Llave en la cerradura	Key in a lock	abrir cerrar seguridad	cerradura,candado
+keys/bunch	casa	Manojo de llaves	Bunch of keys	llavero	llaves
+drawer/wood	casa	Cajón de madera	Wooden drawer	mueble abrir
+window/open	casa	Abrir una ventana	Window opening	casa
+curtain/draw	casa	Correr una cortina	Curtain drawn	ventana	cortina,cortinas
+switch/lamp	casa	Interruptor de luz	Light switch	lampara clic encender	enciende la luz,apaga la luz
+match/light	casa	Encender un fósforo	Lighting a match	cerillo fuego	fosforo,cerillo
+lighter/flick	casa	Encendedor	Lighter	fuego
+garage_door/open	casa	Portón de garaje	Garage door	cochera auto
+broom/sweep	casa	Barrer	Sweeping	escoba limpiar	barrer,escoba
+vacuum/cleaner	casa	Aspiradora	Vacuum cleaner	limpiar	aspiradora
+toilet/flush	casa	Descarga del baño	Toilet flush	inodoro	inodoro
+faucet/run	casa	Llave de agua abierta	Running faucet	grifo canilla lavar	grifo,canilla
+drain/gurgle	casa	Agua por el desagüe	Drain gurgle	cañeria	desague
+shower/run	fondo	Ducha	Shower	bano agua regadera	ducha,regadera
+zipper/jacket	casa	Cierre de chaqueta	Jacket zipper	cremallera ropa	cremallera
+velcro/rip	casa	Velcro	Velcro	abrir	velcro
+spray_can/spray	casa	Aerosol	Spray can	pintura grafiti	aerosol,spray
+toy/squeak	comico	Juguete de goma	Squeaky toy	pato gracioso
+balloon/burst	comico	Globo que explota	Balloon burst	fiesta	globo
+party_popper/pop	comico	Lanzaconfeti	Party popper	fiesta celebrar	confeti
+bed/creak	casa	Cama que cruje	Creaky bed	dormir
+drink/pour	cocina	Servir una bebida	Pouring a drink	vaso agua jugo	bebida,sirve el
+can/open	cocina	Abrir una lata	Opening a can	refresco soda cerveza	lata,refresco
+bottle/open	cocina	Destapar una botella	Opening a bottle	refresco cerveza	cerveza
+glass/cheers	cocina	Brindis	Cheers	copas salud celebrar	brindis,brindar
+ice/cubes	cocina	Hielo en el vaso	Ice cubes	bebida fria	hielo
+glass/break	cocina	Vidrio que se rompe	Glass breaking	romper cristal	vidrio roto,se rompe
+plate/break	cocina	Plato que se rompe	Plate breaking	romper
+cutlery/plate	cocina	Cubiertos y plato	Cutlery on a plate	comer tenedor restaurante	cubiertos,tenedor
+knife/slice	cocina	Cortar con cuchillo	Knife slice	picar cocina
+knife/chop	cocina	Picar en la tabla	Chopping	cortar cocina verdura	picar,cuchillo
+egg/crack	cocina	Romper un huevo	Cracking an egg	cocina	huevo,huevos
+whisk/beat	cocina	Batir a mano	Whisking	cocina batidor	batir
+pan/sizzle	cocina	Freír en la sartén	Pan sizzle	cocinar aceite carne	sarten,freir
+pot/boil	cocina	Olla que hierve	Boiling pot	agua cocinar	hervir,hierve
+kettle/whistle	cocina	Tetera que silba	Whistling kettle	te agua	tetera
+gas_stove/ignite	cocina	Encender la cocina	Lighting the stove	estufa hornalla gas	estufa
+coffee_machine/brew	cocina	Máquina de café	Coffee machine	cafetera espresso	cafe,cafetera
+spoon/stir	cocina	Revolver con cuchara	Stirring	taza te	cuchara
+toaster/pop	cocina	Tostadora	Toaster	pan desayuno	tostadora
+microwave/close	cocina	Cerrar el microondas	Closing the microwave	cocina
+microwave/run	cocina	Microondas andando	Microwave running	cocina	microondas
+blender/run	cocina	Licuadora	Blender	batido jugo	licuadora
+apple/bite	cocina	Morder una manzana	Apple bite	comer fruta	manzana
+crisp_packet/rustle	cocina	Bolsa de papitas	Crisp packet	snack comer	papitas
+dishwasher/run	fondo	Lavavajillas	Dishwasher	platos	lavavajillas
+fridge/hum	fondo	Zumbido de nevera	Fridge hum	refrigerador heladera cocina
+washing_machine/spin	fondo	Lavadora	Washing machine	ropa lavar	lavadora
+applause/audience	personas	Aplausos del público	Audience applause	aplaudir teatro	aplausos,aplauso
+crowd/cheer	personas	Público que celebra	Crowd cheering	estadio gol ovacion	gol,ovacion
+crowd/boo	personas	Público que abuchea	Crowd booing	mal
+laugh/crowd	personas	Risas del público	Crowd laughter	comedia chiste	risas,chiste
+laugh/person	personas	Una persona se ríe	Person laughing	risa carcajada	carcajada
+gasp/breath	personas	Respiro de sorpresa	Gasp	asombro susto
+scream/person	personas	Grito	Scream	miedo terror susto	grito
+cough/person	personas	Tos	Cough	enfermo	tos
+sneeze/person	personas	Estornudo	Sneeze	resfriado	estornudo
+yawn/person	personas	Bostezo	Yawn	sueno cansado	bostezo
+sigh/person	personas	Suspiro	Sigh	cansado	suspiro
+snore/person	personas	Ronquido	Snoring	dormir	ronquido,ronca
+burp/person	comico	Eructo	Burp	gracioso
+hiccup/person	personas	Hipo	Hiccup	gracioso
+kiss/lips	personas	Beso	Kiss	amor	un beso
+baby/cry	personas	Bebé que llora	Baby crying	llanto	bebe
+heart/beat	personas	Latidos del corazón	Heartbeat	corazon tension	latidos
+whistle/person	personas	Silbido	Whistle	silbar llamar	silbido
+whistle/referee	personas	Silbato de árbitro	Referee whistle	futbol deporte partido	arbitro,silbato
+step/heels	personas	Pasos con tacones	Heels walking	caminar zapatos	tacones
+step/leaves	personas	Pasos en hojas secas	Steps on leaves	caminar bosque
+step/pebbles	personas	Pasos en grava	Steps on gravel	caminar piedras
+step/puddle	personas	Pasos en un charco	Steps in a puddle	caminar lluvia	charco
+step/floorboard	personas	Pasos en madera	Steps on wood	caminar piso	pasos
+dog/bark	animales	Perro que ladra	Dog bark	ladrido	perro,perros,ladrido
+dog/small	animales	Perro chico	Small dog	ladrido cachorro
+puppy/whimper	animales	Cachorro que llora	Puppy whimper	perro	cachorro
+cat/meow	animales	Gato que maúlla	Cat meow	maullido	gato,gatos,maullido
+cat/purr	animales	Gato que ronronea	Cat purr	ronroneo	ronronea
+chirp/robin	animales	Pájaro que canta	Bird singing	ave petirrojo	pajaro,pajaros
+crow/caw	animales	Cuervo	Crow	ave miedo	cuervo
+owl/hoot	animales	Búho	Owl	noche ave lechuza	buho
+parrot/squawk	animales	Loro	Parrot	ave papagayo	loro
+rooster/crow	animales	Gallo	Rooster	amanecer manana granja	gallo
+chicken/cluck	animales	Gallina	Chicken	granja pollo	gallina,gallinas
+duck/quack	animales	Pato	Duck	granja	pato
+horse/trot	animales	Caballo al trote	Horse trotting	galope cascos	caballo,caballos
+horse/neigh	animales	Relincho	Horse neigh	caballo	relincho
+cow/moo	animales	Vaca	Cow	granja	vaca,vacas
+sheep/bleat	animales	Oveja	Sheep	granja	oveja,ovejas
+pig/oink	animales	Cerdo	Pig	granja chancho	cerdo
+lion/roar	animales	León que ruge	Lion roar	rugido selva	leon,rugido
+wolf/howl	animales	Lobo que aúlla	Wolf howl	aullido noche luna	lobo,lobos
+bear/growl	animales	Oso que gruñe	Bear growl	bosque
+elephant/trumpet	animales	Elefante	Elephant	selva africa	elefante
+monkey/screech	animales	Mono	Monkey	selva chimpance	mono,monos
+frog/croak	animales	Rana	Frog	lago noche	rana,sapo
+bee/buzz	animales	Abeja	Bee	zumbido miel	abeja,abejas
+fly/buzz	animales	Mosca	Fly	zumbido insecto	una mosca
+mosquito/buzz	animales	Mosquito	Mosquito	zumbido insecto	mosquito,mosquitos
+snake/rattle	animales	Serpiente de cascabel	Rattlesnake	vibora desierto	serpiente
+wings/flap	animales	Aleteo	Wing flap	volar ave
+car_engine/start	calle	Arrancar un auto	Car starting	motor carro coche encender	motor
+car_horn/honk	calle	Bocina de auto	Car horn	claxon pito trafico	bocina,claxon
+car_door/slam	calle	Puerta de auto	Car door	cerrar carro coche
+pass/car	calle	Auto que pasa	Car passing	carro coche carretera	carretera,autopista
+tyres/screech	calle	Frenada de llantas	Tyre screech	frenar derrape neumatico	frenazo
+turn_signal/tick	calle	Direccional del auto	Turn signal	intermitente
+wipers/sweep	calle	Limpiaparabrisas	Wipers	auto lluvia
+motorcycle/pass	calle	Moto que pasa	Motorcycle passing	motocicleta	moto,motocicleta
+truck/reverse	calle	Camión en reversa	Truck reversing	pitido	camion
+siren/pass	calle	Sirena que pasa	Siren passing	policia ambulancia emergencia	sirena,ambulancia,policia
+helicopter/rotor	calle	Helicóptero	Helicopter	volar	helicoptero
+pass/jet	calle	Avión que pasa	Jet passing	volar viaje	avion,vuelo
+train/pass	calle	Tren que pasa	Train passing	viaje	tren
+train/horn	calle	Bocina de tren	Train horn	viaje
+subway/arrive	calle	Metro que llega	Subway arriving	estacion subte
+ship_horn/blast	calle	Bocina de barco	Ship horn	puerto viaje	crucero,un barco
+motorboat/run	calle	Lancha	Motorboat	mar lago bote	lancha
+bicycle_bell/ring	calle	Timbre de bicicleta	Bicycle bell	bici	bicicleta,bici
+bicycle/freewheel	calle	Bicicleta rodando	Bicycle freewheel	bici rueda
+skateboard/roll	calle	Patineta	Skateboard	skate	patineta
+elevator/ding	calle	Ascensor	Elevator ding	elevador hotel	ascensor,elevador
+rocket/launch	calle	Cohete que despega	Rocket launch	espacio lanzamiento	cohete,despegue
+hammer/nail	accion	Martillar un clavo	Hammering a nail	construir obra	martillo
+saw/wood	accion	Serrucho	Hand saw	madera carpinteria	serrucho
+drill/electric	accion	Taladro	Electric drill	obra herramienta	taladro
+grinder/angle	accion	Esmeril	Angle grinder	metal obra
+chainsaw/cut	accion	Motosierra	Chainsaw	arbol madera	motosierra
+jackhammer/burst	accion	Martillo neumático	Jackhammer	obra calle
+lawn_mower/run	accion	Cortadora de césped	Lawn mower	jardin pasto
+hose/spray	accion	Manguera	Garden hose	regar jardin agua	manguera
+sprinkler/tick	accion	Aspersor	Sprinkler	riego jardin
+tree/fall	accion	Árbol que cae	Tree falling	bosque
+explosion/near	accion	Explosión cercana	Near explosion	bomba	explosion
+explosion/far	accion	Explosión lejana	Far explosion	bomba guerra
+gunshot/rifle	accion	Disparo	Gunshot	arma	disparo
+sword/draw	accion	Desenvainar una espada	Drawing a sword	caballero	espada
+clash/sword	accion	Choque de espadas	Sword clash	pelea
+bow/shot	accion	Disparo con arco	Bow shot	flecha	flecha
+whip/crack	accion	Latigazo	Whip crack	golpe
+punch/body	accion	Puñetazo	Punch	pelea golpe boxeo	punetazo
+anvil/strike	accion	Yunque	Anvil	herrero metal
+metal/drop	accion	Metal que cae	Metal drop	golpe
+chain/rattle	accion	Cadenas	Chains	metal	cadenas
+ball/bounce	accion	Pelota que rebota	Ball bounce	deporte balon
+ball/kick	accion	Patear una pelota	Ball kick	futbol balon	futbol
+ping_pong/rally	accion	Ping-pong	Ping-pong	tenis de mesa deporte	ping pong
+golf/swing	accion	Golpe de golf	Golf swing	deporte	golf
+dice/throw	accion	Tirar los dados	Dice throw	juego azar suerte	dados
+cards/shuffle	accion	Barajar cartas	Shuffling cards	naipes juego	baraja
+fire/whoosh	ambiente	Llamarada	Burst of flame	fuego incendio
+thunder/crack	ambiente	Trueno cercano	Thunder crack	rayo tormenta relampago	trueno,relampago
+thunder/distant	ambiente	Trueno lejano	Distant thunder	tormenta lluvia	tormenta
+splash/big	ambiente	Chapuzón	Big splash	agua piscina	piscina,chapuzon
+water/plop	ambiente	Algo cae al agua	Water plop	gota
+water/pour	ambiente	Verter agua	Pouring water	vaso
+bubble/rise	ambiente	Burbujas que suben	Rising bubbles	agua	burbujas
+wind/trees	fondo	Viento en los árboles	Wind in the trees	hojas bosque	viento
+wind/gale	fondo	Viento fuerte	Gale	tormenta frio
+rain/street	fondo	Lluvia en la calle	Rain on the street	agua mojado	lluvia,llueve,lloviendo
+rain/window	fondo	Lluvia en la ventana	Rain on a window	casa dormir
+rain/tin_roof	fondo	Lluvia en techo de lámina	Rain on a tin roof	zinc casa
+rain/umbrella	fondo	Lluvia en un paraguas	Rain on an umbrella	mojado	paraguas
+hail/roof	fondo	Granizo en el techo	Hail on a roof	tormenta	granizo
+waves/sand	fondo	Olas en la arena	Waves on sand	mar playa oceano	playa,olas,el mar
+waves/rocks	fondo	Olas en las rocas	Waves on rocks	mar costa
+stream/brook	fondo	Arroyo	Brook	rio agua naturaleza	arroyo,rio
+forest/morning	fondo	Bosque de mañana	Forest in the morning	pajaros naturaleza	bosque
+night/crickets	fondo	Noche con grillos	Night crickets	campo	grillos
+jungle/night	fondo	Selva de noche	Jungle at night	animales	selva
+fire/camp	fondo	Fogata	Campfire	fuego lena camping	fogata,chimenea
+city/street	fondo	Calle de ciudad	City street	trafico autos	trafico
+city/distant	fondo	Ciudad a lo lejos	Distant city	trafico
+cafe/busy	fondo	Cafetería llena	Busy café	restaurante gente	cafeteria,restaurante
+factory/workshop	fondo	Taller	Workshop	fabrica maquinas	fabrica,taller
+underwater/deep	fondo	Bajo el agua	Underwater	mar buceo	bajo el agua,buceo
+space_hum/ship	fondo	Nave espacial	Spaceship hum	espacio futuro	nave espacial
+room_tone/quiet	fondo	Cuarto en silencio	Quiet room	habitacion
+crackle/vinyl	fondo	Vinilo antiguo	Vinyl crackle	disco retro	vinilo
+jump/soft	juego	Salto	Jump	saltar brincar
+jump/spring	juego	Salto con resorte	Spring jump	saltar rebote
+jump/chip	juego	Salto de 8 bits	8-bit jump	saltar retro
+dash/air	juego	Impulso rápido	Dash	correr
+coin/chip	juego	Moneda de 8 bits	8-bit coin	retro dinero premio
+gem/sparkle	juego	Gema	Gem	diamante premio
+pickup/blip	juego	Recoger algo	Pickup	tomar objeto
+hit/punch	juego	Golpe que acierta	Hit	pelea
+hit/crit	juego	Golpe crítico	Critical hit	pelea fuerte
+hurt/thud	juego	Te golpearon	Hurt	dano perder vida
+hurt/chip	juego	Daño de 8 bits	8-bit hurt	retro perder vida
+shield/block	juego	Escudo que bloquea	Shield block	defensa
+laser/chip	juego	Láser de 8 bits	8-bit laser	retro disparo
+laser/pulse	juego	Disparo láser	Laser pulse	nave
+shot/pistol	juego	Disparo de juego	Game gunshot	pistola
+explosion/chip	juego	Explosión de 8 bits	8-bit explosion	retro
+break/crate	juego	Caja que se rompe	Crate breaking	madera
+chest/open	juego	Cofre que se abre	Chest opening	tesoro premio
+teleport/in	juego	Teletransporte	Teleport	magia portal
+magic/cast	juego	Hechizo	Magic cast	magia varita
+heal/chime	juego	Recuperar vida	Heal	curar salud
+power_up/chip	juego	Poder de 8 bits	8-bit power-up	retro mejora
+one_up/chip	juego	Vida extra	Extra life	retro 8 bits
+checkpoint/chime	juego	Punto de control	Checkpoint	guardar avance
+secret/reveal	juego	Secreto descubierto	Secret revealed	misterio
+menu/move	juego	Mover en el menú	Menu move	elegir
+menu/select	juego	Elegir en el menú	Menu select	aceptar
+menu/back	juego	Volver en el menú	Menu back	atras
+win/chip	juego	Victoria de 8 bits	8-bit win	ganar retro
+lose/descend	juego	Perdiste	You lose	derrota fin
+lose/chip	juego	Derrota de 8 bits	8-bit lose	perder retro fin

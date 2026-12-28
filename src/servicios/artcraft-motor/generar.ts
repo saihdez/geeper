@@ -8,6 +8,7 @@ import { randomInt } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
+import { rutaSonidoLibre, sonidoLibre } from "@/lib/audio-libre";
 import type { Contexto } from "@/lib/pasos";
 import { correr } from "@/lib/proceso";
 import { FFMPEG } from "@/lib/rutas";
@@ -49,10 +50,17 @@ export async function decirVoz(ctx: ContextoArtcraft, plan: PlanAudio, wav: stri
   else await (motores.voz ?? sintetizarLatina)(plan.prompt, voz, velocidad, wav, ctx.log);
 }
 
-/** Música (ACE-Step por Wan2GP) o voz (Kokoro), en un WAV de la corrida. */
+/** Música (ACE-Step por Wan2GP), voz (Kokoro) o un sonido ya hecho, en un WAV de la corrida. */
 async function generarSonido(ctx: ContextoArtcraft, plan: PlanAudio, dirCorrida: string, motores: Motores): Promise<string> {
   await fs.mkdir(dirCorrida, { recursive: true });
-  const wav = path.join(dirCorrida, plan.modo === "voz" ? "voz.wav" : "musica.wav");
+  const wav = path.join(dirCorrida, `${plan.modo}.wav`);
+  if (plan.modo === "sonido") {
+    const s = sonidoLibre(plan.sonido ?? "");
+    if (!s) throw new Error("Ese sonido ya no está. Vuelve a pedirlo.");
+    ctx.log(`Sonido: ${s.nombre} (${s.id})`);
+    await correr(FFMPEG, ["-v", "error", "-y", "-i", rutaSonidoLibre(s), "-ar", "48000", "-ac", "2", wav]);
+    return wav;
+  }
   if (plan.modo === "voz") {
     await decirVoz(ctx, plan, wav, motores);
     return wav;

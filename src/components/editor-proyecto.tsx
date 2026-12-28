@@ -479,6 +479,7 @@ interface CtxEditor {
   regenerarVoz: (escena: string | null) => Promise<void>;
   rehacerVoces: (ids: string[], numeros: number[]) => Promise<void>;
   alinearMusica: () => Promise<void>;
+  ponerSonidos: () => Promise<void>;
   arreglarTodo: () => Promise<void>;
   vectorizarImagen: (asset: string, donde: string) => Promise<void>;
   subirLibre: (f: File, pista: string, inicio: number, licencia: string) => Promise<void>;
@@ -607,6 +608,7 @@ function EditorVentanas({ id }: { id: string }) {
     const r = await postJson<{ cambio: boolean; motivo?: string }>(`/api/proyectos/${id}/musica`, {});
     if (!r.cambio) throw new Error(r.motivo ?? te("musicaNo"));
   }, te("musicaAlineada"));
+  const ponerSonidos = () => hacer(() => postJson(`/api/proyectos/${id}/sonidos-solos`, {}), te("sonidosPuestos"));
   /** Corrige de una vez lo que marcó la revisión y vuelve a crear el video. */
   const arreglarTodo = () => hacer(async () => {
     const { hecho, quedan } = await postJson<{ hecho: Arreglo[]; quedan: string[] }>(`/api/proyectos/${id}/arreglar`, {});
@@ -689,7 +691,7 @@ function EditorVentanas({ id }: { id: string }) {
     id, te, tf, idioma, fr, frd, explicarError, v, pl, ocupado, caras, setCaras, dejarComoEstaba, mostrarTxt, setMostrarTxt, setPestana,
     pasoActivo, irPaso, paso, modo, irA, fila, p, escenas, render, renderAlDia, enCurso, fallo, otroActivo, activos, deshacer, notaActual,
     volverA, qc, avisoRapidos, otraVoz, textoMostrar, asistente, recargar, hacer, editar, editarOk, editarVarias, renderizar, usarVoz,
-    regenerarVoz, rehacerVoces, alinearMusica, arreglarTodo, vectorizarImagen, subirLibre, subirClip, reencuadrar, animar, alDia,
+    regenerarVoz, rehacerVoces, alinearMusica, ponerSonidos, arreglarTodo, vectorizarImagen, subirLibre, subirClip, reencuadrar, animar, alDia,
   };
 
   return (
@@ -909,7 +911,7 @@ function NavPasos({ c }: { c: CtxEditor }) {
 }
 
 function PasoVistaPrevia({ c }: { c: CtxEditor }) {
-  const { id, te, tf, v, ocupado, setPestana, pasoActivo, modo, irA, fila, p, escenas, render, renderAlDia, enCurso, asistente, recargar, hacer, editarVarias, renderizar, alinearMusica, vectorizarImagen } = c;
+  const { id, te, tf, v, ocupado, setPestana, pasoActivo, modo, irA, fila, p, escenas, render, renderAlDia, enCurso, asistente, recargar, hacer, editarVarias, renderizar, alinearMusica, ponerSonidos, vectorizarImagen } = c;
 
   /** El último video creado, con cómo salió y lo que se puede descargar. */
   function ultimoVideo(render: NonNullable<CtxEditor["render"]>) {
@@ -983,7 +985,7 @@ function PasoVistaPrevia({ c }: { c: CtxEditor }) {
             )}
           </div>
           <PanelTodo3d proyectoId={id} alCambiar={() => void recargar()} />
-          <PanelAsistente proyectoId={id} datos={asistente.datos} version={fila.versionActual} ocupado={ocupado} editarVarias={editarVarias} renderizar={renderizar} alinearMusica={alinearMusica}
+          <PanelAsistente proyectoId={id} datos={asistente.datos} version={fila.versionActual} ocupado={ocupado} editarVarias={editarVarias} renderizar={renderizar} alinearMusica={alinearMusica} ponerSonidos={ponerSonidos}
             volverA={(numero) => hacer(() => postJson(`/api/proyectos/${id}/version`, { numero }), te("volvisteAntes", { n: numero }))} />
           {p?.origen?.traduccion && <InformeTraduccion informe={p.origen.traduccion} escenas={escenas.map((e) => ({ id: e.id, numero: e.indice + 1 }))} />}
         </section>
