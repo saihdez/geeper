@@ -147,31 +147,38 @@ async function esperarA(cosa: () => Promise<boolean>): Promise<void> {
 // ---------- La dirección fija (Tailscale) ----------
 
 const TAILSCALE = LUGAR === "wsl" ? "/mnt/c/Program Files/Tailscale/tailscale.exe" : "C:\\Program Files\\Tailscale\\tailscale.exe";
-const PUERTO_PANEL = 8766;
+const PANEL = "https+insecure://127.0.0.1:8766";
 const tailscale = (args: string[], timeout: number) =>
   new Promise<string>((ok) => execFile(TAILSCALE, args, { encoding: "utf8", timeout, windowsHide: true }, (_e, salida, error) => ok(`${salida}\n${error}`)));
 
-/** El nombre fijo de `tailscale serve status --json`, si ya publica el panel; null si no. */
+/**
+ * Lo que Tailscale publica en el 443, de `tailscale serve status --json`: el nombre fijo si es el panel, "ocupado" si es
+ * otra cosa (publicar la pisaría) o null si no hay nada.
+ */
 export function nombreFijo(estado: string): string | null {
   try {
-    const web = (JSON.parse(estado) as { Web?: Record<string, unknown> }).Web ?? {};
-    return Object.keys(web).find((k) => k.endsWith(`:${PUERTO_PANEL}`))?.split(":")[0] ?? null;
+    const web = (JSON.parse(estado) as { Web?: Record<string, { Handlers?: Record<string, { Proxy?: string }> }> }).Web ?? {};
+    const sitio = Object.entries(web).find(([k]) => k.endsWith(":443"));
+    if (!sitio) return null;
+    return sitio[1].Handlers?.["/"]?.Proxy === PANEL ? sitio[0].split(":")[0]! : "ocupado";
   } catch {
     return null;
   }
 }
-const direccionFija = async () => (SE_PUEDE && fs.existsSync(TAILSCALE) ? nombreFijo(await tailscale(["serve", "status", "--json"], 5000)) : null);
+const publicado = async () => (SE_PUEDE && fs.existsSync(TAILSCALE) ? nombreFijo(await tailscale(["serve", "status", "--json"], 5000)) : null);
+const direccionFija = async () => { const n = await publicado(); return n === "ocupado" ? null : n; };
 
 /**
- * Una dirección con certificado válido, que sirve en cualquier red y sin la advertencia del navegador. Va en el mismo
- * puerto que PhoneBox para que su código QR ya salga con ella. Si la cuenta aún no lo permite, Tailscale da un enlace
+ * Una dirección con certificado válido, que sirve en cualquier red y sin la advertencia del navegador. Va en el
+ * 443 porque el código QR de PhoneBox pone los nombres sin puerto. Si la cuenta aún no lo permite, Tailscale da un enlace
  * y se queda esperando: al aceptarlo, termina solo.
  */
 export async function fijarDireccion(): Promise<{ permiso: string | null }> {
   if (!fs.existsSync(TAILSCALE)) throw new Error("Falta Tailscale en esta PC. Instálalo desde tailscale.com, entra con tu cuenta y prueba otra vez.");
-  let nombre = await direccionFija();
+  let nombre = await publicado();
+  if (nombre === "ocupado") throw new Error("Tailscale ya publica otra cosa en esta PC, así que no la cambié. Quítala de Tailscale y prueba otra vez.");
   if (!nombre) {
-    const dijo = await tailscale(["serve", "--bg", `--https=${PUERTO_PANEL}`, `https+insecure://127.0.0.1:${PUERTO_PANEL}`], 12_000);
+    const dijo = await tailscale(["serve", "--bg", "--https=443", PANEL], 12_000);
     const permiso = /https:\/\/login\.tailscale\.com\/\S+/.exec(dijo)?.[0];
     if (permiso) return { permiso };
     nombre = await direccionFija();

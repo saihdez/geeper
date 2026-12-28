@@ -494,5 +494,6 @@
   "sistemaErrTelSoloWindows": "Por ahora esto sólo funciona en una PC con Windows.",
   "sistemaErrTelSinRed": "Esta PC no está conectada a tu red. Conéctala al mismo Wi-Fi que el teléfono.",
   "sistemaErrTelSinTailscale": "Falta Tailscale en esta PC. Instálalo desde tailscale.com, entra con tu cuenta y prueba otra vez.",
-  "sistemaErrTelTailscaleMudo": "Tailscale no respondió. Ábrelo en esta PC, revisa que esté conectado y prueba otra vez."
+  "sistemaErrTelTailscaleMudo": "Tailscale no respondió. Ábrelo en esta PC, revisa que esté conectado y prueba otra vez.",
+  "sistemaErrTelOcupado": "Tailscale ya publica otra cosa en esta PC, así que no la cambié. Quítala de Tailscale y prueba otra vez."
 }

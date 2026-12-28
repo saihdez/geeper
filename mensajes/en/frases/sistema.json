@@ -494,5 +494,6 @@
   "sistemaErrTelSoloWindows": "For now this only works on a Windows PC.",
   "sistemaErrTelSinRed": "This PC is not connected to your network. Connect it to the same Wi-Fi as the phone.",
   "sistemaErrTelSinTailscale": "Tailscale is missing on this PC. Install it from tailscale.com, sign in and try again.",
-  "sistemaErrTelTailscaleMudo": "Tailscale did not respond. Open it on this PC, check that it is connected and try again."
+  "sistemaErrTelTailscaleMudo": "Tailscale did not respond. Open it on this PC, check that it is connected and try again.",
+  "sistemaErrTelOcupado": "Tailscale already publishes something else on this PC, so it was left alone. Remove it from Tailscale and try again."
 }

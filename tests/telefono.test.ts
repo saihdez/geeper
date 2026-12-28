@@ -68,8 +68,10 @@ describe("configurar PhoneBox", () => {
     const una = conGeeper({ lan: { browserHosts: ["mi-pc.local"] }, claude: {}, pages: [] }, "pc.red.ts.net");
     expect(una.lan.browserHosts).toEqual(["pc.red.ts.net", "mi-pc.local"]);
     expect(conGeeper(una, "pc.red.ts.net")).toEqual(una);
-    expect(nombreFijo('{"Web":{"pc.red.ts.net:443":{},"pc.red.ts.net:8766":{}}}')).toBe("pc.red.ts.net");
-    expect(nombreFijo('{"Web":{"pc.red.ts.net:443":{}}}')).toBeNull();
+    const sirve = (puerto: number, Proxy: string) => JSON.stringify({ Web: { [`pc.red.ts.net:${puerto}`]: { Handlers: { "/": { Proxy } } } } });
+    expect(nombreFijo(sirve(443, "https+insecure://127.0.0.1:8766"))).toBe("pc.red.ts.net");
+    expect(nombreFijo(sirve(443, "http://127.0.0.1:5000"))).toBe("ocupado");
+    expect(nombreFijo(sirve(8766, "https+insecure://127.0.0.1:8766"))).toBeNull();
     expect(nombreFijo("{}")).toBeNull();
     expect(nombreFijo("Tailscale is stopped.")).toBeNull();
   });
