@@ -26,6 +26,7 @@
     "craft-wiki": "tsx scripts/craft-wiki.ts",
     "dibujos:web": "tsx scripts/dibujos-web.ts",
     "guias:emil": "node scripts/shady/guias-emil.mjs",
+    "diagnostico": "tsx scripts/diagnostico.ts",
     "plataforma:mapa": "tsx scripts/mapa-plataforma.ts",
     "respaldo": "tsx scripts/respaldo.ts",
     "db:push": "prisma db push",

@@ -23,6 +23,11 @@ export interface HechosWeb {
   formulario: boolean;
   buscador: boolean;
   fotos: { src: string; ancho: number; rota: boolean }[];
+  /** Para src/lib/diagnostico/buscadores.ts. */
+  ordenes: string;
+  canonica: string;
+  subtitulos: string[];
+  sinTexto: { total: number; sinTexto: number };
 }
 
 export const LEER_HECHOS = `(() => {
@@ -48,6 +53,10 @@ export const LEER_HECHOS = `(() => {
     formulario: [...document.querySelectorAll('form')].some((f) => f.querySelector('input[type=email],input[type=tel],textarea')),
     buscador: !!document.querySelector('input[type=search],form[role=search],[role=search],a[href*="/search"],a[href*="/buscar"]'),
     fotos: [...document.images].filter((i) => /^https?:/.test(i.currentSrc || i.src)).slice(0, 200).map((i) => ({ src: i.currentSrc || i.src, ancho: Math.round(i.getBoundingClientRect().width), rota: i.complete && i.naturalWidth === 0 })),
+    ordenes: [...document.querySelectorAll('meta[name=robots],meta[name=googlebot]')].map((m) => m.content).join(', '),
+    canonica: document.querySelector('link[rel=canonical]')?.href || '',
+    subtitulos: [...document.querySelectorAll('h2,h3,summary')].map((e) => limpio(e.textContent).slice(0, 160)).filter(Boolean).slice(0, 80),
+    sinTexto: ((f) => ({ total: f.length, sinTexto: f.filter((i) => !i.hasAttribute('alt') && !i.closest('[aria-hidden=true]')).length }))([...document.images].filter((i) => i.getBoundingClientRect().width >= 80)),
   };
 })()`;
 
@@ -68,6 +77,8 @@ const MEDICION: [string, RegExp][] = [
   ["Píxel de TikTok", /analytics\.tiktok\.com/],
   ["Plausible", /plausible\.io\/js/],
   ["Clarity", /clarity\.ms\/tag/],
+  ["Vercel Analytics", /@vercel\/analytics|\/_vercel\/insights/],
+  ["Cloudflare", /static\.cloudflareinsights\.com/],
 ];
 
 export interface Huella { plataforma: string | null; tienda: boolean; medicion: string[] }
@@ -94,7 +105,9 @@ export function enlaceDeProducto(h: Pick<HechosWeb, "url" | "enlaces">): string 
 
 const PRECIO = /(?:US\$|RD\$|[$€£₡])\s?\d|\d[\d.,]*\s?(?:€|USD|EUR|MXN|COP|pesos|euros|d[oó]lares)/i;
 const OPINIONES = /\b(opiniones|rese[ñn]as|testimonios?|testimonials?|reviews?|clientes (?:dicen|opinan|felices)|lo que dicen)\b|★/i;
-const ACCION = /\b(compra|comprar|reserva|reservar|agenda|agendar|pide|pedir|cotiza|cotizar|contacta|cont[aá]ctanos|escr[ií]benos|ll[aá]manos|empieza|empezar|prueba|probar|suscr[ií]bete|reg[ií]strate|buy|shop|book|get started|contact|call|try|sign up|order)\b/i;
+const ACCION = /\b(compra|comprar|reserva|reservar|agenda|agendar|pide|pedir|cotiza|cotizar|contacta|cont[aá]ctanos|escr[ií]benos|ll[aá]manos|hablemos|conversemos|mira c[oó]mo|ver (?:la )?demo|empieza|empezar|prueba|probar|suscr[ií]bete|reg[ií]strate|buy|shop|book|get started|contact|call|try|sign up|order)\b/i;
+/** Pide permiso antes de medir: sin aceptar, el contador no se ve y no se puede decir que falte. */
+const PIDE_PERMISO = /\b(acept\p{L}*|rechaz\p{L}*|accept|reject|configurar|permitir)\b.{0,40}\b(cookies|todas|todo|all|anal[ií]tic\p{L}*)\b/iu;
 const CONTACTO = /^(tel:|mailto:|https?:\/\/(wa\.me|api\.whatsapp\.com|(www\.)?m\.me)\b)/i;
 const GENERICO = /^(bienvenid[oa]s?|inicio|home|welcome|p[aá]gina principal|mi sitio|untitled)\b/i;
 
@@ -119,7 +132,7 @@ function encuentran(h: HechosWeb, huella: Huella): Revision[] {
     { id: "descripcionGoogle", area: "encuentran", peso: 2, veredicto: !h.descripcion ? "mal" : si(h.descripcion.length >= 50, "regular"), pruebas: [h.descripcion].filter(Boolean) },
     { id: "datosGoogle", area: "encuentran", peso: 1, veredicto: si(h.datos.length > 0) },
     { id: "alCompartir", area: "encuentran", peso: 1, veredicto: si(h.imagenCompartir) },
-    { id: "medicion", area: "encuentran", peso: 2, veredicto: si(huella.medicion.length > 0), pruebas: huella.medicion },
+    { id: "medicion", area: "encuentran", peso: 2, veredicto: huella.medicion.length ? "bien" : h.botones.some((b) => PIDE_PERMISO.test(b.texto)) ? "sinDatos" : "mal", pruebas: huella.medicion },
   ];
 }
 

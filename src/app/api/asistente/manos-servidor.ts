@@ -33,6 +33,8 @@ import { POST as voz } from "@/app/api/proyectos/[id]/voz/route";
 import { POST as crearProyectos } from "@/app/api/proyectos/route";
 import { POST as crearAccion } from "@/app/api/accion/route";
 import { POST as crearWeb } from "@/app/api/webs/route";
+import { POST as buscarClientes } from "@/app/api/clientes/route";
+import { POST as revisarPagina } from "@/app/api/diagnostico/route";
 import { POST as replicarWeb } from "@/app/api/webs/replicar/route";
 import { ARTCRAFT } from "@/servicios/artcraft";
 import { opcionesDeVoz } from "@/servicios/audio-estudio";
@@ -220,6 +222,16 @@ const webCrear: Hacer = async ({ d }) => {
   return { texto: `Creé la página de «${d.nombre}». Ábrela para revisarla y publicarla.`, href: `/webs/${r.id}` };
 };
 
+const paginaRevisar: Hacer = async ({ d }) => {
+  await llamar(revisarPagina, "/api/diagnostico", { enlace: d.enlace });
+  return { texto: "La estoy revisando. En uno o dos minutos ves la nota y qué arreglar primero.", href: "/diagnostico" };
+};
+
+const clientesBuscar: Hacer = async ({ d }) => {
+  const r = await llamar<{ encontrados: number; sumados: number }>(buscarClientes, "/api/clientes", { giro: d.giro, zona: d.zona });
+  return { texto: r.sumados ? `Sumé ${r.sumados} a tu lista, cada uno con un mensaje para que lo revises y lo mandes tú.` : r.encontrados ? "Todos los que encontré ya estaban en tu lista." : "No encontré negocios de ese tipo ahí. Prueba con una zona más grande.", href: "/diagnostico?ver=clientes" };
+};
+
 const campanaCrear: Hacer = async ({ d }) => {
   const r = await llamar<{ campana: { id: string } }>(crearCampana, "/api/anuncios", { nombre: d.nombre });
   return { texto: `Creé la campaña «${d.nombre}». Dentro la completas en pocos pasos.`, href: `/anuncios/${r.campana.id}` };
@@ -393,7 +405,7 @@ const shadyPedir: Hacer = async ({ d }) =>
 const HACEDORES: Record<string, Hacer> = {
   "video.crear": videoCrear, "video.armar": videoArmar, "video.traducir": videoTraducir, "video.musica": videoMusica,
   "video.voz": videoVoz, "video.publicar": videoPublicar, "clips.buscar": clipsBuscar, "ideas.video": ideasVideo,
-  "web.desdeOtra": webDesdeOtra, "web.crear": webCrear, "campana.crear": campanaCrear, "juego.crear": juegoCrear,
+  "web.desdeOtra": webDesdeOtra, "web.crear": webCrear, "pagina.revisar": paginaRevisar, "clientes.buscar": clientesBuscar, "campana.crear": campanaCrear, "juego.crear": juegoCrear,
   "app.instalar": appInstalar, "app.abrir": appAbrir, "avatar.crear": avatarCrear, "modelo.crear": modeloCrear, "oneshot.crear": oneShotCrear, "escena3d.crear": escena3dCrear,
   "invitacion.crear": invitacionCrear, "voz.clonar": vozClonar, "voz.disenar": vozDisenar, "audio.musica": audioMusica,
   "audio.voz": audioVoz, "imagen.crear": imagenCrear, "imagen.fondo": imagenFondo, "imagen.a3d": imagenA3d, "imagen.angulo": imagenAngulo,

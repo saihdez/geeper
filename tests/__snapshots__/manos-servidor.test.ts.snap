@@ -1115,6 +1115,45 @@ exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 
 }
 `;
 
+exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 51: pagina.revisar {"enlace":"https://ejemplo.com"} 1`] = `
+{
+  "llamadas": [
+    {
+      "cuerpo": {
+        "enlace": "https://ejemplo.com",
+      },
+      "params": {},
+      "ruta": "diagnostico",
+      "url": "/api/diagnostico",
+    },
+  ],
+  "resultado": {
+    "href": "/diagnostico",
+    "texto": "La estoy revisando. En uno o dos minutos ves la nota y qué arreglar primero.",
+  },
+}
+`;
+
+exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 52: clientes.buscar {"giro":"belleza","zona":"Heredia, Costa Rica"} 1`] = `
+{
+  "llamadas": [
+    {
+      "cuerpo": {
+        "giro": "belleza",
+        "zona": "Heredia, Costa Rica",
+      },
+      "params": {},
+      "ruta": "clientes",
+      "url": "/api/clientes",
+    },
+  ],
+  "resultado": {
+    "href": "/diagnostico?ver=clientes",
+    "texto": "Sumé 4 a tu lista, cada uno con un mensaje para que lo revises y lo mandes tú.",
+  },
+}
+`;
+
 exports[`hacerMano: casos especiales > app.abrir sin escritorio manda a su página de Media 1`] = `
 {
   "llamadas": [

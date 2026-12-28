@@ -2374,6 +2374,26 @@ aparte que ocuparía memoria todo el día, y lo que faltaba cabía en código pr
   de que la persona había callado. Para interrumpir hay que hablar bastante más fuerte que la voz de Geeper en los parlantes.
 - **El lote de clips no inventa ganchos**: pedirlos a la IA usa la tarjeta; se agregan después en el editor.
 
+## 131. Que te encuentren Google y la IA, y clientes posibles (2026-12-27, ideas de claude-seo, geo-seo-claude y Sellbird)
+
+**Decisión:** de cinco colecciones de marketing se suma lo que Geeper no tenía, dentro de «Diagnóstico». Ninguna se instala.
+
+- **Google y los asistentes** (`src/lib/diagnostico/buscadores.ts`, método de claude-seo y geo-seo-claude, MIT): siete revisiones nuevas, sin IA. Las dos
+  colecciones se contradicen y se sigue a claude-seo, que cita la documentación de cada empresa: quien decide si apareces es OAI-SearchBot,
+  Claude-SearchBot y PerplexityBot. Bloquear GPTBot, ClaudeBot o Google-Extended no resta: sólo sirven para entrenar.
+- **No se pide `llms.txt` ni se pone nota de «qué tan citable»:** Google dice que lo primero no influye y lo segundo es una regla sin comprobar.
+- **Las webs que crea Geeper** dicen qué negocio son (nombre, descripción, ciudad y enlace) y llevan título y texto para compartir. El teléfono y el
+  correo no van en esos datos, como ya estaba decidido. Sin mapa del sitio: al armarla no se sabe en qué dirección quedará.
+- **Cada semana, solo:** el worker revisa la página de cada negocio si nadie la miró en siete días, una a la vez y sin trabajos en marcha. Avisa en la
+  campana sólo si algo que estaba bien ahora está mal. Se apaga en la misma pantalla. «En línea» mira si la página abre; esto, si está bien.
+- **Clientes posibles** (`src/lib/clientes.ts`): la idea es de Sellbird (AGPL-3.0: ningún código). Busca en OpenStreetMap, gratis y sin cuenta; al mapa van el
+  lugar y el tipo de negocio, nada de la persona. Sin cadenas. «Sin página en el mapa» no es «sin página», y el mensaje lo dice así.
+- **Geeper no le escribe a nadie:** abre WhatsApp con el texto y la persona lo manda. No se busca el nombre ni el correo de quien decide, no hay
+  secuencias ni seguimiento solo. A quien se descarta no se le vuelve a proponer.
+- **Lo que no se sumó:** de claude-ads 3.0 (diagnóstico de cuentas con pauta), porque no hay cuentas pagadas de las que leer; de LinkedIn, porque §118 ya
+  cubre lo mismo; posiciones, enlaces entrantes y volumen de búsqueda, porque piden servicios de pago.
+- **Para los demás proyectos:** `pnpm diagnostico <enlace…>` hace la misma revisión desde la terminal.
+
 ## 132. El ensayo de una escena de acción (2026-12-27, idea de cpp-motion-guide)
 
 **Decisión:** «Una escena de acción» puede verse antes con formas simples («Ver un ensayo»), y lo que se ve es lo que se filma.

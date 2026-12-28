@@ -3,11 +3,13 @@
  * «Diagnóstico»: se pega un enlace, Geeper sabe solo de qué es y lo revisa. Un perfil de red social se copia a mano
  * (las redes no dejan leerlos). Arriba el pedido, abajo el resultado y los que ya se hicieron.
  */
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useId, useState } from "react";
 import { negocioActivo } from "@/lib/negocios";
-import { claveDe, tipoDeEnlace, type Diagnostico as Datos } from "@/lib/diagnostico/tipos";
+import { anteriorDe, tipoDeEnlace, type Diagnostico as Datos } from "@/lib/diagnostico/tipos";
 import { Campo } from "./anuncios/ui";
+import { ClientesPosibles } from "./clientes-posibles";
 import { Aviso, Cargando, haceCuanto, pedir, postJson, useSondeo } from "./comun";
 import { useDeNegocio } from "./de-negocio";
 import { ResultadoDiagnostico } from "./diagnostico-resultado";
@@ -22,7 +24,7 @@ export function Diagnostico() {
   const t = useTranslations("diagnostico");
   const { lista } = useNegocios();
   const negocio = lista ? negocioActivo(lista) : null;
-  const { datos, error, recargar } = useSondeo<{ diagnosticos: Datos[] }>("/api/diagnostico", (d) => (d?.diagnosticos.some((x) => x.estado === "corriendo") ? 1500 : 60_000));
+  const { datos, error, recargar } = useSondeo<{ diagnosticos: Datos[]; vigila: boolean }>("/api/diagnostico", (d) => (d?.diagnosticos.some((x) => x.estado === "corriendo") ? 1500 : 60_000));
   const deNegocio = useDeNegocio(datos?.diagnosticos);
   const [escrito, setEscrito] = useState<string | null>(null);
   const [perfil, setPerfil] = useState(PERFIL_VACIO);
@@ -30,6 +32,7 @@ export function Diagnostico() {
   const [abierto, setAbierto] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [fallo, setFallo] = useState<string | null>(null);
+  const [parte, setParte] = useState<"pagina" | "clientes">(useSearchParams().get("ver") === "clientes" ? "clientes" : "pagina");
   const idAyuda = useId();
 
   // El enlace de su negocio ya puesto: con un toque sale el primer diagnóstico.
@@ -61,6 +64,15 @@ export function Diagnostico() {
     setOcupado(false);
   }
 
+  async function vigilar(vigila: boolean) {
+    try {
+      await pedir("/api/diagnostico", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ vigila }) });
+      await recargar();
+    } catch (e) {
+      setFallo(mensaje(e));
+    }
+  }
+
   async function borrar(id: string) {
     try {
       await pedir(`/api/diagnostico/${id}`, { method: "DELETE" });
@@ -74,7 +86,7 @@ export function Diagnostico() {
   const campo = (k: keyof typeof PERFIL_VACIO) => ({ value: perfil[k], onChange: (e: { target: { value: string } }) => setPerfil({ ...perfil, [k]: e.target.value }) });
   const visibles = deNegocio.visibles;
   const actual = datos?.diagnosticos.find((d) => d.id === abierto) ?? visibles?.[0];
-  const anterior = actual && datos?.diagnosticos.find((d) => d.estado === "listo" && d.tipo === actual.tipo && d.creado < actual.creado && claveDe(d.enlace) === claveDe(actual.enlace));
+  const anterior = actual && anteriorDe(actual, datos?.diagnosticos ?? []);
 
   function camposPerfil(red: string | undefined) {
     const en = red === "LinkedIn" ? "linkedin" : "perfil";
@@ -107,6 +119,12 @@ export function Diagnostico() {
         </div>
         <p id={idAyuda} className="text-sm text-tenue" aria-live="polite">{que ? t(`es.${que.tipo}`, { red: que.red ?? "" }) : t("sinIa")}</p>
         {que?.tipo === "perfil" && camposPerfil(que.red)}
+        {datos && propio && (
+          <label className="flex items-start gap-3 text-sm">
+            <input type="checkbox" className="mt-1" checked={datos.vigila} onChange={(e) => void vigilar(e.target.checked)} />
+            <span>{t("vigila.texto")}<span className="block text-xs text-tenue">{t("vigila.ayuda")}</span></span>
+          </label>
+        )}
         {fallo && <Aviso tipo="error">{fallo}</Aviso>}
       </form>
     );
@@ -127,6 +145,16 @@ export function Diagnostico() {
   return (
     <div className="space-y-6">
       <CabeceraEstudio titulo={t("titulo")} texto={t("texto")} />
+      <div className="segmentado max-w-full" role="group" aria-label={t("partes.etiqueta")}>
+        {(["pagina", "clientes"] as const).map((p) => <button key={p} type="button" className="segmento min-w-0" aria-pressed={parte === p} onClick={() => setParte(p)}>{t(`partes.${p}`)}</button>)}
+      </div>
+      {parte === "clientes" ? <ClientesPosibles revisarWeb={(e) => { setParte("pagina"); setEscrito(e); void revisar(e, false); }} /> : paginas()}
+    </div>
+  );
+
+  function paginas() {
+    return (
+      <>
       {pedido()}
 
       {deNegocio.barra}
@@ -145,6 +173,7 @@ export function Diagnostico() {
           </ul>
         </section>
       )}
-    </div>
-  );
+      </>
+    );
+  }
 }

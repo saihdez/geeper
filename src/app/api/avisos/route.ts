@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { json, manejar } from "@/lib/http";
 import { getLocale, getTranslations } from "next-intl/server";
 import { traducirError } from "@/lib/frases-servidor";
+import { empeoradas } from "@/servicios/diagnostico";
 import { avisosDeVigia } from "@/lib/vigia";
 import { leerVigia } from "@/lib/vigia-disco";
 
@@ -36,6 +37,7 @@ export async function GET() {
     const avisos: Aviso[] = [];
     if (enCurso > 0) avisos.push({ id: `curso:${enCurso}`, tipo: "curso", texto: ta("enMarcha", { n: enCurso }), fecha: null, enlace: "/trabajos" });
     avisos.push(...avisosDeVigia(leerVigia(), Date.now(), (clave, datos) => ta(clave, datos)));
+    avisos.push(...(await empeoradas()).map((d): Aviso => ({ id: `diagnostico:${d.id}`, tipo: "error", texto: ta("empeoroWeb", { n: d.n, nombre: d.nombre }), fecha: d.fecha, enlace: "/diagnostico" })));
     const apps = await Promise.all(APPS_CRAFT.filter((a) => !a.soloEscritorio).map(async (a) => {
       const instalada = await versionWeb(a.app);
       const c = catalogo?.apps.find((x) => x.id === a.app && x.repo.toLowerCase() === repoDe(a).toLowerCase());

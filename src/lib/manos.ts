@@ -8,6 +8,7 @@
  * paso para mostrarlo antes de hacerlo. Nada corre sin el «sí» de la persona; publicar pide un segundo «sí».
  */
 import { z } from "zod";
+import type { Giro } from "./clientes";
 import type { IdDestino } from "./destinos";
 
 export type Datos = Record<string, string>;
@@ -104,6 +105,19 @@ const REDES: [RegExp, string][] = [
   [/\bthreads\b/, "threads"],
   [/\bpinterest\b/, "pinterest"],
   [/\bbluesky\b/, "bluesky"],
+];
+
+/** Cómo se llama cada tipo de «Clientes posibles» en la tarjeta, y cómo lo dice la gente. */
+const NOMBRES_GIRO: Record<Giro, string> = {
+  belleza: "Salones y barberías", restaurantes: "Restaurantes", cafes: "Cafeterías y panaderías", abarrotes: "Pulperías, súper y carnicerías", ferreterias: "Ferreterías",
+  ropa: "Ropa, calzado y joyerías", salud: "Clínicas y dentistas", mascotas: "Veterinarias y mascotas", gimnasios: "Gimnasios", hoteles: "Hoteles y hospedajes",
+  talleres: "Talleres mecánicos", profesionales: "Abogados, contadores y bienes raíces", envios: "Envíos y mensajería",
+};
+const GIRO_DICHO: [RegExp, Giro][] = [
+  [/\b(salon(es)?|barberias?|peluquerias?|esteticas?|belleza)\b/, "belleza"], [/\b(restaurantes?|sodas?|comedores)\b/, "restaurantes"], [/\b(cafes?|cafeterias?|panaderias?|reposterias?)\b/, "cafes"],
+  [/\b(pulperias?|colmados?|supermercados?|minisuper|abarrotes|carnicerias?|verdulerias?)\b/, "abarrotes"], [/\bferreterias?\b/, "ferreterias"], [/\b(ropa|zapaterias?|joyerias?|boutiques?)\b/, "ropa"],
+  [/\b(clinicas?|dentistas?|medicos|consultorios?)\b/, "salud"], [/\b(veterinarias?|mascotas)\b/, "mascotas"], [/\b(gimnasios?|gym)\b/, "gimnasios"], [/\b(hotel(es)?|hostales|hospedajes?)\b/, "hoteles"],
+  [/\btaller(es)?\b/, "talleres"], [/\b(abogados?|contadores|inmobiliarias?|arquitectos?)\b/, "profesionales"], [/\b(mensajerias?|envios|logistica)\b/, "envios"],
 ];
 
 const SIN_DATOS: Datos = {};
@@ -287,6 +301,40 @@ const BASICAS: Mano[] = [
       if (!enlace && !/\b(otra|esta|esa)\b/.test(t)) return null;
       const propia = /\b(mi web|mi pagina|mi sitio|es mia|es mio)\b/.test(t) ? "si" : undefined;
       return { ...(enlace ? { enlace } : {}), ...(propia ? { propia } : {}) };
+    },
+  },
+  {
+    id: "pagina.revisar",
+    titulo: "Revisar una página",
+    que: "Revisa una web, una tienda o un canal de YouTube: si Google y los asistentes de IA (ChatGPT, Claude, Perplexity) la encuentran, qué falla y qué arreglar primero.",
+    destino: "diagnostico",
+    tarjeta: false,
+    tarda: "1 a 2 min",
+    campos: () => [{ clave: "enlace", etiqueta: "¿Qué página?", tipo: "enlace", requerido: true }],
+    resumen: (d) => `Revisar ${d.enlace ?? "una página"}`,
+    reconocer: (t, original) => {
+      const enlace = URL.exec(original)?.[0];
+      const pide = /\b(revisa|revisame|revisar|analiza|analizar|audita|auditar|diagnostica|diagnostico)\b/.test(t) && /\b(web|pagina|sitio|tienda|canal|seo)\b/.test(t);
+      return pide || (enlace && /\bseo\b/.test(t)) ? (enlace ? { enlace } : SIN_DATOS) : null;
+    },
+  },
+  {
+    id: "clientes.buscar",
+    titulo: "Buscar clientes posibles",
+    que: "Busca negocios de una zona a los que venderles, dice qué le falta a cada uno y deja un mensaje listo. No le escribe a nadie.",
+    destino: "diagnostico",
+    tarjeta: false,
+    tarda: "1 min",
+    campos: () => [
+      { clave: "giro", etiqueta: "¿Qué negocios?", tipo: "opcion", requerido: true, opciones: Object.entries(NOMBRES_GIRO).map(([valor, etiqueta]) => ({ valor, etiqueta })) },
+      { clave: "zona", etiqueta: "¿Dónde? (ciudad y país)", tipo: "texto", requerido: true },
+    ],
+    resumen: (d) => `Buscar ${NOMBRES_GIRO[d.giro as Giro]?.toLowerCase() ?? "negocios"}${d.zona ? ` en ${d.zona}` : ""}`,
+    reconocer: (t, original) => {
+      if (!/\b(busca|buscame|buscar|encuentra|encuentrame|encontrar|consigue|consigueme|conseguir)\b/.test(t) || !/\b(clientes|prospectos|negocios)\b/.test(t)) return null;
+      const giro = primero(GIRO_DICHO, t);
+      const zona = /\ben\s+(.{3,100})$/i.exec(original.trim())?.[1]?.replace(/[.!?]+$/, "");
+      return { ...(giro ? { giro } : {}), ...(zona ? { zona } : {}) };
     },
   },
   {

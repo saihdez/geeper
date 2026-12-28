@@ -396,11 +396,56 @@
       "que": "Las dos primeras líneas del «Acerca de»",
       "mal": "Es lo único que se ve antes de «ver más» y habla de ti como un currículum, o está vacío.",
       "arreglo": "Empieza por el problema de tu cliente y qué cambia contigo."
+    },
+    "googleEntra": {
+      "que": "Google puede mostrarte",
+      "mal": "Tu página les pide a los buscadores que no la muestren. Mientras siga así, no sales en Google aunque todo lo demás esté bien.",
+      "arreglo": "Pide a quien hizo tu web que quite el «noindex» o la regla de robots.txt que bloquea a los buscadores."
+    },
+    "iaEntra": {
+      "que": "ChatGPT, Claude y Perplexity pueden leerte",
+      "mal": "Tu página no deja entrar a los asistentes de IA de esta lista. No pueden recomendarte ni citar lo que dices.",
+      "arreglo": "Pide que robots.txt deje entrar a OAI-SearchBot, Claude-SearchBot y PerplexityBot. Son los que buscan respuestas; los que sólo entrenan modelos se pueden seguir bloqueando."
+    },
+    "textoDirecto": {
+      "que": "Tu texto llega sin esperar",
+      "mal": "Sólo {p} % del texto viene en la página; lo demás aparece después. Varios asistentes de IA no esperan y ven una página casi vacía.",
+      "arreglo": "Pide que el texto principal venga en la página desde el servidor, no que lo dibuje el navegador."
+    },
+    "direccionPropia": {
+      "que": "Google sabe cuál es tu dirección",
+      "mal": "La página dice que la original está en otro sitio, así que Google muestra ése y no el tuyo.",
+      "arreglo": "Pide que la dirección «canónica» sea la de tu página."
+    },
+    "mapaSitio": {
+      "que": "Mapa del sitio para buscadores",
+      "mal": "No encontré la lista de tus páginas. A Google le cuesta más descubrir las nuevas.",
+      "arreglo": "Pide un archivo sitemap.xml. Casi todas las plataformas lo hacen solas al activarlo."
+    },
+    "respondePreguntas": {
+      "que": "Responde lo que la gente pregunta",
+      "mal": "Casi no hay subtítulos en forma de pregunta. Así es más difícil que alguien, Google o un asistente encuentre ahí su respuesta.",
+      "arreglo": "Agrega de tres a cinco preguntas reales de tus clientes, cada una con su respuesta en la primera frase."
+    },
+    "fotosConTexto": {
+      "que": "Fotos con descripción",
+      "mal": "{n} de {total} fotos no dicen qué muestran. Google no las entiende y quien usa un lector de pantalla tampoco.",
+      "arreglo": "Escribe una frase corta en el «texto alternativo» de cada foto."
     }
   },
   "linkedin": {
     "nombre": "Tu titular",
     "nombreAyuda": "La línea que sale debajo de tu nombre.",
     "bio": "Tu «Acerca de»"
-  }
+  },
+  "partes": {
+    "etiqueta": "Qué quieres hacer",
+    "pagina": "Revisar una página",
+    "clientes": "Clientes posibles"
+  },
+  "vigila": {
+    "texto": "Revisar solo, cada semana, las páginas de mis negocios",
+    "ayuda": "Si algo que estaba bien se daña, te aviso en la campana."
+  },
+  "empeoro": "Dejó de estar bien: {lista}."
 }

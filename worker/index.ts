@@ -11,6 +11,7 @@ import {
 import { cargarConfigDeArchivos, configuracionConsola, enviarAhora } from "@/servicios/consola-dimerso/enviar";
 import { db, prepararDb } from "@/lib/db";
 import { refrescarSiToca } from "@/servicios/estadisticas/refrescar";
+import { revisarSiToca } from "@/servicios/diagnostico";
 import { publicarLoQueToca } from "@/servicios/marketing/piloto";
 import { guardarFotoSiToca } from "@/lib/reporte-disco";
 import { enTrabajo } from "@/lib/proceso";
@@ -92,6 +93,24 @@ async function paginasSiToca() {
     avisar(`No se pudieron revisar las páginas en línea: ${mensaje(e)} (se vuelve a probar en 1 min)`);
   } finally {
     visitando = false;
+  }
+}
+
+/** Cada cuánto se mira si a la página de algún negocio le toca su revisión semanal (src/servicios/diagnostico.ts). */
+const REVISAR_DIAGNOSTICO_MS = 30 * 60 * 1000;
+let diagnosticando = false;
+
+async function diagnosticoSiToca() {
+  // Abre un navegador: espera a que no haya ningún trabajo.
+  if (diagnosticando || apagando || enCurso.size) return;
+  diagnosticando = true;
+  try {
+    const r = await revisarSiToca();
+    if (r) avisar(`Revisión semanal de «${r.nombre}»${r.empeoro ? `: ${r.empeoro} cosa(s) dejaron de estar bien` : " lista"}`);
+  } catch (e) {
+    avisar(`No se pudo hacer la revisión semanal de las páginas: ${mensaje(e)} (se vuelve a probar en 30 min)`);
+  } finally {
+    diagnosticando = false;
   }
 }
 
@@ -283,6 +302,7 @@ async function main() {
   void estadisticasSiToca();
   const vigiaEstadisticas = setInterval(() => void estadisticasSiToca(), REVISAR_ESTADISTICAS_MS);
   const vigiaCarpeta = setInterval(() => void carpetaSiToca(), ORDENAR_CARPETA_MS);
+  const vigiaDiagnostico = setInterval(() => void diagnosticoSiToca(), REVISAR_DIAGNOSTICO_MS);
   const vigiaPiloto = setInterval(() => void pilotoSiToca(), REVISAR_PILOTO_MS);
   // También al arrancar: si el motor se reinicia seguido, el reloj de abajo no llega a sonar.
   void paginasSiToca();
@@ -324,6 +344,7 @@ async function main() {
     clearInterval(vigiaRespaldo);
     clearInterval(vigiaEstadisticas);
     clearInterval(vigiaPiloto);
+    clearInterval(vigiaDiagnostico);
     clearInterval(vigiaPaginas);
     clearInterval(vigiaCarpeta);
     // Se espera a que cada trabajo cortado termine (sus procesos salieron, p. ej. gpu-solo ya volvió a

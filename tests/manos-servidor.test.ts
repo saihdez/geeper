@@ -22,6 +22,7 @@ const h = vi.hoisted(() => {
     webs: { id: "w2" },
     anuncios: { campana: { id: "ca1" } },
     juegos: { juego: "j1" },
+    clientes: { encontrados: 9, sumados: 4 },
     biblioteca: { imagen: { token: "tok" } },
     invitaciones: { slug: "inv1", avisos: ["revisa la fecha"] },
   };
@@ -37,6 +38,8 @@ const h = vi.hoisted(() => {
 });
 
 vi.mock("@/app/api/anuncios/route", () => ({ POST: h.fake("anuncios") }));
+vi.mock("@/app/api/clientes/route", () => ({ POST: h.fake("clientes") }));
+vi.mock("@/app/api/diagnostico/route", () => ({ POST: h.fake("diagnostico") }));
 vi.mock("@/app/api/audio/route", () => ({ POST: h.fake("audio") }));
 vi.mock("@/app/api/avatares/route", () => ({ POST: h.fake("avatares") }));
 vi.mock("@/app/api/biblioteca/route", () => ({ POST: h.fake("biblioteca") }));
@@ -164,6 +167,8 @@ describe("hacerMano: cada mano llama a su ruta y contesta con palabras simples",
     ["modelo.crear", { genero: "hombre" }, null],
     ["oneshot.crear", { imagen: "un faro", movimiento: "la cámara avanza", animo: "calm" }, null],
     ["oneshot.crear", { imagen: "un faro", movimiento: "la cámara avanza", duracion: "30" }, null],
+    ["pagina.revisar", { enlace: "https://ejemplo.com" }, null],
+    ["clientes.buscar", { giro: "belleza", zona: "Heredia, Costa Rica" }, null],
   ];
 
   it.each(CASOS.map((c, i) => [`${i}: ${c[0]} ${JSON.stringify(c[1])}`, c] as const))("%s", async (_n, c) => {

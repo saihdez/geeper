@@ -68,12 +68,21 @@ export function documento(web: Web, p: Piezas, incrustar?: { letrasCss: string }
   const descripcion = web.secciones.find((s) => s.tipo === "portada")?.datos.texto || n.descripcion || n.nombre;
   // El marcado comparte los mismos campos públicos que la cabecera.
   const titulo = n.ciudad ? `${n.nombre} · ${n.ciudad}` : n.nombre;
+  // Con ciudad es un lugar al que se va; sin ella no se afirma. El teléfono y el correo no van: son para personas.
+  const negocio = {
+    "@type": n.ciudad ? "LocalBusiness" : "Organization",
+    name: n.nombre,
+    ...(n.descripcion && { description: n.descripcion }),
+    ...(n.ciudad && { address: { "@type": "PostalAddress", addressLocality: n.ciudad } }),
+    ...(n.enlace && /^https?:\/\//.test(n.enlace) && { sameAs: [n.enlace] }),
+  };
   const pagina = JSON.stringify({
     "@context": "https://schema.org",
     "@type": "WebPage",
     name: titulo,
     description: descripcion.slice(0, 160),
     inLanguage: idioma,
+    about: negocio,
   }).replaceAll("<", "\\u003c");
   const marca = { suave: `"js","mueve"`, vivo: `"js","mueve","vivo"`, profundo: `"js","mueve","hondo"`, ninguno: `"js"` }[web.estilo.movimiento];
   return `<!doctype html>
@@ -83,6 +92,9 @@ export function documento(web: Web, p: Piezas, incrustar?: { letrasCss: string }
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(titulo)}</title>
 <meta name="description" content="${esc(descripcion.slice(0, 160))}">
+<meta property="og:type" content="website">
+<meta property="og:title" content="${esc(titulo)}">
+<meta property="og:description" content="${esc(descripcion.slice(0, 160))}">
 <script type="application/ld+json">${pagina}</script>
 <script>document.documentElement.classList.add(${marca})</script>
 ${incrustar ? `<style>${incrustar.letrasCss}\n${p.estilos}</style>` : `<link rel="stylesheet" href="estilos.css">`}

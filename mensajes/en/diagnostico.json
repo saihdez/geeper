@@ -396,11 +396,56 @@
       "que": "The first two lines of your About",
       "mal": "They're all people see before “see more”, and they read like a résumé or are empty.",
       "arreglo": "Open with your customer's problem and what changes with you."
+    },
+    "googleEntra": {
+      "que": "Google can show you",
+      "mal": "Your page asks search engines not to show it. Until that changes you won't appear on Google, even if everything else is right.",
+      "arreglo": "Ask whoever built your site to remove the “noindex” or the robots.txt rule that blocks search engines."
+    },
+    "iaEntra": {
+      "que": "ChatGPT, Claude and Perplexity can read you",
+      "mal": "Your page keeps out the AI assistants on this list. They can't recommend you or quote what you say.",
+      "arreglo": "Ask for robots.txt to let in OAI-SearchBot, Claude-SearchBot and PerplexityBot. Those look up answers; the ones that only train models can stay blocked."
+    },
+    "textoDirecto": {
+      "que": "Your text arrives right away",
+      "mal": "Only {p}% of the text comes with the page; the rest shows up later. Several AI assistants don't wait and see an almost empty page.",
+      "arreglo": "Ask for the main text to come from the server instead of being drawn by the browser."
+    },
+    "direccionPropia": {
+      "que": "Google knows your address",
+      "mal": "The page says the original lives on another site, so Google shows that one instead of yours.",
+      "arreglo": "Ask for the “canonical” address to be your own page."
+    },
+    "mapaSitio": {
+      "que": "Site map for search engines",
+      "mal": "I couldn't find the list of your pages. Google takes longer to discover new ones.",
+      "arreglo": "Ask for a sitemap.xml file. Most platforms create it once you turn it on."
+    },
+    "respondePreguntas": {
+      "que": "Answers what people ask",
+      "mal": "There are almost no subheadings written as questions. That makes it harder for a person, Google or an assistant to find the answer there.",
+      "arreglo": "Add three to five real customer questions, each answered in the first sentence."
+    },
+    "fotosConTexto": {
+      "que": "Photos with a description",
+      "mal": "{n} of {total} photos don't say what they show. Google can't understand them, and neither can someone using a screen reader.",
+      "arreglo": "Write a short sentence in the “alt text” of each photo."
     }
   },
   "linkedin": {
     "nombre": "Your headline",
     "nombreAyuda": "The line under your name.",
     "bio": "Your About section"
-  }
+  },
+  "partes": {
+    "etiqueta": "What do you want to do",
+    "pagina": "Review a site",
+    "clientes": "Possible customers"
+  },
+  "vigila": {
+    "texto": "Review my businesses' sites every week on its own",
+    "ayuda": "If something that was fine breaks, I'll tell you in the bell."
+  },
+  "empeoro": "No longer fine: {lista}."
 }
