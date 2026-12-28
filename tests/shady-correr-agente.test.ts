@@ -13,7 +13,7 @@ const codigo = ts.transpile(controlador.getText(fuente), { target: ts.ScriptTarg
 
 function iniciar(otra: string | { cuenta: string; modelo: string; nombre: string } | null = null, nueva = true) {
   const tarea = {
-    id: "ejemplo", modelo: "sonnet", estado: "trabajando", cuenta: "a", hilo: "anterior",
+    id: "ejemplo", modelo: "sonnet", estado: "trabajando", cuenta: "a", hilo: "anterior", pedidos: ["pedido"],
     eventos: [] as { tipo: string; texto: string }[], duraciones: [] as number[],
   };
   const hijo = Object.assign(new EventEmitter(), {
@@ -29,6 +29,8 @@ function iniciar(otra: string | { cuenta: string; modelo: string; nombre: string
     guardarRendimiento: vi.fn(), esSinUso: (s: string) => s.includes("agotada"), SIN_SESION: /caducada/,
     SIN_CONVERSACION: /inexistente/, otraCuentaConSesion: async () => typeof otra === "string" ? { cuenta: otra } : otra, randomUUID: () => "sesion",
     pedidoParaOtraCuenta: () => "continuar",
+    // Sin cambios que integrar: al terminar no pregunta en el teléfono.
+    diff: async () => "", avisarTelefono: vi.fn(), preguntarTelefono: vi.fn(),
   });
   async function cerrar(estado: number, mensaje = "") {
     hijo.stderr.emit("data", Buffer.from(mensaje));
