@@ -3,6 +3,7 @@ import { aHex, contraste, leerColor, ajustarHasta } from "../colores-marca";
 import { esOscuro, legibleSobre, mezclar } from "./aspecto";
 import { CSS_EFECTOS } from "./efectos";
 import type { Tema } from "./catalogo";
+import { cssVariantes } from "./variantes";
 import { cssMalla, tenir, tonosMalla } from "./malla";
 
 const BLANCO = { r: 255, g: 255, b: 255 };
@@ -168,7 +169,7 @@ section{padding-block:clamp(3.5rem,9vw,7rem)}
 .js .menu-pantalla.abierto .abrir{position:fixed;top:.75rem;right:1.25rem;z-index:22}
 .js .menu-pantalla.abierto nav{display:flex;position:fixed;inset:0;z-index:21;flex-direction:column;justify-content:center;background:var(--fondo);gap:1.25rem;overflow-y:auto;padding:4rem 1.25rem}
 .menu-pantalla.abierto nav a:not(.boton){font:700 clamp(1.8rem,7vw,3rem) var(--titulos)}
-@media(max-width:40rem){.menu-simple nav a:not(.boton){display:none}.menu-simple .marca{flex:1 1 9rem;font-size:1rem}.menu-simple .boton{font-size:.85rem}}
+@media(max-width:40rem){.menu-simple:not(:has(.abrir)) nav a:not(.boton){display:none}.menu-simple .marca{flex:1 1 9rem;font-size:1rem}.menu-simple .boton{font-size:.85rem}}
 .tarjetas{display:grid;gap:1.25rem;grid-template-columns:repeat(auto-fit,minmax(min(15rem,100%),1fr))}
 .tarjetas>li{background:var(--fondo);border:1px solid var(--borde);border-radius:var(--radio);padding:1.5rem}
 .lista li{border-top:1px solid var(--borde);padding-block:1.25rem}
@@ -197,7 +198,7 @@ details p{margin-top:.5rem}
 @supports(animation-timeline:view()){@media(prefers-reduced-motion:no-preference){.js.hondo .aparece{opacity:1;transform:none;transition:none;transform-origin:50% 100%;animation:llega linear both;animation-timeline:view();animation-range:entry 0% entry 90%}.js.hondo section:first-of-type .aparece{animation:none}}}
 @keyframes llega{from{opacity:.2;transform:perspective(60rem) translateY(3rem) translateZ(-14rem) rotateX(14deg)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.js.mueve .aparece{opacity:1;transform:none;transition:none}.boton{transition:none}}
-${malla ? cssMalla(malla.tonos) : ""}${hojaSecciones(t)}${CSS_EFECTOS}`;
+${malla ? cssMalla(malla.tonos) : ""}${cssVariantes(t.titulos)}${hojaSecciones(t)}${CSS_EFECTOS}`;
 }
 
 /** Todo es un extra: sin JavaScript la página se lee entera. */
@@ -205,12 +206,13 @@ export const SCRIPT = `(function(){
 var raiz=document.documentElement;
 var quieto=matchMedia("(prefers-reduced-motion: reduce)").matches;
 var observa="IntersectionObserver" in window;
-var menu=document.querySelector(".menu-pantalla"),abrir=menu&&menu.querySelector(".abrir");
-function poner(abierto){menu.classList.toggle("abierto",abierto);abrir.setAttribute("aria-expanded",String(abierto));abrir.textContent=abierto?"Cerrar":"Menú";document.body.style.overflow=abierto?"hidden":"";}
+var abrir=document.querySelector(".menu .abrir"),menu=abrir&&abrir.closest(".menu"),resto=document.querySelectorAll("main,.pie");
+function poner(abierto){menu.classList.toggle("abierto",abierto);abrir.setAttribute("aria-expanded",String(abierto));abrir.textContent=abierto?"Cerrar":"Menú";document.body.style.overflow=abierto?"hidden":"";resto.forEach(function(e){e.inert=abierto;});}
 if(abrir){
 abrir.addEventListener("click",function(){poner(!menu.classList.contains("abierto"));});
 menu.querySelector("nav").addEventListener("click",function(e){if(e.target.closest("a"))poner(false);});
 addEventListener("keydown",function(e){if(e.key==="Escape"&&menu.classList.contains("abierto")){poner(false);abrir.focus();}});
+addEventListener("resize",function(){if(menu.classList.contains("abierto")&&getComputedStyle(abrir).display==="none")poner(false);});
 }
 var piezas=document.querySelectorAll(".aparece");
 if(observa){var ver=new IntersectionObserver(function(l){l.forEach(function(x){if(x.isIntersecting){x.target.classList.add("visto");ver.unobserve(x.target);}});},{rootMargin:"0px 0px -5% 0px"});piezas.forEach(function(p){ver.observe(p);});}

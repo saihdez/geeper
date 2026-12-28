@@ -5,6 +5,7 @@
 import { CATALOGO } from "./catalogo";
 import type { Aspecto } from "./aspecto";
 import type { IdObjetivo, IdTipo, NegocioWeb, Seccion } from "./esquema";
+import { varianteInicial } from "./variantes";
 
 const BOTON: Record<IdObjetivo, string> = { escriban: "Escríbenos", vender: "Hacer un pedido", mostrar: "Cotiza el tuyo", lanzamiento: "Quiero saber más", evento: "Quiero ir" };
 
@@ -71,7 +72,7 @@ function datosDe(tipo: IdTipo, n: NegocioWeb, objetivo: IdObjetivo): Seccion["da
 
 export function seccionNueva(tipo: IdTipo, n: NegocioWeb, objetivo: IdObjetivo): Seccion {
   // El menú y el pie no tienen nada que revisar: salen de los datos del negocio.
-  return { id: tipo, tipo, variante: CATALOGO[tipo].variantes[0]!, datos: datosDe(tipo, n, objetivo), ...(CATALOGO[tipo].fija ? {} : { borrador: true }) };
+  return { id: tipo, tipo, variante: varianteInicial(tipo, n) ?? CATALOGO[tipo].variantes[0]!, datos: datosDe(tipo, n, objetivo), ...(CATALOGO[tipo].fija ? {} : { borrador: true }) };
 }
 
 export const seccionesIniciales = (n: NegocioWeb, objetivo: IdObjetivo): Seccion[] =>

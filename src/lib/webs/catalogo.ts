@@ -21,7 +21,7 @@ export interface TipoSeccion {
 }
 
 export const CATALOGO: Record<IdTipo, TipoSeccion> = {
-  menu: { nombre: "Menú", variantes: ["simple", "pantalla"], campos: ["boton"], fija: true },
+  menu: { nombre: "Menú", variantes: ["simple", "flotante", "centrado", "pantalla"], campos: ["boton"], fija: true },
   portada: { nombre: "Portada", variantes: ["centrada", "lateral"], campos: ["sobretitulo", "titulo", "texto", "boton"] },
   objeto: { nombre: "Objeto que gira", variantes: ["giro"], campos: ["titulo", "texto"], oculta: true },
   beneficios: { nombre: "Beneficios", variantes: ["tarjetas", "mosaico", "lista"], campos: ["sobretitulo", "titulo", "texto", "items"] },
@@ -30,8 +30,8 @@ export const CATALOGO: Record<IdTipo, TipoSeccion> = {
   detalle: { nombre: "Todo lo que incluye", variantes: ["columnas", "etiquetas"], campos: ["sobretitulo", "titulo", "texto", "items"] },
   precios: { nombre: "Precios", variantes: ["planes"], campos: ["sobretitulo", "titulo", "texto", "boton", "items"] },
   preguntas: { nombre: "Preguntas", variantes: ["plegadas", "abiertas"], campos: ["titulo", "items"] },
-  llamado: { nombre: "Llamado a escribir", variantes: ["banda", "tarjeta"], campos: ["titulo", "texto", "boton"] },
-  pie: { nombre: "Pie de página", variantes: ["minimo", "columnas"], campos: ["texto"], fija: true },
+  llamado: { nombre: "Llamado a escribir", variantes: ["banda", "tarjeta", "contactos"], campos: ["titulo", "texto", "boton"] },
+  pie: { nombre: "Pie de página", variantes: ["minimo", "columnas", "gigante"], campos: ["texto"], fija: true },
 };
 
 export const ETIQUETAS: Record<Campo, string> = {
@@ -167,7 +167,7 @@ const POR_NEGOCIO: Record<IdPreset, IdTema[]> = {
 };
 
 /** Reparte sin azar: el mismo negocio ve siempre lo mismo, y dos del mismo rubro no salen iguales. */
-const sorteo = (t: string) => [...t].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
+export const sorteo = (t: string) => [...t].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
 
 /** Todos los estilos, del que mejor le va a este negocio al que menos. */
 export function temasPara({ preset, nombre, descripcion }: Pick<NegocioWeb, "preset" | "nombre" | "descripcion">): IdTema[] {

@@ -5,6 +5,7 @@
 import { esc } from "../../invitaciones/compilar";
 import { contactoDe, contactos } from "../contacto";
 import type { IdTipo, Item, Seccion, Web } from "../esquema";
+import { anchoNombre } from "../variantes";
 
 export interface Ctx {
   web: Web;
@@ -52,11 +53,16 @@ function foto(nombre: string | undefined, c: Ctx, alt: string, primera = false):
 }
 
 const menu: Pintor = (s, c) => {
-  const lista = c.enlaces.map((e) => `<a href="#${ancla(e.id)}">${esc(e.texto)}</a>`).join("");
+  const centrado = s.variante === "centrado";
+  // Centrado: el nombre va al medio y a su izquierda no caben más de tres.
+  const lista = c.enlaces.slice(0, centrado ? 3 : undefined).map((e) => `<a href="#${ancla(e.id)}">${esc(e.texto)}</a>`).join("");
   const pantalla = s.variante === "pantalla";
-  return `<header id="${ancla(s.id)}" class="menu menu-${pantalla ? "pantalla" : "simple"}"><div class="ancho fila">${marca(c)}${
-    pantalla ? `<button type="button" class="abrir" aria-expanded="false" aria-controls="enlaces">Menú</button>` : ""
-  }<nav id="enlaces" aria-label="Secciones">${lista}${boton(s.datos.boton, c, "boton chico")}</nav></div></header>`;
+  if (!pantalla) {
+    const nav = lista ? `<nav id="enlaces" aria-label="Secciones">${lista}</nav>` : "";
+    const abrir = lista ? `<button type="button" class="abrir" aria-expanded="false" aria-controls="enlaces">Menú</button>` : "";
+    return `<header id="${ancla(s.id)}" class="menu menu-${centrado || s.variante === "flotante" ? s.variante : "simple"} menu-plegable"><div class="ancho fila">${centrado ? nav + marca(c) : marca(c) + nav}${boton(s.datos.boton, c, "boton chico")}${abrir}</div></header>`;
+  }
+  return `<header id="${ancla(s.id)}" class="menu menu-pantalla"><div class="ancho fila">${marca(c)}<button type="button" class="abrir" aria-expanded="false" aria-controls="enlaces">Menú</button><nav id="enlaces" aria-label="Secciones">${lista}${boton(s.datos.boton, c, "boton chico")}</nav></div></header>`;
 };
 
 const portada: Pintor = (s, c) => {
@@ -153,12 +159,22 @@ const preguntas: Pintor = (s) => {
   return caja(s, "preguntas", `${cabeza(s, "Preguntas")}<div>${lista}</div>`);
 };
 
-const llamado: Pintor = (s, c) =>
-  caja(
+/** Cada forma de escribirle, con su nombre: quien no usa WhatsApp ve el correo sin buscarlo. */
+function vias({ web: { negocio: n } }: Ctx): string {
+  const nombre = (href: string) => (href.startsWith("mailto:") ? "Correo" : href.startsWith("tel:") ? "Teléfono" : "En internet");
+  return `<ul class="vias">${contactos(n).map((x) => `<li><a href="${esc(x.href)}" rel="noopener"><small>${x.texto === "WhatsApp" ? "WhatsApp" : nombre(x.href)}</small>${esc(x.texto === "WhatsApp" ? n.whatsapp! : x.texto)}</a></li>`).join("")}</ul>`;
+}
+
+const llamado: Pintor = (s, c) => {
+  const d = s.datos;
+  if (s.variante === "contactos" && contactos(c.web.negocio).length > 1)
+    return caja(s, "llamado llamado-contactos", `<div class="cuadro"><div><h2>${esc(d.titulo || "¿Hablamos?")}</h2>${parrafo(d.texto)}${boton(d.boton, c)}</div>${vias(c)}</div>`);
+  return caja(
     s,
     `llamado llamado-${s.variante === "tarjeta" ? "tarjeta" : "banda"}`,
     `<div class="cuadro"><h2>${esc(s.datos.titulo || "¿Hablamos?")}</h2>${parrafo(s.datos.texto)}${boton(s.datos.boton, c)}</div>`,
   );
+};
 
 const pie: Pintor = (s, c) => {
   const n = c.web.negocio;
@@ -166,6 +182,8 @@ const pie: Pintor = (s, c) => {
   const lugar = [n.direccion, n.ciudad].filter(Boolean).join(", ");
   const columnas = s.variante === "columnas";
   const secciones = c.enlaces.map((e) => `<li><a href="#${ancla(e.id)}">${esc(e.texto)}</a></li>`).join("");
+  if (s.variante === "gigante")
+    return `<footer id="${ancla(s.id)}" class="pie pie-gigante"><div class="ancho"><div class="datos"><div>${parrafo(s.datos.texto)}${parrafo(lugar)}</div>${secciones ? `<ul>${secciones}</ul>` : ""}${datos ? `<ul>${datos}</ul>` : ""}</div><p class="enorme" style="--letras:${anchoNombre(n.nombre)}">${esc(n.nombre)}</p></div></footer>`;
   return `<footer id="${ancla(s.id)}" class="pie pie-${columnas ? "columnas" : "minimo"}"><div class="ancho"><div>${marca(c)}${parrafo(s.datos.texto)}</div>${
     lugar ? `<div>${parrafo(lugar)}</div>` : ""
   }${secciones ? `<ul>${secciones}</ul>` : ""}${datos ? `<ul>${datos}</ul>` : ""}</div></footer>`;

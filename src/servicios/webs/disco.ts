@@ -21,6 +21,7 @@ import { conDibujo, dibujoDePartida, dibujosDe } from "@/lib/webs/dibujos";
 import { hojaEstilos } from "@/lib/webs/estilos-css";
 import { conEstilo, IdObjetivo, NegocioWeb, SLUG, VERSION, Web, type IdEstiloWeb, type Seccion } from "@/lib/webs/esquema";
 import { migrar } from "@/lib/webs/migrar";
+import { familias404, noEncontrada } from "@/lib/webs/no-encontrada";
 import { armarPlantilla, IDS_PLANTILLA, listaPlantillas, RELLENO, type IdPlantilla } from "@/lib/webs/plantillas";
 import { conMarca, seccionesIniciales, type PartidaMarca } from "@/lib/webs/textos";
 import { seccionesDeContenido } from "@/lib/webs/contenido";
@@ -224,6 +225,11 @@ export async function construirSitio(web: Web): Promise<void> {
   if (dibujosDe(piezas.cuerpo).length) archivos["licencia-dibujo.txt"] = Buffer.from(await licenciaDibujos());
   for (const [destino, origen] of Object.entries(letras.archivos)) {
     if (!destino.includes("italic")) archivos[destino.replace(`${FUENTES_EN_PROYECTO}/`, "fuentes/")] = await fs.readFile(origen);
+  }
+  // Una copia de otra web no se parece a ningún estilo de Geeper: ahí esta página desentonaría.
+  if (!web.origen) {
+    const l = fuentesParaProyecto(familias404(web));
+    archivos["404.html"] = Buffer.from(noEncontrada(web, await letrasIncrustadas(l.css, l.archivos)));
   }
   if (web.libre) await sumarPaginas(web, archivos, medio, usados);
   for (const n of usados) archivos[`medios/${n}`] = await fs.readFile(path.join(medios, n));
