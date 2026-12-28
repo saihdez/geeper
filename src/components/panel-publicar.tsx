@@ -273,6 +273,43 @@ function CamposDestino({ proyectoId, c, red, v, cambiar, portada, perfil, texto,
   );
 }
 
+type ProductoPropuesto = { producto: ProductoDimerso | null; deCampana: boolean; negocioId?: string | null };
+
+/** De qué producto de Dimerso es: viene elegido si el video es de una campaña; la persona lo puede cambiar. */
+function useProductoDimerso(proyectoId: string) {
+  const [propuesto, setPropuesto] = useState<ProductoPropuesto | null>(null);
+  const [producto, setProducto] = useState<ProductoDimerso | null | undefined>(undefined);
+  useEffect(() => {
+    pedir<ProductoPropuesto>(`/api/proyectos/${proyectoId}/producto-dimerso`).then(setPropuesto, () => setPropuesto({ producto: null, deCampana: false }));
+  }, [proyectoId]);
+  const productoElegido = producto !== undefined ? producto : (propuesto?.producto ?? null);
+  return { propuesto, productoElegido, setProducto };
+}
+
+/** Lo que hay que saber de las cuentas antes de elegir: si cargaron, si hay alguna y cuáles piden permiso otra vez. */
+function AvisosCuentas({ datos, error, perfil, hayCuentas, sinPermiso }: { datos: DatosCuentas | null; error: string | null; perfil: string; hayCuentas: boolean; sinPermiso: CuentaInfo[] }) {
+  const t = useTranslations("ajustes.publicar");
+  const tCuentas = useTranslations("ajustes.cuentas");
+  const nombreForma = useNombreForma();
+  return (
+    <>
+      {error && !datos && <Aviso tipo="error">{error}</Aviso>}
+      {!datos && !error && <p className="text-sm text-tenue">{t("cargandoCuentas")}</p>}
+      {datos && !datos.vpn.ok && <Aviso tipo="alerta">{t("vpnCola", { vpn: textoVpn(datos.vpn, tCuentas) })}</Aviso>}
+      {datos && !hayCuentas && (
+        <p className="text-sm text-tenue">
+          {t.rich("sinCuentas", { forma: nombreForma(perfil), enlace: (c) => <Link className="text-acento hover:underline" href="/cuentas">{c}</Link> })}
+        </p>
+      )}
+      {sinPermiso.length > 0 && (
+        <p className="text-xs text-amber-300">
+          {t.rich("reconectar", { lista: sinPermiso.map((c) => c.alias ?? c.usuario).join(", "), n: sinPermiso.length, enlace: (c) => <Link className="underline" href="/cuentas">{c}</Link> })}
+        </p>
+      )}
+    </>
+  );
+}
+
 export function PanelPublicar({ proyectoId, render, nombre, tema, publicaciones, alCambiar }: {
   proyectoId: string;
   render: { id: string; perfil: string; informeQc: { reglas: ReglaQc[] } | null };
@@ -282,7 +319,6 @@ export function PanelPublicar({ proyectoId, render, nombre, tema, publicaciones,
   alCambiar: () => void;
 }) {
   const t = useTranslations("ajustes.publicar");
-  const tCuentas = useTranslations("ajustes.cuentas");
   const tComun = useTranslations("comun");
   const nombreForma = useNombreForma();
   const { datos, error } = useSondeo<DatosCuentas>("/api/cuentas", 60_000);
@@ -298,13 +334,7 @@ export function PanelPublicar({ proyectoId, render, nombre, tema, publicaciones,
   const { datos: dh } = useSondeo<{ porCuenta: Record<string, HoraSugerida> }>("/api/cuentas/horas", 60_000);
   const [enviando, setEnviando] = useState(false);
   const [msg, setMsg] = useState<{ tipo: "ok" | "error"; t: string } | null>(null);
-  // De qué producto de Dimerso es: viene elegido si el video es de una campaña; la persona lo puede cambiar.
-  const [propuesto, setPropuesto] = useState<{ producto: ProductoDimerso | null; deCampana: boolean; negocioId?: string | null } | null>(null);
-  const [producto, setProducto] = useState<ProductoDimerso | null | undefined>(undefined);
-  useEffect(() => {
-    pedir<{ producto: ProductoDimerso | null; deCampana: boolean; negocioId?: string | null }>(`/api/proyectos/${proyectoId}/producto-dimerso`).then(setPropuesto, () => setPropuesto({ producto: null, deCampana: false }));
-  }, [proyectoId]);
-  const productoElegido = producto !== undefined ? producto : (propuesto?.producto ?? null);
+  const { propuesto, productoElegido, setProducto } = useProductoDimerso(proyectoId);
 
   const { redes, negocioVideo, conectadas, propias, ajenas, sinPermiso } = cuentasParaVideo(datos, render.perfil, propuesto?.negocioId);
   const ya = new Set(publicaciones.filter((p) => p.renderId === render.id && !["cancelada", "fallida"].includes(p.estado)).map((p) => p.cuenta.id));
@@ -472,19 +502,7 @@ export function PanelPublicar({ proyectoId, render, nombre, tema, publicaciones,
     <>
       <section className="tarjeta space-y-4 p-4" aria-labelledby="publicar-titulo">
         <h2 id="publicar-titulo" className="font-medium">{t("titulo")}</h2>
-        {error && !datos && <Aviso tipo="error">{error}</Aviso>}
-        {!datos && !error && <p className="text-sm text-tenue">{t("cargandoCuentas")}</p>}
-        {datos && !datos.vpn.ok && <Aviso tipo="alerta">{t("vpnCola", { vpn: textoVpn(datos.vpn, tCuentas) })}</Aviso>}
-        {datos && conectadas.length === 0 && (
-          <p className="text-sm text-tenue">
-            {t.rich("sinCuentas", { forma: nombreForma(render.perfil), enlace: (c) => <Link className="text-acento hover:underline" href="/cuentas">{c}</Link> })}
-          </p>
-        )}
-        {sinPermiso.length > 0 && (
-          <p className="text-xs text-amber-300">
-            {t.rich("reconectar", { lista: sinPermiso.map((c) => c.alias ?? c.usuario).join(", "), n: sinPermiso.length, enlace: (c) => <Link className="underline" href="/cuentas">{c}</Link> })}
-          </p>
-        )}
+        <AvisosCuentas datos={datos} error={error} perfil={render.perfil} hayCuentas={conectadas.length > 0} sinPermiso={sinPermiso} />
         {selectorCuentas()}
         {enlace && elegidas.length > 1 && <p className="text-xs text-tenue">{t("enlaceAgrega", { redes: REDES_CON_ENLACE.map((r) => NOMBRE_RED[r]).join(` ${tComun("y")} `) })}</p>}
         <CopiarTexto texto={textoSuelto()} />

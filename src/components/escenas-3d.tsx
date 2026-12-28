@@ -1077,12 +1077,49 @@ export function EnCurso({ trabajos, corridas, recargar }: { trabajos: TrabajoV[]
   );
 }
 
-function TusEscenas({ corridas, ocupadas, recargar }: { corridas: CorridaV[]; ocupadas: Set<string>; recargar: () => void }) {
+/** Lo que quedó de una escena: la imagen, el video, por qué no salió o que está a medias. */
+function MuestraEscena({ c }: { c: CorridaV }) {
+  const tr = useTranslations("escenas.escenas3d");
+  const tituloDe = useTituloEscena3d();
+  const fr = useFraseServidor();
+  if (c.estado === "fallida") return <Aviso tipo="error">{tr("noSalio", { error: c.error ? fr(c.error, true) : tr("errorDesconocido") })}</Aviso>;
+  if (c.estado === "hecha" && c.imagen) {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img className={`max-h-44 w-full rounded object-contain ${c.pedido.fondo_salida === "transparente" ? "fondo-cuadros" : "bg-black"}`} src={archivo(c.imagen)} alt={tituloDe(c)} />;
+  }
+  if (c.estado === "hecha" && c.video) {
+    return c.transparente
+      ? <video className="fondo-cuadros max-h-44 w-full rounded" src={archivo(c.transparente)} controls loop playsInline preload="none" />
+      : <video className="max-h-44 w-full rounded bg-black" src={archivo(c.video)} poster={c.portada ? archivo(c.portada) : undefined} controls loop playsInline preload="none" />;
+  }
+  return <p className="text-xs text-tenue">{tr("aMedias")}</p>;
+}
+
+function EscenaGuardada({ c, borrando, borrar }: { c: CorridaV; borrando: boolean; borrar: () => void }) {
   const tr = useTranslations("escenas.escenas3d");
   const cat = useCatalogo3d();
   const tituloDe = useTituloEscena3d();
-  const fr = useFraseServidor();
   const formato = useFormatter();
+  return (
+    <li id={`escena-${c.id}`} className="tarjeta space-y-2 p-3 text-sm">
+      <MuestraEscena c={c} />
+      <p className="font-medium">{tituloDe(c)}</p>
+      <p className="text-xs text-tenue">{cat.formatos.find((f) => f.id === c.pedido.formato)?.titulo} · {c.imagen ? tr("imagen") : tr("segundos", { n: c.pedido.duracion })}{c.pedido.fondo_salida === "transparente" ? ` · ${tr("sinFondo")}` : ""} · {formato.dateTime(new Date(c.creada), { dateStyle: "medium", timeStyle: "short" })}</p>
+      <div className="flex flex-wrap gap-2">
+        {c.estado === "hecha" && (c.video || c.imagen) && <UsarEnVideo corrida={c.id} />}
+        {c.estado === "hecha" && c.imagen && <a className="boton text-xs" href={archivo(c.imagen, true)}>{tr("descargarImagen")}</a>}
+        {c.estado === "hecha" && c.video && <a className="boton text-xs" href={archivo(c.video, true)}>{c.transparente ? tr("descargarConFondo") : tr("descargar")}</a>}
+        {c.estado === "hecha" && c.transparente && <a className="boton text-xs" href={archivo(c.transparente, true)}>{tr("descargarSinFondo")}</a>}
+        <button type="button" className="boton text-xs" disabled={borrando} onClick={borrar}>{tr("borrar")}</button>
+        {c.estado === "hecha" && <SoloAvanzado><EditarEnBlender corrida={c.id} compacto /></SoloAvanzado>}
+      </div>
+    </li>
+  );
+}
+
+function TusEscenas({ corridas, ocupadas, recargar }: { corridas: CorridaV[]; ocupadas: Set<string>; recargar: () => void }) {
+  const tr = useTranslations("escenas.escenas3d");
+  const fr = useFraseServidor();
   const [falloBorrado, setFalloBorrado] = useState<string>();
   const [borrando, setBorrando] = useState(false);
   const listas = corridas.filter((c) => !ocupadas.has(c.id));
@@ -1110,32 +1147,7 @@ function TusEscenas({ corridas, ocupadas, recargar }: { corridas: CorridaV[]; oc
     {vacio}
     <ul className="rejilla-tarjetas gap-3">
       {pagina.map((c) => (
-        <li key={c.id} id={`escena-${c.id}`} className="tarjeta space-y-2 p-3 text-sm">
-          {c.estado === "hecha" && c.imagen ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img className={`max-h-44 w-full rounded object-contain ${c.pedido.fondo_salida === "transparente" ? "fondo-cuadros" : "bg-black"}`} src={archivo(c.imagen)} alt={tituloDe(c)} />
-          ) : c.estado === "hecha" && c.video ? (
-            c.transparente ? (
-              <video className="fondo-cuadros max-h-44 w-full rounded" src={archivo(c.transparente)} controls loop playsInline preload="none" />
-            ) : (
-              <video className="max-h-44 w-full rounded bg-black" src={archivo(c.video)} poster={c.portada ? archivo(c.portada) : undefined} controls loop playsInline preload="none" />
-            )
-          ) : c.estado === "fallida" ? (
-            <Aviso tipo="error">{tr("noSalio", { error: c.error ? fr(c.error, true) : tr("errorDesconocido") })}</Aviso>
-          ) : (
-            <p className="text-xs text-tenue">{tr("aMedias")}</p>
-          )}
-          <p className="font-medium">{tituloDe(c)}</p>
-          <p className="text-xs text-tenue">{cat.formatos.find((f) => f.id === c.pedido.formato)?.titulo} · {c.imagen ? tr("imagen") : tr("segundos", { n: c.pedido.duracion })}{c.pedido.fondo_salida === "transparente" ? ` · ${tr("sinFondo")}` : ""} · {formato.dateTime(new Date(c.creada), { dateStyle: "medium", timeStyle: "short" })}</p>
-          <div className="flex flex-wrap gap-2">
-            {c.estado === "hecha" && (c.video || c.imagen) && <UsarEnVideo corrida={c.id} />}
-            {c.estado === "hecha" && c.imagen && <a className="boton text-xs" href={archivo(c.imagen, true)}>{tr("descargarImagen")}</a>}
-            {c.estado === "hecha" && c.video && <a className="boton text-xs" href={archivo(c.video, true)}>{c.transparente ? tr("descargarConFondo") : tr("descargar")}</a>}
-            {c.estado === "hecha" && c.transparente && <a className="boton text-xs" href={archivo(c.transparente, true)}>{tr("descargarSinFondo")}</a>}
-            <button type="button" className="boton text-xs" disabled={borrando} onClick={() => void borrar(c.id)}>{tr("borrar")}</button>
-            {c.estado === "hecha" && <SoloAvanzado><EditarEnBlender corrida={c.id} compacto /></SoloAvanzado>}
-          </div>
-        </li>
+        <EscenaGuardada key={c.id} c={c} borrando={borrando} borrar={() => void borrar(c.id)} />
       ))}
     </ul>
     {botones}

@@ -92,6 +92,70 @@ export function ChatPrograma() {
   return <Chat key={`${app} ${pedido}`} app={app} pedido={pedido} />;
 }
 
+type Toque = { x: number; y: number; n: number };
+
+/** El programa dentro de Geeper, con lo que señala y toca el asistente encima. */
+function Programa({ nombre, puerto, ocupado, marcas, toque }: { nombre: string; puerto: number; ocupado: boolean; marcas: Marca[]; toque: Toque | null }) {
+  return (
+    <div className="relative min-h-0 flex-1">
+      <iframe title={nombre} src={`http://127.0.0.1:${puerto}/`} className={`size-full border bg-[#1b1b1b] ${ocupado ? "border-sky-400" : "border-transparent"}`}
+        allow="clipboard-read; clipboard-write; fullscreen" />
+      {/* El borde del marco mide 1 px: los toques se ubican sobre lo de adentro. */}
+      <Marcas marcas={marcas} />
+      {toque && <div className="pointer-events-none absolute inset-px" aria-hidden="true"><span key={toque.n} className="toque-ia" style={{ left: `${toque.x * 100}%`, top: `${toque.y * 100}%` }} /></div>}
+    </div>
+  );
+}
+
+/** El panel se abre solo mientras la app está a la vista, y al salir vuelve a como estaba. */
+function usePanelPropio(nombre: string | undefined) {
+  useEffect(() => {
+    if (!nombre) return;
+    cambiarPanelApp({ app: nombre });
+    return () => cambiarPanelApp({ app: null });
+  }, [nombre]);
+}
+
+/** Lo que el asistente señala. Cada marca se quita cuando la persona la toca: eso sólo lo sabe la pantalla del programa. */
+function useMarcas(app: string) {
+  const [marcas, setMarcas] = useState<Marca[]>([]);
+  const quedanMarcas = marcas.length > 0;
+  useEffect(() => {
+    if (!quedanMarcas) return;
+    let sigue = true;
+    const reloj = setInterval(() => {
+      pedir<{ marcas: Marca[] }>(`${url(app)}?marcas`).then((r) => { if (sigue) setMarcas(r.marcas); }, () => { if (sigue) setMarcas([]); });
+    }, 400);
+    return () => { sigue = false; clearInterval(reloj); };
+  }, [app, quedanMarcas]);
+  return { marcas, setMarcas, quedanMarcas };
+}
+
+/** La respuesta llega de a una línea de JSON por suceso. */
+async function* leerEventos(cuerpo: NonNullable<Response["body"]>): AsyncGenerator<EventoChat> {
+  const lector = cuerpo.pipeThrough(new TextDecoderStream()).getReader();
+  let resto = "";
+  for (;;) {
+    const { value, done } = await lector.read();
+    if (done) return;
+    const lineas = (resto + value).split("\n");
+    resto = lineas.pop() ?? "";
+    for (const l of lineas) yield JSON.parse(l) as EventoChat;
+  }
+}
+
+/** Tras una explicación: el paso que sigue, que lo haga el asistente o borrar lo señalado. */
+function SeguirAprendiendo({ enviar, quitarMarcas }: { enviar: (pedido: { texto: string; modo: Modo }) => void; quitarMarcas?: () => void }) {
+  const t = useTranslations("shady.chatPrograma");
+  return (
+    <div className="flex flex-wrap gap-2">
+      <button type="button" className="boton boton-primario text-sm" onClick={() => enviar({ texto: t("queSigue"), modo: "ensenar" })}>{t("queSigue")}</button>
+      <button type="button" className="boton text-sm" onClick={() => enviar({ texto: t("hazloTu"), modo: "hacer" })}>{t("hazloTu")}</button>
+      {quitarMarcas && <button type="button" className="boton text-sm" onClick={quitarMarcas}>{t("quitarMarcas")}</button>}
+    </div>
+  );
+}
+
 function Chat({ app, pedido }: { app: string; pedido: string }) {
   const t = useTranslations("shady.chatPrograma");
   const tVentana = useTranslations("shady.integrado");
@@ -115,18 +179,13 @@ function Chat({ app, pedido }: { app: string; pedido: string }) {
   const [permiso, setPermiso] = useState<Permiso | null>(null);
   /** Si el último pedido era para aprender: se explica y se señala, sin tocar el programa. */
   const [modo, setModo] = useState<Modo>("hacer");
-  const [marcas, setMarcas] = useState<Marca[]>([]);
+  const { marcas, setMarcas, quedanMarcas } = useMarcas(app);
   /** El último lugar que tocó el asistente, para mostrarlo encima del programa. */
-  const [toque, setToque] = useState<{ x: number; y: number; n: number } | null>(null);
+  const [toque, setToque] = useState<Toque | null>(null);
   const error = fallo ?? errorLectura;
 
-  // El panel se abre solo mientras la app está a la vista, y al salir vuelve a como estaba.
   const nombre = estado?.nombre;
-  useEffect(() => {
-    if (!nombre) return;
-    cambiarPanelApp({ app: nombre });
-    return () => cambiarPanelApp({ app: null });
-  }, [nombre]);
+  usePanelPropio(nombre);
 
   const hacer = useCallback(async (accion: "instalar" | "abrir") => {
     setFallo(null);
@@ -147,17 +206,6 @@ function Chat({ app, pedido }: { app: string; pedido: string }) {
 
   // Con llaves: en Chromium nuevo devuelve una promesa y React no la admite como limpieza.
   useEffect(() => { fin.current?.scrollIntoView({ block: "end" }); }, [mensajes]);
-
-  // Cada marca se quita cuando la persona la toca: eso sólo lo sabe la pantalla del programa.
-  const quedanMarcas = marcas.length > 0;
-  useEffect(() => {
-    if (!quedanMarcas) return;
-    let sigue = true;
-    const reloj = setInterval(() => {
-      pedir<{ marcas: Marca[] }>(`${url(app)}?marcas`).then((r) => { if (sigue) setMarcas(r.marcas); }, () => { if (sigue) setMarcas([]); });
-    }, 400);
-    return () => { sigue = false; clearInterval(reloj); };
-  }, [app, quedanMarcas]);
 
   /** Un cambio chico que no es un pedido a la IA. */
   async function avisarServidor(cuerpo: object) {
@@ -196,6 +244,26 @@ function Chat({ app, pedido }: { app: string; pedido: string }) {
     setOcupado(true);
     setMensajes((m) => [...m, { de: "tu", texto: pedido }]);
     const agregar = (x: Mensaje) => setMensajes((m) => [...m, x]);
+    const decir = (texto: string) => agregar({ de: "ia", texto: (dicho = texto) });
+    /** Qué hace cada línea de la respuesta, por su tipo. */
+    const alLlegar: Partial<Record<string, (e: EventoChat) => void>> = {
+      modo: (e) => setModo(e.modo),
+      directo: (e) => { decir(t(`directo.${e.hecho}`, { nombre: nombre ?? "" })); void recargar(); },
+      senal: (e) => setMarcas(e.marcas),
+      texto: (e) => decir(e.texto),
+      herramienta: (e) => agregar({ de: "paso", texto: e.texto.replace(/^mcp__programa__/, "").replaceAll("_", " ") }),
+      toque: (e) => setToque((a) => ({ x: e.x, y: e.y, n: (a?.n ?? 0) + 1 })),
+      permiso: (e) => {
+        setPermiso({ texto: e.texto, riesgo: e.riesgo, escribe: e.escribe });
+        otro?.avisar?.(t("permisoVoz", { texto: e.texto.replace(/[.\s]+$/, "") }));
+      },
+      "permiso-cerrado": () => setPermiso(null),
+      cedido: () => agregar({ de: "paso", texto: t("cedido") }),
+      aviso: (e) => agregar({ de: "error", texto: e.texto }),
+      comprobado: (e) => agregar({ de: "ia", texto: "", requisitos: e.requisitos }),
+      error: (e) => { fallo = true; agregar({ de: "error", texto: e.texto }); },
+      fin: (e) => { if (e.texto !== dicho) decir(e.texto); },
+    };
     corte.current = new AbortController();
     try {
       sesion.current ||= crypto.randomUUID();
@@ -206,38 +274,9 @@ function Chat({ app, pedido }: { app: string; pedido: string }) {
         signal: corte.current.signal,
       });
       if (!r.ok || !r.body) throw new Error(((await r.json().catch(() => null)) as { error?: string } | null)?.error ?? t("noEnviado"));
-      const lector = r.body.pipeThrough(new TextDecoderStream()).getReader();
-      let resto = "";
-      for (;;) {
-        const { value, done } = await lector.read();
-        if (done) break;
-        const lineas = (resto + value).split("\n");
-        resto = lineas.pop() ?? "";
-        for (const l of lineas) {
-          const e = JSON.parse(l) as EventoChat;
-          if (e.tipo === "modo") {
-            nueva.current = false;
-            setModo(e.modo);
-          } else if (e.tipo === "directo") {
-            agregar({ de: "ia", texto: (dicho = t(`directo.${e.hecho}`, { nombre: nombre ?? "" })) });
-            void recargar();
-          } else if (e.tipo === "senal") setMarcas(e.marcas);
-          else if (e.tipo === "texto") agregar({ de: "ia", texto: (dicho = e.texto) });
-          else if (e.tipo === "herramienta") agregar({ de: "paso", texto: e.texto.replace(/^mcp__programa__/, "").replaceAll("_", " ") });
-          else if (e.tipo === "toque") setToque((a) => ({ x: e.x, y: e.y, n: (a?.n ?? 0) + 1 }));
-          else if (e.tipo === "permiso") {
-            setPermiso({ texto: e.texto, riesgo: e.riesgo, escribe: e.escribe });
-            otro?.avisar?.(t("permisoVoz", { texto: e.texto.replace(/[.\s]+$/, "") }));
-          }
-          else if (e.tipo === "permiso-cerrado") setPermiso(null);
-          else if (e.tipo === "cedido") agregar({ de: "paso", texto: t("cedido") });
-          else if (e.tipo === "aviso") agregar({ de: "error", texto: e.texto });
-          else if (e.tipo === "comprobado") agregar({ de: "ia", texto: "", requisitos: e.requisitos });
-          else if (e.tipo === "error") {
-            fallo = true;
-            agregar({ de: "error", texto: e.texto });
-          } else if (e.tipo === "fin" && e.texto !== dicho) agregar({ de: "ia", texto: (dicho = e.texto) });
-        }
+      for await (const e of leerEventos(r.body)) {
+        if (e.tipo === "modo") nueva.current = false;
+        alLlegar[e.tipo]?.(e);
       }
     } catch (e) {
       fallo = true;
@@ -301,11 +340,7 @@ function Chat({ app, pedido }: { app: string; pedido: string }) {
           )}
           {ocupado && !permiso && <Cargando>{t(!vista ? "trabajando" : modo === "ensenar" ? "ensenando" : "usando")}</Cargando>}
           {!ocupado && modo === "ensenar" && mensajes.at(-1)?.de === "ia" && (
-            <div className="flex flex-wrap gap-2">
-              <button type="button" className="boton boton-primario text-sm" onClick={() => void enviar({ texto: t("queSigue"), modo: "ensenar" })}>{t("queSigue")}</button>
-              <button type="button" className="boton text-sm" onClick={() => void enviar({ texto: t("hazloTu"), modo: "hacer" })}>{t("hazloTu")}</button>
-              {quedanMarcas && <button type="button" className="boton text-sm" onClick={quitarMarcas}>{t("quitarMarcas")}</button>}
-            </div>
+            <SeguirAprendiendo enviar={(x) => void enviar(x)} quitarMarcas={quedanMarcas ? quitarMarcas : undefined} />
           )}
           <div ref={fin} />
         </div>
@@ -367,15 +402,8 @@ function Chat({ app, pedido }: { app: string; pedido: string }) {
         <h1 className="min-w-0 truncate font-medium">{estado?.nombre}</h1>
         {!panelAbierto && <button type="button" className="boton ml-auto py-0.5 text-xs" onClick={() => window.dispatchEvent(new Event(EVENTO_ASISTENTE))}>{t("abrirPanel")}</button>}
       </div>
-      {vista ? (
-        <div className="relative min-h-0 flex-1">
-          <iframe title={estado!.nombre} src={`http://127.0.0.1:${vista}/`} className={`size-full border bg-[#1b1b1b] ${ocupado ? "border-sky-400" : "border-transparent"}`}
-            allow="clipboard-read; clipboard-write; fullscreen" />
-          {/* El borde del marco mide 1 px: los toques se ubican sobre lo de adentro. */}
-          <Marcas marcas={marcas} />
-          {toque && <div className="pointer-events-none absolute inset-px" aria-hidden="true"><span key={toque.n} className="toque-ia" style={{ left: `${toque.x * 100}%`, top: `${toque.y * 100}%` }} /></div>}
-        </div>
-      ) : <div className="m-auto flex w-full max-w-md flex-col items-center gap-3 p-6 text-center text-sm text-white">{sinVista()}</div>}
+      {vista ? <Programa nombre={estado!.nombre} puerto={vista} ocupado={ocupado} marcas={marcas} toque={toque} />
+        : <div className="m-auto flex w-full max-w-md flex-col items-center gap-3 p-6 text-center text-sm text-white">{sinVista()}</div>}
       {estado && panel.chat && createPortal(chat(estado), panel.chat)}
       {estado && mensajes.length > 0 && !ocupado && panel.botones && createPortal(<BotonNueva etiqueta={t("nueva")} alPulsar={empezarDeNuevo} />, panel.botones)}
     </div>

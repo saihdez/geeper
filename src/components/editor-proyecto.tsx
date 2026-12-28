@@ -331,6 +331,26 @@ export function EditorGrupo({ g, onGuardar, onQuitar, corregido, repartido = fal
   );
 }
 
+/** Lo que se usa menos, plegado: otra imagen, animarla, 3D, avatar… */
+function MasDeEscena({ e, slug, proyectoId, ocupado, formato, animar }: {
+  e: EscenaV; slug: string; proyectoId: string; ocupado: boolean; formato: string; animar: (escena: string, opciones: OpcionesAnimar) => Promise<void>;
+}) {
+  const te = useTranslations("editor.editorProyecto");
+  return (
+    <Plegado titulo={te("masEscena")}>
+      <PanelImagenEscena proyectoId={proyectoId} escena={e.id} numero={e.indice + 1} ocupado={ocupado} />
+      <PanelFirefly proyectoId={proyectoId} escena={e.id} numero={e.indice + 1} ocupado={ocupado} descripcion={e.visual.prompt} texto={e.texto} segundos={e.duracion} formato={formato}
+        imagen={e.visual.tipo === "imagen" ? archivo(`${slug}/${e.visual.ruta}`, true) : null} />
+      <PanelAnimar proyectoId={proyectoId} escena={e.id} numero={e.indice + 1} ocupado={ocupado} animar={animar} />
+      {(e.visual.tipo === "imagen" || e.visual.source === "mpt") && <PanelCamara3d proyectoId={proyectoId} escena={e.id} numero={e.indice + 1} ocupado={ocupado} />}
+      <PanelAvatarEscena proyectoId={proyectoId} escena={e.id} numero={e.indice + 1} ocupado={ocupado} />
+      <PanelEscena3d proyectoId={proyectoId} escena={e.id} numero={e.indice + 1} ocupado={ocupado} formato={formato} duracion={e.duracion} />
+      {e.visual.tipo === "video" && e.visual.source === "archivo" && <SoloAvanzado><EditarEnBlender proyectoId={proyectoId} escena={e.id} numero={e.indice + 1} ocupado={ocupado} /></SoloAvanzado>}
+      {e.visual.tipo === "video" && <PanelRehacer proyectoId={proyectoId} escena={e.id} numero={e.indice + 1} ocupado={ocupado} miniatura={miniatura(slug, e)} />}
+    </Plegado>
+  );
+}
+
 function TarjetaEscena({ e, anterior, slug, proyectoId, total, formato, estilo, editar, editarOk, subirClip, ponerFoto, comercial, regenerarVoz, reencuadrar, animar, ocupado, vozReal, preguntaVoz }: {
   e: EscenaV; anterior?: EscenaV;
   /** UX-12: si regenerar sólo esta escena deja el video con dos voces, qué preguntar antes. */
@@ -419,17 +439,7 @@ function TarjetaEscena({ e, anterior, slug, proyectoId, total, formato, estilo, 
         )}
         <EfectosEscena escena={e.id} indice={e.indice} efectos={e.efectos} estilo={estilo} formato={formato}
           imgA={anterior ? miniatura(slug, anterior) : undefined} imgB={miniatura(slug, e)} editar={editar} ocupado={ocupado} />
-        <Plegado titulo={te("masEscena")}>
-        <PanelImagenEscena proyectoId={proyectoId} escena={e.id} numero={e.indice + 1} ocupado={ocupado} />
-        <PanelFirefly proyectoId={proyectoId} escena={e.id} numero={e.indice + 1} ocupado={ocupado} descripcion={e.visual.prompt} texto={e.texto} segundos={e.duracion} formato={formato}
-          imagen={e.visual.tipo === "imagen" ? archivo(`${slug}/${e.visual.ruta}`, true) : null} />
-        <PanelAnimar proyectoId={proyectoId} escena={e.id} numero={e.indice + 1} ocupado={ocupado} animar={animar} />
-        {(e.visual.tipo === "imagen" || e.visual.source === "mpt") && <PanelCamara3d proyectoId={proyectoId} escena={e.id} numero={e.indice + 1} ocupado={ocupado} />}
-        <PanelAvatarEscena proyectoId={proyectoId} escena={e.id} numero={e.indice + 1} ocupado={ocupado} />
-        <PanelEscena3d proyectoId={proyectoId} escena={e.id} numero={e.indice + 1} ocupado={ocupado} formato={formato} duracion={e.duracion} />
-        {e.visual.tipo === "video" && e.visual.source === "archivo" && <SoloAvanzado><EditarEnBlender proyectoId={proyectoId} escena={e.id} numero={e.indice + 1} ocupado={ocupado} /></SoloAvanzado>}
-        {e.visual.tipo === "video" && <PanelRehacer proyectoId={proyectoId} escena={e.id} numero={e.indice + 1} ocupado={ocupado} miniatura={miniatura(slug, e)} />}
-        </Plegado>
+        <MasDeEscena e={e} slug={slug} proyectoId={proyectoId} ocupado={ocupado} formato={formato} animar={animar} />
       </div>
     </li>
   );

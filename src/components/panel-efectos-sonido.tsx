@@ -28,6 +28,69 @@ type Eleccion =
 /** Cuántos se ven de una vez: el resto, con «Ver más». */
 const DE_UNA_VEZ = 18;
 
+type EscenaBreve = { numero: number; inicio: number };
+
+const inicioDeEscena = (escenas: EscenaBreve[], cual: string) => escenas.find((e) => `escena-${e.numero}` === cual)?.inicio ?? 0;
+
+/** Un ambiente dura lo que la persona diga, sin pasarse del final del video. */
+function segundosDeFondo(durante: string, inicio: number, escenas: EscenaBreve[], total: number): number {
+  const siguiente = escenas.find((e) => e.inicio > inicio + 0.05)?.inicio ?? total;
+  return Math.max(0.5, Math.min(total - inicio, durante === "escena" ? siguiente - inicio : durante === "video" ? total - inicio : Number(durante)));
+}
+
+/** El último paso. `crea`: el sonido no existe todavía y se hace con la tarjeta de video. */
+function Agregar({ crea, listo, enviando, guarde, agregar }: { crea: boolean; listo: boolean; enviando: boolean; guarde: ReturnType<typeof useGuardeAntes>; agregar: () => void }) {
+  const t = useTranslations("paneles.efectosSonido");
+  const faltaGuardar = crea ? faltanConGuardar(guarde) : [];
+  return (
+    <>
+      {crea && <AvisoTarjeta g={guarde}>{t("tardaCrear")}</AvisoTarjeta>}
+      <div className="space-y-1">
+        {crea && <SelectorModelo tarea="efectos" />}
+        <button type="button" className="boton boton-primario" disabled={!listo || enviando || faltaGuardar.length > 0}
+          aria-describedby={faltaGuardar.length ? guarde.idFalta : undefined} onClick={agregar}>
+          {enviando ? t("agregando") : crea ? t("crearYAgregar") : t("agregar")}
+        </button>
+        <LineaFalta id={guarde.idFalta} faltan={faltaGuardar} />
+      </div>
+    </>
+  );
+}
+
+/** El paso 2: en qué momento suena y, si es un ambiente, hasta cuándo. */
+function CuandoSuena({ escenas, total, cuando, setCuando, exacto, setExacto, fondo, durante, setDurante }: {
+  escenas: EscenaBreve[]; total: number; cuando: string; setCuando: (v: string) => void; exacto: number; setExacto: (v: number) => void;
+  fondo: boolean; durante: string; setDurante: (v: string) => void;
+}) {
+  const t = useTranslations("paneles.efectosSonido");
+  return (
+    <div className="space-y-1">
+      <label className="etiqueta" htmlFor="cuando-efecto">{t("paso2")}</label>
+      <div className="flex flex-wrap items-center gap-2">
+        <select id="cuando-efecto" className="campo w-auto" value={cuando} onChange={(e) => setCuando(e.target.value)}>
+          {escenas.map((e) => <option key={e.numero} value={`escena-${e.numero}`}>{t("alEmpezar", { numero: e.numero, inicio: numero(e.inicio, 1) })}</option>)}
+          <option value="exacto">{t("exacto")}</option>
+        </select>
+        {cuando === "exacto" && (
+          <label className="flex items-center gap-2 text-sm">
+            <input type="number" className="campo w-24" min={0} max={Math.max(0, total - 0.5)} step={0.1} value={exacto} onChange={(e) => setExacto(Math.max(0, Number(e.target.value)))} />
+            {t("segundosVideo", { total: numero(total, 1) })}
+          </label>
+        )}
+        {fondo && (
+          <label className="flex items-center gap-2 whitespace-nowrap text-sm">{t("durante")}
+            <select className="campo w-auto" value={durante} onChange={(e) => setDurante(e.target.value)}>
+              <option value="escena">{t("todaLaEscena")}</option>
+              <option value="video">{t("hastaElFinal")}</option>
+              {[5, 10, 20].map((n) => <option key={n} value={n}>{n} s</option>)}
+            </select>
+          </label>
+        )}
+      </div>
+    </div>
+  );
+}
+
 /**
  * Efectos de sonido. Arriba, los que se ponen solos (cambios de escena, textos y las cosas que nombra la voz).
  * Abajo, uno por uno en 3 pasos: qué sonido (se busca escribiendo), cuándo suena y agregar. Los que vienen con
@@ -36,7 +99,7 @@ const DE_UNA_VEZ = 18;
  */
 export function PanelEfectosSonido({ proyectoId, escenas, total, comercial, ocupado, alCambiar }: {
   proyectoId: string;
-  escenas: { numero: number; inicio: number }[];
+  escenas: EscenaBreve[];
   total: number;
   /** Un anuncio: sólo sonidos que no pidan nombrar al autor. */
   comercial: boolean;
@@ -70,12 +133,8 @@ export function PanelEfectosSonido({ proyectoId, escenas, total, comercial, ocup
   const encontrados = useMemo(() => (pedido.trim() ? buscarSonidos(libres ?? [], pedido) : (libres ?? []).filter((l) => l.grupo === grupo)), [libres, pedido, grupo]);
 
   if (datos && !datos.instalado && !datos.biblioteca.length && !datos.libres.length) return null;
-  const inicio = cuando === "exacto" ? exacto : (escenas.find((e) => `escena-${e.numero}` === cuando)?.inicio ?? 0);
-
-  const siguiente = escenas.find((e) => e.inicio > inicio + 0.05)?.inicio ?? total;
+  const inicio = cuando === "exacto" ? exacto : inicioDeEscena(escenas, cuando);
   const fondo = eleccion?.tipo === "libre" && eleccion.fondo;
-  /** Un ambiente dura lo que la persona diga, sin pasarse del final del video. */
-  const segundosFondo = Math.max(0.5, Math.min(total - inicio, durante === "escena" ? siguiente - inicio : durante === "video" ? total - inicio : Number(durante)));
 
   function describirlo() {
     setEleccion({ tipo: "propio" });
@@ -87,7 +146,7 @@ export function PanelEfectosSonido({ proyectoId, escenas, total, comercial, ocup
     setEnviando(true);
     setMsg(null);
     try {
-      const cuerpo = eleccion.tipo === "libre" ? { libre: eleccion.id, inicio, ...(fondo ? { durante: segundosFondo } : {}) } : eleccion.tipo === "biblioteca" ? { biblioteca: eleccion.id, inicio } : eleccion.tipo === "preset" ? { preset: eleccion.id, inicio } : { descripcion, segundos, inicio };
+      const cuerpo = eleccion.tipo === "libre" ? { libre: eleccion.id, inicio, ...(fondo ? { durante: segundosDeFondo(durante, inicio, escenas, total) } : {}) } : eleccion.tipo === "biblioteca" ? { biblioteca: eleccion.id, inicio } : eleccion.tipo === "preset" ? { preset: eleccion.id, inicio } : { descripcion, segundos, inicio };
       const r = await postJson<{ listo: boolean; efecto?: string }>(`/api/proyectos/${proyectoId}/efecto`, cuerpo);
       setMsg(r.listo
         ? { tipo: "ok", texto: t("listoSuena", { nombre: r.efecto ?? "", inicio: numero(inicio, 1) }) }
@@ -119,10 +178,9 @@ export function PanelEfectosSonido({ proyectoId, escenas, total, comercial, ocup
     <button key={key} type="button" onClick={onClick} aria-pressed={activo}
       className={`rounded-full border px-3 py-1 text-sm ${activo ? "border-sky-500 bg-sky-950/40" : "border-borde hover:bg-white/5"}`}>{texto}</button>
   );
-  const listo = eleccion && (eleccion.tipo !== "propio" || descripcion.trim().length >= 3);
+  const listo = !!eleccion && (eleccion.tipo !== "propio" || descripcion.trim().length >= 3);
   // Uno libre o ya creado entra al instante; uno nuevo se crea con toda la tarjeta de video.
   const crea = !!eleccion && eleccion.tipo !== "biblioteca" && eleccion.tipo !== "libre";
-  const faltaGuardar = crea ? faltanConGuardar(guarde) : [];
 
   function efectosAutomaticos() {
     if (!datos?.libres.length || !solos.datos || (!solos.datos.posibles && !solos.datos.puestos && !nombrados.length)) return null;
@@ -251,30 +309,7 @@ export function PanelEfectosSonido({ proyectoId, escenas, total, comercial, ocup
 
       {efectosManuales()}
 
-      <div className="space-y-1">
-        <label className="etiqueta" htmlFor="cuando-efecto">{t("paso2")}</label>
-        <div className="flex flex-wrap items-center gap-2">
-          <select id="cuando-efecto" className="campo w-auto" value={cuando} onChange={(e) => setCuando(e.target.value)}>
-            {escenas.map((e) => <option key={e.numero} value={`escena-${e.numero}`}>{t("alEmpezar", { numero: e.numero, inicio: numero(e.inicio, 1) })}</option>)}
-            <option value="exacto">{t("exacto")}</option>
-          </select>
-          {cuando === "exacto" && (
-            <label className="flex items-center gap-2 text-sm">
-              <input type="number" className="campo w-24" min={0} max={Math.max(0, total - 0.5)} step={0.1} value={exacto} onChange={(e) => setExacto(Math.max(0, Number(e.target.value)))} />
-              {t("segundosVideo", { total: numero(total, 1) })}
-            </label>
-          )}
-          {fondo && (
-            <label className="flex items-center gap-2 whitespace-nowrap text-sm">{t("durante")}
-              <select className="campo w-auto" value={durante} onChange={(e) => setDurante(e.target.value)}>
-                <option value="escena">{t("todaLaEscena")}</option>
-                <option value="video">{t("hastaElFinal")}</option>
-                {[5, 10, 20].map((n) => <option key={n} value={n}>{n} s</option>)}
-              </select>
-            </label>
-          )}
-        </div>
-      </div>
+      <CuandoSuena escenas={escenas} total={total} cuando={cuando} setCuando={setCuando} exacto={exacto} setExacto={setExacto} fondo={fondo} durante={durante} setDurante={setDurante} />
 
       <BuscarLibre tipo="audio" uso="efecto" texto={tl("enVideo")} usar={tl("usarSonido")} ocupado={ocupado || enviando} sugerida={texto.trim()} sinCredito={comercial}
         elegir={async (m) => {
@@ -283,15 +318,7 @@ export function PanelEfectosSonido({ proyectoId, escenas, total, comercial, ocup
           alCambiar();
         }} />
 
-      {crea && <AvisoTarjeta g={guarde}>{t("tardaCrear")}</AvisoTarjeta>}
-      <div className="space-y-1">
-        {crea && <SelectorModelo tarea="efectos" />}
-        <button type="button" className="boton boton-primario" disabled={!listo || ocupado || enviando || faltaGuardar.length > 0}
-          aria-describedby={faltaGuardar.length ? guarde.idFalta : undefined} onClick={() => void agregar()}>
-          {enviando ? t("agregando") : crea ? t("crearYAgregar") : t("agregar")}
-        </button>
-        <LineaFalta id={guarde.idFalta} faltan={faltaGuardar} />
-      </div>
+      <Agregar crea={crea} listo={listo && !ocupado} enviando={enviando} guarde={guarde} agregar={() => void agregar()} />
       {msg && <Aviso tipo={msg.tipo}>{msg.texto}</Aviso>}
     </section>
   );
