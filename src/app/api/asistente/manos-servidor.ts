@@ -328,7 +328,7 @@ const oneShotCrear: Hacer = async ({ d }) => {
 
 const productoVideo: Hacer = async ({ d, archivo }) => {
   const token = await subirALaBiblioteca(archivo("foto")!);
-  const r = await llamar<{ id: string }>(crearFotoVideo, "/api/foto-video", { modo: "producto", fotos: [token], texto: d.texto ?? "", lugar: d.lugar || undefined, animo: "upbeat" });
+  const r = await llamar<{ id: string }>(crearFotoVideo, "/api/foto-video", { modo: d.tipo || "producto", fotos: [token], texto: d.texto ?? "", lugar: d.lugar || undefined, animo: "upbeat" });
   return { texto: "Estoy pasando tu producto a video. Al terminar queda en «Mis videos».", ...enVideo(r.id), ...ESPERAR };
 };
 

@@ -213,3 +213,9 @@ describe("ShadyAI en el panel: el plan sale de una respuesta libre", () => {
     expect(guia).toContain("Hay un video abierto");
   });
 });
+
+it("toda mano sale en un grupo de las tarjetas del asistente", async () => {
+  const { GRUPOS } = await import("@/components/habilidades-asistente");
+  const prefijos = Object.values(GRUPOS).flat() as string[];
+  expect(MANOS.filter((m) => !prefijos.includes(m.id.split(".")[0]!)).map((m) => m.id)).toEqual([]);
+});

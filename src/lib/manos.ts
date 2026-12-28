@@ -50,6 +50,8 @@ export interface Mano {
   campos: (c: Catalogo) => Campo[];
   /** Trabaja sobre un video: el abierto o el que dejó un paso anterior. */
   usaProyecto?: boolean;
+  /** Lo que dice su tarjeta en el chat, si `que` (que también lee la IA) es muy largo. */
+  breve?: string;
   /** Usa la tarjeta de video (va a la cola, un trabajo a la vez). */
   tarjeta: boolean;
   tarda?: string;
@@ -594,14 +596,15 @@ const ANTES: Mano[] = [
   {
     id: "producto.video",
     titulo: "Tu producto en video",
-    que: "De una foto de tu producto hace tres tomas en un lugar bonito, las anima y les pone música.",
+    que: "De una foto de tu producto hace un video con música: en un lugar bonito, con alguien que lo muestra o con la cámara alrededor.",
     destino: "fotoVideo",
     tarjeta: true,
     tarda: "unos 40 minutos",
     campos: () => [
       { clave: "foto", etiqueta: "Una foto del producto", tipo: "archivo", acepta: "imagen", requerido: true },
       { clave: "texto", etiqueta: "¿Qué es? (opcional)", tipo: "texto" },
-      { clave: "lugar", etiqueta: "¿Dónde lo mostramos?", tipo: "opcion", opciones: Object.entries(NOMBRE_LUGAR).map(([valor, etiqueta]) => ({ valor, etiqueta })) },
+      { clave: "tipo", etiqueta: "¿Cómo lo mostramos?", tipo: "opcion", opciones: [{ valor: "producto", etiqueta: "En un lugar bonito" }, { valor: "persona", etiqueta: "Alguien lo muestra" }, { valor: "giro", etiqueta: "La cámara gira alrededor" }] },
+      { clave: "lugar", etiqueta: "¿Dónde? (en un lugar bonito)", tipo: "opcion", opciones: Object.entries(NOMBRE_LUGAR).map(([valor, etiqueta]) => ({ valor, etiqueta })) },
     ],
     resumen: (d) => `Pasar a video la foto de ${d.texto ? `«${d.texto}»` : "tu producto"}`,
     reconocer: (t) => (/\bproducto\b/.test(t) && /\b(fotos?|imagen)\b/.test(t) && /\b(video|anima|animar)\b/.test(t) ? SIN_DATOS : null),
@@ -818,6 +821,7 @@ const DESPUES: Mano[] = [
     id: "imagen.accion",
     titulo: "Hacerle algo a una foto",
     que: `Transforma una foto de la persona con una acción lista: ${ACCIONES_CHAT.map((a) => textosAccion[a.id]!.titulo.toLowerCase()).join(", ")}.`,
+    breve: "Cambia una foto con una acción lista: un lugar bonito, otra luz, un dibujo, una portada con texto y más.",
     destino: "crearImagen",
     tarjeta: true,
     tarda: "uno o dos minutos",

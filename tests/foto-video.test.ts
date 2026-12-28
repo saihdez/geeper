@@ -94,3 +94,30 @@ it("un tablero desde una idea trae ocho fotos aunque una no baje, y nombra a los
   expect(notas[0]).toBe("cafetería con plantas");
   expect(notas[1]).toMatch(/^Fotos de: .*Ana/);
 });
+
+it("alguien muestra tu producto: la primera foto crea a la persona y las otras dos la repiten", async () => {
+  const { crearFotoVideo, pedirFotoVideo } = await import("@/servicios/foto-video");
+  const pedido = PedidoFotoVideo.parse({ modo: "persona", fotos: tokens, quien: "hombre", texto: "una crema" });
+  const p = await pedirFotoVideo(pedido);
+  const base = path.join(dir, p.slug, "build", "foto-video");
+  g.imagenes = [];
+  g.planos = [];
+  expect(await crearFotoVideo({ dir: path.join(dir, p.slug), log: () => {} }, p.id, pedido, nada)).toMatchObject({ tomas: 3 });
+  const entradas = [1, 2].map((n) => path.join(base, `entrada-${n}.png`));
+  expect(g.imagenes.map((i) => i.image_refs)).toEqual([entradas, ...[2, 3].map(() => [path.join(base, "foto-1.png"), ...entradas])]);
+  expect(g.imagenes[0]!.prompt).toContain("adult man");
+  expect(g.imagenes[1]!.prompt).toContain("Picture 1 shows the person");
+  expect(PedidoFotoVideo.safeParse({ ...pedido, fotos: [...tokens, tokens[0]] }).success).toBe(false);
+  await expect(pedirFotoVideo(PedidoFotoVideo.parse({ ...pedido, presentador: "el_0123456789abcdef" }))).rejects.toThrow();
+}, 60_000);
+
+it("la cámara gira: cada toma llega a la foto donde empieza la siguiente y la última vuelve al principio", async () => {
+  const { crearFotoVideo, pedirFotoVideo } = await import("@/servicios/foto-video");
+  const pedido = PedidoFotoVideo.parse({ modo: "giro", fotos: tokens.slice(0, 1) });
+  const p = await pedirFotoVideo(pedido);
+  g.imagenes = [];
+  g.planos = [];
+  expect(await crearFotoVideo({ dir: path.join(dir, p.slug), log: () => {} }, p.id, pedido, nada)).toMatchObject({ tomas: 4 });
+  expect(g.imagenes.map((i) => String(i.prompt).slice(0, 40))).toEqual(["Rotate the camera 90 degrees to the right", "Move the camera behind the subject to sho", "Rotate the camera 90 degrees to the left "].map((s) => s.slice(0, 40)));
+  for (const [i, x] of g.planos.entries()) expect(x).toMatchObject({ image_prompt_type: "SE", image_end: g.planos[(i + 1) % 4]!.image_start });
+}, 60_000);

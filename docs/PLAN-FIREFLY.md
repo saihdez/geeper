@@ -18,12 +18,12 @@ Por eso el plan empieza por **acciones listas sobre lo ya instalado**, no por mo
 
 | Firefly | Geeper hoy | | Qué falta o se mejora |
 |---|---|---|---|
-| Asistente de IA | Chat que hace cosas con el «sí» de la persona y las encadena (`src/lib/manos.ts`) | ✅ | Mostrar sus habilidades en tarjetas; hoy hay que saber pedirlas |
+| Asistente de IA | Chat que hace cosas con el «sí» de la persona y las encadena (`src/lib/manos.ts`) | ✅ | Hecho: «Ver todo lo que puedo hacer» las muestra en tarjetas |
 | Generaciones / Archivos | Biblioteca, En marcha, papelera | ✅ | «Elementos»: guardar una persona, un producto o un lugar para reusarlo |
 | Imagen: generar | `/imagen`, 1, 2 o 4 a la vez, tres formas | ✅ | Partir de fotos de referencia y de un estilo (hoy sólo en «Tablero de ideas») |
 | Imagen: editar con palabras | En la escena de un video, en el tablero y en Workflows | 🟡 | Un lugar directo: foto + «qué le cambio» |
 | Quitar objeto, relleno, ampliar bordes | Sólo como recetas técnicas | 🟡 | Acciones propias, con pincel para marcar la zona |
-| Mejorar imagen | Receta SeedVR2 en Workflows | 🟡 | Acción de un clic |
+| Mejorar imagen | «Más nítida y más grande» (SeedVR2) | ✅ | — |
 | Cambiar la luz, limpiar la piel | Recetas técnicas; las de luz pesan ~31 GB | 🟡 | Acción de un clic con el modelo ya instalado |
 | Video: generar | One-shot, Escena de acción, Video de modelo | ✅ | Primer y último cuadro elegidos por la persona |
 | Video: crear una historia | «Nuevo video» desde un tema, con guion y voz | ✅ | Ver las escenas dibujadas **antes** de gastar en animarlas |
@@ -64,11 +64,11 @@ Por eso el plan empieza por **acciones listas sobre lo ya instalado**, no por mo
 | De texto a guion gráfico | «Mira tu video en dibujos antes de crearlo» | Modelo de imagen actual |
 | Variaciones para redes | «La misma pieza en todas las medidas» | Recorte sin tarjeta + ampliar bordes |
 | Editar fotos por lotes | «Arregla todas mis fotos» | Fondo, recorte y color: sin tarjeta |
-| Crear un kit de marca | «Mi negocio» ya guarda logo, colores y letra | Falta la hoja para descargar |
+| Crear un kit de marca | «Mi negocio» ya guarda logo, colores y letra | Hecho: «Hoja de tu marca», en PDF o imagen |
 | Crear un tablero de tendencias | «Arma un tablero de mi idea» | Fotos libres + tablero |
 | Vídeo corto y Movimiento de producto, Reel de anuncio | «Tu producto en video» | Foto → escena → animar → música |
-| Clips de estilo influencer | «Alguien muestra tu producto» | Avatar + producto; avisar que es IA |
-| VFX de tiempo bala | «La cámara gira alrededor» | Ángulos + animación; hay que probar la calidad |
+| Clips de estilo influencer | «Alguien muestra tu producto» | Hecho: «Tu foto en video» → «Alguien lo muestra», con aviso |
+| VFX de tiempo bala | «La cámara gira alrededor» | Hecho: «Tu foto en video» → «La cámara gira alrededor»; hay que probar la calidad |
 
 ## Los pasos, en orden
 

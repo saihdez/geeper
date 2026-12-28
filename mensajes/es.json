@@ -388,6 +388,15 @@
     "programaSirve": "Para eso conviene {nombre}, que se parece a {comoA}. {que} Si quieres, le pregunto a la IA de tu PC cómo se hace ahí.",
     "abrirPrograma": "Abrir {nombre}",
     "instalarPrograma": "Instalar {nombre} en Media",
+    "habilidades": {
+      "ver": "Ver todo lo que puedo hacer",
+      "volver": "Volver",
+      "titulo": "Lo que puedo hacer",
+      "cargando": "Cargando…",
+      "tarjeta": "Usa la tarjeta de video.",
+      "conVideo": "Abre un video y aquí verás también lo que puedo cambiarle.",
+      "grupos": { "videos": "Videos", "imagenes": "Imágenes y 3D", "audio": "Voz y música", "negocio": "Tu negocio", "programas": "Programas y juegos" }
+    },
     "enSeccion": "Eso se hace en «{nombre}». {que} Si quieres, le pregunto a la IA de tu PC cómo seguir.",
     "enEsteVideo": "Eso se hace en este video, en «{nombre}». {que}",
     "enUnVideo": "Eso se hace dentro de un video, en «{nombre}». {que} Abre el video y búscalo ahí.",
@@ -778,10 +787,14 @@
     "que": "¿Qué quieres hacer?",
     "modos": {
       "producto": "Tu producto en video",
+      "persona": "Alguien lo muestra",
+      "giro": "La cámara gira alrededor",
       "transicion": "De una foto a otra"
     },
     "elige": {
       "producto": "Tu producto (de una a tres fotos, de distintos lados)",
+      "persona": "Tu producto (una o dos fotos)",
+      "giro": "Una foto donde se vea entero",
       "transicion": "Toca primero la foto del principio y luego la del final"
     },
     "principio": "Principio",
@@ -798,11 +811,20 @@
     },
     "texto_producto": "¿Qué es? (opcional)",
     "ejemplo_producto": "Una taza de cerámica azul hecha a mano",
+    "texto_persona": "¿Qué es? (opcional)",
+    "ejemplo_persona": "Una crema para manos de lavanda",
+    "texto_giro": "¿Qué es? (opcional)",
+    "ejemplo_giro": "Unos zapatos deportivos blancos sobre una mesa",
+    "quien": "¿Quién lo muestra?",
+    "quienes": { "mujer": "Una mujer", "hombre": "Un hombre" },
+    "conPresentador": "O elige a alguien inventado que ya guardaste",
+    "avisoPersona": "La persona está creada con IA. Dilo al publicar: varias redes lo piden.",
+    "avisoGiro": "La IA imagina los lados que no se ven en tu foto: pueden no ser como los reales.",
     "texto_transicion": "¿Qué pasa entre las dos? (opcional)",
     "ejemplo_transicion": "El terreno vacío se convierte en la casa terminada",
     "pasosTitulo": "Qué va a hacer · unos {min} minutos",
     "pasos": {
-      "fotos": "Tres fotos nuevas de tu producto en ese lugar",
+      "fotos": "{modo, select, persona {Tres fotos de la persona con tu producto} giro {Imaginar los otros tres lados} other {Tres fotos nuevas de tu producto en ese lugar}}",
       "animar": "{n, plural, one {Darle movimiento} other {Darles movimiento, una por una}}",
       "unir": "Guardar el video",
       "musica": "Ponerle música"

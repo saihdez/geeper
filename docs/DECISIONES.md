@@ -2809,4 +2809,16 @@ Se comparó Geeper con Firefly pantalla por pantalla (`docs/PLAN-FIREFLY.md`). L
 - **La licencia queda anotada en cada archivo**, porque depende del modelo que la persona eligió en Firefly.
 - **Sin entrenar modelos ni otro editor de nodos.** Elementos debería resolver la mayoría de los casos, y ComfyUI ya está.
 
+**Lo que se completó después**
+
+- **El texto de portadas, anuncios y tarjetas lo escribe Geeper** (`src/servicios/rotulo.ts`), con el navegador sin ventana y letras propias. El modelo escribe con errores: se le
+  pide la imagen sin letras y con espacio libre.
+- **«Más nítida y más grande» usa SeedVR2** en ComfyUI (`src/servicios/agrandar-foto.ts`): el doble, hasta 3072 px de lado; una foto que ya es mayor vuelve a su tamaño. Baja unos
+  4 GB la primera vez. Sin ComfyUI sigue con Qwen, como antes.
+- **La cámara gira alrededor:** Qwen imagina los otros tres lados y Wan une cada par de fotos. Los lados que no se ven son inventados y la pantalla lo dice.
+- **Alguien muestra tu producto:** la primera foto crea a la persona y las otras dos la usan de referencia, para que sea la misma. Sólo personas inventadas y adultas; de
+  «Elementos» no se ofrecen las reales, y el servidor también las rechaza.
+- **Hoja de tu marca** (`src/servicios/hoja-marca.ts`): logo, colores y letras en una página, PDF o imagen, desde «Mi negocio» → «Tu imagen».
+- **Habilidades del asistente en tarjetas:** salen de `src/lib/manos.ts`; tocar una arma su paso y pregunta lo que falte. Una mano nueva aparece sola si su prefijo está en `GRUPOS`.
+
 **Sin comprobar:** la calidad de todo lo que usa la tarjeta, y el puente con una descarga real de Firefly (probado con archivos propios).

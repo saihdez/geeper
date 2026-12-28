@@ -388,6 +388,15 @@
     "programaSirve": "For that, {nombre} is the right program; it's like {comoA}. {que} If you want, I can ask your PC's AI how to do it there.",
     "abrirPrograma": "Open {nombre}",
     "instalarPrograma": "Install {nombre} from Media",
+    "habilidades": {
+      "ver": "See everything I can do",
+      "volver": "Back",
+      "titulo": "What I can do",
+      "cargando": "Loading…",
+      "tarjeta": "Uses the graphics card.",
+      "conVideo": "Open a video and you'll also see here what I can change in it.",
+      "grupos": { "videos": "Videos", "imagenes": "Images and 3D", "audio": "Voice and music", "negocio": "Your business", "programas": "Programs and games" }
+    },
     "enSeccion": "That's done in “{nombre}”. {que} If you want, I can ask your PC's AI how to go on.",
     "enEsteVideo": "That's done in this video, in “{nombre}”. {que}",
     "enUnVideo": "That's done inside a video, in “{nombre}”. {que} Open the video and look for it there.",
@@ -778,10 +787,14 @@
     "que": "What do you want to do?",
     "modos": {
       "producto": "Your product as a video",
+      "persona": "Someone shows it",
+      "giro": "The camera goes around",
       "transicion": "From one photo to another"
     },
     "elige": {
       "producto": "Your product (one to three photos, from different sides)",
+      "persona": "Your product (one or two photos)",
+      "giro": "A photo where it can be seen whole",
       "transicion": "Tap the first photo, then the last one"
     },
     "principio": "Start",
@@ -798,11 +811,20 @@
     },
     "texto_producto": "What is it? (optional)",
     "ejemplo_producto": "A handmade blue ceramic mug",
+    "texto_persona": "What is it? (optional)",
+    "ejemplo_persona": "A lavender hand cream",
+    "texto_giro": "What is it? (optional)",
+    "ejemplo_giro": "White sneakers on a table",
+    "quien": "Who shows it?",
+    "quienes": { "mujer": "A woman", "hombre": "A man" },
+    "conPresentador": "Or choose an invented person you already saved",
+    "avisoPersona": "The person is made with AI. Say so when you publish: several networks ask for it.",
+    "avisoGiro": "The AI imagines the sides your photo doesn't show: they may differ from the real ones.",
     "texto_transicion": "What happens between them? (optional)",
     "ejemplo_transicion": "The empty lot turns into the finished house",
     "pasosTitulo": "What it will do · about {min} minutes",
     "pasos": {
-      "fotos": "Three new photos of your product in that place",
+      "fotos": "{modo, select, persona {Three photos of the person with your product} giro {Imagine the other three sides} other {Three new photos of your product in that place}}",
       "animar": "{n, plural, one {Set it in motion} other {Set them in motion, one by one}}",
       "unir": "Save the video",
       "musica": "Add music"

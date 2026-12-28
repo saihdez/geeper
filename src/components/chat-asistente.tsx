@@ -21,6 +21,7 @@ import { useNavegacion, useTextoDestino } from "@/i18n/destinos";
 import type { Paso } from "@/lib/manos";
 import type { Recomendacion } from "@/lib/recomendaciones";
 import { pedir, postJson } from "./comun";
+import { Habilidades } from "./habilidades-asistente";
 import { useAccionesRegistradas, type AccionPaleta } from "./paleta";
 import { lugarBotonesApp, lugarChat, usePanelApp } from "./panel-app";
 import { proponerPlan, TarjetaPlan, useAvancePlan, usePlan } from "./plan-asistente";
@@ -226,6 +227,7 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes, 
   /** Mientras se hace algo, los botones esperan (para no aplicarlo dos veces). */
   const [haciendo, setHaciendo] = useState(false);
   const [texto, setTexto] = useState("");
+  const [habilidades, setHabilidades] = useState(false);
   const [pensando, setPensando] = useState(false);
   const [informe, setInforme] = useState<InformeAsistente | null>(null);
   const final = useRef<HTMLDivElement>(null);
@@ -487,13 +489,26 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes, 
     document.getElementById(idTexto)?.focus();
   }
 
+  /** Tocar una habilidad arma su paso: la tarjeta pregunta lo que falte antes de hacer nada. */
+  async function elegirHabilidad(mano: string) {
+    try {
+      const { paso } = await postJson<{ paso: Paso }>("/api/asistente/manos", { accion: "armar", mano, datos: {} });
+      decir({ de: "asistente", texto: t("planIntro"), plan: proponerPlan([paso], proyectoId) });
+    } catch (e) {
+      decir({ de: "asistente", texto: e instanceof Error ? e.message : String(e), error: true });
+    }
+    setHabilidades(false);
+  }
+
   /** El saludo, mientras no se dijo nada en esta página. */
   function bienvenida() {
+    if (habilidades) return <Habilidades hayVideo={!!proyectoId} ocupado={haciendo} elegir={(id) => void conEspera(() => elegirHabilidad(id))} volver={() => setHabilidades(false)} />;
     return (
       <Bienvenida titulo={saludo.texto} nota={proyectoId && !informe ? undefined : t(recs.length ? "saludoOtraCosa" : "saludoNota")} disabled={pensando}
         ideas={recs.length ? [] : proyectoId ? SUGERENCIAS_PROYECTO : SUGERENCIAS_INICIO} alElegir={escribirIdea}>
         {recs.length > 0 && botones(saludo.acciones!)}
         {saludo.enlaces?.map((e) => <button key={e.href} type="button" className="mx-auto block text-sm text-enlace" onClick={() => router.push(e.href)}>{e.texto}</button>)}
+        <button type="button" className="boton mx-auto flex" onClick={() => setHabilidades(true)}>{t("habilidades.ver")}</button>
       </Bienvenida>
     );
   }

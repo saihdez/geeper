@@ -107,6 +107,6 @@ export async function copiarElementos(ids: string[], dir: string, op?: { sinReal
   for (const [i, ruta] of rutas.entries()) await correr(FFMPEG, ["-v", "error", "-y", "-i", ruta, "-frames:v", "1", rutaElemento(dir, i)]);
   return grupos;
 }
-const rutaElemento = (dir: string, i: number) => path.join(dir, `elemento-${i + 1}.png`);
+export const rutaElemento = (dir: string, i: number) => path.join(dir, `elemento-${i + 1}.png`);
 export const rutasCopiadas = (dir: string, grupos: GrupoElemento[]) => Array.from({ length: grupos.reduce((s, g) => s + g.fotos, 0) }, (_, i) => rutaElemento(dir, i));
 export const GrupoZ = z.object({ tipo: z.enum(TIPOS_ELEMENTO), nombre: z.string(), detalle: z.string(), fotos: z.number().int().min(1).max(MAX_FOTOS_ELEMENTO) });
