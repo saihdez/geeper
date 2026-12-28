@@ -3,7 +3,7 @@ import { EventEmitter } from "node:events";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import ts from "typescript";
-import { expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Importar el módulo arrancaría el servidor. Evaluamos sólo el controlador con un hijo ficticio.
 const archivo = "scripts/shady/servidor.ts";
@@ -11,10 +11,10 @@ const fuente = ts.createSourceFile(archivo, readFileSync(archivo, "utf8"), ts.Sc
 const controlador = fuente.statements.find(s => ts.isFunctionDeclaration(s) && s.name?.text === "correrAgente")!;
 const codigo = ts.transpile(controlador.getText(fuente), { target: ts.ScriptTarget.ES2023 });
 
-function iniciar(otra: string | { cuenta: string; modelo: string; nombre: string } | null = null, nueva = true) {
+function iniciar(otra: string | { cuenta: string; modelo: string; nombre: string } | null = null, nueva = true, cambios: { tarea?: object; mundo?: object } = {}) {
   const tarea = {
     id: "ejemplo", modelo: "sonnet", estado: "trabajando", cuenta: "a", hilo: "anterior", pedidos: ["pedido"],
-    eventos: [] as { tipo: string; texto: string }[], duraciones: [] as number[],
+    eventos: [] as { tipo: string; texto: string }[], duraciones: [] as number[], ...cambios.tarea,
   };
   const hijo = Object.assign(new EventEmitter(), {
     stdin: Object.assign(new EventEmitter(), { end: vi.fn() }), stdout: new EventEmitter(), stderr: new EventEmitter(),
@@ -30,7 +30,7 @@ function iniciar(otra: string | { cuenta: string; modelo: string; nombre: string
     SIN_CONVERSACION: /inexistente/, otraCuentaConSesion: async () => typeof otra === "string" ? { cuenta: otra } : otra, randomUUID: () => "sesion",
     pedidoParaOtraCuenta: () => "continuar",
     // Sin cambios que integrar: al terminar no pregunta en el teléfono.
-    diff: async () => "", avisarTelefono: vi.fn(), preguntarTelefono: vi.fn(),
+    diff: async () => "", avisarTelefono: vi.fn(), preguntarTelefono: vi.fn(), ...cambios.mundo,
   });
   async function cerrar(estado: number, mensaje = "") {
     hijo.stderr.emit("data", Buffer.from(mensaje));
@@ -142,4 +142,101 @@ it("cambia de proveedor sin perder la tarea ni reutilizar el hilo", async () => 
   expect(tarea).toMatchObject({ modelo: "chatgpt:gpt-6.3-astra", cuenta: "terminal", estado: "trabajando" });
   expect(tarea.hilo).toBeUndefined();
   expect(vuelta).toHaveBeenCalledOnce();
+});
+
+/** Una tarea que termina con cambios y lo que contesta la persona en el teléfono. */
+function preguntar(responder: (signal: AbortSignal) => unknown = () => true, cambios: { tarea?: object; diff?: string } = {}) {
+  const tareas = new Map<string, unknown>();
+  const integrar = vi.fn(async () => "Integrado");
+  const avisarTelefono = vi.fn();
+  const preguntarTelefono = vi.fn(async (_pregunta: string, op: { signal: AbortSignal }) => responder(op.signal));
+  const r = iniciar(null, true, {
+    tarea: { repo: "geeper", ...cambios.tarea },
+    mundo: {
+      tareas, integrar, avisarTelefono, preguntarTelefono, diff: async () => cambios.diff ?? "+ algo", ultimoTexto: () => "Cambié el botón",
+      esDePr: () => false, instruccionesPc: () => "", AbortController, setInterval, clearInterval,
+    },
+  });
+  tareas.set("ejemplo", r.tarea);
+  return { ...r, tareas, integrar, avisarTelefono, preguntarTelefono };
+}
+/** Deja correr lo que quedó en marcha después de cerrar. */
+const reposar = () => vi.advanceTimersByTimeAsync(0);
+
+describe("«¿Lo integro?» en el teléfono", () => {
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  it("con «sí» integra una vez y deja de vigilar", async () => {
+    const { tarea, cerrar, integrar, preguntarTelefono } = preguntar();
+    await cerrar(0);
+    await reposar();
+    expect(preguntarTelefono).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/geeper: pedido\n\nCambié el botón[^]*¿Lo integro\?$/), expect.objectContaining({ si: "Sí, intégralo", no: "Lo reviso en la PC" }));
+    expect(integrar).toHaveBeenCalledExactlyOnceWith(tarea);
+    expect(tarea.eventos).toContainEqual({ tipo: "aviso", texto: "Integrado" });
+    expect(preguntarTelefono.mock.calls[0]![0]).not.toContain("Sin comprobar");
+    // Ese «sí» vale por esta vez: la próxima vuelta vuelve a preguntar.
+    expect(tarea).toHaveProperty("integrarAlTerminar", false);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it.each([["«no»", false], ["sin respuesta", null]])("con %s no integra ni ahora ni en la próxima vuelta", async (_, respuesta) => {
+    const { tarea, cerrar, integrar, preguntarTelefono } = preguntar(() => respuesta);
+    await cerrar(0);
+    await reposar();
+    expect(preguntarTelefono).toHaveBeenCalledOnce();
+    expect(integrar).not.toHaveBeenCalled();
+    expect(tarea).not.toHaveProperty("integrarAlTerminar", true);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it.each<[string, (p: ReturnType<typeof preguntar>) => void]>([
+    ["le pidieron otro ajuste", (p) => { p.tarea.pedidos.push("otro"); }],
+    ["volvió a trabajar", (p) => { p.tarea.estado = "trabajando"; }],
+    ["la borraron", (p) => { p.tareas.clear(); }],
+  ])("un «sí» que llega cuando %s no integra, y la pregunta se retira", async (_, cambiar) => {
+    let contestar!: (si: boolean) => void;
+    let signal!: AbortSignal;
+    const p = preguntar((s) => { signal = s; return new Promise((ok) => { contestar = ok; }); });
+    await p.cerrar(0);
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(signal.aborted).toBe(false);
+    cambiar(p);
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(signal.aborted).toBe(true);
+    contestar(true);
+    await reposar();
+    expect(p.integrar).not.toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("dice cuántas cosas quedaron sin comprobar", async () => {
+    const { tarea, cerrar, preguntarTelefono } = preguntar(() => false);
+    Object.defineProperty(tarea, "pruebas", { get: () => [{ estado: "comprobado" }, { estado: "sin-comprobar" }, { estado: "sin-comprobar" }], set: () => {} });
+    await cerrar(0);
+    await reposar();
+    expect(preguntarTelefono.mock.calls[0]![0]).toContain("Sin comprobar: 2.");
+  });
+
+  it.each([
+    ["no cambió nada", { diff: " \n" }],
+    ["trabajó en la PC", { tarea: { pc: true } }],
+    ["es de un PR", { tarea: { pr: 7 } }],
+    ["sólo planificó", { tarea: { permisos: "plan" } }],
+  ])("no pregunta si %s", async (_, cambios) => {
+    const { cerrar, integrar, preguntarTelefono } = preguntar(undefined, cambios);
+    await cerrar(0);
+    await reposar();
+    expect(preguntarTelefono).not.toHaveBeenCalled();
+    expect(integrar).not.toHaveBeenCalled();
+  });
+
+  it("si la tarea falló, avisa y no ofrece integrar", async () => {
+    const { cerrar, integrar, avisarTelefono, preguntarTelefono } = preguntar();
+    await cerrar(1, "se rompió");
+    await reposar();
+    expect(avisarTelefono).toHaveBeenCalledExactlyOnceWith("ShadyAI no pudo terminar: pedido", "error");
+    expect(preguntarTelefono).not.toHaveBeenCalled();
+    expect(integrar).not.toHaveBeenCalled();
+  });
 });
