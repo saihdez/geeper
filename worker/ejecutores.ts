@@ -48,6 +48,7 @@ import { agregarEfecto, describirEnIngles, generarEfecto, generarEfectos, preset
 import { crearMusica, PedidoMusica } from "@/servicios/musica-ia";
 import { fotosEnTodo } from "@/servicios/medios-libres";
 import { generarImagenEscena, PedidoImagenEscena } from "@/servicios/imagen-escena";
+import { arreglarFotos } from "@/servicios/fotos-lote";
 import { generarParaArtcraft, quitarFondoParaArtcraft } from "@/servicios/artcraft-motor/generar";
 import { crearFoto3d } from "@/servicios/foto3d";
 import { crearLiviano } from "@/servicios/liviano3d";
@@ -473,8 +474,13 @@ async function artcraftGenerar(t: Trabajo, h: Herramientas): Promise<Salida> {
 
 /** Una voz de Kokoro (ArtCraft o «Música y voz»): con el procesador, sin esperar a la tarjeta. */
 async function artcraftVoz(t: Trabajo, h: Herramientas): Promise<Salida> {
-  await h.etapa("Leyendo el texto en voz alta (con el procesador)", 0.05);
+  await h.etapa((t.payload.plan as { modo?: string } | undefined)?.modo === "mejorar" ? "Mejorando el audio (con el procesador)" : "Leyendo el texto en voz alta (con el procesador)", 0.05);
   return { resultado: await generarParaArtcraft(conAvance(h, "Leyendo"), t.id, t.payload) };
+}
+
+/** Varias fotos a la vez (fotos-lote.ts), con el procesador. */
+async function fotosLote(t: Trabajo, h: Herramientas): Promise<Salida> {
+  return { resultado: await arreglarFotos({ ...h, etapa: (texto, avance) => h.etapa(texto, avance) }, t.id, t.payload) };
 }
 
 /** Quitar el fondo de una imagen que pidió ArtCraft: con el procesador, sin esperar a la tarjeta. */
@@ -961,6 +967,7 @@ export const EJECUTORES: Record<TipoTrabajo, (t: Trabajo, h: Herramientas) => Pr
   "foto3d.crear": foto3dCrear,
   "modelo3d.liviano": modelo3dLiviano,
   "artcraft.voz": artcraftVoz,
+  "fotos.lote": fotosLote,
   "brag.crear": bragCrear,
   "render.entregar": renderEntregarEj,
   "publicar.subir": publicarSubirEj,

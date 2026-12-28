@@ -111,6 +111,10 @@
       "titulo": "Angles",
       "palabras": "angle camera rotate profile from behind from above another view photo product shot"
     },
+    "variasFotos": {
+      "titulo": "Several photos",
+      "palabras": "several photos batch many fix all catalog sizes networks white background color instagram resize varias fotos"
+    },
     "fotosDeVideo": {
       "titulo": "Photos from a video",
       "palabras": "photos from a video grab frames stills screenshot frame extractor"
@@ -296,6 +300,7 @@
     "editarVideo": "Cut and join your videos on a timeline.",
     "quitarFondo": "Keep only the person or object, or give it another background.",
     "angulos": "The same photo seen from another side.",
+    "variasFotos": "Fix many photos at once, or get one in every size.",
     "fotosDeVideo": "Pull images from the best moments of a video.",
     "portada": "Covers, posters and social media pieces, by hand.",
     "animarTextos": "Moving text and graphics to put on top.",
@@ -1153,6 +1158,7 @@
         "qr": "Drawing the invitation QR code"
       },
       "fotos": {
+        "lote": "Fixing several photos",
         "libres": "Finding real photos"
       },
       "grabacion": {
@@ -1184,7 +1190,7 @@
       "artcraft": {
         "generar": "Creating what you asked for in ArtCraft",
         "fondo": "Removing the background of an ArtCraft image",
-        "voz": "Reading a text out loud"
+        "voz": "Creating or improving an audio"
       },
       "efectos": {
         "preparar": "Preparing the ready-made sounds"

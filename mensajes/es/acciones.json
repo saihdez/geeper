@@ -48,6 +48,7 @@
   "herramientas": {
     "fondo": { "titulo": "Quitar o cambiar el fondo", "que": "Deja sólo a la persona o la cosa." },
     "angulos": { "titulo": "Verlo desde otro lado", "que": "La misma foto, con la cámara en otro lugar." },
+    "variasFotos": { "titulo": "Arreglar muchas a la vez", "que": "Luz, fondo y medidas para todo tu catálogo." },
     "foto3d": { "titulo": "Pasarlo a 3D", "que": "Un modelo que puedes girar." }
   },
   "lista": {
@@ -71,5 +72,43 @@
     "cuarto": { "titulo": "Redecorar un cuarto", "que": "Las mismas paredes, con otros muebles.", "pista": "con un sofá verde", "opciones": { "moderno": "Moderno", "calido": "Cálido", "minimalista": "Sencillo", "industrial": "Industrial" } },
     "fiesta": { "titulo": "Ponle ambiente de fiesta", "que": "Decora tu foto para una fecha especial.", "pista": "con regalos al lado", "opciones": { "navidad": "Navidad", "cumple": "Cumpleaños", "halloween": "Halloween", "amor": "San Valentín", "madre": "Día de la Madre", "ano": "Año Nuevo" } },
     "tarjeta": { "titulo": "Tarjeta para felicitar", "que": "Tu foto con un marco bonito y tu mensaje.", "pista": "Feliz cumpleaños, mamá" }
+  },
+  "varias": {
+    "titulo": "Varias fotos",
+    "texto": "El mismo arreglo para muchas fotos, o una foto en todas las medidas. No usa la tarjeta de video.",
+    "elige": "Elige o arrastra tus fotos (hasta 40)",
+    "elegidas": "{n, plural, one {# foto elegida} other {# fotos elegidas}}",
+    "vaciar": "Empezar de nuevo",
+    "color": "Mejorar la luz y el color",
+    "fondo": "Fondo",
+    "fondos": {
+      "dejar": "Como está",
+      "blanco": "Blanco",
+      "quitar": "Transparente"
+    },
+    "medidas": "Medidas",
+    "medidasAyuda": "Elige una o varias. Sin elegir, cada foto conserva la suya.",
+    "forma": {
+      "1:1": "Cuadrada",
+      "4:5": "Publicación",
+      "9:16": "Historia o reel",
+      "16:9": "Horizontal"
+    },
+    "todas": "Todas",
+    "arreglar": "{n, plural, one {Arreglar # foto} other {Arreglar # fotos}}",
+    "enviando": "Enviando…",
+    "saldran": "{n, plural, one {Saldrá # foto.} other {Saldrán # fotos.}} Tus originales no cambian.",
+    "pedido": "En camino. Aparecen abajo a medida que salen.",
+    "tus": "Lo que arreglaste",
+    "vacio": "Aquí verás tus fotos arregladas.",
+    "enFila": "En la fila",
+    "cancelar": "Cancelar",
+    "descargarTodas": "Descargar todas",
+    "descargar": "Descargar",
+    "listas": "{n, plural, one {# foto lista} other {# fotos listas}}",
+    "fallo": "No se pudo: {error}",
+    "seCorto": "Se cortó a la mitad. Vuelve a pedirlo.",
+    "resultado": "Foto arreglada {n}",
+    "mas": "y {n} más en la descarga"
   }
 }

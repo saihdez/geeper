@@ -143,7 +143,7 @@ export const IDS_ACCION = LISTA.map((a) => a.id) as [IdAccion, ...IdAccion[]];
 export const accionFoto = (id: string) => ACCIONES_FOTO.find((a) => a.id === id);
 
 /** Herramientas que ya tienen su página y se ofrecen junto a las acciones. */
-export const HERRAMIENTAS_FOTO = { fondo: "/fondo", angulos: "/angulos", foto3d: "/foto-a-3d" } as const;
+export const HERRAMIENTAS_FOTO = { fondo: "/fondo", angulos: "/angulos", variasFotos: "/varias-fotos", foto3d: "/foto-a-3d" } as const;
 
 export const MAX_TEXTO_ACCION = 200;
 

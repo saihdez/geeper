@@ -394,7 +394,10 @@ export const Plan = z.discriminatedUnion("clase", [
     modelo: z.string(),
     /** Lo que escribió la persona (de qué trata la canción, o lo que dice la voz). */
     prompt: z.string(),
-    modo: z.enum(["musica", "voz", "sonido"]),
+    modo: z.enum(["musica", "voz", "sonido", "mejorar"]),
+    /** Mejorar: la grabación (token) y qué se le hace. */
+    grabacion: token.optional(),
+    mejora: z.enum(["voz", "volumen"]).optional(),
     /** Sonido: cuál de audio-libre/. */
     sonido: z.string().regex(/^[a-z0-9-]+$/).optional(),
     /** Música: la letra que se canta («[Instrumental]» si no lleva voz) y el estilo, para ACE-Step. */
@@ -583,6 +586,7 @@ export function motorDelPlan(plan: Plan): string {
   if (plan.clase === "audio") {
     if (plan.modo === "musica") return "ACE-Step";
     if (plan.modo === "sonido") return "Sonidos reales";
+    if (plan.modo === "mejorar") return "Audio mejorado";
     if (plan.motorVoz === "voxcpm") return "VoxCPM2";
     if (plan.motorVoz === "wan2gp") return MOTORES_ESTUDIO[leerVozEstudio(plan.voz ?? "").motor].nombre;
     return "Kokoro";

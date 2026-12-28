@@ -48,6 +48,7 @@
   "herramientas": {
     "fondo": { "titulo": "Remove or change the background", "que": "Keeps only the person or the thing." },
     "angulos": { "titulo": "See it from another side", "que": "The same photo with the camera somewhere else." },
+    "variasFotos": { "titulo": "Fix many at once", "que": "Light, background and sizes for your whole catalog." },
     "foto3d": { "titulo": "Turn it into 3D", "que": "A model you can spin around." }
   },
   "lista": {
@@ -71,5 +72,43 @@
     "cuarto": { "titulo": "Redecorate a room", "que": "The same walls with other furniture.", "pista": "with a green sofa", "opciones": { "moderno": "Modern", "calido": "Cozy", "minimalista": "Simple", "industrial": "Industrial" } },
     "fiesta": { "titulo": "Give it a holiday mood", "que": "Decorates your photo for a special date.", "pista": "with gifts next to it", "opciones": { "navidad": "Christmas", "cumple": "Birthday", "halloween": "Halloween", "amor": "Valentine's Day", "madre": "Mother's Day", "ano": "New Year" } },
     "tarjeta": { "titulo": "Greeting card", "que": "Your photo with a nice border and your message.", "pista": "Happy birthday, Mom" }
+  },
+  "varias": {
+    "titulo": "Several photos",
+    "texto": "The same fix for many photos, or one photo in every size. It does not use the graphics card.",
+    "elige": "Choose or drop your photos (up to 40)",
+    "elegidas": "{n, plural, one {# photo chosen} other {# photos chosen}}",
+    "vaciar": "Start over",
+    "color": "Improve light and color",
+    "fondo": "Background",
+    "fondos": {
+      "dejar": "As it is",
+      "blanco": "White",
+      "quitar": "Transparent"
+    },
+    "medidas": "Sizes",
+    "medidasAyuda": "Choose one or more. If you choose none, each photo keeps its own.",
+    "forma": {
+      "1:1": "Square",
+      "4:5": "Post",
+      "9:16": "Story or reel",
+      "16:9": "Wide"
+    },
+    "todas": "All",
+    "arreglar": "{n, plural, one {Fix # photo} other {Fix # photos}}",
+    "enviando": "Sending…",
+    "saldran": "{n, plural, one {You will get # photo.} other {You will get # photos.}} Your originals do not change.",
+    "pedido": "On its way. They show up below as they finish.",
+    "tus": "What you fixed",
+    "vacio": "Your fixed photos will show up here.",
+    "enFila": "In line",
+    "cancelar": "Cancel",
+    "descargarTodas": "Download all",
+    "descargar": "Download",
+    "listas": "{n, plural, one {# photo ready} other {# photos ready}}",
+    "fallo": "It did not work: {error}",
+    "seCorto": "It stopped halfway. Ask for it again.",
+    "resultado": "Fixed photo {n}",
+    "mas": "and {n} more in the download"
   }
 }

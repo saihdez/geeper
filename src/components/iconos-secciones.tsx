@@ -39,6 +39,7 @@ const TRAZOS: Record<string, React.ReactNode> = {
   "/modelos-3d": <><path d="m12 7 5 2.8v5l-5 2.7-5-2.7v-5zM7 9.8l5 2.7 5-2.7M12 12.5v5" /><path d="M20 7a9.5 9.5 0 0 0-16 0M4 3v4h4" /></>,
   "/ayuda": <><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.2M12 16.5h.01" /></>,
   "/fondo": <><path d="m15 4 5 5M4 20 16 8M17 3v2M21 7h-2M7 3v2M3 7h2" /></>,
+  "/varias-fotos": <><rect x="3" y="3" width="8" height="8" rx="1.5" /><rect x="13" y="3" width="8" height="8" rx="1.5" /><rect x="3" y="13" width="8" height="8" rx="1.5" /><path d="m13.500 17.500 2.500 2.500 5-5.500" /></>,
   "/fotos-de-video": <><rect x="7" y="3" width="14" height="14" rx="1.5" /><path d="M3 7v14h14M11 13l3-3 3 3" /></>,
   "/escenas-3d": <><path d="M12 3 20 7.5v9L12 21l-8-4.5v-9z" /><path d="m4 7.5 8 4.5 8-4.5M12 12v9" /></>,
   // Trabajos: un reloj.

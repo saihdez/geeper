@@ -14,13 +14,14 @@ import { correr } from "@/lib/proceso";
 import { FFMPEG } from "@/lib/rutas";
 import { estiloEnIngles } from "../musica-ia";
 import { quitarFondo } from "@/lib/quitar-fondo";
+import { mejorarAudio } from "@/lib/voz-limpia";
 import { sintetizarVoxcpm } from "@/lib/voces";
 import { sintetizarEstudio } from "@/lib/voces-estudio";
 import { sintetizarLatina } from "@/lib/voz-latina";
 import { generarAudio, generarImagenes, generarPlano, instalacionWan2gp, type Avance } from "@/lib/wan2gp";
 import { ajustesZona, pegarZona, prepararZona } from "@/lib/zona";
 import { ajustesDelPlan, motorDelPlan, Plan, VOZ_KOKORO } from "./catalogo";
-import { dirMotor, ES_TOKEN, guardarMedio, leerMedio, nuevoToken, rutaArchivo } from "./medios";
+import { dirMotor, ES_TOKEN, guardarMedio, leerMedio, nuevoToken, quitarMedio, rutaArchivo } from "./medios";
 
 export interface ContextoArtcraft extends Contexto {
   signal?: AbortSignal;
@@ -60,6 +61,14 @@ async function generarSonido(ctx: ContextoArtcraft, plan: PlanAudio, dirCorrida:
     if (!s) throw new Error("Ese sonido ya no está. Vuelve a pedirlo.");
     ctx.log(`Sonido: ${s.nombre} (${s.id})`);
     await correr(FFMPEG, ["-v", "error", "-y", "-i", rutaSonidoLibre(s), "-ar", "48000", "-ac", "2", wav]);
+    return wav;
+  }
+  if (plan.modo === "mejorar") {
+    const m = await leerMedio(plan.grabacion ?? "");
+    if (!m) throw new Error("La grabación ya no está. Vuelve a elegirla.");
+    await mejorarAudio(rutaArchivo(m), wav, plan.mejora ?? "voz", ctx.log);
+    // Era la copia que se subió para esto; la persona conserva la suya.
+    if (m.interno) await quitarMedio(m.token);
     return wav;
   }
   if (plan.modo === "voz") {

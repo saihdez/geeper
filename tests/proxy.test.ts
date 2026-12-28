@@ -77,6 +77,7 @@ describe("matcher del proxy: las subidas no pasan por la copia de 10 MB", () => 
     "/api/webs/w1/medios",
     "/api/dictado",
     "/api/modelos-3d",
+    "/api/audio/mejorar",
   ];
 
   it("el matcher general deja fuera las subidas y cubre lo demás", () => {

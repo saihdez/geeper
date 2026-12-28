@@ -23,6 +23,14 @@ export const FILTRO_VOZ =
 /** Versión del filtro (para la huella de los pasos): cambiarla rehace las voces limpias. */
 export const VERSION_FILTRO_VOZ = "voz-limpia-v1";
 
+/** Volumen de publicación (−14 LUFS, pico −1 dB), para una grabación suelta que no pasa por la entrega. */
+const NIVEL = "loudnorm=I=-14:TP=-1:LRA=11";
+
+/** «Mejorar un audio»: limpia la voz y la nivela, o sólo empareja el volumen (música, varias personas). */
+export async function mejorarAudio(entrada: string, salida: string, tipo: "voz" | "volumen", log?: Registro): Promise<void> {
+  await ffmpeg(["-i", entrada, "-map", "0:a:0", "-af", tipo === "voz" ? `${FILTRO_VOZ},${NIVEL}` : NIVEL, "-ac", "2", "-ar", "48000", "-c:a", "pcm_s16le", salida], log);
+}
+
 export async function limpiarVoz(entrada: string, salida: string, log?: Registro, recorte?: { desde: number; dur: number }): Promise<void> {
   const corte = recorte ? ["-ss", recorte.desde.toFixed(3), "-t", recorte.dur.toFixed(3)] : [];
   await ffmpeg([...corte, "-i", entrada, "-map", "0:a:0", "-af", FILTRO_VOZ, "-ac", "2", "-ar", "48000", "-c:a", "pcm_s16le", salida], log);

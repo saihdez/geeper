@@ -21,11 +21,13 @@ export const TIPO_FOTO3D = "foto3d.crear" as const;
 export const TIPOS_MOTOR = [...TIPOS_PLAN, TIPO_FONDO, TIPO_FOTO3D];
 /** La versión liviana de un modelo 3D (liviano3d.ts): sólo se pide desde Geeper, ArtCraft no la ve. */
 export const TIPO_LIVIANO = "modelo3d.liviano" as const;
-export const TIPOS_ESTUDIO = [...TIPOS_MOTOR, TIPO_LIVIANO];
+/** Varias fotos a la vez (fotos-lote.ts): tampoco la ve ArtCraft. */
+export const TIPO_LOTE = "fotos.lote" as const;
+export const TIPOS_ESTUDIO = [...TIPOS_MOTOR, TIPO_LIVIANO, TIPO_LOTE];
 
-/** En qué fila va un plan: la voz de Kokoro y los sonidos en la del procesador; lo demás espera la tarjeta. */
+/** En qué fila va un plan: la voz de Kokoro, los sonidos y mejorar un audio en la del procesador; lo demás espera la tarjeta. */
 export const tipoDelPlan = (plan: Plan): typeof TIPO_ARTCRAFT | typeof TIPO_VOZ =>
-  plan.clase === "audio" && (plan.modo === "sonido" || (plan.modo === "voz" && (plan.motorVoz ?? "kokoro") === "kokoro")) ? TIPO_VOZ : TIPO_ARTCRAFT;
+  plan.clase === "audio" && (plan.modo === "sonido" || plan.modo === "mejorar" || (plan.modo === "voz" && (plan.motorVoz ?? "kokoro") === "kokoro")) ? TIPO_VOZ : TIPO_ARTCRAFT;
 
 /** Lo que ArtCraft vuelve a ver al abrirse: los de la última semana. Los más viejos ya los cerró. */
 const DIAS_A_LA_VISTA = 7;

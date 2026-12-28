@@ -312,6 +312,13 @@
     }
   },
   "crearAudio": {
+    "mejorar": "Improve",
+    "mejorarQue": "Upload a recording of yours: it removes background noise and evens out the volume. From a video you get only the sound.",
+    "mejorarArchivo": "Your recording (audio or video)",
+    "mejorarTipo": "What is in it",
+    "mejorarTipos": {"voz": "Someone talking", "volumen": "Music or a mix"},
+    "mejorarBoton": "Improve the audio",
+    "mejorarPedido": "On its way: it comes out in a few seconds, below.",
     "ajustarVoz": "Adjust the voice",
     "comoLaDice": "How it's spoken",
     "comoSiempre": "As usual",

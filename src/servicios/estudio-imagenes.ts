@@ -13,7 +13,7 @@ import { db } from "@/lib/db";
 import { PYTHON_CARAS } from "@/lib/caras";
 import { disponibles, IDS_ANGULOS, MAX_REFERENCIAS, Plan, planDeImagen, PedidoInvalido } from "./artcraft-motor/catalogo";
 import { ES_TOKEN, leerMedio, type Medio } from "./artcraft-motor/medios";
-import { encolarFondo, encolarFoto3d, encolarLiviano, encolarPlan, TIPO_FONDO, TIPO_FOTO3D, TIPO_LIVIANO, TIPOS_ESTUDIO } from "./artcraft-motor/trabajos";
+import { encolarFondo, encolarFoto3d, encolarLiviano, encolarPlan, TIPO_FONDO, TIPO_FOTO3D, TIPO_LIVIANO, TIPO_LOTE, TIPOS_ESTUDIO } from "./artcraft-motor/trabajos";
 import { listoFoto3d } from "@/servicios/foto3d";
 import { MODOS_DE_PAGINA, NIVELES_LIVIANO, PedidoFoto3d, type ModoFoto3d } from "@/lib/foto3d-catalogo";
 import { revisarWan2gp } from "@/lib/instalar-wan2gp";
@@ -21,7 +21,7 @@ import { versionBlender } from "@/lib/blender";
 import { hayModeloFondo } from "@/lib/quitar-fondo";
 import { accionFoto, faltaAccion, IDS_ACCION, instruccionAccion, MAX_TEXTO_ACCION, type FormaAmpliar } from "@/lib/acciones-foto";
 
-export const HERRAMIENTAS_IMAGEN = ["fondo", "angulos", "tablero", "foto3d", "lugar3d", "liviano", "acciones"] as const;
+export const HERRAMIENTAS_IMAGEN = ["fondo", "angulos", "tablero", "foto3d", "lugar3d", "liviano", "acciones", "lote"] as const;
 export type HerramientaImagen = (typeof HERRAMIENTAS_IMAGEN)[number];
 
 const token = z.string().regex(ES_TOKEN, "Esa imagen ya no está.");
@@ -216,8 +216,8 @@ export async function trabajosDe(herramienta: HerramientaImagen, limite = 60): P
   });
   const out: TrabajoEstudio[] = [];
   for (const f of filas) {
-    const payload = (f.payload ?? {}) as { herramienta?: unknown; plan?: unknown; que?: unknown; fondo?: { imagen?: unknown; poner?: unknown }; foto3d?: unknown; liviano?: { modelo?: unknown } };
-    if (payload.herramienta !== herramienta) continue;
+    const payload = (f.payload ?? {}) as { herramienta?: unknown; plan?: unknown; que?: unknown; fondo?: { imagen?: unknown; poner?: unknown }; foto3d?: unknown; liviano?: { modelo?: unknown }; lote?: { fotos?: string[] } };
+    if ((f.tipo === TIPO_LOTE ? "lote" : payload.herramienta) !== herramienta) continue;
     const r = (f.resultado ?? {}) as { medios?: unknown };
     const medios = Array.isArray(r.medios) ? r.medios.filter((m): m is string => typeof m === "string") : [];
     let origen: string[] = [];
@@ -236,6 +236,8 @@ export async function trabajosDe(herramienta: HerramientaImagen, limite = 60): P
     } else if (f.tipo === TIPO_LIVIANO) {
       origen = typeof payload.liviano?.modelo === "string" ? [payload.liviano.modelo] : [];
       que = "Versión liviana";
+    } else if (f.tipo === TIPO_LOTE) {
+      origen = payload.lote?.fotos ?? [];
     } else {
       const plan = Plan.safeParse(payload.plan);
       if (plan.success && plan.data.clase === "image") {

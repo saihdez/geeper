@@ -312,6 +312,13 @@
     }
   },
   "crearAudio": {
+    "mejorar": "Mejorar",
+    "mejorarQue": "Sube una grabación tuya: quita el ruido de fondo y empareja el volumen. De un video sale sólo el sonido.",
+    "mejorarArchivo": "Tu grabación (audio o video)",
+    "mejorarTipo": "Qué hay en ella",
+    "mejorarTipos": {"voz": "Alguien hablando", "volumen": "Música o varias cosas"},
+    "mejorarBoton": "Mejorar el audio",
+    "mejorarPedido": "En camino: sale en unos segundos, abajo.",
     "ajustarVoz": "Ajustar la voz",
     "comoLaDice": "Cómo la dice",
     "comoSiempre": "Como siempre",

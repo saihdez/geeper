@@ -77,7 +77,7 @@ Esfuerzo: **S** = cambio chico · **M** = función con pantalla · **L** = varia
 | # | Qué | Esf. | Tarjeta |
 |---|---|---|---|
 | 1 ✔ | **Acciones listas.** Galería con ejemplo de antes y después, buscador y temas (Redes, Producto, Retratos, Arreglar, Fiestas). Cada una pide una foto y, si acaso, una frase. Unas 15 para empezar. Va en «Descubrir», no en otra sección; también desde la Biblioteca («Hacer algo con esta foto») y el asistente | M | Al usarla |
-| 2 | **Mejorar un audio** y **Arregla todas mis fotos** | S | No |
+| 2 ✔ | **Mejorar un audio** y **Arregla todas mis fotos** | S | No |
 | 3 | **Habilidades encadenadas:** «Tu producto en video», «La misma pieza en todas las medidas», «Arma un tablero de mi idea». Muestran sus pasos y tiempo antes de empezar | M | Según la habilidad |
 | 4 ✔ | **Pincel** para quitar o cambiar una zona, y ampliar bordes | M | Al usarla |
 | 5 | **Elementos:** guardar persona, producto o lugar con sus fotos y elegirlo al crear imágenes, one-shots y videos. Avatares y productos existentes entran solos | L | Al usarla |
