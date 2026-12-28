@@ -10,9 +10,10 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { randomInt } from "node:crypto";
+import { CINE, dirigir, type Cine } from "@/lib/cine";
 import { conEnsayo, PlanAccion, SEGUNDOS_TOMA, type PedidoAccion, type PlanEnsayado } from "@/lib/accion";
 import { ajustesEdicion } from "@/lib/avatares";
-import { ALTURAS_TOMA, COSAS, FIGURAS, fraseCamara, MOVIMIENTOS_TOMA, PLANOS_TOMA, tomasAlReves } from "@/lib/ensayo";
+import { ALTURAS_TOMA, PERSECUCION, COSAS, FIGURAS, fraseCamara, MOVIMIENTOS_TOMA, PLANOS_TOMA, tomasAlReves } from "@/lib/ensayo";
 import { crearCarpetas, describirAsset, guardarProyecto, registrarAssetsEnDb } from "@/lib/almacen";
 import { encolar } from "@/lib/cola";
 import { db } from "@/lib/db";
@@ -49,13 +50,14 @@ const FORMA = (tomas: number) => ({
   tomas: Array.from({ length: tomas }, () => ({ cuadro: "...", movimiento: "...", camara: { plano: "...", altura: "...", mueve: "..." }, recorrido: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }], otros: [[{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }]] })),
 });
 
-export function promptPlanAccion(que: string, tomas: number): string {
+export function promptPlanAccion(que: string, tomas: number, cine?: Cine): string {
   return [
+    cine ? `Plan these shots in order, adapting the staging to the requested subject. Match scale and action across cuts. ${CINE[cine].map(t => t.segundos + "s " + t.accion + " (" + fraseCamara(t.camara) + ")").join("; ")}` :
     `Plan a photorealistic action scene filmed as exactly ${tomas} shot(s) of ${SEGUNDOS_TOMA} seconds each, joined with straight cuts like a real film. Every shot is animated from its own still picture.`,
     'Write "sujeto": who does the action, with fixed visible details (kind, colors, build; for people also age, hair and clothes; the vehicle and its color). The pictures only know what you write here.',
     'Write "lugar": the place, the light, and where each thing is. Only what the request names or clearly needs. If the subject jumps, falls or arrives somewhere, that destination is directly in its path, with nothing in between.',
     'Write "tomas", one entry per shot, in order:',
-    '- "cuadro": the still picture the shot starts from. The subject is ALREADY in the middle of the action and moving, sharp, whole body visible, never hidden behind anything. Wide or medium-wide side view with free space ahead.',
+    cine ? '- "cuadro": match the camera direction and framing given for this shot, with the subject visible.' : '- "cuadro": the still picture the shot starts from. The subject is ALREADY in the middle of the action and moving, sharp, whole body visible, never hidden behind anything. Wide or medium-wide side view with free space ahead.',
     '- "movimiento": at most 60 words on what moves during those seconds: the body mechanics and weight, where it goes, and the real physical effect on what it touches. At real speed, never slow motion. Do not mention the camera here.',
     `- "camara": {"plano": ${opciones(PLANOS_TOMA)}, "altura": ${opciones(ALTURAS_TOMA)}, "mueve": ${opciones(MOVIMIENTOS_TOMA)}}. Pick what shows this moment best; "sigue" (tracking alongside) for a subject that travels. Consecutive shots differ in "plano" or "altura".`,
     '- "recorrido": 2 to 6 points {"x","y","z"} in meters, equally spaced in time, with the path of the subject\'s feet or wheels in this shot. x is screen left to right, y is height above the ground, z is toward the viewer. Same coordinates in every shot; the next shot goes on from about where the last one ended.',
@@ -79,6 +81,7 @@ export function promptCuadro(plan: PlanAccion, i: number): string {
   const partes = i === 0
     ? [cuadro, `Subject: ${sinPunto(plan.sujeto)}`]
     : [`New photo of the same subject from the picture, seconds later, in the same place with the same light. ${cuadro}`, `Keep the same identity, colors and markings: ${sinPunto(plan.sujeto)}`];
+  if (camara?.mueve === "persigue") partes.unshift(PERSECUCION);
   return [...partes, ...(camara ? [`${PLANOS_TOMA[camara.plano]}, ${ALTURAS_TOMA[camara.altura]}`] : []), `Place: ${sinPunto(plan.lugar)}`, "Real action photograph, fast shutter, sharp subject, correct anatomy, one single picture"].map(sinPunto).join(". ");
 }
 
@@ -88,12 +91,17 @@ export function promptMovimiento(plan: PlanAccion, i: number): string {
 }
 
 /** Reparte la acción en tomas, con su ensayo. Si una toma va hacia el lado contrario que las demás, lo pide una vez más. */
-export async function planearAccion({ que, tomas }: Pick<PedidoAccion, "que" | "tomas">, op: Partial<OpcionesLlm> = {}): Promise<PlanEnsayado> {
+export async function planearAccion({ que, tomas, cine }: Pick<PedidoAccion, "que" | "tomas"> & { cine?: Cine }, op: Partial<OpcionesLlm> = {}): Promise<PlanEnsayado> {
   const esquema = PlanAccion.refine((x) => x.tomas.length === tomas, `Tienen que ser ${tomas} tomas`);
-  const pedir = async (extra = "") => conEnsayo((await pedirJson(MODELO_GANCHOS, promptPlanAccion(que, tomas) + extra, esquema, {
-    tarea: "planear la escena de acción", nube: "pensar", eleccion: "guion", temperatura: 0.5, ...op,
-  })).datos);
+  const pedir = async (extra = "") => {
+    const { datos } = await pedirJson(MODELO_GANCHOS, promptPlanAccion(que, tomas, cine) + extra, esquema, {
+      tarea: "planear la escena de acción", nube: "pensar", eleccion: "guion", temperatura: 0.5, ...op,
+    });
+    // La duración la decide la secuencia, nunca el texto generado.
+    return conEnsayo({ ...datos, tomas: datos.tomas.map(t => ({ ...t, segundos: undefined })) });
+  };
   const plan = await pedir();
+  if (cine) return dirigir(plan, cine);
   if (!tomasAlReves(plan).length) return plan;
   const otro = await pedir("\nYour previous answer changed the screen direction between shots. The path must advance toward the same side (x) in every shot.").catch(() => plan);
   return tomasAlReves(otro).length ? plan : otro;
@@ -152,17 +160,16 @@ export async function planDeProyecto(id: string): Promise<{ plan: PlanEnsayado; 
   return crudo ? { plan: conEnsayo(PlanAccion.parse(JSON.parse(crudo))), formato: p.formato as Formato } : null;
 }
 
-/** Lo que hace que Wan siga la cámara del ensayo en la toma `i`. Si no se puede, se filma como siempre. */
+/** Lo que hace que Wan siga la cámara del ensayo en la toma `i`. Si falla, conserva las tomas terminadas. */
 async function guiaDe(ctx: ContextoPlano, plan: PlanAccion, i: number, foto: string, dir: string): Promise<AjustesWan2gp> {
   const modelo = modeloPlano("i2v");
   try {
-    const g = await crearGuia(foto, dir, pasosCamara(conEnsayo(plan), i, cuadrosPara(modelo, SEGUNDOS_TOMA)), modelo.fps, ctx);
+    const g = await crearGuia(foto, dir, pasosCamara(conEnsayo(plan), i, cuadrosPara(modelo, plan.tomas[i]!.segundos ?? SEGUNDOS_TOMA)), modelo.fps, ctx);
     ctx.log(`Toma ${i + 1}: la cámara sigue el ensayo (${Math.round(g.atado * 100)} % del cuadro).`);
     return ajustesGuia(g);
   } catch (e) {
     if (ctx.signal?.aborted) throw e;
-    ctx.log(`Toma ${i + 1}: no pude copiar la cámara del ensayo (${e instanceof Error ? e.message.split("\n")[0] : e}); la filmo con su descripción.`);
-    return {};
+    throw new Error(`Toma ${i + 1}: no se pudo seguir la cámara del ensayo. ${e instanceof Error ? e.message.split("\n")[0] : e}`, { cause: e });
   }
 }
 
@@ -210,7 +217,7 @@ async function filmar(ctx: ContextoPlano, pedido: PedidoAccion, dir: string, alE
     const prompt = promptMovimiento(plan, i);
     await alEmpezar(`Filmando la toma ${n} de ${plan.tomas.length}`, 0.15 + (0.78 * i) / plan.tomas.length, 0.15 + (0.78 * n) / plan.tomas.length);
     const guia = pedido.seguirCamara && !(await existe(rutaToma(dir, n))) ? await guiaDe(ctx, plan, i, cuadro(n), path.join(dir, `guia-${n}`)) : {};
-    const ruta = await filmarToma(ctx, { dir, n, prompt, formato: pedido.formato, imagen: cuadro(n), segundos: SEGUNDOS_TOMA, modelos: MODELOS, negativo: NEGATIVO_ACCION, i2v: { ...LIGHTNING_ACCION, resolution: RESOLUCION_ACCION[pedido.formato], ...guia } });
+    const ruta = await filmarToma(ctx, { dir, n, prompt, formato: pedido.formato, imagen: cuadro(n), segundos: plan.tomas[i]!.segundos ?? SEGUNDOS_TOMA, modelos: pedido.seguirCamara ? ["i2v"] : MODELOS, negativo: NEGATIVO_ACCION, i2v: { ...LIGHTNING_ACCION, resolution: RESOLUCION_ACCION[pedido.formato], ...guia } });
     tomas.push({ ruta, prompt });
   }
   return tomas;

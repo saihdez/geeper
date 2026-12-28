@@ -2822,3 +2822,17 @@ Se comparó Geeper con Firefly pantalla por pantalla (`docs/PLAN-FIREFLY.md`). L
 - **Habilidades del asistente en tarjetas:** salen de `src/lib/manos.ts`; tocar una arma su paso y pregunta lo que falte. Una mano nueva aparece sola si su prefijo está en `GRUPOS`.
 
 **Sin comprobar:** la calidad de todo lo que usa la tarjeta, y el puente con una descarga real de Firefly (probado con archivos propios).
+
+## 151. Secuencias de cámara de cine, ensayadas antes de filmar (2026-12-28, de un tutorial de Higgsfield con Blender)
+
+El tutorial arma la cámara en Blender y después un servicio de pago hace el acabado. Geeper hace lo mismo sin ese servicio, dentro de «Una escena de acción».
+
+- **Siete secuencias ya armadas** (`src/lib/cine.ts`): órbita, persecución, vuelo, concierto, calle, bola de nieve y portales, de una a ocho tomas de hasta 5 s. Son datos: la IA
+  escribe qué se ve en cada toma y la secuencia manda la cámara y la duración.
+- **Con una secuencia hay que ver el ensayo antes de filmar**, y se copia su cámara. Si la guía no se puede aplicar, el trabajo se detiene en vez de filmar otra cosa sin avisar;
+  las tomas hechas quedan.
+- **El ensayo se descarga** como archivo de Blender, MP4 y plan (`src/servicios/ensayo-blender.ts`, `py/blender/ensayo.py`). Sólo procesador; el programa recibe números, nunca código.
+- **La descripción sola no alcanza:** en una toma de prueba con la tarjeta, sin la guía, el auto salió de frente aunque se pidió seguirlo desde atrás. Por eso el primer cuadro
+  también dice desde dónde se mira.
+
+**Sin comprobar:** una secuencia entera con la tarjeta y con la guía puesta.

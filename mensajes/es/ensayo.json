@@ -9,7 +9,7 @@
   "listo": "Los colores y las formas son de prueba. Se filma con estos movimientos y esta cámara.",
   "filmar": "Filmar este ensayo",
   "seguir": "Copiar el movimiento de esta cámara (en prueba)",
-  "seguirExplica": "El video sigue más de cerca la cámara del ensayo. Si con tu escena no se puede, se filma como siempre.",
+  "seguirExplica": "El video copia el recorrido de la cámara. Si con tu escena no se puede, se detiene y conserva las tomas terminadas.",
   "filmando": "Así se mueven la escena y la cámara. Tu video, con su aspecto real, reemplaza este ensayo al terminar.",
   "dibujo": "Ensayo animado con formas simples, en {n, plural, one {1 toma} other {# tomas}}",
   "tomas": "Tomas del ensayo",
@@ -29,7 +29,10 @@
     "acerca": "Se acerca",
     "aleja": "Se aleja",
     "rodea": "Lo rodea",
-    "sube": "Sube"
+    "sube": "Sube",
+    "orbita": "Media vuelta",
+    "persigue": "Persigue desde atrás",
+    "baja": "Desciende"
   },
   "plano": {
     "general": "Lejos, se ve el lugar",
@@ -40,5 +43,24 @@
     "suelo": "Desde el suelo",
     "ojos": "A su altura",
     "alta": "Desde arriba"
-  }
+  },
+  "secuencia": "Secuencia de cámara",
+  "libre": "Libre",
+  "descargar": "Descargar ensayo de Blender y MP4",
+  "exportando": "Armando los archivos… Puede tardar varios minutos.",
+  "preparar": "Prepara el ensayo antes de filmar esta secuencia.",
+  "cine": {
+    "orbita": "Órbita y cortes ocultos",
+    "flecha": "Perseguir una flecha",
+    "vuelo": "Vuelo fantástico",
+    "concierto": "Concierto en bucle",
+    "calle": "Del teléfono a la calle",
+    "nieve": "Viaje por una bola de nieve",
+    "portales": "Recorrido por portales"
+  },
+  "anterior": "Cuadro anterior",
+  "siguiente": "Cuadro siguiente",
+  "editar": "Editar el aspecto sin cambiar la cámara",
+  "sujeto": "Protagonista",
+  "lugar": "Lugar e iluminación"
 }

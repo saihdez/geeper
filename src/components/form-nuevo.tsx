@@ -3,7 +3,7 @@ import { useBorradorIdea } from "./borrador-idea";
 import { ElegirPersona } from "./elegir-persona";
 import { MejorarVideo, useIdeaVideo, usePuenteIdea, type PuenteIdea } from "./mejorar-video";
 import { VIDEO_LIBRE } from "@/lib/video-libre";
-import { PedidoAccion, SEGUNDOS_TOMA } from "@/lib/accion";
+import { PedidoAccion } from "@/lib/accion";
 import { AjustesClip, ConfirmarDuracion } from "./form-accion";
 import { EnsayoEscena, useEnsayo } from "./ensayo-escena";
 import type { Formato } from "@/lib/esquema";
@@ -149,7 +149,7 @@ export function FormNuevo({ puente }: { puente?: React.Ref<PuenteIdea> }) {
   const accion = PedidoAccion.safeParse({ que: texto, formato, tomas, ...ensayo.pedido });
   const codigoMal = importa && !CODIGO_MPT.test(mptTaskId.trim());
   const necesitaGpu = !importa;
-  const faltan = clavesFalta({ clip, largoBien: accion.success, codigoMal, temas: lista.length, necesitaGpu, aceptoGpu: guarde.guardado }).map((k) => t(k));
+  const faltan = clip && ensayo.faltaPlan ? [tEnsayo("preparar")] : clavesFalta({ clip, largoBien: accion.success, codigoMal, temas: lista.length, necesitaGpu, aceptoGpu: guarde.guardado }).map((k) => t(k));
 
   if (decidirVoz) faltan.push(t("decidirVoz"));
 
@@ -416,9 +416,9 @@ export function FormNuevo({ puente }: { puente?: React.Ref<PuenteIdea> }) {
     );
     return (
       <div className="flex flex-wrap items-center gap-3 text-sm text-tenue">
-        <span role="status">{clip ? t("planClip", { n: tomas * SEGUNDOS_TOMA }) : t("planVideo", { estilo: tEstilo(`${estilo}.nombre`) })} · {formato}</span>
+        <span role="status">{clip ? t("planClip", { n: ensayo.segundos }) : t("planVideo", { estilo: tEstilo(`${estilo}.nombre`) })} · {formato}</span>
         {!lote && <button type="button" className="text-enlace underline" onClick={() => setClipManual(!clip)}>{clip ? t("narrar") : t("sinVoz")}</button>}
-        {(manual || formaManual || duracionManual || clipManual !== undefined) && <button type="button" className="text-enlace underline" onClick={() => { setClipManual(undefined); setFormato(undefined); setTomas(undefined); setEstilo(undefined); setSetup(undefined); }}>{t("automatico")}</button>}
+        {(manual || formaManual || duracionManual || clipManual !== undefined) && <button type="button" className="text-enlace underline" onClick={() => { setClipManual(undefined); setFormato(undefined); setTomas(undefined); ensayo.seleccionar(); setEstilo(undefined); setSetup(undefined); }}>{t("automatico")}</button>}
       </div>
     );
   }
@@ -428,7 +428,7 @@ export function FormNuevo({ puente }: { puente?: React.Ref<PuenteIdea> }) {
       <>
         {clip ? <details className="tarjeta space-y-3 p-3">
           <summary className="cursor-pointer text-sm font-medium">{t("ajustes")}</summary>
-          <AjustesClip formato={formato} tomas={tomas} setFormato={setFormato} setTomas={setTomas} />
+          <AjustesClip formato={formato} tomas={tomas} setFormato={setFormato} setTomas={setTomas} ensayo={ensayo} />
         </details> : masOpciones()}
         {clip && <EnsayoEscena ensayo={ensayo} formato={formato as Formato} enviando={enviando} />}
         {!clip && opcionesGuion()}
@@ -452,7 +452,7 @@ export function FormNuevo({ puente }: { puente?: React.Ref<PuenteIdea> }) {
       {!negocio && !importa && !filas.length && planElegido()}
       {!decidirVoz && opcionesVideo()}
       {error && <Aviso tipo="error">{error}</Aviso>}
-      {!decidirVoz && clip && <ConfirmarDuracion segundos={sugerido.segundos} tomas={tomas} />}
+      {!decidirVoz && clip && <ConfirmarDuracion segundos={sugerido.segundos} real={ensayo.segundos} />}
       {botonEnviar()}
     </form>
   );

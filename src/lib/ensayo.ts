@@ -12,7 +12,9 @@ export const COSAS = ["bloque", "agua", "arbol"] as const;
 /** Lo que se le pide al modelo de video por cada opción. */
 export const PLANOS_TOMA = { general: "wide shot with the surroundings visible", medio: "medium-wide shot, whole subject in frame", cerca: "close shot filling the frame with the subject" } as const;
 export const ALTURAS_TOMA = { suelo: "low camera near the ground looking slightly up", ojos: "camera level with the subject", alta: "high camera looking down" } as const;
+export const PERSECUCION = "rear three-quarter view from behind the subject, moving away from the lens";
 export const MOVIMIENTOS_TOMA = {
+  orbita: "it orbits half a turn at constant angular speed", baja: "it dives from above and levels out", persigue: `it follows and closes in, ${PERSECUCION}`,
   sigue: "it tracks alongside the subject at the same speed", fija: "it stays in one place on a tripod and turns to follow the subject", acerca: "it pushes in toward the subject",
   aleja: "it pulls back from the subject", rodea: "it arcs around the subject", sube: "it cranes up while looking at the subject",
 } as const;
@@ -206,7 +208,21 @@ export function camaraEn(e: Ensayo, i: number, u: number): { ojo: Punto; mira: P
   if (camara.mueve === "acerca") distancia *= mezclar(1.5, 0.85, suave);
   if (camara.mueve === "aleja") distancia *= mezclar(0.85, 1.5, suave);
   if (camara.mueve === "rodea") giro = mezclar(-0.75, 0.75, suave);
+  if (camara.mueve === "orbita") giro = Math.PI * (u - 0.5);
+  if (camara.mueve === "baja") {
+    inclinacion = mezclar(1.35, Math.max(0.05, inclinacion * 0.2), suave);
+    distancia *= mezclar(1.25, 0.9, suave);
+  }
+  if (camara.mueve === "persigue") {
+    giro = Math.atan2(recorrido[0]!.x - recorrido.at(-1)!.x, recorrido[0]!.z - recorrido.at(-1)!.z) + 0.32;
+    distancia *= mezclar(1.4, 0.8, suave);
+  }
   if (camara.mueve === "sube") inclinacion = mezclar(inclinacion, inclinacion + 0.6, suave);
+  // Con un acompañante, evita que la cámara quede en línea con ambos.
+  if (e.tomas[i]!.otros.length && (camara.mueve === "persigue" || camara.mueve === "orbita")) {
+    giro *= 0.25;
+    inclinacion = Math.max(0.3, inclinacion);
+  }
   const plano = Math.cos(inclinacion) * distancia;
   const ojo = { x: mira.x + Math.sin(giro) * plano, y: mira.y + Math.sin(inclinacion) * distancia, z: mira.z + Math.cos(giro) * plano };
   return { ojo: { ...ojo, y: Math.max(ojo.y, minimo) }, mira };

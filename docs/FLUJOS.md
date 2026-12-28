@@ -2,7 +2,7 @@
 
 Se regenera con `pnpm flujos:auditar`. El análisis es estático y no comprueba la ejecución de los servicios.
 
-65 páginas, 279 rutas de API y 0 inconsistencias entre páginas, secciones y enlaces registrados.
+70 páginas, 301 rutas de API y 0 inconsistencias entre páginas, secciones y enlaces registrados.
 
 ## Páginas
 
@@ -10,7 +10,7 @@ La última columna cuenta archivos de código con la ruta literal fuera de la AP
 
 | Ruta | Sección | Entrada | Referencias |
 |---|---|---|---:|
-| `/angulos` | Ángulos | Buscador o pestaña | 1 |
+| `/angulos` | Ángulos | Menú | 2 |
 | `/anuncios/[id]` | Anuncios | Contextual | 9 |
 | `/anuncios/calendario` | Anuncios | Acceso directo | 5 |
 | `/anuncios/nueva` | Anuncios | Acceso directo | 2 |
@@ -18,28 +18,30 @@ La última columna cuenta archivos de código con la ruta literal fuera de la AP
 | `/anuncios/plantillas` | Anuncios | Acceso directo | 3 |
 | `/anuncios/semana` | Anuncios | Acceso directo | 3 |
 | `/audio` | Música y voz | Menú | 7 |
-| `/avatares` | Avatares | Menú | 7 |
+| `/avatares` | Avatares | Menú | 8 |
 | `/ayuda` | Ayuda | Menú | 1 |
 | `/biblioteca/editar` | Biblioteca | Contextual | 1 |
 | `/biblioteca` | Biblioteca | Menú | 6 |
-| `/clips` | Clips | Buscador o pestaña | 8 |
+| `/clips` | Clips | Menú | 8 |
 | `/configuracion` | Configuración | Buscador o pestaña | 2 |
 | `/cuentas` | Cuentas | Menú | 8 |
-| `/diagnostico` | Diagnóstico | Menú | 1 |
-| `/editar/foto` | Editar una foto | Buscador o pestaña | 1 |
-| `/editar/portada` | Diseñar una portada | Buscador o pestaña | 1 |
-| `/editar/textos` | Animar textos | Buscador o pestaña | 1 |
-| `/editar/video` | Editar un video a mano | Buscador o pestaña | 2 |
+| `/diagnostico` | Diagnóstico | Menú | 2 |
+| `/editar/foto` | Editar una foto | Menú | 1 |
+| `/editar/portada` | Diseñar una portada | Menú | 1 |
+| `/editar/textos` | Animar textos | Menú | 1 |
+| `/editar/video` | Editar un video a mano | Menú | 2 |
+| `/elementos` | Elementos | Menú | 1 |
 | `/escenas-3d` | Escenas 3D | Menú | 7 |
-| `/fondo` | Quitar o cambiar el fondo | Buscador o pestaña | 3 |
-| `/foto-a-3d` | De foto a 3D | Buscador o pestaña | 5 |
-| `/fotos-de-video` | Fotos de un video | Buscador o pestaña | 1 |
-| `/grabar` | Grabar la pantalla | Buscador o pestaña | 1 |
-| `/imagen` | Crear una imagen | Menú | 4 |
+| `/fondo` | Quitar o cambiar el fondo | Menú | 4 |
+| `/foto-a-3d` | De foto a 3D | Buscador o pestaña | 6 |
+| `/foto-a-video` | Tu foto en video | Menú | 2 |
+| `/fotos-de-video` | Fotos de un video | Menú | 1 |
+| `/grabar` | Grabar la pantalla | Menú | 2 |
+| `/imagen` | Crear una imagen | Menú | 5 |
 | `/invitaciones/[slug]/a-mano` | Invitaciones | Contextual | 2 |
 | `/invitaciones/[slug]/editar` | Invitaciones | Contextual | 1 |
 | `/invitaciones/[slug]` | Invitaciones | Contextual | 4 |
-| `/invitaciones/nueva` | Invitaciones | Buscador o pestaña | 3 |
+| `/invitaciones/nueva` | Invitaciones | Menú | 3 |
 | `/invitaciones` | Invitaciones | Acceso directo | 6 |
 | `/juegos/[id]` | Juegos | Contextual | 2 |
 | `/juegos/consola/[id]` | Juegos | Contextual | 1 |
@@ -49,32 +51,34 @@ La última columna cuenta archivos de código con la ruta literal fuera de la AP
 | `/lugar-3d` | Un lugar en 3D | Buscador o pestaña | 1 |
 | `/media/[app]` | Apps | Contextual | 3 |
 | `/media` | Apps | Menú | 13 |
-| `/modelos-3d` | Modelos 3D | Buscador o pestaña | 5 |
+| `/modelos-3d` | Modelos 3D | Menú | 5 |
 | `/negocios/marketing` | Mi negocio | Acceso directo | 5 |
-| `/negocios` | Mi negocio | Menú | 11 |
+| `/negocios` | Mi negocio | Menú | 12 |
 | `/negocios/reporte` | Mi negocio | Acceso directo | 1 |
-| `/nuevo` | Nuevo video | Menú | 16 |
-| `/one-shot` | One-shot | Buscador o pestaña | 2 |
+| `/nuevo` | Nuevo video | Menú | 18 |
+| `/one-shot` | One-shot | Menú | 2 |
 | `/opiniones` | Ayuda | Acceso directo | 1 |
 | `/` | Inicio | Menú | 0 |
 | `/plantillas` | Mi negocio | Redirección | 0 |
-| `/programa-chat` | Apps | Contextual | 2 |
+| `/programa-chat` | Apps | Contextual | 3 |
 | `/programas` | Conectar otros programas | Buscador o pestaña | 2 |
 | `/proyectos/[id]/filmcraft` | Biblioteca | Contextual | 3 |
-| `/proyectos/[id]` | Biblioteca | Contextual | 28 |
-| `/resultados` | Resultados | Buscador o pestaña | 3 |
-| `/shady` | ShadyAI | Menú | 1 |
-| `/sistema` | Sistema | Buscador o pestaña | 18 |
+| `/proyectos/[id]` | Biblioteca | Contextual | 30 |
+| `/que-funciona` | Qué funciona | Menú | 1 |
+| `/resultados` | Resultados | Menú | 3 |
+| `/shady` | ShadyAI | Menú | 2 |
+| `/sistema` | Sistema | Buscador o pestaña | 13 |
 | `/sistema/web` | Sistema | Acceso directo | 3 |
-| `/tablero` | Tablero de ideas | Buscador o pestaña | 3 |
-| `/trabajos` | En marcha | Buscador o pestaña | 7 |
-| `/tv` | Canales en vivo | Configuración o buscador | 4 |
-| `/video-modelo` | Video de modelo | Buscador o pestaña | 2 |
-| `/videos` | Biblioteca | Buscador o pestaña | 5 |
+| `/tablero` | Tablero de ideas | Menú | 3 |
+| `/trabajos` | En marcha | Buscador o pestaña | 8 |
+| `/tv` | Canales en vivo | Buscador o pestaña | 2 |
+| `/varias-fotos` | Varias fotos | Menú | 2 |
+| `/video-modelo` | Video de modelo | Menú | 2 |
+| `/videos` | Biblioteca | Buscador o pestaña | 6 |
 | `/webs/[id]/disenar` | Webs | Contextual | 2 |
 | `/webs/[id]` | Webs | Contextual | 5 |
 | `/webs/nueva` | Webs | Menú | 4 |
-| `/webs` | Webs | Acceso directo | 5 |
+| `/webs` | Webs | Acceso directo | 7 |
 | `/workflows` | Workflows | Menú | 5 |
 
 ## Workflows
@@ -94,7 +98,7 @@ Las recetas guardan sus resultados en `/imagen`, `/nuevo`, `/audio`, `/fondo`, `
 
 ## Confirmaciones del navegador
 
-42 archivos con llamadas a confirm(). Revisar la presentación en cada flujo antes de unificarla. Conservar la confirmación en las acciones destructivas.
+44 archivos con llamadas a confirm(). Revisar la presentación en cada flujo antes de unificarla. Conservar la confirmación en las acciones destructivas.
 
 - [abrir-filmcraft.tsx](../src/components/abrir-filmcraft.tsx) (1)
 - [anuncios/campana.tsx](../src/components/anuncios/campana.tsx) (1)
@@ -115,6 +119,7 @@ Las recetas guardan sus resultados en `/imagen`, `/nuevo`, `/audio`, `/fondo`, `
 - [editar-medio.tsx](../src/components/editar-medio.tsx) (1)
 - [editor-plantilla.tsx](../src/components/editor-plantilla.tsx) (1)
 - [editor-proyecto.tsx](../src/components/editor-proyecto.tsx) (7)
+- [elementos.tsx](../src/components/elementos.tsx) (1)
 - [eliminar-varios.tsx](../src/components/eliminar-varios.tsx) (1)
 - [escenas-3d.tsx](../src/components/escenas-3d.tsx) (2)
 - [instalar-wan2gp.tsx](../src/components/instalar-wan2gp.tsx) (1)
@@ -134,6 +139,7 @@ Las recetas guardan sus resultados en `/imagen`, `/nuevo`, `/audio`, `/fondo`, `
 - [panel-presentador.tsx](../src/components/panel-presentador.tsx) (1)
 - [panel-publicar.tsx](../src/components/panel-publicar.tsx) (3)
 - [plan-asistente.tsx](../src/components/plan-asistente.tsx) (2)
+- [selector-negocio.tsx](../src/components/selector-negocio.tsx) (1)
 - [tablero-ideas.tsx](../src/components/tablero-ideas.tsx) (1)
 - [tus-voces.tsx](../src/components/tus-voces.tsx) (1)
 - [webs.tsx](../src/components/webs.tsx) (2)
@@ -153,6 +159,7 @@ Se comprueba que el archivo sigue conectado y conserva el fragmento que genera l
 - `/api/efectos-animados/[id]` → [Fondo animado en CSS](../src/components/panel-animados.tsx)
 - `/api/fuentes/archivo/[slug]/[archivo]` → [Fuente servida desde CSS](../src/app/api/fuentes/css/route.ts)
 - `/api/juegos/[id]/jugar/[[...ruta]]` → [Visor de juegos](../src/components/juego.tsx)
+- `/api/medios-libres/[busqueda]/[id]` → [Miniatura y archivo de una foto o un sonido libre](../src/components/buscar-libre.tsx)
 - `/api/proyectos/[id]/ganchos` → [Sugerencia del panel asistente](../src/lib/recomendaciones.ts)
 - `/api/shady/[...ruta]` → [Tareas de ShadyAI](../src/components/shady-tarea.tsx)
 - `/api/shady/pc/[...ruta]` → [Tareas en la PC](../src/components/shady-tarea.tsx)

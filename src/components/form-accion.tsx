@@ -28,7 +28,7 @@ export function FormAccion({ puente }: { puente?: React.Ref<PuenteIdea> }) {
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   usePuenteIdea(puente, idea, !!borrador.aviso || enviando);
-  const faltan = que.trim().length < 8 ? [t("faltaQue")] : [];
+  const faltan = que.trim().length < 8 ? [t("faltaQue")] : ensayo.faltaPlan ? [tEnsayo("preparar")] : [];
 
   async function enviar(e: React.FormEvent) {
     e.preventDefault();
@@ -54,11 +54,11 @@ export function FormAccion({ puente }: { puente?: React.Ref<PuenteIdea> }) {
         <MejorarVideo idea={idea} objetivo={{ tipo: "clip", formato, tomas }} enviando={enviando} />
       </div>
       <details className="tarjeta space-y-3 p-3">
-        <summary className="cursor-pointer text-sm font-medium">{nuevo("planClip", { n: tomas * SEGUNDOS_TOMA })} · {formato} · {nuevo("ajustes")}</summary>
-        <AjustesClip formato={formato} tomas={tomas} setFormato={setFormato} setTomas={setTomas} />
+        <summary className="cursor-pointer text-sm font-medium">{nuevo("planClip", { n: ensayo.segundos })} · {formato} · {nuevo("ajustes")}</summary>
+        <AjustesClip formato={formato} tomas={tomas} setFormato={setFormato} setTomas={setTomas} ensayo={ensayo} />
       </details>
       <EnsayoEscena ensayo={ensayo} formato={formato as Formato} enviando={enviando} />
-      <ConfirmarDuracion segundos={sugerido.segundos} tomas={tomas} />
+      <ConfirmarDuracion segundos={sugerido.segundos} real={ensayo.segundos} />
       {error && <Aviso tipo="error">{error}</Aviso>}
       <div className="space-y-1">
         <button className="boton boton-primario" disabled={enviando || faltan.length > 0} aria-describedby="falta-accion">{enviando ? t("creando") : ensayo.plan ? tEnsayo("filmar") : t("crear")}</button>
@@ -68,9 +68,8 @@ export function FormAccion({ puente }: { puente?: React.Ref<PuenteIdea> }) {
   );
 }
 
-export function ConfirmarDuracion({ segundos, tomas }: { segundos: number; tomas: number }) {
+export function ConfirmarDuracion({ segundos, real }: { segundos: number; real: number }) {
   const t = useTranslations("nuevo");
-  const real = tomas * SEGUNDOS_TOMA;
   if (!segundos || segundos === real) return null;
   return (
     <label className="flex items-center gap-2 text-sm">
@@ -80,7 +79,8 @@ export function ConfirmarDuracion({ segundos, tomas }: { segundos: number; tomas
   );
 }
 
-export function AjustesClip({ formato, tomas, setFormato, setTomas }: {
+export function AjustesClip({ formato, tomas, setFormato, setTomas, ensayo }: {
+  ensayo: ReturnType<typeof useEnsayo>;
   formato: string; tomas: number; setFormato: (valor: string) => void; setTomas: (valor: number) => void;
 }) {
   const t = useTranslations("accion");
@@ -92,7 +92,7 @@ export function AjustesClip({ formato, tomas, setFormato, setTomas }: {
         <div className="flex flex-wrap gap-2">
           {TOMAS_ACCION.map((n) => (
             <label key={n} className="opcion">
-              <input type="radio" name="accion-tomas" checked={tomas === n} onChange={() => setTomas(n)} className="sr-only" />
+              <input type="radio" name="accion-tomas" checked={!ensayo.cine && tomas === n} onChange={() => { ensayo.seleccionar(); setTomas(n); }} className="sr-only" />
               {t("segundos", { n: n * SEGUNDOS_TOMA })}
             </label>
           ))}
