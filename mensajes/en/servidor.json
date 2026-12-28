@@ -718,6 +718,9 @@
   "interrumpidoDe": "Interrupted: {nombre} for “{proyecto}”. You can start it again from In progress.",
   "enMarcha": "{n, plural, one {# job is running.} other {# jobs are running.}}",
   "versionNueva": "There's a new version of {app}: {version}.",
+  "paginaCaida": "{nombre}'s page isn't opening.",
+  "paginaVolvio": "{nombre}'s page is back. It was down for {minutos, plural, one {# minute} other {# minutes}}.",
+  "paginaCertificado": "{dias, plural, =0 {The security certificate for {nombre}'s page has expired.} one {The security certificate for {nombre}'s page expires tomorrow.} other {The security certificate for {nombre}'s page expires in # days.}}",
   "trabajoGenerico": "Geeper job"
  }
 }

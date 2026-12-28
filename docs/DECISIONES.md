@@ -2352,3 +2352,24 @@ aparte que ocuparía memoria todo el día, y lo que faltaba cabía en código pr
 - **El umbral de voz sale del ruido del lugar** (lo más bajo que se oyó en 3 s), no de un número fijo: con un ventilador no se daba cuenta
   de que la persona había callado. Para interrumpir hay que hablar bastante más fuerte que la voz de Geeper en los parlantes.
 - **El lote de clips no inventa ganchos**: pedirlos a la IA usa la tarjeta; se agregan después en el editor.
+
+## 130. Páginas vigiladas, turnos de voz y clips en lote (2026-12-27, ideas de seis repos)
+
+El dueño pidió aprovechar Pipecat, Firecrawl, OpenShorts, Uptime Kuma, Invoice Ninja y n8n. Ninguno se instala: cada uno es un servicio
+aparte que ocuparía memoria todo el día, y lo que faltaba cabía en código propio sin dependencias.
+
+| Repo (licencia) | Qué se tomó | Dónde |
+|---|---|---|
+| Uptime Kuma (MIT) | Reintentar antes de avisar, avisar sólo al cambiar de estado y mirar el certificado | `src/lib/vigia.ts`, `vigia-disco.ts`; Sistema → «En línea» |
+| Pipecat (BSD-2) | Confirmar la voz, no cerrar una frase a medias y callarse si la persona habla encima | `src/lib/turno-voz.ts`; dictado y voz de ShadyAI |
+| OpenShorts (MIT) | Varios clips por video en vez de uno | `clips-de-una-vez.tsx`; Clips, paso 2 |
+| Firecrawl (AGPL-3.0) | Sólo la idea de leer más de una página del sitio. Su código no se copia: la licencia obligaría a la de Geeper | `paginasUtiles` en `negocio-desde-link.ts` |
+| n8n (Sustainable Use) | Nada: Programadas, el piloto y Workflows ya hacen ese trabajo, y «Programas» lo maneja si alguien lo instala | — |
+| Invoice Ninja (Elastic) | Nada: la facturación vive en Farol y Booka, con las reglas de Costa Rica | — |
+
+- **La vigilancia va encendida** con las páginas de «Mi negocio»: una petición cada 5 minutos, sin bajar el contenido. A la tercera falla
+  seguida avisa en la campana. Si ninguna abre, primero comprueba que la PC tenga internet. Pedir entrada (401, 403) cuenta como en línea.
+- **Sólo vigila mientras Geeper está abierto.** Vigilar con la PC apagada pide un servicio en la nube.
+- **El umbral de voz sale del ruido del lugar** (lo más bajo que se oyó en 3 s), no de un número fijo: con un ventilador no se daba cuenta
+  de que la persona había callado. Para interrumpir hay que hablar bastante más fuerte que la voz de Geeper en los parlantes.
+- **El lote de clips no inventa ganchos**: pedirlos a la IA usa la tarjeta; se agregan después en el editor.

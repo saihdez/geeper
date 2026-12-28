@@ -92,9 +92,45 @@
       "ayuda": "Para esto hay un solo modelo instalado, así que no hay nada que elegir."
     }
   },
+  "enLinea": {
+    "titulo": "Tus páginas, vigiladas",
+    "ayuda": "Geeper las visita cada 5 minutos mientras está abierto y te avisa en la campana si una deja de abrir.",
+    "vigilar": "Vigilar mis páginas",
+    "revisar": "Revisar ahora",
+    "revisando": "Revisando…",
+    "sinInternet": "Esta computadora no tiene internet. No se pudo revisar.",
+    "cargando": "Cargando tus páginas…",
+    "vacio": "Todavía no hay páginas. Escribe la de tu negocio y Geeper la cuida.",
+    "sumar": "Sumar",
+    "direccion": "Dirección de la página",
+    "ejemplo": "mitienda.com",
+    "ayudaSumar": "Puedes pegar varias, separadas por espacios.",
+    "quitar": "Dejar de vigilar {nombre}",
+    "pausada": "En pausa: Geeper no las está visitando.",
+    "estado": {
+      "bien": "En línea",
+      "dudosa": "Falló, probando otra vez",
+      "caida": "No abre",
+      "nueva": "Sin revisar todavía"
+    },
+    "todas": "Todas tus páginas abren bien.",
+    "caidas": "{n, plural, one {1 página no abre: {lista}.} other {# páginas no abren: {lista}.}}",
+    "detalle": "Abrió el {porcentaje} % de las veces en 30 días · responde en {tiempo} s",
+    "desde": "Desde {cuando}",
+    "motivo": {
+      "http": "El sitio respondió con un error ({codigo}).",
+      "tiempo": "Tardó demasiado en responder.",
+      "direccion": "No se encuentra esa dirección. Revisa que esté bien escrita y que el dominio siga pagado.",
+      "certificado": "Su certificado de seguridad no es válido: el navegador la muestra como peligrosa.",
+      "conexion": "No se pudo conectar con el sitio."
+    },
+    "certificado": "{dias, plural, =0 {El certificado de seguridad venció.} one {El certificado de seguridad vence mañana.} other {El certificado de seguridad vence en # días.}} Renuévalo con quien aloja tu página.",
+    "historia": "Últimas {n} revisiones: abrió {bien}."
+  },
   "sistema": {
     "secciones": {
       "revision": "Revisión",
+      "enLinea": "En línea",
       "estudio": "Estudio",
       "ia": "Modelos de IA",
       "espacio": "Espacio",

@@ -4,7 +4,7 @@
  * (con vista previa), 3) ajusta y crea. El paso vive en la URL (?fuente=…&momento=…).
  */
 import { Icono } from "./iconos-secciones";
-import { guardarPermiso, leerPermiso } from "@/lib/permiso-canal";
+import { ESTILOS_CLIP as ESTILOS, guardarPermiso, leerPermiso, PERMISOS } from "@/lib/permiso-canal";
 import { SelectorModelo } from "@/components/selector-modelo";
 import { valoresPara } from "@/lib/presets";
 import { VIDEO_LIBRE } from "@/lib/video-libre";
@@ -21,10 +21,11 @@ import { useEtapaSimple, useFraseServidor } from "@/i18n/textos";
 import { explicarError, ERROR_GENERICO } from "@/lib/textos";
 import { useIrAlAncla } from "./ir-al-ancla";
 import { usePaginado } from "./ventanas";
+import { ClipsDeUnaVez } from "./clips-de-una-vez";
 
 interface Vista { video: string; poster: string; desde: number; hasta: number }
-interface Candidato { n: number; inicio: number; fin: number; puntaje: number; motivos: string[]; texto?: string; vista?: Vista }
-interface Fuente {
+export interface Candidato { n: number; inicio: number; fin: number; puntaje: number; motivos: string[]; texto?: string; vista?: Vista }
+export interface Fuente {
   id: string;
   info: { url: string; src?: string; titulo: string; canal: string | null; plataforma: string | null; duracion: number };
   candidatos: Candidato[] | null;
@@ -50,7 +51,7 @@ function motivoSimple(m: string): "grito" | "masVisto" | "chat" | "emocion" | "e
   if (m.startsWith("pico de sonoridad")) return "grito";
   if (m.startsWith("lo más visto")) return "masVisto";
   if (m.startsWith("pico del chat")) return "chat";
-  if (/palabras de emoción/.test(m)) return "emocion";
+  if (/palabras de emoción|emoción en lo que dicen/.test(m)) return "emocion";
   return "energia";
 }
 
@@ -477,6 +478,7 @@ function Paso2({ f, elegir, volver }: { f: Fuente; elegir: (n: number) => void; 
           </button>
         </Aviso>
       )}
+      {cands.length > 1 && <ClipsDeUnaVez f={f} orden={orden} />}
       <ul className="grid gap-4 sm:grid-cols-2">
         {orden.map((c) => (
           <li key={c.n} className="tarjeta overflow-hidden">
@@ -533,9 +535,6 @@ function VistaMomento({ c }: { c: Candidato }) {
 
 // ---- Paso 3 ---------------------------------------------------------------------------------------
 
-/** El nombre y para quién es cada estilo: «media.clips.estilos.<id>». */
-const ESTILOS = ["react", "cara", "contener"] as const;
-
 function Dibujo({ id }: { id: string }) {
   const caja = "mx-auto grid h-24 w-14 overflow-hidden rounded border border-borde bg-fondo";
   if (id === "react") return <span className={`${caja} grid-rows-[38%_62%]`} aria-hidden><span className="grid place-items-center bg-[#334155] text-white"><Icono ruta="cara" className="size-5" /></span><span className="bg-gradient-to-br from-emerald-700 to-cyan-800" /></span>;
@@ -543,9 +542,6 @@ function Dibujo({ id }: { id: string }) {
   if (id === "contener") return <span className={`${caja} place-items-center bg-gradient-to-b from-[#1e293b] to-[#0f172a]`} aria-hidden><span className="h-7 w-full bg-gradient-to-br from-emerald-700 to-cyan-800" /></span>;
   return <span className={`${caja} place-items-center bg-gradient-to-br from-emerald-700 to-cyan-800`} aria-hidden />;
 }
-
-/** El texto de cada permiso: «media.clips.permisos.<id>». */
-const PERMISOS = ["campania", "escrito", "propio"] as const;
 
 function Paso3({ f, c, volver }: { f: Fuente; c: Candidato; volver: () => void }) {
   const tr = useTranslations("media.clips");

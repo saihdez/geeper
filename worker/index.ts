@@ -23,6 +23,7 @@ import { EJECUTORES, rutaLog } from "./ejecutores";
 import { conMedidas, medidasDeLinea, muestrearGpu, type MedidasGpu } from "./telemetria";
 import { barrerLeases, esperarVacio, REVISAR_CANCELADOS_MS, tomarCandadoWorker, TOPE_APAGAR_MS, yaNoSonNuestros } from "./sistema";
 import { reanudarPendientes } from "@/lib/liberar-mpt";
+import { revisarPaginas } from "@/lib/vigia-disco";
 
 const workerId = nuevoWorkerId();
 let apagando = false;
@@ -75,6 +76,22 @@ async function pilotoSiToca() {
     avisar(`El piloto no pudo revisar las publicaciones aprobadas: ${tapar(mensaje(e) ?? "")} (se vuelve a probar en 1 min)`);
   } finally {
     publicandoPiloto = false;
+  }
+}
+
+/** Cada cuánto se mira si toca visitar las páginas de «En línea» (src/lib/vigia.ts decide cuáles). */
+const REVISAR_PAGINAS_MS = 60 * 1000;
+let visitando = false;
+
+async function paginasSiToca() {
+  if (visitando || apagando) return;
+  visitando = true;
+  try {
+    for (const c of (await revisarPaginas()).cambios) avisar(`En línea: ${c.nombre} ${c.estado === "caida" ? "no abre" : "volvió a abrir"}`);
+  } catch (e) {
+    avisar(`No se pudieron revisar las páginas en línea: ${mensaje(e)} (se vuelve a probar en 1 min)`);
+  } finally {
+    visitando = false;
   }
 }
 
@@ -267,6 +284,7 @@ async function main() {
   const vigiaEstadisticas = setInterval(() => void estadisticasSiToca(), REVISAR_ESTADISTICAS_MS);
   const vigiaCarpeta = setInterval(() => void carpetaSiToca(), ORDENAR_CARPETA_MS);
   const vigiaPiloto = setInterval(() => void pilotoSiToca(), REVISAR_PILOTO_MS);
+  const vigiaPaginas = setInterval(() => void paginasSiToca(), REVISAR_PAGINAS_MS);
   // Lo de MPT que Wan dejó parado (liberar-mpt.ts) si el worker se cortó a mitad.
   void reanudarPendientes();
   const latidoSistema = setInterval(() => {
@@ -304,6 +322,7 @@ async function main() {
     clearInterval(vigiaRespaldo);
     clearInterval(vigiaEstadisticas);
     clearInterval(vigiaPiloto);
+    clearInterval(vigiaPaginas);
     clearInterval(vigiaCarpeta);
     // Se espera a que cada trabajo cortado termine (sus procesos salieron, p. ej. gpu-solo ya volvió a
     // encender la IA de MPT, y quedó anotado «interrumpido»), con un tope de 12 s (WRK-07).

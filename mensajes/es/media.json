@@ -277,6 +277,8 @@
       }
     },
     "carpetas": {
+      "guardar": "Guardar",
+      "cancelar": "Cancelar",
       "titulo": "Carpetas",
       "nueva": "Nueva carpeta",
       "sinCarpeta": "Sin carpeta",
@@ -397,6 +399,22 @@
         "nombre": "Video completo",
         "para": "Se ve todo, con fondo desenfocado"
       }
+    },
+    "lote": {
+      "titulo": "Haz varios de una vez",
+      "ayuda": "Geeper toma los mejores momentos y arma un clip con cada uno. Después corriges el que quieras.",
+      "cuantos": "Cuántos",
+      "mejores": "Los {n} mejores",
+      "todos": "Todos ({n})",
+      "permiso": "Tengo permiso para usar este video",
+      "motivo": "Qué permiso tienes",
+      "crear": "{n, plural, one {Crear 1 clip} other {Crear # clips}}",
+      "creando": "Creando {i} de {n}…",
+      "parcial": "Se crearon {hechos} de {n}. {error}",
+      "seguir": "Crear los que faltan",
+      "tarda": "Cada uno tarda 1 o 2 minutos y se hacen en fila.",
+      "listos": "{n, plural, one {1 clip en marcha.} other {# clips en marcha.}}",
+      "ver": "Ver cómo van"
     },
     "permisos": {
       "campania": "Es de una campaña de clips del creador",

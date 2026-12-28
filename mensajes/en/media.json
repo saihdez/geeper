@@ -277,6 +277,8 @@
       }
     },
     "carpetas": {
+      "guardar": "Save",
+      "cancelar": "Cancel",
       "titulo": "Folders",
       "nueva": "New folder",
       "sinCarpeta": "No folder",
@@ -397,6 +399,22 @@
         "nombre": "Whole video",
         "para": "Everything shows, with a blurred background"
       }
+    },
+    "lote": {
+      "titulo": "Make several at once",
+      "ayuda": "Geeper takes the best moments and makes a clip from each one. You can fix any of them later.",
+      "cuantos": "How many",
+      "mejores": "The best {n}",
+      "todos": "All ({n})",
+      "permiso": "I have permission to use this video",
+      "motivo": "What permission you have",
+      "crear": "{n, plural, one {Create 1 clip} other {Create # clips}}",
+      "creando": "Creating {i} of {n}…",
+      "parcial": "Created {hechos} of {n}. {error}",
+      "seguir": "Create the rest",
+      "tarda": "Each one takes 1 or 2 minutes, one after another.",
+      "listos": "{n, plural, one {1 clip in progress.} other {# clips in progress.}}",
+      "ver": "See progress"
     },
     "permisos": {
       "campania": "It is from the creator's clip campaign",

@@ -718,6 +718,9 @@
   "interrumpidoDe": "Quedó interrumpido: {nombre} de «{proyecto}». Lo puedes volver a lanzar desde En marcha.",
   "enMarcha": "{n, plural, one {Hay # trabajo en marcha.} other {Hay # trabajos en marcha.}}",
   "versionNueva": "Hay una versión nueva de {app}: la {version}.",
+  "paginaCaida": "No abre la página de {nombre}.",
+  "paginaVolvio": "Volvió a abrir la página de {nombre}. Estuvo caída {minutos, plural, one {# minuto} other {# minutos}}.",
+  "paginaCertificado": "{dias, plural, =0 {Venció el certificado de seguridad de la página de {nombre}.} one {Mañana vence el certificado de seguridad de la página de {nombre}.} other {En # días vence el certificado de seguridad de la página de {nombre}.}}",
   "trabajoGenerico": "Trabajo de Geeper"
  }
 }

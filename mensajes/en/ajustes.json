@@ -92,9 +92,45 @@
       "ayuda": "There is only one model installed for these, so there is nothing to choose."
     }
   },
+  "enLinea": {
+    "titulo": "Your pages, watched",
+    "ayuda": "Geeper visits them every 5 minutes while it's open and alerts you in the bell if one stops opening.",
+    "vigilar": "Watch my pages",
+    "revisar": "Check now",
+    "revisando": "Checking…",
+    "sinInternet": "This computer has no internet. Couldn't check.",
+    "cargando": "Loading your pages…",
+    "vacio": "No pages yet. Type your business page and Geeper will look after it.",
+    "sumar": "Add",
+    "direccion": "Page address",
+    "ejemplo": "mystore.com",
+    "ayudaSumar": "You can paste several, separated by spaces.",
+    "quitar": "Stop watching {nombre}",
+    "pausada": "Paused: Geeper isn't visiting them.",
+    "estado": {
+      "bien": "Online",
+      "dudosa": "Failed, trying again",
+      "caida": "Not opening",
+      "nueva": "Not checked yet"
+    },
+    "todas": "All your pages open fine.",
+    "caidas": "{n, plural, one {1 page isn't opening: {lista}.} other {# pages aren't opening: {lista}.}}",
+    "detalle": "Opened {porcentaje}% of the time in 30 days · responds in {tiempo} s",
+    "desde": "Since {cuando}",
+    "motivo": {
+      "http": "The site answered with an error ({codigo}).",
+      "tiempo": "It took too long to answer.",
+      "direccion": "That address can't be found. Check the spelling and that the domain is still paid for.",
+      "certificado": "Its security certificate isn't valid: browsers show the page as dangerous.",
+      "conexion": "Couldn't connect to the site."
+    },
+    "certificado": "{dias, plural, =0 {The security certificate has expired.} one {The security certificate expires tomorrow.} other {The security certificate expires in # days.}} Renew it with whoever hosts your page.",
+    "historia": "Last {n} checks: opened {bien}."
+  },
   "sistema": {
     "secciones": {
       "revision": "Checkup",
+      "enLinea": "Online",
       "estudio": "Studio",
       "ia": "AI models",
       "espacio": "Storage",
