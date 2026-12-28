@@ -1,0 +1,131 @@
+{
+  "titulo": "What works",
+  "intro": "Looks at other accounts in your field and tells you what their most watched videos have in common. It updates every week on its own, and your scripts, hooks and ads already use it.",
+  "empezar": "Who makes videos for the same people as {nombre}? Pick 3 to 8 accounts: with more than one, the findings hold up and don't depend on who is talking.",
+  "ejemplo": "“Open with a question: 6 out of 10 stand out; 3 is normal.” And below it, the videos where you can see it.",
+  "sinNegocio": "First tell Geeper about your business: what works is measured for each brand.",
+  "crearNegocio": "Create my business",
+  "leyendo": "Looking at the videos…",
+  "primeraVez": "Looking at those accounts' videos. It takes a minute or two and you can do something else meanwhile.",
+  "alDia": "Updated {cuando}",
+  "actualizar": "Update",
+  "pestanas": {
+    "hacer": "What to do",
+    "comprobar": "Try an opening",
+    "destacan": "The ones that stood out",
+    "preguntas": "Questions",
+    "cuentas": "Who you follow"
+  },
+  "formas": {
+    "comienzo": {
+      "pregunta": "Open with a question",
+      "confesion": "Open by admitting a mistake of yours",
+      "advertencia": "Open with a warning",
+      "lista": "Open with a list (“5 tricks…”)",
+      "promesa": "Open by saying what you'll teach",
+      "contraste": "Open by comparing two things",
+      "historia": "Open in the middle of a story",
+      "numero": "Open with a figure"
+    },
+    "largo": {
+      "corto": "Run up to 15 seconds",
+      "medio": "Run 16 to 30 seconds",
+      "largo": "Run 31 to 60 seconds",
+      "extenso": "Run over a minute"
+    },
+    "pide": {
+      "comentar": "Ask for a comment",
+      "guardar": "Ask people to save it",
+      "seguir": "Ask people to follow",
+      "enlace": "Send people to a link",
+      "nada": "Ask for nothing"
+    }
+  },
+  "hacer": {
+    "oportunidad": {
+      "titulo": "Do more of this",
+      "que": "It stands out more than normal and few do it."
+    },
+    "comun": {
+      "titulo": "It works, but many already do it",
+      "que": "Use it with something of your own that sets it apart."
+    },
+    "dejar": {
+      "titulo": "Better avoid it",
+      "que": "It stands out less than normal."
+    },
+    "cifra": "{n} out of 10 stand out; {normal} is normal.",
+    "base": "Seen in {videos} videos from {cuentas, plural, one {# account} other {# accounts}}.",
+    "nada": "Nothing makes a clear difference yet",
+    "nadaQue": "With {n} videos measured, no opening or length stands out more than the others. Follow more accounts or look at “The ones that stood out”.",
+    "suben": "Working now: {que}.",
+    "bajan": "No longer stands out: {que}.",
+    "comoSeMide": "How is this measured?",
+    "medida": "{videos} videos were compared ({propios, plural, =0 {none of yours yet} one {# of yours} other {# of yours}}). One “stands out” if it got one and a half times what's normal for its own account, so a huge account doesn't outweigh a small one. Videos from the last week don't count because they are still gathering views. On Instagram, likes are measured.",
+    "parejo": "They make no difference: {que}.",
+    "pocos": "Too few videos to tell: {que}.",
+    "noSeSabe": "How it opens comes from the title or the post's text, not from what is said in the video. Time of day, cover, music and editing are not measured. This is what coincided with more views, not a promise."
+  },
+  "comprobar": {
+    "titulo": "Try your video's opening",
+    "que": "Write the first line and see what it resembles.",
+    "comienzo": "First line",
+    "ejemplo": "Do you know how much each missed appointment costs you?",
+    "segundos": "Seconds",
+    "ver": "Check",
+    "nivel": {
+      "bien": "It resembles what stands out in these accounts.",
+      "normal": "It resembles what performs like most videos.",
+      "flojo": "It resembles what tends to stand out less here.",
+      "sinDatos": "There aren't enough similar videos to compare it with."
+    },
+    "apoyo": "{forma}: {destacan} of {videos} videos stood out.",
+    "copia": "It repeats several words in a row from <a>this video</a>. Say it your way.",
+    "ejemplos": "This is how others that stood out begin:",
+    "nota": "This compares it with videos already published; it is not a promise. If you like the idea, publish it anyway."
+  },
+  "destacan": {
+    "que": "How many times its account's normal each one got. Look at how they are made; don't copy them.",
+    "vacio": "No videos stand out from normal yet.",
+    "vecesTitulo": "Times its account's normal",
+    "sinTexto": "Video without text",
+    "tuyo": "Yours"
+  },
+  "preguntas": {
+    "que": "Questions and requests in the YouTube comments of the videos that stood out. Each one is a video someone already wants to watch.",
+    "vacio": "No questions yet. They come from YouTube comments: follow a channel in your field.",
+    "tipo": {
+      "pregunta": "Question",
+      "pedido": "Request"
+    },
+    "apoyo": "{n, plural, =0 {no likes} one {# like} other {# likes}}",
+    "video": "See the video",
+    "guardar": "Save idea",
+    "guardada": "Saved",
+    "hacer": "Make the video"
+  },
+  "cuentas": {
+    "leida": "{n, plural, one {# video} other {# videos}}, read {cuando}",
+    "leyendo": "Waiting its turn",
+    "pocos": "It has {n, plural, one {# video} other {# videos}}: too few to know what's normal there.",
+    "noAbrio": "Couldn't be read: {motivo}",
+    "quitar": "Stop following",
+    "quitarA": "Stop following {nombre}"
+  },
+  "sumar": {
+    "cuenta": "Already know who?",
+    "cuentaAyuda": "Paste their profile link or type @username. Only public videos are looked at.",
+    "ejemplo": "@username",
+    "red": "Network",
+    "seguir": "Follow",
+    "seguirA": "Follow {nombre}",
+    "sumando": "Adding…",
+    "siguiendo": "Following",
+    "tema": "Not sure who? Search by topic",
+    "temaAyuda": "Finds YouTube channels that talk about it.",
+    "temaEjemplo": "marketing for beauty salons",
+    "buscar": "Find accounts",
+    "buscando": "Searching…",
+    "nada": "I found no channels about that. Try more general words."
+  }
+}

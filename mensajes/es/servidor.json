@@ -716,6 +716,7 @@
   "falloDe": "No se pudo: {nombre} de «{proyecto}».{detalle}",
   "interrumpido": "Quedó interrumpido: {nombre}. Lo puedes volver a lanzar desde En marcha.",
   "interrumpidoDe": "Quedó interrumpido: {nombre} de «{proyecto}». Lo puedes volver a lanzar desde En marcha.",
+  "cambioQueFunciona": "Cambió lo que funciona para «{nombre}».",
   "empeoroWeb": "{n, plural, one {# cosa dejó} other {# cosas dejaron}} de estar bien en la página de «{nombre}».",
   "enMarcha": "{n, plural, one {Hay # trabajo en marcha.} other {Hay # trabajos en marcha.}}",
   "versionNueva": "Hay una versión nueva de {app}: la {version}.",

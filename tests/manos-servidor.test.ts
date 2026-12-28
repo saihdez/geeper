@@ -38,6 +38,7 @@ const h = vi.hoisted(() => {
 });
 
 vi.mock("@/app/api/anuncios/route", () => ({ POST: h.fake("anuncios") }));
+vi.mock("@/app/api/que-funciona/route", () => ({ POST: h.fake("que-funciona") }));
 vi.mock("@/app/api/clientes/route", () => ({ POST: h.fake("clientes") }));
 vi.mock("@/app/api/diagnostico/route", () => ({ POST: h.fake("diagnostico") }));
 vi.mock("@/app/api/audio/route", () => ({ POST: h.fake("audio") }));
@@ -169,6 +170,7 @@ describe("hacerMano: cada mano llama a su ruta y contesta con palabras simples",
     ["oneshot.crear", { imagen: "un faro", movimiento: "la cámara avanza", duracion: "30" }, null],
     ["pagina.revisar", { enlace: "https://ejemplo.com" }, null],
     ["clientes.buscar", { giro: "belleza", zona: "Heredia, Costa Rica" }, null],
+    ["cuenta.seguir", { cuenta: "@platzi", red: "youtube" }, null],
   ];
 
   it.each(CASOS.map((c, i) => [`${i}: ${c[0]} ${JSON.stringify(c[1])}`, c] as const))("%s", async (_n, c) => {

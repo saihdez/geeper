@@ -338,6 +338,26 @@ const BASICAS: Mano[] = [
     },
   },
   {
+    id: "cuenta.seguir",
+    titulo: "Aprender de otra cuenta",
+    que: "Sigue una cuenta pública de YouTube, TikTok o Instagram en «Qué funciona» para saber qué tienen en común sus videos que destacan.",
+    destino: "queFunciona",
+    tarjeta: false,
+    tarda: "1 a 2 minutos",
+    campos: () => [
+      { clave: "cuenta", etiqueta: "¿Qué cuenta? (su enlace o @usuario)", tipo: "texto", requerido: true },
+      { clave: "red", etiqueta: "¿En qué red?", tipo: "opcion", opciones: [{ valor: "youtube", etiqueta: "YouTube" }, { valor: "tiktok", etiqueta: "TikTok" }, { valor: "instagram", etiqueta: "Instagram" }], requerido: true },
+    ],
+    resumen: (d) => `Aprender qué le funciona a ${d.cuenta ?? "otra cuenta"}`,
+    reconocer: (t, original) => {
+      if (!/\b(sigue a|sigue la cuenta|aprende de|mira que le funciona)\b/.test(t)) return null;
+      const cuenta = /https?:\/\/\S+|@[\p{L}\p{N}_.-]+/u.exec(original)?.[0]?.replace(/[.,;!?]+$/, "");
+      if (!cuenta) return null;
+      const red = primero(REDES, t);
+      return { cuenta, ...(red === "youtube" || red === "tiktok" || red === "instagram" ? { red } : {}) };
+    },
+  },
+  {
     id: "web.crear",
     titulo: "Crear una página web",
     que: "Crea la página web de tu negocio lista para publicar (con WhatsApp, horarios, productos…), que luego ajustas a mano.",

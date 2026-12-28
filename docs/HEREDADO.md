@@ -1095,3 +1095,8 @@ guidance, shift, cuadros), el negativo por defecto y el manejo de memoria para 1
 | `wan/distributed/` (FSDP, Ulysses) | Repartir el modelo entre varias tarjetas | **No aplica**: una sola tarjeta |
 
 Las reglas del original que reemplazan un pedido por otro distinto no se trajeron.
+
+## matriz-viralidad (soyenriquerocha/matriz-viralidad, MIT, © 2026 Enrique Rocha) — revisión 2026-12-28 (commit `559ee4d`)
+
+Sólo el método, escrito de nuevo: comparar cada video con lo normal de su cuenta, separar oportunidad de costumbre y avisar si se copia una frase. Está en «Qué
+funciona» (`docs/DECISIONES.md` §143). No se copió código ni se usan Apify o Gemini.

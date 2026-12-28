@@ -1154,6 +1154,27 @@ exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 
 }
 `;
 
+exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 53: cuenta.seguir {"cuenta":"@platzi","red":"youtube"} 1`] = `
+{
+  "llamadas": [
+    {
+      "cuerpo": {
+        "accion": "sumar",
+        "enlace": "@platzi",
+        "red": "youtube",
+      },
+      "params": {},
+      "ruta": "que-funciona",
+      "url": "/api/que-funciona",
+    },
+  ],
+  "resultado": {
+    "href": "/que-funciona",
+    "texto": "Estoy mirando los videos de @platzi. En uno o dos minutos ves qué tienen en común los que destacan.",
+  },
+}
+`;
+
 exports[`hacerMano: casos especiales > app.abrir sin escritorio manda a su página de Media 1`] = `
 {
   "llamadas": [

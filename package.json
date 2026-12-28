@@ -29,6 +29,7 @@
     "flujos:auditar": "node --import tsx scripts/auditar-flujos.ts",
     "calidad:ui": "node --import tsx scripts/calidad-ui.ts",
     "diagnostico": "tsx scripts/diagnostico.ts",
+    "que-funciona": "tsx scripts/que-funciona.ts",
     "plataforma:mapa": "tsx scripts/mapa-plataforma.ts",
     "respaldo": "tsx scripts/respaldo.ts",
     "db:push": "prisma db push",

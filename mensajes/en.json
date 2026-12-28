@@ -151,6 +151,10 @@
       "titulo": "Accounts",
       "palabras": "social networks youtube tiktok instagram facebook connect vpn publish post accounts"
     },
+    "queFunciona": {
+      "titulo": "What works",
+      "palabras": "what works viral competitors other accounts hooks openings benchmark learn field comments questions"
+    },
     "resultados": {
       "titulo": "Results",
       "palabras": "how did it go stats statistics numbers views likes comments shares performance best videos results"
@@ -301,6 +305,7 @@
     "diagnostico": "What's failing on your site, store, channel or profile, and how to fix it.",
     "cuentas": "YouTube, TikTok, Instagram and Facebook.",
     "resultados": "Views, likes and your best videos.",
+    "queFunciona": "What the videos that stand out in your field have in common.",
     "imagenes": "Ready-made AI recipes for images, video, sound and 3D."
   },
   "errores": {

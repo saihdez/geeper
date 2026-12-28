@@ -48,7 +48,7 @@ describe("secciones de la barra y del buscador", () => {
     for (const r of video) expect(de(r), r).toEqual(video);
     const imagen = ["/imagen", "/tablero", "/editar/foto", "/fondo", "/angulos", "/fotos-de-video", "/editar/portada"];
     for (const r of imagen) expect(de(r), r).toEqual(imagen);
-    expect(de("/resultados")).toEqual(["/cuentas", "/resultados"]);
+    expect(de("/resultados")).toEqual(["/cuentas", "/resultados", "/que-funciona"]);
     expect(de("/webs")).toEqual(["/webs/nueva", "/invitaciones/nueva"]);
     expect(de("/sistema")).toEqual(["/configuracion", "/sistema"]);
     expect(de("/media")).toEqual(["/media", "/programas"]);

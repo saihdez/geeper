@@ -67,7 +67,8 @@ const APP_CON_SECCION = new Map<string, IdDestino>([["photocraft", "editarFoto"]
  */
 export function opcionesPara(pedido: string, max = 3): Opcion[] {
   candidatas ??= armar();
-  const pedidas = [...bolsa(pedido)];
+  // «No funciona» pide arreglar algo, no la sección «Qué funciona».
+  const pedidas = [...bolsa(pedido.replace(/\bno (?:me )?(?:funciona|sirve|anda)n?\b/gi, "problemas"))];
   if (!pedidas.length) return [];
   const out: Opcion[] = [];
   for (const c of candidatas) {

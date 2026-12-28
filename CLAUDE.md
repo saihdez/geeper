@@ -102,6 +102,7 @@ cambiar código, reinícialo (lo que corría queda «interrumpido»).
 | Geeper en la web (geeper.vercel.app en Vercel + el motor de la PC, sin internet) | `docs/WEB.md` |
 | Publicar en redes | `docs/PUBLICAR.md` y `docs/TRAMITES.md` |
 | Anuncios | `docs/ANUNCIOS.md` |
+| Tocar «Qué funciona» (qué destaca en otras cuentas y cómo llega a los guiones), o saberlo desde la terminal | `docs/DECISIONES.md` §143; `src/lib/referentes.ts` y `src/servicios/referentes.ts`. Comando `que-funciona` en cualquier repo |
 | Conectar Geeper con otro sistema por API, o que un producto le dé contenido real (no inventar) | `docs/INTEGRACIONES.md` |
 | Entender cómo se conecta una parte (quién importa a quién, ciclos, funciones demasiado complejas) o explicarlo con un diagrama | `archify-mapa --check` (resumen y qué cambió; el mapa completo se rehace cada noche en `~/.cache/archify-mapas/geeper/`) y la skill `archify` para diagramas o una página que lo explique (`.archify/`, ignorada). Ciclos conocidos: `burbuja` → `caras-zonas` → `linea`, `actualizar-app` ↔ `media-ajustes` |
 | Tocar permisos, claves, subidas, webhooks, dependencias o una IA que lee texto ajeno | `revisar-seguridad --cambios` antes de cerrar y la skill `revision-seguridad`. La pantalla es ShadyAI → Seguridad (`src/servicios/shady/seguridad.ts`). `docs/DECISIONES.md` §117 |

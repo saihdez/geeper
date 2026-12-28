@@ -2613,3 +2613,25 @@ ve en ShadyAI → «Lo aprendido».
 - **Un solo almacén**, no una copia en `CLAUDE.md`, `AGENTS.md` y la memoria: así corregir o retirar una regla vale para todos.
 
 **Se descartó:** su aviso al cerrar cada sesión, el alias `/learn`, el espejo `.aprende/` dentro del repo y crear skills a medio llenar.
+
+## 143. «Qué funciona»: aprender de otras cuentas sin tener videos propios (2026-12-28, ideas de matriz-viralidad)
+
+[matriz-viralidad](https://github.com/soyenriquerocha/matriz-viralidad) (MIT, © 2026 Enrique Rocha, commit `559ee4d`) son agentes que analizan cuentas con Apify y
+Gemini, los dos de pago. Se usa el método y ningún archivo: `src/lib/referentes.ts` (puro), `src/servicios/referentes.ts` y `/que-funciona`, una pestaña de Redes.
+
+**Qué hace.** Cada marca sigue hasta 8 cuentas. El worker las lee cada semana, sin IA, tarjeta ni bajar videos, y dice qué comienzos, duraciones y pedidos
+destacan, cuáles ya usan todos y cuáles evitar. Eso entra en los pedidos a la IA de esa marca (`contextoNegocio`): sólo la forma, nunca un título ajeno.
+
+**Decisiones**
+- **Un video «destaca» si tuvo 1,5 veces la mediana de su cuenta**, y una forma se recomienda por la proporción que destaca frente a lo normal (intervalo de Wilson), con 5
+  videos o más de 2 cuentas o más. La mediana del grupo, que usa el original, no encontró nada en 196 videos reales.
+- **Sin dato no es cero**, y los videos de menos de 7 días no cuentan. Si nada marca una diferencia, la pantalla lo dice.
+- **El comienzo sale del título.** YouTube traduce los títulos al idioma en que se pide la página; los originales vienen en el RSS del canal (15 últimos), y con ellos
+  se elige entre la página en inglés y la española. En un canal de otro idioma pueden salir traducidos.
+- **YouTube Shorts se lee de la página pública:** yt-dlp 2026.12.12 devuelve los Shorts sin vistas. Vale también para «Mira qué le funciona a otros».
+- **Sin promesas:** comprobar un comienzo dice a qué se parece; no da probabilidades ni vistas. Avisa si repite 5 palabras seguidas de otro video.
+
+**Se descartó:** Apify, Gemini, sus agentes y su plugin; deducir la emoción (no se puede sin IA) y la hora de publicación (§142). Medir el acierto de lo
+recomendado queda para cuando haya videos publicados.
+
+Los demás proyectos usan el comando `que-funciona` y la skill del mismo nombre, que corren este mismo código.

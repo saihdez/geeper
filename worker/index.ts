@@ -11,6 +11,7 @@ import {
 import { cargarConfigDeArchivos, configuracionConsola, enviarAhora } from "@/servicios/consola-dimerso/enviar";
 import { db, prepararDb } from "@/lib/db";
 import { refrescarSiToca } from "@/servicios/estadisticas/refrescar";
+import { leerSiToca } from "@/servicios/referentes";
 import { revisarSiToca } from "@/servicios/diagnostico";
 import { publicarLoQueToca } from "@/servicios/marketing/piloto";
 import { guardarFotoSiToca } from "@/lib/reporte-disco";
@@ -173,6 +174,23 @@ async function estadisticasSiToca() {
   }
 }
 
+/** Cada cuánto se mira si a alguna marca le toca la lectura semanal de «Qué funciona» (sólo red, sin tarjeta). */
+const REVISAR_REFERENTES_MS = 20 * 60 * 1000;
+let leyendoReferentes = false;
+
+async function referentesSiToca() {
+  if (leyendoReferentes || apagando) return;
+  leyendoReferentes = true;
+  try {
+    const r = await leerSiToca();
+    if (r) avisar(`Qué funciona: al día lo de ${r.nombre}${r.cambio ? " (algo cambió)" : ""}`);
+  } catch (e) {
+    avisar(`No se pudo leer qué funciona en otras cuentas: ${mensaje(e)} (se vuelve a probar más tarde)`);
+  } finally {
+    leyendoReferentes = false;
+  }
+}
+
 async function correrUno(motor: Motor): Promise<boolean> {
   const t = await reclamar(motor, workerId);
   if (!t) return false;
@@ -327,6 +345,7 @@ async function main() {
   const vigiaRespaldo = setInterval(() => void respaldoSiToca(), REVISAR_RESPALDO_MS);
   void estadisticasSiToca();
   const vigiaEstadisticas = setInterval(() => void estadisticasSiToca(), REVISAR_ESTADISTICAS_MS);
+  const vigiaReferentes = setInterval(() => void referentesSiToca(), REVISAR_REFERENTES_MS);
   const vigiaCarpeta = setInterval(() => void carpetaSiToca(), ORDENAR_CARPETA_MS);
   const vigiaDiagnostico = setInterval(() => void diagnosticoSiToca(), REVISAR_DIAGNOSTICO_MS);
   const vigiaPiloto = setInterval(() => void pilotoSiToca(), REVISAR_PILOTO_MS);
@@ -373,6 +392,7 @@ async function main() {
     clearInterval(vigiaCancelados);
     clearInterval(vigiaRespaldo);
     clearInterval(vigiaEstadisticas);
+    clearInterval(vigiaReferentes);
     clearInterval(vigiaPiloto);
     clearInterval(vigiaYtdlp);
     clearInterval(vigiaDiagnostico);

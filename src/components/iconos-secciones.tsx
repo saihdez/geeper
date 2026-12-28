@@ -62,6 +62,8 @@ const TRAZOS: Record<string, React.ReactNode> = {
   // Cómo les fue: barras que suben.
   "/shady": <><path d="M4 5h16v11H9l-5 4z" /><path d="M9 10.5h.01M12 10.5h.01M15 10.5h.01" /></>,
   "/resultados": <><path d="M4 20h16" /><rect x="5" y="12" width="3" height="6" rx="1" /><rect x="10.5" y="8" width="3" height="10" rx="1" /><rect x="16" y="4" width="3" height="14" rx="1" /></>,
+  // Qué funciona: una barra que sobresale, con un destello.
+  "/que-funciona": <><path d="M4 20h16M6 20v-4M11 20v-6M16 20V10" /><path d="M16 3v4M14 5h4" /></>,
   // Diagnóstico: una lupa con pulso.
   "/diagnostico": <><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4M8 11h1.5l1.5-2.5 1.5 4 1-1.5H15" /></>,
   // Cuentas: compartir en redes.

@@ -63,6 +63,7 @@ export const DESTINOS: Destino[] = [
   { id: "diagnostico", ruta: "/diagnostico", grupo: "publicar" },
   { id: "cuentas", ruta: "/cuentas", grupo: "publicar", enMenu: "redes" },
   { id: "resultados", ruta: "/resultados", grupo: "publicar", dentroDe: "cuentas" },
+  { id: "queFunciona", ruta: "/que-funciona", grupo: "publicar", dentroDe: "cuentas" },
   { id: "negocio", ruta: "/negocios", grupo: "negocio" },
   { id: "ayuda", ruta: "/ayuda", grupo: "pie" },
   // Sin entrada propia: como pestaña de su sección, o en el encabezado (el engranaje y la campana).

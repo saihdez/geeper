@@ -20,7 +20,7 @@ import { dirDatos, FFMPEG, RAIZ_REPO } from "@/lib/rutas";
 import { MODELO_WHISPER, transcribir } from "@/lib/voz";
 import { transcribirWhisper, whisperDirectoDisponible } from "@/lib/whisper";
 import {
-  aplicarPlantillas, armarHuecos, buscarDisparados, construirPromptHuecos, conTexto, MINIMO_PARA_HUECOS, RespuestaHuecos, repartir, construirPromptPlantillas, Espia, interpretarEntradas, METRICA, primerasFrases,
+  aplicarPlantillas, armarHuecos, buscarDisparados, construirPromptHuecos, conTexto, fechasDeCanal, leerShorts, titulosEnEspanol, conTitulosOriginales, MINIMO_PARA_HUECOS, RespuestaHuecos, repartir, construirPromptPlantillas, Espia, interpretarEntradas, METRICA, primerasFrases,
   RespuestaPlantillas, type CuentaEspiada, type Entrada, type PedidoEspia, type Publicacion, type VideoEspiado,
 } from "@/lib/anuncios/espia";
 import { modeloLocal } from "./ideas";
@@ -29,7 +29,7 @@ import { dirCampana } from "@/lib/anuncios/rutas-campana";
 
 const SEGUNDOS_GANCHO = 15;
 /** Sólo las palabras simples: el «Detalle técnico» (comando y rutas) va al registro, no a la pantalla. */
-const sinDetalle = (e: unknown) => (e instanceof Error ? e.message : String(e)).split(/\n\s*\n/)[0]!.trim();
+export const sinDetalle = (e: unknown) => (e instanceof Error ? e.message : String(e)).split(/\n\s*\n/)[0]!.trim();
 /**
  * TikTok corta a yt-dlp a ratos («Unable to extract secondary user ID») si no se presenta como un
  * navegador; con curl_cffi y `--impersonate chrome` respondió siempre (probado el 2026-12-01).
@@ -77,16 +77,52 @@ interface Herr {
 
 // ── Listar un perfil ────────────────────────────────────────────────────────────────────────────────
 
-interface EntradaYt { url?: string; webpage_url?: string; view_count?: number | null; like_count?: number | null; timestamp?: number | null; title?: string; description?: string }
+interface EntradaYt { url?: string; webpage_url?: string; view_count?: number | null; like_count?: number | null; timestamp?: number | null; duration?: number | null; title?: string; description?: string }
 
-async function listarYtdlp(e: Entrada, signal?: AbortSignal): Promise<Publicacion[]> {
-  const r = await ytdlp([...comoNavegador(e.red), "--flat-playlist", "--playlist-end", String(MAX_PUBLICACIONES), "-J", e.url], undefined, signal);
+async function listarYtdlp(e: Pick<Entrada, "red" | "url">, signal?: AbortSignal, extra: string[] = []): Promise<Publicacion[]> {
+  const r = await ytdlp([...comoNavegador(e.red), ...extra, "--flat-playlist", "--playlist-end", String(MAX_PUBLICACIONES), "-J", e.url], undefined, signal);
   const j = JSON.parse(r.stdout) as { entries?: EntradaYt[] };
   return (j.entries ?? []).flatMap((x) => {
     const url = x.webpage_url ?? x.url;
     if (!url) return [];
-    return [{ url, fecha: x.timestamp ?? null, video: true, valor: x.view_count ?? null, texto: (x.description || x.title || "").slice(0, 600) }];
+    return [{ url, fecha: x.timestamp ?? null, video: true, valor: x.view_count ?? null, texto: (x.description || x.title || "").slice(0, 600), duracion: x.duration ?? null }];
   });
+}
+
+/** Una página de YouTube sin el aviso de cookies. En inglés las vistas vienen siempre igual. */
+async function paginaYoutube(url: string, signal?: AbortSignal, idioma = "en"): Promise<string> {
+  const tope = AbortSignal.timeout(30_000);
+  const r = await fetch(url, {
+    headers: { "user-agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36", "accept-language": idioma, cookie: "SOCS=CAI" },
+    signal: signal ? AbortSignal.any([signal, tope]) : tope,
+  });
+  if (r.status === 404) throw new Error("ese canal no existe (revisa cómo se escribe)");
+  if (!r.ok) throw new Error("YouTube no respondió: prueba en unos minutos");
+  return r.text();
+}
+
+/** Con menos Shorts que esto, el canal es de videos largos: se miran ésos. */
+const POCOS_SHORTS = 5;
+
+async function listarYoutube(e: Entrada, signal?: AbortSignal): Promise<Publicacion[]> {
+  const html = await paginaYoutube(e.url, signal);
+  const shorts = leerShorts(html).slice(0, MAX_PUBLICACIONES);
+  const canal = /"externalId":"(UC[\w-]{22})"/.exec(html)?.[1];
+  const noticias = canal ? await paginaYoutube(`https://www.youtube.com/feeds/videos.xml?channel_id=${canal}`, signal).catch(() => "") : "";
+  if (shorts.length < POCOS_SHORTS) {
+    const videos = { red: e.red, url: e.url.replace(/\/shorts$/, "/videos") };
+    const [largos, enEspanol] = await Promise.all([
+      listarYtdlp(videos, signal).catch((err: unknown) => {
+        if (signal?.aborted || !shorts.length) throw err;
+        return [];
+      }),
+      listarYtdlp(videos, signal, ["--extractor-args", "youtube:lang=es"]).catch(() => []),
+    ]);
+    if (largos.length > shorts.length) return conTitulosOriginales(largos, new Map(enEspanol.map((v) => [v.url.slice(-11), v.texto])), noticias);
+  }
+  const enEspanol = await paginaYoutube(e.url, signal, "es").then(titulosEnEspanol, () => new Map<string, string>());
+  const fechas = fechasDeCanal(noticias);
+  return conTitulosOriginales(shorts, enEspanol, noticias).map((s) => ({ ...s, fecha: fechas.get(s.url.slice(-11)) ?? null }));
 }
 
 const FALLOS_IG: Record<string, string> = {
@@ -106,6 +142,11 @@ async function listarInstagram(e: Entrada, signal?: AbortSignal): Promise<Public
     | { ok: false; error: string; detalle: string };
   if (!j.ok) throw new Error(FALLOS_IG[j.error] ?? `no se pudo abrir (${j.detalle.slice(0, 120)})`);
   return j.publicaciones.map((p) => ({ url: p.url, fecha: p.fecha, video: p.video, valor: p.megusta, texto: p.texto }));
+}
+
+/** Los últimos videos de un perfil público, sin bajar ninguno. Lanza con el motivo en palabras simples. */
+export function listarPerfil(e: Entrada, signal?: AbortSignal): Promise<Publicacion[]> {
+  return e.red === "instagram" ? listarInstagram(e, signal) : e.red === "youtube" ? listarYoutube(e, signal) : listarYtdlp(e, signal);
 }
 
 // ── Un video: bajar, cuadro, voz ────────────────────────────────────────────────────────────────────
@@ -190,7 +231,7 @@ export async function espiar(campanaId: string, busqueda: string, h: Herr): Prom
     await guardar(`Revisando ${c.nombre} (${i + 1} de ${cuentas.length})`, 0.02 + (0.2 * i) / Math.max(1, cuentas.length));
     const metrica = METRICA[c.red];
     try {
-      const pubs = c.red === "instagram" ? await listarInstagram(c, h.signal) : await listarYtdlp(c, h.signal);
+      const pubs = await listarPerfil(c, h.signal);
       const { mediana, candidatos } = buscarDisparados(pubs, { dias: pedido.dias, ahora });
       const fila: CuentaEspiada = { nombre: c.nombre, red: c.red, publicaciones: pubs.length, mediana, metrica, disparados: candidatos.filter((x) => x.motivo === "disparado").length, error: "" };
       e.cuentas.push(fila);

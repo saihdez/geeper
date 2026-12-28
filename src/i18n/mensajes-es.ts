@@ -25,10 +25,11 @@ import diagnostico from "../../mensajes/es/diagnostico.json";
 import ensayo from "../../mensajes/es/ensayo.json";
 import grabar from "../../mensajes/es/grabar.json";
 import tv from "../../mensajes/es/tv.json";
+import queFunciona from "../../mensajes/es/que-funciona.json";
 import { FRASES_ES } from "../lib/frases-es";
 
 /** Frases del servidor y de los datos (src/lib/frases-servidor.ts): las de servidor.json y las de mensajes/es/frases/. */
 const frases = FRASES_ES;
 
-const mensajes = { ...nucleo, editor, paneles, ajustes, anuncios, media, invitaciones, escenas, shady, shadyImagenes, shadySites, shadyProgramadas, shadyProyectos, shadyMapas, shadySeguridad, shadyAprendido, servidor: { ...servidor, frases }, voces, diagnostico, clientes, ensayo, grabar, tv };
+const mensajes = { ...nucleo, editor, paneles, ajustes, anuncios, media, invitaciones, escenas, shady, shadyImagenes, shadySites, shadyProgramadas, shadyProyectos, shadyMapas, shadySeguridad, shadyAprendido, servidor: { ...servidor, frases }, voces, diagnostico, clientes, ensayo, grabar, tv, queFunciona };
 export default mensajes;

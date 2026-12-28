@@ -34,6 +34,7 @@ import { POST as crearProyectos } from "@/app/api/proyectos/route";
 import { POST as crearAccion } from "@/app/api/accion/route";
 import { POST as crearWeb } from "@/app/api/webs/route";
 import { POST as buscarClientes } from "@/app/api/clientes/route";
+import { POST as seguirCuenta } from "@/app/api/que-funciona/route";
 import { POST as revisarPagina } from "@/app/api/diagnostico/route";
 import { POST as replicarWeb } from "@/app/api/webs/replicar/route";
 import { ARTCRAFT } from "@/servicios/artcraft";
@@ -232,6 +233,11 @@ const clientesBuscar: Hacer = async ({ d }) => {
   return { texto: r.sumados ? `Sumé ${r.sumados} a tu lista, cada uno con un mensaje para que lo revises y lo mandes tú.` : r.encontrados ? "Todos los que encontré ya estaban en tu lista." : "No encontré negocios de ese tipo ahí. Prueba con una zona más grande.", href: "/diagnostico?ver=clientes" };
 };
 
+const cuentaSeguir: Hacer = async ({ d }) => {
+  await llamar(seguirCuenta, "/api/que-funciona", { accion: "sumar", enlace: d.cuenta, red: d.red });
+  return { texto: `Estoy mirando los videos de ${d.cuenta}. En uno o dos minutos ves qué tienen en común los que destacan.`, href: "/que-funciona" };
+};
+
 const campanaCrear: Hacer = async ({ d }) => {
   const r = await llamar<{ campana: { id: string } }>(crearCampana, "/api/anuncios", { nombre: d.nombre });
   return { texto: `Creé la campaña «${d.nombre}». Dentro la completas en pocos pasos.`, href: `/anuncios/${r.campana.id}` };
@@ -405,7 +411,7 @@ const shadyPedir: Hacer = async ({ d }) =>
 const HACEDORES: Record<string, Hacer> = {
   "video.crear": videoCrear, "video.armar": videoArmar, "video.traducir": videoTraducir, "video.musica": videoMusica,
   "video.voz": videoVoz, "video.publicar": videoPublicar, "clips.buscar": clipsBuscar, "ideas.video": ideasVideo,
-  "web.desdeOtra": webDesdeOtra, "web.crear": webCrear, "pagina.revisar": paginaRevisar, "clientes.buscar": clientesBuscar, "campana.crear": campanaCrear, "juego.crear": juegoCrear,
+  "web.desdeOtra": webDesdeOtra, "web.crear": webCrear, "pagina.revisar": paginaRevisar, "clientes.buscar": clientesBuscar, "cuenta.seguir": cuentaSeguir, "campana.crear": campanaCrear, "juego.crear": juegoCrear,
   "app.instalar": appInstalar, "app.abrir": appAbrir, "avatar.crear": avatarCrear, "modelo.crear": modeloCrear, "oneshot.crear": oneShotCrear, "escena3d.crear": escena3dCrear,
   "invitacion.crear": invitacionCrear, "voz.clonar": vozClonar, "voz.disenar": vozDisenar, "audio.musica": audioMusica,
   "audio.voz": audioVoz, "imagen.crear": imagenCrear, "imagen.fondo": imagenFondo, "imagen.a3d": imagenA3d, "imagen.angulo": imagenAngulo,

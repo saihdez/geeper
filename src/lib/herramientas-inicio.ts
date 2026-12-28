@@ -80,6 +80,7 @@ const TARJETAS: Record<IdHerramienta, Tarjeta> = {
   diagnostico: { color: "#f87171", icono: I.lupa, insignia: "nuevo" },
   cuentas: { color: "#34d399", icono: I.enlace },
   resultados: { color: "#60a5fa", icono: I.grafica },
+  queFunciona: { color: "#facc15", icono: I.destello, insignia: "nuevo" },
 };
 
 const conTarjeta = (d: Destino): Herramienta[] => (d.id in TARJETAS ? [{ ...d, id: d.id as IdHerramienta, ...TARJETAS[d.id as IdHerramienta] }] : []);
