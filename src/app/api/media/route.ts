@@ -8,7 +8,6 @@ import { json, manejar } from "@/lib/http";
 import { ICONOS_FIJOS } from "@/lib/iconos-apps";
 import { leerCache } from "@/lib/novedades";
 import { SISTEMA } from "@/lib/plataforma";
-import { appConChat } from "@/servicios/programa-chat";
 import { motivoSinIntegrar } from "@/lib/ventana-integrada";
 
 export const dynamic = "force-dynamic";
@@ -82,7 +81,7 @@ async function filaCraft(a: App, c: DelCatalogo, nov: Novedades, comprobado: str
     eligeVersion: eligeVersion(a),
     modoCompatible: !!a.soloEscritorio && SISTEMA === "linux",
     // En Linux cada programa se puede abrir de escritorio con un asistente al lado (programa-chat.ts).
-    asistente: SISTEMA === "linux" && ESCRITORIO_CRAFT && appConChat(a.app) !== null,
+    asistente: SISTEMA === "linux" && ESCRITORIO_CRAFT,
   };
 }
 
