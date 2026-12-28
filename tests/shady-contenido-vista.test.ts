@@ -28,6 +28,7 @@ vi.mock("@/components/shady-sites", () => ({ VistaSites: e.doble("sites"), crear
 vi.mock("@/components/shady-entregas", () => ({ VistaEntregas: e.doble("entregas") }));
 vi.mock("@/components/shady-programadas", () => ({ VistaProgramadas: e.doble("programadas") }));
 vi.mock("@/components/shady-proyectos", () => ({ VistaProyectos: e.doble("proyectos"), useProyectos: () => ({ proyectos: [], recargar: e.recargar }), tomarProyectoNuevo: () => undefined, elegirProyectoNuevo: vi.fn(), contextoProyecto: vi.fn() }));
+vi.mock("@/components/shady-aprendido", () => ({ VistaAprendido: e.doble("aprendido") }));
 vi.mock("@/components/shady-seguridad", () => ({ VistaSeguridad: e.doble("seguridad") }));
 vi.mock("@/components/shady-visor", () => ({ VisorArchify: e.doble("visor") }));
 vi.mock("@/components/shady-mapas", () => ({ VistaMapas: e.doble("mapas"), prepararCambio: e.prepararCambio, useCambioPreparado: () => null }));
@@ -71,9 +72,9 @@ beforeEach(() => {
 });
 afterEach(() => { vi.unstubAllGlobals(); });
 
-it.each(["packs", "plugins", "imagenes", "sites", "entregas", "programadas", "proyectos", "seguridad", "mapas"])("abre «%s» aunque el servicio no haya respondido", async (tipo) => {
+it.each(["packs", "plugins", "imagenes", "sites", "entregas", "programadas", "proyectos", "seguridad", "aprendido", "mapas"])("abre «%s» aunque el servicio no haya respondido", async (tipo) => {
   expect(await abrir({ tipo, id: "x1" }, false)).toContain(`[${tipo}]`);
-  if (!["packs", "plugins", "entregas"].includes(tipo)) expect(props(tipo).id).toBe("x1");
+  if (!["packs", "plugins", "entregas", "aprendido"].includes(tipo)) expect(props(tipo).id).toBe("x1");
   expect(Object.keys(e.vistas).sort()).toEqual(["barra", tipo].sort());
 });
 

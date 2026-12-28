@@ -33,6 +33,7 @@ import { AdministrarRepos } from "./shady-repos";
 import { VisorArchify } from "./shady-visor";
 import { prepararCambio, useCambioPreparado, VistaMapas } from "./shady-mapas";
 import { VistaSeguridad } from "./shady-seguridad";
+import { VistaAprendido } from "./shady-aprendido";
 import { gratisCambio, gruposCambio, useEsperaModelo, type Estado } from "./shady-motor";
 import { conversacionMarkdown, desdeUltimoResumen, mensajeResumen, MINIMO_PARA_RESUMIR, pedidoResumen, tocaResumir, usoContexto } from "@/servicios/shady/compactar";
 import { BarraShady, elementosHistorial, useHistorial, VistaPlugins, type Vista } from "./shady-historial";
@@ -373,6 +374,7 @@ export function Shady() {
       case "programadas": return <VistaProgramadas key={vista.id ?? ""} id={vista.id} ir={ir} />;
       case "proyectos": return <VistaProyectos key={vista.id ?? ""} id={vista.id} ir={ir} />;
       case "seguridad": return <VistaSeguridad key={vista.id ?? ""} id={vista.id} ir={ir} pedirCambio={pedirCambio} />;
+      case "aprendido": return <VistaAprendido alCambiar={alConectar} />;
       case "mapas": return vistaMapas(vista);
       default: return vistaConversar(vista);
     }
@@ -389,7 +391,7 @@ export function Shady() {
           <p className="font-semibold">ShadyAI</p>
           <button type="button" className="boton px-3 py-1 text-sm" onClick={() => setBarraTel(false)}>{t("cerrar")}</button>
         </div>
-        <BarraShady vista={vista} ir={ir} repos={estado?.repos ?? []} historial={historial} proyectos={proyectos.proyectos} />
+        <BarraShady vista={vista} ir={ir} repos={estado?.repos ?? []} historial={historial} proyectos={proyectos.proyectos} porConfirmar={estado?.porConfirmar} />
       </aside>
       <div data-angosta={vista.tipo === "tarea" || undefined} className="shady-columna flex min-w-0 flex-1 flex-col gap-3 px-4 py-4 sm:px-6">
         <div className="flex items-center justify-between gap-3">

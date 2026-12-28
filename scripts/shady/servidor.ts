@@ -49,6 +49,7 @@ import { PedidoAccionPr, PedidoPr, pedidoAjustePlan, pedidoPlan, SIN_GIT_ADD, ty
 import { conReposPropios, elegidoParaMapas, impedimentoGit, impedimentoTarea, reposParaMapas } from "./repos";
 import { iniciarArreglo, siguienteLote, type ArregloMapa } from "./arreglo-mapa";
 import { comprobarCopia, actualizarMapaTrasIntegrar, atenderMapas, servirPaginaMapa, servirVisorArchify, vigilarMapas } from "./mapas";
+import { atenderAprendido, porConfirmar, proponerAprendido, reglasDe } from "./aprendido";
 import { atenderSeguridad, revisarSeguridad, vigilarSeguridad } from "./seguridad";
 import { versionesClaude } from "../../src/servicios/claude-version";
 import { modelosChatgpt, modelosClaude, modelosLocales } from "../../src/servicios/modelos-ia";
@@ -356,7 +357,9 @@ function correrAgente(t: Tarea, pedido: string, nueva: boolean, imagenes: Contex
       return;
     }
     const paraCodex = pack ? tarea : pedidoCodexConSkill(tarea, leerSkill(comando?.nombre ?? "")?.archivo ?? null);
-    p.stdin?.end(nueva || !t.hilo ? `${t.pc ? instruccionesPc(carpetasPc()) : instruccionesCodex(t.rama)}\n\nPedido: ${paraCodex}` : paraCodex);
+    if (!nueva && t.hilo) return void p.stdin?.end(paraCodex);
+    if (t.pc) return void p.stdin?.end(`${instruccionesPc(carpetasPc())}\n\nPedido: ${paraCodex}`);
+    void reglasDe(t.repo).then((reglas) => p.stdin?.end(`${instruccionesCodex(t.rama)}${reglas}\n\nPedido: ${paraCodex}`));
   }
 
   let p: ReturnType<typeof iniciar>;
@@ -405,6 +408,7 @@ function correrAgente(t: Tarea, pedido: string, nueva: boolean, imagenes: Contex
     if (codigo !== 0 && !terminoConError) t.eventos.push({ tipo: "error", texto: `${quien} terminó con código ${codigo}. ${errores.trim().split("\n").slice(-3).join(" ")}` });
     t.estado = fallo ? "error" : "lista";
     t.pruebas = (!fallo && t.permisos !== "plan" && pruebasDe(t.eventos)) || undefined;
+    if (!fallo && !t.pc) void proponerAprendido(t.repo, ultimoTexto(t));
     if (avisoSinUso) t.eventos.push({ tipo: "aviso", texto: avisoSinUso });
     const medido = Number.isFinite(inicio);
     // Sólo las vueltas que terminaron bien sirven para estimar las próximas.
@@ -1121,6 +1125,7 @@ async function atenderEstado(): Promise<Respuesta> {
     repos: Object.keys(await reposParaCambios()), nube: !!claveNvidia(), local: llamaDisponible(),
     modelos: [...claude, ...chatgpt, ...locales, ...opcionesCatalogo().filter((o) => !o.id.startsWith("claude:") || claude.length > 0)],
     nuevosModelos: nuevosCatalogo(),
+    porConfirmar: await porConfirmar(),
     claude: await hayClaudeCode(),
     codex: conCodex,
     codigo: rutaCodex() ? [...(claveNvidia() ? ["nemotron-ultra", "nemotron-lightning", ...opcionesCatalogo().map(m => m.id).filter(id => id.startsWith("nvidia:"))] : []), ...locales.map((m) => m.id).filter(sirveParaCodigo)] : [],
@@ -1361,6 +1366,7 @@ async function atender(req: http.IncomingMessage, res: http.ServerResponse): Pro
     return atenderMapas(metodo, pedido.partes, elegidos, pedido.cuerpo);
   }
   if (pedido.partes[0] === "seguridad") return atenderSeguridad(metodo, pedido.partes, await reposParaCambios(), pedido.cuerpo);
+  if (pedido.partes[0] === "aprendido") return atenderAprendido(metodo, pedido.partes, Object.keys(await reposParaCambios()), pedido.cuerpo);
   const programadas = await atenderProgramadas(metodo, pedido.partes, pedido.cuerpo);
   if (programadas) return programadas;
   return (await atenderPrs(pedido)) ?? atenderTareas(pedido);

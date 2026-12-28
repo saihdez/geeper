@@ -368,6 +368,7 @@
       "descartada": "Descartada"
     },
     "mas": "Más",
+    "porConfirmar": "{n} por confirmar",
     "secciones": {
       "imagenes": "Imágenes",
       "sites": "Sites",
@@ -375,7 +376,8 @@
       "proyectos": "Proyectos",
       "entregas": "Tablero de mejoras",
       "mapas": "Mapas de código",
-      "seguridad": "Seguridad"
+      "seguridad": "Seguridad",
+      "aprendido": "Lo aprendido"
     },
     "nuevoProyecto": "Proyecto nuevo",
     "publicar": "Publicar cambios",

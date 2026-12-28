@@ -2590,3 +2590,26 @@ el panel en su navegador, por el Wi-Fi. Código en `src/servicios/telefono.ts`.
 **Límites:** el panel tiene que estar abierto en el teléfono (un navegador no recibe avisos cerrado), el primer ingreso muestra la advertencia del certificado
 propio y el teléfono conectado también puede usar los controles de la PC. Sólo Windows. **Se descartó** la app de iPhone de PhoneBox (hay que
 compilarla en una Mac) y CarPlay (pide un chip o un certificado de Apple).
+
+## 141. Lo que la persona corrige una vez queda como regla para todos los agentes (2026-12-28, ideas de aprende-skill)
+
+[aprende-skill](https://github.com/soyenriquerocha/aprende-skill) (MIT) es una skill que revisa la conversación y guarda lo aprendido con el «sí» de la persona.
+No se instala; se usan sus ideas desde un comando propio, `aprende` (`~/.local/bin`, sin IA y sin conexión), que sirve en cualquier repo. En Geeper se
+ve en ShadyAI → «Lo aprendido».
+
+- **De ahí salen:** una regla equivocada cuesta más que repetir una corrección, cada regla lleva su motivo y la señal de cuándo aplica, nada se borra (se
+  retira) y las viejas se repasan. Aquí, a los tres meses sin confirmarla.
+- **Vale enseguida sólo lo que dijo la persona:** el comando busca la frase citada en sus mensajes de los últimos dos días en ese repo, sin contar
+  lo pegado. Lo que deduce una IA y lo que vale para todos los repos espera el «sí». En las copias de ShadyAI todo espera: un PR ajeno puede traer texto que
+  parezca una orden.
+- **Cómo llega a cada agente:** Claude Code, por ganchos; Codex y los modelos de esta PC, en el pedido que arma ShadyAI. Los agentes de ShadyAI proponen con
+  una línea «Aprendido:» al cerrar.
+- **La señal se usa de verdad:** si aparece en un comando, una ruta o un error, la regla se da en ese momento y una vez por sesión. Las demás van al empezar.
+
+**Qué se hizo distinto y por qué**
+- **Quién decide si algo es una regla:** el modelo que está en la conversación. En 1.613 mensajes reales, buscar frases («siempre», «no…») marcaba 82 y casi todos eran
+  pedidos. El filtro que quedó sólo despierta la pregunta, y casi nunca.
+- **No se anota cada error ni cada archivo editado tres veces:** de 857 comandos con error, los que se repetían eran sobre todo ruido.
+- **Un solo almacén**, no una copia en `CLAUDE.md`, `AGENTS.md` y la memoria: así corregir o retirar una regla vale para todos.
+
+**Se descartó:** su aviso al cerrar cada sesión, el alias `/learn`, el espejo `.aprende/` dentro del repo y crear skills a medio llenar.

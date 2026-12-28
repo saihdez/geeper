@@ -22,7 +22,7 @@ function iniciar(otra: string | { cuenta: string; modelo: string; nombre: string
   const procesos = new Map();
   const vuelta = vi.fn();
   runInNewContext(codigo + '\ncorrerAgente(tarea, "pedido", nueva, []);', {
-    fallosEnLinea, pruebasDe, tarea, nueva, procesos, vuelta, MUESTRAS: 10, ladoDe: () => "claude", skillDelMensaje: vi.fn(), guiaDelPedido: vi.fn(),
+    fallosEnLinea, pruebasDe, proponerAprendido: vi.fn(), ultimoTexto: () => "Listo", tarea, nueva, procesos, vuelta, MUESTRAS: 10, ladoDe: () => "claude", skillDelMensaje: vi.fn(), guiaDelPedido: vi.fn(),
     programaClaude: vi.fn(), argsClaude: vi.fn(), entornoClaude: vi.fn(), entornoDeCuenta: vi.fn(),
     comoAbrir: () => ({}), prepararPack: vi.fn(), archivoMcp: vi.fn(), spawn: () => hijo,
     guardar: vi.fn(), consumoHilo: vi.fn(), probadasPorTarea: new Map(), rendimiento: {}, registrar: vi.fn(),
@@ -45,6 +45,14 @@ it("registra la duración de una vuelta exitosa", async () => {
   await cerrar(0);
   expect(tarea.estado).toBe("lista");
   expect(tarea.duraciones).toHaveLength(1);
+});
+
+it("propone lo aprendido sólo si la vuelta salió bien y no es de la PC", async () => {
+  for (const [estado, pc, veces] of [[0, false, 1], [1, false, 0], [0, true, 0]] as const) {
+    const proponerAprendido = vi.fn();
+    await iniciar(null, true, { tarea: { repo: "geeper", pc }, mundo: { proponerAprendido, instruccionesPc: () => "" } }).cerrar(estado);
+    expect(proponerAprendido.mock.calls).toEqual(veces ? [["geeper", "Listo"]] : []);
+  }
 });
 
 it("conserva el error y avisa si se agotan las cuentas", async () => {
@@ -82,7 +90,7 @@ function arrancar(cambios: { tarea?: object; mundo?: object; nueva?: boolean; im
     skillDelMensaje: () => ({ nombre: "tdd" }), guiaDelPedido: () => "", programaClaude: vi.fn(), argsClaude: vi.fn(), entornoClaude: () => ({}), entornoDeCuenta: () => ({}),
     comoAbrir: (cmd: string, args: string[], env: object) => ({ cmd, args, env }), prepararPack: vi.fn(() => null as object | null), archivoMcp: vi.fn(), guardar: vi.fn(),
     argsCodex: vi.fn(), argsPuente: vi.fn(), argModeloCodex: () => [], contextoCodex: () => [], sinHerramientasCodex: vi.fn(), carpetasPc: () => ["/docs"], instruccionesPc: () => "EN PC",
-    instruccionesCodex: (r: string) => `EN ${r}`, pedidoCodexConSkill: (p: string, a: string | null) => `${p} [${a}]`, leerSkill: () => ({ archivo: "SKILL.md" }),
+    instruccionesCodex: (r: string) => `EN ${r}`, reglasDe: async () => " + REGLAS", pedidoCodexConSkill: (p: string, a: string | null) => `${p} [${a}]`, leerSkill: () => ({ archivo: "SKILL.md" }),
     entradaClaude: (p: string) => `imagenes+${p}`, TRABAJO_PC: "/pc", CASA_LIBRE: "/libre", TERMINAL: "terminal", ...cambios.mundo,
   };
   const correr = () => runInNewContext(codigo + '\ncorrerAgente(tarea, "pedido", nueva, imagenes, puente);', mundo);
@@ -93,14 +101,15 @@ it.each([
   ["Claude", {}, ""],
   ["Claude con imágenes", { imagenes: ["x"] }, "imagenes+pedido"],
   ["Claude con guía e imágenes", { imagenes: ["x"], mundo: { guiaDelPedido: () => "guía" } }, "imagenes+pedido\n\nguía"],
-  ["Codex, conversación nueva", { tarea: { modelo: "chatgpt:x", hilo: "h" } }, "EN shady/x\n\nPedido: pedido [SKILL.md]"],
+  ["Codex, conversación nueva", { tarea: { modelo: "chatgpt:x", hilo: "h" } }, "EN shady/x + REGLAS\n\nPedido: pedido [SKILL.md]"],
   ["Codex, sigue el hilo", { tarea: { modelo: "chatgpt:x", hilo: "h" }, nueva: false }, "pedido [SKILL.md]"],
-  ["Codex sin hilo", { tarea: { modelo: "chatgpt:x" }, nueva: false }, "EN shady/x\n\nPedido: pedido [SKILL.md]"],
+  ["Codex sin hilo", { tarea: { modelo: "chatgpt:x" }, nueva: false }, "EN shady/x + REGLAS\n\nPedido: pedido [SKILL.md]"],
   ["Codex en la PC", { tarea: { modelo: "chatgpt:x", pc: true } }, "EN PC\n\nPedido: pedido [SKILL.md]"],
   ["Codex con pack", { tarea: { modelo: "chatgpt:x", hilo: "h" }, nueva: false, mundo: { prepararPack: () => ({ pedido: "del pack" }) } }, "del pack"],
-])("entrega el pedido: %s", (_, cambios, entrada) => {
+])("entrega el pedido: %s", async (_, cambios, entrada) => {
   const { end, correr, mundo } = arrancar(cambios);
   correr();
+  await Promise.resolve();
   expect(end).toHaveBeenCalledExactlyOnceWith(entrada);
   expect(mundo.procesos.size).toBe(1);
 });

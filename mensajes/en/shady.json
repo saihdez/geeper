@@ -368,6 +368,7 @@
       "descartada": "Discarded"
     },
     "mas": "More",
+    "porConfirmar": "{n} to confirm",
     "secciones": {
       "imagenes": "Images",
       "sites": "Sites",
@@ -375,7 +376,8 @@
       "proyectos": "Projects",
       "entregas": "Issue board",
       "mapas": "Code maps",
-      "seguridad": "Security"
+      "seguridad": "Security",
+      "aprendido": "Learned rules"
     },
     "nuevoProyecto": "New project",
     "publicar": "Publish changes",
