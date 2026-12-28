@@ -92,7 +92,7 @@ function VistaPrevia({ d, logoUrl, fondo }: { d: DatosPlantilla; logoUrl: string
           <div className="flex items-center gap-1.5 rounded-full border border-white/20 px-3 py-1" style={{ background: "rgba(0,0,0,0.5)" }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {logoUrl && <img src={logoUrl} alt="" className="h-4 w-auto" />}
-            <span className="text-[10px] uppercase tracking-wider" style={{ fontFamily: titulos, ...degradado }}>{d.marca.texto || tr("tuMarca")}</span>
+            <span className="text-[11px] uppercase tracking-wider" style={{ fontFamily: titulos, ...degradado }}>{d.marca.texto || tr("tuMarca")}</span>
           </div>
         </div>
         <div className="absolute inset-x-3 flex justify-center" style={{ top: 190 }}>

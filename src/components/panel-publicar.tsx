@@ -91,7 +91,7 @@ function RevisionTexto({ red, problemas, alArreglar }: { red: RedInfo; problemas
         const g = GRAVEDAD[x.gravedad];
         return (
           <li key={x.id} className={`flex flex-wrap items-center gap-x-2 gap-y-1 ${g.clase}`}>
-            <span aria-hidden="true" className="inline-flex size-4 items-center justify-center rounded-full border border-current text-[10px] font-bold">{g.icono}</span>
+            <span aria-hidden="true" className="inline-flex size-4 items-center justify-center rounded-full border border-current text-[11px] font-bold">{g.icono}</span>
             <span className="sr-only">{t(`gravedad.${x.gravedad}`)}:</span>
             <span>{fr(x.que)} {fr(x.hacer)}</span>
             {x.arreglo && <button type="button" className="boton py-0.5 text-xs" onClick={() => alArreglar(x.id)}>{fr(x.arreglo)}</button>}

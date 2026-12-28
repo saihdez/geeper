@@ -37,6 +37,10 @@ const APARTE = new Set(["black", "amber-900", "slate-900", "slate-600", "slate-5
 const usados = [...new Set(archivos.flatMap((f) => [...leer(f).matchAll(/(?<![\w:-])text-([a-z]+(?:-\d+)?)(?![\w/-])/g)].map((m) => m[1]!)))]
   .filter((c) => oscuro[c] && !APARTE.has(c));
 
+it("ningún texto mide menos de 11 px (regla de Impeccable, Apache-2.0)", () => {
+  expect(archivos.filter((f) => /(?<![\w-])text-\[(?:\d|10)(?:\.\d+)?px\]/.test(leer(f)))).toEqual([]);
+});
+
 describe("la letra se lee sobre la página y sobre una tarjeta (4,5:1)", () => {
   it.each([["oscuro", oscuro], ["claro", claro]] as const)("modo %s", (nombre, modo) => {
     expect(usados.length).toBeGreaterThan(10);

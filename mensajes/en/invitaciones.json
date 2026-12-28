@@ -720,7 +720,10 @@
       "botonLargo": "The button «{frase}» is long. Two to four words are easier to understand, for example «Book a visit».",
       "cifra": "«{nombre}» says «{frase}». Keep it only if it is true and you can show it; a made-up number costs your page its trust.",
       "fraseHecha": "In «{nombre}», «{frase}» could be about any business. Swap it for a fact of yours: what you do, who it's for or since when.",
-      "adornos": "Your design has emojis or repeated marks (“!!”). It looks more polished without them: in the designer, ask the AI to “remove the emojis”."
+      "adornos": "Your design has emojis or repeated marks (“!!”). It looks more polished without them: in the designer, ask the AI to “remove the emojis”.",
+      "sinBoton": "The cover has no button. Add one: it's the first thing people see on a phone, without scrolling.",
+      "sinPrecio": "It doesn't say what it costs. Add the prices section, even if it's “from…”: many people leave if they can't find it.",
+      "sinDudas": "Add frequently asked questions with the three or four things people ask you most."
     },
     "volverSecciones": "Back to the sections",
     "lista": "It's ready to publish.",

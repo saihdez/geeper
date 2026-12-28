@@ -72,8 +72,8 @@ function Dial({ giro, cambiar }: { giro: number; cambiar: (g: number) => void })
         if (e.key === "Home") { e.preventDefault(); cambiar(0); }
       }}>
       <circle cx="100" cy="100" r={r} fill="none" stroke="#262c3a" strokeWidth="1.5" strokeDasharray="3 5" />
-      <text x="100" y="196" textAnchor="middle" className="fill-[#8b93a7] text-[10px]">{t("frente")}</text>
-      <text x="100" y="12" textAnchor="middle" className="fill-[#8b93a7] text-[10px]">{t("atrasEtiqueta")}</text>
+      <text x="100" y="196" textAnchor="middle" className="fill-[#8b93a7] text-[11px]">{t("frente")}</text>
+      <text x="100" y="12" textAnchor="middle" className="fill-[#8b93a7] text-[11px]">{t("atrasEtiqueta")}</text>
       <circle cx="100" cy="100" r="16" fill="#1b202b" stroke="#7dd3fc" strokeWidth="1.5" />
       <path d="M100 92a4 4 0 1 1 0 8 4 4 0 0 1 0-8M93 110a7 6 0 0 1 14 0" fill="none" stroke="#7dd3fc" strokeWidth="1.5" />
       <line x1={cx} y1={cy} x2="100" y2="100" stroke="#a3e635" strokeWidth="1" strokeDasharray="2 3" />

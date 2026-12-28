@@ -2235,6 +2235,7 @@ instaladas; en esta PC eran 185 y unos 13.400 tokens, y en 530 sesiones se usaro
   van sólo con su nombre (`skillOverrides: "name-only"` en `~/.claude/settings.json`). Se siguen usando solos o con «/». Baja a unos 7.900.
 - **Una de cada paquete conserva su descripción** (`entrada`), para que el pedido llegue al paquete correcto.
 - **No mueve archivos ni pisa lo ajustado a mano**, y si el archivo de ajustes no se entiende, no lo escribe.
+- **Lo nuevo entra en reposo solo** (`mantenerReposo`): si la mayoría de un paquete ya lo está, sus skills nuevas también, al abrir Plugins.
 - **Sólo cuenta para Claude Code.** Codex no tiene este ajuste. Las skills de plugins tampoco lo admiten.
 
 | Ya estaban, o su función ya está cubierta | Con qué |
@@ -2251,6 +2252,28 @@ instaladas; en esta PC eran 185 y unos 13.400 tokens, y en 530 sesiones se usaro
 
 **Quedan fuera:** Agent Reach (`docs/PLAN-REPOS.md`) y Last 30 Days, que para leer X pide las cookies del navegador; Career Ops (buscar
 empleo) e I Have ADHD (estilo de respuesta), porque no aportan a estos productos.
+
+**Ideas tomadas, reescritas aquí:**
+
+- **De Impeccable** (Apache-2.0): cinco reglas en `revisar-ui`, para todos los repos (letra de 10 px o menos, rebote, texto justificado,
+  letras pegadas y `:hover` que empuja). Se midieron antes en los cinco productos para que no hagan ruido. En Geeper nada mide menos de
+  11 px y lo cuida `tests/legible.test.ts`.
+- **De Marketing Skills** (MIT): antes de publicar una web, avisa si la portada no tiene botón, si vende y no dice cuánto cuesta, o si nadie
+  responde las dudas (`decidirse` en `src/lib/webs/revisar.ts`). Son sugerencias; en una web diseñada a mano no se adivina.
+- **De Last 30 Days,** nada: «No sé de qué hablar» y el radar de clips ya miran lo reciente de YouTube sin cuenta ni cookies.
+
+## 126. Qwen4 con un adaptador para programar (2026-12-27)
+
+**Decisión:** «Juegos → Mejor resultado» abre Qwen4 35B con el adaptador «Fable 5 Coding», y ShadyAI ofrece «Qwen4 35B Coding» para cambiar
+repos y conversar. En el resto de Geeper no aparece: ahí las tareas son de escribir.
+
+- **Por qué:** en 276 tareas de agente medidas por un usuario (discusión 6 del repo en Hugging Face), acertó 261–266 contra 251–254 del Qwen4
+  normal, un 6 % más lento. Es una medición ajena, en inglés y a 8 bits; el autor avisa que no se espere mucho. Aquí no se midió.
+- **Sólo el adaptador, no el modelo entero:** 100 MB sobre el GGUF que ya está. Los de 14 a 40 GB de su autor no abren sin la tabla n-gram aparte.
+- **La conversión es propia** (`~/dev/video-tools/modelos/adaptadores/convertir-qwen4-fable.py`): el GGUF de Qwen4 une dos capas y el conversor de
+  llama.cpp no une dos adaptadores. Comparada en siete capas con el modelo ya fusionado del autor: escala 1,000 y 0,02 % de diferencia.
+- **basalt sigue primero en lo automático:** es más rápido y se usa sin el adaptador. «Qwen4 35B Coding» se elige a mano.
+- `GEEPER_ADAPTADOR_CODIGO=0` lo apaga. Sin el archivo, todo funciona como antes.
 
 ## 127. Grabar la pantalla, y qué se tomó de nueve programas abiertos (2026-12-27)
 
@@ -2277,19 +2300,6 @@ De los otros ocho no se instala ninguno:
 | Cal.diy | Booka ya tiene márgenes entre citas, lista de espera, calendario y reprogramar; el proyecto no se recomienda para producción |
 | Chatwoot | Delfín ya junta WhatsApp, Messenger e Instagram y se pausa cuando contesta una persona |
 
-## 126. Qwen4 con un adaptador para programar (2026-12-27)
-
-**Decisión:** «Juegos → Mejor resultado» abre Qwen4 35B con el adaptador «Fable 5 Coding», y ShadyAI ofrece «Qwen4 35B Coding» para cambiar
-repos y conversar. En el resto de Geeper no aparece: ahí las tareas son de escribir.
-
-- **Por qué:** en 276 tareas de agente medidas por un usuario (discusión 6 del repo en Hugging Face), acertó 261–266 contra 251–254 del Qwen4
-  normal, un 6 % más lento. Es una medición ajena, en inglés y a 8 bits; el autor avisa que no se espere mucho. Aquí no se midió.
-- **Sólo el adaptador, no el modelo entero:** 100 MB sobre el GGUF que ya está. Los de 14 a 40 GB de su autor no abren sin la tabla n-gram aparte.
-- **La conversión es propia** (`~/dev/video-tools/modelos/adaptadores/convertir-qwen4-fable.py`): el GGUF de Qwen4 une dos capas y el conversor de
-  llama.cpp no une dos adaptadores. Comparada en siete capas con el modelo ya fusionado del autor: escala 1,000 y 0,02 % de diferencia.
-- **basalt sigue primero en lo automático:** es más rápido y se usa sin el adaptador. «Qwen4 35B Coding» se elige a mano.
-- `GEEPER_ADAPTADOR_CODIGO=0` lo apaga. Sin el archivo, todo funciona como antes.
-
 ## 128. Cuatro movimientos con nombre: fundido, elemento compartido, magnificación y desenfoque (2026-12-27)
 
 **Decisión:** viven en un solo archivo (`src/app/movimiento.css`) sobre lo que toda la app ya usa (`role="tabpanel"`, `.segmentado`, `#contenido`),
@@ -2305,3 +2315,40 @@ así que una pantalla nueva los tiene sin hacer nada. Sin bibliotecas: `<ViewTra
   de las galerías listas se agrandan al tocarlas y el título de «Con vida» entra enfocándose.
 - **En los demás repos:** skill propia `movimientos-clave` (`~/.claude/fuentes-propias/`). Farol, Booka y Rumbo reciben sólo el fundido: en Farol la
   norma es movimiento funcional y las pestañas de Booka tienen un color propio en cada pantalla.
+
+## 129. Menú, llamado, pie y 404 que se eligen solos, y ocho galerías como referencia (2026-12-27)
+
+**Decisión:** de las ocho galerías que ya cita `docs/PLAN-WEBS.md` se toma qué versiones existen y cuándo conviene cada una. Los diseños son
+propios: no se guardan capturas ni se recorren esos sitios en lote (motionsites, unsection y 60fps lo prohíben).
+
+- **Fallo corregido:** en el teléfono, el menú de partida escondía los enlaces y no había cómo llegar a ellos. Ahora todos se abren con un botón, se
+  cierran con Escape y lo de atrás queda inactivo. Las webs ya creadas lo reciben al cambiarlas o descargarlas; las diseñadas a mano, no.
+- **Versiones nuevas** (`src/lib/webs/variantes.ts`): menú flotante y con el nombre al centro (tres enlaces como mucho), llamado con todas las formas de
+  escribir, y pie con el nombre gigante. Su tamaño se calcula por el ancho de cada letra, sin JavaScript.
+- **Automático:** `varianteInicial` elige con los datos del negocio: el llamado con contactos sólo si hay dos o más, y el nombre gigante sólo si es corto. El mismo
+  negocio recibe siempre lo mismo; «Otra versión» lo cambia.
+- **`404.html`** en cada web, con su estilo y sus letras adentro del archivo, porque puede salir en cualquier carpeta. No va en las copiadas de otra web:
+  desentonaría.
+- **Fuera:** los prompts de motionsites y el MCP de 60fps, que son de pago; ventanas emergentes y boletín, que estorban o piden un servidor.
+- **En los demás repos:** skill propia `referencias-ui` (`~/.claude/fuentes-propias/`): qué versión elegir, dónde mirar y qué no puede faltar.
+
+## 130. Páginas vigiladas, turnos de voz y clips en lote (2026-12-27, ideas de seis repos)
+
+El dueño pidió aprovechar Pipecat, Firecrawl, OpenShorts, Uptime Kuma, Invoice Ninja y n8n. Ninguno se instala: cada uno es un servicio
+aparte que ocuparía memoria todo el día, y lo que faltaba cabía en código propio sin dependencias.
+
+| Repo (licencia) | Qué se tomó | Dónde |
+|---|---|---|
+| Uptime Kuma (MIT) | Reintentar antes de avisar, avisar sólo al cambiar de estado y mirar el certificado | `src/lib/vigia.ts`, `vigia-disco.ts`; Sistema → «En línea» |
+| Pipecat (BSD-2) | Confirmar la voz, no cerrar una frase a medias y callarse si la persona habla encima | `src/lib/turno-voz.ts`; dictado y voz de ShadyAI |
+| OpenShorts (MIT) | Varios clips por video en vez de uno | `clips-de-una-vez.tsx`; Clips, paso 2 |
+| Firecrawl (AGPL-3.0) | Sólo la idea de leer más de una página del sitio. Su código no se copia: la licencia obligaría a la de Geeper | `paginasUtiles` en `negocio-desde-link.ts` |
+| n8n (Sustainable Use) | Nada: Programadas, el piloto y Workflows ya hacen ese trabajo, y «Programas» lo maneja si alguien lo instala | — |
+| Invoice Ninja (Elastic) | Nada: la facturación vive en Farol y Booka, con las reglas de Costa Rica | — |
+
+- **La vigilancia va encendida** con las páginas de «Mi negocio»: una petición cada 5 minutos, sin bajar el contenido. A la tercera falla
+  seguida avisa en la campana. Si ninguna abre, primero comprueba que la PC tenga internet. Pedir entrada (401, 403) cuenta como en línea.
+- **Sólo vigila mientras Geeper está abierto.** Vigilar con la PC apagada pide un servicio en la nube.
+- **El umbral de voz sale del ruido del lugar** (lo más bajo que se oyó en 3 s), no de un número fijo: con un ventilador no se daba cuenta
+  de que la persona había callado. Para interrumpir hay que hablar bastante más fuerte que la voz de Geeper en los parlantes.
+- **El lote de clips no inventa ganchos**: pedirlos a la IA usa la tarjeta; se agregan después en el editor.

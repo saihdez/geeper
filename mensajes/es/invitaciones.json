@@ -720,7 +720,10 @@
       "botonLargo": "El botón «{frase}» es largo. Con dos a cuatro palabras se entiende mejor, por ejemplo «Pide tu cita».",
       "cifra": "En «{nombre}» dice «{frase}». Déjalo sólo si es cierto y puedes mostrarlo; un número inventado le quita confianza a tu página.",
       "fraseHecha": "En «{nombre}», «{frase}» le sirve a cualquier negocio. Cámbiala por un dato tuyo: qué haces, para quién o desde cuándo.",
-      "adornos": "Tu diseño lleva emojis o signos repetidos («!!»). Se ve más cuidado sin ellos: en el diseñador, pídele a la IA «quita los emojis»."
+      "adornos": "Tu diseño lleva emojis o signos repetidos («!!»). Se ve más cuidado sin ellos: en el diseñador, pídele a la IA «quita los emojis».",
+      "sinBoton": "La portada no tiene botón. Pon uno: es lo primero que se ve en el teléfono, sin bajar.",
+      "sinPrecio": "No dice cuánto cuesta. Agrega la sección de precios, aunque sea «desde…»: mucha gente se va si no lo encuentra.",
+      "sinDudas": "Agrega preguntas frecuentes con las tres o cuatro dudas que más te escriben."
     },
     "volverSecciones": "Volver a las secciones",
     "lista": "Está lista para publicar.",

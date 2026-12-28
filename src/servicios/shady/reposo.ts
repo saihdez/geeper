@@ -56,6 +56,21 @@ export function resumenReposo(casa = os.homedir()): Reposo {
   };
 }
 
+/**
+ * Una skill nueva de un paquete en reposo entra también en reposo. Se reconoce porque la mayoría de su paquete ya lo está;
+ * así, instalar o actualizar un paquete no vuelve a llenar las conversaciones.
+ */
+export function mantenerReposo(casa = os.homedir()): void {
+  const estado = leerAjustes(casa).skillOverrides ?? {};
+  const skills = deClaude(casa);
+  const incompletos = PAQUETES.filter((p) => {
+    const lista = delPaquete(skills, p);
+    const despiertas = lista.filter((s) => (estado[s.nombre] ?? "on") === "on").length;
+    return despiertas > 0 && despiertas * 2 < lista.length && lista.some((s) => estado[s.nombre] === REPOSO);
+  });
+  if (incompletos.length) cambiarReposo(incompletos.map((p) => p.id), true, casa);
+}
+
 /** Pone o quita el reposo. Lo que la persona haya ajustado a mano («off», «user-invocable-only») se respeta. */
 export function cambiarReposo(ids: readonly IdPaquete[], reposo: boolean, casa = os.homedir()): void {
   const ajustes = leerAjustes(casa);

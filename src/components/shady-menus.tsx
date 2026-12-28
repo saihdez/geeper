@@ -279,7 +279,7 @@ function Volver({ texto, volver }: { texto: string; volver: () => void }) {
   );
 }
 
-const PASTILLA_NUEVO = "shrink-0 rounded-full bg-[var(--color-acento)]/20 px-1.5 text-[10px] text-[var(--color-acento)]";
+const PASTILLA_NUEVO = "shrink-0 rounded-full bg-[var(--color-acento)]/20 px-1.5 text-[11px] text-[var(--color-acento)]";
 
 function FilaNuevo({ m, ocupado, hacer, tx, idioma }: { m: ModeloNuevo; ocupado: boolean; hacer: (accion: string) => void; tx: TextoMenu; idioma: string }) {
   const fecha = new Date(m.desde).toLocaleDateString(idioma, { day: "numeric", month: "short" });
@@ -710,8 +710,8 @@ export function MenuModelo({ valor, grupos, cambiar, ajustes, ultracode: uc, eti
           <Fila elegido={!ajustes.nivel} onClick={() => { ajustes.cambiarNivel(undefined); cerrar(); }}>{tNivel("nivelAuto")}</Fila>
           {ajustes.niveles.map((n) => (
             <Fila key={n} elegido={ajustes.nivel === n} onClick={() => { ajustes.cambiarNivel(n); cerrar(); }}
-              derecha={n === "medium" ? <span className="rounded-full bg-[rgb(var(--tinta)/.1)] px-1.5 text-[10px] text-tenue">{t("recomendado")}</span>
-                : n === "max" ? <span className="rounded-full bg-amber-400/15 px-1.5 text-[10px] text-amber-300">{t("maxAviso")}</span> : null}>
+              derecha={n === "medium" ? <span className="rounded-full bg-[rgb(var(--tinta)/.1)] px-1.5 text-[11px] text-tenue">{t("recomendado")}</span>
+                : n === "max" ? <span className="rounded-full bg-amber-400/15 px-1.5 text-[11px] text-amber-300">{t("maxAviso")}</span> : null}>
               {nombreNivel(n)}
             </Fila>
           ))}

@@ -8,7 +8,7 @@ import { RELLENO } from "./plantillas";
 export interface Pendiente {
   /** En español, para registros y pruebas; la pantalla usa `clave` (y `tipo`) para decirlo en el idioma de la interfaz. */
   texto: string;
-  clave: "contacto" | "relleno" | "sinPuntos" | "revisar" | "portadaLarga" | "botonLargo" | "fraseHecha" | "cifra" | "adornos";
+  clave: "contacto" | "relleno" | "sinPuntos" | "revisar" | "portadaLarga" | "botonLargo" | "fraseHecha" | "cifra" | "adornos" | "sinBoton" | "sinPrecio" | "sinDudas";
   /** Lo que conviene cambiar, tal como está escrito. */
   frase?: string;
   /** El tipo de sección de la que habla, si es una. */
@@ -38,5 +38,20 @@ export function pendientes(web: Web, extra: { relleno?: boolean; adornos?: boole
     if (c?.clave === "portadaLarga") out.push({ texto: "La portada tiene mucho texto.", importante: false, seccion: s.id, ...c, tipo: s.tipo });
     else if (c) out.push({ texto: `En «${nombre}», ${{ botonLargo: "el botón es largo", fraseHecha: "hay una frase hecha", cifra: "hay una cifra que conviene confirmar" }[c.clave]}: «${c.frase}».`, importante: false, seccion: s.id, ...c, tipo: s.tipo });
   }
+  if (!web.libre) out.push(...decidirse(web));
+  return out;
+}
+
+/**
+ * Lo que le falta a la página para que quien la visita se decida: el botón a la vista, cuánto cuesta y las dudas
+ * respondidas. Criterios de Marketing Skills (Corey Haines, MIT), sólo los que se comprueban sin adivinar.
+ */
+function decidirse({ secciones, objetivo }: Web): Pendiente[] {
+  const out: Pendiente[] = [];
+  const portada = secciones.find((s) => s.tipo === "portada");
+  const con = (tipo: IdTipo) => secciones.some((s) => s.tipo === tipo && s.datos.items?.length);
+  if (portada && !portada.datos.boton) out.push({ texto: "La portada no tiene botón.", importante: false, seccion: portada.id, clave: "sinBoton" });
+  if (objetivo === "vender" && !con("precios")) out.push({ texto: "No dice cuánto cuesta.", importante: false, clave: "sinPrecio" });
+  if ((objetivo === "vender" || objetivo === "escriban") && !con("preguntas")) out.push({ texto: "Nadie responde las dudas de siempre.", importante: false, clave: "sinDudas" });
   return out;
 }

@@ -2,7 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { cambiarReposo, resumenReposo } from "@/servicios/shady/reposo";
+import { cambiarReposo, mantenerReposo, resumenReposo } from "@/servicios/shady/reposo";
 
 let casa = "";
 const ajustes = () => path.join(casa, ".claude/settings.json");
@@ -30,6 +30,15 @@ describe("skills en reposo", () => {
     expect(resumenReposo(casa)).toMatchObject({ tokens: 200, paquetes: [{ reposo: true }, { reposo: true }] });
     cambiarReposo(["blender", "bolsa"], false, casa);
     expect(leer().skillOverrides).toEqual({ "blender-hair": "off" });
+  });
+
+  it("lo nuevo de un paquete en reposo entra en reposo; un paquete despierto no se toca", () => {
+    mantenerReposo(casa);
+    expect(leer().skillOverrides).toEqual({ "blender-hair": "off" });
+    cambiarReposo(["blender"], true, casa);
+    skill("blender-nueva");
+    mantenerReposo(casa);
+    expect(leer().skillOverrides).toEqual({ "blender-hair": "off", "blender-rendering": "name-only", "blender-nueva": "name-only" });
   });
 
   it("no escribe encima de unos ajustes que no se entienden", () => {
