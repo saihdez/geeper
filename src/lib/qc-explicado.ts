@@ -146,10 +146,10 @@ export function avisoSubtitulosRapidos(sr: SubtitulosRapidos | null | undefined)
 }
 
 /** Qué corrige «Arreglar todo» (arreglar-todo.ts). */
-export type Arreglo = "imagen" | "palabras" | "subtitulos" | "musica" | "tecnico" | "revision";
+export type Arreglo = "imagen" | "palabras" | "subtitulos" | "musica" | "musica-nueva" | "tecnico" | "revision";
 
 /** Reglas que fallan y Geeper sabe corregir. */
-const ARREGLOS: Record<string, Arreglo> = { duplicados: "imagen", alineacion: "palabras", subtitulos: "subtitulos", ritmo: "musica" };
+const ARREGLOS: Record<string, Arreglo> = { duplicados: "imagen", alineacion: "palabras", subtitulos: "subtitulos", ritmo: "musica", silencio: "musica-nueva" };
 
 export function arregloDe(regla: string): Arreglo | null {
   return ARREGLOS[regla] ?? (regla !== "clip" && explicar(regla).tecnico ? "tecnico" : null);

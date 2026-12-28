@@ -171,6 +171,10 @@ export function escenaDeFrase(f: Pick<FraseQc, "texto"> & { t?: number }, escena
   return mejor?.e ?? null;
 }
 
+/** Los momentos en negro o mudos que midió la revisión, para saber dónde mirar. */
+const tramosDe = (g?: Regla) => (g && ["negro", "silencio"].includes(g.id) && Array.isArray(g.medido) ? (g.medido as { inicio: number; dur: number }[]) : []);
+const minutos = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+
 export function InformeQc({ r, slug, vectorizar, escenas = [] }: { r: Render; slug: string; vectorizar?: Vectorizar; escenas?: EscenaFrases[] }) {
   const te = useTranslations("editor.editorProyecto");
   const fr = useFraseServidor();
@@ -183,9 +187,11 @@ export function InformeQc({ r, slug, vectorizar, escenas = [] }: { r: Render; sl
       <p className={`text-base font-medium ${color}`}>{res.estado === "listo" ? "✓ " : res.estado === "con-avisos" ? "! " : "✗ "}{res.titulo}</p>
       {[...res.bloquean.map((x) => ({ ...x, bloquea: true })), ...res.avisos.map((x) => ({ ...x, bloquea: false }))].map((x) => {
         const e = explicarReglaT(te, x);
+        const tramos = tramosDe(inf.reglas.find((g) => g.id === x.id));
         return (
           <div key={x.id} className={`rounded-lg border p-3 text-sm ${x.bloquea ? "border-red-900 bg-red-950/30" : "border-amber-900 bg-amber-950/20"}`}>
             <p className="font-medium">{x.bloquea ? te("hayQueArreglar") : te("paraMirar")}{e.que}</p>
+            {tramos.length > 0 && <p className="mt-1 tabular-nums">{te("enQueMomento", { lista: tramos.map((t) => `${minutos(t.inicio)} (${numero(t.dur, 1)} s)`).join(" · ") })}</p>}
             <p className="mt-1 text-tenue">{te("queHacer", { hacer: e.hacer })}</p>
             {e.frases.length > 0 && (
               <ul className="mt-2 space-y-1">

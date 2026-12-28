@@ -1,9 +1,12 @@
-import { guardarEncima } from "@/lib/almacen";
+import { guardarEncima, registrarAssetsEnDb } from "@/lib/almacen";
 import { aceptarFrases, frasesPorAcortar, moverCongeladas, palabrasSeguras } from "@/lib/arreglar-todo";
+import { musicaQueFalta } from "@/lib/audio-libre";
 import { encolar } from "@/lib/cola";
 import { db } from "@/lib/db";
 import { aplicarEdicion, type Edicion } from "@/lib/ediciones";
+import type { Proyecto } from "@/lib/esquema";
 import { json, jsonError, manejar } from "@/lib/http";
+import { obtenerPlantilla } from "@/lib/plantillas";
 import { proponerMusica } from "@/lib/pulsos";
 import { arregloDe, type Arreglo } from "@/lib/qc-explicado";
 import { versionDeProyecto } from "@/lib/render";
@@ -28,6 +31,7 @@ export async function POST(_req: Request, ctx: { params: Promise<{ id: string }>
     const ediciones: Edicion[] = [];
     const hecho: Arreglo[] = [];
     const quedan: string[] = [];
+    let conMusica: Proyecto | null = null;
     for (const r of reglas) {
       const tipo = arregloDe(r.id);
       const eds: Edicion[] = [];
@@ -37,6 +41,7 @@ export async function POST(_req: Request, ctx: { params: Promise<{ id: string }>
         const m = await proponerMusica(p, dirProyecto(fila.slug));
         if (m?.despues && m.antes && m.despues.enPulso > m.antes.enPulso) eds.push(m.edicion);
       }
+      if (tipo === "musica-nueva") conMusica = await musicaQueFalta(dirProyecto(fila.slug), p, (await obtenerPlantilla(p.plantilla)).datos.musica.carpeta);
       if (tipo === "subtitulos") {
         const frases = frasesPorAcortar(p);
         // Sin la IA (apagada u ocupada) se arregla lo demás y los subtítulos quedan para la persona.
@@ -44,18 +49,24 @@ export async function POST(_req: Request, ctx: { params: Promise<{ id: string }>
       }
       ediciones.push(...eds);
       // Sin nada congelado, la imagen se vuelve a medir contra su material; si ya se midió así, la decide la persona.
-      if (tipo === "tecnico" || (tipo && eds.length)) hecho.push(tipo);
+      if (tipo === "tecnico" || (tipo && eds.length) || (tipo === "musica-nueva" && conMusica)) hecho.push(tipo);
       else if (tipo === "imagen" && (r.medido as { delMaterial?: number } | undefined)?.delMaterial === undefined) hecho.push("revision");
       else quedan.push(r.id);
     }
     if (!hecho.length) return json({ hecho, quedan });
 
     let version = numero;
-    if (ediciones.length) {
+    if (ediciones.length || conMusica) {
       version = await guardarEncima(id, "Arreglado con «Arreglar todo»", (actual, v) => {
         if (v !== numero) throw new Error("El video cambió mientras lo arreglaba. Vuelve a pulsar «Arreglar todo».");
+        const musica = conMusica?.assets.musica;
+        if (conMusica && musica) {
+          actual.assets.musica = musica;
+          actual.pistas = [...actual.pistas.filter((x) => x.id !== "musica"), ...conMusica.pistas.filter((x) => x.id === "musica")];
+        }
         return ediciones.reduce(aplicarEdicion, actual);
       });
+      if (conMusica) await registrarAssetsEnDb(id, conMusica);
     }
     await encolar(id, "render.entregar", { version });
     return json({ hecho, quedan });

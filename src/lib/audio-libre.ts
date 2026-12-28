@@ -12,6 +12,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
 import { describirAsset } from "./almacen";
+import { origenClip } from "./clips";
 import { aplicarEdicion, registrarAsset } from "./ediciones";
 import { ANIMO_ES, ANIMOS, animoSugerido, LICENCIA_LIBRE, PREFIJO_LIBRE, SIN_MUSICA } from "./animos-musica";
 import { validarProyecto, type Proyecto } from "./esquema";
@@ -263,6 +264,16 @@ export async function ponerArchivoDeMusica(dir: string, original: Proyecto, m: {
   p.assets.musica = asset;
   p.pistas.push({ id: "musica", tipo: "audio", clips: [{ id: "musica-1", asset: "musica", rango: { inicio: 0, duracion: asset.duracion ?? m.segundos }, volumen }] });
   return validarProyecto(p);
+}
+
+/**
+ * Una canción libre acorde al tema para un video que no tiene música, como la que llevan los videos nuevos.
+ * null si ya tiene, si es un clip de una grabación o si su estilo va sin música a propósito. No guarda.
+ */
+export async function musicaQueFalta(dir: string, p: Proyecto, carpeta: string | null): Promise<Proyecto | null> {
+  if (carpeta === SIN_MUSICA || origenClip(p) || p.pistas.some((x) => x.id === "musica" && x.clips.length)) return null;
+  const s = musicaLibre(animoSugerido(`${p.tema} ${p.nombre}`))[0];
+  return s ? ponerMusicaLibre(dir, p, s) : null;
 }
 
 /** Pista de los sonidos que pone «Poner sonidos solos»: se quitan juntos, sin tocar los elegidos a mano. */

@@ -29,10 +29,16 @@
   },
   "segundaMirada": {
     "titulo": "Second look: does your video make sense?",
-    "explicacion": "The AI looks at it like someone who knows nothing: it only gets what is heard and what is read on screen. It uses the video card for a few seconds.",
+    "explicacion": "The AI looks at it like someone who knows nothing: it only gets what is heard, what is read on screen and a few images from the last video you created. It uses the video card for a few seconds.",
     "mirando": "Looking… (up to 3 min)",
     "otraVez": "Look again",
     "pedir": "Ask for a second look",
+    "miro": "{n, plural, one {It read the words and looked at 1 image from the video.} other {It read the words and looked at # images from the video.}}",
+    "soloPalabras": {
+      "modelo": "It only read the words: the model you chose doesn't get the images. Choose \"Automatic\" so it looks at them too.",
+      "video": "It only read the words: there is no video yet with your latest changes. Create it and ask again.",
+      "fallo": "It only read the words: it couldn't look at the images this time."
+    },
     "trata": "What it's about",
     "paraQuien": "Who it's for",
     "pide": "What it asks you to do",
@@ -878,12 +884,14 @@
         "subtitulos": "the subtitles",
         "musica": "the music rhythm",
         "tecnico": "the video settings",
+        "musica-nueva": "the missing background music",
         "revision": "the picture review"
       }
     },
     "hayQueArreglar": "It has to be fixed: ",
     "paraMirar": "To look at: ",
     "queHacer": "What to do: {hacer}",
+    "enQueMomento": "At {lista}",
     "irEscena": "Go to scene {n}",
     "yaCambio": "(it has changed since this video was made)",
     "fraseFalla": "\"{texto}\" {porque}.",

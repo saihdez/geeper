@@ -29,10 +29,16 @@
   },
   "segundaMirada": {
     "titulo": "Segunda mirada: ¿se entiende tu video?",
-    "explicacion": "La IA lo mira como alguien que no sabe nada: sólo recibe lo que se oye y lo que se lee en pantalla. Usa la tarjeta de video unos segundos.",
+    "explicacion": "La IA lo mira como alguien que no sabe nada: sólo recibe lo que se oye, lo que se lee en pantalla y unas imágenes del último video que creaste. Usa la tarjeta de video unos segundos.",
     "mirando": "Mirando… (hasta 3 min)",
     "otraVez": "Mirar otra vez",
     "pedir": "Pedir una segunda mirada",
+    "miro": "{n, plural, one {Leyó las palabras y miró 1 imagen del video.} other {Leyó las palabras y miró # imágenes del video.}}",
+    "soloPalabras": {
+      "modelo": "Sólo leyó las palabras: el modelo que elegiste no recibe las imágenes. Elige «Automático» para que también las mire.",
+      "video": "Sólo leyó las palabras: todavía no hay un video creado con los últimos cambios. Créalo y vuelve a pedirla.",
+      "fallo": "Sólo leyó las palabras: esta vez no pudo mirar las imágenes."
+    },
     "trata": "De qué trata",
     "paraQuien": "Para quién es",
     "pide": "Qué te pide que hagas",
@@ -878,12 +884,14 @@
         "subtitulos": "los subtítulos",
         "musica": "el ritmo de la música",
         "tecnico": "los ajustes del video",
+        "musica-nueva": "la música de fondo que faltaba",
         "revision": "la revisión de la imagen"
       }
     },
     "hayQueArreglar": "Hay que arreglarlo: ",
     "paraMirar": "Para mirar: ",
     "queHacer": "Qué hacer: {hacer}",
+    "enQueMomento": "En el minuto {lista}",
     "irEscena": "Ir a la escena {n}",
     "yaCambio": "(ya cambió desde que se hizo este video)",
     "fraseFalla": "«{texto}» {porque}.",
