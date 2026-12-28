@@ -2,7 +2,7 @@
 
 Se regenera con `pnpm flujos:auditar`. El análisis es estático y no comprueba la ejecución de los servicios.
 
-64 páginas, 274 rutas de API y 0 inconsistencias entre páginas, secciones y enlaces registrados.
+65 páginas, 279 rutas de API y 0 inconsistencias entre páginas, secciones y enlaces registrados.
 
 ## Páginas
 
@@ -22,7 +22,7 @@ La última columna cuenta archivos de código con la ruta literal fuera de la AP
 | `/ayuda` | Ayuda | Menú | 1 |
 | `/biblioteca/editar` | Biblioteca | Contextual | 1 |
 | `/biblioteca` | Biblioteca | Menú | 6 |
-| `/clips` | Clips | Menú | 7 |
+| `/clips` | Clips | Menú | 8 |
 | `/configuracion` | Configuración | Buscador o pestaña | 2 |
 | `/cuentas` | Cuentas | Menú | 8 |
 | `/diagnostico` | Diagnóstico | Menú | 1 |
@@ -34,6 +34,7 @@ La última columna cuenta archivos de código con la ruta literal fuera de la AP
 | `/fondo` | Quitar o cambiar el fondo | Menú | 3 |
 | `/foto-a-3d` | De foto a 3D | Buscador o pestaña | 5 |
 | `/fotos-de-video` | Fotos de un video | Menú | 1 |
+| `/grabar` | Grabar la pantalla | Menú | 1 |
 | `/imagen` | Crear una imagen | Menú | 4 |
 | `/invitaciones/[slug]/a-mano` | Invitaciones | Contextual | 2 |
 | `/invitaciones/[slug]/editar` | Invitaciones | Contextual | 1 |
@@ -52,7 +53,7 @@ La última columna cuenta archivos de código con la ruta literal fuera de la AP
 | `/negocios/marketing` | Mi negocio | Acceso directo | 5 |
 | `/negocios` | Mi negocio | Menú | 11 |
 | `/negocios/reporte` | Mi negocio | Acceso directo | 1 |
-| `/nuevo` | Nuevo video | Menú | 15 |
+| `/nuevo` | Nuevo video | Menú | 16 |
 | `/one-shot` | One-shot | Menú | 2 |
 | `/opiniones` | Ayuda | Acceso directo | 1 |
 | `/` | Inicio | Menú | 0 |
@@ -63,10 +64,10 @@ La última columna cuenta archivos de código con la ruta literal fuera de la AP
 | `/proyectos/[id]` | Biblioteca | Contextual | 28 |
 | `/resultados` | Resultados | Menú | 3 |
 | `/shady` | ShadyAI | Menú | 1 |
-| `/sistema` | Sistema | Buscador o pestaña | 17 |
+| `/sistema` | Sistema | Buscador o pestaña | 18 |
 | `/sistema/web` | Sistema | Acceso directo | 3 |
 | `/tablero` | Tablero de ideas | Menú | 3 |
-| `/trabajos` | En marcha | Buscador o pestaña | 6 |
+| `/trabajos` | En marcha | Buscador o pestaña | 7 |
 | `/video-modelo` | Video de modelo | Menú | 2 |
 | `/videos` | Biblioteca | Buscador o pestaña | 5 |
 | `/webs/[id]/disenar` | Webs | Contextual | 2 |
@@ -157,7 +158,6 @@ Se comprueba que el archivo sigue conectado y conserva el fragmento que genera l
 - `/api/shady/proyectos/[id]/archivos` → [Archivos del proyecto](../src/components/shady-proyectos.tsx)
 - `/api/shady/proyectos/[id]/memoria` → [Memoria del proyecto](../src/components/shady-proyectos.tsx)
 - `/api/sistema` → [Actualización del sistema](../src/components/sistema.tsx)
-- `/api/webs/[id]/medios/[nombre]` → [Medios de una web](../src/lib/webs/diseno.ts)
 - `/api/webs/[id]/referencia/[nombre]` → [Captura de referencia](../src/components/partir-de-web.tsx)
 - `/api/workflows/archivo/[nombre]` → [Archivo de una receta](../src/app/api/workflows/route.ts)
 
