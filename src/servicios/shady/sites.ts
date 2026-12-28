@@ -95,3 +95,13 @@ export function enlaceSite(texto: string) {
     return u;
   } catch { return null; }
 }
+
+/** Una sola referencia explícita. La persona decide si usarla o conservar la descripción. */
+export function separarReferencia(texto: string) {
+  const urls = texto.match(/https?:\/\/[^\s]+/gi);
+  if (urls?.length !== 1) return null;
+  const url = urls[0]!;
+  const enlace = enlaceSite(url);
+  const instrucciones = texto.replace(url, "").trim();
+  return enlace && instrucciones ? { enlace: enlace.href, instrucciones } : null;
+}

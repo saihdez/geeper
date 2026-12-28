@@ -60,3 +60,24 @@ describe("«Poner en mi escena» al llegar desde una escena", () => {
     expect(sinDestino).not.toContain("Poner en mi escena");
   });
 });
+
+it("los diez objetivos conservan su herramienta o su receta y la escena de origen", async () => {
+  const { OBJETIVOS, abrirReceta, seccionReceta } = await import("@/lib/workflows-objetivos");
+  const directos = { imagen: "/imagen", accion: "/nuevo?modo=accion", quitarFondo: "/fondo", musica: "/audio", foto3d: "/foto-a-3d" };
+  const recetas = { cambiarFoto: "imagen", animarFoto: "nuevo", mejorarFoto: "imagen", mejorarVideo: "nuevo", videoFluido: "nuevo" };
+  expect(OBJETIVOS.map(o => o.id).sort()).toEqual(Object.keys({ ...directos, ...recetas }).sort());
+  for (const o of OBJETIVOS) {
+    if (o.id in directos) {
+      expect(o.enlace).toBe(directos[o.id as keyof typeof directos]);
+      continue;
+    }
+    expect(o.recetas?.length).toBeGreaterThan(0);
+    for (const id of o.recetas ?? []) {
+      const destino = { proyecto: "p1", escena: "e1", categoria: "Video" };
+      const url = new URL(abrirReceta({ id }, destino, o.id), "https://local.invalid");
+      expect(url.pathname).toBe("/" + recetas[o.id as keyof typeof recetas]);
+      expect(url.pathname).toBe("/" + seccionReceta({ id }));
+      expect(Object.fromEntries(url.searchParams)).toEqual({ ...destino, receta: id, objetivo: o.id });
+    }
+  }
+});

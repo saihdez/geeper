@@ -16,12 +16,14 @@ import { useFraseServidor } from "@/i18n/textos";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { buscarAcciones, intencion, type AccionChat } from "@/lib/chat-asistente";
-import { DESTINOS, destinoActual } from "@/lib/destinos";
-import { useTextoDestino } from "@/i18n/destinos";
+import { destinoActual } from "@/lib/destinos";
+import { useNavegacion, useTextoDestino } from "@/i18n/destinos";
 import type { Paso } from "@/lib/manos";
 import type { Recomendacion } from "@/lib/recomendaciones";
 import { pedir, postJson } from "./comun";
+import { Habilidades } from "./habilidades-asistente";
 import { useAccionesRegistradas, type AccionPaleta } from "./paleta";
+import { lugarBotonesApp, lugarChat, usePanelApp } from "./panel-app";
 import { proponerPlan, TarjetaPlan, useAvancePlan, usePlan } from "./plan-asistente";
 import { usePasoNegocio } from "./use-paso-negocio";
 import { EVENTO_ASISTENTE, EVENTO_ASISTENTE_ESTADO } from "./cabecera";
@@ -88,16 +90,27 @@ export function ChatAsistente() {
     try { localStorage.setItem(CLAVE_ABIERTO, a ? "1" : "0"); } catch { /* sin almacenamiento */ }
   };
 
+  /** La app abierta con asistente: su conversación va en la pestaña ShadyAI, que se abre sola. */
+  const { app } = usePanelApp();
+  const [enApp, setEnApp] = useState(true);
+
   useEffect(() => {
-    // Se lee después de montar para que el HTML del servidor y el primer dibujo coincidan.
+    // Se lee después de montar para que el HTML del servidor y el primer dibujo coincidan. Al salir de una app,
+    // el panel vuelve a como la persona lo tenía.
     const leer = () => {
+      let shady = !!app;
+      let abrir = !!app;
       try {
-        if (localStorage.getItem(CLAVE_PESTANA) === "shady") { setPestana("shady"); setShadyVisto(true); }
-        if (localStorage.getItem(CLAVE_ABIERTO) === "1") setAbiertoEstado(true);
+        shady ||= localStorage.getItem(CLAVE_PESTANA) === "shady";
+        abrir ||= localStorage.getItem(CLAVE_ABIERTO) === "1";
       } catch { /* sin almacenamiento */ }
+      setPestana(shady ? "shady" : "asistente");
+      if (shady) setShadyVisto(true);
+      setAbiertoEstado(abrir);
+      setEnApp(true);
     };
     leer();
-  }, []);
+  }, [app]);
 
   // El botón «Asistente» del encabezado (cabecera.tsx) muestra u oculta el panel.
   useEffect(() => {
@@ -132,6 +145,7 @@ export function ChatAsistente() {
   const proyectoId = /^\/proyectos\/([^/]+)/.exec(ruta)?.[1] ?? null;
   const actual = destinoActual(ruta);
   const pagina = proyectoId ? t("editor") : actual ? textoDestino(actual).titulo : "Geeper";
+  const conApp = !!app && enApp;
   const idPestanas = useId();
   const [lugarBotones, setLugarBotones] = useState<HTMLElement | null>(null);
 
@@ -152,6 +166,7 @@ export function ChatAsistente() {
         </div>
         {/* Los botones de la pestaña a la vista (createPortal). */}
         <div ref={setLugarBotones} className="ml-auto flex items-center gap-1" />
+        <div ref={lugarBotonesApp} hidden={!conApp || pestana !== "shady"} className="flex items-center gap-1 [[hidden]]:hidden" />
         <button type="button" className="grid size-8 place-items-center rounded-full text-tenue hover:bg-white/[.08] hover:text-white" onClick={() => setAbierto(false)}
           aria-label={t("cerrar")} title={t("cerrar")}>
           <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4 fill-none stroke-current" strokeWidth={2.2} strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
@@ -163,7 +178,21 @@ export function ChatAsistente() {
       </div>
       {shadyVisto && (
         <div role="tabpanel" id={`${idPestanas}-shady-panel`} aria-labelledby={`${idPestanas}-shady`} hidden={pestana !== "shady"} className="flex min-h-0 flex-1 flex-col [[hidden]]:hidden">
-          <ShadyFlotante ruta={ruta} pagina={pagina} visible={abierto && pestana === "shady"} lugarBotones={lugarBotones} />
+          {app && (
+            <div className="shrink-0 border-b border-borde px-3 py-2">
+              <div className="segmentado w-full" role="group" aria-label={t("dondeHacer")}>
+                {[true, false].map((en) => (
+                  <button key={String(en)} type="button" aria-pressed={enApp === en} className="segmento min-w-0 flex-1 truncate py-0.5 text-sm" onClick={() => setEnApp(en)}>
+                    {t("enDonde", { nombre: en ? app : "Geeper" })}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          <div ref={lugarChat} hidden={!conApp} className="flex min-h-0 flex-1 flex-col [[hidden]]:hidden" />
+          <div hidden={conApp} className="flex min-h-0 flex-1 flex-col [[hidden]]:hidden">
+            <ShadyFlotante ruta={ruta} pagina={pagina} visible={abierto && pestana === "shady" && !conApp} lugarBotones={lugarBotones} />
+          </div>
         </div>
       )}
     </aside>
@@ -184,7 +213,7 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes, 
 }) {
   const router = useRouter();
   const t = useTranslations("asistente");
-  const tp = useTranslations("paleta");
+  const destinos = useNavegacion();
   const fr = useFraseServidor();
   const textoDestino = useTextoDestino();
   const SUGERENCIAS_INICIO = t.raw("sugerenciasInicio") as string[];
@@ -198,6 +227,7 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes, 
   /** Mientras se hace algo, los botones esperan (para no aplicarlo dos veces). */
   const [haciendo, setHaciendo] = useState(false);
   const [texto, setTexto] = useState("");
+  const [habilidades, setHabilidades] = useState(false);
   const [pensando, setPensando] = useState(false);
   const [informe, setInforme] = useState<InformeAsistente | null>(null);
   const final = useRef<HTMLDivElement>(null);
@@ -213,11 +243,10 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes, 
   // Todo lo que se puede hacer desde aquí: lo de la página, las secciones y las recomendaciones.
   const todas = useMemo<AccionPaleta[]>(() => [
     ...registradas,
-    ...DESTINOS.filter((d) => d.ruta !== ruta).map((d) => {
-      const { titulo, palabras } = textoDestino(d);
-      return { id: `ir:${d.ruta}`, titulo: t("irA", { seccion: titulo }), grupo: tp("irA"), palabras: `${titulo} ${palabras}`, hacer: () => router.push(d.ruta) };
-    }),
-  ], [registradas, ruta, router, textoDestino, t, tp]);
+    ...destinos.filter(d => d.ruta !== ruta).map(d => ({
+      ...d, titulo: t("irA", { seccion: d.titulo }), palabras: `${d.titulo} ${d.palabras}`, hacer: () => router.push(d.ruta),
+    })),
+  ], [registradas, ruta, router, destinos, t]);
   const porId = useMemo(() => new Map(todas.map((a) => [a.id, a])), [todas]);
   const recPorId = useMemo(() => new Map(recs.map((r) => [`rec:${r.id}`, r])), [recs]);
   const paraBuscar = useMemo<AccionChat[]>(() => [
@@ -374,6 +403,9 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes, 
       } else if (r.accion === "alinearMusica") {
         const x = await postJson<{ cambio: boolean; motivo?: string }>(`/api/proyectos/${proyectoId}/musica`, {});
         decir(x.cambio ? { de: "asistente", texto: t("listoMusica"), deshacer: { proyecto: proyectoId, version: antes } } : { de: "asistente", texto: x.motivo ?? t("noMusica"), error: true });
+      } else if (r.accion === "sonidosSolos") {
+        await postJson(`/api/proyectos/${proyectoId}/sonidos-solos`, {});
+        decir({ de: "asistente", texto: t("listoRec", { titulo: fr(r.titulo) }), deshacer: { proyecto: proyectoId, version: antes } });
       } else if (r.escribir) {
         irA("#asistente-titulo");
         decir({ de: "asistente", texto: t(r.escribir.sugerir ? "escribirloSugerir" : "escribirlo", { etiqueta: r.escribir.etiqueta }) });
@@ -397,8 +429,8 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes, 
     try {
       await a.hacer();
       // Los botones de la página muestran su propio aviso (y si no había nada que cambiar, lo dicen ahí).
-      const seccion = DESTINOS.find((d) => `ir:${d.ruta}` === id);
-      decir({ de: "asistente", texto: seccion ? t("estasEn", { seccion: textoDestino(seccion).titulo }) : t("hecho", { titulo: a.titulo }) });
+      const seccion = destinos.find(d => d.id === id);
+      decir({ de: "asistente", texto: seccion ? t("estasEn", { seccion: seccion.titulo }) : t("hecho", { titulo: a.titulo }) });
       if (proyectoId) void cargarInforme();
     } catch (e) {
       decir({ de: "asistente", texto: e instanceof Error ? e.message : String(e), error: true });
@@ -432,7 +464,7 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes, 
                   {r.opciones
                     ? r.opciones.map((o) => <button key={o.etiqueta} type="button" className="boton py-0.5 text-xs" disabled={haciendo} onClick={() => void conEspera(() => hacerRecomendacion(r, o.ediciones))}>{o.etiqueta}</button>)
                     : <button type="button" className="boton boton-primario py-0.5 text-xs" disabled={haciendo} onClick={() => void conEspera(() => hacerRecomendacion(r))}>
-                        {r.ediciones?.length ? t("hacerlo") : r.accion === "renderizar" ? t("armar") : r.accion === "alinearMusica" ? t("alinear") : r.escribir ? t("escribir") : t("llevame")}
+                        {r.ediciones?.length ? t("hacerlo") : r.accion === "renderizar" ? t("armar") : r.accion === "alinearMusica" ? t("alinear") : r.accion === "sonidosSolos" ? t("ponerlos") : r.escribir ? t("escribir") : t("llevame")}
                       </button>}
                   {r.gpu && <span className="self-center text-xs text-amber-300">{t("usaTarjeta")}</span>}
                 </div>
@@ -457,13 +489,26 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes, 
     document.getElementById(idTexto)?.focus();
   }
 
+  /** Tocar una habilidad arma su paso: la tarjeta pregunta lo que falte antes de hacer nada. */
+  async function elegirHabilidad(mano: string) {
+    try {
+      const { paso } = await postJson<{ paso: Paso }>("/api/asistente/manos", { accion: "armar", mano, datos: {} });
+      decir({ de: "asistente", texto: t("planIntro"), plan: proponerPlan([paso], proyectoId) });
+    } catch (e) {
+      decir({ de: "asistente", texto: e instanceof Error ? e.message : String(e), error: true });
+    }
+    setHabilidades(false);
+  }
+
   /** El saludo, mientras no se dijo nada en esta página. */
   function bienvenida() {
+    if (habilidades) return <Habilidades hayVideo={!!proyectoId} ocupado={haciendo} elegir={(id) => void conEspera(() => elegirHabilidad(id))} volver={() => setHabilidades(false)} />;
     return (
       <Bienvenida titulo={saludo.texto} nota={proyectoId && !informe ? undefined : t(recs.length ? "saludoOtraCosa" : "saludoNota")} disabled={pensando}
         ideas={recs.length ? [] : proyectoId ? SUGERENCIAS_PROYECTO : SUGERENCIAS_INICIO} alElegir={escribirIdea}>
         {recs.length > 0 && botones(saludo.acciones!)}
         {saludo.enlaces?.map((e) => <button key={e.href} type="button" className="mx-auto block text-sm text-enlace" onClick={() => router.push(e.href)}>{e.texto}</button>)}
+        <button type="button" className="boton mx-auto flex" onClick={() => setHabilidades(true)}>{t("habilidades.ver")}</button>
       </Bienvenida>
     );
   }

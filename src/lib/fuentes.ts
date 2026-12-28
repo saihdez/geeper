@@ -15,7 +15,9 @@ import { probar } from "./media";
 import { correr, type Registro } from "./proceso";
 import { SEPARADOR_DETALLE } from "./textos";
 import { ESCRITORIO, pythonDeVenv } from "./plataforma";
+import { pistaDeHabla } from "./habla-fuente";
 import { dirDatos, FFMPEG, VENV_CLIPS } from "./rutas";
+import { actualizarYtdlp, esFalloDeVersion, TRAS_FALLO } from "./ytdlp-al-dia";
 
 /** Python con OpenCV, numpy y yt-dlp para clips (venv propio, ver README). */
 export const PYTHON_CLIPS = process.env.GEEPER_PYTHON_CLIPS ?? pythonDeVenv(VENV_CLIPS);
@@ -38,6 +40,8 @@ export interface InfoFuente {
   /** «Lo más visto» de YouTube, si lo hay. */
   heatmap: { start_time: number; end_time: number; value: number }[] | null;
   fueDirecto: boolean;
+  /** Subtítulos que ya trae el video en el idioma en que se habla (habla-fuente.ts). */
+  habla?: { idioma: string; automatica: boolean } | null;
 }
 
 export interface Fuente {
@@ -47,6 +51,8 @@ export interface Fuente {
   info: InfoFuente;
   /** Chat descargado (YouTube live_chat), si lo hay. */
   chat: string | null;
+  /** Subtítulos del propio video (`json3`), si los trae. */
+  subtitulos?: string | null;
 }
 
 export function esUrl(s: string): boolean {
@@ -136,8 +142,13 @@ export async function ytdlp(args: string[], log?: Registro, signal?: AbortSignal
   const js = runtimeJsYtdlp();
   // Para unir video y audio yt-dlp usa ffmpeg; en la app no está en el PATH, así que se le dice cuál.
   const ff = existsSync(FFMPEG) ? ["--ffmpeg-location", path.dirname(FFMPEG)] : [];
+  const pedir = () => correr(PYTHON_CLIPS, ["-I", "-m", "yt_dlp", "--no-warnings", "--no-progress", ...ff, ...js.args, ...args], { log, signal, env: js.env });
   try {
-    return await correr(PYTHON_CLIPS, ["-I", "-m", "yt_dlp", "--no-warnings", "--no-progress", ...ff, ...js.args, ...args], { log, signal, env: js.env });
+    return await pedir().catch(async (e: unknown) => {
+      // La página cambió: con una versión nueva suele abrir. Se prueba una sola vez más.
+      if (signal?.aborted || !esFalloDeVersion(String(e)) || !(await actualizarYtdlp(PYTHON_CLIPS, TRAS_FALLO, log).catch(() => null))) throw e;
+      return pedir();
+    });
   } catch (e) {
     if (signal?.aborted) throw e; // cancelado: no hay nada que explicar
     throw errorExplicado(explicarFalloYtdlp(e instanceof Error ? e.message : String(e)), e);
@@ -168,6 +179,7 @@ export async function traerFuente(src: string, o: { maxMinutos?: number; log?: R
       vistas: (j.view_count ?? null) as number | null,
       heatmap: (j.heatmap ?? null) as InfoFuente["heatmap"],
       fueDirecto: Boolean(j.was_live),
+      habla: pistaDeHabla(j),
     };
   }
 
@@ -237,7 +249,20 @@ export async function traerFuente(src: string, o: { maxMinutos?: number; log?: R
     const nuevo = (await fs.readdir(dir)).find((f) => f.endsWith(".live_chat.json"));
     chat = nuevo ? path.join(dir, nuevo) : null;
   }
-  return { id, dir, video, info, chat };
+  return { id, dir, video, info, chat, subtitulos: await traerSubtitulos(dir, info, o) };
+}
+
+/** Los subtítulos que ya trae el video. Son una ayuda: si no se pueden bajar, se sigue sin ellos. */
+async function traerSubtitulos(dir: string, info: InfoFuente, o: { log?: Registro; signal?: AbortSignal }): Promise<string | null> {
+  const buscar = async () => (await fs.readdir(dir)).find((f) => f.startsWith("habla.") && f.endsWith(".json3"));
+  let archivo = await buscar();
+  if (!archivo && info.habla) {
+    const { idioma, automatica } = info.habla;
+    await ytdlp(["--skip-download", automatica ? "--write-auto-subs" : "--write-subs", "--sub-langs", idioma, "--sub-format", "json3", "-o", path.join(dir, "habla"), info.url], o.log, o.signal).catch(() => null);
+    o.signal?.throwIfAborted();
+    archivo = await buscar();
+  }
+  return archivo ? path.join(dir, archivo) : null;
 }
 
 export async function leerFuente(id: string): Promise<Fuente> {

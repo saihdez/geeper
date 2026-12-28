@@ -29,10 +29,16 @@
   },
   "segundaMirada": {
     "titulo": "Segunda mirada: ¿se entiende tu video?",
-    "explicacion": "La IA lo mira como alguien que no sabe nada: sólo recibe lo que se oye y lo que se lee en pantalla. Usa la tarjeta de video unos segundos.",
+    "explicacion": "La IA lo mira como alguien que no sabe nada: sólo recibe lo que se oye, lo que se lee en pantalla y unas imágenes del último video que creaste. Usa la tarjeta de video unos segundos.",
     "mirando": "Mirando… (hasta 3 min)",
     "otraVez": "Mirar otra vez",
     "pedir": "Pedir una segunda mirada",
+    "miro": "{n, plural, one {Leyó las palabras y miró 1 imagen del video.} other {Leyó las palabras y miró # imágenes del video.}}",
+    "soloPalabras": {
+      "modelo": "Sólo leyó las palabras: el modelo que elegiste no recibe las imágenes. Elige «Automático» para que también las mire.",
+      "video": "Sólo leyó las palabras: todavía no hay un video creado con los últimos cambios. Créalo y vuelve a pedirla.",
+      "fallo": "Sólo leyó las palabras: esta vez no pudo mirar las imágenes."
+    },
     "trata": "De qué trata",
     "paraQuien": "Para quién es",
     "pide": "Qué te pide que hagas",
@@ -47,6 +53,7 @@
     "usaVersion": "Usa la versión actual (v{version}), aunque no esté renderizada.",
     "noLlega": "Lo que no llega igual a FilmCraft",
     "pie": "Lo que guardes o exportes en FilmCraft queda en la carpeta del proyecto (editor/), pero no cambia el proyecto de Geeper. ¿Usas DaVinci Resolve? <enlace>Descarga el paquete para Resolve</enlace>.",
+    "otio": "Descargar solo la línea de tiempo (.otio)",
     "paqueteTrae": "El paquete trae el montaje (qué va dónde) y los subtítulos, con una guía paso a paso. Los videos, la voz y la música se quedan en esta computadora: ábrelo aquí mismo.",
     "noLlegaLista": {
       "i0": "Las animaciones de entrada de los textos y el resaltado palabra por palabra de los subtítulos (el texto y los tiempos sí llegan).",
@@ -312,6 +319,7 @@
     "eligeUna": "Elige una (puedes cambiarla antes de ponerla):",
     "armar": "Armar el video",
     "alinear": "Alinear al ritmo",
+    "ponerlos": "Ponerlos",
     "hacerlo": "Hacerlo",
     "verDonde": "Ver dónde",
     "irAhi": "Ir ahí",
@@ -800,6 +808,14 @@
           "que": "Que la imagen no se quede congelada.",
           "hacer": "Pulsa «Arreglar todo». Si sigue, mira la escena donde se congela: cambia su clip o quítala."
         },
+        "negro": {
+          "que": "Que la pantalla no se quede en negro.",
+          "hacer": "Mira ese segundo del video. Si no fue a propósito, cambia el clip de esa escena o recórtalo."
+        },
+        "silencio": {
+          "que": "Que no haya partes mudas.",
+          "hacer": "Escucha ese tramo. Si no fue a propósito, agrega música de fondo o recorta el silencio."
+        },
         "subtitulos": {
           "que": "Que los subtítulos se puedan leer: líneas cortas y no más de dos.",
           "hacer": "Abre las escenas marcadas y acorta el texto que se muestra (no cambia lo que se oye)."
@@ -869,12 +885,14 @@
         "palabras": "el tiempo de las palabras",
         "subtitulos": "los subtítulos",
         "musica": "el ritmo de la música",
+        "musica-nueva": "la música de fondo que faltaba",
         "tecnico": "los ajustes del video",
         "revision": "la revisión de la imagen"
       }
     },
     "hayQueArreglar": "Hay que arreglarlo: ",
     "paraMirar": "Para mirar: ",
+    "enQueMomento": "En el minuto {lista}",
     "queHacer": "Qué hacer: {hacer}",
     "irEscena": "Ir a la escena {n}",
     "yaCambio": "(ya cambió desde que se hizo este video)",
@@ -930,6 +948,7 @@
     "enCola": "Quedó en cola: sólo arma el video, no usa la tarjeta de video.",
     "musicaNo": "No se pudo alinear la música",
     "musicaAlineada": "Música alineada: los pulsos quedan marcados y la revisión mide cuántos cortes caen en pulso.",
+    "sonidosPuestos": "Listo: puse los sonidos. Escúchalos en «En vivo».",
     "vectorizada": "{donde}: vectorizada (SVG nítido). Vuelve a crear el video para verla en la revisión; si no te gusta, vuelve a la versión anterior en Historial.",
     "vectorizadaCorto": "Vectorizada.",
     "agregadoEn": "«{nombre}» agregado en {s} s.",
@@ -1023,6 +1042,8 @@
     "vSonidosDet": "Golpes, transiciones y la onda de audio",
     "vAnimados": "Efectos animados",
     "vAnimadosDet": "Textos y gráficos que se mueven",
+    "vFotos": "Fotos reales",
+    "vFotosDet": "Cambia las imágenes de IA por fotos",
     "vPlanos": "Planos de lanzamiento",
     "vPlanosDet": "Tomas extra para presentar algo",
     "vAvatar": "Avatar y presentador",

@@ -1,0 +1,45 @@
+{
+  "titulo": "Learned rules",
+  "que": "What you correct once becomes a rule for Claude Code, Codex and the models on this computer. If you said it, it applies right away in that repo; if the AI suggests it or it covers every repo, it waits for your yes.",
+  "cargando": "Reading the rules…",
+  "falta": "The “aprende” command, which stores the rules, is not on this computer.",
+  "todos": "All repos",
+  "filtro": "What to see",
+  "editar": "Edit",
+  "guardar": "Save",
+  "cancelar": "Cancel",
+  "detalle": "Where it comes from",
+  "dijiste": "You said: “{cita}”",
+  "citaDudosa": "The AI says you asked for this, but it could not be checked: “{cita}”",
+  "senal": "Recalled when this appears: {lista}",
+  "usos": "{n, plural, one {recalled # time} other {recalled # times}}",
+  "origen": {
+    "persona": "you said it",
+    "ia": "suggested by the AI"
+  },
+  "nueva": {
+    "titulo": "Teach a rule",
+    "ejemplo": "Prices always include taxes",
+    "donde": "Where it applies",
+    "guardar": "Teach"
+  },
+  "filtros": {
+    "confirmar": "To confirm",
+    "repasar": "To review",
+    "valen": "In use",
+    "retiradas": "Retired"
+  },
+  "nada": {
+    "confirmar": "Nothing is waiting for your yes.",
+    "repasar": "Nothing to review. A rule comes back here after three months without being confirmed.",
+    "valen": "No rules in use yet.",
+    "retiradas": "You have not retired any."
+  },
+  "acciones": {
+    "aceptar": "Yes, remember",
+    "rechazar": "No",
+    "sigue": "Still applies",
+    "retirar": "Retire",
+    "volver": "Use again"
+  }
+}

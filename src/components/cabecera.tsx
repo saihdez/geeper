@@ -169,7 +169,7 @@ function suscribirAsistente(avisar: () => void) {
   window.addEventListener(EVENTO_ASISTENTE_ESTADO, avisar);
   return () => window.removeEventListener(EVENTO_ASISTENTE_ESTADO, avisar);
 }
-const useAsistenteAbierto = () =>
+export const useAsistenteAbierto = () =>
   useSyncExternalStore(suscribirAsistente, () => document.documentElement.hasAttribute("data-asistente"), () => false);
 
 /** Los cuatro botones del encabezado. `compacta`: sin la palabra «Asistente» (teléfono). */

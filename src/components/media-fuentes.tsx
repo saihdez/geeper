@@ -195,7 +195,7 @@ export function PestanaFuentes({ buscar, ajustes, cambiar, vista, pie, previas =
       <div className="flex flex-wrap items-center gap-2 max-sm:hidden" role="group" aria-label={t("categoriasEtiqueta")}>
         {(["todas", ...CATEGORIAS.map((c) => c.valor)] as const).map((c) => (
           <button key={c} type="button" aria-pressed={ajustes.categoria === c} onClick={() => cambiar({ categoria: c })}
-            className={`h-9 rounded-full border px-3 text-sm transition-colors ${ajustes.categoria === c ? "border-transparent bg-[#0a84ff] text-white" : "border-transparent bg-white/[.06] text-texto-2 [@media(hover:hover)_and_(pointer:fine)]:hover:text-white"}`}>
+            className={`h-9 rounded-full border px-3 text-sm transition-colors ${ajustes.categoria === c ? "border-transparent bg-boton text-white" : "border-transparent bg-white/[.06] text-texto-2 [@media(hover:hover)_and_(pointer:fine)]:hover:text-white"}`}>
             {c === "todas" ? t("todas") : t(`categorias.${c}`)}
           </button>
         ))}
@@ -248,7 +248,7 @@ export function PestanaFuentes({ buscar, ajustes, cambiar, vista, pie, previas =
               {ocupada ? t("quitando") : t("quitar")}
             </button>
           ) : (
-            <button type="button" disabled={ocupada} onClick={() => void accion(familia, "instalar")} className={`${BOTON} border-transparent bg-[#0a84ff] text-white [@media(hover:hover)_and_(pointer:fine)]:hover:bg-white/85`}>
+            <button type="button" disabled={ocupada} onClick={() => void accion(familia, "instalar")} className={`${BOTON} border-transparent bg-boton text-white [@media(hover:hover)_and_(pointer:fine)]:hover:bg-white/85`}>
               {ocupada ? t("instalando") : t("instalar")}
             </button>
           );

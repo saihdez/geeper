@@ -1,20 +1,8 @@
 "use client";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { textoCreditos, type DatosCreditos } from "@/lib/creditos-texto";
 import { Aviso, useSondeo } from "./comun";
-
-export interface DatosCreditos {
-  listo: boolean;
-  hacenFalta?: boolean;
-  lineas?: string[];
-  avisos?: string[];
-  cortesia?: string | null;
-}
-
-/** El texto de créditos que va al final de la descripción (vacío si no hace falta ninguno). */
-export function textoCreditos(d: DatosCreditos | null): string {
-  return d?.hacenFalta && d.lineas?.length ? `Créditos:\n${d.lineas.join("\n")}` : "";
-}
 
 /**
  * ¿Hay que dar crédito al publicar? Lo dice en una frase y, si hace falta, da el texto listo para copiar.

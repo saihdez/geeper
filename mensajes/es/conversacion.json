@@ -1,0 +1,39 @@
+{
+  "intro": "Escribe un tema y te muestro qué busca, qué pregunta y qué ve la gente, para que tu próximo video conteste algo que ya les interesa.",
+  "tema": "¿Sobre qué tema?",
+  "ejemplo": "barbería",
+  "mirar": "Mirar",
+  "mirando": "Mirando…",
+  "prueba": "Prueba con:",
+  "tarda": "Miro qué busca y pregunta la gente sobre «{tema}». Tarda unos 15 segundos.",
+  "deDonde": "Con una o dos palabras sale más. Miro el buscador de Google y YouTube; sólo se envía el tema.",
+  "tusTemas": "Tus temas",
+  "mirado": "Mirado {cuando}",
+  "seguir": "Cada semana",
+  "otraVez": "Actualizar",
+  "quitar": "Quitar",
+  "partes": { "etiqueta": "Qué quieres ver", "buscan": "Búsquedas", "preguntan": "Preguntas", "videos": "Videos", "ideas": "Ideas" },
+  "nueva": "Nueva",
+  "crear": "Crear video",
+  "contestar": "Contestar",
+  "gustas": "{n, plural, one {a # persona le gustó} other {a # personas les gustó}}",
+  "verComentario": "Ver el comentario",
+  "porDia": "{n} vistas al día",
+  "vistas": "{n} en total",
+  "vacio": {
+    "buscan": "El buscador no completa nada con ese tema. Prueba con una palabra más general.",
+    "preguntan": "No encontré preguntas claras en los comentarios. Mira lo que busca la gente.",
+    "videos": "No encontré videos de este año sobre eso en tu idioma."
+  },
+  "sin": {
+    "buscador": "El buscador no respondió esta vez. Si ya habías mirado este tema, ves lo de la última vez.",
+    "youtube": "YouTube no respondió esta vez. Si ya habías mirado este tema, ves lo de la última vez."
+  },
+  "noRespondio": "No respondió esta vez. Prueba «Mirar otra vez» en un rato.",
+  "ideasTexto": "La IA propone cinco videos. Cada uno contesta algo que la gente buscó o preguntó, y te digo qué.",
+  "dameIdeas": "Dame ideas",
+  "otras": "Dame otras",
+  "pensando": "Pensando…",
+  "empieza": "Empieza diciendo:",
+  "contesta": "Contesta: «{texto}»"
+}

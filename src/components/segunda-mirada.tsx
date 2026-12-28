@@ -5,14 +5,17 @@ import type { Mirada } from "@/servicios/segunda-mirada";
 import { postJson } from "./comun";
 import { SelectorModelo } from "./selector-modelo";
 
+/** `falta`: por qué no miró las imágenes (el modelo elegido no las recibe, o no hay un video de esta versión). */
+type Respuesta = Mirada & { falta: "modelo" | "video" | null };
+
 /** «Segunda mirada»: qué entiende alguien que no sabe nada del video. La persona compara; no hay nota. */
 export function SegundaMirada({ proyectoId }: { proyectoId: string }) {
   const t = useTranslations("editor.segundaMirada");
-  const [estado, setEstado] = useState<{ cargando?: boolean; mirada?: Mirada; error?: string }>({});
+  const [estado, setEstado] = useState<{ cargando?: boolean; mirada?: Respuesta; error?: string }>({});
   const pedir = async () => {
     setEstado({ cargando: true });
     try {
-      setEstado({ mirada: await postJson<Mirada>(`/api/proyectos/${proyectoId}/segunda-mirada`, {}) });
+      setEstado({ mirada: await postJson<Respuesta>(`/api/proyectos/${proyectoId}/segunda-mirada`, {}) });
     } catch (e) {
       setEstado({ error: e instanceof Error ? e.message : String(e) });
     }
@@ -35,6 +38,7 @@ export function SegundaMirada({ proyectoId }: { proyectoId: string }) {
         {estado.error && <p className="text-xs text-red-300" role="alert">{estado.error}</p>}
         {m && (
           <div className="space-y-2" role="status">
+            <p className="text-xs text-tenue">{m.imagenes ? t("miro", { n: m.imagenes }) : t(`soloPalabras.${m.falta ?? "fallo"}`)}</p>
             <dl className="space-y-1">
               {([[t("trata"), m.trata], [t("paraQuien"), m.paraQuien], [t("pide"), m.pide]] as const).map(([pregunta, respuesta]) => (
                 <div key={pregunta}>

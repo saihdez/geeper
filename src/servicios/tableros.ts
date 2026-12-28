@@ -5,10 +5,9 @@
  * Las imágenes son tokens de la biblioteca; el tablero sólo guarda dónde va cada una.
  */
 import { randomBytes } from "node:crypto";
-import fs from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
-import { escribirAtomico } from "@/lib/archivos";
+import { listaJson } from "@/lib/lista-json";
 import { dirMotor, ES_TOKEN } from "./artcraft-motor/medios";
 import { anotarNegocio } from "@/lib/pertenencia";
 
@@ -38,43 +37,7 @@ export const CambioTablero = z.object({
 
 const Tablero = CambioTablero.extend({ id: z.string().regex(ES_TABLERO), creado: z.string(), actualizado: z.string() });
 export type Tablero = z.infer<typeof Tablero>;
-const Archivo = z.object({ tableros: z.array(Tablero) });
-
-const ruta = () => path.join(dirMotor(), "tableros.json");
-
-async function leer(): Promise<Tablero[]> {
-  let texto: string;
-  try {
-    texto = await fs.readFile(ruta(), "utf8");
-  } catch {
-    return [];
-  }
-  let datos: unknown;
-  try {
-    datos = JSON.parse(texto);
-  } catch {
-    datos = null;
-  }
-  const r = Archivo.safeParse(datos);
-  if (r.success) return r.data.tableros;
-  // Un archivo roto no se pisa: se aparta para poder recuperarlo a mano.
-  await fs.rename(ruta(), `${ruta()}.roto-${Date.now()}`).catch(() => {});
-  return [];
-}
-
-let cola: Promise<unknown> = Promise.resolve();
-/** Cambia la lista de a uno (dos pedidos a la vez no se pisan). Si `cambio` lanza, no se guarda nada. */
-function cambiar<T>(cambio: (lista: Tablero[]) => T): Promise<T> {
-  const r = cola.then(async () => {
-    const lista = await leer();
-    const valor = cambio(lista);
-    await fs.mkdir(dirMotor(), { recursive: true });
-    await escribirAtomico(ruta(), JSON.stringify({ tableros: lista }, null, 2));
-    return valor;
-  });
-  cola = r.catch(() => {});
-  return r;
-}
+const { leer, cambiar } = listaJson(() => path.join(dirMotor(), "tableros.json"), "tableros", Tablero);
 
 export const listarTableros = async () => (await leer()).sort((a, b) => b.actualizado.localeCompare(a.actualizado));
 export const leerTablero = async (id: string) => (ES_TABLERO.test(id) ? (await leer()).find((t) => t.id === id) ?? null : null);

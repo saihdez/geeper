@@ -6,6 +6,7 @@
 import { existsSync } from "node:fs";
 import fs from "node:fs/promises";
 import type { Chequeo, Reparo } from "./doctor";
+import { sincronizadoresConError } from "./skills-al-dia";
 import { prepararEstudio } from "@/lib/estudio";
 import { correrHf } from "@/lib/hyperframes";
 import { iniciarInstalacion } from "@/lib/instalar-photocraft";
@@ -17,7 +18,7 @@ import { dirDatos, HYPERFRAMES_VERSION, MPT_DIR } from "@/lib/rutas";
 export interface ResultadoReparo { reparo: Reparo; ok: boolean; texto: string }
 
 /** En qué orden: primero Docker, después lo que vive dentro de él (pura). */
-const ORDEN: Reparo[] = ["docker", "contenedores-mpt", "api-mpt", "carpeta-datos", "hyperframes", "photocraft", "vectorcraft", "estudio"];
+const ORDEN: Reparo[] = ["docker", "contenedores-mpt", "api-mpt", "carpeta-datos", "hyperframes", "photocraft", "vectorcraft", "estudio", "skills"];
 export function reparosDe(chequeos: readonly Chequeo[]): Reparo[] {
   const hay = new Set(chequeos.filter((c) => c.reparo && (!c.ok || c.aviso)).map((c) => c.reparo!));
   return ORDEN.filter((r) => hay.has(r));
@@ -95,6 +96,14 @@ const ACCIONES: Record<Reparo, () => Promise<ResultadoReparo>> = {
   async estudio() {
     prepararEstudio();
     return { reparo: "estudio", ok: true, texto: "Empecé a preparar el estudio (voz, subtítulos y clips); sigue solo." };
+  },
+  async skills() {
+    // Por su servicio, que trae el PATH y el candado de cada sincronizador.
+    await Promise.all(sincronizadoresConError().map((n) => correr("systemctl", ["--user", "start", `skills-${n}.service`], { permitirFallo: true, timeout: 300_000 }).catch(() => null)));
+    const siguen = sincronizadoresConError();
+    return siguen.length
+      ? { reparo: "skills", ok: false, texto: `Volví a traer las skills, pero siguen fallando: ${siguen.join(", ")}` }
+      : { reparo: "skills", ok: true, texto: "Volví a traer las skills de los agentes y quedaron al día." };
   },
 };
 

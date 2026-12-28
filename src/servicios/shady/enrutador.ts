@@ -60,7 +60,9 @@ function ultimoGpt(modelos: readonly string[], familia: string): string | null {
   return mejor?.[1] ?? null;
 }
 
-const LOCALES = ["basalt:qwen4", "lms:qwen4-35b-a3b", "local"];
+/** Qwen4 35B con el adaptador para programar (llama-local.ts). */
+export const QWEN4_CODIGO = "gguf:Qwen4-35B-A3B-Fable-5-Coding.gguf";
+const LOCALES = ["basalt:qwen4", "lms:qwen4-35b-a3b", QWEN4_CODIGO, "local"];
 const deInternetGratis = (id: string) => id.startsWith("nemotron");
 const veImagenes = (id: string) => id.startsWith("claude:") || id.startsWith("chatgpt:");
 
@@ -80,9 +82,9 @@ export function rutaAutomatica(c: Clasificacion, d: Disponibles, evitar: readonl
   };
   const hay = (id: string) =>
     id === "local" ? d.local : id.startsWith("nemotron") ? d.nube : d.modelos.includes(id);
-  // Qwen4 35B: con basalt si está, si no por LM Studio.
+  // Qwen4 35B: con basalt si está, si no por LM Studio. El de programar, sólo para código.
   const conQwen4 = escalera[c.nivel].flatMap((id) => (id === "basalt:qwen4" ? [id, "lms:qwen4-35b-a3b"] : [id]));
-  let ruta = conQwen4.filter((id): id is string => !!id && hay(id) && !evitar.includes(id));
+  let ruta = conQwen4.filter((id): id is string => !!id && hay(id) && !evitar.includes(id) && (id !== QWEN4_CODIGO || c.tipo === "codigo"));
   // Con imágenes sólo sirven Claude y ChatGPT; si no hay ninguno de esta escalera, cualquiera de ellos.
   if (c.imagenes) {
     const ven = ruta.filter(veImagenes);

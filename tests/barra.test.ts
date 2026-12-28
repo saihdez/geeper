@@ -22,14 +22,14 @@ const pintar = (r: string) => {
 const secciones = (html: string) => /<nav[^>]*aria-label="Secciones"[^>]*>([\s\S]*?)<\/nav>/.exec(html)?.[1] ?? "";
 
 describe("panel de la izquierda", () => {
-  it("arriba va «Mi negocio», después lo de inicio y tres grupos abiertos; al final, Ayuda", () => {
+  it("arriba va «Mi negocio», después lo de inicio y los grupos abiertos; al final, Ayuda", () => {
     const nav = secciones(pintar("/"));
     const titulos = [...nav.matchAll(/class="panel-grupo-titulo"[^>]*><span>([^<]+)<\/span>/g)].map((m) => m[1]);
-    expect(titulos).toEqual(["Crear", "Editar", "Publicar"]);
+    expect(titulos).toEqual(["Crear", "Publicar"]);
     expect(nav.indexOf('href="/negocios"')).toBeGreaterThan(-1);
     expect(nav.indexOf('href="/negocios"')).toBeLessThan(nav.indexOf('href="/biblioteca"'));
     expect(nav.match(/href="\/negocios"/g)).toHaveLength(1);
-    expect(nav.match(/class="panel-grupo-titulo"[^>]*aria-expanded="true"/g)).toHaveLength(3);
+    expect(nav.match(/class="panel-grupo-titulo"[^>]*aria-expanded="true"/g)).toHaveLength(2);
     expect(nav).not.toMatch(/<ul[^>]*hidden/);
     expect(nav).toContain('href="/ayuda"');
   });
@@ -37,20 +37,19 @@ describe("panel de la izquierda", () => {
   it("dentro de una herramienta siguen visibles las de los otros grupos", () => {
     const crear = secciones(pintar("/clips"));
     expect(crear).toMatch(/<ul id="[^"]*-crear">/);
-    expect(crear).toMatch(/<ul id="[^"]*-editar">/);
     expect(crear).toMatch(/<ul id="[^"]*-publicar">/);
   });
 
-  it("todos los destinos tienen icono; los que van aparte no salen en el menú y los demás una sola vez", () => {
+  it("todos los destinos tienen icono; los que van aparte o dentro de otra no salen en el menú y los demás una sola vez", () => {
     const nav = secciones(pintar("/"));
     for (const d of DESTINOS) {
       expect(RUTAS_CON_ICONO.has(d.seccion ?? d.ruta), d.id).toBe(true);
-      expect(nav.split(`href="${d.ruta}"`).length - 1, d.id).toBe(d.grupo === "aparte" ? 0 : 1);
+      expect(nav.split(`href="${d.ruta}"`).length - 1, d.id).toBe(d.grupo === "aparte" || d.dentroDe ? 0 : 1);
     }
   });
 
   it("lo que va como pestaña marca en el menú su sección", () => {
-    for (const [pagina, entrada] of [["/foto-a-3d", "/escenas-3d"], ["/lugar-3d", "/escenas-3d"], ["/modelos-3d", "/modelos-3d"], ["/programas", "/media"], ["/videos", "/biblioteca"]]) {
+    for (const [pagina, entrada] of [["/foto-a-3d", "/escenas-3d"], ["/lugar-3d", "/escenas-3d"], ["/modelos-3d", "/escenas-3d"], ["/clips/abc", "/nuevo"], ["/editar/foto", "/imagen"], ["/invitaciones/abc", "/webs/nueva"], ["/resultados", "/cuentas"], ["/programas", "/media"], ["/videos", "/biblioteca"]]) {
       expect(secciones(pintar(pagina!)), pagina).toMatch(new RegExp(`<a[^>]*aria-current="page"[^>]*href="${entrada}"|<a[^>]*href="${entrada}"[^>]*aria-current="page"`));
     }
     expect(secciones(pintar("/escenas-3d"))).toContain('<span class="panel-nombre">3D</span>');

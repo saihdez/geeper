@@ -1,7 +1,8 @@
 /**
  * «Abrir X con asistente»: abre el programa de escritorio de una app Craft con su canal de control y, por cada
  * pedido, corre Claude Code o Codex (la suscripción de Claude o de ChatGPT de la persona) con sólo las
- * herramientas MCP de esa app abierta.
+ * herramientas MCP de esa app abierta y, si está dentro de Geeper, viendo y usando su pantalla (pantalla-control.ts).
+ * Con un modelo de esta PC, Codex hace de agente y le habla por el puente de ShadyAI: nada sale de la computadora.
  * No tiene acceso a la computadora: ni terminal ni archivos fuera de la carpeta de programas.
  */
 import { sinLecturasDeCache, tokensDeResultado } from "./shady/tokens";
@@ -17,25 +18,56 @@ import { versionesClaude } from "./claude-version";
 import { APPS_CRAFT, type AppCraft } from "@/lib/craft-web";
 import { otrasOpciones } from "@/lib/conocimiento";
 import { guiaDe } from "@/lib/craft-wiki";
-import { cliEscritorio, ESCRITORIO_CRAFT, programa, versionEscritorio } from "@/lib/craft-escritorio";
+import { abrirEscritorio, cliEscritorio, ESCRITORIO_CRAFT, instalacionEscritorio, instalarEscritorio, programa, versionEscritorio } from "@/lib/craft-escritorio";
+import { abrirAvnac, AVNAC, estadoAvnac, instalacionAvnac, instalarAvnac } from "@/lib/avnac";
+import { abrirArtcraft, ARTCRAFT, instalacionArtcraft, instalarArtcraft, versionArtcraft } from "./artcraft";
+import type { EstadoInstalacion } from "@/lib/instalar-craft";
+import { abrirMotorProgramas, abrirPuente, argsPuente, type Puente } from "./shady/puente-codigo";
+import { esModeloDeEstaPc } from "./shady/texto";
 import { argModeloCodex, entornoCodex, leerEventoCodex, rutaCodex, sinHerramientasCodex } from "./chatgpt-texto";
 import { entornoDeCuenta, leerLista, ordenDeUso, TERMINAL, type TipoCuenta } from "./cuentas-lista";
 
 /** La cuenta que se usa primero (src/servicios/cuentas-lista.ts): la conversación sigue en ella. */
 const cuentaPrimera = (tipo: TipoCuenta) => entornoDeCuenta(tipo, ordenDeUso(leerLista()[tipo])[0] ?? TERMINAL);
-import { argsApp, argsChat, argsChatCodex, argsMcp, type Control, controlDe, instrucciones, mcpCodex } from "@/lib/programa-chat-texto";
+import { argsApp, argsChat, argsChatCodex, argsMcp, CLAVE_PANTALLA, type Control, controlDe, instrucciones, mcpCodex, pantallaCodex } from "@/lib/programa-chat-texto";
 import { type EventoShady, leerEventoClaude } from "./shady/texto";
 import { correr } from "@/lib/proceso";
 import { dirDatos, ESTUDIO } from "@/lib/rutas";
 import { buscarPrograma } from "@/lib/programa-windows";
-import { type Donde, integradaAbierta, lanzarIntegrado, motivoSinIntegrar } from "@/lib/ventana-integrada";
+import { preguntarTelefono } from "@/servicios/telefono";
+import { ControlPantalla, type EventoPantalla, servirControl } from "@/lib/pantalla-control";
+import { type Apertura, type Donde, integradaAbierta, lanzarIntegrado, motivoSinIntegrar, pantallaDe } from "@/lib/ventana-integrada";
 
-/**
- * Las apps que se pueden abrir con asistente. Fuera: Craft Anything (un taller con su propia IA), las nocturnas y
- * las compiladas, que todavía no publican el `<app>-cli` con el servidor de herramientas.
- */
-export const appConChat = (app: string): AppCraft | null =>
-  app === "craft-anything" ? null : (APPS_CRAFT.find((a) => a.app === app && !a.nocturna && !a.compilar) ?? null);
+/** Un programa que se puede abrir con asistente. */
+export interface ConChat {
+  app: string;
+  nombre: string;
+  /** null = no está instalado. */
+  version: () => Promise<string | null>;
+  instalacion: () => EstadoInstalacion | null;
+  instalar: () => EstadoInstalacion;
+  abrir: (donde: Donde) => Promise<Apertura>;
+  /** Su canal de control, si lo publica; sin él, el asistente lo usa mirando su pantalla. */
+  conCanal: boolean;
+}
+
+/** Los que no siguen el molde de las apps Craft. */
+const SUELTOS: ConChat[] = [
+  { app: ARTCRAFT.id, nombre: ARTCRAFT.nombre, version: async () => versionArtcraft(), instalacion: instalacionArtcraft, instalar: instalarArtcraft, abrir: abrirArtcraft, conCanal: false },
+  { app: AVNAC.id, nombre: AVNAC.nombre, version: async () => (await estadoAvnac()).instalada, instalacion: instalacionAvnac, instalar: instalarAvnac, abrir: abrirAvnac, conCanal: false },
+];
+
+const deCraft = (a: AppCraft): ConChat => ({
+  app: a.app, nombre: a.nombre, version: () => versionEscritorio(a.app), instalacion: () => instalacionEscritorio(a), instalar: () => instalarEscritorio(a),
+  abrir: (donde) => abrirEscritorio(a, donde),
+  // Las nocturnas y las compiladas no publican su `<app>-cli`; Craft Anything lo usa para copiar webs, no para manejar su ventana.
+  conCanal: !a.nocturna && !a.compilar && a.app !== "craft-anything",
+});
+
+export function appConChat(app: string): ConChat | null {
+  const craft = APPS_CRAFT.find((a) => a.app === app);
+  return craft ? deCraft(craft) : (SUELTOS.find((a) => a.app === app) ?? null);
+}
 
 /** La carpeta donde el asistente puede leer y guardar. */
 export const carpetaProgramas = () => path.join(dirDatos(), "programas");
@@ -57,11 +89,11 @@ export function rutaClaude(env = process.env, home = os.homedir()): string | nul
 interface Abierto {
   /** null mientras el programa espera que se abra su vista dentro de Geeper. */
   proceso: ChildProcess | null;
-  puerto: number;
-  control: Control;
   config: string;
-  /** El servidor MCP del programa, para Codex (que no lee el mcp.json). */
-  mcp: { comando: string; args: string[] };
+  /** El servidor MCP del programa, para Codex (que no lee el mcp.json); null si sólo se usa mirando su pantalla. */
+  mcp: { comando: string; args: string[] } | null;
+  /** Ver y usar su pantalla; null si está en su propia ventana. */
+  pantalla: { control: ControlPantalla; url: string; clave: string } | null;
   error: string;
   /** Puerto de la vista dentro de Geeper, o null si está en su propia ventana. */
   vista: number | null;
@@ -97,25 +129,56 @@ async function controlDeApp(app: string): Promise<Control | null> {
   return null;
 }
 
+/** Le da a la IA ojos y manos en el programa que está dentro de Geeper; se apagan con su pantalla. */
+async function conectarPantalla(app: string): Promise<Abierto["pantalla"]> {
+  const p = pantallaDe(app);
+  if (!p) return null;
+  const control = new ControlPantalla(p.socket);
+  const { url, clave, cerrar } = await servirControl(control);
+  p.alTocar(() => control.tocado());
+  p.alCerrar(() => {
+    control.cerrar();
+    cerrar();
+  });
+  return { control, url, clave };
+}
+
+function guardarConfig(a: Abierto) {
+  const servidores = {
+    ...(a.mcp ? { programa: { command: a.mcp.comando, args: a.mcp.args } } : {}),
+    ...(a.pantalla ? { pantalla: { type: "http", url: a.pantalla.url, headers: { Authorization: `Bearer ${a.pantalla.clave}` } } } : {}),
+  };
+  writeFileSync(a.config, JSON.stringify({ mcpServers: servidores }), { mode: 0o600 });
+}
+
+/** El asistente sólo mira y usa la pantalla: la app no trae canal de control, o ya estaba abierta y cerrarla perdería lo hecho. */
+async function abrirMirando(a: ConChat, donde: Donde, config: string): Promise<void> {
+  if (donde === "ventana" || motivoSinIntegrar()) throw new Error(`Para usar el asistente, abre ${a.nombre} dentro de Geeper.`);
+  const r = await a.abrir("dentro");
+  if (r.donde !== "dentro") throw new Error(`Para usar el asistente, abre ${a.nombre} dentro de Geeper.`);
+  const abierto: Abierto = { proceso: null, config, mcp: null, pantalla: await conectarPantalla(a.app), error: "", vista: r.puerto };
+  guardarConfig(abierto);
+  abiertos.set(a.app, abierto);
+}
+
 /** Abre la app con control (o deja la que ya está abierta). */
-export async function abrirConControl(a: AppCraft, donde: Donde = "dentro"): Promise<void> {
-  if (!ESCRITORIO_CRAFT || !(await versionEscritorio(a.app))) throw new Error(`${a.nombre} todavía no está instalada.`);
+export async function abrirConControl(a: ConChat, donde: Donde = "dentro"): Promise<void> {
+  if (!ESCRITORIO_CRAFT || !(await a.version())) throw new Error(`${a.nombre} todavía no está instalada.`);
   if (estaAbierto(a.app)) return;
-  const control = await controlDeApp(a.app);
-  if (!control) throw new Error(`${a.nombre} todavía no admite el asistente.`);
   const carpeta = carpetaProgramas();
   const privado = path.join(ESTUDIO, "asistente-programas", a.app);
   mkdirSync(carpeta, { recursive: true });
   mkdirSync(privado, { recursive: true, mode: 0o700 });
   const clave = path.join(privado, "clave");
   writeFileSync(clave, randomBytes(32).toString("hex"), { mode: 0o600 });
-  const puerto = await puertoLibre();
   const config = path.join(privado, "mcp.json");
+  const control = !a.conCanal || (donde === "dentro" && integradaAbierta(a.app) !== null) ? null : await controlDeApp(a.app);
+  if (!control) return abrirMirando(a, donde, config);
+  const puerto = await puertoLibre();
   const mcp = { comando: cliEscritorio(a.app), args: argsMcp(control, puerto, { clave, carpeta }) };
-  writeFileSync(config, JSON.stringify({ mcpServers: { programa: { command: mcp.comando, args: mcp.args } } }), { mode: 0o600 });
   const lanzar = (env: NodeJS.ProcessEnv) =>
     spawn(programa(a.app), argsApp(control, puerto, { clave, carpeta }), { cwd: carpeta, env, detached: true, stdio: ["ignore", "ignore", "pipe"], windowsHide: false });
-  const abierto: Abierto = { proceso: null, puerto, control, config, mcp, error: "", vista: null };
+  const abierto: Abierto = { proceso: null, config, mcp, pantalla: null, error: "", vista: null };
   const vigilar = (proceso: ChildProcess) => {
     abierto.proceso = proceso;
     proceso.on("error", (e) => (abierto.error = e.message));
@@ -129,8 +192,11 @@ export async function abrirConControl(a: AppCraft, donde: Donde = "dentro"): Pro
   if (integrado) {
     abierto.vista = integrado.puerto;
     vigilar(integrado.proceso);
+    abierto.pantalla = await conectarPantalla(a.app);
+    guardarConfig(abierto);
     return;
   }
+  guardarConfig(abierto);
   const proceso = lanzar(process.env);
   vigilar(proceso);
   // Si le falta una librería del sistema se cierra enseguida: mejor decirlo que dejar el chat sin programa.
@@ -142,15 +208,49 @@ export async function abrirConControl(a: AppCraft, donde: Donde = "dentro"): Pro
   }
 }
 
-/** La conversación de Codex que sigue cada sesión del chat (Codex pone su propio id al empezar). */
+/**
+ * La conversación de Codex que sigue cada sesión del chat (Codex pone su propio id al empezar). ChatGPT y los modelos de
+ * esta PC guardan las suyas en carpetas distintas: si la persona cambia de uno a otro, empieza una nueva.
+ */
 const hilos = ((globalThis as unknown as { __hilosCodex?: Map<string, string> }).__hilosCodex ??= new Map<string, string>());
+/** Las sesiones que empezaron con Codex: Claude Code todavía no las conoce. */
+const sinClaude = ((globalThis as unknown as { __sesionesSinClaude?: Set<string> }).__sesionesSinClaude ??= new Set<string>());
+
+export type EventoPrograma = EventoShady | EventoPantalla;
+
+/** Los pasos en la pantalla los cuenta ella misma, en palabras: el nombre de la herramienta sobra. */
+const DE_PANTALLA = /^(mcp__pantalla__|Usa (mirar|usar|terminar)$)/;
+const sinPasosDePantalla = (eventos: EventoShady[]) => eventos.filter((e) => e.tipo !== "herramienta" || !DE_PANTALLA.test(e.texto));
+
+/** Cómo ve la IA este programa, para sus instrucciones. */
+const comoVe = (a: Abierto) => (!a.pantalla ? "no" : a.mcp ? "tambien" : "solo");
+
+/** El «sí» o el «no» de la persona a una acción delicada. false si ya no esperaba respuesta. */
+export const responderPermiso = (app: string, si: boolean) => abiertos.get(app)?.pantalla?.control.responder(si) ?? false;
+
+/** Las manos en la pantalla empiezan con el pedido y se detienen con él. */
+export function usarPantalla(app: string, avisar: (e: EventoPantalla) => void): { detener: () => { sinComprobar: boolean } } {
+  const c = abiertos.get(app)?.pantalla?.control;
+  /** La misma pregunta, en el teléfono: vale la primera respuesta y la otra se retira. */
+  let enTelefono: AbortController | null = null;
+  c?.empezar((e) => {
+    avisar(e);
+    enTelefono?.abort();
+    enTelefono = null;
+    if (e.tipo !== "permiso") return;
+    const { signal } = (enTelefono = new AbortController());
+    void preguntarTelefono(`${appConChat(app)?.nombre ?? "El programa"}: ${e.texto}. ¿Lo apruebas?`, { si: "Sí, hazlo", no: "No", segundos: 235, signal })
+      .then((si) => { if (si !== null && !signal.aborted) c.responder(si); });
+  });
+  return { detener: () => c?.detener() ?? { sinComprobar: false } };
+}
 
 export interface PedidoEnCurso {
   proceso: ChildProcess;
   /** Una línea de la salida en pasos para la persona. */
-  leer: (linea: string) => EventoShady[];
-  /** Quién responde, para los mensajes de error. */
-  quien: string;
+  leer: (linea: string) => EventoPrograma[];
+  /** Qué se le dice a la persona si se detiene sin explicar por qué. */
+  alFallar: string;
 }
 
 /** Anota lo que gastó el pedido, cuando el programa lo informa al terminar. */
@@ -159,45 +259,82 @@ function contar(lugar: "claude" | "chatgpt", modelo: string, linea: string) {
   if (tokens) anotarUso(lugar, modelo, { tokens: sinLecturasDeCache(tokens) });
 }
 
-/** Corre un pedido en Claude Code o, si se eligió ChatGPT (`chatgpt:<modelo>`), en Codex. */
-export function pedirAlPrograma(a: AppCraft, pedido: string, sesion: string, nueva: boolean, modelo = "auto"): PedidoEnCurso {
+const sinSesion = (quien: string) => `${quien} no pudo responder. Revisa que tengas la sesión iniciada.`;
+
+interface Pedido { texto: string; sesion: string; nueva: boolean; modelo: string }
+
+/**
+ * Corre un pedido en Claude Code o en Codex, con ChatGPT (`chatgpt:<modelo>`) o con un modelo de esta PC (`basalt:`, `lms:`).
+ * `aviso` cuenta lo que se espera mientras ese modelo carga; `signal` lo cancela.
+ */
+export async function pedirAlPrograma(a: ConChat, { texto: pedido, sesion, nueva, modelo }: Pedido, op: { signal: AbortSignal; aviso: (t: string) => void }): Promise<PedidoEnCurso> {
   const abierto = abiertos.get(a.app);
   if (!abierto || !estaAbierto(a.app)) throw new Error(`${a.nombre} no está abierto. Vuelve a abrirlo.`);
-  if (!abierto.proceso) throw new Error(`${a.nombre} todavía se está abriendo. Espera un momento y vuelve a pedirlo.`);
-  if (modelo.startsWith("chatgpt:")) return pedirConCodex(a, abierto, pedido, sesion, nueva, modelo.slice("chatgpt:".length));
+  if (abierto.mcp && !abierto.proceso) throw new Error(`${a.nombre} todavía se está abriendo. Espera un momento y vuelve a pedirlo.`);
+  const local = esModeloDeEstaPc(modelo);
+  if (local || modelo.startsWith("chatgpt:")) {
+    if (nueva) sinClaude.add(sesion);
+    if (!local) return pedirConCodex(a, abierto, { texto: pedido, sesion, nueva, modelo: modelo.slice("chatgpt:".length) });
+    if (!rutaCodex()) throw new Error(SIN_CODEX);
+    const motor = await abrirMotorProgramas(modelo, op.signal, op.aviso, a.nombre);
+    const puente = await abrirPuente(motor).catch(async (e: unknown) => { await motor.cerrar(); throw e; });
+    try {
+      op.signal.throwIfAborted();
+      const p = pedirConCodex(a, abierto, { texto: pedido, sesion, nueva, modelo }, puente);
+      // El modelo ocupa la tarjeta: se suelta apenas termina el pedido.
+      p.proceso.once("close", () => void puente.cerrar().catch(console.warn));
+      p.proceso.once("error", () => void puente.cerrar().catch(console.warn));
+      return p;
+    } catch (e) {
+      await puente.cerrar();
+      throw e;
+    }
+  }
   const claude = rutaClaude();
   if (!claude) throw new Error("No encontré Claude Code en esta computadora. Instálalo e inicia sesión para usar el asistente.");
   const env: NodeJS.ProcessEnv = { ...process.env };
   // Entra con la sesión de la suscripción, no con claves ni variables heredadas de la app.
   for (const k of Object.keys(env)) if (k === "ELECTRON_RUN_AS_NODE" || k === "ANTHROPIC_API_KEY" || k.startsWith("CLAUDE")) delete env[k];
   env.PATH = `${path.dirname(claude)}${path.delimiter}${env.PATH ?? ""}`;
+  env.MCP_TOOL_TIMEOUT = "280000"; // Una acción delicada espera a la persona.
   Object.assign(env, versionesClaude(env), cuentaPrimera("claude"));
-  const proceso = spawn(claude, argsChat({ pedido, config: abierto.config, nombre: a.nombre, carpeta: carpetaProgramas(), sesion, nueva, modelo, guia: guiaDe(a.app, { pedido, max: 8000 }), otras: otrasOpciones(pedido, a.app) }), {
+  const proceso = spawn(claude, argsChat({ pedido, config: abierto.config, nombre: a.nombre, carpeta: carpetaProgramas(), sesion, nueva: nueva || sinClaude.delete(sesion), modelo, guia: guiaDe(a.app, { pedido, max: 8000 }), otras: otrasOpciones(pedido, a.app), ve: comoVe(abierto) }), {
     cwd: path.dirname(abierto.config),
     env,
     stdio: ["ignore", "pipe", "pipe"],
     windowsHide: true,
   });
-  return { proceso, leer: (l) => { contar("claude", modelo, l); return leerEventoClaude(l); }, quien: "Claude Code" };
+  return { proceso, leer: (l) => { contar("claude", modelo, l); return sinPasosDePantalla(leerEventoClaude(l)); }, alFallar: sinSesion("Claude Code") };
 }
 
-function pedirConCodex(a: AppCraft, abierto: Abierto, pedido: string, sesion: string, nueva: boolean, modelo: string): PedidoEnCurso {
+const SIN_CODEX = "No encontré Codex en esta computadora. Instálalo en Apps para usar el asistente con este modelo.";
+
+/** Lo que el programa mande a la tarjeta espera a que este modelo la suelte: si se queda mirando, no termina nunca. */
+const OCUPA_TARJETA = " Mientras trabajas ocupas la tarjeta de video: lo que el programa mande a crear con IA empieza cuando termines. Déjalo pedido, dilo y termina, sin esperarlo.";
+
+/** `puente`: Codex habla con un modelo de esta PC, sin la cuenta de ChatGPT. */
+function pedirConCodex(a: ConChat, abierto: Abierto, { texto: pedido, sesion, nueva, modelo }: Pedido, puente?: Puente): PedidoEnCurso {
   const codex = rutaCodex();
-  if (!codex) throw new Error("No encontré Codex en esta computadora. Instálalo e inicia sesión con ChatGPT para usar el asistente.");
-  if (nueva) hilos.delete(sesion);
-  const hilo = hilos.get(sesion);
+  if (!codex) throw new Error(SIN_CODEX);
+  const clave = `${puente ? "local" : "chatgpt"}:${sesion}`;
+  if (nueva) hilos.delete(clave);
+  const hilo = hilos.get(clave);
+  const casa = path.join(ESTUDIO, "asistente-programas", "codex-local");
+  if (puente) mkdirSync(casa, { recursive: true, mode: 0o700 });
+  const mcp = [...(abierto.mcp ? mcpCodex("programa", abierto.mcp.comando, abierto.mcp.args) : []), ...(abierto.pantalla ? pantallaCodex(abierto.pantalla.url) : [])];
+  const env = { ...entornoCodex(codex, puente ? { CODEX_HOME: casa, SHADY_PUENTE: puente.clave } : cuentaPrimera("chatgpt")), ...(abierto.pantalla ? { [CLAVE_PANTALLA]: abierto.pantalla.clave } : {}) };
   const proceso = spawn(
     codex,
-    argsChatCodex({ mcp: mcpCodex("programa", abierto.mcp.comando, abierto.mcp.args), sinHerramientas: sinHerramientasCodex(), modelo: argModeloCodex(modelo), hilo }),
-    { cwd: path.dirname(abierto.config), env: entornoCodex(codex, cuentaPrimera("chatgpt")), stdio: ["pipe", "pipe", "pipe"], windowsHide: true },
+    argsChatCodex({ mcp, sinHerramientas: sinHerramientasCodex(), modelo: puente ? argsPuente(puente, modelo) : argModeloCodex(modelo), hilo }),
+    { cwd: path.dirname(abierto.config), env, stdio: ["pipe", "pipe", "pipe"], windowsHide: true },
   );
   proceso.stdin?.on("error", () => {});
-  proceso.stdin?.end(hilo ? pedido : `${instrucciones(a.nombre, carpetaProgramas(), guiaDe(a.app, { pedido, max: 8000 }), otrasOpciones(pedido, a.app))}\n\nPedido de la persona: ${pedido}`);
+  proceso.stdin?.end(hilo ? pedido : `${instrucciones(a.nombre, carpetaProgramas(), guiaDe(a.app, { pedido, max: 8000 }), otrasOpciones(pedido, a.app), comoVe(abierto))}${puente ? OCUPA_TARJETA : ""}\n\nPedido de la persona: ${pedido}`);
   const leer = (linea: string) => {
-    contar("chatgpt", modelo, linea);
+    if (!puente) contar("chatgpt", modelo, linea);
     const r = leerEventoCodex(linea);
-    if (r.hilo) hilos.set(sesion, r.hilo);
-    return r.eventos;
+    if (r.hilo) hilos.set(clave, r.hilo);
+    return sinPasosDePantalla(r.eventos);
   };
-  return { proceso, leer, quien: "Codex" };
+  return { proceso, leer, alFallar: puente ? "El modelo de esta PC se detuvo sin terminar. Vuelve a pedirlo o elige otro." : sinSesion("Codex") };
 }

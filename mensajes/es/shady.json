@@ -352,6 +352,14 @@
     "sinNombre": "Cambio sin nombre",
     "nuevoNombre": "Nuevo nombre",
     "opciones": "Opciones de «{titulo}»",
+    "borrarCarpeta": "Borrar todas las conversaciones de {carpeta}",
+    "borrarCarpetaCuantas": "{n, plural, one {Se borrará # conversación} other {Se borrarán # conversaciones}} de esta carpeta. No se puede deshacer. Las fijadas y lo que ya integraste se conservan.",
+    "borrarCarpetaNinguna": "No hay nada que se pueda borrar ahora.",
+    "borrarCarpetaSinIntegrar": "{n, plural, one {# está sin integrar: si tiene cambios, se pierden.} other {# están sin integrar: si tienen cambios, se pierden.}}",
+    "borrarCarpetaTrabajando": "{n, plural, one {# está trabajando y se queda.} other {# están trabajando y se quedan.}}",
+    "borrarCarpetaAvance": "Borrando {n} de {total}…",
+    "borrarCarpetaFallo": "{n, plural, one {# no se pudo borrar} other {# no se pudieron borrar}}: {motivo}",
+    "borrarCarpetaSi": "{n, plural, one {Sí, borrarla} other {Sí, borrar las #}}",
     "borrarTarea": "¿La borro? Se pierden los cambios que no integraste.",
     "borrarHistorial": "¿La borro del historial?",
     "siBorrar": "Sí, borrar",
@@ -368,6 +376,7 @@
       "descartada": "Descartada"
     },
     "mas": "Más",
+    "porConfirmar": "{n} por confirmar",
     "secciones": {
       "imagenes": "Imágenes",
       "sites": "Sites",
@@ -375,7 +384,8 @@
       "proyectos": "Proyectos",
       "entregas": "Tablero de mejoras",
       "mapas": "Mapas de código",
-      "seguridad": "Seguridad"
+      "seguridad": "Seguridad",
+      "aprendido": "Lo aprendido"
     },
     "nuevoProyecto": "Proyecto nuevo",
     "publicar": "Publicar cambios",
@@ -582,6 +592,21 @@
     "noConecta": "No conecta",
     "manualAyuda": "Su autor la dejó así a propósito: se usa cuando la nombras (p. ej. /grill-me).",
     "sobra": "sobra",
+    "reposo": {
+      "titulo": "Peso de tus skills",
+      "total": "unos {n} tokens en cada conversación",
+      "intro": "En reposo, un paquete se sigue usando solo o con «/», pero casi no pesa. Vale desde la próxima conversación.",
+      "todos": "Poner en reposo (−{n} tokens)",
+      "etiqueta": "{nombre} en reposo",
+      "enReposo": "{n, plural, one {# skill} other {# skills}} en reposo · ahorra unos {tokens} tokens",
+      "despierto": "{n, plural, one {# skill} other {# skills}} · pesa unos {tokens} tokens",
+      "paquetes": {
+        "blender": "3D con Blender",
+        "consola": "Juegos de consola",
+        "bolsa": "Bolsa",
+        "negocio": "Lanzar un negocio"
+      }
+    },
     "repiten": {
       "titulo": "Se repiten",
       "cuantas": "{n, plural, one {# sobra} other {# sobran}}",
@@ -865,6 +890,7 @@
     }
   },
   "integrado": {
+    "asistente": "Usar con asistente",
     "apps": "← Apps",
     "ventanaPropia": "Abrir en su propia ventana",
     "cerrar": "Cerrar {nombre}",
@@ -876,22 +902,62 @@
     "lejos": "{nombre} es un programa de la computadora donde corre Geeper: ábrelo desde esa computadora.",
     "irApps": "Ir a Apps"
   },
+  "pruebas": {
+    "titulo": "Lo que pediste",
+    "comprobado": "Comprobado",
+    "fallo": "La prueba falló",
+    "sin_comprobar": "Sin comprobar",
+    "motivo": {
+      "no_corrio": "Ese comando no corrió.",
+      "antes": "Se probó antes del último cambio.",
+      "filtrado": "Su salida se filtró: no se sabe si falló."
+    },
+    "comprobar": "Pídele que lo compruebe",
+    "pedido": "Comprueba lo que quedó pendiente.",
+    "ninguna": "Cambió archivos y no dijo cómo lo comprobó. Pídele que lo pruebe antes de integrar."
+  },
+  "atajos": {
+    "titulo": "Mira esto antes de integrar",
+    "que": "La IA pudo haber tapado un problema en vez de arreglarlo. A veces hay un buen motivo.",
+    "prueba-saltada": "{n, plural, one {Dejó # prueba sin correr.} other {Dejó # pruebas sin correr.}}",
+    "prueba-borrada": "{n, plural, one {Borró # prueba.} other {Borró # pruebas.}}",
+    "error-callado": "{n, plural, one {Calló un error en # lugar.} other {Calló errores en # lugares.}}",
+    "regla-apagada": "{n, plural, one {Apagó # regla de calidad.} other {Apagó # reglas de calidad.}}",
+    "donde": "Dónde está",
+    "arreglar": "Pídele que lo arregle",
+    "pedido": "Arregla la causa, sin saltarte pruebas ni callar errores."
+  },
   "chatPrograma": {
+    "intro": "¿Qué quieres hacer en {nombre}?",
+    "ideas": ["¿Qué tengo abierto?", "Crea un documento nuevo y escribe el título", "Enséñame por dónde empezar"],
+    "placeholder": "¿Qué hago en {nombre}?",
+    "nueva": "Conversación nueva",
+    "abrirPanel": "Abrir asistente",
+    "enSuVentana": "{nombre} está abierto en su propia ventana. Pide los cambios en el panel.",
+    "eligeApp": "Elige una app para abrir su chat.",
     "preparando": "Preparando el asistente…",
-    "titulo": "Asistente de {nombre}",
     "ayuda": "Pide cambios y se hacen en el programa abierto. Sus archivos van en {carpeta}.",
-    "sinMotor": "Para el asistente hace falta Claude Code o Codex (ChatGPT) instalado y con tu sesión iniciada.",
+    "sinMotor": "Para el asistente hace falta Claude Code o Codex. Con un modelo de esta PC basta con Codex, sin iniciar sesión.",
     "avance": "Avance: instalando {nombre}",
     "instalar": "Instalar {nombre}",
     "abrir": "Abrir {nombre}",
-    "ejemplo": "Por ejemplo: «crea un documento nuevo y escribe el título» o «¿qué tengo abierto?».",
     "trabajando": "Trabajando…",
-    "placeholder": "¿Qué hago en el programa?",
     "pedido": "Tu pedido",
     "detener": "Detener",
     "detenido": "Detenido.",
-    "enviar": "Enviar",
-    "noEnviado": "No se pudo enviar."
+    "noEnviado": "No se pudo enviar.",
+    "comprobado": "Lo que pediste",
+    "requisito": {
+      "cumplido": "Comprobado",
+      "no_cumplido": "No quedó",
+      "sin_comprobar": "Sin comprobar"
+    },
+    "verCaptura": "Ver cómo quedó",
+    "cedido": "Te dejo el control. Sigo cuando sueltes el programa.",
+    "permiso": "¿Hago esto?",
+    "permisoSi": "Sí, hazlo",
+    "permisoNo": "No",
+    "usando": "Usando el programa. Tócalo si quieres tomar el control."
   },
   "estado": {
     "agentes": "{n, plural, =0 {Sin agentes} one {# agente} other {# agentes}}",

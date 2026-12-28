@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { VISTAS, type VisorMapa } from "./shady-visor";
-import { armarPedidoArreglo, IDEAS_DIAGRAMA, MAX_PREGUNTA, type DiagramaMapa, type EstadoMapas, type Hallazgo, type RepoMapa, type TamanoCodigo } from "@/servicios/shady/mapas";
+import { armarPedidoArreglo, IDEAS_DIAGRAMA, MAX_PREGUNTA, type CodigoRepetido, type DiagramaMapa, type EstadoMapas, type Hallazgo, type RepoMapa, type TamanoCodigo } from "@/servicios/shady/mapas";
 import { Aviso, Cargando, pedir, postJson, useSondeo } from "./comun";
 import { AdministrarRepos } from "./shady-repos";
 import type { Vista } from "./shady-historial";
@@ -269,6 +269,8 @@ function DetalleRepo({ abrir, r, instalado, actualizar, recargar, pedirCambio, a
 
       {r.tamano && <Tamano repo={r.repo} m={r.tamano} pedirCambio={pedirCambio} />}
 
+      {!!r.repetido?.grupos && <Repetido repo={r.repo} m={r.repetido} pedirCambio={pedirCambio} />}
+
       <Diagramas abrir={abrir} r={r} instalado={instalado} recargar={recargar} />
     </div>
   );
@@ -302,6 +304,31 @@ function Tamano({ repo, m, pedirCambio }: { repo: string; m: TamanoCodigo; pedir
           {m.mayores.map(([archivo, n]) => <li key={archivo} className="flex justify-between gap-3"><span className="min-w-0 break-all font-mono">{archivo}</span><span className="shrink-0 tabular-nums">{f.number(n)}</span></li>)}
         </ul>
       </details>}
+    </section>
+  );
+}
+
+/** Funciones casi iguales en varios sitios; «Juntar» deja preparado el pedido, no lo empieza. */
+function Repetido({ repo, m, pedirCambio }: { repo: string; m: CodigoRepetido; pedirCambio: PedirCambio }) {
+  const t = useTranslations("shadyMapas");
+  const grupos = m.repetidos.slice(0, 5).map((g) => g.lugares.slice(0, 8).map((l) => `${l.archivo}:${l.desde}-${l.hasta}`));
+  return (
+    <section aria-labelledby="mapas-repetido" className="tarjeta space-y-3 p-3">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0 space-y-0.5">
+          <h3 id="mapas-repetido" className="text-sm font-medium">{t("repetidoTitulo")}</h3>
+          <p className="text-sm text-tenue">{t("repetido", { grupos: m.grupos, lineas: m.lineas })}</p>
+          <p className="text-xs text-tenue">{t("repetidoPronto")}</p>
+        </div>
+        <button type="button" className="boton shrink-0 text-sm"
+          onClick={() => pedirCambio(repo, t("juntarPedido", { grupos: grupos.map((g) => `- ${g.join(", ")}`).join("\n") }))}>{t("juntar")}</button>
+      </div>
+      <details className="text-xs text-tenue">
+        <summary className="cursor-pointer">{t("repetidoDonde")}</summary>
+        <ul className="mt-1 space-y-2">
+          {grupos.map((g) => <li key={g[0]} className="break-all font-mono">{g.map((l) => <span key={l} className="block">{l}</span>)}</li>)}
+        </ul>
+      </details>
     </section>
   );
 }

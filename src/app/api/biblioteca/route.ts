@@ -47,7 +47,8 @@ export async function POST(req: Request) {
       return json({ token: m.token }, 201);
     }
     if (!tipo || TIPOS_DE_MEDIO[tipo]?.clase !== "image") throw new Error("Eso no es una imagen: sube una foto PNG, JPG o WebP.");
-    const m = await guardarMedio({ bytes }, { origen: "subido", nombre });
+    // Lo pintado sobre una foto es un archivo de paso: no se ve en la biblioteca.
+    const m = await guardarMedio({ bytes }, { origen: "subido", nombre, interno: datos.get("interno") === "1" });
     return json({ imagen: comoImagen(m) }, 201);
   });
 }

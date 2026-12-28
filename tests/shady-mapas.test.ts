@@ -131,6 +131,7 @@ describe("servicio de Linux", () => {
     process.env.ARCHIFY_MAPA = path.join(dir, "no-existe");
     process.env.ARCHIFY_MAPAS_LISTA = path.join(dir, "repos-shady.txt");
     process.env.NANO_TOKENS_DIR = path.join(dir, "tokens");
+    process.env.CALIDAD_CODIGO_DIR = path.join(dir, "calidad");
     mapas = await import("../scripts/shady/mapas");
     const analisis = path.join(dir, "geeper", "ultimo", "analysis");
     mkdirSync(analisis, { recursive: true });
@@ -146,6 +147,7 @@ describe("servicio de Linux", () => {
     delete process.env.ARCHIFY_MAPA;
     delete process.env.ARCHIFY_MAPAS_LISTA;
     delete process.env.NANO_TOKENS_DIR;
+    delete process.env.CALIDAD_CODIGO_DIR;
   });
 
   it("lista los repos con su resumen; un diagrama cortado queda en error", async () => {
@@ -167,6 +169,18 @@ describe("servicio de Linux", () => {
     expect(tamano()).toBeUndefined();
     writeFileSync(archivo, JSON.stringify({ fecha: "2026-12-23", tokens: 1100, pruebas: 5, mayores: [], antes: { fecha: "2026-12-16", tokens: 1000 } }));
     expect(tamano()).toMatchObject({ tokens: 1100, antes: { tokens: 1000 } });
+  });
+
+  it("suma el código repetido si está medido; sin medida o con una rota, no lo muestra", () => {
+    const repetido = () => mapas.estadoMapas(repos).repos[0]!.repetido;
+    expect(repetido()).toBeUndefined();
+    const archivo = path.join(dir, "calidad", "geeper", "ultimo.json");
+    mkdirSync(path.dirname(archivo), { recursive: true });
+    writeFileSync(archivo, JSON.stringify({ grupos: 1 }));
+    expect(repetido()).toBeUndefined();
+    const lugares = [{ archivo: "a.ts", desde: 1, hasta: 9 }, { archivo: "b.ts", desde: 4, hasta: 12 }];
+    writeFileSync(archivo, JSON.stringify({ fecha: "2026-12-28", archivos: 2, grupos: 1, lineas: 9, repetidos: [{ parecido: 1, sobran: 9, lugares }], enredadas: 0, peores: [] }));
+    expect(repetido()).toEqual({ fecha: "2026-12-28", grupos: 1, lineas: 9, repetidos: [{ sobran: 9, lugares }] });
   });
 
   it("da todo lo pendiente (sin los informativos) para «Arreglar todo»", async () => {

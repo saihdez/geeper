@@ -12,7 +12,9 @@ Ninguna de las cinco se integra como dependencia de Geeper. Tres dan ideas o un 
 | [Elephant-Goldfish](https://github.com/google/elephant-goldfish-model) (Apache-2.0) | Quien tiene el contexto escribe; quien no lo tiene revisa | **Copiar la idea al producto**: «Segunda mirada» del video. No instalar el plugin | F1 |
 | [unslop](https://github.com/heydamir/unslop) (CC BY 4.0) | Skill que detecta y corrige interfaz con aspecto de hecha por IA | **Usarla para una pasada a la interfaz** | F2 |
 | [Agent Reach](https://github.com/Panniantong/Agent-Reach) (MIT) | Deja a un agente leer YouTube, Reddit, X, etc. | **No instalar.** Reusar el radar de YouTube que Geeper ya tiene para proponer ideas | F3 |
-| [Ponytail](https://github.com/DietrichGebert/ponytail) (MIT) | Reglas para que el agente escriba menos código | **No instalar** (sus hooks corren solos). Adoptar el criterio al implementar | todas |
+| [Ponytail](https://github.com/DietrichGebert/ponytail) (MIT) | Reglas para que el agente escriba menos código | **No instalar** (sus hooks corren solos y `nano-coding` ya hace lo mismo). Su criterio va en `NANO` (`src/servicios/shady/texto.ts`) | todas |
+| [Superpowers](https://github.com/obra/superpowers) (MIT), [Karpathy Skills](https://github.com/multica-ai/andrej-karpathy-skills) (sin archivo de licencia) | Método de trabajo para agentes | **No instalar** (2026-12-27): repiten las skills de Matt Pocock. De Superpowers, arreglar la causa y parar a los tres intentos va en `NANO` | todas |
+| [OpenClaw](https://github.com/openclaw/openclaw), [Hermes Agent](https://github.com/NousResearch/hermes-agent), [Claw Code](https://github.com/ultraworkers/claw-code) | Asistentes y agentes completos | **No instalar** (2026-12-27): repiten al asistente de Geeper y a ShadyAI. Claw Code se presenta como pieza de museo | ninguna |
 | [Claude Code Setup](https://claude.com/plugins/claude-code-setup) | Recomienda hooks, skills y MCP para un repo; solo lectura según su ficha | **Opcional**, con permiso del dueño | F4 |
 
 Por qué no Agent Reach: copia sesiones del navegador para entrar a sitios con cuenta, rodea las medidas

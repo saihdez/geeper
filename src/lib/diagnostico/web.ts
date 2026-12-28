@@ -21,8 +21,15 @@ export interface HechosWeb {
   enlaces: { href: string; texto: string; arriba: boolean }[];
   botones: { texto: string; arriba: boolean }[];
   formulario: boolean;
+  /** Pide contraseña: es la puerta de una aplicación, no la página que ve un cliente nuevo. */
+  pideClave: boolean;
   buscador: boolean;
   fotos: { src: string; ancho: number; rota: boolean }[];
+  /** Para src/lib/diagnostico/buscadores.ts. */
+  ordenes: string;
+  canonica: string;
+  subtitulos: string[];
+  sinTexto: { total: number; sinTexto: number };
 }
 
 export const LEER_HECHOS = `(() => {
@@ -46,8 +53,13 @@ export const LEER_HECHOS = `(() => {
     enlaces: [...document.querySelectorAll('a[href]')].slice(0, 3000).map((a) => ({ href: a.href, texto: limpio(a.innerText || a.getAttribute('aria-label')).slice(0, 80), arriba: visible(a) && arriba(a) })),
     botones: [...document.querySelectorAll('button,[role=button],input[type=submit]')].filter(visible).slice(0, 200).map((b) => ({ texto: limpio(b.innerText || b.value || b.getAttribute('aria-label')).slice(0, 80), arriba: arriba(b) })),
     formulario: [...document.querySelectorAll('form')].some((f) => f.querySelector('input[type=email],input[type=tel],textarea')),
+    pideClave: [...document.querySelectorAll('input[type=password]')].some(visible),
     buscador: !!document.querySelector('input[type=search],form[role=search],[role=search],a[href*="/search"],a[href*="/buscar"]'),
     fotos: [...document.images].filter((i) => /^https?:/.test(i.currentSrc || i.src)).slice(0, 200).map((i) => ({ src: i.currentSrc || i.src, ancho: Math.round(i.getBoundingClientRect().width), rota: i.complete && i.naturalWidth === 0 })),
+    ordenes: [...document.querySelectorAll('meta[name=robots],meta[name=googlebot]')].map((m) => m.content).join(', '),
+    canonica: document.querySelector('link[rel=canonical]')?.href || '',
+    subtitulos: [...document.querySelectorAll('h2,h3,h4,dt,summary')].map((e) => limpio(e.textContent).slice(0, 160)).filter(Boolean).slice(0, 80),
+    sinTexto: ((f) => ({ total: f.length, sinTexto: f.filter((i) => !i.hasAttribute('alt') && !i.closest('[aria-hidden=true]')).length }))([...document.images].filter((i) => i.getBoundingClientRect().width >= 80)),
   };
 })()`;
 
@@ -66,9 +78,23 @@ const MEDICION: [string, RegExp][] = [
   ["Google Tag Manager", /googletagmanager\.com\/gtm/],
   ["Píxel de Meta", /connect\.facebook\.net|fbq\(/],
   ["Píxel de TikTok", /analytics\.tiktok\.com/],
+  ["Google Ads", /googletagmanager\.com\/gtag\/js\?id=AW-|googleadservices\.com|gtag\(\s*["']config["']\s*,\s*["']AW-/],
+  ["LinkedIn Ads", /snap\.licdn\.com/],
+  ["Pinterest Ads", /s\.pinimg\.com\/ct\//],
+  ["Snapchat Ads", /sc-static\.net\/scevent/],
+  ["Reddit Ads", /redditstatic\.com\/ads/],
+  ["Microsoft Ads", /bat\.bing\.com/],
+  ["X Ads", /static\.ads-twitter\.com/],
   ["Plausible", /plausible\.io\/js/],
   ["Clarity", /clarity\.ms\/tag/],
+  ["Vercel Analytics", /@vercel\/analytics|\/_vercel\/insights/],
+  ["Cloudflare", /static\.cloudflareinsights\.com/],
 ];
+
+/** Los que siguen a la persona por otras páginas para mostrarle anuncios: en Europa hay que pedir permiso antes. */
+const DE_ANUNCIOS = /^Píxel| Ads$/;
+/** Google con el permiso negado de entrada (Consent Mode) o un gestor de permisos conocido. */
+const ESPERA_PERMISO = /gtag\(\s*["']consent["']\s*,\s*["']default["']|cookiebot|onetrust|cookieyes|usercentrics|iubenda|didomi|complianz|klaro/i;
 
 export interface Huella { plataforma: string | null; tienda: boolean; medicion: string[] }
 
@@ -94,11 +120,19 @@ export function enlaceDeProducto(h: Pick<HechosWeb, "url" | "enlaces">): string 
 
 const PRECIO = /(?:US\$|RD\$|[$€£₡])\s?\d|\d[\d.,]*\s?(?:€|USD|EUR|MXN|COP|pesos|euros|d[oó]lares)/i;
 const OPINIONES = /\b(opiniones|rese[ñn]as|testimonios?|testimonials?|reviews?|clientes (?:dicen|opinan|felices)|lo que dicen)\b|★/i;
-const ACCION = /\b(compra|comprar|reserva|reservar|agenda|agendar|pide|pedir|cotiza|cotizar|contacta|cont[aá]ctanos|escr[ií]benos|ll[aá]manos|empieza|empezar|prueba|probar|suscr[ií]bete|reg[ií]strate|buy|shop|book|get started|contact|call|try|sign up|order)\b/i;
+/** Un caso contado con nombre vale como opinión; una página de precios, como precio. */
+const CASOS = /\/(casos?|cases?|case-stud(?:y|ies)|clientes|customers|historias?-de-(?:clientes|exito))(?:[/?#]|$)/i;
+const PAGINA_PRECIOS = /\/(precios?|pricing|prices|planes|plans|tarifas?)(?:[/?#]|$)/i;
+const QUIENES = /nosotros|qui[eé]n(?:es)?[ -]som|about|acerca[ -]de|con[oó]cenos|nuestr[oa][ -](?:historia|equipo)|sobre[ -](?:m[ií]|nosotros)/i;
+const ACCION = /\b(compra|comprar|reserva|reservar|agenda|agendar|pide|pedir|cotiza|cotizar|contacta|cont[aá]ctanos|escr[ií]benos|ll[aá]manos|hablemos|conversemos|mira c[oó]mo|ver (?:la )?demo|empieza|empezar|prueba|probar|suscr[ií]bete|reg[ií]strate|buy|shop|book|get started|contact|call|try|sign up|order)\b/i;
+/** Pide permiso antes de medir: sin aceptar, el contador no se ve y no se puede decir que falte. */
+const PIDE_PERMISO = /\b(acept\p{L}*|rechaz\p{L}*|accept|reject|configurar|permitir)\b.{0,40}\b(cookies|todas|todo|all|anal[ií]tic\p{L}*)\b/iu;
 const CONTACTO = /^(tel:|mailto:|https?:\/\/(wa\.me|api\.whatsapp\.com|(www\.)?m\.me)\b)/i;
 const GENERICO = /^(bienvenid[oa]s?|inicio|home|welcome|p[aá]gina principal|mi sitio|untitled)\b/i;
 
 const si = (x: boolean, no: Veredicto = "mal"): Veredicto => (x ? "bien" : no);
+/** ¿Enlaza a una página suya cuya dirección calza? */
+const propia = (h: HechosWeb, re: RegExp) => h.enlaces.some((e) => URL.canParse(e.href) && new URL(e.href).host === new URL(h.url).host && re.test(new URL(e.href).pathname));
 const cuantas = (t: string, re: RegExp) => t.match(re)?.length ?? 0;
 
 export interface Extras {
@@ -113,13 +147,16 @@ export interface Extras {
 const nombre = (src: string) => decodeURIComponent(src.split(/[?#]/)[0]!.split("/").pop() || src).slice(0, 60);
 const mb = (b: number) => Math.round(b / 104_857.6) / 10;
 
-function encuentran(h: HechosWeb, huella: Huella): Revision[] {
+function encuentran(h: HechosWeb, huella: Huella, html: string): Revision[] {
+  const pide = h.botones.some((b) => PIDE_PERMISO.test(b.texto));
+  const anuncios = huella.medicion.filter((m) => DE_ANUNCIOS.test(m));
   return [
     { id: "tituloGoogle", area: "encuentran", peso: 2, veredicto: !h.titulo || GENERICO.test(h.titulo) ? "mal" : si(h.titulo.length <= 65, "regular"), valores: { n: h.titulo.length }, pruebas: [h.titulo].filter(Boolean) },
     { id: "descripcionGoogle", area: "encuentran", peso: 2, veredicto: !h.descripcion ? "mal" : si(h.descripcion.length >= 50, "regular"), pruebas: [h.descripcion].filter(Boolean) },
     { id: "datosGoogle", area: "encuentran", peso: 1, veredicto: si(h.datos.length > 0) },
     { id: "alCompartir", area: "encuentran", peso: 1, veredicto: si(h.imagenCompartir) },
-    { id: "medicion", area: "encuentran", peso: 2, veredicto: si(huella.medicion.length > 0), pruebas: huella.medicion },
+    { id: "medicion", area: "encuentran", peso: 2, veredicto: huella.medicion.length ? "bien" : pide ? "sinDatos" : "mal", pruebas: huella.medicion },
+    ...(anuncios.length ? [{ id: "permisoAnuncios", area: "encuentran", peso: 1, veredicto: si(pide || ESPERA_PERMISO.test(html), "regular"), pruebas: anuncios } satisfies Revision] : []),
   ];
 }
 
@@ -141,7 +178,7 @@ function entienden(h: HechosWeb, x: Extras): Revision[] {
   return [
     { id: "tituloPrincipal", area: "entienden", peso: 3, veredicto: !h1 || GENERICO.test(h1) ? "mal" : si(h1.length >= 12, "regular"), pruebas: [h1].filter(Boolean) },
     { id: "hablaDelCliente", area: "entienden", peso: 2, veredicto: deTi + deNosotros < 4 ? "sinDatos" : deTi >= deNosotros ? "bien" : deTi * 2 >= deNosotros ? "regular" : "mal", valores: { ti: deTi, nosotros: deNosotros } },
-    { id: "precios", area: "entienden", peso: 2, veredicto: si(PRECIO.test(h.texto) || !!x.producto && PRECIO.test(x.producto.texto)) },
+    { id: "precios", area: "entienden", peso: 2, veredicto: si(PRECIO.test(h.texto) || propia(h, PAGINA_PRECIOS) || !!x.producto && PRECIO.test(x.producto.texto)) },
     { id: "relleno", area: "entienden", peso: 2, veredicto: si(!/lorem ipsum|dolor sit amet/i.test(h.texto)) },
   ];
 }
@@ -151,9 +188,9 @@ function confian(h: HechosWeb, x: Extras): Revision[] {
   const anio = anios.length ? Math.max(...anios) : null;
   const enlaza = (re: RegExp) => h.enlaces.some((e) => re.test(e.texto) || re.test(e.href));
   return [
-    { id: "opiniones", area: "confian", peso: 3, veredicto: si(OPINIONES.test(h.texto) || h.datos.some((d) => /Review|AggregateRating/.test(d))) },
+    { id: "opiniones", area: "confian", peso: 3, veredicto: si(OPINIONES.test(h.texto) || propia(h, CASOS) || h.datos.some((d) => /Review|AggregateRating/.test(d))) },
     { id: "alDia", area: "confian", peso: 2, veredicto: anio === null ? "sinDatos" : si(anio >= x.ahora.getFullYear() - 1), valores: { anio: String(anio ?? "") } },
-    { id: "quienes", area: "confian", peso: 1, veredicto: si(enlaza(/nosotros|qui[eé]n(es)?[ -]som?|about|conoce(nos)?|historia/i)) },
+    { id: "quienes", area: "confian", peso: 1, veredicto: si(enlaza(QUIENES)) },
     { id: "privacidad", area: "confian", peso: 1, veredicto: si(enlaza(/privacidad|privacy|aviso[ -]legal|t[eé]rminos|terms/i)) },
   ];
 }
@@ -184,9 +221,17 @@ function compran(h: HechosWeb, p: HechosWeb | null): Revision[] {
   ];
 }
 
+/** Lo que se le pide a la página de un negocio y no a la pantalla de entrar de una aplicación. */
+const DE_VENTA = new Set(["medicion", "hablaDelCliente", "precios", "opiniones", "quienes", "contactoArriba", "contactoTocable", "whatsapp"]);
+
 export function revisarWeb(h: HechosWeb, x: Extras, huella = huellaDe(x.html, h)): Revision[] {
+  if (h.pideClave && !huella.tienda) {
+    const puerta: Revision = { id: "paginaPublica", area: "entienden", peso: 3, veredicto: h.texto.length >= 500 ? "bien" : "regular" };
+    return [...encuentran(h, huella, x.html), ...carga(h, x), ...entienden(h, x), puerta, ...confian(h, x), ...contactan(h)]
+      .map((r) => (DE_VENTA.has(r.id) ? { ...r, veredicto: "sinDatos", pruebas: [] } : r));
+  }
   return [
-    ...encuentran(h, huella), ...carga(h, x), ...entienden(h, x), ...confian(h, x), ...contactan(h),
+    ...encuentran(h, huella, x.html), ...carga(h, x), ...entienden(h, x), ...confian(h, x), ...contactan(h),
     ...(huella.tienda ? compran(h, x.producto) : []),
   ];
 }

@@ -61,7 +61,7 @@ describe("webs", () => {
     expect((await listarWebs()).map((w) => w.id)).toContain(web.id);
     const zip = unzipSync(await fs.readFile(path.join(dirWeb(web.id), "sitio.zip")));
     const html = strFromU8(zip["index.html"]!);
-    expect(Object.keys(zip)).toEqual(expect.arrayContaining(["index.html", "estilos.css", "web.js"]));
+    expect(Object.keys(zip)).toEqual(expect.arrayContaining(["index.html", "404.html", "estilos.css", "web.js"]));
     expect(html).toContain("Panadería &lt;La Espiga&gt;");
     expect(html).not.toContain("<La Espiga>");
     expect(html).toContain("https://wa.me/50688888888");

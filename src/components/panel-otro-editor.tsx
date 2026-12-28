@@ -23,7 +23,8 @@ export function PanelOtroEditor({ proyectoId, version }: { proyectoId: string; v
       </details>
       <p className="text-xs text-tenue">
         {t.rich("pie", { enlace: (c) => <a className="underline" href={ruta(`/api/proyectos/${proyectoId}/editor`)} download>{c}</a> })}{" "}
-        {t("paqueteTrae")}
+        {t("paqueteTrae")}{" "}
+        <a className="underline" href={ruta(`/api/proyectos/${proyectoId}/otio`)} download>{t("otio")}</a>
       </p>
     </section>
   );

@@ -1,0 +1,418 @@
+/**
+ * Las manos de la IA en un programa abierto dentro de Geeper: mira su pantalla y usa el ratón y el teclado. Vale para
+ * cualquier programa, tenga o no un canal de control propio.
+ *
+ * Las reglas salen de NOCA, el agente de escritorio de NVIDIA (github.com/NVIDIA/NOCA, Apache-2.0); el código es propio:
+ * - Cada acción va atada a la captura que la IA vio. Si ahí ya cambió algo, no se hace: vuelve a mirar.
+ * - Lo delicado (borrar, sobrescribir, enviar, pagar) espera el «sí» de la persona para esa acción exacta.
+ * - Si la persona toca el programa, la IA se detiene y le deja el control.
+ * - «Terminado» se dice con capturas posteriores a los cambios, no con la palabra de la IA.
+ */
+import { randomBytes, timingSafeEqual } from "node:crypto";
+import http from "node:http";
+import type net from "node:net";
+import { z } from "zod";
+import { codigoLetra, codigosTecla, conectarRfb, distintos, png, recortar, type Imagen, type Rfb } from "./pantalla-rfb";
+
+/** Lado mayor de lo que ve la IA: se lee bien y gasta pocos tokens; para lo chico hay `zona`. */
+const LADO = 1280;
+const LADO_FOTO = 480;
+/** Más ancho que cualquier marco: nadie abrió la vista (se usa desde otro equipo) y así no se lee nada. */
+const SIN_VISTA = 4000;
+/** Tandas de acciones por pedido: un tope para que nunca siga sin fin. */
+const MAX_TANDAS = 80;
+/** Lo que se espera desde el último toque de la persona para volver a actuar. */
+const CALMA_MS = 3000;
+const ESPERA_PERSONA_MS = 20_000;
+const ESPERA_PERMISO_MS = 240_000;
+/** Menos que esto es un cursor que parpadea, no un cambio. */
+const RUIDO = 80;
+
+const pausa = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Algunos modelos mandan las listas como texto JSON: se entienden igual. */
+const lista = <T extends z.ZodType>(t: T, max: number) =>
+  z.preprocess((v) => {
+    if (typeof v !== "string") return v;
+    try { return JSON.parse(v) as unknown; } catch { return v; }
+  }, z.array(t).min(1).max(max));
+
+// Un solo objeto con `accion` y campos opcionales: los modelos chicos se equivocan menos que con variantes.
+const Accion = z.object({
+  accion: z.enum(["clic", "mover", "arrastrar", "desplazar", "escribir", "tecla", "esperar"]),
+  x: z.number().min(0).optional().describe("Píxel de la captura completa"),
+  y: z.number().min(0).optional(),
+  hasta_x: z.number().min(0).optional().describe("Fin de arrastrar"),
+  hasta_y: z.number().min(0).optional(),
+  boton: z.enum(["izquierdo", "derecho", "medio"]).optional(),
+  veces: z.number().int().min(1).max(20).optional().describe("Clics seguidos (2 = doble clic), pasos de rueda o repeticiones de la tecla"),
+  direccion: z.enum(["arriba", "abajo", "izquierda", "derecha"]).optional(),
+  texto: z.string().max(2000).optional().describe("Lo que se escribe"),
+  teclas: z.string().max(40).optional().describe("Por ejemplo enter, escape, ctrl+s, shift+tab, f2"),
+  ms: z.number().int().min(50).max(5000).optional(),
+});
+type Accion = z.infer<typeof Accion>;
+
+const Mirar = z.object({
+  zona: z.object({ x: z.number().min(0), y: z.number().min(0), ancho: z.number().min(8), alto: z.number().min(8) }).optional()
+    .describe("Parte de la captura completa que quieres ver de cerca"),
+});
+const Usar = z.object({
+  pantalla: z.string().describe("El id de la última captura completa"),
+  paso: z.string().min(3).max(140).describe("Qué haces, en español simple, para la persona: «Abre el menú Archivo»"),
+  acciones: lista(Accion, 12),
+  delicada: z.boolean().default(false).describe("true si borra, sobrescribe, cierra sin guardar, envía, publica o paga: la persona tiene que aprobarla"),
+});
+const Terminar = z.object({
+  requisitos: lista(z.object({
+    que: z.string().min(3).max(160).describe("Una cosa que pidió la persona, en palabras simples"),
+    estado: z.enum(["cumplido", "no_cumplido", "sin_comprobar"]),
+    pantalla: z.string().optional().describe("La captura donde se ve"),
+  }), 10),
+});
+
+const HERRAMIENTAS = [
+  { name: "mirar", args: Mirar, readOnly: true, description: "Mira la pantalla del programa. Devuelve una captura con su id. Con `zona`, muestra esa parte de cerca (las coordenadas para actuar siguen siendo las de la captura completa)." },
+  { name: "usar", args: Usar, readOnly: false, description: "Usa el ratón y el teclado, atado a la última captura, y devuelve cómo quedó la pantalla. Junta en una tanda sólo lo que no dependa de ver el resultado intermedio. Si la pantalla cambió desde que la viste, no hace nada y te la muestra de nuevo." },
+  { name: "terminar", args: Terminar, readOnly: true, description: "Antes de responder que terminaste: una línea por cada cosa que pidió la persona y la captura, posterior a tus cambios, donde se ve cumplida. Si no la viste, es sin_comprobar." },
+] as const;
+
+export type EventoPantalla =
+  | { tipo: "herramienta"; texto: string }
+  /** Dónde tocó, en fracciones de la pantalla, para mostrarlo encima de la vista. */
+  | { tipo: "toque"; x: number; y: number }
+  | { tipo: "permiso"; texto: string }
+  | { tipo: "permiso-cerrado" }
+  | { tipo: "cedido" }
+  | { tipo: "comprobado"; requisitos: { que: string; estado: "cumplido" | "no_cumplido" | "sin_comprobar"; foto?: string }[] };
+
+type Bloque = { type: "text"; text: string } | { type: "image"; data: string; mimeType: "image/png" };
+const texto = (t: string): Bloque => ({ type: "text", text: t });
+
+/** Teclas que cierran el programa y pierden lo que no se guardó. */
+const CIERRA = /^(alt\+f4|ctrl\+q)$/;
+
+/** Lo que le falta a una acción para poder hacerse, o null (función pura). */
+export function problemaDe(a: Accion, ancho: number, alto: number): string | null {
+  const fuera = (x?: number, y?: number) => x === undefined || y === undefined || x >= ancho || y >= alto;
+  if (["clic", "mover", "arrastrar", "desplazar"].includes(a.accion) && fuera(a.x, a.y)) return `${a.accion} necesita x e y dentro de ${ancho}×${alto}.`;
+  if (a.accion === "arrastrar" && fuera(a.hasta_x, a.hasta_y)) return `arrastrar necesita hasta_x y hasta_y dentro de ${ancho}×${alto}.`;
+  if (a.accion === "desplazar" && !a.direccion) return "desplazar necesita direccion.";
+  if (a.accion === "escribir" && !a.texto) return "escribir necesita texto.";
+  if (a.accion !== "tecla") return null;
+  if (!a.teclas || !codigosTecla(a.teclas)) return `No conozco la tecla «${a.teclas ?? ""}».`;
+  return CIERRA.test(a.teclas.toLowerCase().replaceAll(" ", "")) ? "No cierres el programa: la persona puede perder su trabajo." : null;
+}
+
+/** Lo que no se deshace, en el paso que la IA le cuenta a la persona (sin tildes ni lo que va entre comillas). */
+const NO_SE_DESHACE = new RegExp(
+  "(?<!\\b(?:sin|no|without|not) )\\b(?:(?:borr|elimin|sobr?e?escrib|descart|delet|overwrit|discard)\\w*|envi(?:a|ar|o)|publi(?:ca|car|co|sh)|pag(?:a|ar|o)|compr(?:a|ar|o)|send|pay|buy|purchase|vaci(?:a|ar) (?:el|la|los|las|todo)|reemplaz\\w* .*archivo|cierr\\w* .*sin guardar)\\b",
+);
+const CIERRA_DOCUMENTO = /^ctrl\+(shift\+)?(w|f4)$/;
+
+/** Si una tanda necesita el «sí» de la persona aunque la IA no la haya marcado (función pura). */
+export function esDelicada(paso: string, acciones: Pick<Accion, "accion" | "teclas">[]): boolean {
+  const dicho = paso.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/«[^»]*»|"[^"]*"|“[^”]*”/g, "");
+  if (NO_SE_DESHACE.test(dicho)) return true;
+  return acciones.some((a, i) => {
+    const teclas = (a.accion === "tecla" && a.teclas?.toLowerCase().replaceAll(" ", "")) || "";
+    // Borrar para escribir otra cosa encima es corregir, no perder.
+    return CIERRA_DOCUMENTO.test(teclas) || (teclas === "delete" && acciones[i + 1]?.accion !== "escribir");
+  });
+}
+
+interface Vista { id: string; img: Imagen; ancho: number; alto: number }
+
+export class ControlPantalla {
+  private rfb: Promise<Rfb> | null = null;
+  private vista: Vista | null = null;
+  private fotos = new Map<string, { n: number; foto: Buffer }>();
+  private n = 0;
+  /** El número de la primera captura posterior a un cambio en este pedido; null si no cambió nada. */
+  private desdeCambio: number | null = null;
+  private tandas = 0;
+  private ultimoToque = 0;
+  private avisar: ((e: EventoPantalla) => void) | null = null;
+  private permiso: ((si: boolean) => void) | null = null;
+  private comprobo = false;
+  /** Cambia con cada pedido y al detenerse: lo que quedó a medias de otro pedido no sigue. */
+  private turno = 0;
+
+  constructor(private socket: string) {}
+
+  /** Empieza un pedido de la persona. Fuera de un pedido las herramientas no hacen nada. */
+  empezar(avisar: (e: EventoPantalla) => void): void {
+    this.detener();
+    this.avisar = avisar;
+    this.fotos.clear();
+    this.vista = null;
+    this.desdeCambio = null;
+    this.tandas = 0;
+    this.comprobo = false;
+  }
+
+  /** Termina el pedido (o lo corta la persona). Dice si usó el programa sin comprobar el resultado. */
+  detener(): { sinComprobar: boolean } {
+    const sinComprobar = this.avisar !== null && this.desdeCambio !== null && !this.comprobo;
+    this.turno++;
+    this.avisar = null;
+    this.permiso?.(false);
+    return { sinComprobar };
+  }
+
+  tocado(): void {
+    this.ultimoToque = Date.now();
+  }
+
+  /** La respuesta de la persona a lo que está esperando. false si ya no esperaba nada. */
+  responder(si: boolean): boolean {
+    const p = this.permiso;
+    p?.(si);
+    return p !== null;
+  }
+
+  cerrar(): void {
+    this.detener();
+    void this.rfb?.then((r) => r.cerrar(), () => {});
+    this.rfb = null;
+  }
+
+  private async conexion(): Promise<Rfb> {
+    const ya = await this.rfb?.catch(() => null);
+    if (ya?.viva()) return ya;
+    this.rfb = conectarRfb(this.socket);
+    return this.rfb;
+  }
+
+  private guardarVista(img: Imagen): Bloque[] {
+    const id = `p${++this.n}`;
+    const vista = recortar(img, { x: 0, y: 0, ancho: img.ancho, alto: img.alto }, LADO);
+    this.vista = { id, img, ancho: vista.ancho, alto: vista.alto };
+    this.fotos.set(id, { n: this.n, foto: png(recortar(img, { x: 0, y: 0, ancho: img.ancho, alto: img.alto }, LADO_FOTO)) });
+    return [texto(`Captura ${id}, ${vista.ancho}×${vista.alto}.`), { type: "image", data: png(vista).toString("base64"), mimeType: "image/png" }];
+  }
+
+  private async mirar({ zona }: z.infer<typeof Mirar>): Promise<Bloque[]> {
+    const r = await this.conexion();
+    const v = this.vista;
+    if (!zona || !v) {
+      let img = await r.capturar();
+      if (img.ancho > SIN_VISTA) {
+        r.ajustar(1440, 900);
+        img = await this.asentar(r);
+      }
+      return this.guardarVista(img);
+    }
+    const k = v.img.ancho / v.ancho;
+    const x = Math.min(Math.round(zona.x * k), v.img.ancho - 8);
+    const y = Math.min(Math.round(zona.y * k), v.img.alto - 8);
+    const parte = { x, y, ancho: Math.min(Math.round(zona.ancho * k), v.img.ancho - x), alto: Math.min(Math.round(zona.alto * k), v.img.alto - y) };
+    return [texto(`De cerca, una parte de ${v.id}. Para actuar usa las coordenadas de la captura completa.`), { type: "image", data: png(recortar(v.img, parte, LADO)).toString("base64"), mimeType: "image/png" }];
+  }
+
+  /** Espera a que la persona suelte el programa. false si lo sigue usando. */
+  private async esperarCalma(): Promise<boolean> {
+    if (Date.now() - this.ultimoToque < CALMA_MS) this.avisar?.({ tipo: "cedido" });
+    for (const fin = Date.now() + ESPERA_PERSONA_MS; Date.now() - this.ultimoToque < CALMA_MS;) {
+      if (Date.now() > fin) return false;
+      await pausa(200);
+    }
+    return true;
+  }
+
+  private async pedirPermiso(paso: string): Promise<boolean> {
+    this.avisar?.({ tipo: "permiso", texto: paso });
+    const si = await new Promise<boolean>((ok) => {
+      const tarde = setTimeout(() => ok(false), ESPERA_PERMISO_MS);
+      this.permiso = (r) => (clearTimeout(tarde), ok(r));
+    });
+    this.permiso = null;
+    this.avisar?.({ tipo: "permiso-cerrado" });
+    return si;
+  }
+
+  /** Espera a que la pantalla deje de moverse y devuelve la última captura. */
+  private async asentar(r: Rfb): Promise<Imagen> {
+    let antes = await r.capturar();
+    for (const fin = Date.now() + 2500; Date.now() < fin;) {
+      await pausa(150);
+      const ahora = await r.capturar();
+      if (distintos(antes, ahora) < RUIDO) return ahora;
+      antes = ahora;
+    }
+    return antes;
+  }
+
+  /** Si lo que la IA vio ya no es lo que hay: donde va a tocar o, con el teclado, en buena parte de la pantalla. */
+  private cambio(v: Vista, ahora: Imagen, a: Accion): boolean {
+    const k = v.img.ancho / v.ancho;
+    if (a.x === undefined || a.y === undefined) return distintos(v.img, ahora) > ahora.ancho * ahora.alto * 0.2;
+    return distintos(v.img, ahora, { x: Math.round(a.x * k), y: Math.round(a.y * k), radio: 24 }) > 48 * 48 * 0.3;
+  }
+
+  private async usar({ pantalla, paso, acciones, delicada }: z.infer<typeof Usar>): Promise<Bloque[]> {
+    const turno = this.turno;
+    const v = this.vista;
+    if (!v || v.id !== pantalla) return [texto(v ? `Esa captura ya no vale: la última es ${v.id}. Mira de nuevo si hace falta.` : "Primero mira la pantalla.")];
+    for (const a of acciones) {
+      const mal = problemaDe(a, v.ancho, v.alto);
+      if (mal) return [texto(`No hice nada. ${mal}`)];
+    }
+    if (++this.tandas > MAX_TANDAS) return [texto("Llegaste al tope de pasos de este pedido. Usa terminar y dile a la persona qué falta.")];
+    if ((delicada || esDelicada(paso, acciones)) && !(await this.pedirPermiso(paso))) return [texto("La persona no lo aprobó. No lo hagas de otra forma: sigue con lo demás o termina y explícalo.")];
+    if (!(await this.esperarCalma())) return [texto("No hice nada: la persona está usando el programa. Termina y dile en qué quedaste.")];
+    const r = await this.conexion();
+    const antes = await r.capturar();
+    if (this.turno !== turno) return [texto("Pedido detenido.")];
+    if (this.cambio(v, antes, acciones[0]!)) return [texto("No hice nada: la pantalla cambió desde que la viste. Así está ahora."), ...this.guardarVista(antes)];
+
+    this.avisar?.({ tipo: "herramienta", texto: paso });
+    this.desdeCambio ??= this.n + 1;
+    this.comprobo = false;
+    const k = v.img.ancho / v.ancho;
+    let hechas = 0;
+    for (const a of acciones) {
+      if (this.turno !== turno) return [texto("Pedido detenido.")];
+      if (Date.now() - this.ultimoToque < CALMA_MS) break;
+      if (a.x !== undefined && a.y !== undefined) this.avisar?.({ tipo: "toque", x: a.x / v.ancho, y: a.y / v.alto });
+      await hacer(r, a, k);
+      hechas++;
+    }
+    const despues = await this.asentar(r);
+    const nota = hechas < acciones.length
+      ? `La persona tomó el control: hice ${hechas} de ${acciones.length} acciones. Revisa cómo quedó antes de seguir.`
+      : distintos(antes, despues) < RUIDO ? "Hecho, pero no cambió nada a la vista: no lo repitas igual, revisa o prueba de otra forma." : "Hecho.";
+    return [texto(nota), ...this.guardarVista(despues)];
+  }
+
+  private terminar({ requisitos }: z.infer<typeof Terminar>): Bloque[] {
+    const mal = requisitos.filter((r) => r.estado === "cumplido").flatMap((r) => {
+      const f = this.fotos.get(r.pantalla ?? "");
+      if (!f) return [`«${r.que}»: falta una captura que exista.`];
+      return this.desdeCambio !== null && f.n < this.desdeCambio ? [`«${r.que}»: ${r.pantalla} es de antes de tus cambios.`] : [];
+    });
+    if (mal.length) return [texto(`Todavía no. ${mal.join(" ")} Mira la pantalla y cita dónde se ve, o márcalo sin_comprobar.`)];
+    this.comprobo = true;
+    this.avisar?.({
+      tipo: "comprobado",
+      requisitos: requisitos.map(({ que, estado, pantalla }) => {
+        const foto = this.fotos.get(pantalla ?? "")?.foto;
+        return { que, estado, ...(foto ? { foto: `data:image/png;base64,${foto.toString("base64")}` } : {}) };
+      }),
+    });
+    return [texto("Anotado; la persona ya lo ve. Cierra con una frase corta, sin repetir la lista.")];
+  }
+
+  /** Llama a una herramienta por su nombre con lo que mandó la IA. */
+  async llamar(nombre: string, args: unknown): Promise<{ content: Bloque[]; isError?: boolean }> {
+    if (!this.avisar) return { content: [texto("No hay ningún pedido en curso.")], isError: true };
+    try {
+      if (nombre === "mirar") return { content: await this.mirar(Mirar.parse(args)) };
+      if (nombre === "usar") return { content: await this.usar(Usar.parse(args)) };
+      if (nombre === "terminar") return { content: this.terminar(Terminar.parse(args)) };
+      return { content: [texto(`No existe la herramienta ${nombre}.`)], isError: true };
+    } catch (e) {
+      const que = e instanceof z.ZodError ? e.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ") : e instanceof Error ? e.message : String(e);
+      return { content: [texto(que)], isError: true };
+    }
+  }
+}
+
+const RUEDA = { arriba: 8, abajo: 16, izquierda: 32, derecha: 64 } as const;
+const BOTON = { izquierdo: 1, medio: 2, derecho: 4 } as const;
+
+/** Hace una acción ya revisada. `k`: píxeles de la pantalla por cada píxel de la captura. */
+async function hacer(r: Rfb, a: Accion, k: number): Promise<void> {
+  const x = Math.round((a.x ?? 0) * k);
+  const y = Math.round((a.y ?? 0) * k);
+  const boton = BOTON[a.boton ?? "izquierdo"];
+  const veces = a.veces ?? 1;
+  if (a.accion === "esperar") return void (await pausa(a.ms ?? 500));
+  if (a.accion === "mover") r.puntero(x, y, 0);
+  if (a.accion === "clic" || a.accion === "desplazar") {
+    const b = a.accion === "clic" ? boton : RUEDA[a.direccion!];
+    r.puntero(x, y, 0);
+    await pausa(40);
+    for (let i = 0; i < (a.accion === "clic" ? veces : (a.veces ?? 3)); i++) {
+      r.puntero(x, y, b);
+      await pausa(30);
+      r.puntero(x, y, 0);
+      await pausa(50);
+    }
+  }
+  if (a.accion === "arrastrar") {
+    const [hx, hy] = [Math.round(a.hasta_x! * k), Math.round(a.hasta_y! * k)];
+    r.puntero(x, y, 0);
+    await pausa(40);
+    r.puntero(x, y, boton);
+    for (let i = 1; i <= 20; i++) {
+      await pausa(20);
+      r.puntero(Math.round(x + ((hx - x) * i) / 20), Math.round(y + ((hy - y) * i) / 20), boton);
+    }
+    await pausa(60);
+    r.puntero(hx, hy, 0);
+  }
+  if (a.accion === "escribir") {
+    for (const letra of a.texto!) {
+      r.tecla(codigoLetra(letra), true);
+      r.tecla(codigoLetra(letra), false);
+      await pausa(12);
+    }
+  }
+  if (a.accion === "tecla") {
+    const codigos = codigosTecla(a.teclas!)!;
+    for (let i = 0; i < veces; i++) {
+      codigos.forEach((c) => r.tecla(c, true));
+      await pausa(30);
+      codigos.toReversed().forEach((c) => r.tecla(c, false));
+      await pausa(30);
+    }
+  }
+}
+
+// ---- El servidor de herramientas (MCP por HTTP) ----
+
+const ESQUEMAS = HERRAMIENTAS.map(({ name, description, args, readOnly }) => ({
+  name, description, inputSchema: z.toJSONSchema(args, { io: "input" }), annotations: { readOnlyHint: readOnly, destructiveHint: false, openWorldHint: false },
+}));
+
+/** La respuesta a un mensaje de MCP; null si era un aviso que no se contesta. */
+export async function responderMcp(c: Pick<ControlPantalla, "llamar">, m: { id?: unknown; method?: string; params?: Record<string, unknown> }): Promise<object | null> {
+  if (m.id === undefined) return null;
+  const bien = (result: unknown) => ({ jsonrpc: "2.0", id: m.id, result });
+  switch (m.method) {
+    case "initialize": return bien({ protocolVersion: m.params?.protocolVersion ?? "2025-06-18", capabilities: { tools: {} }, serverInfo: { name: "pantalla", version: "1" } });
+    case "ping": return bien({});
+    case "tools/list": return bien({ tools: ESQUEMAS });
+    case "tools/call": return bien(await c.llamar(String(m.params?.name), m.params?.arguments ?? {}));
+    default: return { jsonrpc: "2.0", id: m.id, error: { code: -32601, message: "Método desconocido" } };
+  }
+}
+
+/** Sirve las herramientas en 127.0.0.1, sólo a quien tenga la clave (la IA que Geeper lanzó). */
+export async function servirControl(c: Pick<ControlPantalla, "llamar">): Promise<{ url: string; clave: string; cerrar: () => void }> {
+  const clave = randomBytes(32).toString("hex");
+  const espera = Buffer.from(`Bearer ${clave}`);
+  const servidor = http.createServer((req, res) => {
+    const trae = Buffer.from(req.headers.authorization ?? "");
+    if (trae.length !== espera.length || !timingSafeEqual(trae, espera)) return void res.writeHead(401).end();
+    if (req.method !== "POST") return void res.writeHead(405).end();
+    let cuerpo = "";
+    req.setEncoding("utf8");
+    req.on("data", (d: string) => {
+      cuerpo += d;
+      if (cuerpo.length > 1_000_000) req.destroy();
+    });
+    req.on("end", () => {
+      Promise.resolve()
+        .then(() => responderMcp(c, JSON.parse(cuerpo) as Parameters<typeof responderMcp>[1]))
+        .then((r) => (r ? res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(r)) : res.writeHead(202).end()), () => res.writeHead(400).end());
+    });
+  });
+  await new Promise<void>((ok, mal) => {
+    servidor.once("error", mal);
+    servidor.listen(0, "127.0.0.1", ok);
+  });
+  servidor.unref();
+  return { url: `http://127.0.0.1:${(servidor.address() as net.AddressInfo).port}/mcp`, clave, cerrar: () => (servidor.close(), servidor.closeAllConnections()) };
+}

@@ -218,6 +218,7 @@
     "seguirDesdeEsta": "Continue from this one"
   },
   "biblioteca": {
+    "hacerAlgo": "Do something with this photo",
     "todosNegocios": "All businesses",
     "titulo": "Library",
     "texto": "Everything you made with Geeper, by type. Choose a category to see what is there and make more.",
@@ -277,6 +278,8 @@
       }
     },
     "carpetas": {
+      "guardar": "Save",
+      "cancelar": "Cancel",
       "titulo": "Folders",
       "nueva": "New folder",
       "sinCarpeta": "No folder",
@@ -397,6 +400,26 @@
         "nombre": "Whole video",
         "para": "Everything shows, with a blurred background"
       }
+    },
+    "lote": {
+      "titulo": "Make several at once",
+      "ayuda": "Geeper takes the best moments and makes a clip from each one. You can fix any of them later.",
+      "cuantos": "How many",
+      "mejores": "The best {n}",
+      "todos": "All ({n})",
+      "permiso": "I have permission to use this video",
+      "motivo": "What permission you have",
+      "frase": "Write the opening line for each one",
+      "fraseAyuda": "The AI writes them before creating the clips. It uses the graphics card, so it takes a little longer.",
+      "escribiendo": "Writing line {i} of {n}…",
+      "sinFrase": "{n, plural, one {1 clip has no opening line} other {# clips have no opening line}}: the AI couldn't write it. You can add it in the editor.",
+      "crear": "{n, plural, one {Create 1 clip} other {Create # clips}}",
+      "creando": "Creating {i} of {n}…",
+      "parcial": "Created {hechos} of {n}. {error}",
+      "seguir": "Create the rest",
+      "tarda": "Each one takes 1 or 2 minutes, one after another.",
+      "listos": "{n, plural, one {1 clip in progress.} other {# clips in progress.}}",
+      "ver": "See progress"
     },
     "permisos": {
       "campania": "It is from the creator's clip campaign",
@@ -898,6 +921,11 @@
     "conTarjeta": "The AI draws the background and matches the light: it uses the video card and takes about a minute. It may change a detail of the photo."
   },
   "tablero": {
+    "deIdea": "Build a board from my idea",
+    "deIdeaEjemplo": "coffee shop with plants and light wood",
+    "armar": "Build",
+    "buscandoFotos": "Finding photos…",
+    "deIdeaNota": "It brings eight free photos from the internet. What you write is searched on Wikimedia and Openverse: leave out private details.",
     "imagenDelTablero": "Board image",
     "notaEtiqueta": "Note: {texto}",
     "escribeIdea": "Write an idea…",

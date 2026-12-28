@@ -56,6 +56,8 @@ export interface ModeloLms {
   clave: string;
   /** Nombre del archivo, para no repetir un modelo que llama.cpp ya ofrece. */
   archivo: string;
+  /** Entiende imágenes. */
+  ve?: boolean;
 }
 
 let lista: { hasta: number; modelos: ModeloLms[] } | null = null;
@@ -66,10 +68,10 @@ export async function modelosLmStudio(): Promise<ModeloLms[]> {
   // Cada selector de la pantalla la pide: se guarda un minuto.
   if (lista && lista.hasta > Date.now()) return lista.modelos;
   try {
-    const todos = JSON.parse(await correr(lms, ["ls", "--json"], { timeout: 15_000 })) as { type?: string; modelKey?: string; path?: string }[];
+    const todos = JSON.parse(await correr(lms, ["ls", "--json"], { timeout: 15_000 })) as { type?: string; modelKey?: string; path?: string; vision?: boolean }[];
     const modelos = todos
       .filter((m) => m.type === "llm" && m.modelKey)
-      .map((m) => ({ clave: m.modelKey!, archivo: path.posix.basename(m.path ?? "") }));
+      .map((m) => ({ clave: m.modelKey!, archivo: path.posix.basename(m.path ?? ""), ve: m.vision === true }));
     lista = { hasta: Date.now() + 60_000, modelos };
     return modelos;
   } catch {

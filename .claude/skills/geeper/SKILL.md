@@ -148,9 +148,9 @@ no mezcles negocios ni los sumes a un clip de otra persona o a un producto de Di
 - Nada de material de Rockstar ni de marcas ajenas en textos o plantillas.
 - Todo cambio queda como una versión; la persona puede volver atrás desde «Historial».
 - Generar con MPT usa la GPU: no lo lances sin permiso de la persona (Windows se ha reiniciado sin aviso).
-- Hyperframes está fijado en la versión de `HYPERFRAMES_VERSION` (`src/lib/rutas.ts`, hoy 0.9.27). Las
+- Hyperframes está fijado en la versión de `HYPERFRAMES_VERSION` (`src/lib/rutas.ts`, hoy 0.10.79). Las
   skills `hyperframes*`, `media-use`, `reverse-any-video` y `style-sampling` de `.claude/skills/` son
-  las de esa versión; cuando digan `npx hyperframes …`, usa siempre `npx hyperframes@0.9.27 …`, nunca
+  las de esa versión; cuando digan `npx hyperframes …`, usa siempre `npx hyperframes@0.10.79 …`, nunca
   la última. Para subir de versión, actualiza a la vez la constante y esas skills (del tag `vX.Y.Z` de
   `heygen-com/hyperframes`).
 - Telemetría de Hyperframes siempre apagada: `HYPERFRAMES_NO_TELEMETRY=1` y `DO_NOT_TRACK=1`. No
@@ -179,6 +179,9 @@ apaga) y casilla de permiso. Por terminal:
    del creador: **no se regenera**.
 5. El QC suma la regla «clip»: sin leaks, «jugar antes», piratería, trampas de dinero ni bots; nunca
    «oficial»; crédito del creador; duración de la campaña si se cargó.
+
+**Una grabación de la propia persona hablando** no va por Clips: `editar-grabacion <video> [--ritmo tranquilo|agil|rapido] [--como <enlace>]` (o «Nuevo video →
+Desde mi grabación») la edita entera, sola y en procesador. La versión 1 es la grabación sin tocar; lo que hizo queda en `origen.director`.
 
 **Permiso:** clipea a un creador sólo dentro de su campaña de clipping o con su permiso; dilo con
 `--permiso` (queda en la licencia). Sin permiso, la licencia queda «revisar» y un proyecto de uso

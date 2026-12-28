@@ -16,9 +16,11 @@ const TRAZOS: Record<string, React.ReactNode> = {
   "/clips": <><circle cx="6" cy="6" r="3" /><circle cx="6" cy="18" r="3" /><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12" /></>,
   // Avatares: una persona.
   // One-shot: un cuadro vertical que se reproduce.
+  "/foto-a-video": <><rect x="2.5" y="5" width="9" height="9" rx="1.5" /><path d="m3 12 2.500-2.500 3 3M14 8h2.500a2 2 0 0 1 2 2v1M16.500 9l2 2 2-2" /><rect x="11.500" y="14" width="10" height="7" rx="1.5" /><path d="m15.500 16 2.500 1.500-2.500 1.500z" /></>,
   "/one-shot": <><rect x="6" y="2.5" width="12" height="19" rx="2" /><path d="M10.5 9v6l4.5-3z" /></>,
   // Video de modelo: una persona con vestido entre dos bordes de pantalla.
   "/video-modelo": <><circle cx="12" cy="4.5" r="2" /><path d="M9.5 9h5l-1 4 2.5 5h-8l2.5-5zM10.5 18v3.5M13.5 18v3.5M3 4v16M21 4v16" /></>,
+  "/grabar": <><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20h8M12 16v4" /><circle cx="12" cy="10" r="2.5" /></>,
   "/avatares": <><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6" /></>,
   // Crear una imagen: una foto con un destello.
   "/imagen": <><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h6" /><path d="m4 17 5-5 4 4 2-2 5 5M18 2.5l1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1z" /></>,
@@ -38,6 +40,8 @@ const TRAZOS: Record<string, React.ReactNode> = {
   "/modelos-3d": <><path d="m12 7 5 2.8v5l-5 2.7-5-2.7v-5zM7 9.8l5 2.7 5-2.7M12 12.5v5" /><path d="M20 7a9.5 9.5 0 0 0-16 0M4 3v4h4" /></>,
   "/ayuda": <><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.2M12 16.5h.01" /></>,
   "/fondo": <><path d="m15 4 5 5M4 20 16 8M17 3v2M21 7h-2M7 3v2M3 7h2" /></>,
+  "/elementos": <><path d="M12 3 4 7.500v9L12 21l8-4.500v-9z" /><path d="M4 7.500 12 12l8-4.500M12 12v9" /></>,
+  "/varias-fotos": <><rect x="3" y="3" width="8" height="8" rx="1.5" /><rect x="13" y="3" width="8" height="8" rx="1.5" /><rect x="3" y="13" width="8" height="8" rx="1.5" /><path d="m13.500 17.500 2.500 2.500 5-5.500" /></>,
   "/fotos-de-video": <><rect x="7" y="3" width="14" height="14" rx="1.5" /><path d="M3 7v14h14M11 13l3-3 3 3" /></>,
   "/escenas-3d": <><path d="M12 3 20 7.5v9L12 21l-8-4.5v-9z" /><path d="m4 7.5 8 4.5 8-4.5M12 12v9" /></>,
   // Trabajos: un reloj.
@@ -61,6 +65,8 @@ const TRAZOS: Record<string, React.ReactNode> = {
   // Cómo les fue: barras que suben.
   "/shady": <><path d="M4 5h16v11H9l-5 4z" /><path d="M9 10.5h.01M12 10.5h.01M15 10.5h.01" /></>,
   "/resultados": <><path d="M4 20h16" /><rect x="5" y="12" width="3" height="6" rx="1" /><rect x="10.5" y="8" width="3" height="10" rx="1" /><rect x="16" y="4" width="3" height="14" rx="1" /></>,
+  // Qué funciona: una barra que sobresale, con un destello.
+  "/que-funciona": <><path d="M4 20h16M6 20v-4M11 20v-6M16 20V10" /><path d="M16 3v4M14 5h4" /></>,
   // Diagnóstico: una lupa con pulso.
   "/diagnostico": <><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4M8 11h1.5l1.5-2.5 1.5 4 1-1.5H15" /></>,
   // Cuentas: compartir en redes.

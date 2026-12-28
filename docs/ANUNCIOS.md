@@ -163,14 +163,15 @@ usarlo en una idea. Es el método de la skill «spy» de
 [tenfoldmarc/spy-skill](https://github.com/tenfoldmarc/spy-skill). Ese repo no tiene licencia: se tomó
 sólo la idea, no el texto ni el código.
 
-- **Sin Apify ni cuentas (US$0):** YouTube Shorts (`/@canal/shorts`) y TikTok se listan con
+- **YouTube Shorts se lee de la página pública** desde 2026-12-28 (`listarPerfil`): yt-dlp los da sin vistas.
+- **Sin Apify ni cuentas (US$0):** TikTok y los videos largos de YouTube se listan con
   `yt-dlp --flat-playlist`. TikTok necesita `curl_cffi`. Instagram se lee con instaloader
   (`py/espia_instagram.py`) sin iniciar sesión, y sin sesión Instagram no da las vistas: ahí la medida es
   «me gusta». Los reels sueltos, los TikToks y los anuncios de la Biblioteca de Meta (`facebook:ads`) se
   abren por enlace. No se usa la sesión de la persona: Instagram puede suspender la cuenta por leer
   perfiles en automático.
 - **Disparado:** en las últimas 50 publicaciones, un video con 5 veces o más la mediana de su cuenta, en
-  los últimos 30 días (si la red da la fecha; YouTube no la da en la lista). Si ninguno llega, entran sus
+  los últimos 30 días (si la red da la fecha; YouTube sólo la da de los 15 más nuevos). Si ninguno llega, entran sus
   3 mejores, marcados aparte. Se toman hasta 12 (máximo 20): primero los que más veces superan su propia
   mediana, para que una cuenta enorme no tape a una chica.
 - **Trabajo `anuncios.espiar` (CPU):** baja cada video (≤ 720p), saca el cuadro del segundo 1,

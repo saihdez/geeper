@@ -26,7 +26,7 @@ const YOUTUBE = /biblioteca de audio de youtube|youtube audio library/i;
 export function queEs(a: Asset): string {
   if (a.id === "musica") return "la música";
   if (a.id === "voz" || a.id.startsWith("voz-")) return "la voz";
-  if (a.id.startsWith("libre-")) {
+  if (a.id.startsWith("libre-") && a.tipo === "audio") {
     const n = NOMBRES_EFECTO[a.id.slice("libre-".length)]?.[0];
     return n ? `el sonido «${n}»` : "un efecto de sonido";
   }
@@ -57,7 +57,7 @@ export function creditosDe(p: Proyecto): Creditos {
       continue;
     }
     if (YOUTUBE.test(lic)) avisos.add(`Algunas canciones de la Biblioteca de audio de YouTube piden crédito: míralo en la ficha de ${queEs(a)}.`);
-    if (CC_BY.test(lic) && !/cc0/i.test(lic)) lineas.add(`${mayuscula(queEs(a))}: ${lic}`);
+    if (CC_BY.test(lic) && !/cc0/i.test(lic)) lineas.add(`${mayuscula(queEs(a))}: ${typeof a.regenerar.credito === "string" ? a.regenerar.credito : lic}`);
   }
   return {
     hacenFalta: lineas.size > 0,

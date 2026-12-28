@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { useEtapaSimple, useExplicarError, useNombreTipo } from "@/i18n/textos";
+import { OfrecerAviso } from "./avisar-afuera";
 import { Aviso, BotonReintentar, Estado, postJson, useSondeo } from "./comun";
 import { AvisarFallo } from "./dialogo-opinion";
 
@@ -24,7 +25,7 @@ interface Trabajo {
   terminado: string | null;
   proyecto: { id: string; nombre: string } | null;
 }
-export interface DatosTareas { ahora: number; workerVivo: boolean; trabajos: Trabajo[] }
+export interface DatosTareas { webs?: { tarea: string; nombre: string; id?: string; error: boolean }[]; ahora: number; workerVivo: boolean; trabajos: Trabajo[] }
 
 const CLAVE = "geeper.tareas.abierto";
 type Accion = "pausar" | "reanudar" | "cancelar" | "relanzar";
@@ -143,9 +144,10 @@ export function TrabajosFlotantes() {
 
 function PanelFlotante() {
   const tr = useTranslations("flotantes");
+  const sites = useTranslations("shadySites");
   // WEB-13: pide al llegar un aviso de trabajos; sin canal, cada 2 s con tareas y cada 10 s sin ellas.
   // useSondeo ya no pide con la pestaña oculta y se pone al día al volver.
-  const { datos, recargar } = useSondeo<DatosTareas>("/api/trabajos/activos", (d) => (d?.trabajos.length ? 2000 : 10_000), ["trabajos"]);
+  const { datos, recargar } = useSondeo<DatosTareas>("/api/trabajos/activos", (d) => (d?.trabajos.length || d?.webs?.length ? 2000 : 10_000), ["trabajos"]);
   // Lo que se eligió la última vez (no se dibuja nada hasta que llegan datos: no choca con el servidor).
   const [abierto, setAbierto] = useState(() => {
     try {
@@ -178,11 +180,15 @@ function PanelFlotante() {
 
   // Una oculta vuelve si se intenta otra vez: ya no es la misma noticia.
   const lista = ordenarTareas((datos?.trabajos ?? []).filter((t) => !(seCorto(t) && ocultas.includes(t.id))));
-  if (!lista.length) return null;
+  const webs = datos?.webs ?? [];
+  if (!lista.length && !webs.length) return null;
   const activos = lista.filter(enCurso);
   const corriendo = lista.filter((t) => t.estado === "corriendo");
+  // Achicado y sin nada en marcha, dice qué acaba de pasar en vez de sólo «Tareas terminadas».
+  const ultima = abierto || activos.length ? undefined : lista.findLast((t) => t.estado === "hecho" || (seCorto(t) && t.estado !== "cancelado"));
   const pausadas = lista.filter((t) => t.estado === "pausado").length;
-  const titulo = activos.length ? tr("resumen", { n: corriendo.length, espera: activos.length - corriendo.length })
+  const titulo = !activos.length && webs.length ? sites(webs.some(x => !x.id && !x.error) ? "fondo.titulo" : webs.some(x => x.error) ? "revisarWebs" : "fondo.lista")
+    : activos.length ? tr("resumen", { n: corriendo.length, espera: activos.length - corriendo.length })
     : pausadas ? tr("pausadas", { n: pausadas }) : lista.some(seCorto) ? tr("porReintentar") : tr("terminadas");
 
   return (
@@ -190,6 +196,7 @@ function PanelFlotante() {
       <button type="button" className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm" aria-expanded={abierto} onClick={() => cambiar(!abierto)}>
         {activos.length > 0 && <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-sky-400" aria-hidden />}
         <span className="font-medium">{titulo}</span>
+        {!abierto && corriendo[0] && <span className="text-xs tabular-nums text-tenue md:hidden">{Math.round(corriendo[0].progreso * 100)}%</span>}
         <span className="ml-auto text-xs text-tenue">{abierto ? tr("achicar") : tr("ver")}</span>
       </button>
       {/* Achicado también dice qué se está haciendo. En el teléfono es una sola línea: tapa lo menos posible. */}
@@ -199,8 +206,21 @@ function PanelFlotante() {
           <span className="ml-auto tabular-nums">{Math.round(corriendo[0].progreso * 100)}%</span>
         </p>
       )}
+      {webs.slice(0, abierto ? 3 : 1).map(x => (
+        <Link key={x.tarea} className="flex min-h-9 items-center gap-2 px-3 pb-2 text-xs text-enlace" href={x.id ? "/webs/" + encodeURIComponent(x.id) : "/trabajos"}>
+          <span className="truncate">{x.nombre}</span>
+          <span className="ml-auto shrink-0">{x.id ? sites("fondo.abrir") : x.error ? sites("revisarWebs") : tr("ver")}</span>
+        </Link>
+      ))}
+      {ultima && (
+        <Link href={ultima.proyecto ? `/proyectos/${ultima.proyecto.id}` : "/trabajos"} className={`flex min-h-9 items-center gap-1.5 px-3 pb-2 text-xs ${ultima.estado === "hecho" ? "text-emerald-300" : "text-red-300"}`}>
+          <span aria-hidden>{ultima.estado === "hecho" ? "✓" : "✗"}</span>
+          <span className="min-w-0 truncate underline">{ultima.proyecto?.nombre ?? nombreTipo(ultima.tipo)}</span>
+        </Link>
+      )}
       {abierto && (
         <div className="border-t border-borde px-3">
+          {activos.length > 0 && <OfrecerAviso />}
           {datos && !datos.workerVivo && activos.length > 0 && (
             <p className="pt-2 text-xs text-amber-300">{tr("noResponde")}</p>
           )}

@@ -5,6 +5,7 @@
 import { CATALOGO } from "./catalogo";
 import type { Aspecto } from "./aspecto";
 import type { IdObjetivo, IdTipo, NegocioWeb, Seccion } from "./esquema";
+import { varianteInicial } from "./variantes";
 
 const BOTON: Record<IdObjetivo, string> = { escriban: "Escríbenos", vender: "Hacer un pedido", mostrar: "Cotiza el tuyo", lanzamiento: "Quiero saber más", evento: "Quiero ir" };
 
@@ -52,6 +53,17 @@ function datosDe(tipo: IdTipo, n: NegocioWeb, objetivo: IdObjetivo): Seccion["da
       return { titulo: "Todo lo que incluye", items: [{ titulo: "Escribe el primer grupo", texto: "", puntos: ["Escribe aquí algo que incluye"] }] };
     case "precios":
       return { titulo: "Precios", boton, items: [{ titulo: "Escribe el nombre del plan", texto: "", etiqueta: "Tu precio", puntos: ["Escribe aquí qué incluye"] }] };
+    // Opiniones, personas y aliados los escribe la persona: Geeper no inventa a nadie.
+    case "opiniones":
+      return { titulo: "Lo que dicen de nosotros", items: [{ titulo: "Escribe el nombre de quien lo dijo", texto: "Escribe aquí lo que te dijo, con sus palabras y con su permiso.", etiqueta: "" }] };
+    case "equipo":
+      return { titulo: "Quiénes te atienden", items: [{ titulo: "Escribe el nombre", texto: "", etiqueta: "" }] };
+    case "galeria":
+      return { titulo: "Fotos", items: [] };
+    case "aliados":
+      return { titulo: "Trabajamos con", items: [{ titulo: "Escribe el nombre", texto: "" }] };
+    case "lugar":
+      return { titulo: "Dónde estamos", items: [] };
     case "preguntas":
       return {
         titulo: "Preguntas frecuentes",
@@ -71,11 +83,11 @@ function datosDe(tipo: IdTipo, n: NegocioWeb, objetivo: IdObjetivo): Seccion["da
 
 export function seccionNueva(tipo: IdTipo, n: NegocioWeb, objetivo: IdObjetivo): Seccion {
   // El menú y el pie no tienen nada que revisar: salen de los datos del negocio.
-  return { id: tipo, tipo, variante: CATALOGO[tipo].variantes[0]!, datos: datosDe(tipo, n, objetivo), ...(CATALOGO[tipo].fija ? {} : { borrador: true }) };
+  return { id: tipo, tipo, variante: varianteInicial(tipo, n, objetivo) ?? CATALOGO[tipo].variantes[0]!, datos: datosDe(tipo, n, objetivo), ...(CATALOGO[tipo].fija ? {} : { borrador: true }) };
 }
 
 export const seccionesIniciales = (n: NegocioWeb, objetivo: IdObjetivo): Seccion[] =>
-  (["menu", "portada", "beneficios", "preguntas", "llamado", "pie"] as const).map((t) => {
+  (["menu", "portada", "beneficios", ...(objetivo === "mostrar" ? (["galeria"] as const) : []), "preguntas", ...(n.direccion?.trim() ? (["lugar"] as const) : []), "llamado", "pie"] as const).map((t) => {
     const s = seccionNueva(t, n, objetivo);
     // Los tres puntos de partida van como lista: tres tarjetas iguales es lo que tienen todas las webs hechas por IA.
     return t === "beneficios" ? { ...s, variante: "lista" } : s;
@@ -102,6 +114,6 @@ export const conMarca = (secciones: Seccion[], p: PartidaMarca): Seccion[] =>
     if (s.tipo === "portada") {
       return { ...s, variante: p.aspecto.centrada ? "centrada" : "lateral", datos: { ...datos, ...(p.propia && p.aspecto.titulo ? { sobretitulo: p.nombre, titulo: p.aspecto.titulo } : {}), ...(p.propia && p.aspecto.bajada ? { texto: p.aspecto.bajada } : {}) } };
     }
-    if (s.tipo === "beneficios" && p.ofrece.length) return { ...s, variante: p.ofrece.length > 3 ? "tarjetas" : "lista", datos: { titulo: `Lo que hace ${p.nombre}`, items: p.ofrece.slice(0, 12) } };
+    if (s.tipo === "beneficios" && p.ofrece.length) return { ...s, variante: p.ofrece.length > 3 ? "mosaico" : "lista", datos: { titulo: `Lo que hace ${p.nombre}`, items: p.ofrece.slice(0, 12) } };
     return { ...s, datos };
   });

@@ -54,6 +54,12 @@ describe("manos: reconocer pedidos sin IA", () => {
   });
 
   it("web, campaña y juego", () => {
+    expect(entenderPedido("¿qué pregunta la gente sobre barbería?", c, sin)[0]).toMatchObject({ mano: "gente.pregunta", datos: { tema: "barbería" } });
+    expect(entenderPedido("aprende de @platzi en YouTube", c, sin)[0]).toMatchObject({ mano: "cuenta.seguir", datos: { cuenta: "@platzi", red: "youtube" } });
+    expect(entenderPedido("sigue a @salon.aurora", c, sin)[0]).toMatchObject({ mano: "cuenta.seguir", faltan: ["red"] });
+    expect(entenderPedido("dime lo que busca la gente", c, sin)[0]).toMatchObject({ mano: "gente.pregunta", faltan: ["tema"] });
+    expect(entenderPedido("búscame clientes: salones de belleza en Heredia, Costa Rica", c, sin)[0]).toMatchObject({ mano: "clientes.buscar", datos: { giro: "belleza", zona: "Heredia, Costa Rica" } });
+    expect(entenderPedido("revisa el SEO de https://ejemplo.com", c, sin)[0]).toMatchObject({ mano: "pagina.revisar", datos: { enlace: "https://ejemplo.com" } });
     expect(entenderPedido("hazme una web para mi panadería La Espiga", c, sin)[0]).toMatchObject({ mano: "web.crear", datos: { nombre: "panadería La Espiga" } });
     expect(entenderPedido("hazme una web parecida a https://la-espiga.example", c, sin)[0]).toMatchObject({ mano: "web.desdeOtra", datos: { enlace: "https://la-espiga.example" } });
     expect(entenderPedido("copia mi web https://mipan.example en Geeper, es mía", c, sin)[0]).toMatchObject({ mano: "web.desdeOtra", datos: { propia: "si" } });
@@ -115,12 +121,19 @@ describe("manos: lo que en la app es un formulario", () => {
   it("música suelta sin video; con un video abierto va al video", () => {
     expect(uno("crea una canción alegre sobre el verano")).toMatchObject({ mano: "audio.musica", datos: { animo: "upbeat" } });
     expect(uno("ponle música tranquila", con)!.mano).toBe("video.musica");
+    expect(uno("ponle efectos de sonido", con)).toMatchObject({ mano: "video.sonidos", datos: {} });
+    expect(uno("agrega un sonido de lluvia en el segundo 12", con)).toMatchObject({ mano: "video.sonidos", datos: { sonido: "lluvia", segundo: "12" } });
+    expect(uno("ponle sonidos")?.mano).not.toBe("video.sonidos");
     expect(uno("ponle música tranquila")!.mano).not.toBe("video.musica");
   });
 
   it("imágenes: crear, quitar fondo y otro ángulo", () => {
     expect(uno("crea 3 imágenes de un gato astronauta en vertical")).toMatchObject({ mano: "imagen.crear", datos: { cantidad: "3", formato: "vertical" } });
     expect(uno("quítale el fondo a esta foto")).toMatchObject({ mano: "imagen.fondo", faltan: ["imagen"] });
+    expect(uno("haz una caricatura de esta foto")).toMatchObject({ mano: "imagen.accion", datos: { accion: "dibujo:caricatura" }, faltan: ["imagen"] });
+    expect(uno("pon mi logo en una taza")).toMatchObject({ mano: "imagen.accion", datos: { accion: "logo-objeto:taza" } });
+    expect(uno("agranda esta foto a vertical")).toMatchObject({ datos: { accion: "ampliar:9:16" } });
+    expect(uno("crea una imagen de un gato en acuarela")).toMatchObject({ mano: "imagen.crear" });
     expect(uno("pasa esta foto a 3D")).toMatchObject({ mano: "imagen.a3d", faltan: ["imagen"] });
     expect(uno("quiero ver la foto del producto de perfil")).toMatchObject({ mano: "imagen.angulo", datos: { lado: "perfil" }, faltan: ["imagen"] });
   });
@@ -199,4 +212,10 @@ describe("ShadyAI en el panel: el plan sale de una respuesta libre", () => {
     expect(leerPlanIa(guia).plan).toEqual([{ mano: "id", datos: { clave: "valor" } }]);
     expect(guia).toContain("Hay un video abierto");
   });
+});
+
+it("toda mano sale en un grupo de las tarjetas del asistente", async () => {
+  const { GRUPOS } = await import("@/components/habilidades-asistente");
+  const prefijos = Object.values(GRUPOS).flat() as string[];
+  expect(MANOS.filter((m) => !prefijos.includes(m.id.split(".")[0]!)).map((m) => m.id)).toEqual([]);
 });

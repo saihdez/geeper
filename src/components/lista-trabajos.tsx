@@ -1,4 +1,7 @@
 "use client";
+import { TareasWeb } from "./tareas-web";
+import type { TareaLista } from "./shady-historial";
+import { ES_WEB } from "@/lib/web";
 import { Vacio } from "./vacio";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -125,6 +128,22 @@ function FilasPaginadas({ trabajos, fila }: { trabajos: Trabajo[]; fila: (t: Tra
   );
 }
 
+function TareasCodigo() {
+  const t = useTranslations("shady.historial");
+  const { datos } = useSondeo<{ tareas: TareaLista[] }>("/api/shady/tareas", 15000);
+  const abiertas = datos?.tareas.filter(x => !x.pr?.cerradoEnGithub && ["trabajando", "lista", "error"].includes(x.estado)) ?? [];
+  const { pagina, botones } = usePaginado(abiertas, [6, 3]);
+  if (!abiertas.length) return null;
+  return <section className="tarjeta space-y-2 p-4">
+    <h2 className="font-semibold">ShadyAI · {abiertas.length}</h2>
+    {pagina.map(x => <Link className="flex min-h-10 items-center gap-3 text-sm" key={x.id} href={"/shady?tarea=" + encodeURIComponent(x.id)}>
+      <span className="min-w-0 flex-1 truncate">{x.repo} · {x.pedido}</span>
+      <span className="text-enlace">{t(`estado.${x.estado}`)}</span>
+    </Link>)}
+    {botones}
+  </section>;
+}
+
 export function ListaTrabajos({ proyectoId }: { proyectoId?: string }) {
   const { datos, error, recargar } = useSondeo<{ trabajos: Trabajo[]; workerVivo: boolean; escritorio?: boolean; ahora: number }>(
     `/api/trabajos${proyectoId ? `?proyecto=${proyectoId}` : ""}`,
@@ -245,6 +264,7 @@ export function ListaTrabajos({ proyectoId }: { proyectoId?: string }) {
 
   return (
     <div className="space-y-3">
+      {!proyectoId && <><TareasWeb />{!ES_WEB && <TareasCodigo />}</>}
       {datos && <AvanceCola trabajos={datos.trabajos} />}
       {datos && !workerVivo && <MotorApagado escritorio={datos.escritorio} />}
       {error && <Aviso tipo="error">{error}</Aviso>}

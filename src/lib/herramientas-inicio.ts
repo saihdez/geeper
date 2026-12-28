@@ -28,6 +28,7 @@ const I = {
   video: "M4 5h16v14H4zM8 5v14M16 5v14M4 9h4M4 15h4M16 9h4M16 15h4",
   imagen: "M4 4h16v16H4zM8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3M20 15l-5-5L5 20",
   musica: "M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0M21 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0",
+  grabar: "M3 4h18v12H3zM8 20h8M12 16v4M12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5",
   tijera: "M6 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12",
   persona: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21a8 8 0 0 1 16 0",
   pasarela: "M12 6.5a2 2 0 1 0 0-4 2 2 0 0 0 0 4M9.5 9h5l-1 4 2.5 5h-8l2.5-5zM10.5 18v3.5M13.5 18v3.5M3 4v16M21 4v16",
@@ -58,7 +59,9 @@ const TARJETAS: Record<IdHerramienta, Tarjeta> = {
   crearImagen: { color: "#a78bfa", icono: I.imagen },
   audio: { color: "#f472b6", icono: I.musica, insignia: "nuevo" },
   clips: { color: "#fb923c", icono: I.tijera },
+  grabar: { color: "#f87171", icono: I.grabar, insignia: "nuevo" },
   videoModelo: { color: "#f472b6", icono: I.pasarela, insignia: "nuevo" },
+  fotoVideo: { color: "#f472b6", icono: I.cuadro, insignia: "nuevo" },
   oneShot: { color: "#fb923c", icono: I.cuadro, insignia: "nuevo" },
   avatares: { color: "#34d399", icono: I.persona },
   escenas3d: { color: "#facc15", icono: I.escena },
@@ -67,6 +70,8 @@ const TARJETAS: Record<IdHerramienta, Tarjeta> = {
   quitarFondo: { color: "#a78bfa", icono: I.varita, insignia: "nuevo" },
   modelos3d: { color: "#22d3ee", icono: I.giro, insignia: "nuevo" },
   angulos: { color: "#a3e635", icono: I.angulos, insignia: "nuevo" },
+  elementos: { color: "#22d3ee", icono: I.cuadros, insignia: "nuevo" },
+  variasFotos: { color: "#34d399", icono: I.cuadros, insignia: "nuevo" },
   fotosDeVideo: { color: "#fb923c", icono: I.cuadros },
   portada: { color: "#60a5fa", icono: I.pluma, app: "avnac" },
   animarTextos: { color: "#f472b6", icono: I.destello, app: "effectcraft" },
@@ -80,6 +85,7 @@ const TARJETAS: Record<IdHerramienta, Tarjeta> = {
   diagnostico: { color: "#f87171", icono: I.lupa, insignia: "nuevo" },
   cuentas: { color: "#34d399", icono: I.enlace },
   resultados: { color: "#60a5fa", icono: I.grafica },
+  queFunciona: { color: "#facc15", icono: I.destello, insignia: "nuevo" },
 };
 
 const conTarjeta = (d: Destino): Herramienta[] => (d.id in TARJETAS ? [{ ...d, id: d.id as IdHerramienta, ...TARJETAS[d.id as IdHerramienta] }] : []);

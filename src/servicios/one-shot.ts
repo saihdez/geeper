@@ -17,6 +17,7 @@ import { encolar } from "@/lib/cola";
 import { db } from "@/lib/db";
 import { Formato } from "@/lib/esquema";
 import { LIGHTNING_ACCION } from "@/lib/lightning";
+import { promptConElementos, type GrupoElemento } from "@/lib/elementos";
 import { ajustesImagen, modeloImagen, MODELOS_IMAGEN } from "@/lib/modelos-imagen";
 import { cuadrosOneShot, MAX_ONE_SHOT, MIN_ONE_SHOT, pasadasOneShot, SEGUNDOS_ONE_SHOT, TEXTO_ONE_SHOT, tramosOneShot } from "@/lib/one-shot";
 import { correr } from "@/lib/proceso";
@@ -26,6 +27,7 @@ import { VIDEO_LIBRE } from "@/lib/video-libre";
 import { estadoModelos, generarImagenes, instalacionWan2gp, type AjustesWan2gp } from "@/lib/wan2gp";
 import { filmarToma, guardarAccion, hacer, normalizar, RESOLUCION_ACCION } from "./accion";
 import { RESOLUCION_CUADRO } from "./actuar";
+import { copiarElementos, IdsElementos, rutasCopiadas } from "./elementos";
 import { imagenElegida } from "./modelos-ia";
 import { PedidoMusica } from "./musica-ia";
 import type { ContextoPlano } from "./plano";
@@ -48,6 +50,8 @@ export const PedidoOneShot = z.object({
   animo: PedidoMusica.shape.animo.optional(),
   /** Quién sale, de «Avatares». */
   avatar: z.string().regex(/^[a-z0-9-]+$/).optional(),
+  /** Productos y lugares guardados que salen en la escena (elementos.ts). */
+  elementos: IdsElementos.optional(),
 });
 export type PedidoOneShot = z.infer<typeof PedidoOneShot>;
 
@@ -114,8 +118,9 @@ export async function pedirOneShot(pedido: PedidoOneShot) {
   const modelo = await modeloDeImagen();
   const slug = slugDe(pedido.imagen);
   await crearCarpetas(slug);
+  const dir = path.join(dirDatos(), slug, "build", "one-shot");
+  const elementos = await copiarElementos(pedido.elementos ?? [], dir, { sinReales: true, tope: avatar ? 2 : 3 });
   if (avatar) {
-    const dir = path.join(dirDatos(), slug, "build", "one-shot");
     await fs.mkdir(dir, { recursive: true });
     await fs.copyFile(rutaRetrato(avatar.id), path.join(dir, "persona.png"));
   }
@@ -125,12 +130,13 @@ export async function pedirOneShot(pedido: PedidoOneShot) {
   await encolar(p.id, "oneshot.crear", {
     pedido, modelo, cadena: pedido.animo ? ["musica.generar", "render.entregar"] : [],
     ...(avatar && { persona: PersonaOneShot.parse(avatar) }),
+    ...(elementos.length && { elementos }),
   });
   return p;
 }
 
 /** El trabajo «oneshot.crear» completo (usa la GPU). */
-export async function crearOneShot(ctx: ContextoPlano, proyectoId: string, pedido: PedidoOneShot, modelo: string, alEmpezar: (etapa: string, avance: number, hasta?: number) => Promise<void>, persona?: PersonaOneShot) {
+export async function crearOneShot(ctx: ContextoPlano, proyectoId: string, pedido: PedidoOneShot, modelo: string, alEmpezar: (etapa: string, avance: number, hasta?: number) => Promise<void>, persona?: PersonaOneShot, elementos: GrupoElemento[] = []) {
   const dir = path.join(ctx.dir, "build", "one-shot");
   await fs.mkdir(dir, { recursive: true });
 
@@ -138,7 +144,10 @@ export async function crearOneShot(ctx: ContextoPlano, proyectoId: string, pedid
   await alEmpezar("Dibujando la imagen", 0.02, 0.15);
   await hacer(imagen, async (parcial) => {
     const semilla = randomInt(1_000_000_000);
-    const ajustes = persona
+    const grupos: GrupoElemento[] = [...(persona ? [{ tipo: "persona", nombre: "the main character", detalle: "", fotos: 1 } as const] : []), ...elementos];
+    const ajustes = elementos.length
+      ? { ...ajustesEdicion(promptConElementos(pedido.imagen, grupos), [...(persona ? [path.join(dir, "persona.png")] : []), ...rutasCopiadas(dir, elementos)], semilla), resolution: RESOLUCION_CUADRO[pedido.formato] }
+      : persona
       ? { ...ajustesEdicion(promptPersona(pedido.imagen), [path.join(dir, "persona.png")], semilla), resolution: RESOLUCION_CUADRO[pedido.formato] }
       : ajustesImagen(modelo, pedido.imagen, pedido.formato, semilla);
     const [ruta] = await generarImagenes({ ...ctx, instalacion: instalacionWan2gp(), ajustes, dirCorrida: path.join(dir, "imagen") });
@@ -185,5 +194,5 @@ export async function crearOneShot(ctx: ContextoPlano, proyectoId: string, pedid
   }
 
   await alEmpezar("Guardando el video", 0.95);
-  return guardarAccion(ctx, proyectoId, pedido, [{ ruta, prompt, licencia: `imagen de inicio: ${persona ? `${LICENCIA_RETOQUE}; retrato: ${persona.licencia}` : modeloImagen(modelo).licencia}` }], "One-shot");
+  return guardarAccion(ctx, proyectoId, pedido, [{ ruta, prompt, licencia: `imagen de inicio: ${persona ? `${LICENCIA_RETOQUE}; retrato: ${persona.licencia}` : elementos.length ? LICENCIA_RETOQUE : modeloImagen(modelo).licencia}` }], "One-shot");
 }

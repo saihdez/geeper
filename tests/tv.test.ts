@@ -49,7 +49,7 @@ describe("filtrarCanales y gruposDe", () => {
   it("agrupa en el orden en que aparecen y deja los sin grupo al final", () => {
     const grupos = gruposDe(canales);
     expect(grupos.map((g) => g.canales.map((c) => c.nombre))).toEqual([["Un Canal", "Otro Canal"], ["Canal sin grupo"]]);
-    // El que no trae grupo queda al final, ya llamado «Sin grupo».
-    expect(grupos.at(-1)).toEqual({ nombre: "Sin grupo", canales: [{ id: "http://ejemplo.mx/libre/index.m3u8", nombre: "Canal sin grupo", grupo: "", logo: null, url: "http://ejemplo.mx/libre/index.m3u8" }] });
+    // El que no trae grupo queda al final, sin nombre (la pantalla dice «Sin grupo»).
+    expect(grupos.at(-1)).toEqual({ nombre: "", canales: [{ id: "http://ejemplo.mx/libre/index.m3u8", nombre: "Canal sin grupo", grupo: "", logo: null, url: "http://ejemplo.mx/libre/index.m3u8" }] });
   });
 });

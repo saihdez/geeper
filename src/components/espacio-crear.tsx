@@ -4,6 +4,9 @@
  */
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { useRouter } from "next/navigation";
+import { palabrasBusqueda, coincideBusqueda, relevanciaTitulo } from "@/lib/busqueda-interfaz";
+import { componiendo } from "@/lib/teclado";
 import { useState } from "react";
 import { AvisoEstudio, useEstudio } from "./aviso-estudio";
 import { useSondeo } from "./comun";
@@ -109,11 +112,15 @@ export function EspacioCrear() {
   const [busqueda, buscar] = useState("");
   const nombre = useNombreEnMenu();
   const texto = useTextoDestino();
-  const normalizar = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
-  const q = normalizar(busqueda);
+  const router = useRouter();
+  const descripcion = useTranslations("herramientas");
+  const palabras = palabrasBusqueda(busqueda);
+  const q = palabras.length > 0;
   const grupos = GRUPOS_HERRAMIENTAS.map((id) => ({
-    id, titulo: tGrupo(id), herramientas: herramientasDe(id).filter((h) => !q || normalizar(Object.values(texto(h)).join(" ")).includes(q)),
+    id, titulo: tGrupo(id), herramientas: herramientasDe(id).filter(h =>
+      !q || coincideBusqueda(palabras, nombre(h), texto(h).palabras, texto(h).titulo, descripcion(h.id), tGrupo(id))).sort((a,b) => q ? relevanciaTitulo(palabras, nombre(b)) - relevanciaTitulo(palabras, nombre(a)) : 0),
   })).filter((g) => g.herramientas.length);
+  const resultados = grupos.flatMap(g => g.herramientas);
 
   function seccion(g: (typeof grupos)[number]) {
     return (
@@ -154,9 +161,17 @@ export function EspacioCrear() {
             </Link>
           ))}
         </div>
-        <input className="campo min-w-0 max-w-lg flex-[1_1_16rem]" type="search" aria-label={t("buscarHerramienta")} placeholder={t("buscarHerramienta")} value={busqueda} onChange={(e) => buscar(e.target.value)} />
+        <input className="campo min-w-0 max-w-lg flex-[1_1_16rem]" type="search" aria-label={t("buscarHerramienta")} placeholder={t("buscarHerramienta")} value={busqueda}
+          onKeyDown={e => {
+            if (componiendo(e)) return;
+            if (e.key === "Escape") buscar("");
+            if (e.key === "Enter" && q && resultados.length === 1) router.push(resultados[0]!.ruta);
+          }} onChange={(e) => buscar(e.target.value)} />
       </div>
-      {!grupos.length && <p className="mt-4 text-tenue" role="status">{t("sinHerramientas")}</p>}
+      {q && <div className="mt-2 flex items-center gap-3 text-sm text-tenue">
+        <span role="status">{resultados.length ? t("coincidencias", { n: resultados.length }) : t("sinHerramientas")}</span>
+        <button type="button" className="boton" onClick={() => buscar("")}>{t("verTodas")}</button>
+      </div>}
       {/* En el teléfono, un grupo a la vez; mientras se busca, todo junto. */}
       {q ? grupos.map(seccion) : (
         <div className="max-lg:mt-3">

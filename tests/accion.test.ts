@@ -51,7 +51,8 @@ describe("escena de acción", () => {
 });
 
 it("cada toma empieza en su propio cuadro, con el mismo sujeto y lugar", async () => {
-  const { PlanAccion, promptCuadro, promptMovimiento, promptPlanAccion } = await import("@/servicios/accion");
+  const { PlanAccion } = await import("@/lib/accion");
+  const { promptCuadro, promptMovimiento, promptPlanAccion } = await import("@/servicios/accion");
   const plan = PlanAccion.parse({
     sujeto: "A ginger tabby cat with white paws.", lugar: "A tiled roof directly above a turquoise pool, afternoon sun.",
     tomas: [

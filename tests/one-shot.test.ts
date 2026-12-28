@@ -160,3 +160,19 @@ it("con un avatar la imagen sale de su retrato, aunque después se borre; el de 
   expect(licencia).toContain("licencia del retrato");
   expect(licencia).not.toContain("FLUX");
 }, 120_000);
+
+it("un producto guardado sale en la escena, solo o junto al personaje", async () => {
+  const { db } = await import("@/lib/db");
+  const { crearElemento, ElementoNuevo } = await import("@/servicios/elementos");
+  const { guardarMedio } = await import("@/servicios/artcraft-motor/medios");
+  const { crearOneShot, PedidoOneShot, pedirOneShot } = await import("@/servicios/one-shot");
+  const { token } = await guardarMedio({ ruta: path.join(dir, "foto.png") }, { origen: "subido" });
+  const e = await crearElemento(ElementoNuevo.parse({ tipo: "producto", nombre: "Taza", fotos: [token] }));
+  const pedido = PedidoOneShot.parse({ ...textos, elementos: [e.id] });
+  const p = await pedirOneShot(pedido);
+  const { elementos } = (await db.trabajo.findFirst({ where: { proyectoId: p.id } }))!.payload as unknown as { elementos: Parameters<typeof crearOneShot>[6] };
+  const ctx = { dir: path.join(dir, p.slug), log: () => {} };
+  await crearOneShot(ctx, p.id, pedido, "flux3", async () => {}, undefined, elementos);
+  expect(g.imagenes.at(-1)).toMatchObject({ model_type: "qwen_image_edit_plus2_20B", image_refs: [path.join(ctx.dir, "build", "one-shot", "elemento-1.png")] });
+  expect(g.imagenes.at(-1)!.prompt).toContain('Picture 1 shows the product "Taza"');
+}, 120_000);

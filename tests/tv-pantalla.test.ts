@@ -1,7 +1,7 @@
 /** «Televisor» pintada: sin lista se explica qué hacer y con una lista guardada se ven sus canales por grupo. */
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, expect, it, vi } from "vitest";
+import { expect, it, vi } from "vitest";
 import { Tv } from "@/components/tv";
 
 const LISTA = [
@@ -12,9 +12,10 @@ const LISTA = [
   "http://ejemplo.mx/libre/index.ts",
 ].join("\n");
 
-afterEach(() => vi.unstubAllGlobals());
+let guardada = "";
+vi.mock("@/components/use-recordar", () => ({ useRecordar: () => [guardada, () => {}] }));
 function pintar(lista: string) {
-  vi.stubGlobal("localStorage", { getItem: () => JSON.stringify(lista), setItem: () => {} });
+  guardada = lista;
   return renderToStaticMarkup(createElement(Tv));
 }
 
@@ -32,11 +33,6 @@ it("con la lista guardada se ven los canales por grupo y su link", () => {
   expect(html).toContain("Sin grupo");
   expect(html).toContain("Un Canal");
   expect(html).toContain("https://ejemplo.mx/deportes/a.m3u8");
-});
-
-it("si lo guardado no se puede leer, empieza sin lista", () => {
-  vi.stubGlobal("localStorage", { getItem: () => "{roto", setItem: () => {} });
-  expect(renderToStaticMarkup(createElement(Tv))).toContain("Todavía no hay ninguna lista de canales en este navegador.");
 });
 
 it("con una lista guardada se ofrece quitarla, y sin texto no aparece ese botón", () => {

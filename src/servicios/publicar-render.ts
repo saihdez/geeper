@@ -12,6 +12,7 @@ import { db } from "@/lib/db";
 import { rutaPortadaElegida } from "./portada";
 import { dirProyecto } from "@/lib/rutas";
 import { admite, obtenerRed } from "./redes/index";
+import { etapaProgramada } from "./redes/publicar";
 import { ProductoDimerso } from "@/lib/anuncios/esquema";
 import { avisarCambioDeCampanas } from "./consola-dimerso/enviar";
 import { vinculosDesdeLaBase } from "@/lib/consola-dimerso/producto";
@@ -84,6 +85,9 @@ export async function descartarBorrador(id: string) {
   return db.publicacion.findUniqueOrThrow({ where: { id } });
 }
 
+/** Las redes que no programan solas: el trabajo espera en la fila y la subida empieza a esa hora. */
+const esperaHasta = (red: { programar: boolean }, programada: Date | null) => (programada && !red.programar ? { noAntesDe: programada, etapa: etapaProgramada(programada) } : {});
+
 type Destino = z.output<typeof DestinoPublicar>;
 
 /** La portada se congela al encolar: si después se crea otra, esta publicación usa la que se vio. */
@@ -108,7 +112,7 @@ function revisarDestino(d: Destino, c: Cuenta | undefined, perfil: string) {
   if (!red.privacidades.includes(d.privacidad as Privacidad)) throw new Error(`${red.nombre} no admite la privacidad «${d.privacidad}» (${nombre})`);
   if (d.opciones) revisarOpciones(d.opciones);
   if (d.programada) {
-    if (!red.programar) throw new Error(`${red.nombre} no permite programar la publicación (${nombre})`);
+    if (d.privacidad === "borrador" && red.borradorEnGeeper) throw new Error(`Un borrador no sale solo: elige «público» para programarlo en ${nombre}`);
     if (red.id === "youtube" && d.privacidad !== "privado") throw new Error(`YouTube sólo programa videos privados: elige «privado» para ${nombre}`);
     if (new Date(d.programada).getTime() <= Date.now() + 60_000) throw new Error(`La hora programada para ${nombre} ya pasó o es demasiado cercana`);
   }
@@ -212,7 +216,7 @@ export async function publicarRender(id: string, entrada: unknown, origen?: Desp
       }
       // Igual que encolar() de la cola, pero dentro de la transacción.
       const trabajo = await tx.trabajo.create({
-        data: trabajoDeSubida(id, { publicacionId: pub.id, opciones, ...(d.portada && miniatura ? { miniatura } : {}) }),
+        data: { ...trabajoDeSubida(id, { publicacionId: pub.id, opciones, ...(d.portada && miniatura ? { miniatura } : {}) }), ...esperaHasta(obtenerRed(cuentas.find((c) => c.id === d.cuentaId)!.red), pub.programada) },
       });
       out.push(await tx.publicacion.update({ where: { id: pub.id }, data: { trabajoId: trabajo.id } }));
     }

@@ -10,11 +10,12 @@ import { Vacio } from "./vacio";
 import { valoresPara } from "@/lib/presets";
 import { usePerfil } from "./use-perfil";
 import { SoloAvanzado } from "./solo-avanzado";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Avatar3d, type Modelo3dAvatar } from "./avatar-3d";
 import { Ventana } from "./ventana";
 import { cancelarAlSalir, escribirEstadoAsistente, leerEstadoAsistente, pedidoAvatar, puedeCrearAvatar, volverSeguro, type EstadoAsistente, type TextosAvatar } from "@/lib/asistente-avatar";
 import { Aviso, AvisoTarjeta, Barra, CIRCULO_PASO, CLASE_PASO, LineaFalta, faltanConGuardar, pedir, postJson, useGuardeAntes, useSondeo } from "./comun";
+import { crecer } from "./crecer";
 import { MenuOpciones } from "./menu-opciones";
 import { ElegirVozAvatar, type VozElegida } from "./elegir-voz-avatar";
 import { ruta } from "@/lib/web";
@@ -566,6 +567,11 @@ function Tarjeta({ avatar: a, conMarca, listo, trabajo, trabajo3d, cambio }: { a
   const retocando = trabajo && enCurso(trabajo.estado);
   const mejorando = trabajo?.tipo === "avatar.mejorar";
   const abrir = (v: typeof ventana) => { setError(null); setVozGuardada(false); setVentana(v); };
+  // El retrato de la tarjeta crece hasta ser el de la ventana, y al cerrar vuelve a su lugar.
+  const chico = useRef<HTMLImageElement>(null);
+  const grande = useRef<HTMLImageElement>(null);
+  const verGrande = () => crecer(chico.current, () => abrir("ver"), () => grande.current);
+  const cerrarGrande = () => crecer(grande.current, () => setVentana(null), () => chico.current);
   const renombrar = async () => {
     const n = nuevoNombre.trim();
     if (!n || n === a.nombre) return setRenombrando(false);
@@ -657,9 +663,9 @@ function Tarjeta({ avatar: a, conMarca, listo, trabajo, trabajo3d, cambio }: { a
   function retratoAvatar() {
     return (
       <div className="relative">
-        <button type="button" className="block w-full cursor-zoom-in" aria-label={t("verGrande", { nombre: a.nombre })} onClick={() => abrir("ver")}>
+        <button type="button" className="block w-full cursor-zoom-in" aria-label={t("verGrande", { nombre: a.nombre })} onClick={verGrande}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={a.retrato} alt="" className={`aspect-[832/1216] w-full object-cover ${retocando ? "opacity-60" : ""}`} />
+          <img ref={chico} src={a.retrato} alt="" className={`aspect-[832/1216] w-full object-cover ${retocando ? "opacity-60" : ""}`} />
         </button>
         {retocando && (
           <div className="pointer-events-none absolute inset-x-0 bottom-0 space-y-1 bg-black/60 p-2 text-white">
@@ -714,9 +720,9 @@ function Tarjeta({ avatar: a, conMarca, listo, trabajo, trabajo3d, cambio }: { a
       </div>
       {conMarca && <AsignarNegocio clave={`avatares:${a.id}`} negocioId={a.negocioId} alCambiar={async () => cambio()} />}
 
-      <Ventana abierta={ventana === "ver"} cerrar={() => setVentana(null)} titulo={a.nombre} ancho="34rem">
+      <Ventana abierta={ventana === "ver"} cerrar={cerrarGrande} titulo={a.nombre} ancho="34rem">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={a.retrato} alt={t("retrato", { nombre: a.nombre })} className="mx-auto max-h-[70dvh] rounded-lg object-contain" />
+        <img ref={grande} src={a.retrato} alt={t("retrato", { nombre: a.nombre })} className="mx-auto max-h-[70dvh] rounded-lg object-contain" />
       </Ventana>
 
       <Ventana abierta={ventana === "voz"} cerrar={() => setVentana(null)} titulo={t("vozDe", { nombre: a.nombre })}>

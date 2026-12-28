@@ -1,8 +1,8 @@
 {
   "tv": {
-    "titulo": "TV",
+    "titulo": "Live channels",
     "intro": "Watch live channels from this page, with nothing to install and free forever. Paste the link of a channel list or pick an .m3u file: the list stays saved in this browser.",
-    "comoSacaLaLista": "If your channels are in Xuper TV, share its list from that app and paste the text you get here; picking an .m3u file you already have works too.",
+    "comoSacaLaLista": "You can also paste the text of the list below, or pick an .m3u file you already have.",
     "pegarLink": "Paste a list link (.m3u or .m3u8)",
     "traer": "See the channels",
     "elegirArchivo": "Pick a file",

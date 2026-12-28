@@ -7,7 +7,10 @@
     }
   },
   "comun": {
+    "recuperarIdea": "Recuperar último texto",
+    "descartarIdea": "Descartar borrador",
     "irAlInicio": "Ir al inicio",
+    "abrirDiagnostico": "Se abre en otra pestaña. Vuelve a esta para continuar tu pedido.",
     "volverAIntentar": "Volver a intentar",
     "cargando": "Cargando…",
     "avance": "Avance",
@@ -60,6 +63,10 @@
       "titulo": "Video de modelo",
       "palabras": "video de modelo modelos moda pasarela poses sexy ropa posar mujer hombre"
     },
+    "fotoVideo": {
+      "titulo": "Tu foto en video",
+      "palabras": "foto a video producto en video animar foto de una foto a otra antes y despues transicion primer ultimo cuadro"
+    },
     "oneShot": {
       "titulo": "One-shot",
       "palabras": "one shot toma continua sin cortes clip imagen a video animar foto plano secuencia camara"
@@ -79,6 +86,10 @@
     "clips": {
       "titulo": "Clips",
       "palabras": "recortes momentos directo vod stream largo cortar"
+    },
+    "grabar": {
+      "titulo": "Grabar la pantalla",
+      "palabras": "grabar pantalla grabacion capturar captura screencast demo tutorial explicar loom cap microfono ventana"
     },
     "avatares": {
       "titulo": "Avatares",
@@ -103,6 +114,14 @@
     "angulos": {
       "titulo": "Ángulos",
       "palabras": "angulo camara girar perfil desde atras desde arriba otra vista foto producto toma"
+    },
+    "elementos": {
+      "titulo": "Elementos",
+      "palabras": "elementos personaje producto lugar persona guardar reutilizar mismo consistente referencia"
+    },
+    "variasFotos": {
+      "titulo": "Varias fotos",
+      "palabras": "varias fotos lote muchas arreglar todas catalogo medidas tamanos redes fondo blanco color instagram batch resize"
     },
     "fotosDeVideo": {
       "titulo": "Fotos de un video",
@@ -129,8 +148,8 @@
       "palabras": "juego videojuego crear jugar partida grabar gameplay phaser opengame itch arcade plataformas consola playstation ps2 disco iso texturas sonidos mod"
     },
     "tv": {
-      "titulo": "Televisor",
-      "palabras": "televisor tv canales en vivo iptv xuper m3u lista de canales ver tele free"
+      "titulo": "Canales en vivo",
+      "palabras": "televisor tv tele canales iptv m3u lista de canales"
     },
     "anuncios": {
       "titulo": "Anuncios",
@@ -143,6 +162,10 @@
     "cuentas": {
       "titulo": "Cuentas",
       "palabras": "redes youtube tiktok instagram facebook conectar vpn publicar"
+    },
+    "queFunciona": {
+      "titulo": "Qué funciona",
+      "palabras": "viral viralidad matriz competencia otras cuentas ganchos comienzos referentes tendencia rubro comentarios"
     },
     "resultados": {
       "titulo": "Resultados",
@@ -197,6 +220,10 @@
     "ocultarPanel": "Ocultar el panel",
     "secciones": "Secciones",
     "tresD": "3D",
+    "video": "Video",
+    "imagen": "Imagen",
+    "websInvitaciones": "Webs e invitaciones",
+    "redes": "Redes",
     "enEstaSeccion": "En esta sección"
   },
   "cabecera": {
@@ -217,6 +244,32 @@
     "haceD": "hace {n} d"
   },
   "paleta": {
+    "websGuardadas": "Mis webs",
+    "websGuardadasPalabras": "sitios guardados sites páginas existentes",
+    "invitacionesGuardadas": "Mis invitaciones",
+    "invitacionesGuardadasPalabras": "tarjetas eventos guardadas",
+    "agenda": "Calendario de publicaciones",
+    "agendaPalabras": "anuncios campañas agenda",
+    "semana": "Aprobar la semana",
+    "semanaPalabras": "aprobar anuncios publicaciones pendientes",
+    "plantillasAnuncio": "Plantillas de campaña",
+    "plantillasAnuncioPalabras": "crear anuncio publicidad",
+    "campana": "Nueva campaña",
+    "campanaPalabras": "asistente de anuncios",
+    "marketing": "Marketing del negocio",
+    "marketingPalabras": "productos servicios promoción",
+    "reporte": "Informe del negocio",
+    "reportePalabras": "reporte mensual rendimiento",
+    "gente": "Qué pregunta la gente",
+    "gentePalabras": "tendencias temas dudas buscan comentarios ideas de video de moda",
+    "opinion": "Mis opiniones",
+    "opinionPalabras": "pedidos sugerencias mensajes comentarios",
+    "consola": "Juegos de consola",
+    "consolaPalabras": "emuladores",
+    "pc": "Juegos de PC",
+    "pcPalabras": "computadora",
+    "conectar": "Conectar Geeper web",
+    "conectarPalabras": "configurar conexión navegador",
     "catalogo": "Sacar catálogo de una web",
     "catalogoPalabras": "extraer traer productos servicios precios tienda página farol booka excel importar",
     "buscar": "Buscar acción",
@@ -231,6 +284,8 @@
     "titulo": "¿Qué vas a crear hoy?",
     "subtitulo": "Empieza con una idea. Elige una herramienta y Geeper hace el resto.",
     "grupos": "Grupos",
+    "verTodas": "Ver todas",
+    "coincidencias": "{n, plural, one {Una herramienta} other {# herramientas}}",
     "buscarHerramienta": "Buscar una herramienta",
     "negocioNoDisponible": "No disponible",
     "sinHerramientas": "Ninguna herramienta coincide.",
@@ -241,10 +296,12 @@
   "herramientas": {
     "nuevo": "De una idea a un video con voz, música y subtítulos.",
     "videoModelo": "Una modelo creada con IA posa en un video corto con música.",
+    "fotoVideo": "Tu producto en movimiento, o lo que pasa entre dos fotos.",
     "oneShot": "Una imagen creada con IA se mueve en un solo clip, sin cortes.",
     "crearImagen": "Escribe lo que quieres ver y sale la imagen.",
     "audio": "Una canción o una voz que lee tu texto.",
     "clips": "Saca los mejores momentos de un directo o una grabación.",
+    "grabar": "Muestra algo en tu pantalla y hazlo video.",
     "avatares": "Una cara que habla con tu voz o con una voz de Geeper.",
     "escenas3d": "Crea títulos, objetos y personajes o pasa fotos a 3D.",
     "modelos3d": "Gira, descarga o abre en Blender tus modelos.",
@@ -252,6 +309,8 @@
     "editarVideo": "Corta y une tus videos en una línea de tiempo.",
     "quitarFondo": "Deja sólo a la persona o el objeto, o ponle otro fondo.",
     "angulos": "La misma foto vista desde otro lado.",
+    "elementos": "Guarda un producto, un lugar o una persona y úsalo en todo.",
+    "variasFotos": "Arregla muchas fotos de una vez, o saca una en todas las medidas.",
     "fotosDeVideo": "Saca imágenes de los mejores momentos de un video.",
     "portada": "Portadas, pósters y piezas para redes, a mano.",
     "animarTextos": "Textos y gráficos que se mueven, para poner encima.",
@@ -264,6 +323,7 @@
     "diagnostico": "Qué falla en tu web, tu tienda, tu canal o tu cuenta, y cómo arreglarlo.",
     "cuentas": "YouTube, TikTok, Instagram y Facebook.",
     "resultados": "Vistas, me gusta y tus mejores videos.",
+    "queFunciona": "Qué tienen en común los videos que destacan en tu rubro.",
     "imagenes": "Recetas de IA listas para imagen, video, sonido y 3D."
   },
   "errores": {
@@ -284,6 +344,8 @@
     "cerrar": "Cerrar el asistente",
     "ayudaBoton": "Asistente y ShadyAI: pídeme lo que quieras. Arrástrame para ponerme donde quieras.",
     "panel": "Asistente de Geeper",
+    "dondeHacer": "Dónde hacerlo",
+    "enDonde": "En {nombre}",
     "conQuien": "Con quién hablar",
     "pestana": "Asistente",
     "volverLugar": "Volver a su lugar",
@@ -327,6 +389,15 @@
     "programaSirve": "Para eso conviene {nombre}, que se parece a {comoA}. {que} Si quieres, le pregunto a la IA de tu PC cómo se hace ahí.",
     "abrirPrograma": "Abrir {nombre}",
     "instalarPrograma": "Instalar {nombre} en Media",
+    "habilidades": {
+      "ver": "Ver todo lo que puedo hacer",
+      "volver": "Volver",
+      "titulo": "Lo que puedo hacer",
+      "cargando": "Cargando…",
+      "tarjeta": "Usa la tarjeta de video.",
+      "conVideo": "Abre un video y aquí verás también lo que puedo cambiarle.",
+      "grupos": { "videos": "Videos", "imagenes": "Imágenes y 3D", "audio": "Voz y música", "negocio": "Tu negocio", "programas": "Programas y juegos" }
+    },
     "enSeccion": "Eso se hace en «{nombre}». {que} Si quieres, le pregunto a la IA de tu PC cómo seguir.",
     "enEsteVideo": "Eso se hace en este video, en «{nombre}». {que}",
     "enUnVideo": "Eso se hace dentro de un video, en «{nombre}». {que} Abre el video y búscalo ahí.",
@@ -350,6 +421,7 @@
     "hacerlo": "Hacerlo",
     "armar": "Armar el video",
     "alinear": "Alinear al ritmo",
+    "ponerlos": "Ponerlos",
     "escribir": "Escribirlo",
     "llevame": "Llévame ahí",
     "usaTarjeta": "usa la tarjeta de video",
@@ -396,6 +468,9 @@
     "avisarFallo": "Avisar a Geeper de este fallo"
   },
   "modeloIa": {
+    "sustituido": "El modelo guardado no está disponible. Se muestra la opción automática. Elige otro modelo para cambiar tu preferencia.",
+    "sinLista": "Sin lista",
+    "falloLectura": "No se pudieron consultar los modelos.",
     "etiqueta": "Modelo de IA",
     "noGuardo": "No se pudo guardar el modelo."
   },
@@ -450,6 +525,7 @@
     "tocaUna": "Toca una para usarla.",
     "usoDatos": "Uso los datos de {nombre}",
     "noSeQue": "No sé de qué hablar",
+    "verGente": "Ver qué busca y pregunta la gente",
     "buscoYoutube": "Busco en YouTube estas palabras y te propongo 3 temas",
     "ejemploPalabras": "Por ejemplo: panadería artesanal",
     "buscando": "Buscando… (1 o 2 min)",
@@ -526,13 +602,53 @@
     "suave (respeta la cámara del 3D) + RIFE": "suave (respeta la cámara del 3D) + RIFE",
     "fuerte (más movimiento propio) + RIFE": "fuerte (más movimiento propio) + RIFE"
   },
+  "firefly": {
+    "resumen": "Crear esta escena con tu cuenta de Firefly",
+    "resumenAyuda": "(para tomas difíciles; se hace en la página de Adobe)",
+    "que": "¿Qué quieres crear?",
+    "tipos": {
+      "video": "Video",
+      "image": "Imagen",
+      "audio": "Sonido"
+    },
+    "paso1": "1. Copia el pedido (puedes cambiarlo)",
+    "copiar": "Copiar el pedido",
+    "copiado": "Copiado",
+    "noCopia": "No se pudo copiar: selecciona el texto y cópialo a mano.",
+    "abrir": "Abrir Firefly",
+    "bajarImagen": "Descargar la imagen de la escena",
+    "usarImagen": "Si quieres que se parezca a la de ahora, sube también la imagen de la escena.",
+    "paso2": "2. En Firefly, pega el pedido, elige el modelo y la forma del video, y descarga el resultado. Fíjate cuántos créditos usa antes de crear.",
+    "paso3": "3. Lo que descargues aparece aquí",
+    "esperando": "Esperando tu descarga…",
+    "sinCarpeta": "No encontré tu carpeta de Descargas. Usa «Reemplazar clip» para subir el archivo.",
+    "poner": "Poner en la escena {numero}",
+    "ponerSonido": "Agregar el sonido a la escena {numero}",
+    "poniendo": "Poniendo…",
+    "puesta": "Listo: ya está en la escena {numero}.",
+    "cuenta": "Geeper no entra a tu cuenta ni crea nada por ti: Adobe no lo permite. Usa tu propia cuenta."
+  },
+  "revisarDibujos": {
+    "titulo": "Tus dibujos están listos",
+    "texto": "Toca uno para cambiarlo. Cuando te gusten, Geeper termina el video.",
+    "cambiar": "Cambiar la escena {n}",
+    "aprobar": "Me gustan: crear el video",
+    "sigue": "Listo: el video está en la fila."
+  },
   "nuevo": {
+    "elementosNota": "Salen en todas las escenas. Hasta tres; con uno o dos se parecen más.",
+    "revisar": "Ver los dibujos antes de crear el video",
+    "revisarNota": "Geeper dibuja cada escena y te espera. Cambias lo que no te guste y después lo anima.",
     "titulo": "Nuevo video",
     "deDonde": "¿De dónde sale el video?",
     "modos": {
       "tema": {
         "titulo": "Desde una idea",
         "desc": "Describe lo que quieres y Geeper te sugiere la forma del video."
+      },
+      "grabacion": {
+        "titulo": "Desde mi grabación",
+        "desc": "Sube un video donde hablas y sale editado solo."
       },
       "accion": {
         "titulo": "Clip sin voz",
@@ -571,6 +687,10 @@
     "sinMarca": "Sin logo ni cierre de marca",
     "porLinea": "Crear un video por línea",
     "crearClip": "Crear clip",
+    "sinVoz": "Sin voz",
+    "confirmarDuracion": "Pediste {segundos} s. Acepto generar un clip de {real} s.",
+    "decidirVoz": "Pediste con y sin voz. ¿Cuál prefieres?",
+    "intercambiar": "Intercambiar textos de idea y clip",
     "planClip": "Clip sin sonido · {n} s",
     "planVideo": "Video narrado · {estilo}",
     "narrar": "Hacerlo con voz",
@@ -617,6 +737,104 @@
     "otrosEstilos": "Identidades",
     "presenta": "Presenta {nombre}",
     "quitarAvatar": "Quitar"
+  },
+  "elementos": {
+    "titulo": "Elementos",
+    "texto": "Guarda a una persona, un producto o un lugar y úsalo en tus imágenes y videos.",
+    "nuevo": "Guardar un elemento",
+    "queEs": "¿Qué es?",
+    "tipos": {
+      "todos": "Todos",
+      "producto": "Producto",
+      "lugar": "Lugar",
+      "persona": "Persona"
+    },
+    "nombre": "Nombre",
+    "ejemplo": {
+      "producto": "Taza azul",
+      "lugar": "Mi cafetería",
+      "persona": "Ana"
+    },
+    "detalle": "¿Cómo es? (opcional)",
+    "detalleEjemplo": {
+      "producto": "Cerámica azul con asa redonda",
+      "lugar": "Paredes de ladrillo y muchas plantas",
+      "persona": "Pelo corto y lentes redondos"
+    },
+    "fotos": "Sus fotos (hasta {n}, de distintos lados)",
+    "permiso": "Soy yo, o tengo su permiso para usar su foto.",
+    "guardar": "Guardar",
+    "guardando": "Guardando…",
+    "cancelar": "Cancelar",
+    "faltaFoto": "elegir una foto",
+    "faltaNombre": "ponerle un nombre",
+    "faltaPermiso": "marcar el permiso",
+    "usar": "Que salga (opcional)",
+    "usarNota": "Hasta tres a la vez. Con uno o dos se parecen más.",
+    "guardarNuevo": "+ Guardar uno nuevo",
+    "verTodos": "Ver los {n}",
+    "tusElementos": "Tus elementos",
+    "ver": "Ver",
+    "cargando": "Cargando…",
+    "sinElementos": "Todavía no has guardado ninguno.",
+    "borrar": "Borrar",
+    "esAvatar": "Es un avatar",
+    "confirmar": "¿Borrar «{nombre}»? Lo que ya creaste con él no cambia."
+  },
+  "fotoVideo": {
+    "conElemento": "O elige uno que ya guardaste: sus fotos se ponen solas.",
+    "titulo": "Tu foto en video",
+    "texto": "Elige una foto y Geeper la pone en movimiento.",
+    "que": "¿Qué quieres hacer?",
+    "modos": {
+      "producto": "Tu producto en video",
+      "persona": "Alguien lo muestra",
+      "giro": "La cámara gira alrededor",
+      "transicion": "De una foto a otra"
+    },
+    "elige": {
+      "producto": "Tu producto (de una a tres fotos, de distintos lados)",
+      "persona": "Tu producto (una o dos fotos)",
+      "giro": "Una foto donde se vea entero",
+      "transicion": "Toca primero la foto del principio y luego la del final"
+    },
+    "principio": "Principio",
+    "final": "Final",
+    "invertir": "Darles la vuelta",
+    "tuFoto": "Tu foto {n}",
+    "lugar": "¿Dónde lo mostramos?",
+    "lugares": {
+      "estudio": "Estudio",
+      "mesa": "Mesa con luz de mañana",
+      "naturaleza": "Naturaleza",
+      "ciudad": "Terraza en la ciudad",
+      "oscuro": "Elegante y oscuro"
+    },
+    "texto_producto": "¿Qué es? (opcional)",
+    "ejemplo_producto": "Una taza de cerámica azul hecha a mano",
+    "texto_persona": "¿Qué es? (opcional)",
+    "ejemplo_persona": "Una crema para manos de lavanda",
+    "texto_giro": "¿Qué es? (opcional)",
+    "ejemplo_giro": "Unos zapatos deportivos blancos sobre una mesa",
+    "quien": "¿Quién lo muestra?",
+    "quienes": { "mujer": "Una mujer", "hombre": "Un hombre" },
+    "conPresentador": "O elige a alguien inventado que ya guardaste",
+    "avisoPersona": "La persona está creada con IA. Dilo al publicar: varias redes lo piden.",
+    "avisoGiro": "La IA imagina los lados que no se ven en tu foto: pueden no ser como los reales.",
+    "texto_transicion": "¿Qué pasa entre las dos? (opcional)",
+    "ejemplo_transicion": "El terreno vacío se convierte en la casa terminada",
+    "pasosTitulo": "Qué va a hacer · unos {min} minutos",
+    "pasos": {
+      "fotos": "{modo, select, persona {Tres fotos de la persona con tu producto} giro {Imaginar los otros tres lados} other {Tres fotos nuevas de tu producto en ese lugar}}",
+      "animar": "{n, plural, one {Darle movimiento} other {Darles movimiento, una por una}}",
+      "unir": "Guardar el video",
+      "musica": "Ponerle música"
+    },
+    "crear": "Crear el video",
+    "creando": "Creando…",
+    "faltaFoto": "una foto",
+    "faltaFinal": "la foto del final",
+    "permiso": "Usa fotos tuyas o con permiso. El video queda en «Mis videos» y puedes seguir usando Geeper mientras tanto."
   },
   "oneShot": {
     "intro": "Describe una imagen y cómo se mueve. Geeper la dibuja y la anima en un solo clip, sin cortes.",
@@ -774,6 +992,7 @@
     "creando": "Creando…"
   },
   "tablaVideos": {
+    "falloLectura": "No se pudo leer el archivo. Vuelve a elegirlo o pega las filas.",
     "excel": "Ese es un archivo de Excel. En Excel: Archivo → Guardar como → «CSV». O más fácil: selecciona las filas, cópialas y pégalas en el cuadro de abajo.",
     "explica": "Una fila por video. Columnas: <b>Tema</b> (la única obligatoria), <b>Título</b>, <b>Guion</b> (lo que se dice, palabra por palabra; si lo dejas vacío, se escribe solo) y <b>Final</b> (la frase del cierre, p. ej. «Síguenos para más»). Hasta {max} videos por tanda.",
     "ejemplo": "Descargar un ejemplo para llenar",
@@ -943,14 +1162,15 @@
     "comoMostrar": "¿Cómo la mostramos?",
     "fuenteLink": "Geeper la graba sola",
     "fuenteLinkDesc": "Pegas el link y listo.",
-    "fuenteGrab": "Subo una grabación de mi pantalla",
+    "fuenteGrab": "Grabo mi pantalla o subo un video",
     "fuenteGrabDesc": "Para páginas que piden iniciar sesión o que no dejan entrar a Geeper.",
     "tuGrabacion": "Tu grabación (un video de la pantalla mostrando la página)",
     "elegirOtra": "Elegir otra grabación",
     "elegir": "Elegir la grabación",
     "ninguna": "Todavía no elegiste ninguna.",
     "sinSonido": "El sonido de la grabación no se usa: se oye tu voz.",
-    "comoGrabo": "¿Cómo grabo mi pantalla?",
+    "grabDesc": "Muéstrala despacio; aquí mismo se graba. O elige un video que ya tengas.",
+    "comoGrabo": "Otras formas de grabarla",
     "grabWindows": "Windows 11: abre «Recortes», elige el botón de video, marca la parte de la pantalla y graba.",
     "grabMac": "Mac: aprieta Comando + Mayúsculas + 5 y elige «Grabar la pantalla».",
     "grabTelefono": "Teléfono: usa «Grabar pantalla» en el menú rápido y después pasa el video a esta computadora.",
@@ -1067,6 +1287,7 @@
         "generar": "Tu avatar hablando"
       },
       "escenas": {
+        "dibujar": "Dibujando las escenas",
         "animar": "Animando las escenas"
       },
       "escena": {
@@ -1090,6 +1311,13 @@
         "fondo": "Dibujando el fondo de la invitación",
         "efecto": "Dibujando el efecto del sobre",
         "qr": "Dibujando el QR de la invitación"
+      },
+      "fotos": {
+        "lote": "Arreglando varias fotos",
+        "libres": "Buscando fotos reales"
+      },
+      "grabacion": {
+        "editar": "Editando tu grabación"
       },
       "demo": {
         "crear": "Grabando la demo de una página web"
@@ -1117,7 +1345,7 @@
       "artcraft": {
         "generar": "Creando lo que pediste en ArtCraft",
         "fondo": "Quitando el fondo de una imagen de ArtCraft",
-        "voz": "Leyendo un texto en voz alta"
+        "voz": "Creando o mejorando un audio"
       },
       "efectos": {
         "preparar": "Preparando los sonidos listos"
@@ -1156,6 +1384,12 @@
       },
       "accion": {
         "crear": "Filmando tu escena de acción"
+      },
+      "grabacion": {
+        "editar": "Editando tu grabación"
+      },
+      "foto": {
+        "video": "Pasando tu foto a video"
       },
       "oneshot": {
         "crear": "Creando tu one-shot"
@@ -1200,7 +1434,7 @@
     "avance": "Avance: {tipo}",
     "pausaAnimar": "En pausa. Al reanudar sigue con las escenas que faltan, desde el último cuadro dibujado.",
     "pausa": "En pausa: no empieza hasta que lo reanudes. Lo que venga después espera a que termine.",
-    "vacio": "Todavía no hay nada: aquí verás cada cosa que Geeper haga por ti.",
+    "vacio": "Aquí aparecerán tus trabajos multimedia.",
     "secciones": "Grupos de tareas",
     "vacioAccion": "Crear un video",
     "vacioEjemplo": "Al crear un video aparece «Armando tu video» con una barra que avanza, y al terminar queda en «Terminados» con un botón para verlo.",
@@ -1267,7 +1501,18 @@
     "pocos": "pocos datos todavía",
     "anotar": "Anotar números",
     "mejor": "«{titulo}» es el que mejor funcionó aquí: repite ese mensaje en tu próximo video.",
-    "repetir": "Repetir lo que funcionó"
+    "repetir": "Repetir lo que funcionó",
+    "comparar": {
+      "nivel": {
+        "alto": "Vas por encima de lo normal en {red}.",
+        "normal": "Vas como la mayoría en {red}.",
+        "bajo": "Vas por debajo de lo normal en {red}."
+      },
+      "frase": "De cada 100 que ven tus videos, reaccionan {tuyo}; lo típico es {normal}.",
+      "zona": "La mitad de las cuentas está entre {bajo} y {alto}.",
+      "ritmo": "Publicas {tuyo} por semana; lo típico es {normal}.",
+      "fuente": "Fuente: The Zernio Social Report"
+    }
   },
   "flotantes": {
     "enFila": "En la fila, esperando su turno",
@@ -1289,7 +1534,14 @@
     "esperaA": "En la fila: empieza después de «{nombre}»",
     "resumen": "{n} en marcha{espera, plural, =0 {} other { · # en la fila}}",
     "pausadas": "{n, plural, one {1 tarea en pausa} other {# tareas en pausa}}",
-    "porReintentar": "Tareas que se detuvieron"
+    "porReintentar": "Tareas que se detuvieron",
+    "terminaronVarias": "Terminaron {n} tareas. Míralas en Trabajos.",
+    "avisarPregunta": "¿Te aviso cuando termine, aunque estés en otra ventana?",
+    "avisarSi": "Sí, avísame",
+    "avisarNo": "No",
+    "avisarTitulo": "Avisarme cuando termine algo",
+    "avisarAyuda": "Sale un aviso en tu equipo si estás en otra ventana. Mientras grabas la pantalla no sale: queda en la campana.",
+    "avisarBloqueado": "Tu navegador tiene bloqueados los avisos de Geeper. Permítelos desde el icono que está junto a la dirección y vuelve a encenderlo."
   },
   "motor": {
     "pausa": "<b>Geeper está en pausa: nada avanza.</b> Ciérralo y ábrelo otra vez. Lo que tenías en la fila sigue guardado.",

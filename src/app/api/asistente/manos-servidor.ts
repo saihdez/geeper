@@ -3,9 +3,12 @@
  * sección: misma validación, misma cola de la tarjeta y los mismos errores en palabras simples. Así el chat no tiene
  * funciones propias que se puedan separar de la app.
  */
+import accionesEs from "../../../../mensajes/es/acciones.json";
+import { accionFoto } from "@/lib/acciones-foto";
 import { POST as crearCampana } from "@/app/api/anuncios/route";
 import { POST as audio } from "@/app/api/audio/route";
 import { POST as crearAvatar } from "@/app/api/avatares/route";
+import { POST as crearFotoVideo } from "@/app/api/foto-video/route";
 import { POST as crearOneShot } from "@/app/api/one-shot/route";
 import { segundosDe } from "@/lib/one-shot";
 import { POST as crearModelo } from "@/app/api/video-modelo/route";
@@ -24,6 +27,9 @@ import { POST as crearJuego } from "@/app/api/juegos/route";
 import { POST as instalarWeb } from "@/app/api/media/[app]/route";
 import { POST as escritorio } from "@/app/api/media/[app]/escritorio/route";
 import { POST as musicaIa } from "@/app/api/proyectos/[id]/musica-ia/route";
+import { POST as efecto } from "@/app/api/proyectos/[id]/efecto/route";
+import { POST as mediosLibres } from "@/app/api/proyectos/[id]/medios-libres/route";
+import { POST as sonidosSolos } from "@/app/api/proyectos/[id]/sonidos-solos/route";
 import { publicarRender } from "@/servicios/publicar-render";
 import { vistaCuenta } from "@/servicios/marketing/autorizacion";
 import { sha256Texto, jsonEstable } from "@/lib/archivos";
@@ -33,6 +39,10 @@ import { POST as voz } from "@/app/api/proyectos/[id]/voz/route";
 import { POST as crearProyectos } from "@/app/api/proyectos/route";
 import { POST as crearAccion } from "@/app/api/accion/route";
 import { POST as crearWeb } from "@/app/api/webs/route";
+import { POST as buscarClientes } from "@/app/api/clientes/route";
+import { POST as seguirCuenta } from "@/app/api/que-funciona/route";
+import { POST as mirarGente } from "@/app/api/conversacion/route";
+import { POST as revisarPagina } from "@/app/api/diagnostico/route";
 import { POST as replicarWeb } from "@/app/api/webs/replicar/route";
 import { ARTCRAFT } from "@/servicios/artcraft";
 import { opcionesDeVoz } from "@/servicios/audio-estudio";
@@ -41,7 +51,10 @@ import { ESTILOS as ESTILOS_AVATAR, FONDOS as FONDOS_AVATAR, listarAvatares } fr
 import { personaDe } from "@/servicios/video-modelo";
 import { AVNAC } from "@/lib/avnac";
 import { APPS_CRAFT } from "@/lib/craft-web";
+import { creditosDe } from "@/lib/creditos";
+import { textoCreditos } from "@/lib/creditos-texto";
 import { db } from "@/lib/db";
+import { versionDeProyecto } from "@/lib/render";
 import { slugEnUso } from "@/lib/estilo-negocio";
 import { armarPaso, limpiarDatos, manoPorId, type Catalogo, type Datos, type Mano, type ResultadoMano } from "@/lib/manos";
 import { PedidoAccion } from "@/lib/accion";
@@ -54,6 +67,8 @@ import { opcionesDeCuentas } from "@/servicios/redes/opciones-cuenta";
 import { disponible } from "@/servicios/redes/config";
 import { cargarAppsPuente } from "@/servicios/redes/puente";
 import { REDES_IDS } from "@/servicios/redes/tipos";
+import { efectosLibres } from "@/lib/audio-libre";
+import { buscarSonidos } from "@/lib/sonidos-palabras";
 import { listarGuardadas, vozInstalada } from "@/lib/voces";
 
 type Ruta = (req: Request, ctx: { params: Promise<Record<string, string>> }) => Promise<Response>;
@@ -161,6 +176,24 @@ const videoMusica: Hacer = async ({ d, p }) => {
   return { texto: "Estoy componiendo la música; al terminar queda puesta en el video.", ...enVideo(p), ...ESPERAR };
 };
 
+const videoSonidos: Hacer = async ({ d, p }) => {
+  if (!d.sonido) {
+    const r = await llamar<{ puestos: number }>(sonidosSolos, `/api/proyectos/${p}/sonidos-solos`, {}, { id: p });
+    return { texto: `Listo: puse ${r.puestos} ${r.puestos === 1 ? "sonido" : "sonidos"}. Escúchalo en «En vivo»; si alguno no te gusta, quítalo en «Efectos de sonido».`, ...enVideo(p) };
+  }
+  const s = buscarSonidos(efectosLibres(), d.sonido)[0];
+  if (!s) throw new Error(`No encontré un sonido de «${d.sonido}». En «Efectos de sonido» puedes buscar otro o crearlo.`);
+  const segundo = Number((d.segundo ?? "0").replace(",", "."));
+  if (!Number.isFinite(segundo) || segundo < 0) throw new Error("Escribe el segundo con un número, por ejemplo 12.");
+  await llamar(efecto, `/api/proyectos/${p}/efecto`, { libre: s.id, inicio: segundo }, { id: p });
+  return { texto: `Listo: «${s.nombre}» suena en el segundo ${String(segundo).replace(".", ",")}. Escúchalo en «En vivo».`, ...enVideo(p) };
+};
+
+const videoFotos: Hacer = async ({ p }) => {
+  await llamar(mediosLibres, `/api/proyectos/${p}/medios-libres`, { todas: true }, { id: p });
+  return { texto: "Estoy buscando una foto real para cada escena hecha con IA; al terminar quedan puestas.", ...enVideo(p), ...ESPERAR };
+};
+
 const videoVoz: Hacer = async ({ p }) => {
   await llamar(voz, `/api/proyectos/${p}/voz`, {}, { id: p });
   return { texto: "Estoy rehaciendo la voz y después armo el video de nuevo.", ...enVideo(p), ...ESPERAR };
@@ -177,7 +210,9 @@ async function envioActual(d: Datos, p: string, c: Catalogo) {
   if (!render) throw new Error("Este video todavía no tiene una versión final aprobada. Pídeme «termina el video» y después lo publico.");
   const cuenta = c.cuentas.find((x) => x.id && x.id === d.red);
   if (!cuenta?.id || !cuenta.huella) throw new Error("Elige una cuenta conectada para publicar.");
-  const destino = { cuentaId: cuenta.id, titulo: proy.nombre.slice(0, 100) || "Video", descripcion: "", privacidad: d.privacidad ?? cuenta.privacidad };
+  // Lo que pide nombrar al autor se nombra también cuando publica el asistente.
+  const creditos = textoCreditos(creditosDe((await versionDeProyecto(p)).p));
+  const destino = { cuentaId: cuenta.id, titulo: proy.nombre.slice(0, 100) || "Video", descripcion: creditos, privacidad: d.privacidad ?? cuenta.privacidad };
   const pedido = { renderId: render.id, destinos: [destino] };
   const confirmacion = sha256Texto(jsonEstable({ p, version: proy.versionActual, pedido, huella: cuenta.huella }));
   const aviso = manoPorId("video.publicar")!.aparte!(d, c);
@@ -218,6 +253,27 @@ const webDesdeOtra: Hacer = async ({ d }) => {
 const webCrear: Hacer = async ({ d }) => {
   const r = await llamar<{ id: string }>(crearWeb, "/api/webs", { negocio: { nombre: d.nombre, ...(d.descripcion ? { descripcion: d.descripcion } : {}) }, objetivo: d.objetivo ?? "escriban" });
   return { texto: `Creé la página de «${d.nombre}». Ábrela para revisarla y publicarla.`, href: `/webs/${r.id}` };
+};
+
+const paginaRevisar: Hacer = async ({ d }) => {
+  await llamar(revisarPagina, "/api/diagnostico", { enlace: d.enlace });
+  return { texto: "La estoy revisando. En uno o dos minutos ves la nota y qué arreglar primero.", href: "/diagnostico" };
+};
+
+const clientesBuscar: Hacer = async ({ d }) => {
+  const r = await llamar<{ encontrados: number; sumados: number }>(buscarClientes, "/api/clientes", { giro: d.giro, zona: d.zona });
+  return { texto: r.sumados ? `Sumé ${r.sumados} a tu lista, cada uno con un mensaje para que lo revises y lo mandes tú.` : r.encontrados ? "Todos los que encontré ya estaban en tu lista." : "No encontré negocios de ese tipo ahí. Prueba con una zona más grande.", href: "/diagnostico?ver=clientes" };
+};
+
+const cuentaSeguir: Hacer = async ({ d }) => {
+  await llamar(seguirCuenta, "/api/que-funciona", { accion: "sumar", enlace: d.cuenta, red: d.red });
+  return { texto: `Estoy mirando los videos de ${d.cuenta}. En uno o dos minutos ves qué tienen en común los que destacan.`, href: "/que-funciona" };
+};
+
+const gentePregunta: Hacer = async ({ d }) => {
+  const c = await llamar<{ tema: string; buscan: { texto: string }[]; preguntan: unknown[] }>(mirarGente, "/api/conversacion", { tema: d.tema });
+  const primeras = c.buscan.slice(0, 3).map((b) => `«${b.texto}»`).join(", ");
+  return { texto: primeras ? `Sobre «${c.tema}» la gente busca ${primeras}. Ahí tienes el resto, sus dudas y un botón para hacer el video.` : `Encontré poco sobre «${c.tema}». Prueba con una palabra más general.`, href: "/diagnostico?ver=hablan" };
 };
 
 const campanaCrear: Hacer = async ({ d }) => {
@@ -268,6 +324,12 @@ const modeloCrear: Hacer = async ({ d }) => {
 const oneShotCrear: Hacer = async ({ d }) => {
   const r = await llamar<{ id: string }>(crearOneShot, "/api/one-shot", { imagen: d.imagen, movimiento: d.movimiento, duracion: d.duracion ? segundosDe(d.duracion) : undefined, animo: d.animo || undefined, avatar: d.avatar || undefined });
   return { texto: "Estoy creando tu one-shot. Al terminar queda en «Mis videos».", ...enVideo(r.id), ...ESPERAR };
+};
+
+const productoVideo: Hacer = async ({ d, archivo }) => {
+  const token = await subirALaBiblioteca(archivo("foto")!);
+  const r = await llamar<{ id: string }>(crearFotoVideo, "/api/foto-video", { modo: d.tipo || "producto", fotos: [token], texto: d.texto ?? "", lugar: d.lugar || undefined, animo: "upbeat" });
+  return { texto: "Estoy pasando tu producto a video. Al terminar queda en «Mis videos».", ...enVideo(r.id), ...ESPERAR };
 };
 
 const escena3dCrear: Hacer = async ({ d, archivo }) => {
@@ -361,6 +423,16 @@ const imagenAngulo: Hacer = async ({ d, archivo }) => {
   return { texto: "Estoy creando la imagen desde ese ángulo. Queda en «Ángulos» y en la biblioteca.", href: "/angulos" };
 };
 
+const imagenAccion: Hacer = async ({ d, archivo }) => {
+  const [id, ...variante] = d.accion!.split(":");
+  const a = accionFoto(id!)!;
+  if (a.texto === "obligatorio" && !d.texto) throw new Error("Para eso necesito tu frase: escríbela en la tarjeta.");
+  const token = await subirALaBiblioteca(archivo("imagen")!);
+  const que = [(accionesEs.lista as Record<string, { titulo: string }>)[a.id]!.titulo, d.texto].filter(Boolean).join(" · ").slice(0, 200);
+  await llamar(estudio, "/api/estudio", { herramienta: "acciones", accion: a.id, opcion: variante.join(":") || undefined, fotos: [token], texto: d.texto ?? "", que, clave: crypto.randomUUID() });
+  return { texto: "Ya está en la fila. Queda en «Tus imágenes», junto a la foto de antes.", href: "/imagen" };
+};
+
 const cuentaConectar: Hacer = async ({ d }) =>
   ({ texto: "Te llevo a la página de la red para que des permiso. Al volver, la cuenta queda conectada.", abrir: `/api/cuentas/conectar/${encodeURIComponent(d.red!)}` });
 
@@ -391,12 +463,12 @@ const shadyPedir: Hacer = async ({ d }) =>
 
 /** Qué hace cada mano, por su id (las ids salen de `manos.ts`). */
 const HACEDORES: Record<string, Hacer> = {
-  "video.crear": videoCrear, "video.armar": videoArmar, "video.traducir": videoTraducir, "video.musica": videoMusica,
+  "video.crear": videoCrear, "video.armar": videoArmar, "video.traducir": videoTraducir, "video.musica": videoMusica, "video.sonidos": videoSonidos, "video.fotos": videoFotos,
   "video.voz": videoVoz, "video.publicar": videoPublicar, "clips.buscar": clipsBuscar, "ideas.video": ideasVideo,
-  "web.desdeOtra": webDesdeOtra, "web.crear": webCrear, "campana.crear": campanaCrear, "juego.crear": juegoCrear,
-  "app.instalar": appInstalar, "app.abrir": appAbrir, "avatar.crear": avatarCrear, "modelo.crear": modeloCrear, "oneshot.crear": oneShotCrear, "escena3d.crear": escena3dCrear,
+  "web.desdeOtra": webDesdeOtra, "web.crear": webCrear, "pagina.revisar": paginaRevisar, "clientes.buscar": clientesBuscar, "cuenta.seguir": cuentaSeguir, "gente.pregunta": gentePregunta, "campana.crear": campanaCrear, "juego.crear": juegoCrear,
+  "app.instalar": appInstalar, "app.abrir": appAbrir, "avatar.crear": avatarCrear, "modelo.crear": modeloCrear, "oneshot.crear": oneShotCrear, "producto.video": productoVideo, "escena3d.crear": escena3dCrear,
   "invitacion.crear": invitacionCrear, "voz.clonar": vozClonar, "voz.disenar": vozDisenar, "audio.musica": audioMusica,
-  "audio.voz": audioVoz, "imagen.crear": imagenCrear, "imagen.fondo": imagenFondo, "imagen.a3d": imagenA3d, "imagen.angulo": imagenAngulo,
+  "audio.voz": audioVoz, "imagen.crear": imagenCrear, "imagen.fondo": imagenFondo, "imagen.a3d": imagenA3d, "imagen.angulo": imagenAngulo, "imagen.accion": imagenAccion,
   "cuenta.conectar": cuentaConectar, "tablero.crear": tableroCrear, "estilo.crear": estiloCrear, "negocio.crear": negocioCrear,
   "app.pedir": appPedir, "programa.pedir": programaPedir, "shady.pedir": shadyPedir,
 };

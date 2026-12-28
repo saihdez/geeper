@@ -17,6 +17,7 @@
  * El estilo elegido en «Nuevo» se guarda en la carpeta del proyecto (`generacion.json`), porque la cadena
  * de trabajos sólo lleva los pasos que faltan.
  */
+import { escribirAtomico } from "@/lib/archivos";
 import { esDeLaFabrica } from "@/lib/fabrica";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -30,6 +31,7 @@ import { dirigir3d } from "./director3d";
 import { escenaParaMejorar, escenaParaMejorarViendo, generarPlanoEscena, planearPlano, type ContextoPlano } from "./plano";
 import { mejorarPromptsVideo } from "./prompt-video";
 import { esModeloImagen } from "@/lib/modelos-imagen";
+import { GrupoZ } from "./elementos";
 import { repintarEscenas } from "./repintar";
 import { esToma3d, FUERZAS_REALISTA, rehacerEscena } from "./rehacer";
 import { versionDeProyecto } from "@/lib/render";
@@ -43,20 +45,36 @@ const Generacion = z.object({
   setup: SetupVideo.optional(),
   /** El modelo de imagen elegido al crear (id de modelos-imagen.ts); sin él, las imágenes de MPT. */
   imagenes: z.string().refine(esModeloImagen).optional(),
+  /** Los que salen en todas las escenas; sus fotos están en `build/elementos/` (elementos.ts). */
+  elementos: z.array(GrupoZ).optional(),
+  /** Parar cuando estén los dibujos, para que la persona los apruebe (dibujos.ts). */
+  revisar: z.boolean().optional(),
+  /** Ya se dibujaron en «escenas.dibujar»: animar no los repite. */
+  dibujado: z.boolean().optional(),
+  /** Los pasos que esperan el sí de la persona. */
+  pendiente: z.array(z.string()).optional(),
 });
 export type Generacion = z.infer<typeof Generacion>;
 const rutaGeneracion = (slug: string) => path.join(dirProyecto(slug), "generacion.json");
 
-export async function guardarEstiloGeneracion(slug: string, estilo: EstiloGeneracion, setup?: SetupVideo, imagenes?: string | null) {
+export async function guardarEstiloGeneracion(slug: string, estilo: EstiloGeneracion, setup?: SetupVideo, imagenes?: string | null, mas: Pick<Generacion, "elementos" | "revisar"> = {}) {
   await fs.mkdir(dirProyecto(slug), { recursive: true });
-  await fs.writeFile(rutaGeneracion(slug), JSON.stringify(Generacion.parse({ estilo, setup, imagenes: imagenes ?? undefined }), null, 2));
+  await escribirAtomico(rutaGeneracion(slug), JSON.stringify(Generacion.parse({ estilo, setup, imagenes: imagenes ?? undefined, ...mas }), null, 2));
+}
+
+export const leerGeneracion = (slug: string): Promise<Generacion | null> => fs.readFile(rutaGeneracion(slug), "utf8").then((t) => Generacion.parse(JSON.parse(t)), () => null);
+
+/** Cambia una parte de lo guardado, sin tocar el resto. */
+export async function anotarGeneracion(slug: string, cambio: Partial<Generacion>): Promise<void> {
+  const g = await leerGeneracion(slug);
+  if (g) await escribirAtomico(rutaGeneracion(slug), JSON.stringify(Generacion.parse({ ...g, ...cambio }), null, 2));
 }
 
 /** El setup guardado; los proyectos de antes (sólo el preset) usan el setup de su preset. */
 export async function leerEstiloGeneracion(slug: string): Promise<{ estilo: EstiloGeneracion; setup: SetupVideo; personalizado: boolean; imagenes: string | null } | null> {
-  const g = await fs.readFile(rutaGeneracion(slug), "utf8").then((t) => Generacion.parse(JSON.parse(t)), () => null);
+  const g = await leerGeneracion(slug);
   if (!g) return null;
-  return { estilo: g.estilo, setup: g.setup ?? ESTILOS_GENERACION[g.estilo].setup, personalizado: !!g.setup, imagenes: g.imagenes ?? null };
+  return { estilo: g.estilo, setup: g.setup ?? ESTILOS_GENERACION[g.estilo].setup, personalizado: !!g.setup, imagenes: g.dibujado ? null : g.imagenes ?? null };
 }
 
 /** Escenas que siguen con la imagen de MPT (las que el avatar ya rehízo, no). Función pura. */

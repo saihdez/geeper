@@ -6,11 +6,14 @@ import { appendFileSync } from "node:fs";
 import path from "node:path";
 import {
   CambiarDeFila, cambiarDeFila, Espera, esperar, fallar, guardarLatidoWorker, latido, LATIDO_MS, marcarEtapa, MOTORES, nuevoWorkerId, reclamar,
-  recuperarAlArrancar, terminar, type Motor, type Payload, type TipoTrabajo,
+  recuperarAlArrancar, terminar, TIPOS, type Motor, type Payload, type TipoTrabajo,
 } from "@/lib/cola";
 import { cargarConfigDeArchivos, configuracionConsola, enviarAhora } from "@/servicios/consola-dimerso/enviar";
 import { db, prepararDb } from "@/lib/db";
 import { refrescarSiToca } from "@/servicios/estadisticas/refrescar";
+import { leerSiToca } from "@/servicios/referentes";
+import { mirarSiToca } from "@/servicios/conversacion";
+import { revisarSiToca } from "@/servicios/diagnostico";
 import { publicarLoQueToca } from "@/servicios/marketing/piloto";
 import { guardarFotoSiToca } from "@/lib/reporte-disco";
 import { enTrabajo } from "@/lib/proceso";
@@ -20,9 +23,15 @@ import { respaldarSiToca } from "@/lib/respaldo";
 import { ordenarMiCarpeta } from "@/servicios/mi-carpeta";
 import { dirProyecto } from "@/lib/rutas";
 import { EJECUTORES, rutaLog } from "./ejecutores";
+import { mantenerDespierta } from "./despierta";
 import { conMedidas, medidasDeLinea, muestrearGpu, type MedidasGpu } from "./telemetria";
 import { barrerLeases, esperarVacio, REVISAR_CANCELADOS_MS, tomarCandadoWorker, TOPE_APAGAR_MS, yaNoSonNuestros } from "./sistema";
 import { reanudarPendientes } from "@/lib/liberar-mpt";
+import { PYTHON_CLIPS } from "@/lib/fuentes";
+import { actualizarYtdlp, CADA_SEMANA } from "@/lib/ytdlp-al-dia";
+import { revisarPaginas } from "@/lib/vigia-disco";
+import { avisoDeTrabajo } from "@/lib/avisos";
+import { avisarTelefono, marchaTelefono } from "@/servicios/telefono";
 
 const workerId = nuevoWorkerId();
 let apagando = false;
@@ -78,6 +87,69 @@ async function pilotoSiToca() {
   }
 }
 
+/** Cada cuánto se mira si toca visitar las páginas de «En línea» (src/lib/vigia.ts decide cuáles). */
+const REVISAR_PAGINAS_MS = 60 * 1000;
+let visitando = false;
+
+async function paginasSiToca() {
+  if (visitando || apagando) return;
+  visitando = true;
+  try {
+    for (const c of (await revisarPaginas()).cambios) {
+      const texto = `${c.nombre} ${c.estado === "caida" ? "no abre" : "volvió a abrir"}`;
+      avisar(`En línea: ${texto}`);
+      void avisarTelefono(texto, c.estado === "caida" ? "error" : "ok");
+    }
+  } catch (e) {
+    avisar(`No se pudieron revisar las páginas en línea: ${mensaje(e)} (se vuelve a probar en 1 min)`);
+  } finally {
+    visitando = false;
+  }
+}
+
+/** Cada cuánto se mira si a la página de algún negocio le toca su revisión semanal (src/servicios/diagnostico.ts). */
+const REVISAR_DIAGNOSTICO_MS = 30 * 60 * 1000;
+let diagnosticando = false;
+
+async function diagnosticoSiToca() {
+  // Abre un navegador: espera a que no haya ningún trabajo.
+  if (diagnosticando || apagando || enCurso.size) return;
+  diagnosticando = true;
+  try {
+    const r = await revisarSiToca();
+    if (r) avisar(`Revisión semanal de «${r.nombre}»${r.empeoro ? `: ${r.empeoro} cosa(s) dejaron de estar bien` : " lista"}`);
+  } catch (e) {
+    avisar(`No se pudo hacer la revisión semanal de las páginas: ${mensaje(e)} (se vuelve a probar en 30 min)`);
+  } finally {
+    diagnosticando = false;
+  }
+}
+
+/** Cada cuánto se mira si a un tema de «Qué pregunta la gente» le toca su vuelta semanal (sólo red, sin tarjeta). */
+const REVISAR_TEMAS_MS = 30 * 60 * 1000;
+let mirandoTema = false;
+
+async function temasSiToca() {
+  if (mirandoTema || apagando || enCurso.size) return;
+  mirandoTema = true;
+  try {
+    const c = await mirarSiToca();
+    if (c) avisar(`Qué pregunta la gente: al día «${c.tema}»`);
+  } catch (e) {
+    avisar(`No se pudo mirar qué pregunta la gente: ${mensaje(e)} (se vuelve a probar en 30 min)`);
+  } finally {
+    mirandoTema = false;
+  }
+}
+
+/** Cada cuánto se mira si toca poner al día yt-dlp (ytdlp-al-dia.ts: una vez por semana). */
+const REVISAR_YTDLP_MS = 60 * 60 * 1000;
+
+async function ytdlpSiToca() {
+  if (apagando || enCurso.size) return; // sin trabajos: alguno podría estar bajando un video
+  await actualizarYtdlp(PYTHON_CLIPS, CADA_SEMANA, avisar).catch((e: unknown) => avisar(`No se pudo revisar yt-dlp: ${mensaje(e)}`));
+}
+
 /** Cada cuánto se copia lo nuevo a «Mis creaciones de Geeper» (src/servicios/mi-carpeta.ts). */
 const ORDENAR_CARPETA_MS = 2 * 60 * 1000;
 
@@ -120,6 +192,23 @@ async function estadisticasSiToca() {
   }
 }
 
+/** Cada cuánto se mira si a alguna marca le toca la lectura semanal de «Qué funciona» (sólo red, sin tarjeta). */
+const REVISAR_REFERENTES_MS = 20 * 60 * 1000;
+let leyendoReferentes = false;
+
+async function referentesSiToca() {
+  if (leyendoReferentes || apagando) return;
+  leyendoReferentes = true;
+  try {
+    const r = await leerSiToca();
+    if (r) avisar(`Qué funciona: al día lo de ${r.nombre}${r.cambio ? " (algo cambió)" : ""}`);
+  } catch (e) {
+    avisar(`No se pudo leer qué funciona en otras cuentas: ${mensaje(e)} (se vuelve a probar más tarde)`);
+  } finally {
+    leyendoReferentes = false;
+  }
+}
+
 async function correrUno(motor: Motor): Promise<boolean> {
   const t = await reclamar(motor, workerId);
   if (!t) return false;
@@ -153,6 +242,12 @@ async function correrUno(motor: Motor): Promise<boolean> {
       if (proyecto && t.motor !== "red") await db.proyecto.updateMany({ where: { id: proyecto.id, estado: { not: "papelera" } }, data: { estado: "fallido" } }).catch(() => undefined);
     }
     avisar(`${motor}: ${t.tipo} ${t.id} ${ctrl.signal.aborted ? "detenido" : "falló"}: ${e instanceof Error ? e.message.split("\n")[0] : e}`);
+    if (!ctrl.signal.aborted) decirAlTelefono("fallido", tapar(mensaje(e) ?? "").split("\n")[0]!);
+  };
+  /** Al teléfono va cómo terminó la cadena, no cada paso. */
+  const decirAlTelefono = (estado: "hecho" | "fallido", error: string | null = null) => {
+    const a = avisoDeTrabajo({ id: t.id, nombre: TIPOS[t.tipo as TipoTrabajo].nombre, estado, error, terminado: null, proyecto });
+    if (a) void avisarTelefono(a.texto, estado === "hecho" ? "ok" : "error");
   };
 
   try {
@@ -160,6 +255,7 @@ async function correrUno(motor: Motor): Promise<boolean> {
     logAbs = log.abs;
     await db.trabajo.update({ where: { id: t.id }, data: { log: log.rel } });
     avisar(`${motor}: empieza ${t.tipo} ${t.id}`);
+    void marchaTelefono(TIPOS[t.tipo as TipoTrabajo].nombre);
     escribir(`== ${t.tipo} (${t.id}), intento ${t.intentos}, worker ${workerId}`);
     pulso = setInterval(() => {
       latido(t.id, workerId).then(
@@ -194,6 +290,7 @@ async function correrUno(motor: Motor): Promise<boolean> {
     await terminar(t.id, workerId, resultado, salida.siguiente && { ...salida.siguiente, proyectoId: t.proyectoId });
     escribir(`== hecho${salida.siguiente ? `; sigue ${salida.siguiente.tipo}` : ""}`);
     avisar(`${motor}: terminó ${t.tipo} ${t.id}`);
+    if (!salida.siguiente) decirAlTelefono("hecho");
   } catch (e) {
     if (e instanceof Espera && !apagando && !ctrl.signal.aborted) {
       // Espera algo externo (VPN, cuota): vuelve a la cola sin gastar el intento.
@@ -214,6 +311,7 @@ async function correrUno(motor: Motor): Promise<boolean> {
     tele?.parar();
     clearInterval(pulso);
     enCurso.delete(t.id);
+    if (!enCurso.size) void marchaTelefono(null);
   }
   return true;
 }
@@ -265,10 +363,20 @@ async function main() {
   const vigiaRespaldo = setInterval(() => void respaldoSiToca(), REVISAR_RESPALDO_MS);
   void estadisticasSiToca();
   const vigiaEstadisticas = setInterval(() => void estadisticasSiToca(), REVISAR_ESTADISTICAS_MS);
+  const vigiaReferentes = setInterval(() => void referentesSiToca(), REVISAR_REFERENTES_MS);
   const vigiaCarpeta = setInterval(() => void carpetaSiToca(), ORDENAR_CARPETA_MS);
+  const vigiaTemas = setInterval(() => void temasSiToca(), REVISAR_TEMAS_MS);
+  const vigiaDiagnostico = setInterval(() => void diagnosticoSiToca(), REVISAR_DIAGNOSTICO_MS);
   const vigiaPiloto = setInterval(() => void pilotoSiToca(), REVISAR_PILOTO_MS);
+  // También al arrancar: si el motor se reinicia seguido, el reloj de abajo no llega a sonar.
+  void paginasSiToca();
+  const vigiaPaginas = setInterval(() => void paginasSiToca(), REVISAR_PAGINAS_MS);
+  void ytdlpSiToca();
+  const vigiaYtdlp = setInterval(() => void ytdlpSiToca(), REVISAR_YTDLP_MS);
   // Lo de MPT que Wan dejó parado (liberar-mpt.ts) si el worker se cortó a mitad.
   void reanudarPendientes();
+  // Cada 15 s: un trabajo corto no llega a pedirlo.
+  const vigiaDespierta = setInterval(() => mantenerDespierta(enCurso.size > 0, avisar), 15_000);
   const latidoSistema = setInterval(() => {
     guardarLatidoWorker().catch((e: unknown) => avisar(`No se pudo guardar el latido del worker: ${mensaje(e)} (se reintenta en ${LATIDO_MS / 1000} s)`));
     barrerLeases(enCurso.keys(), workerId).then(
@@ -303,8 +411,15 @@ async function main() {
     clearInterval(vigiaCancelados);
     clearInterval(vigiaRespaldo);
     clearInterval(vigiaEstadisticas);
+    clearInterval(vigiaReferentes);
     clearInterval(vigiaPiloto);
+    clearInterval(vigiaYtdlp);
+    clearInterval(vigiaTemas);
+    clearInterval(vigiaDiagnostico);
+    clearInterval(vigiaPaginas);
     clearInterval(vigiaCarpeta);
+    clearInterval(vigiaDespierta);
+    mantenerDespierta(false, avisar);
     // Se espera a que cada trabajo cortado termine (sus procesos salieron, p. ej. gpu-solo ya volvió a
     // encender la IA de MPT, y quedó anotado «interrumpido»), con un tope de 12 s (WRK-07).
     const vacio = await esperarVacio(enCurso);

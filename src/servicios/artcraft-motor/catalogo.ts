@@ -18,11 +18,14 @@ import { composicionPublicitaria } from "@/lib/marketing/especialidades";
 import { existsSync } from "node:fs";
 import { z } from "zod";
 import { LORA_RETOQUE, MODELO_RETOQUE, MODELO_RETRATO } from "@/lib/avatares";
+import { efectosLibres } from "@/lib/audio-libre";
+import { buscarSonidos } from "@/lib/sonidos-palabras";
 import { listoFoto3d } from "@/servicios/foto3d";
 import { MODELO_MUSICA } from "../musica-ia";
 import { PYTHON_VOZ } from "@/lib/rutas";
 import { leerVozEstudio, MOTORES_ESTUDIO } from "@/lib/voces-estudio";
 import type { Formato } from "@/lib/esquema";
+import { FORMAS_AMPLIAR } from "@/lib/acciones-foto";
 import type { PedidoFoto3d } from "@/lib/foto3d-catalogo";
 import { ajustesWan2gp, estadoModelos, faltaEnInstalacion, instalacionWan2gp, modeloPlano, MODELOS_PLANO, type AjustesWan2gp, type ModeloPlano } from "@/lib/wan2gp";
 
@@ -61,6 +64,8 @@ const VIDEO_DE_NUBE = [
 /** En la pantalla de audio, ArtCraft deja elegir el modelo: éstos se ofrecen con el motor de esta PC. */
 export const ID_MUSICA = "suno_music";
 export const ID_VOZ = "seed_audio_1p0";
+/** Sonidos reales de audio-libre/: se buscan con palabras, sin crear nada ni usar la tarjeta. */
+export const ID_SONIDOS = "suno_sounds";
 const AUDIO_DE_NUBE = ["suno_music", "suno_remix", "suno_sounds", "suno_sample", "seed_audio_1p0"];
 /** La voz de Kokoro que usa Geeper por defecto (español). */
 export const VOZ_KOKORO = "ef_dora";
@@ -212,6 +217,11 @@ export function listaAudio(d: Disponibles) {
       image_references_supported: false, is_disabled: false,
     });
   }
+  models.push({
+    model: ID_SONIDOS, model_creator: "geeper", full_name: "Sonidos reales · en esta PC", extra_info_short: "Puertas, animales, lluvia, golpes…",
+    extra_info: "Escribe qué quieres oír en pocas palabras. Sale al instante y es libre para usar.", text_prompt_supported: true,
+    audio_references_supported: false, image_references_supported: false, is_disabled: false,
+  });
   const encendidos = new Set(models.map((m) => m.model));
   return { success: true, models: [...models, ...AUDIO_DE_NUBE.filter((id) => !encendidos.has(id)).map(apagado)], providers: [] };
 }
@@ -366,6 +376,14 @@ export const Plan = z.discriminatedUnion("clase", [
     referencias: z.array(token).max(MAX_REFERENCIAS),
     resolucion: z.string().regex(/^\d{3,4}x\d{3,4}$/),
     cantidad: z.number().int().min(1).max(MAX_IMAGENES),
+    /** Cambia sólo una parte de la referencia: lo pintado (token de la máscara) o los bordes hasta otra forma. */
+    zona: z.union([z.object({ mascara: token }), z.object({ forma: z.enum(FORMAS_AMPLIAR) })]).optional(),
+    /** Una imagen con cada uno de estos dos modelos, para compararlos (comparar-imagenes.ts). */
+    comparar: z.array(z.string()).length(2).optional(),
+    /** Más nítida y grande con SeedVR2 (agrandar-foto.ts), sin instrucción. */
+    agrandar: z.literal(true).optional(),
+    /** La frase que Geeper escribe encima al terminar (rotulo.ts). */
+    rotulo: z.object({ texto: z.string().min(1).max(200), lugar: z.enum(["lado", "abajo"]) }).optional(),
   }),
   z.object({
     clase: z.literal("video"),
@@ -382,7 +400,12 @@ export const Plan = z.discriminatedUnion("clase", [
     modelo: z.string(),
     /** Lo que escribió la persona (de qué trata la canción, o lo que dice la voz). */
     prompt: z.string(),
-    modo: z.enum(["musica", "voz"]),
+    modo: z.enum(["musica", "voz", "sonido", "mejorar"]),
+    /** Mejorar: la grabación (token) y qué se le hace. */
+    grabacion: token.optional(),
+    mejora: z.enum(["voz", "volumen"]).optional(),
+    /** Sonido: cuál de audio-libre/. */
+    sonido: z.string().regex(/^[a-z0-9-]+$/).optional(),
     /** Música: la letra que se canta («[Instrumental]» si no lleva voz) y el estilo, para ACE-Step. */
     letra: z.string().optional(),
     estilo: z.string().optional(),
@@ -510,10 +533,14 @@ export function planDeVideo(pedido: PedidoVideo, d: Disponibles, medidas: Medida
  */
 export function planDeAudio(pedido: PedidoAudio, d: Disponibles): Plan {
   const prompt = (pedido.prompt ?? "").trim();
-  if (pedido.model === "suno_sounds") throw new PedidoInvalido("Los efectos de sonido todavía no se crean en esta PC. Aquí puedes crear música o una voz.");
   if (/^suno_(remix|sample)$/.test(pedido.model) || pedido.audio_media_tokens?.length || pedido.image_media_tokens?.length)
     throw new PedidoInvalido("Aquí la música y la voz se crean sólo con texto: todavía no se puede partir de otro audio ni de una imagen.");
   if (!prompt) throw new PedidoInvalido("Escribe qué quieres escuchar.");
+  if (pedido.model === ID_SONIDOS) {
+    const s = buscarSonidos(efectosLibres(), prompt)[0];
+    if (!s) throw new PedidoInvalido("No hay un sonido así en esta PC. Prueba con una sola cosa, por ejemplo «puerta», «lluvia» o «aplausos».");
+    return { clase: "audio", modelo: pedido.model, prompt, modo: "sonido", sonido: s.id, nombre: s.nombre };
+  }
   if (pedido.model === ID_VOZ) {
     if (!d.voz) throw new PedidoInvalido("La voz todavía no está instalada en esta PC.");
     return { clase: "audio", modelo: pedido.model, prompt, modo: "voz", velocidad: Math.min(2, Math.max(0.5, pedido.speed ?? 1)) };
@@ -535,7 +562,7 @@ export function planDeAudio(pedido: PedidoAudio, d: Disponibles): Plan {
 /** Los ajustes de Wan2GP de un plan, con las rutas de sus archivos ya resueltas. */
 export function ajustesDelPlan(plan: Plan, rutas: { referencias: string[]; inicio?: string }, semilla: number): AjustesWan2gp {
   if (plan.clase === "audio") {
-    if (plan.modo !== "musica") throw new Error("La voz no pasa por Wan2GP.");
+    if (plan.modo !== "musica") throw new Error("Sólo la música pasa por Wan2GP.");
     return { model_type: MODELO_MUSICA, prompt: plan.letra ?? "[Instrumental]", alt_prompt: plan.estilo ?? "", duration_seconds: plan.segundos ?? SEGUNDOS_MUSICA, seed: semilla };
   }
   if (plan.clase === "video") {
@@ -564,10 +591,13 @@ export function ajustesDelPlan(plan: Plan, rutas: { referencias: string[]; inici
 export function motorDelPlan(plan: Plan): string {
   if (plan.clase === "audio") {
     if (plan.modo === "musica") return "ACE-Step";
+    if (plan.modo === "sonido") return "Sonidos reales";
+    if (plan.modo === "mejorar") return "Audio mejorado";
     if (plan.motorVoz === "voxcpm") return "VoxCPM2";
     if (plan.motorVoz === "wan2gp") return MOTORES_ESTUDIO[leerVozEstudio(plan.voz ?? "").motor].nombre;
     return "Kokoro";
   }
+  if (plan.clase === "image" && plan.agrandar) return "SeedVR2";
   if (plan.clase === "image") return plan.referencias.length ? "Qwen Edit" : "Z-Image";
   return Object.values(VIDEO_LOCAL).find((v) => v.plano === plan.plano)?.nombre ?? "Wan 2.2";
 }

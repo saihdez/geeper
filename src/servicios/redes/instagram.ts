@@ -206,6 +206,26 @@ async function cuentasUnificadas(tokenUsuario: string): Promise<CuentaNueva[]> {
   return cuentas;
 }
 
+const ESPERA_BLOQUEO_MS = 5_000;
+
+/** El Reel que salió de este contenedor, cuando la respuesta de `media_publish` no llegó o mintió. */
+async function reelPublicado(c: CuentaDescifrada, s: Sesion): Promise<{ idExterno: string; url?: string }> {
+  const desde = typeof s.publicando === "string" ? Date.parse(s.publicando) - MARGEN_PUBLICANDO_MS : NaN;
+  const lista = await graph<{ data?: { id: string; permalink?: string; timestamp?: string }[] }>(
+    c,
+    `/${c.externoId}/media?fields=id,permalink,timestamp&limit=10`,
+    "Medios de Instagram",
+  );
+  const todos = lista.data ?? [];
+  // Sin `publicando` (no debería pasar: el ejecutor lo pone) se toma el más reciente.
+  const candidatos = Number.isFinite(desde) ? todos.filter((m) => fechaGraph(m.timestamp) >= desde) : todos.slice(0, 1);
+  // El más antiguo dentro de la ventana es el nuestro (lo publicado después sería de otra fuente).
+  candidatos.sort((a, b) => fechaGraph(a.timestamp) - fechaGraph(b.timestamp));
+  const m = candidatos[0];
+  if (!m) throw new ErrorRed("red", "El contenedor de Instagram ya figura publicado pero no encuentro el Reel: revísalo en la app antes de reintentar");
+  return { idExterno: m.id, url: m.permalink };
+}
+
 export const instagram: Red = {
   id: "instagram",
   nombre: "Instagram",
@@ -364,26 +384,23 @@ export const instagram: Red = {
     const st = await estadoContenedor(c, contenedor);
     if (st.status_code === "PUBLISHED") {
       // Un corte entre media_publish y el guardado: se busca el Reel ya publicado y no se repite.
-      const desde = typeof s.publicando === "string" ? Date.parse(s.publicando) - MARGEN_PUBLICANDO_MS : NaN;
-      const lista = await graph<{ data?: { id: string; permalink?: string; timestamp?: string }[] }>(
-        c,
-        `/${c.externoId}/media?fields=id,permalink,timestamp&limit=10`,
-        "Medios de Instagram",
-      );
-      const todos = lista.data ?? [];
-      // Sin `publicando` (no debería pasar: el ejecutor lo pone) se toma el más reciente.
-      const candidatos = Number.isFinite(desde) ? todos.filter((m) => fechaGraph(m.timestamp) >= desde) : todos.slice(0, 1);
-      // El más antiguo dentro de la ventana es el nuestro (lo publicado después sería de otra fuente).
-      candidatos.sort((a, b) => fechaGraph(a.timestamp) - fechaGraph(b.timestamp));
-      const m = candidatos[0];
-      if (!m) throw new ErrorRed("red", "El contenedor de Instagram ya figura publicado pero no encuentro el Reel: revísalo en la app antes de reintentar");
-      return { idExterno: m.id, url: m.permalink };
+      return reelPublicado(c, s);
     }
     if (st.status_code !== "FINISHED") throw new ErrorRed("red", `El contenedor de Instagram no está listo para publicar (${st.status_code ?? "sin estado"})`);
-    const r = await graph<{ id: string }>(c, `/${c.externoId}/media_publish`, "Publicación en Instagram", {
-      method: "POST",
-      body: formulario({ creation_id: contenedor }),
-    });
+    let r: { id: string };
+    try {
+      r = await graph<{ id: string }>(c, `/${c.externoId}/media_publish`, "Publicación en Instagram", {
+        method: "POST",
+        body: formulario({ creation_id: contenedor }),
+      });
+    } catch (e) {
+      // 2207051 («acción bloqueada»): a veces Instagram lo dice y lo publica igual. Se mira antes de darlo por fallido.
+      if (!(e instanceof ErrorRed) || !/\b2207051\b/.test(e.message)) throw e;
+      await new Promise((ok) => setTimeout(ok, ESPERA_BLOQUEO_MS));
+      const despues = await estadoContenedor(c, contenedor).catch(() => null);
+      if (despues?.status_code !== "PUBLISHED") throw e;
+      return reelPublicado(c, s);
+    }
     let url: string | undefined;
     try {
       url = (await graph<{ permalink?: string }>(c, `/${r.id}?fields=permalink`, "Enlace del Reel")).permalink;

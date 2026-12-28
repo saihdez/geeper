@@ -1,9 +1,12 @@
 "use client";
+import { useBorradorIdea } from "./borrador-idea";
 import { ElegirPersona } from "./elegir-persona";
-import { MejorarVideo, useIdeaVideo } from "./mejorar-video";
+import { MejorarVideo, useIdeaVideo, usePuenteIdea, type PuenteIdea } from "./mejorar-video";
 import { VIDEO_LIBRE } from "@/lib/video-libre";
-import { PedidoAccion, SEGUNDOS_TOMA } from "@/lib/accion";
-import { AjustesClip } from "./form-accion";
+import { PedidoAccion } from "@/lib/accion";
+import { AjustesClip, ConfirmarDuracion } from "./form-accion";
+import { EnsayoEscena, useEnsayo } from "./ensayo-escena";
+import type { Formato } from "@/lib/esquema";
 import { IdeasTema } from "@/components/ideas-tema";
 import { SelectorModelo } from "@/components/selector-modelo";
 import { useTranslations } from "next-intl";
@@ -14,6 +17,7 @@ import { SugerenciasBusqueda, cambiarUltimaLinea, ultimaLinea } from "./sugerenc
 import { Aviso, AvisoTarjeta, LineaFalta, postJson, useGuardeAntes, useSondeo } from "./comun";
 import { ESTILOS_GENERACION, pasosDe, type EstiloGeneracion } from "@/lib/estilos-generacion";
 import { mismoSetup, type SetupVideo } from "@/lib/setup-video";
+import { ElegirElementos } from "./elementos";
 import { PanelSetup } from "./panel-setup";
 import { leerTabla, pareceTabla } from "@/lib/tabla-videos";
 import { TablaVideos } from "./tabla-videos";
@@ -82,10 +86,11 @@ function useEstiloVideo(partida: EstiloGeneracion) {
   return { manual, setEstilo, setSetup, estilo, setup };
 }
 
-export function FormNuevo() {
+export function FormNuevo({ puente }: { puente?: React.Ref<PuenteIdea> }) {
   const router = useRouter();
   const t = useTranslations("nuevo");
   const tComun = useTranslations("comun");
+  const tEnsayo = useTranslations("ensayo");
   const tEstilo = useTranslations("estilos");
   const tForma = useTranslations("formas");
   const tiempos = useTiempos();
@@ -96,13 +101,14 @@ export function FormNuevo() {
   // Un tema que llega por el enlace (los de la portada).
   const idea = useIdeaVideo(temaDelEnlace);
   const { texto: temas, cambiar: setTemas, sugerido } = idea;
+  const borrador = useBorradorIdea("video", temas, setTemas);
   // Varios videos desde una tabla (tabla-videos.ts): si hay tabla, manda ella.
   const [tabla, setTabla] = useState("");
   const [verTabla, setVerTabla] = useState(false);
   const [negocio, setNegocio] = useState(params.get("negocio") === "1");
   const [duracionManual, setTomas] = useState<number>();
   const [porLinea, setPorLinea] = useState(false);
-  const [narrar, setNarrar] = useState(false);
+  const [clipManual, setClipManual] = useState<boolean>();
   const [formaManual, setFormato] = useState<string>();
   const tomas = duracionManual ?? sugerido.tomas;
   const { perfil } = usePerfil();
@@ -129,16 +135,23 @@ export function FormNuevo() {
   const [usarDatos, setUsarDatos] = useState(true);
   const { datos: delNegocio, cambiar } = useMemoria();
   const propios = negocio ? temasPropios(delNegocio?.memoria.diferencia) : [];
+  const [elementos, setElementos] = useState<string[]>([]);
+  const [revisar, setRevisar] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const importa = mptTaskId.trim().length > 0;
   const lote = porLinea || negocio;
   const { filas, texto, lista } = temasPedidos(temas, importa ? "" : tabla, lote);
-  const clip = !lote && !filas.length && !importa && !narrar && sugerido.clip;
-  const accion = PedidoAccion.safeParse({ que: texto, formato, tomas });
+  usePuenteIdea(puente, idea, lote || !!filas.length || importa || !!borrador.aviso || enviando);
+  const clip = !lote && !filas.length && !importa && (clipManual ?? sugerido.clip);
+  const decidirVoz = !lote && !filas.length && !importa && sugerido.contradiccion && clipManual === undefined;
+  const ensayo = useEnsayo(texto, tomas);
+  const accion = PedidoAccion.safeParse({ que: texto, formato, tomas, ...ensayo.pedido });
   const codigoMal = importa && !CODIGO_MPT.test(mptTaskId.trim());
   const necesitaGpu = !importa;
-  const faltan = clavesFalta({ clip, largoBien: accion.success, codigoMal, temas: lista.length, necesitaGpu, aceptoGpu: guarde.guardado }).map((k) => t(k));
+  const faltan = clip && ensayo.faltaPlan ? [tEnsayo("preparar")] : clavesFalta({ clip, largoBien: accion.success, codigoMal, temas: lista.length, necesitaGpu, aceptoGpu: guarde.guardado }).map((k) => t(k));
+
+  if (decidirVoz) faltan.push(t("decidirVoz"));
 
   /** Lo que recibe la API; con un guion importado no viajan ni el estilo ni quién presenta. */
   function cuerpoPedido() {
@@ -147,6 +160,7 @@ export function FormNuevo() {
       ...(importa ? {} : {
         avatar: avatar || undefined, estilo, setup: personalizado ? setup : undefined,
         cuerpo: avatar ? cuerpo : undefined, voz: !avatar && voz ? voz : undefined,
+        ...(lista.length <= 1 && { elementos: elementos.length ? elementos : undefined, revisar: revisar || undefined }),
       }),
       usarDatos: negocio && usarDatos,
     };
@@ -160,10 +174,12 @@ export function FormNuevo() {
     try {
       if (clip && accion.success) {
         const r = await postJson<{ id: string }>("/api/accion", accion.data);
+        borrador.quitar();
         router.push(`/proyectos/${r.id}`);
         return;
       }
       const r = await postJson<{ proyectos: { id: string }[] }>("/api/proyectos", cuerpoPedido());
+      if (!filas.length && !importa) borrador.quitar();
       // Las ideas anotadas que ya son un video dejan la lista (sólo si se creó).
       const propietario = negocio && usarDatos && delNegocio?.negocio;
       const creados = new Set(lista.map(llano));
@@ -193,6 +209,7 @@ export function FormNuevo() {
             }}
             placeholder={negocio && perfil ? `${[...propios, ...valoresPara(perfil, "nuevo-video").temas].slice(0, 2).join("\n")}` : t("placeholderTemas")} required={!filas.length} />
         )}
+        {!filas.length && !importa && borrador.aviso}
         <p className="mt-1 text-xs text-tenue">{lista.length === 0 ? t("sinTemas") : t("cuantos", { n: lista.length })}</p>
         {!filas.length && !importa && (!lote || lista.length <= 1) && (
           <MejorarVideo idea={idea} enviando={enviando} objetivo={clip
@@ -343,6 +360,10 @@ export function FormNuevo() {
           {!negocio && !importa && <label className="flex gap-2 text-sm"><input type="checkbox" checked={porLinea} onChange={e => setPorLinea(e.target.checked)} />{t("porLinea")}</label>}
           {opcionesAvatar()}
           {opcionesEstilo()}
+          {!importa && lista.length <= 1 && <>
+            <ElegirElementos valor={elementos} cambiar={setElementos} nota={t("elementosNota")} />
+            <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={revisar} onChange={(e) => setRevisar(e.target.checked)} /><span>{t("revisar")}<span className="block text-xs text-tenue">{t("revisarNota")}</span></span></label>
+          </>}
           {/* Para quien instaló MoneyPrinterTurbo (UX-39): queda guardado en «Más opciones». */}
           {!importa && (
             <details className="rounded-lg border border-borde p-3" open={verTabla || !!tabla} onToggle={(e) => setVerTabla((e.target as HTMLDetailsElement).open)}>
@@ -377,7 +398,7 @@ export function FormNuevo() {
       <div className="space-y-1">
         {!plantilla && <a href={ruta("/negocios#estilos")} className="text-enlace underline">{t("creaTuyo")}</a>}
         <button className="boton boton-primario" disabled={enviando || !plantilla || faltan.length > 0} aria-describedby={faltan.length ? guarde.idFalta : undefined}>
-          {enviando ? t("creando") : clip ? t("crearClip") : importa ? t("importar") : lista.length > 1 ? t("crearN", { n: lista.length }) : t("crear")}
+          {enviando ? t("creando") : clip ? (ensayo.plan ? tEnsayo("filmar") : t("crearClip")) : importa ? t("importar") : lista.length > 1 ? t("crearN", { n: lista.length }) : t("crear")}
         </button>
         <LineaFalta id={guarde.idFalta} faltan={faltan} />
       </div>
@@ -386,11 +407,18 @@ export function FormNuevo() {
 
   /** Lo que se va a crear según lo escrito, y cómo cambiarlo. */
   function planElegido() {
+    if (decidirVoz) return (
+      <fieldset className="flex flex-wrap gap-2">
+        <legend className="etiqueta">{t("decidirVoz")}</legend>
+        <button type="button" className="boton" onClick={() => setClipManual(false)}>{t("narrar")}</button>
+        <button type="button" className="boton" onClick={() => setClipManual(true)}>{t("sinVoz")}</button>
+      </fieldset>
+    );
     return (
       <div className="flex flex-wrap items-center gap-3 text-sm text-tenue">
-        <span role="status">{clip ? t("planClip", { n: tomas * SEGUNDOS_TOMA }) : t("planVideo", { estilo: tEstilo(`${estilo}.nombre`) })} · {formato}</span>
-        {!lote && sugerido.clip && <button type="button" className="text-enlace underline" onClick={() => setNarrar(!narrar)}>{clip ? t("narrar") : t("crearClip")}</button>}
-        {(manual || formaManual || duracionManual) && <button type="button" className="text-enlace underline" onClick={() => { setFormato(undefined); setTomas(undefined); setEstilo(undefined); setSetup(undefined); }}>{t("automatico")}</button>}
+        <span role="status">{clip ? t("planClip", { n: ensayo.segundos }) : t("planVideo", { estilo: tEstilo(`${estilo}.nombre`) })} · {formato}</span>
+        {!lote && <button type="button" className="text-enlace underline" onClick={() => setClipManual(!clip)}>{clip ? t("narrar") : t("sinVoz")}</button>}
+        {(manual || formaManual || duracionManual || clipManual !== undefined) && <button type="button" className="text-enlace underline" onClick={() => { setClipManual(undefined); setFormato(undefined); setTomas(undefined); ensayo.seleccionar(); setEstilo(undefined); setSetup(undefined); }}>{t("automatico")}</button>}
       </div>
     );
   }
@@ -400,8 +428,9 @@ export function FormNuevo() {
       <>
         {clip ? <details className="tarjeta space-y-3 p-3">
           <summary className="cursor-pointer text-sm font-medium">{t("ajustes")}</summary>
-          <AjustesClip formato={formato} tomas={tomas} setFormato={setFormato} setTomas={setTomas} />
+          <AjustesClip formato={formato} tomas={tomas} setFormato={setFormato} setTomas={setTomas} ensayo={ensayo} />
         </details> : masOpciones()}
+        {clip && <EnsayoEscena ensayo={ensayo} formato={formato as Formato} enviando={enviando} />}
         {!clip && opcionesGuion()}
         {necesitaGpu && !clip && (
           <AvisoTarjeta g={guarde}>
@@ -421,8 +450,9 @@ export function FormNuevo() {
       {presentadorElegido()}
       {entradaTemas()}
       {!negocio && !importa && !filas.length && planElegido()}
-      {opcionesVideo()}
+      {!decidirVoz && opcionesVideo()}
       {error && <Aviso tipo="error">{error}</Aviso>}
+      {!decidirVoz && clip && <ConfirmarDuracion segundos={sugerido.segundos} real={ensayo.segundos} />}
       {botonEnviar()}
     </form>
   );

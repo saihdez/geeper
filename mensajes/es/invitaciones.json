@@ -687,6 +687,23 @@
     "computadora": "Computadora"
   },
   "webSeccion": {
+    "franja": "Franja de aviso arriba (por ejemplo: «Cerramos el 24»)",
+    "quienEs": "Quién es (por ejemplo: «Clienta desde 2024»)",
+    "puesto": "Qué hace",
+    "ponerFoto": "Poner una foto",
+    "ponerLogo": "Poner su logo",
+    "cambiarFoto": "Cambiar foto",
+    "quitarFoto": "Quitar foto",
+    "subirFotos": "Subir fotos",
+    "subiendoFoto": "Subiendo…",
+    "agregarHorario": "+ Agregar horario",
+    "campos": {
+      "opiniones": { "titulo": "Nombre de quien lo dijo", "texto": "Lo que dijo, con sus palabras" },
+      "equipo": { "titulo": "Nombre", "texto": "Algo sobre esta persona (opcional)" },
+      "galeria": { "titulo": "Qué se ve en la foto" },
+      "aliados": { "titulo": "Nombre" },
+      "lugar": { "titulo": "Días (por ejemplo: «Lunes a viernes»)", "texto": "Horas (por ejemplo: «8:00 a 17:00»)" }
+    },
     "sinRevisar": "Sin revisar",
     "otraVersion": "Otra versión",
     "cambiarTexto": "Cambiar texto",
@@ -712,6 +729,8 @@
   "webPublicar": {
     "antes": "Antes de publicar",
     "pendiente": {
+      "sinFotos": "Sube tus fotos: sin ellas, esa parte no sale en la web.",
+      "sinDireccion": "Escribe tu dirección o tu horario: sin eso, «Dónde estás y horario» no sale en la web.",
       "contacto": "Falta cómo te escriben: agrega tu WhatsApp, correo o página.",
       "relleno": "Quedan textos o fotos de ejemplo («Escribe aquí…», «Tu precio»). Cámbialos en el diseñador antes de publicar.",
       "sinPuntos": "«{nombre}» no tiene puntos y no saldrá en la web.",
@@ -720,7 +739,10 @@
       "botonLargo": "El botón «{frase}» es largo. Con dos a cuatro palabras se entiende mejor, por ejemplo «Pide tu cita».",
       "cifra": "En «{nombre}» dice «{frase}». Déjalo sólo si es cierto y puedes mostrarlo; un número inventado le quita confianza a tu página.",
       "fraseHecha": "En «{nombre}», «{frase}» le sirve a cualquier negocio. Cámbiala por un dato tuyo: qué haces, para quién o desde cuándo.",
-      "adornos": "Tu diseño lleva emojis o signos repetidos («!!»). Se ve más cuidado sin ellos: en el diseñador, pídele a la IA «quita los emojis»."
+      "adornos": "Tu diseño lleva emojis o signos repetidos («!!»). Se ve más cuidado sin ellos: en el diseñador, pídele a la IA «quita los emojis».",
+      "sinBoton": "La portada no tiene botón. Pon uno: es lo primero que se ve en el teléfono, sin bajar.",
+      "sinPrecio": "No dice cuánto cuesta. Agrega la sección de precios, aunque sea «desde…»: mucha gente se va si no lo encuentra.",
+      "sinDudas": "Agrega preguntas frecuentes con las tres o cuatro dudas que más te escriben."
     },
     "volverSecciones": "Volver a las secciones",
     "lista": "Está lista para publicar.",
@@ -755,6 +777,11 @@
       "detalle": "Todo lo que incluye",
       "precios": "Precios",
       "preguntas": "Preguntas",
+      "opiniones": "Opiniones",
+      "equipo": "Equipo",
+      "galeria": "Fotos",
+      "aliados": "Con quién trabajas",
+      "lugar": "Dónde estás y horario",
       "llamado": "Llamado a escribir",
       "pie": "Pie de página"
     },
@@ -806,6 +833,14 @@
       "consulta": {
         "nombre": "Consulta",
         "descripcion": "Sereno, claro y cuidado"
+      },
+      "cristal": {
+        "nombre": "Cristal",
+        "descripcion": "Vidrio translúcido sobre color"
+      },
+      "relieve": {
+        "nombre": "Relieve",
+        "descripcion": "Suave, con volumen y sombras"
       },
       "marca": {
         "nombre": "Tu marca",

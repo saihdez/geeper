@@ -5,6 +5,7 @@ import { ReporteSemana } from "./reporte-semana";
  * «Cómo les fue»: los videos publicados de cada red, del que más se vio por día al que menos, y el
  * formulario corto para anotar los números a mano donde la red no deja leerlos (PUBLICAR.md §14).
  */
+import { CompararRed } from "./comparar-red";
 import { Vacio } from "./vacio";
 import Link from "next/link";
 import { useState } from "react";
@@ -217,6 +218,7 @@ export function ComoLesFue() {
         <section key={g.red} className="tarjeta p-4" aria-labelledby={`red-${g.red}`}>
           <h2 id={`red-${g.red}`} className="text-lg font-semibold">{g.nombre}</h2>
           <LoQueFunciono videos={g.videos} />
+          <CompararRed red={g.red} nombre={g.nombre} videos={g.videos} />
           <ol className="mt-1">
             {g.videos.map((v, i) => <FilaVideo key={v.id} v={v} puesto={i + 1} alCambiar={() => void recargar()} />)}
           </ol>

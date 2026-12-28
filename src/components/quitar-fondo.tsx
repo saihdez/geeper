@@ -3,10 +3,9 @@
  * «Quitar o cambiar el fondo»: elige una foto y queda sólo la persona o el objeto (PNG transparente), o sobre
  * otro fondo: un color, otra imagen (BiRefNet, procesador) o el que se describa (Qwen Edit, con la tarjeta).
  */
-import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { Aviso } from "./comun";
+import { EnlaceDiagnostico, Aviso } from "./comun";
 import { AvisoModelos, CabeceraEstudio, CUADRITOS, ElegirImagen, pedirEstudio, ResultadosEstudio, urlImagen, useEstudio, type ImagenBiblioteca, type Listo } from "./estudio-comun";
 
 const FONDOS = ["quitar", "color", "imagen", "describir"] as const;
@@ -123,7 +122,7 @@ export function QuitarFondo() {
         )}
         {imagen && fondo === "imagen" && !otra && <ElegirImagen titulo={t("eligeFondo")} alElegir={setOtra} />}
         {imagen && conTarjeta && <AvisoModelos listo={listo} cual="retoque" />}
-        {!conTarjeta && listo?.fondo === false && <Aviso tipo="alerta">{t.rich("preparar", { enlace: (c) => <Link className="underline" href="/sistema">{c}</Link> })}</Aviso>}
+        {!conTarjeta && listo?.fondo === false && <Aviso tipo="alerta">{t.rich("preparar", { enlace: (c) => <EnlaceDiagnostico>{c}</EnlaceDiagnostico> })}</Aviso>}
         {aviso && <Aviso tipo={aviso.tipo}>{aviso.texto}</Aviso>}
         {error && <Aviso tipo="error">{t("noSePudoLeer", { error })}</Aviso>}
       </div>

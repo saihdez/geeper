@@ -1,8 +1,8 @@
 {
   "tv": {
-    "titulo": "Televisor",
+    "titulo": "Canales en vivo",
     "intro": "Mira canales en vivo desde esta página, sin instalar nada y gratis siempre. Pega el link de una lista de canales o elige un archivo .m3u: la lista se queda guardada en este navegador.",
-    "comoSacaLaLista": "Si tus canales están en Xuper TV, comparte su lista desde esa app y pega aquí el texto que aparece; también sirve elegir el archivo .m3u que ya tengas.",
+    "comoSacaLaLista": "También puedes pegar abajo el texto de la lista o elegir un archivo .m3u que ya tengas.",
     "pegarLink": "Pega un link de lista (.m3u o .m3u8)",
     "traer": "Ver los canales",
     "elegirArchivo": "Elegir un archivo",

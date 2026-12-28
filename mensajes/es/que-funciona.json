@@ -1,0 +1,131 @@
+{
+  "titulo": "Qué funciona",
+  "intro": "Mira a otras cuentas de tu rubro y te dice qué tienen en común los videos que más se vieron. Se actualiza solo cada semana y tus guiones, ganchos y anuncios ya lo tienen en cuenta.",
+  "empezar": "¿Quiénes hacen videos para la misma gente que {nombre}? Elige de 3 a 8 cuentas: con más de una, lo que salga sirve de verdad y no depende de quién lo cuenta.",
+  "ejemplo": "«Empezar con una pregunta: 6 de cada 10 destacan; lo normal es 3». Y debajo, los videos en los que se ve.",
+  "sinNegocio": "Primero cuéntale a Geeper de tu negocio: lo que funciona se mide para cada marca.",
+  "crearNegocio": "Crear mi negocio",
+  "leyendo": "Mirando los videos…",
+  "primeraVez": "Mirando los videos de esas cuentas. Tarda uno o dos minutos y puedes seguir con otra cosa.",
+  "alDia": "Al día {cuando}",
+  "actualizar": "Actualizar",
+  "pestanas": {
+    "hacer": "Qué hacer",
+    "comprobar": "Probar un comienzo",
+    "destacan": "Los que destacaron",
+    "preguntas": "Preguntas",
+    "cuentas": "A quién sigues"
+  },
+  "formas": {
+    "comienzo": {
+      "pregunta": "Empezar con una pregunta",
+      "confesion": "Empezar admitiendo un error propio",
+      "advertencia": "Empezar con una advertencia",
+      "lista": "Empezar con una lista («5 trucos…»)",
+      "promesa": "Empezar diciendo qué vas a enseñar",
+      "contraste": "Empezar comparando dos cosas",
+      "historia": "Empezar en medio de una historia",
+      "numero": "Empezar con una cifra"
+    },
+    "largo": {
+      "corto": "Durar hasta 15 segundos",
+      "medio": "Durar de 16 a 30 segundos",
+      "largo": "Durar de 31 a 60 segundos",
+      "extenso": "Durar más de un minuto"
+    },
+    "pide": {
+      "comentar": "Pedir un comentario",
+      "guardar": "Pedir que lo guarden",
+      "seguir": "Pedir que sigan la cuenta",
+      "enlace": "Mandar a un enlace",
+      "nada": "No pedir nada"
+    }
+  },
+  "hacer": {
+    "oportunidad": {
+      "titulo": "Haz más de esto",
+      "que": "Destaca más que lo normal y pocos lo hacen."
+    },
+    "comun": {
+      "titulo": "Sirve, pero ya lo hacen muchos",
+      "que": "Úsalo con algo tuyo que lo haga distinto."
+    },
+    "dejar": {
+      "titulo": "Mejor evítalo",
+      "que": "Destaca menos que lo normal."
+    },
+    "cifra": "{n} de cada 10 destacan; lo normal es {normal}.",
+    "base": "Visto en {videos} videos de {cuentas, plural, one {# cuenta} other {# cuentas}}.",
+    "nada": "Todavía nada marca una diferencia clara",
+    "nadaQue": "Con {n} videos medidos, ninguna forma de empezar ni de durar destaca más que las otras. Sigue más cuentas o mira «Los que destacaron».",
+    "suben": "Ahora funciona: {que}.",
+    "bajan": "Dejó de destacar: {que}.",
+    "comoSeMide": "¿Cómo se mide?",
+    "medida": "Se compararon {videos} videos ({propios, plural, =0 {ninguno tuyo todavía} one {# tuyo} other {# tuyos}}). Uno «destaca» si tuvo una vez y media lo normal de su propia cuenta, así una cuenta enorme no pesa más que una chica. Los de la última semana no cuentan, porque siguen juntando vistas. En Instagram se miden los «me gusta».",
+    "parejo": "No hacen diferencia: {que}.",
+    "pocos": "Con muy pocos videos para saberlo: {que}.",
+    "noSeSabe": "Cómo empieza sale del título o del texto de la publicación, no de lo que se dice en el video. No se miden la hora, la portada, la música ni la edición. Es lo que coincidió con más vistas, no una promesa."
+  },
+  "comprobar": {
+    "titulo": "Prueba cómo empieza tu video",
+    "que": "Escribe la primera frase y mira a qué se parece.",
+    "comienzo": "Primera frase",
+    "ejemplo": "¿Sabes cuánto pierdes por cada cita que no llega?",
+    "segundos": "Segundos",
+    "ver": "Comprobar",
+    "nivel": {
+      "bien": "Se parece a lo que destaca en estas cuentas.",
+      "normal": "Se parece a lo que rinde como la mayoría.",
+      "flojo": "Se parece a lo que suele destacar menos aquí.",
+      "sinDatos": "No hay videos parecidos suficientes para compararlo."
+    },
+    "apoyo": "{forma}: destacaron {destacan} de {videos} videos.",
+    "copia": "Repite varias palabras seguidas de <a>este video</a>. Dilo a tu manera.",
+    "ejemplos": "Así empiezan otros que destacaron:",
+    "nota": "Es una comparación con videos que ya salieron, no una promesa. Si la idea te gusta, publícala igual."
+  },
+  "destacan": {
+    "que": "Cuántas veces lo normal de su cuenta se vio cada uno. Mira cómo están hechos; no los copies.",
+    "vacio": "Todavía no hay videos que se salgan de lo normal.",
+    "vecesTitulo": "Veces lo normal de su cuenta",
+    "sinTexto": "Video sin texto",
+    "tuyo": "Tuyo"
+  },
+  "preguntas": {
+    "que": "Preguntas y pedidos en los comentarios de YouTube de los videos que destacaron. Cada uno es un video que alguien ya quiere ver.",
+    "vacio": "Todavía no hay preguntas. Salen de los comentarios de YouTube: sigue algún canal de tu rubro.",
+    "tipo": {
+      "pregunta": "Pregunta",
+      "pedido": "Pedido"
+    },
+    "apoyo": "{n, plural, =0 {sin me gusta} other {# me gusta}}",
+    "video": "Ver el video",
+    "guardar": "Guardar idea",
+    "guardada": "Guardada",
+    "hacer": "Hacer el video"
+  },
+  "cuentas": {
+    "leida": "{n, plural, one {# video} other {# videos}}, leídos {cuando}",
+    "leyendo": "Esperando su turno",
+    "pocos": "Tiene {n, plural, one {# video} other {# videos}}: muy pocos para saber qué es lo normal ahí.",
+    "noAbrio": "No se pudo leer: {motivo}",
+    "quitar": "Dejar de seguir",
+    "quitarA": "Dejar de seguir a {nombre}"
+  },
+  "sumar": {
+    "cuenta": "¿Ya sabes a quién?",
+    "cuentaAyuda": "Pega el enlace de la cuenta o escribe @usuario. Sólo se miran videos públicos.",
+    "ejemplo": "@usuario",
+    "red": "Red",
+    "seguir": "Seguir",
+    "seguirA": "Seguir a {nombre}",
+    "sumando": "Sumando…",
+    "siguiendo": "Siguiendo",
+    "tema": "¿No sabes a quién? Busca por tema",
+    "temaAyuda": "Se buscan canales de YouTube que hablen de eso.",
+    "temaEjemplo": "marketing para salones de belleza",
+    "buscar": "Buscar cuentas",
+    "buscando": "Buscando…",
+    "nada": "No encontré canales sobre eso. Prueba con palabras más generales."
+  }
+}

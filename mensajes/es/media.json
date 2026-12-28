@@ -218,6 +218,7 @@
     "seguirDesdeEsta": "Seguir desde esta"
   },
   "biblioteca": {
+    "hacerAlgo": "Hacer algo con esta foto",
     "todosNegocios": "Todos los negocios",
     "titulo": "Biblioteca",
     "texto": "Todo lo que hiciste con Geeper, por tipo. Elige una categoría para ver lo que hay y crear más.",
@@ -277,6 +278,8 @@
       }
     },
     "carpetas": {
+      "guardar": "Guardar",
+      "cancelar": "Cancelar",
       "titulo": "Carpetas",
       "nueva": "Nueva carpeta",
       "sinCarpeta": "Sin carpeta",
@@ -397,6 +400,26 @@
         "nombre": "Video completo",
         "para": "Se ve todo, con fondo desenfocado"
       }
+    },
+    "lote": {
+      "titulo": "Haz varios de una vez",
+      "ayuda": "Geeper toma los mejores momentos y arma un clip con cada uno. Después corriges el que quieras.",
+      "cuantos": "Cuántos",
+      "mejores": "Los {n} mejores",
+      "todos": "Todos ({n})",
+      "permiso": "Tengo permiso para usar este video",
+      "motivo": "Qué permiso tienes",
+      "frase": "Escribir la frase del principio de cada uno",
+      "fraseAyuda": "La escribe la IA antes de crear los clips. Usa la tarjeta, así que tarda un poco más.",
+      "escribiendo": "Escribiendo la frase {i} de {n}…",
+      "sinFrase": "{n, plural, one {1 clip quedó sin frase} other {# clips quedaron sin frase}}: la IA no pudo escribirla. Puedes agregarla en el editor.",
+      "crear": "{n, plural, one {Crear 1 clip} other {Crear # clips}}",
+      "creando": "Creando {i} de {n}…",
+      "parcial": "Se crearon {hechos} de {n}. {error}",
+      "seguir": "Crear los que faltan",
+      "tarda": "Cada uno tarda 1 o 2 minutos y se hacen en fila.",
+      "listos": "{n, plural, one {1 clip en marcha.} other {# clips en marcha.}}",
+      "ver": "Ver cómo van"
     },
     "permisos": {
       "campania": "Es de una campaña de clips del creador",
@@ -898,6 +921,11 @@
     "conTarjeta": "La IA dibuja el fondo y ajusta la luz: usa la tarjeta de video y tarda alrededor de un minuto. Puede cambiar algún detalle de la foto."
   },
   "tablero": {
+    "deIdea": "Arma un tablero de mi idea",
+    "deIdeaEjemplo": "cafetería con plantas y madera clara",
+    "armar": "Armar",
+    "buscandoFotos": "Buscando fotos…",
+    "deIdeaNota": "Trae ocho fotos libres de internet. Lo que escribes se busca en Wikimedia y Openverse: no pongas datos privados.",
     "imagenDelTablero": "Imagen del tablero",
     "notaEtiqueta": "Nota: {texto}",
     "escribeIdea": "Escribe una idea…",

@@ -11,10 +11,11 @@ import { useId, useState } from "react";
 import { rutaEditarMedio } from "./abrir-editor";
 import { AjustarVoz } from "./ajustar-voz";
 import { AvanceMuestras } from "./avance-muestras";
-import { Aviso, Barra, pedir, useSondeo } from "./comun";
+import { EnlaceDiagnostico, Aviso, Barra, pedir, useSondeo } from "./comun";
 import { useDeNegocio } from "./de-negocio";
 import { haceCuanto } from "@/lib/formato";
 import { MAX_LETRA, MAX_TEXTO_VOZ, SEGUNDOS_MUSICA, type OpcionVoz } from "@/lib/audio-opciones";
+import { MejorarAudio } from "./mejorar-audio";
 import { SelectorVoz, useGruposDeVoces } from "./selector-voz";
 import { TusVoces } from "./tus-voces";
 import { VerEnBiblioteca } from "./ver-en-biblioteca";
@@ -27,11 +28,11 @@ interface DatosAudio {
   /** Los modelos que saben decir una voz tuya, con lo que gana cada uno. */
   clonadores: { motor: string; detalle: string }[];
   animos: { id: string; nombre: string }[];
-  trabajos: { id: string; estado: string; etapa: string; progreso: number; error: string | null; modo: "musica" | "voz"; nombre: string; creado: string }[];
+  trabajos: { id: string; estado: string; etapa: string; progreso: number; error: string | null; modo: Modo; nombre: string; creado: string }[];
   audios: { token: string; nombre: string; prompt: string; motor: string; creado: string; milisegundos: number | null; origen: string; negocioId?: string | null }[];
 }
 
-type Modo = "musica" | "voz";
+type Modo = "musica" | "voz" | "mejorar";
 
 const DURACIONES = [30, 60, 90, 120, 180, 240].filter((s) => s >= SEGUNDOS_MUSICA.min && s <= SEGUNDOS_MUSICA.max);
 const VELOCIDADES = [
@@ -295,16 +296,17 @@ export function CrearAudio() {
 
   function formularioAudio() {
     return (
-      <form onSubmit={(e) => void crear(e)} className="space-y-4 rounded-[var(--radius-tarjeta)] border border-white/[.06] bg-panel p-4">
+      <div className="space-y-4 rounded-[var(--radius-tarjeta)] border border-white/[.06] bg-panel p-4">
         <div role="tablist" aria-label={t("queCrear")} className="segmentado">
-          {([["musica", t("musica")], ["voz", t("voz")]] as const).map(([valor, nombre]) => (
+          {([["musica", t("musica")], ["voz", t("voz")], ["mejorar", t("mejorar")]] as const).map(([valor, nombre]) => (
             <button key={valor} type="button" role="tab" aria-selected={modo === valor} onClick={() => { setModo(valor); setAviso(null); }}
               className="segmento min-w-24">
               {nombre}
             </button>
           ))}
         </div>
-
+        {modo === "mejorar" ? <MejorarAudio alPedir={() => { setAviso({ tipo: "ok", texto: t("mejorarPedido") }); void recargar(); }} /> : (
+        <form onSubmit={(e) => void crear(e)} className="space-y-4">
         <label htmlFor={idTexto} className="sr-only">{modo === "voz" ? t("loQueDira") : t("comoQuieresMusica")}</label>
         <textarea id={idTexto} value={texto} onChange={(e) => setTexto(e.target.value)} rows={modo === "voz" ? 5 : 3}
           maxLength={modo === "voz" ? MAX_TEXTO_VOZ : 300}
@@ -322,7 +324,7 @@ export function CrearAudio() {
         {selectorVocesPropias()}
 
         {modo === "musica" && datos && !datos.musica.lista && (
-          <Aviso tipo="alerta">{t.rich("faltaProgramaMusica", { enlace: (c) => <Link className="underline" href="/sistema">{c}</Link> })}</Aviso>
+          <Aviso tipo="alerta">{t.rich("faltaProgramaMusica", { enlace: (c) => <EnlaceDiagnostico>{c}</EnlaceDiagnostico> })}</Aviso>
         )}
         {modo === "musica" && datos?.musica.lista && !datos.musica.modeloBajado && (
           <p className="text-xs text-tenue">{t("primeraCancion")}</p>
@@ -330,9 +332,11 @@ export function CrearAudio() {
         {modo === "musica" && datos?.musica.lista && <p className="text-xs text-tenue">{t("musicaUsaTarjeta")}</p>}
         {modo === "voz" && vozElegida?.tarjeta && <p className="text-xs text-tenue">{t("vozUsaTarjeta")}</p>}
         {modo === "voz" && datos?.vozRapida === false && vozElegida?.motor === "kokoro" && (
-          <Aviso tipo="alerta">{t.rich("faltanVocesRapidas", { enlace: (c) => <Link className="underline" href="/sistema">{c}</Link> })}</Aviso>
+          <Aviso tipo="alerta">{t.rich("faltanVocesRapidas", { enlace: (c) => <EnlaceDiagnostico>{c}</EnlaceDiagnostico> })}</Aviso>
         )}
-      </form>
+        </form>
+        )}
+      </div>
     );
   }
 

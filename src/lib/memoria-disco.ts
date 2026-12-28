@@ -11,6 +11,8 @@ import { escribirAtomico } from "./archivos";
 import { aplicarMemoria, contextoDeMemoria, hoyIso, llano, Memoria, memoriaVacia, type AccionMemoria, type ContextoNegocio, type ParaQue } from "./memoria";
 import { negocioActivo, type Negocio } from "./negocios";
 import { leerNegocios } from "./perfil-disco";
+import { paraLaIA } from "./referentes";
+import { leerReferentes } from "./referentes-disco";
 import { dirDatos } from "./rutas";
 
 export const ARCHIVO_ROTO = "No pude leer los datos guardados de tu negocio. No los toqué: siguen en la carpeta de datos de Geeper.";
@@ -81,8 +83,20 @@ export function memoriaDe(idNegocio: string): Memoria {
  */
 export function contextoNegocio(negocio: Pick<Negocio, "id" | "nombre"> | null, para: ParaQue, hoy = hoyIso()): ContextoNegocio | null {
   if (!negocio) return null;
-  const c = contextoDeMemoria(memoriaDe(negocio.id), negocio.nombre, hoy, para);
+  const c = conReferentes(contextoDeMemoria(memoriaDe(negocio.id), negocio.nombre, hoy, para), negocio, para);
   return para === "temas" ? c : conPagina(conFamilia(c, negocio), negocio);
+}
+
+/** Lo que se midió en «Qué funciona» (sólo formas, nada de otras cuentas), donde se decide cómo empieza un video. */
+function conReferentes(c: ContextoNegocio | null, negocio: Pick<Negocio, "id" | "nombre">, para: ParaQue): ContextoNegocio | null {
+  if (para === "publicacion" || para === "mensajes" || !ID_NEGOCIO.test(negocio.id)) return c;
+  let x: ReturnType<typeof paraLaIA> = null;
+  try {
+    x = paraLaIA(leerReferentes(negocio.id), Date.now());
+  } catch (e) {
+    console.error("[referentes]", e); // un archivo roto no puede frenar un guion
+  }
+  return x ? { nombre: negocio.nombre, datos: { ...c?.datos, ...x.datos }, regla: [c?.regla, x.regla].filter(Boolean).join(" "), nunca: c?.nunca ?? [] } : c;
 }
 
 /** Si tiene página o no, para que un texto no mande a una que no existe. */

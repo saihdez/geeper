@@ -6274,8 +6274,8 @@ exports[`compilar: salida completa fijada (caracterización) > textos 1`] = `
     {
       "caja": {
         "h": 202.2,
-        "w": 580.8,
-        "x": 249.60000000000002,
+        "w": 705.1199999999999,
+        "x": 187.44000000000005,
         "y": 294.6,
       },
       "dentro": true,
@@ -6284,8 +6284,8 @@ exports[`compilar: salida completa fijada (caracterización) > textos 1`] = `
     {
       "caja": {
         "h": 142.39999999999998,
-        "w": 825.6,
-        "x": 127.19999999999999,
+        "w": 825.5999999999999,
+        "x": 127.20000000000005,
         "y": 677.8,
       },
       "dentro": true,
@@ -6570,7 +6570,7 @@ exports[`compilar: salida completa fijada (caracterización) > textos 1`] = `
       <video id="v-e01-0" class="clip fondo ancla-centro" src="assets/clip-01.mp4" data-start="0.000" data-duration="3.300" data-media-start="0.000" data-track-index="0" muted playsinline></video>
       <video id="v-e02-0" class="clip fondo ancla-centro" src="assets/clip-02.mp4" data-start="3.300" data-duration="3.000" data-media-start="0.000" data-track-index="5" muted playsinline></video>
       <video id="v-e03-0" class="clip fondo ancla-centro" src="assets/clip-03.mp4" data-start="6.300" data-duration="5.800" data-media-start="0.000" data-track-index="0" muted playsinline></video>
-      <div id="t-t1" class="clip texto texto-titulo" data-start="0.500" data-duration="2.000" data-track-index="7" style="left: 249.600px; top: 294.600px; width: 580.800px; font-size: 74px;">Hola &lt;mundo&gt; &amp; «amigos»</div>
+      <div id="t-t1" class="clip texto texto-titulo" data-start="0.500" data-duration="2.000" data-track-index="7" style="left: 187.440px; top: 294.600px; width: 705.120px; font-size: 74px;">Hola &lt;mundo&gt; &amp; «amigos»</div>
       <div id="t-t2" class="clip texto texto-cita" data-start="2.000" data-duration="3.000" data-track-index="7" style="left: 127.200px; top: 677.800px; width: 825.600px; font-size: 48px;">Una cita bastante más larga que veinticuatro caracteres</div>
       <div id="t-t3" class="clip texto texto-rotulo" data-start="7.000" data-duration="2.300" data-track-index="7" style="left: 424.200px; top: 899.350px; width: 231.600px; font-size: 51px;">Rótulo</div>
       <audio id="mezcla" class="clip" src="assets/mezcla.wav" data-start="0" data-duration="12.100" data-track-index="1"></audio>
@@ -6746,8 +6746,8 @@ exports[`compilar: salida completa fijada (caracterización) > todo junto 1`] = 
     {
       "caja": {
         "h": 117.1,
-        "w": 225.6,
-        "x": 427.2,
+        "w": 267.03999999999996,
+        "x": 406.48,
         "y": 294.6,
       },
       "dentro": true,
@@ -7058,7 +7058,7 @@ exports[`compilar: salida completa fijada (caracterización) > todo junto 1`] = 
       <div id="pl-pl1" class="clip plano" data-start="0.000" data-duration="3.000" data-track-index="70"><div class="velo"></div><div class="zona" style="left: 60.0px; top: 318.0px; width: 960.0px; height: 668.0px;"><div class="pl-titulo" style="font-size: 96.0px;"><span id="pl-pl1-w0">Mi</span><span id="pl-pl1-w1" style="opacity: 0">producto</span></div></div></div>
       <div id="fxa-anim-1" class="clip animado" data-start="1.000" data-duration="2.000" data-track-index="60" style="left: 0.000px; top: 420.000px; width: 1080.000px; height: 1080.000px;"><img id="fxa-anim-1-hoja" src="assets/anim-campfire.webp" style="width: 7560.000px; height: 7560.000px;" alt="" /></div>
       <div id="onda" class="clip onda" style="top:240px;height:173px" data-start="0" data-duration="9.300" data-track-index="51"><div class="viene"><svg id="onda-viene" width="720" height="173" viewBox="0 0 720 173"><path d="M0 0v173M12 1.7v169.6M24 6.8v159.3M36 15.1v142.8M48 26.2v120.5M60 39.8v93.5M72 55.2v62.7M84 71.8v29.4M96 84v5.1M108 66.8v39.3M120 50.5v72M132 35.6v101.8M144 22.7v127.6M156 12.4v148.2M168 5v163M180 0.9v171.3M192 0.1v172.7M204 2.9v167.3M216 8.9v155.1M228 18.1v136.8M240 30v113.1M252 44.1v84.8M264 59.9v53.2M276 76.8v19.4M288 78.9v15.1M300 62v49.1M312 46v81.1M324 31.6v109.8M336 19.4v134.2M348 9.9v153.2M360 3.4v166.1M372 0.3v172.4M384 0.6v171.8M396 4.3v164.4M408 11.3v150.4M420 21.3v130.4M432 33.9v105.2M444 48.6v75.9M456 64.8v43.5M468 81.8v9.3M480 73.9v25.2M492 57.2v58.7M504 41.6v89.8M516 27.8v117.4M528 16.3v140.3M540 7.7v157.6M552 2.2v168.6M564 0v172.9M576 1.3v170.4M588 6v161M600 13.9v145.2M612 24.7v123.6M624 38v97.1M636 53.2v66.7M648 69.7v33.6M660 84.5v4M672 68.9v35.1M684 52.5v68.1M696 37.3v98.3M708 24.2v124.6" stroke-width="7.2" stroke-linecap="round" fill="none"/></svg></div><div class="dicho"><svg id="onda-dicho" width="720" height="173" viewBox="0 0 720 173"><path d="M0 0v173M12 1.7v169.6M24 6.8v159.3M36 15.1v142.8M48 26.2v120.5M60 39.8v93.5M72 55.2v62.7M84 71.8v29.4M96 84v5.1M108 66.8v39.3M120 50.5v72M132 35.6v101.8M144 22.7v127.6M156 12.4v148.2M168 5v163M180 0.9v171.3M192 0.1v172.7M204 2.9v167.3M216 8.9v155.1M228 18.1v136.8M240 30v113.1M252 44.1v84.8M264 59.9v53.2M276 76.8v19.4M288 78.9v15.1M300 62v49.1M312 46v81.1M324 31.6v109.8M336 19.4v134.2M348 9.9v153.2M360 3.4v166.1M372 0.3v172.4M384 0.6v171.8M396 4.3v164.4M408 11.3v150.4M420 21.3v130.4M432 33.9v105.2M444 48.6v75.9M456 64.8v43.5M468 81.8v9.3M480 73.9v25.2M492 57.2v58.7M504 41.6v89.8M516 27.8v117.4M528 16.3v140.3M540 7.7v157.6M552 2.2v168.6M564 0v172.9M576 1.3v170.4M588 6v161M600 13.9v145.2M612 24.7v123.6M624 38v97.1M636 53.2v66.7M648 69.7v33.6M660 84.5v4M672 68.9v35.1M684 52.5v68.1M696 37.3v98.3M708 24.2v124.6" stroke-width="7.2" stroke-linecap="round" fill="none"/></svg></div></div>
-      <div id="t-t1" class="clip texto texto-titulo" data-start="1.000" data-duration="2.000" data-track-index="7" style="left: 427.200px; top: 294.600px; width: 225.600px; font-size: 74px;">Todo</div>
+      <div id="t-t1" class="clip texto texto-titulo" data-start="1.000" data-duration="2.000" data-track-index="7" style="left: 406.480px; top: 294.600px; width: 267.040px; font-size: 74px;">Todo</div>
       <audio id="mezcla" class="clip" src="assets/mezcla.wav" data-start="0" data-duration="12.100" data-track-index="1"></audio>
       <div id="marca" class="clip" data-start="0" data-duration="9.300" data-track-index="2">
         <div class="chip"><span class="txt">GTA VI Shorts</span></div>

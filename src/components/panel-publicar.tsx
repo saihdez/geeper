@@ -1,5 +1,6 @@
 "use client";
 import { SelectorModelo } from "@/components/selector-modelo";
+import { CuandoSale, horaElegida, paraCampo, type Cuando, type HoraSugerida } from "./cuando-sale";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useFraseServidor } from "@/i18n/textos";
@@ -9,7 +10,7 @@ import { AVISO_DESPERTANDO, Aviso, Estado, archivo, fecha, numero, pedir, postJs
 import { PRODUCTOS_DIMERSO, ProductoDimerso } from "@/lib/anuncios/esquema";
 import { textoVpn, type CuentaInfo, type DatosCuentas, type RedInfo } from "./cuentas";
 import { FormCifras } from "./estadisticas";
-import { textoCreditos, type DatosCreditos } from "./panel-creditos";
+import { textoCreditos, type DatosCreditos } from "@/lib/creditos-texto";
 import { descripcionPara, enlaceUsable, REDES_CON_ENLACE, textoParaOtrasRedes } from "@/lib/texto-redes";
 import { usePerfil } from "./use-perfil";
 import { MensajesClientes } from "./mensajes-clientes";
@@ -54,7 +55,7 @@ function textoCifras(p: PublicacionV, t: Traductor<"ajustes.publicar">): string 
 
 interface ReglaQc { id: string; nombre: string; ok: boolean; aviso?: boolean; detalle?: string }
 
-interface Campos { titulo: string; descripcion: string; privacidad: string; programada: string; portada: boolean; opciones: OpcionesPublicar }
+interface Campos { titulo: string; descripcion: string; privacidad: string; portada: boolean; opciones: OpcionesPublicar }
 
 /** Portada elegida del proyecto (panel «Portada del video»). */
 interface PortadaV { archivo: string; titulo: string; creada: string }
@@ -91,7 +92,7 @@ function RevisionTexto({ red, problemas, alArreglar }: { red: RedInfo; problemas
         const g = GRAVEDAD[x.gravedad];
         return (
           <li key={x.id} className={`flex flex-wrap items-center gap-x-2 gap-y-1 ${g.clase}`}>
-            <span aria-hidden="true" className="inline-flex size-4 items-center justify-center rounded-full border border-current text-[10px] font-bold">{g.icono}</span>
+            <span aria-hidden="true" className="inline-flex size-4 items-center justify-center rounded-full border border-current text-[11px] font-bold">{g.icono}</span>
             <span className="sr-only">{t(`gravedad.${x.gravedad}`)}:</span>
             <span>{fr(x.que)} {fr(x.hacer)}</span>
             {x.arreglo && <button type="button" className="boton py-0.5 text-xs" onClick={() => alArreglar(x.id)}>{fr(x.arreglo)}</button>}
@@ -242,12 +243,6 @@ function CamposDestino({ proyectoId, c, red, v, cambiar, portada, perfil, texto,
         <label className="etiqueta" htmlFor={`${pre}-priv`}>{t("campos.privacidad")}</label>
         <div className="flex"><SelectorPrivacidad id={`${pre}-priv`} red={red} valor={v.privacidad as Privacidad} cambiar={(privacidad) => cambiar({ ...v, privacidad })} /></div>
       </div>
-      {red.programar && (
-        <div>
-          <label className="etiqueta" htmlFor={`${pre}-prog`}>{t("campos.programar")}</label>
-          <input id={`${pre}-prog`} type="datetime-local" className="campo" value={v.programada} onChange={(e) => cambiar({ ...v, programada: e.target.value })} />
-        </div>
-      )}
       {red.id === "youtube" && (
         <div className="sm:col-span-2">
           {perfil !== "youtube-16x9" ? (
@@ -274,9 +269,6 @@ function CamposDestino({ proyectoId, c, red, v, cambiar, portada, perfil, texto,
         )}
       </div>
       <RevisionTexto red={red} problemas={problemas} alArreglar={(id) => cambiar({ ...v, ...arreglar(texto, id) })} />
-      <div className="space-y-1 text-xs sm:col-span-2">
-        {red.id === "youtube" && v.programada && v.privacidad !== "privado" && <p className="text-amber-300">{t("campos.youtubeProgramar")}</p>}
-      </div>
     </div>
   );
 }
@@ -301,6 +293,9 @@ export function PanelPublicar({ proyectoId, render, nombre, tema, publicaciones,
   const { perfil: negocio } = usePerfil();
   const enlace = enlaceUsable(negocio?.enlace);
   const [marcadas, setMarcadas] = useState<Record<string, Campos>>({});
+  const [cuando, setCuando] = useState<Cuando>("ahora");
+  const [horas, setHoras] = useState<Record<string, string>>({});
+  const { datos: dh } = useSondeo<{ porCuenta: Record<string, HoraSugerida> }>("/api/cuentas/horas", 60_000);
   const [enviando, setEnviando] = useState(false);
   const [msg, setMsg] = useState<{ tipo: "ok" | "error"; t: string } | null>(null);
   // De qué producto de Dimerso es: viene elegido si el video es de una campaña; la persona lo puede cambiar.
@@ -315,7 +310,12 @@ export function PanelPublicar({ proyectoId, render, nombre, tema, publicaciones,
   const ya = new Set(publicaciones.filter((p) => p.renderId === render.id && !["cancelada", "fallida"].includes(p.estado)).map((p) => p.cuenta.id));
   const elegidas = conectadas.filter((c) => marcadas[c.id]);
   const licencia = (render.informeQc?.reglas ?? []).filter((g) => g.id.includes("licencia") && (g.aviso || !g.ok));
-  const hayPublico = elegidas.some((c) => esPublico(c.red, marcadas[c.id]!.privacidad));
+  // Lo elegido a mano arranca en la hora sugerida: se cambia sólo lo que haga falta.
+  const horasPuestas = { ...Object.fromEntries(Object.entries(dh?.porCuenta ?? {}).map(([id, s]) => [id, paraCampo(s.cuando)])), ...horas };
+  const horaDe = (c: CuentaInfo) => horaElegida(cuando, { red: c.red, privacidad: marcadas[c.id]!.privacidad }, dh?.porCuenta[c.id], horasPuestas[c.id]);
+  const faltaHora = elegidas.some((c) => horaDe(c) === undefined);
+  // YouTube pone público lo programado cuando llega la hora, aunque se suba privado.
+  const hayPublico = elegidas.some((c) => esPublico(c.red, marcadas[c.id]!.privacidad) || (c.red === "youtube" && cuando !== "ahora"));
 
   /** Con lo que arranca una cuenta al marcarla. */
   function inicial(c: CuentaInfo): Campos {
@@ -327,7 +327,7 @@ export function PanelPublicar({ proyectoId, render, nombre, tema, publicaciones,
     const descripcion = creditos ? `${tema.slice(0, 5000 - creditos.length - 2)}\n\n${creditos}` : tema.slice(0, 5000);
     // Cómo publica esta cuenta (Cuentas): su privacidad, su texto fijo y sus opciones.
     const opciones = leerOpciones(c.publicar);
-    return { titulo, descripcion: conPie(descripcion, opciones.pie), privacidad: privacidadEfectiva(opciones, red.privacidades as Privacidad[]), opciones, programada: "", portada: red.id === "youtube" && render.perfil === "youtube-16x9" && !!portada };
+    return { titulo, descripcion: conPie(descripcion, opciones.pie), privacidad: privacidadEfectiva(opciones, red.privacidades as Privacidad[]), opciones, portada: red.id === "youtube" && render.perfil === "youtube-16x9" && !!portada };
   }
 
   function alternar(c: CuentaInfo) {
@@ -384,14 +384,17 @@ export function PanelPublicar({ proyectoId, render, nombre, tema, publicaciones,
     try {
       const destinos = elegidas.map((c) => {
         const v = marcadas[c.id]!;
-        return { cuentaId: c.id, titulo: v.titulo.trim(), descripcion: v.descripcion, privacidad: v.privacidad, opciones: v.opciones, programada: v.programada ? new Date(v.programada).toISOString() : null, ...(v.portada ? { portada: true } : {}) };
+        const programada = horaDe(c) ?? null;
+        return { cuentaId: c.id, titulo: v.titulo.trim(), descripcion: v.descripcion, privacidad: programada && c.red === "youtube" ? "privado" : v.privacidad, opciones: v.opciones, programada, ...(v.portada ? { portada: true } : {}) };
       });
       const r = await postJson<{ publicaciones: { estado: string; trabajoId: string | null; idExterno: string | null }[] }>(`/api/proyectos/${proyectoId}/publicar`, { renderId: render.id, destinos, productoDimerso: productoElegido });
       const { publicaciones: hechas } = r;
       const guardadas = hechas.filter(esBorradorDeGeeper).length;
       const subiendo = hechas.length - guardadas;
-      setMsg({ tipo: "ok", t: [subiendo ? t("encoladas", { n: subiendo }) : "", guardadas ? t("guardadasBorrador", { n: guardadas }) : ""].filter(Boolean).join(" ") });
+      setMsg({ tipo: "ok", t: [subiendo ? t(cuando === "ahora" ? "encoladas" : "programadas", { n: subiendo }) : "", guardadas ? t("guardadasBorrador", { n: guardadas }) : ""].filter(Boolean).join(" ") });
       setMarcadas({});
+      setHoras({});
+      setCuando("ahora");
       alCambiar();
     } catch (e) {
       setMsg({ tipo: "error", t: e instanceof Error ? e.message : String(e) });
@@ -458,8 +461,8 @@ export function PanelPublicar({ proyectoId, render, nombre, tema, publicaciones,
   function botonPublicar() {
     return (
       conectadas.length > 0 && (
-        <button type="button" className="boton boton-primario" disabled={enviando || elegidas.length === 0 || invalido} onClick={() => void publicar()}>
-          {enviando ? t("encolando") : t("publicarEn", { n: elegidas.length })}
+        <button type="button" className="boton boton-primario" disabled={enviando || elegidas.length === 0 || invalido || faltaHora} onClick={() => void publicar()}>
+          {enviando ? t("encolando") : t(elegidas.some((c) => horaDe(c) !== null) ? "programarEn" : "publicarEn", { n: elegidas.length })}
         </button>
       )
     );
@@ -485,6 +488,10 @@ export function PanelPublicar({ proyectoId, render, nombre, tema, publicaciones,
         {selectorCuentas()}
         {enlace && elegidas.length > 1 && <p className="text-xs text-tenue">{t("enlaceAgrega", { redes: REDES_CON_ENLACE.map((r) => NOMBRE_RED[r]).join(` ${tComun("y")} `) })}</p>}
         <CopiarTexto texto={textoSuelto()} />
+        {elegidas.length > 0 && (
+          <CuandoSale cuando={cuando} cambiar={setCuando} sugeridas={dh?.porCuenta ?? null} horas={horasPuestas} ponerHora={(id, v) => setHoras((h) => ({ ...h, [id]: v }))}
+            filas={elegidas.map((c) => ({ id: c.id, red: c.red, nombreRed: redes.get(c.red)!.nombre, cuenta: c.alias ?? c.usuario, privacidad: marcadas[c.id]!.privacidad }))} />
+        )}
         {avisoLicencias()}
         {opcionesPublicacion()}
         {msg && <Aviso tipo={msg.tipo}>{msg.t}</Aviso>}

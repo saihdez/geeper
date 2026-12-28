@@ -13,6 +13,22 @@
     "abrir": "Open my folder",
     "apagar": "Stop copying"
   },
+  "islote": {
+    "titulo": "Islote, the island at the top of your screen",
+    "ayuda": "A thin line at the top edge with your music, your Geeper jobs, your calendar and more. Move the pointer there to open it. It stays even if you close Geeper."
+  },
+  "tele": {
+    "canales": "Live channels",
+    "canalesAyuda": "Watch the channels of an .m3u list in the browser.",
+    "abrirCanales": "Open",
+    "titulo": "TV in the browser",
+    "ayuda": "A Google TV in a tab on your computer. While on it uses quite a bit of memory; turn it off when you’re not using it.",
+    "encendiendo": "Turning on the TV… this can take a moment.",
+    "apagando": "Turning off the TV…",
+    "ver": "Watch TV",
+    "memoria": "There isn’t enough free memory to turn on the TV. Close other programs and try again.",
+    "fallo": "The TV didn’t respond. Try again in a minute."
+  },
   "explorador": {
     "titulo": "File explorer",
     "ayuda": "Install rustyfiles, free and faster, and set up your creations folder. Until then your computer's own explorer is used.",
@@ -62,7 +78,9 @@
     "general": "General",
     "ia": "Artificial intelligence",
     "opiniones": "Feedback",
-    "modelos": "Models",
+    "modelos": "Models by task",
+    "alcanceModelo": "Each choice is saved for future requests for that task. Select Automatic to restore the recommendation.",
+    "descargasIa": "Downloads",
     "modo": {
       "titulo": "Mode",
       "ayuda": "Dark, light or automatic (follows your computer). You can also change it with the sun or moon icon at the top.",
@@ -92,9 +110,97 @@
       "ayuda": "There is only one model installed for these, so there is nothing to choose."
     }
   },
+  "enLinea": {
+    "titulo": "Your pages, watched",
+    "ayuda": "Geeper visits them every 5 minutes while it's open and alerts you in the bell if one stops opening.",
+    "vigilar": "Watch my pages",
+    "revisar": "Check now",
+    "revisando": "Checking…",
+    "sinInternet": "This computer has no internet. Couldn't check.",
+    "cargando": "Loading your pages…",
+    "vacio": "No pages yet. Type your business page and Geeper will look after it.",
+    "sumar": "Add",
+    "direccion": "Page address",
+    "ejemplo": "mystore.com",
+    "ayudaSumar": "You can paste several, separated by spaces.",
+    "quitar": "Stop watching {nombre}",
+    "pausada": "Paused: Geeper isn't visiting them.",
+    "estado": {
+      "bien": "Online",
+      "dudosa": "Failed, trying again",
+      "caida": "Not opening",
+      "nueva": "Not checked yet"
+    },
+    "todas": "All your pages open fine.",
+    "caidas": "{n, plural, one {1 page isn't opening: {lista}.} other {# pages aren't opening: {lista}.}}",
+    "detalle": "Opened {porcentaje}% of the time in 30 days · responds in {tiempo} s",
+    "desde": "Since {cuando}",
+    "motivo": {
+      "http": "The site answered with an error ({codigo}).",
+      "tiempo": "It took too long to answer.",
+      "direccion": "That address can't be found. Check the spelling and that the domain is still paid for.",
+      "certificado": "Its security certificate isn't valid: browsers show the page as dangerous.",
+      "conexion": "Couldn't connect to the site."
+    },
+    "certificado": "{dias, plural, =0 {The security certificate has expired.} one {The security certificate expires tomorrow.} other {The security certificate expires in # days.}} Renew it with whoever hosts your page.",
+    "historia": "Last {n} checks: opened {bien}."
+  },
+  "telefono": {
+    "titulo": "Geeper on your phone",
+    "cargando": "Looking for your phone…",
+    "ayuda": "Turn an iPhone or Android into Geeper's panel: see what is being created, get told when it's done, and answer whatever needs your permission.",
+    "soloWindows": "For now this only works on a Windows PC.",
+    "porCable": "Found your phone: {nombre}.",
+    "queHace": "Geeper installs PhoneBox, a free, open source program, and sets it up. Nothing gets installed on the phone: it opens in its browser, over your Wi-Fi.",
+    "firewall": "If Windows asks, allow access on private networks only. The phone you connect will also be able to use this PC's volume, shortcuts and other controls.",
+    "instalar": "Install and connect",
+    "paso": {
+      "bajando": "Downloading PhoneBox…",
+      "instalando": "Installing…",
+      "configurando": "Getting everything ready. If Windows asks, click “Allow”…"
+    },
+    "qr": "QR code that opens the panel on the phone",
+    "paso1": "With the phone on the same Wi-Fi, point its camera at the code and open the link.",
+    "paso2": "The browser will say the connection is not private, because your own PC made the certificate. On iPhone: “Show Details”, then “visit this website”. The certificate fingerprint starts with {comprobacion}.",
+    "paso3": "Type this code:",
+    "vence": "Valid until {hora}",
+    "paso4": "On iPhone, tap Share and “Add to Home Screen” to see it full screen.",
+    "noAbre": "It won't open on the phone",
+    "noAbreAyuda": "Check that the phone uses the same Wi-Fi as this PC and that Windows allows PhoneBox on private networks. You can also type one of these addresses:",
+    "conectado": "Done: your phone is connected.",
+    "sinNombre": "Phone",
+    "ahora": "Connected now",
+    "visto": "Last seen {cuando}",
+    "quitar": "Disconnect",
+    "conectar": "Connect a phone",
+    "conectarOtro": "Connect another",
+    "otroCodigo": "Get another code",
+    "probar": "Test",
+    "probando": "Answer on the phone…",
+    "avisos": "Notify me and ask me on the phone",
+    "prueba": {
+      "si": "It works: your answer arrived.",
+      "no": "Your answer arrived: you said no.",
+      "nadie": "Nobody answered within a minute. Open the panel on the phone and try again."
+    },
+    "abierto": "Notifications show while the panel is open on the phone. If you close it or lock the screen, there is no sound.",
+    "pasoTailscale": "First time only: point the camera at this small code, install Tailscale and sign in with the same account as on this PC.",
+    "paso1Fija": "Now point the camera at the large code and open the link.",
+    "fijar": {
+      "titulo": "Make it work every time",
+      "ayuda": "With Tailscale, free, the panel opens without the security warning, away from home too, and the phone's icon keeps its connection. Only your devices can see it. This PC's name goes into a public certificate log.",
+      "boton": "Make it permanent",
+      "permiso": "Tailscale needs your permission. Accept it, then connect the phone again.",
+      "abrir": "Open Tailscale"
+    },
+    "qrTailscale": "QR code to install Tailscale on the phone",
+    "pasoIcono": "Before typing anything, tap Share and “Add to Home Screen”. Close the browser and open the panel from that icon, named PhoneBox."
+  },
   "sistema": {
     "secciones": {
       "revision": "Checkup",
+      "enLinea": "Online",
+      "telefono": "Phone",
       "estudio": "Studio",
       "ia": "AI models",
       "espacio": "Storage",
@@ -602,12 +708,10 @@
       "descripcion": "Description and hashtags ({n}/5000)",
       "usarEnDemas": "Use this text in the others",
       "privacidad": "Privacy",
-      "programar": "Schedule (optional, local time)",
       "shorts": "On Shorts, YouTube picks the cover from its app: yours isn't uploaded.",
       "usarPortada": "Use the video's cover on YouTube",
       "portadaVerificado": "YouTube accepts it if the channel is verified by phone.",
-      "sinPortada": "No cover: YouTube will pick an image from the video. You can create one above, in «Video cover».",
-      "youtubeProgramar": "YouTube only schedules private videos: choose «Private»."
+      "sinPortada": "No cover: YouTube will pick an image from the video. You can create one above, in «Video cover»."
     },
     "confirmarLicencia": "The review flagged a license warning on this video. Publish publicly anyway?",
     "encoladas": "{n, plural, one {1 post queued} other {# posts queued}}. Progress shows below and in Jobs.",
@@ -635,7 +739,35 @@
     "confirmarPublicar": "Publish now on {cuenta}? It goes public when the upload ends.",
     "publicarBorrador": "Publish",
     "subiendoBorrador": "Uploading. It will be public when it finishes.",
-    "guardadasBorrador": "{n, plural, one {1 stayed as a draft in Geeper: publish it whenever you want, below.} other {# stayed as drafts in Geeper: publish them whenever you want, below.}}"
+    "guardadasBorrador": "{n, plural, one {1 stayed as a draft in Geeper: publish it whenever you want, below.} other {# stayed as drafts in Geeper: publish them whenever you want, below.}}",
+    "programadas": "{n, plural, one {1 post scheduled} other {# posts scheduled}}. See it below; you can cancel until it goes out.",
+    "programarEn": "Schedule on {n, plural, one {1 account} other {# accounts}}",
+    "cuando": {
+      "titulo": "When does it go out?",
+      "ahora": {
+        "nombre": "Now",
+        "desc": "It uploads as soon as you press the button."
+      },
+      "buena": {
+        "nombre": "At a good time",
+        "desc": "Geeper picks what suits each account."
+      },
+      "elijo": {
+        "nombre": "I choose",
+        "desc": "You set the day and time."
+      },
+      "horaDe": "Day and time for {cuenta}",
+      "porque": {
+        "tuyos": "Based on how your videos did",
+        "general": "When videos get the most views on this network",
+        "parejo": "The time barely matters here"
+      },
+      "buscando": "Finding the best time…",
+      "borrador": "Stays as a draft in Geeper, with no time",
+      "youtubePublico": "YouTube makes it public at that time.",
+      "pcEncendida": "Keep the PC on and Geeper open at that time. YouTube doesn't need it once the video is uploaded. If more than 6 hours go by, Geeper tells you and you decide whether it goes out.",
+      "fuente": "Reference times: <enlace>The Zernio Social Report</enlace>."
+    }
   },
   "mensajesClientes": {
     "tipos": {
@@ -1047,6 +1179,7 @@
     "yoTambien": "I want it too"
   },
   "selectorNegocio": {
+    "textoPendiente": "You have an unfinished request. Switching businesses reloads the page and you may lose changes. Continue?",
     "trabajandoCon": "Working with",
     "cambiar": "Switch business",
     "error": "Couldn’t switch businesses. Try again.",
@@ -1460,6 +1593,11 @@
     }
   },
   "estiloMarca": {
+    "hoja": "Your brand sheet",
+    "hojaPdf": "To print (PDF)",
+    "hojaPng": "As a picture",
+    "hojaHaciendo": "Making the sheet…",
+    "ayudaHoja": "Your logo, colors and font on one page, to send to whoever makes a design for you.",
     "video": "All the video details",
     "portada": "Color and cover",
     "ayuda": "Subtitles, closing line, voice, music, picture color and cover design. What you change here applies to the next things you create.",

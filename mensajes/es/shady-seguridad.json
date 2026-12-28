@@ -84,7 +84,24 @@
     "mapa-publico": { "titulo": "Tu código original quedaría a la vista", "pasa": "Cualquiera que abra la web podría leer el código casi como lo escribiste.", "hacer": "Apagar los mapas de código para el navegador, o borrarlos después de mandarlos a Sentry." },
     "clave-publica": { "titulo": "Una clave privada llegaría al navegador", "pasa": "Quien abra la web podría copiarla y usarla.", "hacer": "Cámbiala en su servicio y pide que sólo la use el servidor." },
     "archivo-privado": { "titulo": "Un archivo privado iría en lo que se publica", "pasa": "Quien reciba la app o abra la web podría leerlo.", "hacer": "Sacarlo de ahí y, si tenía claves, cambiarlas." },
+    "sin-lock": { "titulo": "Dependencias sin versión fija", "pasa": "Cada instalación podría traer una versión distinta, y los fallos conocidos de esas dependencias no se pueden revisar.", "hacer": "Guardar en git la lista de versiones que crea el instalador (el lockfile)." },
     "otro": { "titulo": "Código para revisar", "pasa": "Se parece a un problema conocido.", "hacer": "Pide que lo comprueben." }
+  },
+  "skills": {
+    "titulo": "Skills de tus agentes",
+    "que": "Una skill son instrucciones que tu IA obedece. Se revisan solas cada hora y te avisa si una cambió y ahora trae algo raro. No usa IA y nada sale de esta computadora.",
+    "pendientes": "{n, plural, one {# skill para mirar} other {# skills para mirar}}",
+    "bien": "{n, plural, one {# skill, nada raro} other {# skills, nada raro}}",
+    "senales": "Son señales, no fallos confirmados: muchas veces es una guía que nombra algo peligroso para que no se haga.",
+    "fallo": "Esta vez no se pudieron revisar: {lista}. Se reintenta solo.",
+    "visto": "Ya la miré, está bien",
+    "quitar": "Ir a quitarla",
+    "clase": {
+      "instrucciones": "Trae frases que podrían cambiar lo que tu IA obedece.",
+      "datos": "Podría leer claves o datos tuyos, o mandarlos afuera.",
+      "codigo": "Trae código o permisos más amplios de lo normal.",
+      "otro": "Se parece a algo que conviene mirar."
+    }
   },
   "pedido": "Revisa y arregla esto que encontró la revisión de seguridad en el repo «{repo}».\n\n{lista}\n\nCómo:\n- Usa la skill revision-seguridad si la tienes.\n- Son señales. Antes de cambiar algo, lee el código y comprueba tres cosas: que se llega ahí desde una entrada de verdad, que el dato lo controla alguien sin ese permiso y que ganaría algo que no tenía. Si falla alguna, no lo cambies: di cuál y en qué línea se ve.\n- Dependencias: sube a la primera versión arreglada sin saltar de versión mayor. Si la trae otra, sube esa o fija la versión. Un salto de versión mayor, propónlo.\n- Claves: nunca muestres, copies ni pruebes su valor. Sácalas del código y dime cuáles tengo que cambiar yo. No reescribas la historia de git.\n- Código: una prueba que falle por el problema, el arreglo más chico y la prueba en verde. Busca el mismo patrón en el resto del repo.\n- No calles avisos con comentarios de exclusión. No pruebes nada contra producción ni sitios en línea.\n- Corre los tipos, el lint y las pruebas de lo que toques.\n\nAl final, en palabras simples: qué confirmaste y arreglaste, qué no afectaba y por qué, qué no pudiste comprobar y qué me toca a mí.",
   "pedidoResto": "…y {n} más: míralos con `revisar-seguridad . --nombre {repo}`."

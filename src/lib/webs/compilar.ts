@@ -5,7 +5,7 @@
 import { esc } from "../invitaciones/compilar";
 import { CATALOGO, temaDe } from "./catalogo";
 import type { IdTipo, Seccion, Web } from "./esquema";
-import { tituloPorPalabras } from "./efectos";
+import { scriptEfectos, tituloPorPalabras } from "./efectos";
 import { hojaEstilos, SCRIPT } from "./estilos-css";
 import { PINTORES, type Ctx } from "./secciones";
 
@@ -17,7 +17,7 @@ export interface Piezas {
   familias: string[];
 }
 
-const EN_MENU: Partial<Record<IdTipo, string>> = { beneficios: "Qué hacemos", pasos: "Cómo funciona", muestra: "", detalle: "Qué incluye", precios: "Precios", preguntas: "Preguntas" };
+const EN_MENU: Partial<Record<IdTipo, string>> = { beneficios: "Qué hacemos", pasos: "Cómo funciona", muestra: "", detalle: "Qué incluye", precios: "Precios", opiniones: "Opiniones", equipo: "Equipo", galeria: "Fotos", preguntas: "Preguntas", lugar: "Dónde estamos" };
 
 /** Los enlaces del menú: pocos y cortos. Un título largo se cambia por el nombre de su tipo. */
 export function enlacesMenu(secciones: Seccion[]): Ctx["enlaces"] {
@@ -52,10 +52,11 @@ export function compilar(web: Web, medio: Ctx["medio"] = (n) => `medios/${n}`): 
   const principal = pintadas.filter((p) => p.s.tipo !== "menu" && p.s.tipo !== "pie").map((p) => p.html);
   const menu = web.secciones[0]?.tipo === "menu" ? cuerpo[0]! : "";
   const pie = web.secciones.at(-1)?.tipo === "pie" ? cuerpo.at(-1)! : "";
+  const todo = `<div id="arriba"></div>\n${menu}\n<main>\n${principal.filter(Boolean).join("\n")}\n</main>\n${pie}`;
   return {
-    cuerpo: `<div id="arriba"></div>\n${menu}\n<main>\n${principal.filter(Boolean).join("\n")}\n</main>\n${pie}`,
+    cuerpo: todo,
     estilos: hojaEstilos(tema, web.negocio.color || undefined),
-    script: SCRIPT,
+    script: SCRIPT + scriptEfectos(todo),
     familias: [...new Set([tema.titulos, tema.texto])],
   };
 }
@@ -68,12 +69,21 @@ export function documento(web: Web, p: Piezas, incrustar?: { letrasCss: string }
   const descripcion = web.secciones.find((s) => s.tipo === "portada")?.datos.texto || n.descripcion || n.nombre;
   // El marcado comparte los mismos campos públicos que la cabecera.
   const titulo = n.ciudad ? `${n.nombre} · ${n.ciudad}` : n.nombre;
+  // Con ciudad es un lugar al que se va; sin ella no se afirma. El teléfono y el correo no van: son para personas.
+  const negocio = {
+    "@type": n.ciudad ? "LocalBusiness" : "Organization",
+    name: n.nombre,
+    ...(n.descripcion && { description: n.descripcion }),
+    ...(n.ciudad && { address: { "@type": "PostalAddress", addressLocality: n.ciudad } }),
+    ...(n.enlace && /^https?:\/\//.test(n.enlace) && { sameAs: [n.enlace] }),
+  };
   const pagina = JSON.stringify({
     "@context": "https://schema.org",
     "@type": "WebPage",
     name: titulo,
     description: descripcion.slice(0, 160),
     inLanguage: idioma,
+    about: negocio,
   }).replaceAll("<", "\\u003c");
   const marca = { suave: `"js","mueve"`, vivo: `"js","mueve","vivo"`, profundo: `"js","mueve","hondo"`, ninguno: `"js"` }[web.estilo.movimiento];
   return `<!doctype html>
@@ -83,6 +93,9 @@ export function documento(web: Web, p: Piezas, incrustar?: { letrasCss: string }
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(titulo)}</title>
 <meta name="description" content="${esc(descripcion.slice(0, 160))}">
+<meta property="og:type" content="website">
+<meta property="og:title" content="${esc(titulo)}">
+<meta property="og:description" content="${esc(descripcion.slice(0, 160))}">
 <script type="application/ld+json">${pagina}</script>
 <script>document.documentElement.classList.add(${marca})</script>
 ${incrustar ? `<style>${incrustar.letrasCss}\n${p.estilos}</style>` : `<link rel="stylesheet" href="estilos.css">`}

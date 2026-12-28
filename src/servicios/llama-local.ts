@@ -22,6 +22,7 @@ import { PREFIJO_MAGNITUDE, preguntarMagnitude } from "./magnitude-local";
 import { postLargo } from "@/lib/post-largo";
 import { analisisComplejo, consultarHarness, harnessDisponible, revisarFormato } from "./deepseek-harness";
 import { ESTUDIO } from "@/lib/rutas";
+import { QWEN4_CODIGO } from "./shady/enrutador";
 
 export const LLAMA_SERVER = process.env.GEEPER_LLAMA_SERVER ?? path.join(ESTUDIO, "src", "llama.cpp", "build", "bin", "llama-server");
 
@@ -37,6 +38,22 @@ const partesFlash = Array.from({ length: 6 }, (_, i) =>
 export function deepseekLibreDisponible(): boolean {
   return existsSync(LLAMA_SERVER) && existsSync(LORA) && partesFlash.every((p) => existsSync(p));
 }
+
+/**
+ * Qwen4 35B para programar: el mismo GGUF más un adaptador entrenado con tareas de Fable 5 (DECISIONES §126).
+ * Es sólo el adaptador (100 MB): el modelo entero de su autor no abre sin la tabla n-gram, que aquí ya está.
+ */
+export const QWEN4_GGUF = path.join(ESTUDIO, "modelos", "gguf", "Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf");
+export { QWEN4_CODIGO };
+const LORA_CODIGO = path.join(ESTUDIO, "modelos", "adaptadores", QWEN4_CODIGO.slice(5));
+
+/** El adaptador de código, sólo para el GGUF del que salió. `GEEPER_ADAPTADOR_CODIGO=0` lo apaga. */
+export function argsAdaptadorCodigo(gguf: string): string[] {
+  return process.env.GEEPER_ADAPTADOR_CODIGO !== "0" && gguf === QWEN4_GGUF && existsSync(LORA_CODIGO) ? ["--lora", LORA_CODIGO] : [];
+}
+
+export const qwen4CodigoDisponible = () => existsSync(LLAMA_SERVER) && existsSync(QWEN4_GGUF) && argsAdaptadorCodigo(QWEN4_GGUF).length > 0;
+
 /**
  * Qwen3.8-27B a ~3 bits (Unsloth UD-IQ3_S, 12 GB): cabe entero en 16 GB de VRAM y trae las cabezas MTP, así
  * que responde varias veces más rápido que un modelo repartido entre VRAM y RAM. Si no está, el GGUF de
@@ -54,6 +71,8 @@ export const LLAMA_BORRADOR = process.env.GEEPER_LLAMA_BORRADOR_RUTA ?? LLAMA_MO
 export const LLAMA_PUERTO = Number(process.env.GEEPER_LLAMA_PUERTO ?? 8095);
 /** Cargar ~16 GB del disco y repartir capas entre VRAM y RAM. */
 const ESPERA_CARGA_MS = 240_000;
+/** Qwen4 pesa 25 GB y se lee del disco de Windows. */
+const ESPERA_CARGA_QWEN4_MS = 8 * 60_000;
 
 export interface OpcionesLlama {
   timeout: number;
@@ -95,12 +114,26 @@ export function argsMtp(modelo: string): string[] {
   return /qwen3\.[5-9]|qwen4|mtp/i.test(path.basename(modelo)) ? ["--spec-type", "draft-mtp", "--spec-draft-n-max", "2"] : [];
 }
 
+/**
+ * Qwen4 35B no cabe en 16 GB: sus expertos de 24 capas van a la RAM (sólo ~3B se usan por palabra) y la tabla
+ * n-gram se lee del disco cuando hace falta. Es la receta de `llama atajos qwen4`; `GEEPER_JUEGOS_CPU_MOE` la ajusta.
+ */
+export function argsMoe(gguf: string): string[] {
+  if (!/qwen4/i.test(path.basename(gguf))) return [];
+  return [
+    "-ngl", "999", "--n-cpu-moe", process.env.GEEPER_JUEGOS_CPU_MOE ?? "24", "-ot", "per_layer_token_embd=CPU",
+    "--load-mode", "mmap", "--lazy-mode", "on",
+  ];
+}
+
 export function argsServidor(contexto: number, modelo = LLAMA_MODELO): string[] {
   const borrador = modelo === LLAMA_MODELO ? LLAMA_BORRADOR : modelo.replace(/\.gguf$/, "-borrador.gguf");
   return [
     ...(modelo === DEEPSEEK_LIBRE
       ? ["-m", partesFlash[0]!, "--lora", LORA, "--load-mode", "mmap", "--no-repack", "--no-warmup", "--no-host", "--cpu-moe", "--timeout", String(ESPERA_DEEPSEEK / 1000)]
-      : ["-m", modelo]),
+      : modelo === QWEN4_CODIGO
+        ? ["-m", QWEN4_GGUF, ...argsAdaptadorCodigo(QWEN4_GGUF), "-ctk", "q8_0", "-ctv", "q8_0", "--top-p", "0.8", "--top-k", "20", "--min-p", "0"]
+        : ["-m", modelo]),
     "--host", "127.0.0.1", "--port", String(LLAMA_PUERTO),
     // --fit (por defecto) reparte las capas según la VRAM libre: el 26B no entra entero en 16 GB.
     "-fa", "on", "--jinja", "-c", String(contexto), "-np", "1",
@@ -108,6 +141,7 @@ export function argsServidor(contexto: number, modelo = LLAMA_MODELO): string[] 
     // El tipo de especulación (Gemma 4: borrador que comparte la caché) lo deduce llama.cpp del GGUF.
     ...(process.env.GEEPER_LLAMA_BORRADOR !== "0" && existsSync(borrador) ? ["-md", borrador] : []),
     ...argsMtp(modelo),
+    ...argsMoe(modelo),
   ];
 }
 
@@ -140,7 +174,7 @@ export async function abrirLlama(modelo: string, contexto: number, signal: Abort
   hijo.once("error", (e) => { fallo = e; });
   hijo.once("exit", (c, s) => { fallo = new Error(`llama-server salió con ${c ?? s}`); });
   try {
-    const hasta = Date.now() + ESPERA_CARGA_MS;
+    const hasta = Date.now() + (/qwen4/i.test(modelo) ? ESPERA_CARGA_QWEN4_MS : ESPERA_CARGA_MS);
     for (;;) {
       signal.throwIfAborted();
       if (fallo) throw fallo;

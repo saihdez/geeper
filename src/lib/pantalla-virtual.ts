@@ -8,7 +8,7 @@
  */
 import { createHash } from "node:crypto";
 import { spawn, type ChildProcess } from "node:child_process";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import fs from "node:fs/promises";
 import http from "node:http";
 import net from "node:net";
@@ -173,8 +173,12 @@ export function lectorTramas(): (trozo: Buffer) => { codigo: number; datos: Buff
   };
 }
 
+/** Si un mensaje de la vista es la persona usando el programa: una tecla o un botón apretado, no el ratón de paso (función pura). */
+export const esToque = (d: Buffer): boolean =>
+  (d[0] === 5 && d.length >= 6 && d[1] !== 0) || (d[0] === 4 && d.length >= 8 && d[1] === 1) || (d[0] === 255 && d.length >= 12 && d[1] === 0 && d[3] === 1);
+
 /** Sirve la vista en un puerto libre de 127.0.0.1. Sólo su propia página puede conectarse: ningún otro sitio web. */
-export async function abrirPuente(socketVnc: string, dirWeb = novnc()): Promise<{ puerto: number; cerrar: () => void }> {
+export async function abrirPuente(socketVnc: string, dirWeb = novnc(), alTocar?: () => void): Promise<{ puerto: number; cerrar: () => void }> {
   const abiertos = new Set<net.Socket>();
   let puerto = 0;
   const servidor = http.createServer((req, res) => {
@@ -217,7 +221,10 @@ export async function abrirPuente(socketVnc: string, dirWeb = novnc()): Promise<
       for (const t of tramas) {
         if (t.codigo === 8) return void s.end(trama(Buffer.alloc(0), 8));
         if (t.codigo === 9) s.write(trama(t.datos, 10));
-        else if (t.codigo === 0 || t.codigo === 2) vnc.write(t.datos);
+        else if (t.codigo === 0 || t.codigo === 2) {
+          if (esToque(t.datos)) alTocar?.();
+          vnc.write(t.datos);
+        }
       }
     });
   });
@@ -241,6 +248,10 @@ export async function abrirPuente(socketVnc: string, dirWeb = novnc()): Promise<
 export interface Pantalla {
   puerto: number;
   numero: number;
+  /** El socket privado de la pantalla, para verla y usarla desde el servidor (pantalla-control.ts). */
+  socket: string;
+  /** Avisa cada vez que la persona usa el programa desde la vista. */
+  alTocar: (f: () => void) => void;
   viva: () => boolean;
   /** Avisa una vez cuando la pantalla se apaga. */
   alCerrar: (f: () => void) => void;
@@ -258,9 +269,18 @@ const TAMANO_INICIAL = "5120x2160";
 /** Si nadie mira el programa en este tiempo se cierra: así no quedan copias olvidadas ocupando memoria. */
 const SIN_MIRAR_S = 12 * 60 * 60;
 
-async function esperarSocket(ruta: string, proc: ChildProcess): Promise<boolean> {
+/** Si el número de pantalla quedó para este proceso: dos programas que se abren a la vez pueden pedir el mismo. */
+function esSuya(n: number, pid: number | undefined): boolean {
+  try {
+    return Number(readFileSync(`/tmp/.X${n}-lock`, "utf8")) === pid;
+  } catch {
+    return false;
+  }
+}
+
+async function esperarSocket(ruta: string, proc: ChildProcess, n: number): Promise<boolean> {
   for (let i = 0; i < 100 && proc.exitCode === null; i++) {
-    if (existsSync(ruta)) return true;
+    if (existsSync(ruta) && esSuya(n, proc.pid)) return true;
     await new Promise((r) => setTimeout(r, 50));
   }
   return false;
@@ -277,7 +297,7 @@ export async function encenderPantalla(): Promise<Pantalla> {
     const p = spawn(xvnc(), [`:${n}`, "-geometry", TAMANO_INICIAL, "-depth", "24", "-SecurityTypes", "None", "-rfbunixpath", socket, "-rfbunixmode", "0600", "-rfbport", "-1",
       "-nolisten", "tcp", "-AlwaysShared", "-MaxDisconnectionTime", String(SIN_MIRAR_S)], { windowsHide: true, stdio: "ignore", detached: true });
     p.on("error", () => {});
-    if (await esperarSocket(socket, p)) {
+    if (await esperarSocket(socket, p, n)) {
       x = p;
       numero = n;
     } else p.kill();
@@ -293,9 +313,10 @@ export async function encenderPantalla(): Promise<Pantalla> {
   });
   ob.on("error", () => {});
   ob.unref();
+  const toques: (() => void)[] = [];
   let puente: Awaited<ReturnType<typeof abrirPuente>>;
   try {
-    puente = await abrirPuente(socket);
+    puente = await abrirPuente(socket, novnc(), () => toques.forEach((f) => f()));
   } catch (e) {
     xviva.kill();
     throw e;
@@ -309,5 +330,5 @@ export async function encenderPantalla(): Promise<Pantalla> {
     rmSync(dir, { recursive: true, force: true });
     avisos.forEach((f) => f());
   });
-  return { puerto: puente.puerto, numero, viva: () => xviva.exitCode === null && xviva.signalCode === null, alCerrar: (f) => void avisos.push(f), cerrar: apagar };
+  return { puerto: puente.puerto, numero, socket, alTocar: (f) => void toques.push(f), viva: () => xviva.exitCode === null && xviva.signalCode === null, alCerrar: (f) => void avisos.push(f), cerrar: apagar };
 }

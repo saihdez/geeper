@@ -119,7 +119,7 @@ echo "{\\"type\\":\\"result\\",\\"subtype\\":\\"success\\",\\"result\\":\\"$r\\"
     mkdirSync(config, { recursive: true });
     writeFileSync(path.join(config, "shady.token"), TOKEN, { mode: 0o600 });
     puerto = await new Promise<number>((ok) => { const s = net.createServer().listen(0, "127.0.0.1", () => { const p = (s.address() as net.AddressInfo).port; s.close(() => ok(p)); }); });
-    hijo = spawn(path.join(process.cwd(), "node_modules", ".bin", "tsx"), ["scripts/shady/servidor.ts"], {
+    hijo = spawn(process.execPath, ["--import", "tsx", "scripts/shady/servidor.ts"], {
       env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, HOME: casa, GIT_SSH_COMMAND: path.join(bin, "ssh-falso"), GEEPER_CLAUDE: path.join(bin, "claude"), GEEPER_CONFIG: config, SHADY_PUERTO: String(puerto), SHADY_PR_GRACIA: "150", GEEPER_ESCRITORIO: "1" },
       stdio: ["ignore", "pipe", "inherit"],
     });

@@ -18,20 +18,27 @@ export interface TipoSeccion {
   fija?: boolean;
   /** Todavía no se ofrece en «Agregar sección» (falta cómo poner sus imágenes). */
   oculta?: boolean;
+  /** Sale aunque no tenga puntos: trae otra cosa que mostrar. */
+  sinPuntos?: boolean;
 }
 
 export const CATALOGO: Record<IdTipo, TipoSeccion> = {
-  menu: { nombre: "Menú", variantes: ["simple", "pantalla"], campos: ["boton"], fija: true },
-  portada: { nombre: "Portada", variantes: ["centrada", "lateral"], campos: ["sobretitulo", "titulo", "texto", "boton"] },
+  menu: { nombre: "Menú", variantes: ["simple", "flotante", "centrado", "pantalla"], campos: ["sobretitulo", "boton"], fija: true },
+  portada: { nombre: "Portada", variantes: ["centrada", "lateral", "luz"], campos: ["sobretitulo", "titulo", "texto", "boton"] },
   objeto: { nombre: "Objeto que gira", variantes: ["giro"], campos: ["titulo", "texto"], oculta: true },
-  beneficios: { nombre: "Beneficios", variantes: ["tarjetas", "lista"], campos: ["sobretitulo", "titulo", "texto", "items"] },
+  beneficios: { nombre: "Beneficios", variantes: ["tarjetas", "mosaico", "lista"], campos: ["sobretitulo", "titulo", "texto", "items"] },
   pasos: { nombre: "Paso a paso", variantes: ["fila", "vertical"], campos: ["sobretitulo", "titulo", "texto", "items"] },
   muestra: { nombre: "Lo que haces, con imagen", variantes: ["alternada"], campos: ["sobretitulo", "titulo", "texto", "items"] },
   detalle: { nombre: "Todo lo que incluye", variantes: ["columnas", "etiquetas"], campos: ["sobretitulo", "titulo", "texto", "items"] },
   precios: { nombre: "Precios", variantes: ["planes"], campos: ["sobretitulo", "titulo", "texto", "boton", "items"] },
+  opiniones: { nombre: "Opiniones", variantes: ["tarjetas", "grande"], campos: ["sobretitulo", "titulo", "items"] },
+  equipo: { nombre: "Equipo", variantes: ["tarjetas", "renglones"], campos: ["sobretitulo", "titulo", "texto", "items"] },
+  galeria: { nombre: "Fotos", variantes: ["cuadricula", "desliza"], campos: ["titulo", "texto", "items"] },
+  aliados: { nombre: "Con quién trabajas", variantes: ["fila", "cinta"], campos: ["titulo", "items"] },
   preguntas: { nombre: "Preguntas", variantes: ["plegadas", "abiertas"], campos: ["titulo", "items"] },
-  llamado: { nombre: "Llamado a escribir", variantes: ["banda", "tarjeta"], campos: ["titulo", "texto", "boton"] },
-  pie: { nombre: "Pie de página", variantes: ["minimo", "columnas"], campos: ["texto"], fija: true },
+  lugar: { nombre: "Dónde estás y horario", variantes: ["datos"], campos: ["titulo", "texto", "items"], sinPuntos: true },
+  llamado: { nombre: "Llamado a escribir", variantes: ["banda", "tarjeta", "contactos"], campos: ["titulo", "texto", "boton"] },
+  pie: { nombre: "Pie de página", variantes: ["minimo", "columnas", "gigante"], campos: ["texto"], fija: true },
 };
 
 export const ETIQUETAS: Record<Campo, string> = {
@@ -70,6 +77,8 @@ export interface Tema {
   banda?: string;
   /** Lo que hace distinto al estilo además de colores y letras: bordes, esquinas, sombras. CSS que va al final. */
   rasgos?: string;
+  /** Manchas suaves de color detrás de toda la página (malla.ts); el fondo toma el tono del negocio. */
+  malla?: boolean;
   /** Sólo el de una marca: su botón y su letra mandan sobre el color del negocio. */
   propio?: { boton: string; sobreBoton: string; peso: number; banda: string };
 }
@@ -124,6 +133,18 @@ export const ESTILOS: Record<IdTema, Tema> = {
     fondo: "#faf7ef", superficie: "#e4f3e9", tinta: "#0c1c16", tenue: "#4b5c54", borde: "#cbd6c9", acento: "#007948", radio: "12px",
     rasgos: ".sec .tarjetas>li,.planes>li{border-radius:14px;box-shadow:0 1px 2px rgb(12 28 22/.08),0 24px 48px -24px rgb(0 121 72/.35)}.foto img{border-radius:14px}",
   },
+  // Glassmorphism sobre una malla de color. Sólo el menú desenfoca: es lo único que tiene contenido pasando por detrás.
+  cristal: {
+    nombre: "Cristal", descripcion: "Vidrio translúcido sobre color", titulos: "Onest", texto: "Onest", peso: 700, malla: true,
+    fondo: "#2a0d18", superficie: "#391e28", tinta: "#fff6f2", tenue: "#ecd2d0", borde: "#5b414a", acento: "#ff8a4c", radio: "999px", banda: "#170710",
+    rasgos: ".sec,.sec.f-alterna,body .g-alterna,body .g-enlaces{background:none}.sec .tarjetas>li,.planes>li,.sec.llamado-tarjeta .cuadro,body .g-tarjetas li,body .g-oferta,body .g-cuenta>div{background:linear-gradient(145deg,rgb(255 255 255/.1),rgb(255 255 255/.04));border:1px solid rgb(255 255 255/.24);border-radius:20px;box-shadow:inset 0 1px 0 rgb(255 255 255/.16),0 18px 40px -24px rgb(0 0 0/.6)}.planes>li.destacado{border:2px solid var(--acento)}.foto img{border-radius:20px}.menu-simple{background:color-mix(in srgb,var(--fondo) 82%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}@media(prefers-reduced-transparency:reduce){.menu-simple{background:var(--fondo);-webkit-backdrop-filter:none;backdrop-filter:none}body::before{display:none}}",
+  },
+  // Neumorphism: el relieve va en las tarjetas; los botones llevan color y borde, porque sólo con sombra no se distinguen.
+  relieve: {
+    nombre: "Relieve", descripcion: "Suave, con volumen y sombras", titulos: "Outfit", texto: "Onest", peso: 600,
+    fondo: "#e7ebf1", superficie: "#dfe4ec", tinta: "#1b2430", tenue: "#48546a", borde: "#cbd3de", acento: "#b93d0e", radio: "14px",
+    rasgos: ".sec,body{--carta:var(--fondo);--sombra:color-mix(in srgb,var(--fondo) 82%,#1b2b45);--brillo:color-mix(in srgb,var(--fondo) 15%,#fff)}.sec.f-alterna{--carta:var(--fondo);background:var(--fondo)}body .g-alterna{background:none}.sec.f-oscura{--sombra:color-mix(in srgb,var(--fondo) 55%,#000);--brillo:color-mix(in srgb,var(--fondo) 90%,#fff)}.sec .tarjetas>li,.planes>li,.sec.llamado-tarjeta .cuadro,body .g-tarjetas li,body .g-oferta,body .g-cuenta>div{border-color:transparent;border-radius:24px;box-shadow:10px 10px 24px var(--sombra),-10px -10px 24px var(--brillo)}.planes>li.destacado{border-color:var(--acento)}.sec .tarjetas,.planes,body .g-tarjetas{gap:1.75rem}.foto img{border-radius:24px}.sec .etiquetas li{border-color:transparent;box-shadow:inset 2px 2px 5px var(--sombra),inset -2px -2px 5px var(--brillo)}.sec .boton:not(.hueco){box-shadow:4px 4px 10px var(--sombra),-4px -4px 10px var(--brillo)}.sec .boton:not(.hueco):active{box-shadow:inset 3px 3px 7px rgb(0 0 0/.28)}@media(forced-colors:active){.sec .tarjetas>li,.planes>li,body .g-tarjetas li{border-color:CanvasText}}",
+  },
 };
 
 /** Lo que nombra un negocio y el estilo que le va: pesa más que el tipo de negocio. Sin tildes y desde el comienzo de la palabra. */
@@ -138,20 +159,22 @@ const PISTAS: Partial<Record<IdTema, RegExp>> = {
   fruta: /(?<![a-z])(?:fruta|jugo|batido|helad|nino|infantil|juguet|fiesta|dulce|reposter|mascota|guarderia|verdura)/g,
   consulta: /(?<![a-z])(?:clinic|salud|medic|farmacia|psicolog|terapia|nutricion|contab|abogad|legal|seguro|cuidado|veterinar|asesor)/g,
   nocturno: /(?<![a-z])(?:software|sistema|aplicacion|app\b|servidor|ciberseg|videojueg|robot|datos)/g,
+  cristal: /(?<![a-z])(?:startup|lanzamiento|inteligencia artificial|\bia\b|musica|dj\b|festival|concierto|streaming|cripto|agencia digital)/g,
+  relieve: /(?<![a-z])(?:domotica|casa inteligente|hogar inteligente|audio|parlante|audifono|electrodomestic|meditacion|bienestar|gadget)/g,
 };
 const POR_NEGOCIO: Record<IdPreset, IdTema[]> = {
   restaurante: ["huerta", "velada", "bosque"],
   belleza: ["agua", "galeria", "huerta"],
   tienda: ["vitrina", "fruta", "galeria"],
   servicios: ["consulta", "limpio", "vitrina"],
-  tecnologia: ["nocturno", "limpio", "galeria"],
+  tecnologia: ["nocturno", "limpio", "cristal"],
   creador: ["galeria", "nocturno", "velada"],
-  eventos: ["cancha", "velada", "fruta"],
+  eventos: ["cancha", "velada", "cristal"],
   generico: ["consulta", "galeria", "huerta"],
 };
 
 /** Reparte sin azar: el mismo negocio ve siempre lo mismo, y dos del mismo rubro no salen iguales. */
-const sorteo = (t: string) => [...t].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
+export const sorteo = (t: string) => [...t].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
 
 /** Todos los estilos, del que mejor le va a este negocio al que menos. */
 export function temasPara({ preset, nombre, descripcion }: Pick<NegocioWeb, "preset" | "nombre" | "descripcion">): IdTema[] {

@@ -100,13 +100,16 @@ function cuerpoTexto(t: Texto, m: Metricas): number {
   return Math.round(m.subsFs * 0.85);
 }
 
+/** Los títulos van en mayúsculas: en una línea corta no hay letras angostas que compensen y el texto se salía de su caja. */
+const anchoLinea = (l: string, t: Texto) => l.length * (t.estilo === "titulo" && l.length <= 12 ? 0.74 : ANCHO_CARACTER);
+
 /** Caja que ocupa un texto superpuesto (la misma que pinta el HTML y revisa el QC). */
 export function cajaTexto(t: Texto, m: Metricas, altoMarca: number): Caja {
   const fs = cuerpoTexto(t, m);
   const maxW = m.segura.w - 40;
   const cpl = Math.max(4, Math.floor((maxW - 48) / (fs * ANCHO_CARACTER)));
   const ls = lineas(t.texto, cpl);
-  const w = Math.min(maxW, Math.max(...ls.map((l) => l.length * fs * ANCHO_CARACTER)) + 48);
+  const w = Math.min(maxW, Math.max(...ls.map((l) => anchoLinea(l, t) * fs)) + 48);
   const h = ls.length * fs * 1.15 + 32;
   const x = m.segura.x + (m.segura.w - w) / 2;
   const y =

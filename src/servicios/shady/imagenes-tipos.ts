@@ -13,6 +13,11 @@ export interface TrabajoImagen {
   pedido: string;
   cantidad: number;
   medios: string[];
+  /** Comparar: el modelo que hizo cada imagen, en el mismo orden. */
+  modelos?: string[];
+  /** Hecha con una acción lista (acciones-foto.ts): cuál, y la foto de la que partió. */
+  accion?: string;
+  origen?: string;
   negocioId?: string | null;
   creado: string;
   iniciado: string | null;
@@ -27,11 +32,16 @@ export interface ImagenGuardada {
   negocioId?: string | null;
   creado: string;
   trabajo: string;
+  modelo?: string;
+  accion?: string;
+  origen?: string;
 }
 
 export interface ListaImagenes {
   /** Wan2GP instalado: sin él no se puede dibujar (con él, el modelo se baja solo la primera vez). */
   listo: boolean;
+  /** Los que están en esta PC, para «Comparar dos modelos». */
+  modelos?: { id: string; nombre: string }[];
   /** Los que esperan o se están haciendo, y los que fallaron hace poco. */
   trabajos: TrabajoImagen[];
   imagenes: ImagenGuardada[];

@@ -67,16 +67,16 @@ nombres de scope de estas APIs cambian seguido. El `doctor` muestra lo que repor
    Instagram y Reels de página de Facebook; 16:9 → YouTube; 1:1 → YouTube e Instagram. (Los videos
    16:9 de página de Facebook quedan para después: la API de Reels sólo admite vertical.)
 3. Marca las cuentas. Por cada una ajusta el título (precargado con el nombre del proyecto), la
-   descripción y los hashtags (precargados desde la plantilla), la privacidad y, opcionalmente, una
-   hora programada. Debajo, cada cuenta muestra «✓ Título y descripción listos» o lo que la red
+   descripción y los hashtags (precargados desde la plantilla), y la privacidad. Debajo, cada cuenta muestra «✓ Título y descripción listos» o lo que la red
    recortaría o ignoraría (aviso) y lo que rechazaría (error: no deja publicar), con un botón para
    arreglarlo cuando Geeper puede (`src/servicios/redes/revision-texto.ts`). También avisa si el título ya
    se usó en esa cuenta, en cualquier proyecto. «Sugerir título, descripción y hashtags» los escribe
    con el modelo local de MPT a partir de lo que dice el video (`src/servicios/texto-publicacion.ts`: largo según
    la duración, sin hashtags de relleno, con el crédito del creador si es un clip); reemplaza lo escrito
    y la persona lo revisa antes de publicar. Usa la GPU un momento: si está ocupada, lo dice.
-4. Aprieta «Publicar». Se encola un trabajo `publicar.subir` por cuenta.
-5. En **Trabajos** se ve el progreso de la subida. Al terminar, el proyecto muestra el enlace al
+4. Elige **¿Cuándo sale?**: «Ahora», «A buena hora» (Geeper propone la hora de cada cuenta) o «Yo elijo» (§16).
+5. Aprieta «Publicar» o «Programar». Se encola un trabajo `publicar.subir` por cuenta.
+6. En **Trabajos** se ve el progreso de la subida. Al terminar, el proyecto muestra el enlace al
    video en cada red.
 
 **Si un permiso vence o se revoca:** la cuenta queda en estado `reconectar`, el trabajo falla con ese
@@ -395,7 +395,7 @@ que sobre se desconecta en Cuentas. Instagram y TikTok devuelven siempre una sol
 | M5.1 | YouTube de punta a punta (conexión, varios canales, subida reanudable, panel Publicar) | 3–4 días | Pasar la app de OAuth a Producción ya. Pedir la auditoría de la API para poder publicar en público (semanas) |
 | M5.2 | TikTok en modo borrador (Login Kit para escritorio, redirect a `localhost`) | 3 días | Pedir la auditoría de Content Posting ya (semanas) |
 | M5.3 | Instagram (Reels, login de Instagram) y páginas de Facebook (login de Facebook) | 4–5 días | Revisión de la app por Meta (semanas): pide política de privacidad, video del flujo y dominio |
-| Después | Programación nativa, miniaturas personalizadas en YouTube, métricas | — | — |
+| Después | Miniaturas personalizadas en YouTube, métricas | — | — |
 
 Los trámites con Google, TikTok y Meta son lo que más tarda en calendario y no dependen del código.
 Conviene iniciarlos en paralelo con M5.0.
@@ -468,3 +468,23 @@ Todas tienen un texto fijo que se suma al final de la descripción.
   de la red: privado o borrador. Nada sale público sin que la persona lo elija.
 - Instagram no tiene borradores por API: `borradorEnGeeper` crea la `Publicacion` en «borrador» **sin trabajo**, con sus
   opciones en `Sistema` (`publicacion.opciones.<id>`). «Publicar» (`publicarBorrador`) la pasa a pública y recién ahí la encola.
+
+## 16. Programar en las cuatro redes y elegir buena hora (2026-12-28)
+
+- **YouTube** guarda la hora: el video se sube enseguida como privado y YouTube lo hace público solo, aunque la PC esté apagada.
+- **TikTok, Instagram y Facebook:** Geeper espera. El trabajo queda `pendiente` con `noAntesDe` en esa hora y la etapa «Programado: …», y sube
+  el video cuando llega. La PC y Geeper tienen que estar encendidos; el panel lo dice.
+- **Si se pasó la hora** más de 6 h (PC apagada, VPN caído, cuota agotada), en cualquiera de las cuatro redes, no sale tarde por sorpresa: queda «fallida» con el motivo y «Volver a intentar» la publica al momento.
+- **Dentro de esas 6 h** sale igual; en YouTube, directo como público (nunca queda escondido en privado).
+- **Si se edita el video** después de programarlo, sale la versión que la persona confirmó. Para mandar la nueva, se cancela y se programa otra vez.
+- **Cancelar** desde Trabajos o desde el video es lo mismo: la publicación queda cancelada.
+- **Un borrador de Instagram** no tiene hora: espera a que la persona lo publique.
+- Lo programado no cuenta como trabajo en curso (`/api/trabajos/activos`): no frena las actualizaciones ni llena el recuadro de tareas.
+- **«A buena hora»** (`src/lib/mejor-hora.ts`, `/api/cuentas/horas`): parte de cuándo rinde más cada red en general y, con 8 videos medidos o más en
+  esa cuenta, pesa también cómo le fue a cada hora. Reparte: evita el día en que la cuenta ya tiene algo. El plan del mes de cada negocio usa lo mismo si
+  no se le fijó una hora.
+- **Resultados → comparación** (`src/lib/estadisticas/referencia.ts`): con 3 videos medidos o más dice si la cuenta va por encima, como la mayoría o por debajo de lo
+  normal en su red, y cuántos publica por semana.
+- **Instagram, error 2207051:** a veces responde error después de haber publicado. Antes de darlo por fallido se mira el contenedor; si dice
+  `PUBLISHED`, se cierra como publicado y no se sube dos veces.
+- Los datos generales son de [The Zernio Social Report](https://zernio.com/social-report) (CC BY 4.0) y se citan donde se muestran.

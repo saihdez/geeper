@@ -16,6 +16,8 @@ import { importarDemo } from "@/lib/importador-demo";
 import { buscarHuecos, espiar, marcarFallo, sacarPlantillas } from "@/servicios/anuncios/espia-trabajo";
 import { buscarMomentos } from "@/lib/buscar-momentos";
 import { Campania } from "@/lib/clips";
+import { PedidoGrabacion } from "@/lib/grabacion-pedido";
+import { editarGrabacion } from "@/servicios/grabacion";
 import { ENCUADRES, importarClip, type EncuadreClip } from "@/lib/importador-clip";
 import { asegurarApi, crearVideo, cuerpoVideo, estadoTarea, materialesListos, modeloImagen, PROGRESO_MATERIALES, soltarCuandoTermine } from "@/lib/mpt";
 import type { Contexto } from "@/lib/pasos";
@@ -44,7 +46,13 @@ import { bajarModelos } from "@/servicios/bajar-modelos";
 import { aprenderVozPropia } from "@/lib/voz-propia";
 import { agregarEfecto, describirEnIngles, generarEfecto, generarEfectos, presetsQueFaltan } from "@/servicios/efectos-sonido";
 import { crearMusica, PedidoMusica } from "@/servicios/musica-ia";
+import { fotosEnTodo } from "@/servicios/medios-libres";
 import { generarImagenEscena, PedidoImagenEscena } from "@/servicios/imagen-escena";
+import { arreglarFotos } from "@/servicios/fotos-lote";
+import { PedidoFotoVideo } from "@/lib/foto-video";
+import { dibujarEscenas } from "@/servicios/dibujos";
+import { GrupoZ } from "@/servicios/elementos";
+import { crearFotoVideo } from "@/servicios/foto-video";
 import { generarParaArtcraft, quitarFondoParaArtcraft } from "@/servicios/artcraft-motor/generar";
 import { crearFoto3d } from "@/servicios/foto3d";
 import { crearLiviano } from "@/servicios/liviano3d";
@@ -284,6 +292,23 @@ function grabacionSubida(v: unknown): string | undefined {
   return ruta.startsWith(base + path.sep) ? ruta : undefined;
 }
 
+async function grabacionEditar(t: Trabajo, h: Herramientas): Promise<Salida> {
+  const archivo = grabacionSubida(t.payload.grabacion);
+  if (!archivo) throw new Error("No encuentro la grabación. Súbela otra vez.");
+  const proyecto = await db.proyecto.findUniqueOrThrow({ where: { id: t.proyectoId! } });
+  const r = await editarGrabacion(h, proyecto, archivo, PedidoGrabacion.parse({ ...t.payload, formato: proyecto.formato, plantilla: proyecto.plantilla }));
+  await db.proyecto.update({ where: { id: proyecto.id }, data: { estado: "ensamblado" } });
+  return { resultado: r, siguiente: siguienteDe(t.payload, { version: r.version }) };
+}
+
+/** Cambia las escenas hechas con IA por fotos libres de internet (procesador y red, sin tarjeta). */
+async function fotosLibres(t: Trabajo, h: Herramientas): Promise<Salida> {
+  const { p } = await versionDeProyecto(t.proyectoId!);
+  const r = await fotosEnTodo(h, { id: t.proyectoId!, dir: h.dir, p });
+  h.log(`${r.puestas} fotos puestas${r.sin.length ? `; sin foto buena: escenas ${r.sin.join(", ")}` : ""} → versión ${r.version}`);
+  return { resultado: r, siguiente: siguienteDe(t.payload, { version: r.version }) };
+}
+
 /** Anuncios → «Mira qué le funciona a otros» (paso 1, CPU): perfiles, videos que se dispararon y su comienzo. */
 async function anunciosEspiar(t: Trabajo, h: Herramientas): Promise<Salida> {
   const campanaId = String(t.payload.campanaId ?? "");
@@ -453,8 +478,13 @@ async function artcraftGenerar(t: Trabajo, h: Herramientas): Promise<Salida> {
 
 /** Una voz de Kokoro (ArtCraft o «Música y voz»): con el procesador, sin esperar a la tarjeta. */
 async function artcraftVoz(t: Trabajo, h: Herramientas): Promise<Salida> {
-  await h.etapa("Leyendo el texto en voz alta (con el procesador)", 0.05);
+  await h.etapa((t.payload.plan as { modo?: string } | undefined)?.modo === "mejorar" ? "Mejorando el audio (con el procesador)" : "Leyendo el texto en voz alta (con el procesador)", 0.05);
   return { resultado: await generarParaArtcraft(conAvance(h, "Leyendo"), t.id, t.payload) };
+}
+
+/** Varias fotos a la vez (fotos-lote.ts), con el procesador. */
+async function fotosLote(t: Trabajo, h: Herramientas): Promise<Salida> {
+  return { resultado: await arreglarFotos({ ...h, etapa: (texto, avance) => h.etapa(texto, avance) }, t.id, t.payload) };
 }
 
 /** Quitar el fondo de una imagen que pidió ArtCraft: con el procesador, sin esperar a la tarjeta. */
@@ -694,6 +724,14 @@ async function avatarEscenas(t: Trabajo, h: Herramientas): Promise<Salida> {
   return { resultado: r, siguiente: siguienteDe(t.payload) };
 }
 
+/** Las imágenes de cada escena. Si la persona quiso verlas antes, los pasos que faltan esperan su sí (dibujos.ts). */
+async function escenasDibujar(t: Trabajo, h: Herramientas): Promise<Salida> {
+  const fila = await db.proyecto.findUniqueOrThrow({ where: { id: t.proyectoId! } });
+  await h.etapa("Dibujando las escenas", 0.01);
+  const r = await dibujarEscenas(conAvance(h, "Dibujando"), fila.id, fila.slug, t.payload.cadena ?? []);
+  return { resultado: r, siguiente: r.espera ? undefined : siguienteDe(t.payload) };
+}
+
 /** Video nuevo «Equilibrado» o «Lo más real posible»: cada escena de MPT pasa a video (animar-escenas.ts). */
 async function escenasAnimar(t: Trabajo, h: Herramientas): Promise<Salida> {
   const fila = await db.proyecto.findUniqueOrThrow({ where: { id: t.proyectoId! } });
@@ -719,7 +757,14 @@ async function modeloCrear(t: Trabajo, h: Herramientas): Promise<Salida> {
 async function oneShotCrear(t: Trabajo, h: Herramientas): Promise<Salida> {
   const pedido = PedidoOneShot.parse(t.payload.pedido);
   const { ctx, empezar } = porTramos(h);
-  const resultado = await crearOneShot(ctx, t.proyectoId!, pedido, String(t.payload.modelo), empezar, PersonaOneShot.optional().parse(t.payload.persona));
+  const resultado = await crearOneShot(ctx, t.proyectoId!, pedido, String(t.payload.modelo), empezar, PersonaOneShot.optional().parse(t.payload.persona), GrupoZ.array().default([]).parse(t.payload.elementos));
+  return { resultado, siguiente: siguienteDe(t.payload, { pedido: { animo: pedido.animo } }) };
+}
+
+async function fotoVideo(t: Trabajo, h: Herramientas): Promise<Salida> {
+  const pedido = PedidoFotoVideo.parse(t.payload.pedido);
+  const { ctx, empezar } = porTramos(h);
+  const resultado = await crearFotoVideo(ctx, t.proyectoId!, pedido, empezar);
   return { resultado, siguiente: siguienteDe(t.payload, { pedido: { animo: pedido.animo } }) };
 }
 
@@ -897,6 +942,8 @@ export const EJECUTORES: Record<TipoTrabajo, (t: Trabajo, h: Herramientas) => Pr
   "proyecto.importar": proyectoImportar,
   "clip.momentos": clipMomentos,
   "clip.importar": clipImportar,
+  "fotos.libres": fotosLibres,
+  "grabacion.editar": grabacionEditar,
   "visual.reencuadrar": visualReencuadrar,
   "plano.generar": planoGenerar,
   "avatar.proponer": avatarProponer,
@@ -908,9 +955,11 @@ export const EJECUTORES: Record<TipoTrabajo, (t: Trabajo, h: Herramientas) => Pr
   "avatar.streamer": avatarStreamer,
   "avatar.escenas": avatarEscenas,
   "escenas.animar": escenasAnimar,
+  "escenas.dibujar": escenasDibujar,
   "accion.crear": accionCrear,
   "modelo.crear": modeloCrear,
   "oneshot.crear": oneShotCrear,
+  "foto.video": fotoVideo,
   "escena.rehacer": escenaRehacer,
   "workflow.correr": workflowCorrer,
   "escena3d.crear": escena3dCrear,
@@ -939,6 +988,7 @@ export const EJECUTORES: Record<TipoTrabajo, (t: Trabajo, h: Herramientas) => Pr
   "foto3d.crear": foto3dCrear,
   "modelo3d.liviano": modelo3dLiviano,
   "artcraft.voz": artcraftVoz,
+  "fotos.lote": fotosLote,
   "brag.crear": bragCrear,
   "render.entregar": renderEntregarEj,
   "publicar.subir": publicarSubirEj,

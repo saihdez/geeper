@@ -687,6 +687,23 @@
     "computadora": "Computer"
   },
   "webSeccion": {
+    "franja": "Notice bar at the top (for example: “Closed on the 24th”)",
+    "quienEs": "Who they are (for example: “Customer since 2024”)",
+    "puesto": "What they do",
+    "ponerFoto": "Add a photo",
+    "ponerLogo": "Add their logo",
+    "cambiarFoto": "Change photo",
+    "quitarFoto": "Remove photo",
+    "subirFotos": "Upload photos",
+    "subiendoFoto": "Uploading…",
+    "agregarHorario": "+ Add hours",
+    "campos": {
+      "opiniones": { "titulo": "Name of the person who said it", "texto": "What they said, in their own words" },
+      "equipo": { "titulo": "Name", "texto": "Something about this person (optional)" },
+      "galeria": { "titulo": "What the photo shows" },
+      "aliados": { "titulo": "Name" },
+      "lugar": { "titulo": "Days (for example: “Monday to Friday”)", "texto": "Hours (for example: “8:00 to 17:00”)" }
+    },
     "sinRevisar": "Not reviewed",
     "otraVersion": "Another version",
     "cambiarTexto": "Change text",
@@ -712,6 +729,8 @@
   "webPublicar": {
     "antes": "Before publishing",
     "pendiente": {
+      "sinFotos": "Upload your photos: without them, that part doesn't show on the site.",
+      "sinDireccion": "Write your address or your hours: without them, “Where you are and hours” doesn't show on the site.",
       "contacto": "It's missing how people can reach you: add your WhatsApp, email or website.",
       "relleno": "There are still sample texts or photos («Write here…», «Your price»). Change them in the designer before publishing.",
       "sinPuntos": "«{nombre}» has no items and won't show up on the website.",
@@ -720,7 +739,10 @@
       "botonLargo": "The button «{frase}» is long. Two to four words are easier to understand, for example «Book a visit».",
       "cifra": "«{nombre}» says «{frase}». Keep it only if it is true and you can show it; a made-up number costs your page its trust.",
       "fraseHecha": "In «{nombre}», «{frase}» could be about any business. Swap it for a fact of yours: what you do, who it's for or since when.",
-      "adornos": "Your design has emojis or repeated marks (“!!”). It looks more polished without them: in the designer, ask the AI to “remove the emojis”."
+      "adornos": "Your design has emojis or repeated marks (“!!”). It looks more polished without them: in the designer, ask the AI to “remove the emojis”.",
+      "sinBoton": "The cover has no button. Add one: it's the first thing people see on a phone, without scrolling.",
+      "sinPrecio": "It doesn't say what it costs. Add the prices section, even if it's “from…”: many people leave if they can't find it.",
+      "sinDudas": "Add frequently asked questions with the three or four things people ask you most."
     },
     "volverSecciones": "Back to the sections",
     "lista": "It's ready to publish.",
@@ -755,6 +777,11 @@
       "detalle": "Everything included",
       "precios": "Pricing",
       "preguntas": "Questions",
+      "opiniones": "Reviews",
+      "equipo": "Team",
+      "galeria": "Photos",
+      "aliados": "Who you work with",
+      "lugar": "Where you are and hours",
       "llamado": "Call to get in touch",
       "pie": "Footer"
     },
@@ -806,6 +833,14 @@
       "consulta": {
         "nombre": "Practice",
         "descripcion": "Calm, clear and careful"
+      },
+      "cristal": {
+        "nombre": "Glass",
+        "descripcion": "Translucent glass over color"
+      },
+      "relieve": {
+        "nombre": "Soft relief",
+        "descripcion": "Soft, with depth and shadows"
       },
       "marca": {
         "nombre": "Your brand",

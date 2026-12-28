@@ -1,5 +1,5 @@
 /**
- * Las listas de canales en texto (M3U/M3U8): lo que sale de una app como Xuper TV al compartir su lista. Se leen
+ * Las listas de canales en texto (M3U/M3U8): se leen
  * aquí, en el navegador, sin servidor: la web es gratis siempre y funciona igual con la lista pegada o con un
  * archivo .m3u elegido a mano. Sólo se reproduce el link del canal; nada se sube a ningún lado.
  */
@@ -7,7 +7,7 @@
 export interface Canal {
   id: string;
   nombre: string;
-  /** El grupo de la lista (group-title); «Sin grupo» si no trae ninguno. */
+  /** El grupo de la lista (group-title); vacío si no trae ninguno. */
   grupo: string;
   logo: string | null;
   url: string;
@@ -72,5 +72,5 @@ export function gruposDe(canales: Canal[]): { nombre: string; canales: Canal[] }
     if (lista) lista.push(c);
     else grupos.set(c.grupo, [c]);
   }
-  return [...grupos.entries()].map(([nombre, canales]) => ({ nombre: nombre || "Sin grupo", canales })).sort((a, b) => Number(a.nombre === "Sin grupo") - Number(b.nombre === "Sin grupo"));
+  return [...grupos.entries()].map(([nombre, canales]) => ({ nombre, canales })).sort((a, b) => Number(!a.nombre) - Number(!b.nombre));
 }

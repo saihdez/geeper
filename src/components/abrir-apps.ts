@@ -66,3 +66,17 @@ export function useVistaLista(puerto: number | null): number | null {
   }, [puerto]);
   return puerto !== null && lista === puerto ? puerto : null;
 }
+
+/** A pantalla completa: sin la barra de desplazamiento de la página de atrás. */
+export function usePantallaCompleta() {
+  useEffect(() => {
+    const html = document.documentElement.style;
+    const { overflow, scrollbarGutter } = html;
+    html.overflow = "hidden";
+    html.scrollbarGutter = "auto";
+    return () => {
+      html.overflow = overflow;
+      html.scrollbarGutter = scrollbarGutter;
+    };
+  }, []);
+}

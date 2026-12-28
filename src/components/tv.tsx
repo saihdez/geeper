@@ -1,15 +1,16 @@
 "use client";
 /**
- * «Televisor»: los canales en vivo de una lista (la que comparte Xuper TV o cualquier .m3u) se ven aquí, sólo en el
+ * «Televisor»: los canales en vivo de una lista .m3u se ven aquí, sólo en el
  * navegador: nada se sube a ningún servidor, así la sección es gratis siempre. La lista queda guardada en este
  * navegador; si un link no se puede leer por su propio aviso (CORS), se pega el texto o se elige el archivo.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { componiendo } from "@/lib/teclado";
 import type { Canal } from "@/lib/tv";
 import { filtrarCanales, gruposDe, leerLista } from "@/lib/tv";
 import { Aviso } from "./comun";
+import { useRecordar } from "./use-recordar";
 import { Vacio } from "./vacio";
 
 /** El tipo que el navegador espera según la dirección del canal, para decidir si puede abrirlo sin probarlo. */
@@ -20,18 +21,9 @@ function tipoDe(url: string) {
 /** La lista guardada en este navegador: su texto tal cual se pegó (se vuelve a leer al abrir la página). */
 const CLAVE = "geeper:tv:listas";
 
-/** La lista que quedó guardada en este navegador; si no hay ninguna, o no se puede leer, empieza vacía. */
-function leerGuardado(): string {
-  try {
-    return JSON.parse(localStorage.getItem(CLAVE) ?? '""') as string;
-  } catch {
-    return "";
-  }
-}
-
 export function Tv() {
   const t = useTranslations("tv.tv");
-  const [texto, setTexto] = useState(leerGuardado);
+  const [texto, setTexto] = useRecordar(CLAVE, "");
   const [pegado, setPegado] = useState("");
   const [busqueda, setBusqueda] = useState("");
   const [elegido, setElegido] = useState<Canal | null>(null);
@@ -47,15 +39,6 @@ export function Tv() {
     setBusqueda("");
     setTexto(nuevo);
   }
-
-  // La lista se queda en este navegador para que siga al volver a la página.
-  useEffect(() => {
-    try {
-      localStorage.setItem(CLAVE, JSON.stringify(texto));
-    } catch {
-      /* sin almacenamiento: vale para esta visita */
-    }
-  }, [texto]);
 
   /** Un link de lista se baja aquí mismo; si su aviso no lo deja, hay que pegar el texto o elegir el archivo. */
   async function traer() {
@@ -95,7 +78,7 @@ export function Tv() {
   }
 
   return (
-    <div className="space-y-3" onCopy={() => setFallo(null)}>
+    <div className="space-y-3">
       <h1 className="titulo-pagina">{t("titulo")}</h1>
       <p className="bajada-pagina">{t("intro")}</p>
 
@@ -104,7 +87,7 @@ export function Tv() {
         <p className="text-sm text-tenue">{t("comoSacaLaLista")}</p>
         <div className="flex flex-wrap items-center gap-2">
           <label className="sr-only" htmlFor="link-lista">{t("pegarLink")}</label>
-          <input id="link-lista" type="url" inputMode="url" className="campo max-w-md flex-1" value={pegado} placeholder="https://…"
+          <input id="link-lista" type="url" inputMode="url" className="campo sm:max-w-md sm:flex-1" value={pegado} placeholder="https://…"
             onChange={(e) => setPegado(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter" && !componiendo(e)) { e.preventDefault(); void traer(); } }} />
           <button type="button" className="boton boton-primario disabled:opacity-45" disabled={!pegado.trim()} onClick={() => void traer()}>{t("traer")}</button>
@@ -113,11 +96,11 @@ export function Tv() {
           </label>
         </div>
         <textarea aria-label={t("pegarLink")} rows={3} value={texto} onChange={(e) => guardar(e.target.value)} className="campo font-mono text-xs" />
-        {texto.trim() !== "" && (
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="text-sm text-tenue">{t("listaGuardada", { n: canales.length })}</p>
+        {canales.length > 0 && (
+          <p className="flex flex-wrap items-center gap-2 text-sm text-tenue">
+            {t("listaGuardada", { n: canales.length })}
             <button type="button" className="boton" onClick={() => guardar("")}>{t("quitarLista")}</button>
-          </div>
+          </p>
         )}
         {fallo && <Aviso tipo="error">{fallo}</Aviso>}
       </section>

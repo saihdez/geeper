@@ -140,6 +140,78 @@ describe("publicar.subir", () => {
     expect((await db.publicacion.findUniqueOrThrow({ where: { id: "pub1" } })).estado).toBe("publicada");
   });
 
+  it("en una red que no programa, espera la hora sin tocar la red, y a la hora sube", async () => {
+    const programada = new Date(Date.now() + 3600_000);
+    await db.publicacion.update({ where: { id: "pub1" }, data: { programada } });
+    const ref = { p: { publicacionId: "pub1" } as Record<string, unknown> };
+    await expect(publicar.publicarSubir("t1", ref.p, ctx(ref))).rejects.toMatchObject({ name: "Espera", hasta: programada, etapa: expect.stringMatching(/^Programado: sale el .+ a las \d\d:\d\d$/) });
+    expect(llamadas).toEqual([]);
+    expect((await db.publicacion.findUniqueOrThrow({ where: { id: "pub1" } })).estado).toBe("pendiente");
+    await db.publicacion.update({ where: { id: "pub1" }, data: { programada: new Date(Date.now() - 60_000) } });
+    await publicar.publicarSubir("t1", ref.p, ctx(ref));
+    expect((await db.publicacion.findUniqueOrThrow({ where: { id: "pub1" } })).estado).toBe("publicada");
+  });
+
+  it("si la hora pasó hace mucho no sale sola; al volver a intentar, sí", async () => {
+    await db.publicacion.update({ where: { id: "pub1" }, data: { programada: new Date(Date.now() - 7 * 3600_000) } });
+    const ref = { p: { publicacionId: "pub1" } as Record<string, unknown> };
+    await expect(publicar.publicarSubir("t1", ref.p, ctx(ref))).rejects.toThrow(/Se pasó la hora programada/);
+    expect(llamadas).toEqual([]);
+    expect((await db.publicacion.findUniqueOrThrow({ where: { id: "pub1" } })).estado).toBe("fallida");
+    await publicar.publicarSubir("t1", ref.p, ctx(ref));
+    expect((await db.publicacion.findUniqueOrThrow({ where: { id: "pub1" } })).estado).toBe("publicada");
+  });
+
+  it("si a la hora no pudo salir (VPN, cuota) y pasa el margen, tampoco sale sola días después", async () => {
+    await db.publicacion.update({ where: { id: "pub1" }, data: { programada: new Date(Date.now() - 60_000) } });
+    await salida.guardarAjustes({ vpn: "requerido", paisEsperado: "US" });
+    const ref = { p: { publicacionId: "pub1" } as Record<string, unknown> };
+    await expect(publicar.publicarSubir("t1", ref.p, ctx(ref))).rejects.toMatchObject({ name: "Espera" });
+    await salida.guardarAjustes({ vpn: "apagado", paisEsperado: "" });
+    await db.publicacion.update({ where: { id: "pub1" }, data: { programada: new Date(Date.now() - 48 * 3600_000) } });
+    await expect(publicar.publicarSubir("t1", ref.p, ctx(ref))).rejects.toThrow(/Se pasó la hora programada/);
+    expect(llamadas).toEqual([]);
+  });
+
+  it("donde la red programa, sube ya con su hora; si la hora acaba de pasar sale público, no escondido en privado", async () => {
+    const metas: { privacidad: string; programada: Date | null }[] = [];
+    redes.usarRed("youtube", { ...falsa, programar: true, iniciarSubida: async (c, a, m) => { metas.push(m); return falsa.iniciarSubida(c, a, m); } });
+    try {
+      for (const programada of [new Date(Date.now() + 3600_000), new Date(Date.now() - 60_000)]) {
+        await db.publicacion.update({ where: { id: "pub1" }, data: { estado: "pendiente", programada } });
+        const ref = { p: { publicacionId: "pub1" } as Record<string, unknown> };
+        await publicar.publicarSubir("t1", ref.p, ctx(ref));
+        expect(metas.at(-1)).toMatchObject({ privacidad: "publico", programada });
+      }
+      await db.publicacion.update({ where: { id: "pub1" }, data: { estado: "pendiente", programada: new Date(Date.now() - 7 * 3600_000) } });
+      await expect(publicar.publicarSubir("t1", { publicacionId: "pub1" }, ctx({ p: {} }))).rejects.toThrow(/Se pasó la hora programada/);
+      expect(metas).toHaveLength(2);
+    } finally {
+      redes.usarRed("youtube", falsa);
+    }
+  });
+
+  it("lo programado sale aunque después se haya editado el video; lo inmediato, no", async () => {
+    await db.proyecto.update({ where: { id: "p1" }, data: { versionActual: 2 } });
+    try {
+      await expect(publicar.publicarSubir("t1", { publicacionId: "pub1" }, ctx({ p: {} }))).rejects.toThrow(/Cambió la versión/);
+      await db.publicacion.update({ where: { id: "pub1" }, data: { estado: "pendiente", programada: new Date(Date.now() - 60_000) } });
+      await publicar.publicarSubir("t1", { publicacionId: "pub1" }, ctx({ p: {} }));
+      expect((await db.publicacion.findUniqueOrThrow({ where: { id: "pub1" } })).estado).toBe("publicada");
+    } finally {
+      await db.proyecto.update({ where: { id: "p1" }, data: { versionActual: 1 } });
+    }
+  });
+
+  it("cancelar el trabajo desde Trabajos cancela también la publicación", async () => {
+    const t = await cola.encolar("p1", "publicar.subir", { publicacionId: "pub1" });
+    await db.publicacion.update({ where: { id: "pub1" }, data: { trabajoId: t.id } });
+    const { POST } = await import("@/app/api/trabajos/[id]/route");
+    const r = await POST(new Request("http://localhost/x", { method: "POST", body: JSON.stringify({ accion: "cancelar" }) }), { params: Promise.resolve({ id: t.id }) });
+    expect(r.status).toBe(200);
+    expect((await db.publicacion.findUniqueOrThrow({ where: { id: "pub1" } })).estado).toBe("cancelada");
+  });
+
   it("si el payload ya tiene lo publicado, no vuelve a subir ni a publicar", async () => {
     const ref = { p: { publicacionId: "pub1", publicado: { idExterno: "vid-9", url: null, borrador: false } } as Record<string, unknown> };
     await publicar.publicarSubir("t1", ref.p, ctx(ref));

@@ -9,6 +9,7 @@ import { useNombreMotor } from "@/i18n/shady";
 import { presentar } from "@/servicios/shady/duenos";
 import { sinLecturasDeCache } from "@/servicios/shady/tokens";
 import { MODELOS_CLAUDE, type Permisos } from "@/servicios/shady/texto";
+import { pedidoComprobar, type Prueba } from "@/servicios/shady/evidencia";
 import type { PrTarea } from "@/servicios/shady/prs";
 import { Aviso } from "./comun";
 import { TextoIa } from "./media-ficha";
@@ -18,6 +19,8 @@ export interface Tarea {
   enCola?: string[];
   bloqueo?: string;
   tokens?: import("@/servicios/shady/tokens").Tokens;
+  /** Lo pedido y si quedó probado (evidencia.ts); vacío si cambió archivos y no dijo cómo lo probó. */
+  pruebas?: Prueba[];
   id: string; repo: string; rama: string; estado: "trabajando" | "lista" | "error" | "integrada" | "descartada"; pedido: string; eventos: number; prueba?: string;
   modelo?: string; nivel?: string; permisos?: Permisos; ayudantes?: number; ayudantesTotal?: number;
   /** La vuelta en curso: cuándo empezó y cuánto suele tardar (segundos). */
@@ -114,6 +117,33 @@ export function ListaEventos({ eventos, enPagina }: { eventos: Evento[]; enPagin
         </li>
       ))}
     </ol>
+  );
+}
+
+const COLOR_PRUEBA = { comprobado: "text-emerald-300", fallo: "text-red-300", sin_comprobar: "text-amber-300" } as const;
+
+/** Lo que se pidió, una línea por cosa, y si ShadyAI vio correr la prueba después del último cambio. */
+export function PruebasTarea({ pruebas, disabled, pedir }: { pruebas: Prueba[]; disabled?: boolean; pedir?: (que: { pedido: string; visible: string }) => void }) {
+  const t = useTranslations("shady.pruebas");
+  const falta = !pruebas.length || pruebas.some((p) => p.estado !== "comprobado");
+  const comprobar = pedir && falta && (
+    <button type="button" className="boton" disabled={disabled} onClick={() => pedir({ pedido: pedidoComprobar(pruebas), visible: t("pedido") })}>{t("comprobar")}</button>
+  );
+  if (!pruebas.length) return <div className="space-y-2"><Aviso tipo="info">{t("ninguna")}</Aviso>{comprobar}</div>;
+  return (
+    <section className="tarjeta space-y-2 p-3 text-sm" aria-label={t("titulo")}>
+      <h3 className="font-medium">{t("titulo")}</h3>
+      <ul className="space-y-2">
+        {pruebas.map((p, i) => (
+          <li key={i} className="[overflow-wrap:anywhere]">
+            <span className={`text-xs font-medium ${COLOR_PRUEBA[p.estado]}`}>{t(p.estado)}</span>
+            <p>{p.que}</p>
+            <p className="text-xs text-tenue">{p.motivo && `${t(`motivo.${p.motivo}`)} `}{p.detalle}</p>
+          </li>
+        ))}
+      </ul>
+      {comprobar}
+    </section>
   );
 }
 

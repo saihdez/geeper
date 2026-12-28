@@ -340,7 +340,7 @@ export function ConfiguracionMedia({ ajustes, cambiar, fuentes, cambiarFuentes, 
               <span className="grid shrink-0 place-items-center rounded-md border border-sky-800 bg-sky-950 font-semibold text-sky-200" style={{ width: TAM_ICONO[ajustes.iconos], height: TAM_ICONO[ajustes.iconos] }}>P</span>
               <div><p className="font-semibold">Photo</p><p className="text-xs text-tenue">{tr("lat.editarFotos")}</p></div>
             </div>
-            <div className="flex gap-2"><span className={BOTON}>{tr("lat.abrir")}</span><span className={`${BOTON} border-transparent bg-[#0a84ff] text-white`}>{tr("lat.actualizar")}</span></div>
+            <div className="flex gap-2"><span className={BOTON}>{tr("lat.abrir")}</span><span className={`${BOTON} border-transparent bg-boton text-white`}>{tr("lat.actualizar")}</span></div>
           </div>
         </Lateral>
       );

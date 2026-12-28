@@ -2,7 +2,7 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useId, useRef } from "react";
 
-/** Una ventana (<dialog>) con título y cerrar: lo que no cabe bien dentro de una tarjeta angosta. */
+/** Una ventana (<dialog>) con título y cerrar: lo que no cabe bien dentro de una tarjeta angosta. Escape también pasa por `cerrar`. */
 export function Ventana({ abierta, cerrar, titulo, ancho = "44rem", children }: { abierta: boolean; cerrar: () => void; titulo: string; ancho?: string; children: React.ReactNode }) {
   const t = useTranslations("comun");
   const ref = useRef<HTMLDialogElement>(null);
@@ -14,7 +14,7 @@ export function Ventana({ abierta, cerrar, titulo, ancho = "44rem", children }: 
     if (!abierta && d.open) d.close();
   }, [abierta]);
   return (
-    <dialog ref={ref} onClose={cerrar} onClick={(e) => { if (e.target === e.currentTarget) cerrar(); }} aria-labelledby={id}
+    <dialog ref={ref} onClose={cerrar} onCancel={(e) => { if (e.target === e.currentTarget) { e.preventDefault(); cerrar(); } }} onClick={(e) => { if (e.target === e.currentTarget) cerrar(); }} aria-labelledby={id}
       className="ventana" style={{ width: `min(${ancho}, calc(100vw - 2rem))` }}>
       {abierta && (
         <div className="max-h-[85dvh] space-y-4 overflow-y-auto p-5">

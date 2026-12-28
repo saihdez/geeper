@@ -33,7 +33,7 @@ export const FFPROBE = process.env.GEEPER_FFPROBE ?? ffDe("ffprobe");
 export const MPT_API = process.env.GEEPER_MPT_API ?? "http://127.0.0.1:8080";
 export const MPT_CONTENEDOR = "moneyprinterturbo-api";
 export const MPT_TAREAS = "/MoneyPrinterTurbo/storage/tasks";
-export const HYPERFRAMES_VERSION = process.env.GEEPER_HYPERFRAMES_VERSION ?? "0.9.27";
+export const HYPERFRAMES_VERSION = process.env.GEEPER_HYPERFRAMES_VERSION ?? "0.10.79";
 /** CLI de PhotoCraft (MIT/Apache 2.0): portadas desde plantillas PSD. Ver docs/PHOTOCRAFT.md. */
 export const PHOTOCRAFT_CLI = process.env.GEEPER_PHOTOCRAFT ?? cliCraft(path.join(ESTUDIO, "photocraft"), "photocraft-cli");
 export const PHOTOCRAFT_VERSION = process.env.GEEPER_PHOTOCRAFT_VERSION ?? "0.23.1";

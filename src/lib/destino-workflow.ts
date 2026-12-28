@@ -12,14 +12,18 @@ export interface DestinoWorkflow {
 const SEGURO = /^[\w.-]{1,80}$/;
 const CATEGORIA = /^[\p{L}\d &.-]{1,40}$/u;
 
-/** La dirección de la página de workflows con el destino y, en `para`, lo que se quiere hacer (función pura). */
-export function enlaceWorkflows(d: DestinoWorkflow, para?: string): string {
-  const q = new URLSearchParams();
+export function agregarDestino(q: URLSearchParams, d: DestinoWorkflow) {
   if (d.categoria) q.set("categoria", d.categoria);
   if (d.proyecto && d.escena) {
     q.set("proyecto", d.proyecto);
     q.set("escena", d.escena);
   }
+}
+
+/** La dirección de la página de workflows con el destino y, en `para`, lo que se quiere hacer (función pura). */
+export function enlaceWorkflows(d: DestinoWorkflow, para?: string): string {
+  const q = new URLSearchParams();
+  agregarDestino(q, d);
   if (para) q.set("para", para);
   const s = q.toString();
   return s ? `/workflows?${s}` : "/workflows";

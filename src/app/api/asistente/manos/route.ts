@@ -1,6 +1,6 @@
 import { json, manejar } from "@/lib/http";
 import { contextoPlataforma } from "@/lib/conocimiento";
-import { armarPaso, entenderPedido, guiaManos, leerPlanIa, manoPorId, pasosDeIa, PedidoManos, textoManos } from "@/lib/manos";
+import { armarPaso, entenderPedido, guiaManos, leerPlanIa, MANOS, manoPorId, pasosDeIa, PedidoManos, textoManos } from "@/lib/manos";
 import { catalogoManos, hacerMano, revisarEnvio } from "../manos-servidor";
 
 export const dynamic = "force-dynamic";
@@ -12,6 +12,11 @@ async function leerPedido(req: Request): Promise<{ pedido: unknown; archivos: Re
   const archivos: Record<string, File> = {};
   for (const [k, v] of fd.entries()) if (k.startsWith("archivo:") && v instanceof File && v.size > 0) archivos[k.slice("archivo:".length)] = v;
   return { pedido: JSON.parse(String(fd.get("pedido") ?? "{}")), archivos };
+}
+
+/** Todas las manos, para mostrarlas en tarjetas. */
+export function GET() {
+  return json({ habilidades: MANOS.map((m) => ({ id: m.id, titulo: m.titulo, que: m.breve ?? m.que, tarjeta: !!m.tarjeta, usaProyecto: !!m.usaProyecto })) });
 }
 
 /**

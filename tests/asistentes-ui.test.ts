@@ -17,7 +17,7 @@ it("empieza una campaña por el producto y la marca", () => {
 it("muestra las primeras tres sugerencias y bloquea acciones si está ocupado", () => {
   const html = renderToStaticMarkup(createElement(PanelAsistente, {
     proyectoId: "demo", version: 1, ocupado: true, editarVarias: vi.fn(), volverA: vi.fn(),
-    renderizar: vi.fn(), alinearMusica: vi.fn(),
+    renderizar: vi.fn(), alinearMusica: vi.fn(), ponerSonidos: vi.fn(),
     datos: { recomendaciones: ["a", "b", "c", "d"].map(id => ({
       id, prioridad: "mejora" as const, area: "sonido" as const, titulo: "Consejo " + id,
       porque: "Ejemplo", accion: "alinearMusica" as const,

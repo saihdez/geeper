@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { ubicarMenu } from "@/components/shady-menus";
 import { abrirMotorCodigo, abrirPuente, argsPuente, type MotorCodigo } from "@/servicios/shady/puente-codigo";
-import { aEventos, aHerramientas, aMensajes, leerRespuestaChat } from "@/servicios/shady/puente-formato";
+import { aEventos, aHerramientas, aMensajes, aMensajesConVista, leerRespuestaChat } from "@/servicios/shady/puente-formato";
 import { esModeloDeEstaPc, ladoDe, PedidoCambio, sirveParaCodigo } from "@/servicios/shady/texto";
 
 describe("qué modelos cambian código", () => {
@@ -19,8 +19,8 @@ describe("qué modelos cambian código", () => {
     }
   });
 
-  it("admite las variantes locales sin censura para código sin aceptar rutas", () => {
-    for (const modelo of ["lms:qwen4-35b-a3b-abliterated-ud", "lms:gemma-4-26b-uncensored-heretic", "gguf:DeepSeek-V4.1-Flash-1214-abliterated.gguf"]) {
+  it("admite las variantes locales sin censura y las de programar, sin aceptar rutas", () => {
+    for (const modelo of ["lms:qwen4-35b-a3b-abliterated-ud", "lms:gemma-4-26b-uncensored-heretic", "gguf:DeepSeek-V4.1-Flash-1214-abliterated.gguf", "gguf:Qwen4-35B-A3B-Fable-5-Coding.gguf"]) {
       expect(sirveParaCodigo(modelo)).toBe(true);
       expect(esModeloDeEstaPc(modelo)).toBe(true);
       expect(ladoDe(modelo)).toBe("libre");
@@ -61,6 +61,22 @@ describe("traducción de Codex a chat y de vuelta", () => {
   });
   it("sólo pasa las herramientas de terminal", () => {
     expect(aHerramientas({ tools: [{ type: "function", name: "exec_command" }, { type: "function", name: "view_image" }, { type: "namespace", name: "goals" }] }).map((h) => h.function.name)).toEqual(["exec_command"]);
+  });
+  it("para usar un programa pasa sus herramientas y las dos últimas capturas", () => {
+    const grupo = [{ type: "function", name: "exec_command" }, { type: "namespace", name: "mcp__pantalla", tools: [{ type: "function", name: "mirar" }] }, { type: "namespace", name: "goals", tools: [{ type: "function", name: "get_goal" }] }];
+    expect(aHerramientas({ tools: grupo }, true).map((h) => h.function.name)).toEqual(["mcp__pantalla__mirar"]);
+    const vuelta = (n: number) => [
+      { type: "function_call", name: "mirar", namespace: "mcp__pantalla", arguments: "{}", call_id: `c${n}` },
+      { type: "function_call_output", call_id: `c${n}`, output: [{ type: "input_text", text: `p${n}` }, { type: "input_image", image_url: `data:${n}` }] },
+    ];
+    const [a, b] = [vuelta(2), vuelta(3)];
+    // Dos llamadas en la misma tanda: las imágenes van después de las dos respuestas.
+    const m = aMensajesConVista({ input: [...vuelta(1), a[0]!, b[0]!, a[1]!, b[1]!] });
+    expect(m.map((x) => x.role)).toEqual(["assistant", "tool", "assistant", "tool", "tool", "user", "user"]);
+    expect((m[0] as { tool_calls: { function: { name: string } }[] }).tool_calls[0]!.function.name).toBe("mcp__pantalla__mirar");
+    expect(JSON.stringify(m)).not.toContain("data:1");
+    expect(m.slice(-2).map((x) => (x.content as { image_url?: { url: string } }[])[1]!.image_url!.url)).toEqual(["data:2", "data:3"]);
+    expect(aEventos({ texto: "", llamadas: [{ id: "x", nombre: "mcp__pantalla__usar", argumentos: "{}" }], entrada: 1, salida: 1, cortada: false }, "r")[0]).toMatchObject({ item: { name: "usar", namespace: "mcp__pantalla" } });
   });
   it("lee la respuesta en pedazos o entera y la devuelve como eventos", () => {
     const sse = [

@@ -352,6 +352,14 @@
     "sinNombre": "Unnamed change",
     "nuevoNombre": "New name",
     "opciones": "Options for “{titulo}”",
+    "borrarCarpeta": "Delete all conversations in {carpeta}",
+    "borrarCarpetaCuantas": "{n, plural, one {# conversation} other {# conversations}} in this folder will be deleted. This can't be undone. Pinned ones and what you already merged are kept.",
+    "borrarCarpetaNinguna": "There is nothing that can be deleted now.",
+    "borrarCarpetaSinIntegrar": "{n, plural, one {# is not merged: any changes will be lost.} other {# are not merged: any changes will be lost.}}",
+    "borrarCarpetaTrabajando": "{n, plural, one {# is working and stays.} other {# are working and stay.}}",
+    "borrarCarpetaAvance": "Deleting {n} of {total}…",
+    "borrarCarpetaFallo": "{n, plural, one {# could not be deleted} other {# could not be deleted}}: {motivo}",
+    "borrarCarpetaSi": "{n, plural, one {Yes, delete it} other {Yes, delete all #}}",
     "borrarTarea": "Delete it? You will lose the changes you did not merge.",
     "borrarHistorial": "Delete it from the history?",
     "siBorrar": "Yes, delete",
@@ -368,6 +376,7 @@
       "descartada": "Discarded"
     },
     "mas": "More",
+    "porConfirmar": "{n} to confirm",
     "secciones": {
       "imagenes": "Images",
       "sites": "Sites",
@@ -375,7 +384,8 @@
       "proyectos": "Projects",
       "entregas": "Issue board",
       "mapas": "Code maps",
-      "seguridad": "Security"
+      "seguridad": "Security",
+      "aprendido": "Learned rules"
     },
     "nuevoProyecto": "New project",
     "publicar": "Publish changes",
@@ -582,6 +592,21 @@
     "noConecta": "Does not connect",
     "manualAyuda": "Its author made it this way on purpose: it runs when you name it (e.g. /grill-me).",
     "sobra": "extra",
+    "reposo": {
+      "titulo": "Weight of your skills",
+      "total": "about {n} tokens in every conversation",
+      "intro": "A resting pack still works on its own or with “/”, but weighs almost nothing. Applies from your next conversation.",
+      "todos": "Put to rest (−{n} tokens)",
+      "etiqueta": "{nombre} at rest",
+      "enReposo": "{n, plural, one {# skill} other {# skills}} at rest · saves about {tokens} tokens",
+      "despierto": "{n, plural, one {# skill} other {# skills}} · weighs about {tokens} tokens",
+      "paquetes": {
+        "blender": "3D with Blender",
+        "consola": "Console games",
+        "bolsa": "Stock market",
+        "negocio": "Launch a business"
+      }
+    },
     "repiten": {
       "titulo": "Overlapping",
       "cuantas": "{n, plural, one {# extra} other {# extra}}",
@@ -865,6 +890,7 @@
     }
   },
   "integrado": {
+    "asistente": "Use with assistant",
     "apps": "← Apps",
     "ventanaPropia": "Open in its own window",
     "cerrar": "Close {nombre}",
@@ -876,22 +902,62 @@
     "lejos": "{nombre} is a program on the computer where Geeper runs: open it from that computer.",
     "irApps": "Go to Apps"
   },
+  "pruebas": {
+    "titulo": "What you asked for",
+    "comprobado": "Checked",
+    "fallo": "The check failed",
+    "sin_comprobar": "Not checked",
+    "motivo": {
+      "no_corrio": "That command did not run.",
+      "antes": "It was tested before the last change.",
+      "filtrado": "Its output was filtered, so a failure could be hidden."
+    },
+    "comprobar": "Ask it to check this",
+    "pedido": "Check what is still pending.",
+    "ninguna": "It changed files without saying how it checked them. Ask it to test before you merge."
+  },
+  "atajos": {
+    "titulo": "Check this before merging",
+    "que": "The AI may have hidden a problem instead of fixing it. Sometimes there is a good reason.",
+    "prueba-saltada": "{n, plural, one {It left # test out of the run.} other {It left # tests out of the run.}}",
+    "prueba-borrada": "{n, plural, one {It deleted # test.} other {It deleted # tests.}}",
+    "error-callado": "{n, plural, one {It silenced an error in # place.} other {It silenced errors in # places.}}",
+    "regla-apagada": "{n, plural, one {It turned off # quality rule.} other {It turned off # quality rules.}}",
+    "donde": "Where it is",
+    "arreglar": "Ask it to fix this",
+    "pedido": "Fix the cause, without skipping tests or silencing errors."
+  },
   "chatPrograma": {
+    "intro": "What do you want to do in {nombre}?",
+    "ideas": ["What do I have open?", "Create a new document and type the title", "Show me where to start"],
+    "placeholder": "What should I do in {nombre}?",
+    "nueva": "New conversation",
+    "abrirPanel": "Open assistant",
+    "enSuVentana": "{nombre} is open in its own window. Ask for changes in the panel.",
+    "eligeApp": "Choose an app to open its chat.",
     "preparando": "Getting the assistant ready…",
-    "titulo": "{nombre} assistant",
     "ayuda": "Ask for changes and they are made in the open program. Its files go in {carpeta}.",
-    "sinMotor": "The assistant needs Claude Code or Codex (ChatGPT) installed and signed in.",
+    "sinMotor": "The assistant needs Claude Code or Codex. With a model on this computer, Codex is enough, with no sign-in.",
     "avance": "Progress: installing {nombre}",
     "instalar": "Install {nombre}",
     "abrir": "Open {nombre}",
-    "ejemplo": "For example: “create a new document and type the title” or “what do I have open?”.",
     "trabajando": "Working…",
-    "placeholder": "What should I do in the program?",
     "pedido": "Your request",
     "detener": "Stop",
     "detenido": "Stopped.",
-    "enviar": "Send",
-    "noEnviado": "Could not send."
+    "noEnviado": "Could not send.",
+    "comprobado": "What you asked for",
+    "requisito": {
+      "cumplido": "Checked",
+      "no_cumplido": "Not done",
+      "sin_comprobar": "Not checked"
+    },
+    "verCaptura": "See the result",
+    "cedido": "You have control. I'll continue when you stop using the program.",
+    "permiso": "Should I do this?",
+    "permisoSi": "Yes, do it",
+    "permisoNo": "No",
+    "usando": "Using the program. Click it to take control."
   },
   "estado": {
     "agentes": "{n, plural, =0 {No agents} one {# agent} other {# agents}}",

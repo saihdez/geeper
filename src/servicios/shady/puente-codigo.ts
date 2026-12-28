@@ -13,13 +13,13 @@ import { enviar } from "@/lib/post-largo";
 import type { AddressInfo } from "node:net";
 import { abrirBasalt } from "../basalt-local";
 import { tomarGpu } from "@/lib/gpu";
-import { abrirLlama, DEEPSEEK_LIBRE, deepseekLibreDisponible } from "../llama-local";
+import { abrirLlama, DEEPSEEK_LIBRE, deepseekLibreDisponible, QWEN4_CODIGO, qwen4CodigoDisponible } from "../llama-local";
 import { rutaDe } from "../modelos-ia";
 import { abrirLmStudio } from "../lmstudio-local";
 import { abrirMagnitude, PREFIJO_MAGNITUDE } from "../magnitude-local";
 import { claveNvidia, MODELOS_NEMOTRON, motivoHttp } from "../nemotron";
 import { conDiagnostico } from "./harness-apoyo";
-import { aEventos, aHerramientas, aMensajes, leerRespuestaChat, noCabe, type PedidoResponses, type RespuestaChat } from "./puente-formato";
+import { aEventos, aHerramientas, aMensajes, aMensajesConVista, leerRespuestaChat, noCabe, type PedidoResponses, type RespuestaChat } from "./puente-formato";
 import { esModeloDeEstaPc, sirveParaCodigo } from "./texto";
 
 /** Un paso con un modelo grande de esta PC puede tardar mucho; más que esto es que se colgó. */
@@ -32,6 +32,8 @@ const CONTEXTO_LOCAL = 64_000;
 export interface MotorCodigo {
   /** Cuánto cabe en la charla con este modelo (tokens): Codex la resume antes de llegar. */
   contexto: number;
+  /** El asistente de los programas: usa las herramientas del programa en vez de la terminal, y ve sus capturas. */
+  programas?: boolean;
   /** Lo propio del modelo que va en cada pedido. */
   cuerpo: Record<string, unknown>;
   pedir(cuerpo: unknown, signal: AbortSignal, intento?: number): Promise<RespuestaNvidia>;
@@ -60,9 +62,9 @@ function motorNemotron(id: string, aviso: (texto: string) => void): MotorCodigo 
   };
 }
 
-async function motorDeEstaPc(id: string, signal: AbortSignal, aviso: (t: string) => void, tarea?: string): Promise<MotorCodigo> {
+async function motorDeEstaPc(id: string, signal: AbortSignal, aviso: (t: string) => void, trabajo: string): Promise<MotorCodigo> {
   let esperando = false;
-  const candado = await tomarGpu(tarea ? `ShadyAI: cambiar un repo #${tarea}` : "ShadyAI: cambiar un repo", {
+  const candado = await tomarGpu(trabajo, {
     esperar: true, signal, soltarAlCancelar: false,
     alEsperar: () => { if (!esperando) aviso("La tarjeta de video está ocupada: empiezo cuando se libere."); esperando = true; },
   });
@@ -72,7 +74,7 @@ async function motorDeEstaPc(id: string, signal: AbortSignal, aviso: (t: string)
     const base = { temperature: 0.6, stream: false };
     if (id.startsWith("gguf:")) {
       const modelo = rutaDe(id, { ollama: "" }).gguf;
-      if (!sirveParaCodigo(id) || !modelo || (modelo === DEEPSEEK_LIBRE && !deepseekLibreDisponible())) {
+      if (!sirveParaCodigo(id) || !modelo || (modelo === DEEPSEEK_LIBRE && !deepseekLibreDisponible()) || (modelo === QWEN4_CODIGO && !qwen4CodigoDisponible())) {
         throw new Error("El modelo GGUF elegido no está disponible.");
       }
       const m = await abrirLlama(modelo, CONTEXTO_LOCAL, signal);
@@ -99,8 +101,12 @@ async function motorDeEstaPc(id: string, signal: AbortSignal, aviso: (t: string)
 
 /** Deja listo el modelo elegido. `aviso` cuenta lo que se está esperando. */
 export async function abrirMotorCodigo(id: string, signal: AbortSignal, aviso: (t: string) => void, tarea?: string): Promise<MotorCodigo> {
-  return esModeloDeEstaPc(id) ? conDiagnostico(await motorDeEstaPc(id, signal, aviso, tarea), aviso) : motorNemotron(id, aviso);
+  return esModeloDeEstaPc(id) ? conDiagnostico(await motorDeEstaPc(id, signal, aviso, tarea ? `ShadyAI: cambiar un repo #${tarea}` : "ShadyAI: cambiar un repo"), aviso) : motorNemotron(id, aviso);
 }
+
+/** Un modelo de esta PC que ve imágenes, para usar un programa mirándolo. */
+export const abrirMotorProgramas = async (id: string, signal: AbortSignal, aviso: (t: string) => void, nombre: string): Promise<MotorCodigo> =>
+  ({ ...(await motorDeEstaPc(id, signal, aviso, `Asistente de ${nombre}`)), programas: true });
 
 class ErrorModelo extends Error {
   constructor(mensaje: string, readonly codigo = "invalid_prompt") { super(mensaje); }
@@ -167,8 +173,8 @@ function veredicto(motor: MotorCodigo, intento: { r: RespuestaNvidia } | { fallo
 
 /** Un paso del agente: pide, repite si el servicio está ocupado y devuelve la respuesta ya leída. */
 async function paso(motor: MotorCodigo, pedido: PedidoResponses, signal: AbortSignal): Promise<RespuestaChat> {
-  const herramientas = aHerramientas(pedido);
-  const cuerpo = { ...motor.cuerpo, messages: aMensajes(pedido), ...(herramientas.length ? { tools: herramientas, tool_choice: "auto" } : {}) };
+  const herramientas = aHerramientas(pedido, motor.programas);
+  const cuerpo = { ...motor.cuerpo, messages: motor.programas ? aMensajesConVista(pedido) : aMensajes(pedido), ...(herramientas.length ? { tools: herramientas, tool_choice: "auto" } : {}) };
   const esperas = motor.esperas ?? [1_000];
   let motivo = "";
   let cortes = 0;

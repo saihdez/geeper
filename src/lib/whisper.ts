@@ -28,7 +28,7 @@ import { correr, ErrorDeComando, type Registro } from "./proceso";
 import { CACHE_HF, FFMPEG, WHISPER_CLI } from "./rutas";
 
 /** Cambia si cambian los argumentos o el armado de palabras: entra en la huella de los pasos. */
-export const MOTOR_WHISPER = "whisper-directo-v1";
+export const MOTOR_WHISPER = "whisper-directo-v2";
 
 export const VAD_SILERO = {
   id: "silero-v5.1.2",
@@ -181,6 +181,25 @@ export function palabrasDeWhisperJson(datos: unknown): PalabraOidaP[] {
   return out.map(({ ps, ...w }) => (ps.length ? { ...w, p: Math.round(Math.min(...ps) * 1000) / 1000 } : w));
 }
 
+const TRAMO_VAD = /vad_segment_info: orig_start: ([\d.]+), orig_end: ([\d.]+), vad_start: ([\d.]+), vad_end: ([\d.]+)/g;
+
+/**
+ * Con VAD, whisper.cpp oye el audio sin las pausas y devuelve al tiempo real sólo las frases, no las palabras: tras una
+ * pausa de 2,5 s quedaban 1,5 s antes de donde suenan. Aquí se corrigen con la tabla que deja en su registro. Una palabra
+ * que cruza una pausa se queda en el tramo donde suena más.
+ */
+export function deshacerVad(palabras: PalabraOidaP[], registro: string): PalabraOidaP[] {
+  const tramos = [...registro.matchAll(TRAMO_VAD)].map((m) => ({ real: Number(m[1]), realFin: Number(m[2]), vad: Number(m[3]), vadFin: Number(m[4]) }));
+  if (!tramos.length) return palabras;
+  return palabras.map((w) => {
+    // Lo que se solapa; si cae entera entre dos tramos es negativo y gana el más cercano.
+    const suena = (t: (typeof tramos)[number]) => Math.min(w.end, t.vadFin) - Math.max(w.start, t.vad);
+    const t = tramos.reduce((a, b) => (suena(b) > suena(a) ? b : a));
+    const real = (s: number) => r3(Math.min(t.realFin, Math.max(t.real, s - t.vad + t.real)));
+    return { ...w, start: real(w.start), end: real(w.end) };
+  });
+}
+
 /** Transcribe con whisper-cli directo. Lanza error si whisper falla (quien llama decide si vuelve a Hyperframes). */
 export async function transcribirWhisper(audio: string, o: OpcionesWhisper): Promise<PalabraOidaP[]> {
   const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "geeper-wh-"));
@@ -199,15 +218,16 @@ export async function transcribirWhisper(audio: string, o: OpcionesWhisper): Pro
         o.log?.(`Aviso: transcribo sin VAD (${(e as Error).message})`);
       }
     }
+    let registro = "";
     try {
-      await correr(rutaWhisperCli(), [...comunes, ...vad, wav], { signal: o.signal });
+      registro = (await correr(rutaWhisperCli(), [...comunes, ...vad, wav], { signal: o.signal })).stderr;
     } catch (e) {
       if (!vad.length || !(e instanceof ErrorDeComando)) throw e;
       // whisper-cli anterior a 1.7.6 no conoce --vad: se repite sin VAD.
       o.log?.("Aviso: este whisper-cli no aceptó el VAD; transcribo sin VAD");
       await correr(rutaWhisperCli(), [...comunes, wav], { signal: o.signal });
     }
-    const palabras = palabrasDeWhisperJson(JSON.parse(await fs.readFile(`${base}.json`, "utf8")));
+    const palabras = deshacerVad(palabrasDeWhisperJson(JSON.parse(await fs.readFile(`${base}.json`, "utf8"))), registro);
     o.log?.(`whisper ${o.modelo}${vad.length ? " + VAD" : ""}${glosario ? " + glosario" : ""}: ${palabras.length} palabras`);
     return palabras;
   } finally {

@@ -7,7 +7,11 @@
  * (también varios pasos encadenados: «crea un video sobre X, tradúcelo al inglés y publícalo») y cómo se arma cada
  * paso para mostrarlo antes de hacerlo. Nada corre sin el «sí» de la persona; publicar pide un segundo «sí».
  */
+import type { LugarFoto } from "./foto-video";
 import { z } from "zod";
+import accionesEs from "../../mensajes/es/acciones.json";
+import { ACCIONES_FOTO } from "./acciones-foto";
+import type { Giro } from "./clientes";
 import type { IdDestino } from "./destinos";
 
 export type Datos = Record<string, string>;
@@ -46,6 +50,8 @@ export interface Mano {
   campos: (c: Catalogo) => Campo[];
   /** Trabaja sobre un video: el abierto o el que dejó un paso anterior. */
   usaProyecto?: boolean;
+  /** Lo que dice su tarjeta en el chat, si `que` (que también lee la IA) es muy largo. */
+  breve?: string;
   /** Usa la tarjeta de video (va a la cola, un trabajo a la vez). */
   tarjeta: boolean;
   tarda?: string;
@@ -106,9 +112,44 @@ const REDES: [RegExp, string][] = [
   [/\bbluesky\b/, "bluesky"],
 ];
 
+/** Cómo se llama cada tipo de «Clientes posibles» en la tarjeta, y cómo lo dice la gente. */
+const NOMBRES_GIRO: Record<Giro, string> = {
+  belleza: "Salones y barberías", restaurantes: "Restaurantes", cafes: "Cafeterías y panaderías", abarrotes: "Pulperías, súper y carnicerías", ferreterias: "Ferreterías",
+  ropa: "Ropa, calzado y joyerías", salud: "Clínicas y dentistas", mascotas: "Veterinarias y mascotas", gimnasios: "Gimnasios", hoteles: "Hoteles y hospedajes",
+  talleres: "Talleres mecánicos", profesionales: "Abogados, contadores y bienes raíces", envios: "Envíos y mensajería",
+};
+const GIRO_DICHO: [RegExp, Giro][] = [
+  [/\b(salon(es)?|barberias?|peluquerias?|esteticas?|belleza)\b/, "belleza"], [/\b(restaurantes?|sodas?|comedores)\b/, "restaurantes"], [/\b(cafes?|cafeterias?|panaderias?|reposterias?)\b/, "cafes"],
+  [/\b(pulperias?|colmados?|supermercados?|minisuper|abarrotes|carnicerias?|verdulerias?)\b/, "abarrotes"], [/\bferreterias?\b/, "ferreterias"], [/\b(ropa|zapaterias?|joyerias?|boutiques?)\b/, "ropa"],
+  [/\b(clinicas?|dentistas?|medicos|consultorios?)\b/, "salud"], [/\b(veterinarias?|mascotas)\b/, "mascotas"], [/\b(gimnasios?|gym)\b/, "gimnasios"], [/\b(hotel(es)?|hostales|hospedajes?)\b/, "hoteles"],
+  [/\btaller(es)?\b/, "talleres"], [/\b(abogados?|contadores|inmobiliarias?|arquitectos?)\b/, "profesionales"], [/\b(mensajerias?|envios|logistica)\b/, "envios"],
+];
+
 const SIN_DATOS: Datos = {};
 
+/** Acciones listas que se pueden pedir por el chat: las de pincel piden pintar, y juntar pide varias fotos. */
+const ACCIONES_CHAT = ACCIONES_FOTO.filter((a) => a.modo !== "zona" && a.fotos[0] === 1);
+const textosAccion = accionesEs.lista as Record<string, { titulo: string; opciones?: Record<string, string> }>;
+/** «acción» o «acción:variante», con su nombre: cada variante se puede pedir por separado. */
+const VARIANTES_ACCION = ACCIONES_CHAT.flatMap((a) => {
+  const { titulo, opciones = {} } = textosAccion[a.id]!;
+  const claves = Object.keys(a.opciones ?? {});
+  return claves.length ? claves.map((k) => ({ valor: `${a.id}:${k}`, etiqueta: `${titulo}: ${opciones[k]!.toLowerCase()}` })) : [{ valor: a.id, etiqueta: titulo }];
+});
+const ACCION_DICHA: [RegExp, string][] = [
+  [/\bacuarela\b/, "dibujo:acuarela"], [/\banime\b/, "dibujo:anime"], [/\blapiz\b/, "dibujo:lapiz"], [/\bplastilina\b/, "dibujo:plastilina"], [/\b(caricatura|dibujo|dibujame|dibujala)\b/, "dibujo:caricatura"],
+  [/\blogo\b.*\btaza\b/, "logo-objeto:taza"], [/\blogo\b.*\bcamiseta\b/, "logo-objeto:camiseta"], [/\blogo\b.*\bbolsa\b/, "logo-objeto:bolsa"], [/\blogo\b.*\bgorra\b/, "logo-objeto:gorra"],
+  [/\b(restaura|restaurar|foto vieja|foto antigua)\b/, "restaurar:color"], [/\b(amplia|ampliar|agranda|agrandar)\b.*\bvertical\b/, "ampliar:9:16"], [/\b(amplia|ampliar|agranda|agrandar)\b.*\bhorizontal\b/, "ampliar:16:9"],
+  [/\b(nitida|borrosa|mejora la calidad)\b/, "mejorar"], [/\batardecer\b/, "luz:atardecer"], [/\bde noche\b/, "luz:noche"], [/\b(foto de perfil|foto profesional)\b/, "foto-profesional:estudio"],
+  [/\b(foto de catalogo|fondo blanco)\b/, "producto-blanco"], [/\bnavidad\b/, "fiesta:navidad"], [/\bcumpleanos\b/, "fiesta:cumple"],
+];
+
 const primero = <T>(lista: [RegExp, T][], t: string): T | undefined => lista.find(([r]) => r.test(t))?.[1];
+
+function accionDicha(t: string): Datos | null {
+  const accion = primero(ACCION_DICHA, t);
+  return accion ? { accion } : null;
+}
 
 /** La app de Media que nombra el pedido («vectorcraft», «vector craft», «filmcraft»…). */
 function appNombrada(t: string, c: Catalogo): string | undefined {
@@ -204,6 +245,39 @@ const BASICAS: Mano[] = [
     },
   },
   {
+    id: "video.sonidos",
+    titulo: "Poner efectos de sonido en el video",
+    que: "Pone sonidos solos (cambios de escena, textos y lo que nombra la voz) o uno en particular (lluvia, puerta, aplausos…) en el segundo que digas.",
+    destino: "video",
+    usaProyecto: true,
+    tarjeta: false,
+    tarda: "un momento",
+    campos: () => [
+      { clave: "sonido", etiqueta: "¿Qué sonido? (vacío = los pongo yo donde van)", tipo: "texto" },
+      { clave: "segundo", etiqueta: "¿En qué segundo? (vacío = al principio)", tipo: "texto" },
+    ],
+    resumen: (d) => d.sonido ? `Poner el sonido «${d.sonido}»${d.segundo ? ` en el segundo ${d.segundo}` : " al principio"}` : "Poner efectos de sonido en los cambios de escena, los textos y lo que nombra la voz",
+    reconocer: (t, original, _c, x) => {
+      if (!/\b(sonidos?|efectos? de sonido)\b/.test(t) || !/\b(pon|ponle|ponme|agrega|agregale|anade|anadele|mete|metele|quiero|suma|sumale)\b/.test(t)) return null;
+      if (!x.hayVideo && !/\b(al|del|el|este|mi) video\b/.test(t)) return null;
+      const segundo = /\bsegundo (\d+(?:[.,]\d+)?)\b/.exec(t)?.[1] ?? /\b(\d+) segundos?\b/.exec(t)?.[1];
+      const sonido = despuesDe(original, /\b(?:un |el )?(?:sonido|efecto de sonido) (?:de |del |a )(?:una? |la |el |los |las )?/i)?.replace(/\s+(?:en el segundo|a los|al video|en el video|al (?:principio|inicio)).*$/i, "").slice(0, 80);
+      return { ...(sonido ? { sonido } : {}), ...(segundo ? { segundo: segundo.replace(",", ".") } : {}) };
+    },
+  },
+  {
+    id: "video.fotos",
+    titulo: "Poner fotos reales en el video",
+    que: "Cambia las escenas hechas con IA por fotos libres de internet de lo que cuenta cada una. No toca las fotos ni los videos propios.",
+    destino: "video",
+    usaProyecto: true,
+    tarjeta: false,
+    tarda: "unos minutos",
+    campos: () => [],
+    resumen: () => "Cambiar las escenas hechas con IA por fotos reales",
+    reconocer: (t, _o, _c, x) => (/\b(fotos?|imagenes) (reales|de verdad|de internet|libres|de stock)\b/.test(t) && (x.hayVideo || /\bvideo\b/.test(t)) ? {} : null),
+  },
+  {
     id: "video.voz",
     titulo: "Rehacer la voz",
     que: "Vuelve a grabar la voz del video con el guion actual (sirve después de cambiar el texto).",
@@ -287,6 +361,75 @@ const BASICAS: Mano[] = [
       if (!enlace && !/\b(otra|esta|esa)\b/.test(t)) return null;
       const propia = /\b(mi web|mi pagina|mi sitio|es mia|es mio)\b/.test(t) ? "si" : undefined;
       return { ...(enlace ? { enlace } : {}), ...(propia ? { propia } : {}) };
+    },
+  },
+  {
+    id: "pagina.revisar",
+    titulo: "Revisar una página",
+    que: "Revisa una web, una tienda o un canal de YouTube: si Google y los asistentes de IA (ChatGPT, Claude, Perplexity) la encuentran, qué falla y qué arreglar primero.",
+    destino: "diagnostico",
+    tarjeta: false,
+    tarda: "1 a 2 min",
+    campos: () => [{ clave: "enlace", etiqueta: "¿Qué página?", tipo: "enlace", requerido: true }],
+    resumen: (d) => `Revisar ${d.enlace ?? "una página"}`,
+    reconocer: (t, original) => {
+      const enlace = URL.exec(original)?.[0];
+      const pide = /\b(revisa|revisame|revisar|analiza|analizar|audita|auditar|diagnostica|diagnostico)\b/.test(t) && /\b(web|pagina|sitio|tienda|canal|seo)\b/.test(t);
+      return pide || (enlace && /\bseo\b/.test(t)) ? (enlace ? { enlace } : SIN_DATOS) : null;
+    },
+  },
+  {
+    id: "clientes.buscar",
+    titulo: "Buscar clientes posibles",
+    que: "Busca negocios de una zona a los que venderles, dice qué le falta a cada uno y deja un mensaje listo. No le escribe a nadie.",
+    destino: "diagnostico",
+    tarjeta: false,
+    tarda: "1 min",
+    campos: () => [
+      { clave: "giro", etiqueta: "¿Qué negocios?", tipo: "opcion", requerido: true, opciones: Object.entries(NOMBRES_GIRO).map(([valor, etiqueta]) => ({ valor, etiqueta })) },
+      { clave: "zona", etiqueta: "¿Dónde? (ciudad y país)", tipo: "texto", requerido: true },
+    ],
+    resumen: (d) => `Buscar ${NOMBRES_GIRO[d.giro as Giro]?.toLowerCase() ?? "negocios"}${d.zona ? ` en ${d.zona}` : ""}`,
+    reconocer: (t, original) => {
+      if (!/\b(busca|buscame|buscar|encuentra|encuentrame|encontrar|consigue|consigueme|conseguir)\b/.test(t) || !/\b(clientes|prospectos|negocios)\b/.test(t)) return null;
+      const giro = primero(GIRO_DICHO, t);
+      const zona = /\ben\s+(.{3,100})$/i.exec(original.trim())?.[1]?.replace(/[.!?]+$/, "");
+      return { ...(giro ? { giro } : {}), ...(zona ? { zona } : {}) };
+    },
+  },
+  {
+    id: "cuenta.seguir",
+    titulo: "Aprender de otra cuenta",
+    que: "Sigue una cuenta pública de YouTube, TikTok o Instagram en «Qué funciona» para saber qué tienen en común sus videos que destacan.",
+    destino: "queFunciona",
+    tarjeta: false,
+    tarda: "1 a 2 minutos",
+    campos: () => [
+      { clave: "cuenta", etiqueta: "¿Qué cuenta? (su enlace o @usuario)", tipo: "texto", requerido: true },
+      { clave: "red", etiqueta: "¿En qué red?", tipo: "opcion", opciones: [{ valor: "youtube", etiqueta: "YouTube" }, { valor: "tiktok", etiqueta: "TikTok" }, { valor: "instagram", etiqueta: "Instagram" }], requerido: true },
+    ],
+    resumen: (d) => `Aprender qué le funciona a ${d.cuenta ?? "otra cuenta"}`,
+    reconocer: (t, original) => {
+      if (!/\b(sigue a|sigue la cuenta|aprende de|mira que le funciona)\b/.test(t)) return null;
+      const cuenta = /https?:\/\/\S+|@[\p{L}\p{N}_.-]+/u.exec(original)?.[0]?.replace(/[.,;!?]+$/, "");
+      if (!cuenta) return null;
+      const red = primero(REDES, t);
+      return { cuenta, ...(red === "youtube" || red === "tiktok" || red === "instagram" ? { red } : {}) };
+    },
+  },
+  {
+    id: "gente.pregunta",
+    titulo: "Ver qué pregunta la gente",
+    que: "Mira qué busca, qué pregunta y qué videos ve la gente sobre un tema, para saber de qué hacer el próximo video.",
+    destino: "diagnostico",
+    tarjeta: false,
+    tarda: "15 segundos",
+    campos: () => [{ clave: "tema", etiqueta: "¿Sobre qué tema? (una o dos palabras)", tipo: "texto", requerido: true }],
+    resumen: (d) => `Ver qué pregunta la gente${d.tema ? ` sobre ${d.tema}` : ""}`,
+    reconocer: (t, original) => {
+      if (!/\b(que|lo que)\b.*\b(pregunta|preguntan|busca|buscan|habla|hablan)\b/.test(t) || !/\b(gente|personas|clientes)\b/.test(t)) return null;
+      const tema = /\b(?:sobre|acerca de)\s+(.{3,60})$/i.exec(original.trim())?.[1]?.replace(/[.!?]+$/, "");
+      return tema ? { tema } : SIN_DATOS;
     },
   },
   {
@@ -427,6 +570,7 @@ const TIPOS_INVITACION: [RegExp, string][] = [
   [/\bgraduacion\b/, "graduacion"],
   [/\b(inauguracion|negocio|lanzamiento)\b/, "negocio"],
 ];
+const NOMBRE_LUGAR: Record<LugarFoto, string> = { estudio: "Estudio", mesa: "Mesa con luz de mañana", naturaleza: "Naturaleza", ciudad: "Terraza en la ciudad", oscuro: "Elegante y oscuro" };
 const NOMBRE_INVITACION: Datos = { boda: "Boda", xv: "XV años", cumpleanos: "Cumpleaños", bautizo: "Bautizo", babyshower: "Baby shower", graduacion: "Graduación", negocio: "Evento de negocio", otro: "Otra fiesta" };
 const NUMEROS: Datos = { un: "1", una: "1", dos: "2", tres: "3", cuatro: "4" };
 
@@ -448,6 +592,22 @@ const ANTES: Mano[] = [
     ],
     resumen: (d) => `Crear un one-shot${d.imagen ? ` de «${d.imagen}»` : ""}`,
     reconocer: (t) => (/\bone[- ]?shot\b/.test(t) && CREAR.test(t) ? SIN_DATOS : null),
+  },
+  {
+    id: "producto.video",
+    titulo: "Tu producto en video",
+    que: "De una foto de tu producto hace un video con música: en un lugar bonito, con alguien que lo muestra o con la cámara alrededor.",
+    destino: "fotoVideo",
+    tarjeta: true,
+    tarda: "unos 40 minutos",
+    campos: () => [
+      { clave: "foto", etiqueta: "Una foto del producto", tipo: "archivo", acepta: "imagen", requerido: true },
+      { clave: "texto", etiqueta: "¿Qué es? (opcional)", tipo: "texto" },
+      { clave: "tipo", etiqueta: "¿Cómo lo mostramos?", tipo: "opcion", opciones: [{ valor: "producto", etiqueta: "En un lugar bonito" }, { valor: "persona", etiqueta: "Alguien lo muestra" }, { valor: "giro", etiqueta: "La cámara gira alrededor" }] },
+      { clave: "lugar", etiqueta: "¿Dónde? (en un lugar bonito)", tipo: "opcion", opciones: Object.entries(NOMBRE_LUGAR).map(([valor, etiqueta]) => ({ valor, etiqueta })) },
+    ],
+    resumen: (d) => `Pasar a video la foto de ${d.texto ? `«${d.texto}»` : "tu producto"}`,
+    reconocer: (t) => (/\bproducto\b/.test(t) && /\b(fotos?|imagen)\b/.test(t) && /\b(video|anima|animar)\b/.test(t) ? SIN_DATOS : null),
   },
   {
     id: "modelo.crear",
@@ -656,6 +816,23 @@ const DESPUES: Mano[] = [
       const texto = (despuesDe(original, /\bque (lo )?diga\s*:?\s*/i) ?? despuesDe(original, /\b(narra(me)?|l[eé]e(me)?|locuci[oó]n( de| con)?|narraci[oó]n( de| con)?|gr[aá]ba(me)?)\s*:?\s*/i))?.slice(0, 4000);
       return texto && texto.length >= 3 ? { texto } : SIN_DATOS;
     },
+  },
+  {
+    id: "imagen.accion",
+    titulo: "Hacerle algo a una foto",
+    que: `Transforma una foto de la persona con una acción lista: ${ACCIONES_CHAT.map((a) => textosAccion[a.id]!.titulo.toLowerCase()).join(", ")}.`,
+    breve: "Cambia una foto con una acción lista: un lugar bonito, otra luz, un dibujo, una portada con texto y más.",
+    destino: "crearImagen",
+    tarjeta: true,
+    tarda: "uno o dos minutos",
+    campos: () => [
+      { clave: "imagen", etiqueta: "La foto", tipo: "archivo", acepta: "imagen", requerido: true },
+      { clave: "accion", etiqueta: "¿Qué le hago?", tipo: "opcion", requerido: true, opciones: VARIANTES_ACCION },
+      { clave: "texto", etiqueta: "Tu frase o un detalle (portada, anuncio y tarjeta la necesitan)", tipo: "texto" },
+    ],
+    resumen: (d) => `${VARIANTES_ACCION.find((o) => o.valor === d.accion)?.etiqueta ?? "Hacerle algo a la foto"}${d.texto ? `: «${d.texto}»` : ""}`,
+    // Sólo si habla de una foto suya: «una imagen de un gato en acuarela» es crear una desde cero.
+    reconocer: (t) => (/\b(esta|mi|mis|la|una) (foto|imagen|logo|producto)\b/.test(t) && !/\b(una|crea|dibuja) (una )?imagen de\b|\bvideo\b/.test(t) ? accionDicha(t) : null),
   },
   {
     id: "imagen.crear",

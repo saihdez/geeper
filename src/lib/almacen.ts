@@ -3,6 +3,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { db } from "./db";
 import { escribirAtomico, sha256Archivo, sha256Texto } from "./archivos";
+import { seguirSonidos } from "./diseno-sonido";
 import { validarProyecto, type Asset, type Proyecto } from "./esquema";
 import { probar } from "./media";
 import { dirProyecto } from "./rutas";
@@ -38,7 +39,7 @@ export async function leerProyecto(slug: string): Promise<Proyecto | null> {
  * archivo y `versionActual` quedan en el mismo orden aunque la web y el worker guarden a la vez.
  */
 export async function guardarProyecto(proyectoId: string, datos: Proyecto, nota: string): Promise<number> {
-  const p = validarProyecto(datos);
+  const p = validarProyecto(seguirSonidos(validarProyecto(datos)));
   return conReintentos(() =>
     db.$transaction(
       async (tx) => {
@@ -85,7 +86,7 @@ export async function guardarEncima(proyectoId: string, nota: string, aplicar: (
         const actual = await leerProyecto(fila.slug);
         if (!actual) throw new Error("El proyecto ya no tiene geeper.json: no hay sobre qué guardar.");
         const base = partida?.guardada && mismoProyecto(actual, partida.guardada) ? partida.copia : actual;
-        const p = validarProyecto(aplicar(structuredClone(base), fila.versionActual - 1));
+        const p = validarProyecto(seguirSonidos(validarProyecto(aplicar(structuredClone(base), fila.versionActual - 1))));
         await tx.proyecto.update({ where: { id: proyectoId }, data: { formato: p.formato, plantilla: p.plantilla, nombre: p.nombre } });
         return cerrarGuardado(tx, proyectoId, fila, p, nota);
       },

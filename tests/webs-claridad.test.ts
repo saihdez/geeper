@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 import en from "../mensajes/en/invitaciones.json";
 import es from "../mensajes/es/invitaciones.json";
 import { claridadDe, fraseHecha } from "@/lib/webs/claridad";
-import type { Datos, IdTipo } from "@/lib/webs/esquema";
+import { OBJETIVOS, Web, type Datos, type IdObjetivo, type IdTipo, type Seccion } from "@/lib/webs/esquema";
+import { pendientes } from "@/lib/webs/revisar";
 import { textoBoton, seccionesIniciales } from "@/lib/webs/textos";
 
 const seccion = (tipo: IdTipo, datos: Datos) => ({ id: tipo, tipo, variante: "", datos });
@@ -42,5 +43,21 @@ describe("claridad de los textos de una web", () => {
       expect(t("botonLargo", { nombre: "Portada", frase: "Escríbenos ya" })).toContain("«Escríbenos ya»");
       expect(t("fraseHecha", { nombre: "Portada", frase: "la mejor calidad" })).toMatch(/«Portada».*«la mejor calidad»/);
     }
+  });
+
+  it("dice qué falta para que alguien se decida, según lo que busca la web", () => {
+    const negocio = { nombre: "La Espiga", preset: "restaurante" as const, idioma: "es", whatsapp: "88888888" };
+    const falta = (objetivo: IdObjetivo, secciones: Seccion[], libre?: boolean) =>
+      pendientes(Web.parse({ version: 1, id: "espiga", negocio, objetivo, estilo: { tema: "limpio" }, secciones, libre, actualizada: "" }))
+        .map((p) => p.clave).filter((c) => c.startsWith("sin") && c !== "sinPuntos");
+    const items = [{ titulo: "¿Hacen envíos?", texto: "Sí, en Heredia." }];
+    const portada = seccion("portada", { titulo: "Pan de masa madre" });
+    expect(falta("vender", [portada])).toEqual(["sinBoton", "sinPrecio", "sinDudas"]);
+    expect(falta("vender", [seccion("portada", { boton: "Pide ya" }), seccion("precios", { items }), seccion("preguntas", { items })])).toEqual([]);
+    expect(falta("evento", [portada])).toEqual(["sinBoton"]);
+    expect(falta("vender", [portada], true)).toEqual([]);
+    // Una web recién creada ya trae botón.
+    for (const o of OBJETIVOS) expect(falta(o, seccionesIniciales(negocio, o))).not.toContain("sinBoton");
+    for (const m of [es, en]) for (const c of ["sinBoton", "sinPrecio", "sinDudas"] as const) expect(m.webPublicar.pendiente[c].length).toBeGreaterThan(20);
   });
 });
