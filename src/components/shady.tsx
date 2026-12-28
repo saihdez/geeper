@@ -425,13 +425,7 @@ function Vacio({ titulo, texto }: { titulo: string; texto: string }) {
   );
 }
 
-function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuardar }: { id?: string; proyectos: ResumenProyecto[]; estado: Estado; agentes: number; cuentas: React.ReactNode; cambiarModo: (m: Modo) => void; alGuardar: (id: string) => void }) {
-  const t = useTranslations("shady.charla");
-  const enEstaPc = useEnEstaPc();
-  const gruposConversar = useGruposConversar();
-  const nombreMotor = useNombreMotor();
-  const idioma = useLocale() === "en" ? "en" : "es";
-  const { mensajeLargo, errorLegible } = useTextosCharla();
+function useCharlaGuardada(id: string | undefined, proyectos: ResumenProyecto[]) {
   const [motor, setMotor] = useState<string>("auto");
   // La conversación nueva hereda el proyecto elegido en «Nueva conversación en este proyecto». Se lee sin olvidarlo
   // (React puede llamar dos veces al inicializador) y se olvida al montar.
@@ -445,25 +439,7 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
   const nombreProyecto = proyecto ? proyectos.find((p) => p.id === proyecto)?.nombre : undefined;
   const [mensajes, setMensajes] = useState<Mensaje[]>([]);
   const [cargando, setCargando] = useState(!!id);
-  const [texto, setTexto] = useState("");
-  const [pensando, setPensando] = useState(false);
-  const [estimado, setEstimado] = useState<number | undefined>();
-  const [olvidados, setOlvidados] = useState(0);
-  const [resumiendo, setResumiendo] = useState(false);
-  const [adjunto, setAdjunto] = useState<AdjuntoCharla | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const final = useRef<HTMLDivElement>(null);
-
-  const contextoIA = useContextoShady(motor, false, setError, setAdjunto);
-  const tAcc = useTranslations("shady.compositor.acciones");
-  const tope = topeCharla(motor, estado);
-  /** Cuánto del espacio para el modelo ya ocupa la conversación (desde el último resumen). */
-  const uso = usoContexto(mensajes, tope);
-  const turno = useRef<AbortController | null>(null);
-  const cola = useColaCharla();
-  const borrador = useRef("");
-  useEffect(() => () => turno.current?.abort(), []);
-  const esperaGpu = useEsperaTarjeta();
 
   // Una conversación guardada: se trae con sus mensajes y su modelo.
   useEffect(() => {
@@ -477,6 +453,36 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
     }, (e: unknown) => vivo && setError(e instanceof Error ? e.message : String(e))).finally(() => vivo && setCargando(false));
     return () => { vivo = false; };
   }, [id]);
+
+  return { motor, setMotor, proyecto, nombreProyecto, mensajes, setMensajes, cargando, error, setError };
+}
+
+function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuardar }: { id?: string; proyectos: ResumenProyecto[]; estado: Estado; agentes: number; cuentas: React.ReactNode; cambiarModo: (m: Modo) => void; alGuardar: (id: string) => void }) {
+  const t = useTranslations("shady.charla");
+  const enEstaPc = useEnEstaPc();
+  const gruposConversar = useGruposConversar();
+  const nombreMotor = useNombreMotor();
+  const idioma = useLocale() === "en" ? "en" : "es";
+  const { mensajeLargo, errorLegible } = useTextosCharla();
+  const { motor, setMotor, proyecto, nombreProyecto, mensajes, setMensajes, cargando, error, setError } = useCharlaGuardada(id, proyectos);
+  const [texto, setTexto] = useState("");
+  const [pensando, setPensando] = useState(false);
+  const [estimado, setEstimado] = useState<number | undefined>();
+  const [olvidados, setOlvidados] = useState(0);
+  const [resumiendo, setResumiendo] = useState(false);
+  const [adjunto, setAdjunto] = useState<AdjuntoCharla | null>(null);
+  const final = useRef<HTMLDivElement>(null);
+
+  const contextoIA = useContextoShady(motor, false, setError, setAdjunto);
+  const tAcc = useTranslations("shady.compositor.acciones");
+  const tope = topeCharla(motor, estado);
+  /** Cuánto del espacio para el modelo ya ocupa la conversación (desde el último resumen). */
+  const uso = usoContexto(mensajes, tope);
+  const turno = useRef<AbortController | null>(null);
+  const cola = useColaCharla();
+  const borrador = useRef("");
+  useEffect(() => () => turno.current?.abort(), []);
+  const esperaGpu = useEsperaTarjeta();
 
   // Cada mensaje nuevo queda a la vista, encima de la barra.
   useEffect(() => {
@@ -747,8 +753,21 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
     );
   }
 
-  const alternativa = error && herramienta === "charlar" && (texto.trim() || adjunto)
-    ? alternativaCharla(motor, error, estado.modelos?.map(m => m.id) ?? [], modelosApagados()) : null;
+  function avisosCharla() {
+    const alternativa = error && herramienta === "charlar" && (texto.trim() || adjunto)
+      ? alternativaCharla(motor, error, estado.modelos?.map(m => m.id) ?? [], modelosApagados()) : null;
+    return (
+      <>
+        {error && <Aviso tipo="error">{error}</Aviso>}
+        {alternativa && <button type="button" className="boton boton-primario self-start" disabled={pensando || resumiendo}
+          onClick={() => { setMotor(alternativa.id); void enviar(undefined, alternativa.id); }}>
+          {t("continuarCon", { modelo: alternativa.nombre })}
+        </button>}
+        {esperaGpu.aviso && <EsperaTarjeta espera={esperaGpu} nube={!!estado.nube && !contextoIA.datos.imagenes?.length} />}
+        {pensando && herramienta === "charlar" && <button type="button" className="boton self-start px-3 py-1 text-sm" onClick={() => turno.current?.abort()}>{t("cancelarEspera")}</button>}
+      </>
+    );
+  }
 
   function compositorCharla() {
     return (
@@ -806,13 +825,7 @@ function Charla({ id, proyectos, estado, agentes, cuentas, cambiarModo, alGuarda
       {nombreProyecto && <p className="pastilla-sutil self-start">{t("enProyecto", { nombre: nombreProyecto })}</p>}
       {historialCharla()}
       <AvisoOlvido olvidados={olvidados} nueva={nueva} />
-      {error && <Aviso tipo="error">{error}</Aviso>}
-      {alternativa && <button type="button" className="boton boton-primario self-start" disabled={pensando || resumiendo}
-        onClick={() => { setMotor(alternativa.id); void enviar(undefined, alternativa.id); }}>
-        {t("continuarCon", { modelo: alternativa.nombre })}
-      </button>}
-      {esperaGpu.aviso && <EsperaTarjeta espera={esperaGpu} nube={!!estado.nube && !contextoIA.datos.imagenes?.length} />}
-      {pensando && herramienta === "charlar" && <button type="button" className="boton self-start px-3 py-1 text-sm" onClick={() => turno.current?.abort()}>{t("cancelarEspera")}</button>}
+      {avisosCharla()}
       <div ref={final} />
       {compositorCharla()}
     </>

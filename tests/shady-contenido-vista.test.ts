@@ -87,6 +87,22 @@ it("la conversación, el cambio y la nueva esperan a que el servicio responda", 
   expect(props("tarea")).toMatchObject({ id: "t1", estadoMotor: ESTADO });
 });
 
+it.each([
+  [200, { motor: "auto", mensajes: [{ rol: "persona", texto: "Hola de nuevo" }] }, "Hola de nuevo"],
+  [404, { error: "Conversación perdida" }, 'role="alert">Conversación perdida'],
+] as const)("al abrir una charla muestra la respuesta %i y mantiene el compositor", async (status, datos, esperado) => {
+  expect(await abrir({ tipo: "charla", id: "c1" })).toContain("abriendo");
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => url.endsWith("/charlas/c1")
+    ? { ok: status === 200, status, json: async () => datos }
+    : { ok: true, status: 200, json: async () => ESTADO }));
+  for (const f of [...e.efectos]) f();
+  await esperar();
+  const html = pintar();
+  expect(html).not.toContain("abriendo");
+  expect(html).toContain(esperado);
+  expect(html).toContain("[compositor shady-texto]");
+});
+
 it("un cambio abierto lleva al tablero, a su continuación y actualiza el historial", async () => {
   await abrir({ tipo: "tarea", id: "t1" });
   llamar(props("tarea"), "irTablero");
