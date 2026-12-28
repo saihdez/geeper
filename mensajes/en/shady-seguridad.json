@@ -86,6 +86,22 @@
     "archivo-privado": { "titulo": "A private file would ship with what you publish", "pasa": "Anyone who gets the app or opens the site could read it.", "hacer": "Take it out and, if it had keys, change them." },
     "otro": { "titulo": "Code to look at", "pasa": "It looks like a known problem.", "hacer": "Ask to have it checked." }
   },
+  "skills": {
+    "titulo": "Your agents' skills",
+    "que": "A skill is a set of instructions your AI obeys. They are checked every hour and you get a notice if one changed and now has something odd. It doesn't use AI and nothing leaves this computer.",
+    "pendientes": "{n, plural, one {# skill to look at} other {# skills to look at}}",
+    "bien": "{n, plural, one {# skill, nothing odd} other {# skills, nothing odd}}",
+    "senales": "These are signals, not confirmed problems: often it's a guide that names something dangerous so that it isn't done.",
+    "fallo": "These couldn't be checked this time: {lista}. It will retry by itself.",
+    "visto": "I looked, it's fine",
+    "quitar": "Go remove it",
+    "clase": {
+      "instrucciones": "It has phrases that could change what your AI obeys.",
+      "datos": "It could read your keys or data, or send them out.",
+      "codigo": "It has code or permissions broader than usual.",
+      "otro": "It looks like something worth checking."
+    }
+  },
   "pedido": "Check and fix what the security check found in the “{repo}” repo.\n\n{lista}\n\nHow:\n- Use the revision-seguridad skill if you have it.\n- These are signals. Before changing anything, read the code and check three things: that it can be reached from a real entry point, that the data is controlled by someone without that permission, and that they would gain something they didn't have. If any fails, don't change it: say which one and the line that shows it.\n- Dependencies: move to the first fixed version without jumping a major version. If another one brings it in, update that one or pin the version. Propose major jumps instead of doing them.\n- Keys: never show, copy or test their value. Take them out of the code and tell me which ones I have to change. Don't rewrite git history.\n- Code: a test that fails because of the problem, the smallest fix, and the test passing. Look for the same pattern in the rest of the repo.\n- Don't silence warnings with exclusion comments. Don't test anything against production or live sites.\n- Run types, lint and the tests for what you touch.\n\nAt the end, in simple words: what you confirmed and fixed, what didn't affect us and why, what you couldn't check and what I have to do.",
   "pedidoResto": "…and {n} more: see them with `revisar-seguridad . --nombre {repo}`."
 }

@@ -42,9 +42,37 @@ export const Revision = z.object({
 export type Revision = z.infer<typeof Revision>;
 
 export interface RepoSeguridad { repo: string; revision: Revision | null; trabajando: boolean; error?: string }
-export interface EstadoSeguridad { instalado: boolean; repos: RepoSeguridad[] }
+
+/** Lo que busca una señal en una skill: cambiar a quién obedece la IA, tus datos, o código que corre solo. */
+export const CLASES_SKILL = ["instrucciones", "datos", "codigo", "otro"] as const;
+const SenalSkill = z.object({
+  id: z.string(), regla: z.string(), nivel: z.enum(["HIGH", "CRITICAL"]), clase: z.enum(CLASES_SKILL).catch("otro"),
+  archivo: z.string(), linea: z.number().nullish(), texto: z.string(),
+});
+export type SenalSkill = z.infer<typeof SenalSkill>;
+/** ~/.cache/revisar-skills/estado.json, que escribe `revisar-skills`. */
+export const RevisionSkills = z.object({
+  version: z.literal(1), fecha: z.string(),
+  skills: z.record(z.string(), z.object({ senales: z.array(SenalSkill), vistas: z.array(z.string()), fallo: z.string().optional() })),
+});
+/** Sólo lo que la persona no miró todavía. `sinRevisar`: las que esta vez no se pudieron revisar; nunca cuentan como sanas. */
+export interface ResumenSkills { fecha: string; total: number; pendientes: { skill: string; senales: SenalSkill[] }[]; sinRevisar: string[] }
+export function resumirSkills(r: z.infer<typeof RevisionSkills>): ResumenSkills {
+  const skills = Object.entries(r.skills);
+  return {
+    fecha: r.fecha, total: skills.length,
+    pendientes: skills.map(([skill, s]) => ({ skill, senales: s.senales.filter((x) => !s.vistas.includes(x.id)) })).filter((s) => s.senales.length > 0),
+    sinRevisar: skills.filter(([, s]) => s.fallo).map(([skill]) => skill),
+  };
+}
+export interface EstadoSkills { resumen: ResumenSkills | null; trabajando: boolean; error?: string }
+
+/** `skills` falta si en este equipo no está `revisar-skills`, o si el servicio es de antes. */
+export interface EstadoSeguridad { instalado: boolean; repos: RepoSeguridad[]; skills?: EstadoSkills }
 
 export const PedidoDecision = z.object({ id: z.string().min(1).max(300), motivo: z.enum(MOTIVOS).nullable(), nota: z.string().trim().max(500).optional() });
+
+export const PedidoVista = z.object({ skill: z.string().min(1).max(200) });
 
 export const abiertos = (r: Revision | null) => (r?.problemas ?? []).filter((p) => !p.descartado);
 

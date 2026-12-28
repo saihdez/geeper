@@ -2409,3 +2409,19 @@ aparte que ocuparía memoria todo el día, y lo que faltaba cabía en código pr
 - **La maqueta no se le da al modelo de video.** Guiarlo con ella (VACE) copiaría las cajas y no se ha medido con la tarjeta.
 - **Mientras se filma**, la página del proyecto muestra el ensayo, también si se pidió desde el chat.
 - **En los demás repos:** comando y skill `ensayo-camara` (el motor en C++, sólo por procesador); los pone al día `skills-ensayo`.
+
+## 134. Skills revisadas antes de obedecerlas (2026-12-27, SkillSpector de NVIDIA)
+
+**Decisión:** ShadyAI → Seguridad suma «Skills de tus agentes». Casi todas las skills de esta PC se actualizan solas desde repos ajenos, y nadie
+miraba si una traía algo malo. [SkillSpector](https://github.com/NVIDIA/SkillSpector) (Apache-2.0) corre sin IA y con la base de avisos ya bajada.
+
+- **Sólo avisa de lo nuevo.** Tal cual, SkillSpector daba 18 skills de 170 como «no instalar», y ninguna de las señales graves resultó
+  un problema al leerlas: eran guías que nombran el peligro para evitarlo. `~/.local/bin/revisar-skills` guarda lo ya mirado.
+- **Una señal se reconoce por la línea que marca**, no por su número ni por las de al lado: editar otro párrafo no la repite.
+- **Cada hora, sólo las que cambiaron.** Lo que no se pudo revisar se dice y nunca cuenta como sano. Nada se quita solo.
+- **Llega después de actualizarse la skill**, no antes: avisa, no impide. Tampoco lee archivos de más de 1 MB ni entiende lo que hace el código.
+- **Antes de instalar una ajena:** `revisar-skills <carpeta o https://…>`.
+
+**De la misma lista:** claude-mem no se instala (engancha cada acción, gasta un modelo en resumirla y trae telemetría encendida); la idea de buscar en
+sesiones pasadas quedó en el comando `recordar`, sin IA. Ponytail y Agent Reach siguen fuera (§125). FreeLLMAPI ya estaba: `freellmapi-al-dia`
+lo actualiza con respaldo y vuelta atrás.

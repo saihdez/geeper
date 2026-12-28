@@ -2,7 +2,7 @@ import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync 
 import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { CLASES, contar, lineaProblema, Revision, tocaRevisar } from "@/servicios/shady/seguridad";
+import { CLASES, CLASES_SKILL, contar, lineaProblema, Revision, tocaRevisar } from "@/servicios/shady/seguridad";
 import { atenderSeguridad } from "../scripts/shady/seguridad";
 import es from "../mensajes/es/shady-seguridad.json";
 import en from "../mensajes/en/shady-seguridad.json";
@@ -45,7 +45,10 @@ describe("lo común", () => {
     expect(tocaRevisar(r, "abc", horas(24))).toBe(true);
   });
   it("cada clase tiene sus textos en los dos idiomas", () => {
-    for (const m of [es, en]) expect(Object.keys(m.clase).sort()).toEqual([...CLASES].sort());
+    for (const m of [es, en]) {
+      expect(Object.keys(m.clase).sort()).toEqual([...CLASES].sort());
+      expect(Object.keys(m.skills.clase).sort()).toEqual([...CLASES_SKILL].sort());
+    }
   });
 });
 
@@ -60,6 +63,8 @@ describe.skipIf(process.platform === "win32")("el servicio", () => {
     chmodSync(cli, 0o755);
     vi.stubEnv("SEGURIDAD_CLI", cli);
     vi.stubEnv("SEGURIDAD_DATOS", dir);
+    vi.stubEnv("SKILLS_CLI", path.join(dir, "sin-instalar"));
+    vi.stubEnv("SKILLS_ESTADO", path.join(dir, "skills.json"));
     mkdirSync(path.join(dir, "geeper"));
     writeFileSync(path.join(dir, "geeper", "revision.json"), JSON.stringify(CRUDA));
   });
@@ -82,6 +87,20 @@ describe.skipIf(process.platform === "win32")("el servicio", () => {
   });
   it("dice por qué no se pudo guardar", async () => {
     expect(await atenderSeguridad("POST", ["seguridad", "geeper", "decision"], repos, async () => ({ id: "falla", motivo: null }))).toEqual([409, { error: "No encuentro ese problema." }]);
+  });
+  it("skills: sin la herramienta no aparecen; con ella, sólo lo que falta mirar y lo que no se pudo revisar", async () => {
+    const estado = async () => (await atenderSeguridad("GET", ["seguridad"], repos, nada))![1] as { skills?: unknown };
+    expect((await estado()).skills).toBeUndefined();
+    expect((await atenderSeguridad("POST", ["seguridad", "@skills"], repos, nada))![0]).toBe(409);
+    vi.stubEnv("SKILLS_CLI", path.join(dir, "cli"));
+    expect((await estado()).skills).toEqual({ resumen: null, trabajando: false });
+    const s = (id: string) => ({ id, regla: "E2", nivel: "HIGH", clase: "datos", archivo: "SKILL.md", linea: 3, texto: "x" });
+    writeFileSync(path.join(dir, "skills.json"), JSON.stringify({ version: 1, fecha: F, skills: {
+      vista: { senales: [s("a")], vistas: ["a"] }, nueva: { senales: [s("a"), s("b")], vistas: ["a"] }, rota: { senales: [], vistas: [], fallo: "tardó demasiado" },
+    } }));
+    expect((await estado()).skills).toMatchObject({ resumen: { total: 3, pendientes: [{ skill: "nueva", senales: [{ id: "b" }] }], sinRevisar: ["rota"] } });
+    expect((await atenderSeguridad("POST", ["seguridad", "@skills", "visto"], repos, async () => ({ skill: "nueva" })))![0]).toBe(200);
+    expect(recibido()).toEqual(["--visto=nueva"]);
   });
   it("revisa a pedido", async () => {
     expect((await atenderSeguridad("POST", ["seguridad", "geeper"], repos, nada))![0]).toBe(202);

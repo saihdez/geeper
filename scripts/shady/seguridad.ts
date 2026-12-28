@@ -2,18 +2,22 @@
  * ShadyAI → Seguridad, en el servicio de Linux. Corre `~/.local/bin/revisar-seguridad <ruta> --nombre <repo>` (sin IA,
  * sin tarjeta y sin conexión) y lee ~/.cache/revisar-seguridad/<repo>/revision.json. Las herramientas las pone al día
  * `skills-seguridad`. Una revisión a la vez; solas, una vez al día y después de integrar.
- * Rutas: GET /seguridad, POST /seguridad/<repo>, POST /seguridad/<repo>/decision.
+ * También las skills de los agentes, con `revisar-skills` (SkillSpector): cada hora, sólo las que cambiaron.
+ * Rutas: GET /seguridad, POST /seguridad/<repo>, POST /seguridad/<repo>/decision, POST /seguridad/@skills, POST /seguridad/@skills/visto.
  */
 import { existsSync, readFileSync, statSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { correr } from "../../src/lib/proceso";
 import { NOMBRE_REPO } from "../../src/servicios/shady/mapas";
-import { PedidoDecision, Revision, tocaRevisar, type EstadoSeguridad } from "../../src/servicios/shady/seguridad";
+import { PedidoDecision, PedidoVista, resumirSkills, Revision, RevisionSkills, tocaRevisar, type EstadoSeguridad, type EstadoSkills } from "../../src/servicios/shady/seguridad";
 
 const CASA = os.homedir();
 const CLI = () => process.env.SEGURIDAD_CLI ?? path.join(CASA, ".local", "bin", "revisar-seguridad");
 const DATOS = () => process.env.SEGURIDAD_DATOS ?? path.join(CASA, ".cache", "revisar-seguridad");
+const CLI_SKILLS = () => process.env.SKILLS_CLI ?? path.join(CASA, ".local", "bin", "revisar-skills");
+const ESTADO_SKILLS = () => process.env.SKILLS_ESTADO ?? path.join(CASA, ".cache", "revisar-skills", "estado.json");
+const CADA_SKILLS = 3_600_000;
 const LIMITE = 15 * 60_000;
 const ESPERA_TRAS_FALLO = 3_600_000;
 
@@ -39,8 +43,8 @@ function revisionDe(repo: string): Revision | null {
 }
 
 /** nice: la revisión usa varios núcleos y no debe estorbar a lo que la persona esté haciendo. */
-async function comando(args: string[]): Promise<void> {
-  const r = await correr("nice", ["-n", "15", CLI(), ...args], {
+async function comando(args: string[], cli = CLI()): Promise<void> {
+  const r = await correr("nice", ["-n", "15", cli, ...args], {
     env: { ...process.env, PATH: [path.join(CASA, ".local", "bin"), process.env.PATH ?? ""].join(path.delimiter) },
     timeout: LIMITE, signal: null, permitirFallo: true,
   });
@@ -67,8 +71,40 @@ export function revisarSeguridad(repo: string, raiz: string) {
   siguiente();
 }
 
+let skillsTrabajando = false;
+let falloSkills: { texto: string; cuando: number } | undefined;
+
+function skillsDe(): EstadoSkills | undefined {
+  if (!existsSync(CLI_SKILLS())) return undefined;
+  let resumen = null;
+  try { resumen = resumirSkills(RevisionSkills.parse(JSON.parse(readFileSync(ESTADO_SKILLS(), "utf8")))); } catch { /* Todavía no se revisaron. */ }
+  return { resumen, trabajando: skillsTrabajando, ...(falloSkills ? { error: falloSkills.texto } : {}) };
+}
+
+function revisarSkills() {
+  if (skillsTrabajando) return;
+  skillsTrabajando = true;
+  void comando([], CLI_SKILLS())
+    .then(() => { falloSkills = undefined; }, (e: unknown) => { falloSkills = { texto: e instanceof Error ? e.message : "No se pudo revisar.", cuando: Date.now() }; })
+    .finally(() => { skillsTrabajando = false; });
+}
+
+async function atenderSkills(accion: string | undefined, leerCuerpo: () => Promise<unknown>): Promise<[number, unknown]> {
+  if (!existsSync(CLI_SKILLS())) return [409, { error: "En este equipo no está la revisión de skills." }];
+  if (!accion) { revisarSkills(); return [202, skillsDe()]; }
+  if (accion !== "visto") return [404, { error: "No existe." }];
+  if (skillsTrabajando) return [409, { error: "Se están revisando. Inténtalo cuando termine." }];
+  const { skill } = PedidoVista.parse(await leerCuerpo());
+  try { await comando([`--visto=${skill}`], CLI_SKILLS()); } catch (e) {
+    return [409, { error: e instanceof Error ? e.message : "No se pudo guardar." }];
+  }
+  return [200, skillsDe()];
+}
+
 export function vigilarSeguridad(disponibles: () => Promise<Record<string, string>>) {
   const mirar = async () => {
+    const skills = skillsDe();
+    if (skills && Date.now() - Math.max(falloSkills?.cuando ?? 0, Date.parse(skills.resumen?.fecha ?? "") || 0) >= CADA_SKILLS) revisarSkills();
     if (!instalado()) return;
     for (const [repo, raiz] of Object.entries(await disponibles())) {
       if (trabajando(repo) || Date.now() - (errores.get(repo)?.cuando ?? 0) < ESPERA_TRAS_FALLO) continue;
@@ -83,7 +119,9 @@ export function vigilarSeguridad(disponibles: () => Promise<Record<string, strin
 }
 
 export function estadoSeguridad(repos: Record<string, string>): EstadoSeguridad {
+  const skills = skillsDe();
   return {
+    ...(skills ? { skills } : {}),
     instalado: instalado(),
     repos: Object.keys(repos).filter((r) => NOMBRE_REPO.test(r)).map((repo) => ({
       repo, revision: revisionDe(repo), trabajando: trabajando(repo), ...(errores.has(repo) ? { error: errores.get(repo)!.texto } : {}),
@@ -95,6 +133,8 @@ export function estadoSeguridad(repos: Record<string, string>): EstadoSeguridad 
 export async function atenderSeguridad(metodo: string, partes: string[], repos: Record<string, string>, leerCuerpo: () => Promise<unknown>): Promise<[number, unknown] | null> {
   if (partes[0] !== "seguridad") return null;
   if (metodo === "GET" && partes.length === 1) return [200, estadoSeguridad(repos)];
+  // «@» no puede ir en el nombre de un repo.
+  if (metodo === "POST" && partes[1] === "@skills" && partes.length <= 3) return atenderSkills(partes[2], leerCuerpo);
   const repo = partes[1] ?? "";
   const raiz = NOMBRE_REPO.test(repo) && Object.hasOwn(repos, repo) ? repos[repo] : undefined;
   if (!raiz) return [404, { error: "No conozco ese repo." }];
