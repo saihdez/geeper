@@ -71,6 +71,8 @@ export const TIPOS = {
   "modelo.crear": { motor: "mpt", usaGpu: true, nombre: "Video de modelo" },
   // «One-shot» (one-shot.ts): una imagen y su clip continuo; con música, siguen la canción y el render.
   "oneshot.crear": { motor: "mpt", usaGpu: true, nombre: "One-shot" },
+  // «Tu foto en video» (foto-video.ts): tu producto en tres tomas, o lo que pasa entre dos fotos.
+  "foto.video": { motor: "mpt", usaGpu: true, nombre: "Tu foto en video" },
   "escena.rehacer": { motor: "mpt", usaGpu: true, nombre: "Rehacer la toma" },
   // Imagen de una escena con IA (imagen-escena.ts): Z-Image o Qwen Edit en Wan2GP, toda la GPU.
   "escena.imagen": { motor: "mpt", usaGpu: true, nombre: "Imagen de una escena con IA" },

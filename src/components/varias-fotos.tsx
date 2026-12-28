@@ -1,6 +1,7 @@
 "use client";
 /** «Varias fotos»: el mismo arreglo a muchas, o una en todas las medidas (src/servicios/fotos-lote.ts, sin tarjeta). */
 import { useTranslations } from "next-intl";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { FONDOS_LOTE, FORMAS_LOTE, MAX_FOTOS_LOTE } from "@/lib/fotos-lote";
 import { Aviso, Barra, postJson } from "./comun";
@@ -13,10 +14,14 @@ const A_LA_VISTA = 8;
 export function VariasFotos() {
   const t = useTranslations("acciones.varias");
   const { datos, recargar } = useEstudio("lote");
-  const [fotos, setFotos] = useState<string[]>([]);
-  const [formas, setFormas] = useState<Forma[]>([]);
+  // «La misma foto en todas las medidas» llega con `?para=medidas&foto=m_…`.
+  const params = useSearchParams();
+  const foto = params.get("foto");
+  const medidas = params.get("para") === "medidas";
+  const [fotos, setFotos] = useState<string[]>(foto && /^m_[a-f0-9]{32}$/.test(foto) ? [foto] : []);
+  const [formas, setFormas] = useState<Forma[]>(medidas ? [...FORMAS_LOTE] : []);
   const [fondo, setFondo] = useState<(typeof FONDOS_LOTE)[number]>("dejar");
-  const [color, setColor] = useState(true);
+  const [color, setColor] = useState(!medidas);
   const [enviando, setEnviando] = useState(false);
   const [aviso, setAviso] = useState<{ tipo: "ok" | "error"; texto: string } | null>(null);
   const hechos = (datos?.trabajos ?? []).filter((x) => x.estado !== "cancelado");

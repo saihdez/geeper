@@ -921,6 +921,11 @@
     "conTarjeta": "The AI draws the background and matches the light: it uses the video card and takes about a minute. It may change a detail of the photo."
   },
   "tablero": {
+    "deIdea": "Build a board from my idea",
+    "deIdeaEjemplo": "coffee shop with plants and light wood",
+    "armar": "Build",
+    "buscandoFotos": "Finding photos…",
+    "deIdeaNota": "It brings eight free photos from the internet. What you write is searched on Wikimedia and Openverse: leave out private details.",
     "imagenDelTablero": "Board image",
     "notaEtiqueta": "Note: {texto}",
     "escribeIdea": "Write an idea…",

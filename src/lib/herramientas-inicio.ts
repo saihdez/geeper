@@ -60,6 +60,7 @@ const TARJETAS: Record<IdHerramienta, Tarjeta> = {
   clips: { color: "#fb923c", icono: I.tijera },
   grabar: { color: "#f87171", icono: I.grabar, insignia: "nuevo" },
   videoModelo: { color: "#f472b6", icono: I.pasarela, insignia: "nuevo" },
+  fotoVideo: { color: "#f472b6", icono: I.cuadro, insignia: "nuevo" },
   oneShot: { color: "#fb923c", icono: I.cuadro, insignia: "nuevo" },
   avatares: { color: "#34d399", icono: I.persona },
   escenas3d: { color: "#facc15", icono: I.escena },

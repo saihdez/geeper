@@ -48,6 +48,9 @@
   "herramientas": {
     "fondo": { "titulo": "Quitar o cambiar el fondo", "que": "Deja sólo a la persona o la cosa." },
     "angulos": { "titulo": "Verlo desde otro lado", "que": "La misma foto, con la cámara en otro lugar." },
+    "productoVideo": { "titulo": "Tu producto en video", "que": "Tres tomas en un lugar bonito, con movimiento y música." },
+    "transicion": { "titulo": "De una foto a otra", "que": "Un video con lo que pasa entre dos fotos: antes y después." },
+    "medidas": { "titulo": "La misma foto en todas las medidas", "que": "Cuadrada, publicación, historia y horizontal, sin cortar lo importante." },
     "variasFotos": { "titulo": "Arreglar muchas a la vez", "que": "Luz, fondo y medidas para todo tu catálogo." },
     "foto3d": { "titulo": "Pasarlo a 3D", "que": "Un modelo que puedes girar." }
   },

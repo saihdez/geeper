@@ -143,7 +143,15 @@ export const IDS_ACCION = LISTA.map((a) => a.id) as [IdAccion, ...IdAccion[]];
 export const accionFoto = (id: string) => ACCIONES_FOTO.find((a) => a.id === id);
 
 /** Herramientas que ya tienen su página y se ofrecen junto a las acciones. */
-export const HERRAMIENTAS_FOTO = { fondo: "/fondo", angulos: "/angulos", variasFotos: "/varias-fotos", foto3d: "/foto-a-3d" } as const;
+export const HERRAMIENTAS_FOTO: Record<"productoVideo" | "transicion" | "medidas" | "variasFotos" | "fondo" | "angulos" | "foto3d", { ruta: string; tema: TemaAccion; /** Recibe la foto elegida (`foto=`). */ foto?: true }> = {
+  productoVideo: { ruta: "/foto-a-video?modo=producto", tema: "producto", foto: true },
+  transicion: { ruta: "/foto-a-video?modo=transicion", tema: "redes", foto: true },
+  medidas: { ruta: "/varias-fotos?para=medidas", tema: "redes", foto: true },
+  variasFotos: { ruta: "/varias-fotos", tema: "arreglar" },
+  fondo: { ruta: "/fondo", tema: "arreglar" },
+  angulos: { ruta: "/angulos", tema: "arreglar" },
+  foto3d: { ruta: "/foto-a-3d", tema: "producto" },
+};
 
 export const MAX_TEXTO_ACCION = 200;
 

@@ -63,6 +63,10 @@
       "titulo": "Model video",
       "palabras": "model video models fashion runway poses sexy clothes posing woman man"
     },
+    "fotoVideo": {
+      "titulo": "Your photo as a video",
+      "palabras": "photo to video product animate photo before and after transition first last frame foto producto"
+    },
     "oneShot": {
       "titulo": "One-shot",
       "palabras": "one shot continuous take no cuts clip image to video animate photo camera"
@@ -288,6 +292,7 @@
   "herramientas": {
     "nuevo": "From an idea to a video with voice, music and subtitles.",
     "videoModelo": "An AI-made model poses in a short video with music.",
+    "fotoVideo": "Your product in motion, or what happens between two photos.",
     "oneShot": "An AI-made image moves in a single clip, with no cuts.",
     "crearImagen": "Write what you want to see and get the image.",
     "audio": "A song, or a voice that reads your text.",
@@ -681,6 +686,47 @@
     "otrosEstilos": "Identities",
     "presenta": "Presented by {nombre}",
     "quitarAvatar": "Remove"
+  },
+  "fotoVideo": {
+    "titulo": "Your photo as a video",
+    "texto": "Choose a photo and Geeper sets it in motion.",
+    "que": "What do you want to do?",
+    "modos": {
+      "producto": "Your product as a video",
+      "transicion": "From one photo to another"
+    },
+    "elige": {
+      "producto": "Your product (one to three photos, from different sides)",
+      "transicion": "Tap the first photo, then the last one"
+    },
+    "principio": "Start",
+    "final": "End",
+    "invertir": "Swap them",
+    "tuFoto": "Your photo {n}",
+    "lugar": "Where do we show it?",
+    "lugares": {
+      "estudio": "Studio",
+      "mesa": "Table in morning light",
+      "naturaleza": "Nature",
+      "ciudad": "City terrace",
+      "oscuro": "Dark and elegant"
+    },
+    "texto_producto": "What is it? (optional)",
+    "ejemplo_producto": "A handmade blue ceramic mug",
+    "texto_transicion": "What happens between them? (optional)",
+    "ejemplo_transicion": "The empty lot turns into the finished house",
+    "pasosTitulo": "What it will do · about {min} minutes",
+    "pasos": {
+      "fotos": "Three new photos of your product in that place",
+      "animar": "{n, plural, one {Set it in motion} other {Set them in motion, one by one}}",
+      "unir": "Save the video",
+      "musica": "Add music"
+    },
+    "crear": "Create the video",
+    "creando": "Creating…",
+    "faltaFoto": "a photo",
+    "faltaFinal": "the last photo",
+    "permiso": "Use photos that are yours or that you may use. The video goes to “My videos” and you can keep using Geeper meanwhile."
   },
   "oneShot": {
     "intro": "Describe an image and how it moves. Geeper draws it and animates it in a single clip, with no cuts.",
@@ -1232,6 +1278,9 @@
       },
       "grabacion": {
         "editar": "Editing your recording"
+      },
+      "foto": {
+        "video": "Turning your photo into a video"
       },
       "oneshot": {
         "crear": "Creating your one-shot"

@@ -46,9 +46,10 @@ export function GaleriaAcciones({ foto, soltarFoto, hechas, abrir }: { foto: str
   };
   const acciones = (tema ? ACCIONES_FOTO : MEZCLADAS).filter((a) => (!tema || a.tema === tema) && coincide(textos(a.id)));
   const herramientas = (Object.keys(HERRAMIENTAS_FOTO) as (keyof typeof HERRAMIENTAS_FOTO)[])
-    .map((id) => ({ herramienta: id, titulo: t(`herramientas.${id}.titulo`), que: t(`herramientas.${id}.que`) }))
-    .filter((h) => (!tema || tema === "arreglar") && coincide(h));
-  const tarjetas = [...acciones, ...herramientas];
+    .map((id) => ({ herramienta: id, ...HERRAMIENTAS_FOTO[id], titulo: t(`herramientas.${id}.titulo`), que: t(`herramientas.${id}.que`) }))
+    .filter((h) => (!tema || tema === h.tema) && coincide(h));
+  // Las que hacen un video van adelante; el resto de las herramientas, al final.
+  const tarjetas = [...herramientas.slice(0, 1).filter((h) => h.herramienta === "productoVideo"), ...acciones, ...herramientas.filter((h) => h.herramienta !== "productoVideo")];
   const { pagina, botones } = usePaginado(tarjetas, [9, 6], `${tema}|${busca}`);
   const clase = "tarjeta group flex h-full w-full flex-col overflow-hidden text-left transition-colors duration-150 hover:bg-white/5";
   return (
@@ -71,7 +72,7 @@ export function GaleriaAcciones({ foto, soltarFoto, hechas, abrir }: { foto: str
       <ul className="grid list-none grid-cols-2 gap-2 p-0 md:grid-cols-3">
         {pagina.map((x) => {
           if ("herramienta" in x) return (
-            <li key={x.herramienta}><Link href={HERRAMIENTAS_FOTO[x.herramienta]} className={clase}><Cara dibujo="herramienta" titulo={x.titulo} que={x.que} /></Link></li>
+            <li key={x.herramienta}><Link href={x.foto && foto ? `${x.ruta}&foto=${foto}` : x.ruta} className={clase}><Cara dibujo="herramienta" titulo={x.titulo} que={x.que} /></Link></li>
           );
           const { titulo, que } = textos(x.id);
           return (

@@ -49,6 +49,8 @@ import { crearMusica, PedidoMusica } from "@/servicios/musica-ia";
 import { fotosEnTodo } from "@/servicios/medios-libres";
 import { generarImagenEscena, PedidoImagenEscena } from "@/servicios/imagen-escena";
 import { arreglarFotos } from "@/servicios/fotos-lote";
+import { PedidoFotoVideo } from "@/lib/foto-video";
+import { crearFotoVideo } from "@/servicios/foto-video";
 import { generarParaArtcraft, quitarFondoParaArtcraft } from "@/servicios/artcraft-motor/generar";
 import { crearFoto3d } from "@/servicios/foto3d";
 import { crearLiviano } from "@/servicios/liviano3d";
@@ -749,6 +751,13 @@ async function oneShotCrear(t: Trabajo, h: Herramientas): Promise<Salida> {
   return { resultado, siguiente: siguienteDe(t.payload, { pedido: { animo: pedido.animo } }) };
 }
 
+async function fotoVideo(t: Trabajo, h: Herramientas): Promise<Salida> {
+  const pedido = PedidoFotoVideo.parse(t.payload.pedido);
+  const { ctx, empezar } = porTramos(h);
+  const resultado = await crearFotoVideo(ctx, t.proyectoId!, pedido, empezar);
+  return { resultado, siguiente: siguienteDe(t.payload, { pedido: { animo: pedido.animo } }) };
+}
+
 async function escenaRehacer(t: Trabajo, h: Herramientas): Promise<Salida> {
   const pedido = PedidoRehacer.parse(t.payload.pedido);
   await h.etapa(pedido.tipo === "persona" ? "Buscando a la persona en cada cuadro" : "Preparando la toma", 0.01);
@@ -939,6 +948,7 @@ export const EJECUTORES: Record<TipoTrabajo, (t: Trabajo, h: Herramientas) => Pr
   "accion.crear": accionCrear,
   "modelo.crear": modeloCrear,
   "oneshot.crear": oneShotCrear,
+  "foto.video": fotoVideo,
   "escena.rehacer": escenaRehacer,
   "workflow.correr": workflowCorrer,
   "escena3d.crear": escena3dCrear,

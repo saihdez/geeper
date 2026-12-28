@@ -921,6 +921,11 @@
     "conTarjeta": "La IA dibuja el fondo y ajusta la luz: usa la tarjeta de video y tarda alrededor de un minuto. Puede cambiar algún detalle de la foto."
   },
   "tablero": {
+    "deIdea": "Arma un tablero de mi idea",
+    "deIdeaEjemplo": "cafetería con plantas y madera clara",
+    "armar": "Armar",
+    "buscandoFotos": "Buscando fotos…",
+    "deIdeaNota": "Trae ocho fotos libres de internet. Lo que escribes se busca en Wikimedia y Openverse: no pongas datos privados.",
     "imagenDelTablero": "Imagen del tablero",
     "notaEtiqueta": "Nota: {texto}",
     "escribeIdea": "Escribe una idea…",

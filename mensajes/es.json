@@ -63,6 +63,10 @@
       "titulo": "Video de modelo",
       "palabras": "video de modelo modelos moda pasarela poses sexy ropa posar mujer hombre"
     },
+    "fotoVideo": {
+      "titulo": "Tu foto en video",
+      "palabras": "foto a video producto en video animar foto de una foto a otra antes y despues transicion primer ultimo cuadro"
+    },
     "oneShot": {
       "titulo": "One-shot",
       "palabras": "one shot toma continua sin cortes clip imagen a video animar foto plano secuencia camara"
@@ -288,6 +292,7 @@
   "herramientas": {
     "nuevo": "De una idea a un video con voz, música y subtítulos.",
     "videoModelo": "Una modelo creada con IA posa en un video corto con música.",
+    "fotoVideo": "Tu producto en movimiento, o lo que pasa entre dos fotos.",
     "oneShot": "Una imagen creada con IA se mueve en un solo clip, sin cortes.",
     "crearImagen": "Escribe lo que quieres ver y sale la imagen.",
     "audio": "Una canción o una voz que lee tu texto.",
@@ -681,6 +686,47 @@
     "otrosEstilos": "Identidades",
     "presenta": "Presenta {nombre}",
     "quitarAvatar": "Quitar"
+  },
+  "fotoVideo": {
+    "titulo": "Tu foto en video",
+    "texto": "Elige una foto y Geeper la pone en movimiento.",
+    "que": "¿Qué quieres hacer?",
+    "modos": {
+      "producto": "Tu producto en video",
+      "transicion": "De una foto a otra"
+    },
+    "elige": {
+      "producto": "Tu producto (de una a tres fotos, de distintos lados)",
+      "transicion": "Toca primero la foto del principio y luego la del final"
+    },
+    "principio": "Principio",
+    "final": "Final",
+    "invertir": "Darles la vuelta",
+    "tuFoto": "Tu foto {n}",
+    "lugar": "¿Dónde lo mostramos?",
+    "lugares": {
+      "estudio": "Estudio",
+      "mesa": "Mesa con luz de mañana",
+      "naturaleza": "Naturaleza",
+      "ciudad": "Terraza en la ciudad",
+      "oscuro": "Elegante y oscuro"
+    },
+    "texto_producto": "¿Qué es? (opcional)",
+    "ejemplo_producto": "Una taza de cerámica azul hecha a mano",
+    "texto_transicion": "¿Qué pasa entre las dos? (opcional)",
+    "ejemplo_transicion": "El terreno vacío se convierte en la casa terminada",
+    "pasosTitulo": "Qué va a hacer · unos {min} minutos",
+    "pasos": {
+      "fotos": "Tres fotos nuevas de tu producto en ese lugar",
+      "animar": "{n, plural, one {Darle movimiento} other {Darles movimiento, una por una}}",
+      "unir": "Guardar el video",
+      "musica": "Ponerle música"
+    },
+    "crear": "Crear el video",
+    "creando": "Creando…",
+    "faltaFoto": "una foto",
+    "faltaFinal": "la foto del final",
+    "permiso": "Usa fotos tuyas o con permiso. El video queda en «Mis videos» y puedes seguir usando Geeper mientras tanto."
   },
   "oneShot": {
     "intro": "Describe una imagen y cómo se mueve. Geeper la dibuja y la anima en un solo clip, sin cortes.",
@@ -1232,6 +1278,9 @@
       },
       "grabacion": {
         "editar": "Editando tu grabación"
+      },
+      "foto": {
+        "video": "Pasando tu foto a video"
       },
       "oneshot": {
         "crear": "Creando tu one-shot"

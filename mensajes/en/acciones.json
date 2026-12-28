@@ -48,6 +48,9 @@
   "herramientas": {
     "fondo": { "titulo": "Remove or change the background", "que": "Keeps only the person or the thing." },
     "angulos": { "titulo": "See it from another side", "que": "The same photo with the camera somewhere else." },
+    "productoVideo": { "titulo": "Your product as a video", "que": "Three shots in a nice place, with motion and music." },
+    "transicion": { "titulo": "From one photo to another", "que": "A video of what happens between two photos: before and after." },
+    "medidas": { "titulo": "The same photo in every size", "que": "Square, post, story and wide, without cutting what matters." },
     "variasFotos": { "titulo": "Fix many at once", "que": "Light, background and sizes for your whole catalog." },
     "foto3d": { "titulo": "Turn it into 3D", "que": "A model you can spin around." }
   },

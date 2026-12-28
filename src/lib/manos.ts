@@ -7,6 +7,7 @@
  * (también varios pasos encadenados: «crea un video sobre X, tradúcelo al inglés y publícalo») y cómo se arma cada
  * paso para mostrarlo antes de hacerlo. Nada corre sin el «sí» de la persona; publicar pide un segundo «sí».
  */
+import type { LugarFoto } from "./foto-video";
 import { z } from "zod";
 import accionesEs from "../../mensajes/es/acciones.json";
 import { ACCIONES_FOTO } from "./acciones-foto";
@@ -567,6 +568,7 @@ const TIPOS_INVITACION: [RegExp, string][] = [
   [/\bgraduacion\b/, "graduacion"],
   [/\b(inauguracion|negocio|lanzamiento)\b/, "negocio"],
 ];
+const NOMBRE_LUGAR: Record<LugarFoto, string> = { estudio: "Estudio", mesa: "Mesa con luz de mañana", naturaleza: "Naturaleza", ciudad: "Terraza en la ciudad", oscuro: "Elegante y oscuro" };
 const NOMBRE_INVITACION: Datos = { boda: "Boda", xv: "XV años", cumpleanos: "Cumpleaños", bautizo: "Bautizo", babyshower: "Baby shower", graduacion: "Graduación", negocio: "Evento de negocio", otro: "Otra fiesta" };
 const NUMEROS: Datos = { un: "1", una: "1", dos: "2", tres: "3", cuatro: "4" };
 
@@ -588,6 +590,21 @@ const ANTES: Mano[] = [
     ],
     resumen: (d) => `Crear un one-shot${d.imagen ? ` de «${d.imagen}»` : ""}`,
     reconocer: (t) => (/\bone[- ]?shot\b/.test(t) && CREAR.test(t) ? SIN_DATOS : null),
+  },
+  {
+    id: "producto.video",
+    titulo: "Tu producto en video",
+    que: "De una foto de tu producto hace tres tomas en un lugar bonito, las anima y les pone música.",
+    destino: "fotoVideo",
+    tarjeta: true,
+    tarda: "unos 40 minutos",
+    campos: () => [
+      { clave: "foto", etiqueta: "Una foto del producto", tipo: "archivo", acepta: "imagen", requerido: true },
+      { clave: "texto", etiqueta: "¿Qué es? (opcional)", tipo: "texto" },
+      { clave: "lugar", etiqueta: "¿Dónde lo mostramos?", tipo: "opcion", opciones: Object.entries(NOMBRE_LUGAR).map(([valor, etiqueta]) => ({ valor, etiqueta })) },
+    ],
+    resumen: (d) => `Pasar a video la foto de ${d.texto ? `«${d.texto}»` : "tu producto"}`,
+    reconocer: (t) => (/\bproducto\b/.test(t) && /\b(fotos?|imagen)\b/.test(t) && /\b(video|anima|animar)\b/.test(t) ? SIN_DATOS : null),
   },
   {
     id: "modelo.crear",

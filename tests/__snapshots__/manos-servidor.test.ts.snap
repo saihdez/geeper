@@ -1308,6 +1308,42 @@ exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 
 }
 `;
 
+exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 59: producto.video {"foto":"i.png","texto":"una taza","lugar":"mesa"} 1`] = `
+{
+  "llamadas": [
+    {
+      "cuerpo": {
+        "archivo": "File:i.png",
+        "nombre": "i.png",
+      },
+      "params": {},
+      "ruta": "biblioteca",
+      "url": "/api/biblioteca",
+    },
+    {
+      "cuerpo": {
+        "animo": "upbeat",
+        "fotos": [
+          "tok",
+        ],
+        "lugar": "mesa",
+        "modo": "producto",
+        "texto": "una taza",
+      },
+      "params": {},
+      "ruta": "foto-video",
+      "url": "/api/foto-video",
+    },
+  ],
+  "resultado": {
+    "esperar": true,
+    "href": "/proyectos/undefined",
+    "proyecto": undefined,
+    "texto": "Estoy pasando tu producto a video. Al terminar queda en «Mis videos».",
+  },
+}
+`;
+
 exports[`hacerMano: casos especiales > app.abrir sin escritorio manda a su página de Media 1`] = `
 {
   "llamadas": [

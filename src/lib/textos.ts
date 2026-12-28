@@ -26,6 +26,7 @@ export const TIPOS_TRABAJO: Record<TipoTrabajo, string> = {
   "accion.crear": "Filmando tu escena de acción",
   "modelo.crear": "Creando tu video de modelo",
   "oneshot.crear": "Creando tu one-shot",
+  "foto.video": "Pasando tu foto a video",
   "escena.rehacer": "Rehaciendo una toma",
   "workflow.correr": "Usando una receta de imagen",
   "escena3d.crear": "Armando una escena 3D",

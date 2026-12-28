@@ -73,6 +73,7 @@ vi.mock("@/app/api/proyectos/[id]/render/route", () => ({ POST: h.fake("render")
 vi.mock("@/app/api/proyectos/[id]/traducir/route", () => ({ POST: h.fake("traducir") }));
 vi.mock("@/app/api/proyectos/[id]/voz/route", () => ({ POST: h.fake("voz") }));
 vi.mock("@/app/api/proyectos/route", () => ({ POST: h.fake("proyectos") }));
+vi.mock("@/app/api/foto-video/route", () => ({ POST: h.fake("foto-video") }));
 vi.mock("@/app/api/one-shot/route", () => ({ POST: h.fake("one-shot") }));
 vi.mock("@/app/api/video-modelo/route", () => ({ POST: h.fake("video-modelo") }));
 vi.mock("@/app/api/webs/route", () => ({ POST: h.fake("webs") }));
@@ -185,6 +186,7 @@ describe("hacerMano: cada mano llama a su ruta y contesta con palabras simples",
     ["cuenta.seguir", { cuenta: "@platzi", red: "youtube" }, null],
     ["video.sonidos", {}, "p1"],
     ["video.sonidos", { sonido: "aplausos", segundo: "4,5" }, "p1"],
+    ["producto.video", { foto: "i.png", texto: "una taza", lugar: "mesa" }, null, { foto: archivo("i.png") }],
   ];
 
   it.each(CASOS.map((c, i) => [`${i}: ${c[0]} ${JSON.stringify(c[1])}`, c] as const))("%s", async (_n, c) => {

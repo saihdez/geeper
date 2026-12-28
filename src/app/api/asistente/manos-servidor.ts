@@ -8,6 +8,7 @@ import { accionFoto } from "@/lib/acciones-foto";
 import { POST as crearCampana } from "@/app/api/anuncios/route";
 import { POST as audio } from "@/app/api/audio/route";
 import { POST as crearAvatar } from "@/app/api/avatares/route";
+import { POST as crearFotoVideo } from "@/app/api/foto-video/route";
 import { POST as crearOneShot } from "@/app/api/one-shot/route";
 import { segundosDe } from "@/lib/one-shot";
 import { POST as crearModelo } from "@/app/api/video-modelo/route";
@@ -325,6 +326,12 @@ const oneShotCrear: Hacer = async ({ d }) => {
   return { texto: "Estoy creando tu one-shot. Al terminar queda en «Mis videos».", ...enVideo(r.id), ...ESPERAR };
 };
 
+const productoVideo: Hacer = async ({ d, archivo }) => {
+  const token = await subirALaBiblioteca(archivo("foto")!);
+  const r = await llamar<{ id: string }>(crearFotoVideo, "/api/foto-video", { modo: "producto", fotos: [token], texto: d.texto ?? "", lugar: d.lugar || undefined, animo: "upbeat" });
+  return { texto: "Estoy pasando tu producto a video. Al terminar queda en «Mis videos».", ...enVideo(r.id), ...ESPERAR };
+};
+
 const escena3dCrear: Hacer = async ({ d, archivo }) => {
   // «Descríbelo y lo armo»: la misma interpretación que usa la página de Escenas 3D.
   const sugerencia = await interpretarDescripcion(d.descripcion!, (l) => console.info(`[asistente: escena 3D] ${l}`));
@@ -459,7 +466,7 @@ const HACEDORES: Record<string, Hacer> = {
   "video.crear": videoCrear, "video.armar": videoArmar, "video.traducir": videoTraducir, "video.musica": videoMusica, "video.sonidos": videoSonidos, "video.fotos": videoFotos,
   "video.voz": videoVoz, "video.publicar": videoPublicar, "clips.buscar": clipsBuscar, "ideas.video": ideasVideo,
   "web.desdeOtra": webDesdeOtra, "web.crear": webCrear, "pagina.revisar": paginaRevisar, "clientes.buscar": clientesBuscar, "cuenta.seguir": cuentaSeguir, "gente.pregunta": gentePregunta, "campana.crear": campanaCrear, "juego.crear": juegoCrear,
-  "app.instalar": appInstalar, "app.abrir": appAbrir, "avatar.crear": avatarCrear, "modelo.crear": modeloCrear, "oneshot.crear": oneShotCrear, "escena3d.crear": escena3dCrear,
+  "app.instalar": appInstalar, "app.abrir": appAbrir, "avatar.crear": avatarCrear, "modelo.crear": modeloCrear, "oneshot.crear": oneShotCrear, "producto.video": productoVideo, "escena3d.crear": escena3dCrear,
   "invitacion.crear": invitacionCrear, "voz.clonar": vozClonar, "voz.disenar": vozDisenar, "audio.musica": audioMusica,
   "audio.voz": audioVoz, "imagen.crear": imagenCrear, "imagen.fondo": imagenFondo, "imagen.a3d": imagenA3d, "imagen.angulo": imagenAngulo, "imagen.accion": imagenAccion,
   "cuenta.conectar": cuentaConectar, "tablero.crear": tableroCrear, "estilo.crear": estiloCrear, "negocio.crear": negocioCrear,
