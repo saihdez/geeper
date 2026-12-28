@@ -22,7 +22,7 @@ export async function encenderTele(responde = paginaResponde, espera = 15_000): 
   if (!hayTele()) return { ok: false, motivo: "fallo" };
   let salida = "";
   let codigo: number | null = null;
-  const p = spawn(comando(), ["encender"], { stdio: ["ignore", "pipe", "ignore"] });
+  const p = spawn(comando(), ["encender"], { stdio: ["ignore", "pipe", "ignore"], windowsHide: true });
   p.stdout.on("data", (d) => { salida += d; });
   p.on("error", () => { codigo = 1; });
   p.on("close", (c) => { codigo = c ?? 1; });
