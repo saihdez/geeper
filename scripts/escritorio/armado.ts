@@ -39,9 +39,9 @@ export function tamanoCarpeta(dir: string): number {
 /**
  * Falla si el servidor que va en la app trae algo que no debe: un `.env*` (secretos de quien empaqueta) o
  * más de `maxBytes` (señal de que volvió a colarse la raíz del repo o los instaladores viejos, que pesan cientos
- * de MB; el servidor normal ronda los 30 MB y crece con cada función).
+ * de MB; el servidor normal ronda los 41 MB y crece con cada función).
  */
-export function revisarStandalone(dir: string, maxBytes = 40 * 1024 * 1024): void {
+export function revisarStandalone(dir: string, maxBytes = 50 * 1024 * 1024): void {
   const env = fs
     .readdirSync(dir, { recursive: true, withFileTypes: true })
     .filter((e) => e.name.startsWith(".env"))

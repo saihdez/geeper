@@ -52,6 +52,7 @@ const indirectas: Record<string, [string, string, string]> = {
   "/api/efectos-animados/[id]": ["components/panel-animados.tsx", "url(/api/efectos-animados/", "Fondo animado en CSS"],
   "/api/fuentes/archivo/[slug]/[archivo]": ["app/api/fuentes/css/route.ts", "/api/fuentes/archivo", "Fuente servida desde CSS"],
   "/api/juegos/[id]/jugar/[[...ruta]]": ["components/juego.tsx", "/jugar/index.html", "Visor de juegos"],
+  "/api/medios-libres/[busqueda]/[id]": ["components/buscar-libre.tsx", "/api/medios-libres/${m.busqueda}/${m.id}", "Miniatura y archivo de una foto o un sonido libre"],
   "/api/proyectos/[id]/ganchos": ["lib/recomendaciones.ts", 'sugerir: "ganchos"', "Sugerencia del panel asistente"],
   "/api/shady/[...ruta]": ["components/shady-tarea.tsx", "/api/shady/tareas", "Tareas de ShadyAI"],
   "/api/shady/pc/[...ruta]": ["components/shady-tarea.tsx", "/api/shady/pc/tareas", "Tareas en la PC"],
