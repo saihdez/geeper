@@ -76,6 +76,14 @@ async function abrir(ruta: string, marcar: boolean): Promise<void> {
   }
 }
 
+/** La orden que abre una dirección en el navegador de la persona; desde WSL, el de Windows (función pura). */
+export function ordenNavegador(lugar: Lugar, url: string): [string, string[]] {
+  return [{ mac: "open", linux: "xdg-open", windows: "explorer.exe", wsl: "explorer.exe" }[lugar], [url]];
+}
+
+export const abrirEnNavegador = (url: string): Promise<void> =>
+  lanzar(ordenNavegador(LUGAR, url)).catch(() => { throw new Error("No pude abrir el navegador. Ábrelo tú y entra a Geeper desde ahí."); });
+
 export const abrirCarpeta = (dir: string) => abrir(dir, false);
 /** Abre la carpeta de `archivo` con el archivo señalado. */
 export const mostrarArchivo = (archivo: string) => abrir(archivo, true);

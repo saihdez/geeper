@@ -2493,20 +2493,25 @@ Antes sólo servían los programas con canal de control. Ahora también LoopCraf
 comprobar a la vista lo que hicieron. Si hay canal de control, se prefiere: es exacto y gasta menos.
 
 - **Cada tanda va atada a la captura que la IA vio.** Si donde va a tocar ya cambió algo, no lo hace y vuelve a mirar.
-- **Lo delicado espera el «sí»** (borrar, sobrescribir, enviar, publicar, pagar), con esas acciones exactas. Qué es delicado lo dice la IA: es
-  una ayuda, no un candado. Alt+F4 y Ctrl+Q sí están bloqueados siempre.
+- **Lo delicado espera el «sí»**, con esas acciones exactas. Lo marca la IA, y además Geeper lo reconoce solo (`esDelicada`): por lo que dice el paso
+  (borrar, sobrescribir, descartar, enviar, publicar, pagar) y por las teclas (cerrar un documento, Supr sin escribir encima). Límite: si la IA describe
+  mal un clic, no se nota. Alt+F4 y Ctrl+Q están bloqueados siempre.
 - **Si la persona toca el programa, la IA suelta el control** y sigue cuando pasan tres segundos sin tocarlo.
 - **Tope de 80 tandas por pedido.** Fuera de un pedido, las herramientas no hacen nada. Sólo escuchan en 127.0.0.1 y con clave.
 - **La captura se pide por franjas:** TigerVNC corta la conexión si junta más de 32 MB sin enviar, y la pantalla inicial pesa 44.
 - **Un programa que ya estaba abierto no se cierra** para ponerle el asistente: se usa mirándolo, y no se pierde lo que tenía sin guardar.
-- **Fuera:** Craft Anything (trae su propia IA), ArtCraft, Avnac y los programas en su propia ventana. Los modelos de esta PC tampoco: el
-  chat de programas corre con Claude Code o Codex.
+- **ArtCraft, Avnac y Craft Anything** también, mirando su pantalla. Fuera quedan los programas abiertos en su propia ventana: ahí Geeper no ve nada.
+- **Con un modelo de esta PC que ve imágenes** (Qwen4, Gemma 4), Codex hace de agente por el puente de ShadyAI y nada sale de la computadora. El modelo
+  recibe las dos últimas capturas y ocupa la tarjeta sólo durante el pedido. Nemotron no se ofrece: mandaría capturas de lo que la persona tiene abierto.
+- **Un cierre sin explicación** se vio una vez. No fue el reloj: con saltos de −5 s a +27 h, Xvnc siguió vivo y su temporizador sonó a su hora. Desde ahora
+  el registro dice si se cerró primero el programa o su pantalla.
 
 **Decisión 2: en ShadyAI, «terminado» se comprueba sin IA** (`src/servicios/shady/evidencia.ts`), en todos los repos y en «Esta PC». El agente cierra con
 una línea por cada cosa pedida y el comando que la prueba; ShadyAI mira si ese comando corrió, después del último cambio, sin error y sin
 una tubería que esconda el fallo. No impide integrar: lo muestra antes de decidir.
 
-- **Límite:** los cambios de archivos hechos con un comando (`sed`) no cuentan como «último cambio».
+- **Lo que falta se pide con un botón** («Pídele que lo compruebe»). Un cambio hecho con un comando (`sed -i`, un parche, un formateador) cuenta como cambio;
+  uno hecho desde otro programa no se ve.
 
 **Se descartó:** su planificador con varios agentes (Claude Code y Codex ya planifican), su registro en SQLite (los pasos ya quedan en el chat) y su
 bloqueo de escritura con Landlock (Codex ya trae el suyo).

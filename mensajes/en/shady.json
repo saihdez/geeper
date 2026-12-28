@@ -912,13 +912,15 @@
       "antes": "It was tested before the last change.",
       "filtrado": "Its output was filtered, so a failure could be hidden."
     },
+    "comprobar": "Ask it to check this",
+    "pedido": "Check what is still pending.",
     "ninguna": "It changed files without saying how it checked them. Ask it to test before you merge."
   },
   "chatPrograma": {
     "preparando": "Getting the assistant ready…",
     "titulo": "{nombre} assistant",
     "ayuda": "Ask for changes and they are made in the open program. Its files go in {carpeta}.",
-    "sinMotor": "The assistant needs Claude Code or Codex (ChatGPT) installed and signed in.",
+    "sinMotor": "The assistant needs Claude Code or Codex. With a model on this computer, Codex is enough, with no sign-in.",
     "avance": "Progress: installing {nombre}",
     "instalar": "Install {nombre}",
     "abrir": "Open {nombre}",

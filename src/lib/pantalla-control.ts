@@ -104,6 +104,23 @@ export function problemaDe(a: Accion, ancho: number, alto: number): string | nul
   return CIERRA.test(a.teclas.toLowerCase().replaceAll(" ", "")) ? "No cierres el programa: la persona puede perder su trabajo." : null;
 }
 
+/** Lo que no se deshace, en el paso que la IA le cuenta a la persona (sin tildes ni lo que va entre comillas). */
+const NO_SE_DESHACE = new RegExp(
+  "(?<!\\b(?:sin|no|without|not) )\\b(?:(?:borr|elimin|sobr?e?escrib|descart|delet|overwrit|discard)\\w*|envi(?:a|ar|o)|publi(?:ca|car|co|sh)|pag(?:a|ar|o)|compr(?:a|ar|o)|send|pay|buy|purchase|vaci(?:a|ar) (?:el|la|los|las|todo)|reemplaz\\w* .*archivo|cierr\\w* .*sin guardar)\\b",
+);
+const CIERRA_DOCUMENTO = /^ctrl\+(shift\+)?(w|f4)$/;
+
+/** Si una tanda necesita el «sí» de la persona aunque la IA no la haya marcado (función pura). */
+export function esDelicada(paso: string, acciones: Pick<Accion, "accion" | "teclas">[]): boolean {
+  const dicho = paso.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/«[^»]*»|"[^"]*"|“[^”]*”/g, "");
+  if (NO_SE_DESHACE.test(dicho)) return true;
+  return acciones.some((a, i) => {
+    const teclas = (a.accion === "tecla" && a.teclas?.toLowerCase().replaceAll(" ", "")) || "";
+    // Borrar para escribir otra cosa encima es corregir, no perder.
+    return CIERRA_DOCUMENTO.test(teclas) || (teclas === "delete" && acciones[i + 1]?.accion !== "escribir");
+  });
+}
+
 interface Vista { id: string; img: Imagen; ancho: number; alto: number }
 
 export class ControlPantalla {
@@ -242,7 +259,7 @@ export class ControlPantalla {
       if (mal) return [texto(`No hice nada. ${mal}`)];
     }
     if (++this.tandas > MAX_TANDAS) return [texto("Llegaste al tope de pasos de este pedido. Usa terminar y dile a la persona qué falta.")];
-    if (delicada && !(await this.pedirPermiso(paso))) return [texto("La persona no lo aprobó. No lo hagas de otra forma: sigue con lo demás o termina y explícalo.")];
+    if ((delicada || esDelicada(paso, acciones)) && !(await this.pedirPermiso(paso))) return [texto("La persona no lo aprobó. No lo hagas de otra forma: sigue con lo demás o termina y explícalo.")];
     if (!(await this.esperarCalma())) return [texto("No hice nada: la persona está usando el programa. Termina y dile en qué quedaste.")];
     const r = await this.conexion();
     const antes = await r.capturar();

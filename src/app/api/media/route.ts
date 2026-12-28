@@ -114,6 +114,7 @@ function filaAvnac(avnac: Awaited<ReturnType<typeof estadoAvnac>>, comprobado: s
     ultima: null,
     instalacion: instalacionAvnac(),
     escritorio: AVNAC_INSTALABLE,
+    asistente: motivoSinIntegrar() === null,
   };
 }
 
@@ -146,6 +147,7 @@ function filaArtcraft(comprobado: string | null) {
     ultima: null,
     instalacion: instalacionArtcraft(),
     escritorio: ARTCRAFT_INSTALABLE,
+    asistente: ARTCRAFT_INSTALABLE && motivoSinIntegrar() === null,
   };
 }
 

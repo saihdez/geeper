@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fallosEnLinea, pruebasDe } from "@/servicios/shady/evidencia";
+import { fallosEnLinea, pedidoComprobar, pruebasDe } from "@/servicios/shady/evidencia";
 import { leerEventoClaude, type EventoShady } from "@/servicios/shady/texto";
 import { leerEventoCodex } from "@/servicios/chatgpt-texto";
 
@@ -20,6 +20,18 @@ describe("«terminado» con pruebas en ShadyAI", () => {
     expect(una(cambia, corre("pnpm test | tail -5"), f)?.motivo).toBe("filtrado");
     expect(una(cambia, corre("pnpm test -t 'a|b' || exit 1"), f)?.estado).toBe("comprobado");
     expect(una(cambia, corre("pnpm test"), corre("pnpm test", true), f)?.estado).toBe("fallo");
+  });
+  it("un cambio hecho con un comando también cuenta, y mirar no es cambiar", () => {
+    const f = fin("- [x] Suma - `pnpm test`");
+    for (const c of ["sed -i 's/a/b/' x.ts", "sed -E -i.bak 's/a/b/' x.ts", "perl -pi -e 's/a/b/' x", "git apply p.diff", "pnpm prettier --write src", "cat > a.ts <<'E'\nx\nE", "python3 - <<'E'\nopen('a','w').write('x')\nE"])
+      expect(una(corre("pnpm test"), corre(c), f)?.motivo, c).toBe("antes");
+    for (const c of ["sed -n 1,5p x.ts", "cat x.ts", "git diff", "grep -i a x.ts", "pnpm lint > /tmp/l.log"])
+      expect(una(cambia, corre("pnpm test"), corre(c), f)?.estado, c).toBe("comprobado");
+  });
+  it("arma el pedido para cerrar sólo lo que falta", () => {
+    const p = pedidoComprobar(pruebasDe([corre("pnpm test"), cambia, corre("pnpm lint"), fin("- [x] Suma — `pnpm test`\n- [x] Limpio — `pnpm lint`")])!);
+    expect(p).toContain("- Suma (se probó antes del último cambio: pnpm test)");
+    expect(p).not.toContain("- Limpio");
   });
   it("lo que no se pudo probar se dice con su motivo, y no hay nada que mostrar si no cambió archivos", () => {
     expect(una(cambia, fin("- [ ] Se ve bien en el teléfono — falta mirarlo"))).toEqual({ que: "Se ve bien en el teléfono", estado: "sin_comprobar", detalle: "falta mirarlo" });

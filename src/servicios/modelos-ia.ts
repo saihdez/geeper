@@ -5,7 +5,7 @@
 import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { basaltInstalado } from "./basalt-local";
-import { modeloChatgptValido, modelosDeChatgpt } from "./chatgpt-texto";
+import { modeloChatgptValido, modelosDeChatgpt, rutaCodex } from "./chatgpt-texto";
 import { nombreConVersion } from "./claude-version";
 import { haySuscripcionClaude, MODELO_CLAUDE_PROPIO, MODELOS_CLAUDE_TEXTO } from "./claude-texto";
 import { DEEPSEEK_LIBRE, deepseekLibreDisponible, LLAMA_MODELO, LLAMA_SERVER, llamaDisponible, MODELO_BASALT, QWEN4_CODIGO, qwen4CodigoDisponible } from "./llama-local";
@@ -200,10 +200,20 @@ export async function modelosChatgpt(): Promise<OpcionModelo[]> {
   ];
 }
 
+/** Los de esta PC que entienden imágenes. Los maneja Codex (sin iniciar sesión): sin él no se ofrecen. */
+export async function modelosQueVen(): Promise<OpcionModelo[]> {
+  if (!rutaCodex()) return [];
+  const conBasalt = basaltInstalado();
+  return [
+    ...(conBasalt ? [{ id: MODELO_BASALT, nombre: "Qwen4 35B (en esta PC, nada sale de ella)" }] : []),
+    ...soloDeLms((await modelosLmStudio()).filter((m) => m.ve), [], conBasalt),
+  ];
+}
+
 export async function opcionesDe(tarea: TareaIa): Promise<OpcionModelo[]> {
   const t = TAREAS_IA[tarea];
-  // El asistente de programas: Claude Code o Codex, cada uno con la suscripción de la persona.
-  if (t.tipo === "claude") return [...CLAUDE, ...(await modelosChatgpt())];
+  // El asistente de programas: Claude Code o Codex, cada uno con la suscripción de la persona, o un modelo de esta PC.
+  if (t.tipo === "claude") return [...CLAUDE, ...(await modelosChatgpt()), ...(await modelosQueVen())];
   if (t.tipo === "fijo") return [{ id: "auto", nombre: t.nombre }];
   if (t.tipo === "imagen") {
     const { estadoModelos, instalacionWan2gp, faltaEnInstalacion } = await import("@/lib/wan2gp");

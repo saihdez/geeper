@@ -912,13 +912,15 @@
       "antes": "Se probó antes del último cambio.",
       "filtrado": "Su salida se filtró: no se sabe si falló."
     },
+    "comprobar": "Pídele que lo compruebe",
+    "pedido": "Comprueba lo que quedó pendiente.",
     "ninguna": "Cambió archivos y no dijo cómo lo comprobó. Pídele que lo pruebe antes de integrar."
   },
   "chatPrograma": {
     "preparando": "Preparando el asistente…",
     "titulo": "Asistente de {nombre}",
     "ayuda": "Pide cambios y se hacen en el programa abierto. Sus archivos van en {carpeta}.",
-    "sinMotor": "Para el asistente hace falta Claude Code o Codex (ChatGPT) instalado y con tu sesión iniciada.",
+    "sinMotor": "Para el asistente hace falta Claude Code o Codex. Con un modelo de esta PC basta con Codex, sin iniciar sesión.",
     "avance": "Avance: instalando {nombre}",
     "instalar": "Instalar {nombre}",
     "abrir": "Abrir {nombre}",

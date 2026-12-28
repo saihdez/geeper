@@ -1,6 +1,5 @@
 import { z } from "zod";
 import { contextoIdioma } from "@/lib/catalogos-idioma";
-import { instalacionEscritorio, instalarEscritorio, versionEscritorio } from "@/lib/craft-escritorio";
 import { json, jsonError, manejar } from "@/lib/http";
 import { modeloElegido } from "@/servicios/modelos-ia";
 import { abrirConControl, appConChat, carpetaProgramas, estaAbierto, type EventoPrograma, pedirAlPrograma, responderPermiso, rutaClaude, usarPantalla, vistaAbierta } from "@/servicios/programa-chat";
@@ -24,8 +23,8 @@ export async function GET(_req: Request, ctx: Ctx) {
     if (!a) return await jsonError("Ese programa no admite el asistente", 404);
     return json({
       nombre: a.nombre,
-      instalada: await versionEscritorio(a.app),
-      instalacion: instalacionEscritorio(a),
+      instalada: await a.version(),
+      instalacion: a.instalacion(),
       abierto: estaAbierto(a.app),
       vista: vistaAbierta(a.app),
       claude: rutaClaude() !== null || rutaCodex() !== null,
@@ -40,22 +39,37 @@ export async function POST(req: Request, ctx: Ctx) {
     const a = appConChat((await ctx.params).app);
     if (!a) return await jsonError("Ese programa no admite el asistente", 404);
     const d = Pedido.parse(await req.json());
-    if (d.accion === "instalar") return json(instalarEscritorio(a), 202);
+    if (d.accion === "instalar") return json(a.instalar(), 202);
     if (d.accion === "abrir") {
       await abrirConControl(a, d.donde);
       return json({ ok: true });
     }
     if (d.accion === "permiso") return json({ ok: responderPermiso(a.app, d.si) });
     const { frase } = await contextoIdioma();
-    const { proceso: p, leer, quien } = pedirAlPrograma(a, d.texto, d.sesion, d.nueva, await modeloElegido("programa-chat"));
+    const modelo = await modeloElegido("programa-chat");
+    const corte = new AbortController();
+    req.signal.addEventListener("abort", () => corte.abort());
     const flujo = new ReadableStream<Uint8Array>({
-      start(c) {
+      async start(c) {
         let resto = "";
         let errores = "";
         let cerrado = false;
         const enviar = (e: EventoPrograma) => {
           if (!cerrado) c.enqueue(new TextEncoder().encode(`${JSON.stringify(e)}\n`));
         };
+        const terminar = () => {
+          if (!cerrado) c.close();
+          cerrado = true;
+        };
+        corte.signal.addEventListener("abort", () => (cerrado = true));
+        // Un modelo de esta PC puede esperar la tarjeta y tarda en cargar: mientras, se cuenta qué pasa.
+        const en = await pedirAlPrograma(a, { texto: d.texto, sesion: d.sesion, nueva: d.nueva, modelo }, { signal: corte.signal, aviso: (t) => enviar({ tipo: "herramienta", texto: frase(t) }) })
+          .catch((e: unknown) => {
+            enviar({ tipo: "error", texto: frase(e instanceof Error ? e.message : String(e)) });
+            terminar();
+          });
+        if (!en) return;
+        const { proceso: p, leer, alFallar } = en;
         const mandar = (lineas: string[]) => lineas.forEach((l) => leer(l).forEach(enviar));
         const manos = usarPantalla(a.app, enviar);
         p.stdout!.on("data", (b: Buffer) => {
@@ -69,20 +83,20 @@ export async function POST(req: Request, ctx: Ctx) {
           mandar(resto ? [resto] : []);
           if (manos.detener().sinComprobar) enviar({ tipo: "aviso", texto: frase("No comprobó cómo quedó: revísalo en el programa.") });
           if (codigo !== 0) {
-            const texto = errores.trim().split("\n").slice(-2).join(" ") || frase(`${quien} no pudo responder. Revisa que tengas la sesión iniciada.`);
+            const texto = errores.trim().split("\n").slice(-2).join(" ") || frase(alFallar);
             enviar({ tipo: "error", texto });
           }
-          if (!cerrado) c.close();
-          cerrado = true;
+          terminar();
         });
-        req.signal.addEventListener("abort", () => {
-          cerrado = true;
+        const parar = () => {
           manos.detener();
           p.kill();
-        });
+        };
+        corte.signal.addEventListener("abort", parar);
+        if (corte.signal.aborted) parar();
       },
       cancel() {
-        p.kill();
+        corte.abort();
       },
     });
     return new Response(flujo, { headers: { "Content-Type": "application/x-ndjson", "Cache-Control": "no-store" } });

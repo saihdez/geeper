@@ -4,7 +4,7 @@ import path from "node:path";
 import { existsSync } from "node:fs";
 import { expect, it } from "vitest";
 import { nombreGrabacion, reloj } from "@/components/grabador";
-import { ordenNavegador } from "@/lib/abrir-navegador";
+import { ordenNavegador } from "@/lib/explorador";
 import { anotarDuracion } from "@/lib/grabacion-pantalla";
 import { ffmpeg, probar } from "@/lib/media";
 import { FFMPEG } from "@/lib/rutas";

@@ -9,7 +9,7 @@ import { useNombreMotor } from "@/i18n/shady";
 import { presentar } from "@/servicios/shady/duenos";
 import { sinLecturasDeCache } from "@/servicios/shady/tokens";
 import { MODELOS_CLAUDE, type Permisos } from "@/servicios/shady/texto";
-import type { Prueba } from "@/servicios/shady/evidencia";
+import { pedidoComprobar, type Prueba } from "@/servicios/shady/evidencia";
 import type { PrTarea } from "@/servicios/shady/prs";
 import { Aviso } from "./comun";
 import { TextoIa } from "./media-ficha";
@@ -123,9 +123,13 @@ export function ListaEventos({ eventos, enPagina }: { eventos: Evento[]; enPagin
 const COLOR_PRUEBA = { comprobado: "text-emerald-300", fallo: "text-red-300", sin_comprobar: "text-amber-300" } as const;
 
 /** Lo que se pidió, una línea por cosa, y si ShadyAI vio correr la prueba después del último cambio. */
-export function PruebasTarea({ pruebas }: { pruebas: Prueba[] }) {
+export function PruebasTarea({ pruebas, disabled, pedir }: { pruebas: Prueba[]; disabled?: boolean; pedir?: (que: { pedido: string; visible: string }) => void }) {
   const t = useTranslations("shady.pruebas");
-  if (!pruebas.length) return <Aviso tipo="info">{t("ninguna")}</Aviso>;
+  const falta = !pruebas.length || pruebas.some((p) => p.estado !== "comprobado");
+  const comprobar = pedir && falta && (
+    <button type="button" className="boton" disabled={disabled} onClick={() => pedir({ pedido: pedidoComprobar(pruebas), visible: t("pedido") })}>{t("comprobar")}</button>
+  );
+  if (!pruebas.length) return <div className="space-y-2"><Aviso tipo="info">{t("ninguna")}</Aviso>{comprobar}</div>;
   return (
     <section className="tarjeta space-y-2 p-3 text-sm" aria-label={t("titulo")}>
       <h3 className="font-medium">{t("titulo")}</h3>
@@ -138,6 +142,7 @@ export function PruebasTarea({ pruebas }: { pruebas: Prueba[] }) {
           </li>
         ))}
       </ul>
+      {comprobar}
     </section>
   );
 }

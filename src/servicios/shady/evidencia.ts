@@ -20,7 +20,9 @@ export interface Prueba {
 const plano = (s: string) => s.replace(/\s+/g, " ").trim();
 /** Una tubería fuera de comillas: el resultado es el del último comando, no el de la prueba. */
 const filtra = (c: string) => /(^|[^|])\|([^|]|$)/.test(c.replace(/'[^']*'|"[^"]*"/g, "")) && !c.includes("pipefail");
-const esCambio = (e: EventoShady) => e.tipo === "herramienta" && /^(Cambia|Escribe) /.test(e.texto);
+/** Un comando que cambia archivos: `sed -i`, un parche, un formateador que escribe o un texto volcado a un archivo. */
+const ESCRIBE = /\b(?:sed|perl)\s(?:[^|;&]*\s)?-(?:\w*i\b|i\S*)|\bgit (?:apply|restore|revert)\b|\s--(?:write|fix)\b|\bcat\s*>[^|;&]*<<|<<[\s\S]*\bwrite\w*\(/;
+const esCambio = (e: EventoShady) => e.tipo === "herramienta" && (/^(Cambia|Escribe) /.test(e.texto) || ESCRIBE.test(e.comando ?? ""));
 
 function revisar(que: string, comando: string, eventos: EventoShady[], ultimoCambio: number): Prueba {
   const buscado = plano(comando);
@@ -45,6 +47,14 @@ export function pruebasDe(todos: EventoShady[]): Prueba[] | null {
   });
   return pruebas.length || ultimoCambio >= 0 ? pruebas : null;
 }
+
+/** Lo que se le pide al agente para cerrar lo que quedó sin comprobar o falló. */
+export const pedidoComprobar = (pruebas: Prueba[]): string =>
+  [
+    "Comprueba lo que quedó pendiente de tu último cambio. Si una prueba falla, arregla la causa, sin saltarte pruebas ni callar errores.",
+    ...pruebas.filter((p) => p.estado !== "comprobado").map((p) => `- ${p.que} (${p.estado === "fallo" ? "falló" : p.motivo === "antes" ? "se probó antes del último cambio" : p.motivo === "filtrado" ? "su salida se filtró" : "no se probó"}: ${p.detalle})`),
+    COMPROBAR,
+  ].join("\n");
 
 /** Los comandos que fallaron, por el id de su herramienta, en una línea de Claude Code. */
 export function fallosEnLinea(linea: string): string[] {

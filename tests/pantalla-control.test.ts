@@ -3,7 +3,7 @@ import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { ControlPantalla, type EventoPantalla, problemaDe, servirControl } from "@/lib/pantalla-control";
+import { ControlPantalla, esDelicada, type EventoPantalla, problemaDe, servirControl } from "@/lib/pantalla-control";
 import { codigoLetra, codigosTecla, distintos, png, recortar, type Imagen } from "@/lib/pantalla-rfb";
 import { esToque } from "@/lib/pantalla-virtual";
 
@@ -65,6 +65,22 @@ describe("las imágenes y las teclas", () => {
     expect(problemaDe({ accion: "arrastrar", x: 1, y: 1 }, 200, 100)).toMatch(/hasta_x/);
     expect(problemaDe({ accion: "tecla", teclas: "Alt+F4" }, 200, 100)).toMatch(/cierres/);
     expect(problemaDe({ accion: "tecla", teclas: "ctrl+s" }, 200, 100)).toBeNull();
+  });
+});
+
+describe("lo que no se deshace", () => {
+  it("pide permiso por lo que dice el paso, aunque la IA no lo marque", () => {
+    for (const paso of ["Borra la hoja 2", "Elimina el título", "Envía el correo", "Publica el video", "Paga con la tarjeta", "Vacía la papelera", "Cierra el documento sin guardar", "Reemplaza el archivo que ya existe", "Delete the page", "Overwrites the file"]) expect(esDelicada(paso, []), paso).toBe(true);
+  });
+  it("no molesta con lo que se puede deshacer", () => {
+    for (const paso of ["Comprueba el tamaño", "Comprime la imagen", "Abre la página 2", "Escribe «Borra esto» en la hoja", "Cierra el cuadro sin borrar nada", "Elige la caja vacía"]) expect(esDelicada(paso, []), paso).toBe(false);
+  });
+  it("mira también las teclas: cerrar un documento o borrar sin escribir encima", () => {
+    const tecla = (teclas: string) => ({ accion: "tecla" as const, teclas });
+    expect(esDelicada("Sigue", [tecla("ctrl+w")])).toBe(true);
+    expect(esDelicada("Limpia el lienzo", [tecla("ctrl+a"), tecla("delete")])).toBe(true);
+    expect(esDelicada("Corrige el número", [tecla("ctrl+a"), tecla("delete"), { accion: "escribir" as const }])).toBe(false);
+    expect(esDelicada("Guarda", [tecla("ctrl+s")])).toBe(false);
   });
 });
 

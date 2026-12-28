@@ -1,4 +1,4 @@
-import { abrirEnNavegador } from "@/lib/abrir-navegador";
+import { abrirEnNavegador } from "@/lib/explorador";
 import { json, manejar } from "@/lib/http";
 import { exigirEstaPc } from "@/lib/solo-pc";
 

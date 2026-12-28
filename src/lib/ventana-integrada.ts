@@ -112,12 +112,17 @@ export async function lanzarIntegrado(id: string, lanzar: (env: NodeJS.ProcessEn
   const app = lanzar(entornoPantalla(base, pantalla.numero));
   const integrada: Integrada = { pantalla, app };
   abiertas.set(id, integrada);
-  // Al cerrar el programa se apaga su pantalla, y al revés: no queda nada encendido.
-  app.once("exit", () => pantalla.cerrar());
+  // Al cerrar el programa se apaga su pantalla, y al revés: no queda nada encendido. Se anota cuál se cerró primero.
+  app.once("exit", (codigo, senal) => {
+    if (pantalla.viva()) console.info(`[apps] ${id} se cerró (${senal ?? codigo})`);
+    pantalla.cerrar();
+  });
   app.once("error", () => pantalla.cerrar());
   pantalla.alCerrar(() => {
     if (abiertas.get(id) === integrada) abiertas.delete(id);
-    if (vivo(app)) app.kill();
+    if (!vivo(app)) return;
+    console.warn(`[apps] la pantalla de ${id} se apagó con el programa abierto`);
+    app.kill();
   });
   return { puerto: pantalla.puerto, proceso: app };
 }

@@ -128,9 +128,9 @@ describe("apps nocturnas (LoopCraft, StencilCraft)", () => {
     if (SISTEMA === "linux") expect(programa("anicraft")).toBe(path.join(ESTUDIO, "anicraft-escritorio", "actual", "bin", "anicraft"));
   });
 
-  it("las nocturnas admiten asistencia por pantalla y el taller con IA propia queda fuera", () => {
-    expect(appConChat("loopcraft")?.nocturna).toBeTruthy();
-    expect(appConChat("craft-anything")).toBeNull();
+  it("las nocturnas, ArtCraft, Avnac y el taller se usan mirando su pantalla", () => {
+    for (const app of ["loopcraft", "stencilcraft", "artcraft", "avnac", "craft-anything"]) expect(appConChat(app)?.conCanal, app).toBe(false);
+    expect(appConChat("vectorcraft")?.conCanal).toBe(true);
     expect(appConChat("no-existe")).toBeNull();
     expect(appConChat("filmcraft")?.nombre).toBe("FilmCraft");
   });
@@ -143,7 +143,7 @@ describe("apps que se compilan (FontCraft)", () => {
     expect(fontcraft.compilar?.commit).toMatch(/^[0-9a-f]{40}$/);
     expect(paginaRelease(fontcraft)).toBe("https://github.com/storytold/fontcraft");
     expect(programa("fontcraft")).toBe(path.join(ESTUDIO, "fontcraft-escritorio", "actual", exe("fontcraft")));
-    expect(appConChat("fontcraft")).toEqual(fontcraft);
+    expect(appConChat("fontcraft")).toMatchObject({ nombre: "FontCraft", conCanal: false });
   });
 
   it("encuentra cargo de rustup aunque no esté en el PATH", () => {

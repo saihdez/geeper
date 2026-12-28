@@ -382,7 +382,7 @@ export function DetalleTarea({ lugarBarra, ejecutar, id, alCambiar, cuentas, alC
       {tarea && !enPanel && <ResumenTarea tarea={tarea} trabaja={trabaja} modelos={estadoMotor?.modelos} />}
       <ListaEventos eventos={eventos} enPagina={enPagina || enPanel} />
       <AtajosTarea atajos={cambios.atajos} disabled={enviando || !!adjunto || !!otra.trim()} pedir={(que) => void seguir(que)} />
-      {tarea?.pruebas && !trabaja && <PruebasTarea pruebas={tarea.pruebas} />}
+      {tarea?.pruebas && !trabaja && <PruebasTarea pruebas={tarea.pruebas} disabled={enviando || !!adjunto || !!otra.trim()} pedir={(que) => void seguir(que)} />}
       {esperaModelo}
       {avance()}
       {cierre()}
