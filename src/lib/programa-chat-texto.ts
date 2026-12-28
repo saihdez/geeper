@@ -53,8 +53,11 @@ const ENSENANDO = [
 const ENSENANDO_SIN_VER = "La persona quiere aprender a hacerlo ella: no cambies nada. Explícaselo en pasos cortos y numerados, con el nombre de cada menú.";
 
 export type Ve = "no" | "tambien" | "solo";
-/** Lo que cambia de un pedido a otro: si enseña y lo que la persona pidió recordar en este programa. */
-export interface DelPedido { ensena?: boolean; notas?: string[] }
+/** Lo que cambia de un pedido a otro: si enseña, si se pidió hablando y lo que la persona pidió recordar en este programa. */
+export interface DelPedido { ensena?: boolean; voz?: boolean; notas?: string[] }
+
+/** Con Geepy la respuesta se oye: corta, y al enseñar, un paso por turno. */
+const HABLANDO = " La persona te habla y tu respuesta se lee en voz alta: contesta en una a tres frases cortas, sin listas, tablas, enlaces ni emojis; si enseñas, di un solo paso y espera a que diga que ya lo hizo. Lo que oíste puede traer una palabra mal escrita: si cambia el sentido, pregunta.";
 
 /** Las notas son palabras de la persona, en una línea cada una; no aflojan los permisos. */
 const conNotas = (notas?: string[]) =>
@@ -62,7 +65,7 @@ const conNotas = (notas?: string[]) =>
 
 /** Codex sólo recibe las instrucciones al empezar la conversación: esto va delante de cada pedido siguiente. */
 export const recordatorio = (d: DelPedido, ve: Ve): string =>
-  [d.ensena ? (ve === "no" ? ENSENANDO_SIN_VER : ENSENANDO) : "Esta vez puedes usar el programa.", conNotas(d.notas)].join("").trim();
+  [d.ensena ? (ve === "no" ? ENSENANDO_SIN_VER : ENSENANDO) : "Esta vez puedes usar el programa.", d.voz ? HABLANDO : "", conNotas(d.notas)].join("").trim();
 
 /**
  * `guia`: lo que dice craft.wiki de este programa (craft-wiki.ts, `guiaDe`), para usarlo como lo usaría alguien que lo conoce.
@@ -78,6 +81,7 @@ export const instrucciones = (nombre: string, carpeta: string, guia?: string | n
     ]),
     `Los archivos sólo se leen y guardan dentro de ${carpeta}. Si la persona pide usar uno de otro lugar, dile que lo copie ahí.`,
     "No sobrescribas ni borres trabajo sin preguntar. Responde en español, con tuteo, en pocas palabras y sin nombres técnicos de herramientas.",
+    ...(d.voz ? [HABLANDO.trim()] : []),
     conNotas(d.notas),
     guia
       ? `\n\nGuía oficial de ${nombre} (craft.wiki, en inglés): úsala para elegir la forma correcta de hacer cada cosa y para explicarle a la persona dónde está en los menús.\n${guia}`

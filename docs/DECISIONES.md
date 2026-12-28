@@ -2879,4 +2879,7 @@ Win+Alt; guarda memorias, recordatorios, portapapeles y calendarios en la PC. C�
 **Descartado:** Gemini Live y otras voces en vivo por internet (clave propia, y el audio sale de la PC); mandar estas consultas a una tarea de «Esta PC» (tiene terminal: un correo con
 instrucciones escondidas podría hacer daño).
 
+**También dentro de los programas** (2026-12-28): el mismo botón en «En WordCraft» y las demás apps. «¿Dónde está la negrita?» lo señala y dice un paso por turno; «deshaz» o «guarda» siguen
+sin pasar por la IA. Lo delicado se avisa hablando, pero se aprueba en la pantalla: un «sí» mal oído no borra ni envía nada.
+
 **Sin hacer:** hablarle con Geeper cerrado o desde otro programa, el atajo de teclado global, los recordatorios y el portapapeles.

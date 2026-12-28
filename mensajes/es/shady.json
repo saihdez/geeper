@@ -974,6 +974,7 @@
     "verCaptura": "Ver cómo quedó",
     "cedido": "Te dejo el control. Sigo cuando sueltes el programa.",
     "permiso": "¿Hago esto?",
+    "permisoVoz": "Necesito tu permiso en la pantalla: {texto}.",
     "permisoSi": "Sí, hazlo",
     "permisoNo": "No",
     "usando": "Usando el programa. Tócalo si quieres tomar el control.",

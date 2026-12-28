@@ -974,6 +974,7 @@
     "verCaptura": "See the result",
     "cedido": "You have control. I'll continue when you stop using the program.",
     "permiso": "Should I do this?",
+    "permisoVoz": "I need your OK on the screen: {texto}.",
     "permisoSi": "Yes, do it",
     "permisoNo": "No",
     "usando": "Using the program. Click it to take control.",

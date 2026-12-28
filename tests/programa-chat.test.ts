@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { anotar, anotarPedido, leerRecuerdo, olvidar } from "@/lib/programa-notas";
 import { modoDe, notaDe, ordenDirecta } from "@/lib/programa-ordenes";
-import { argsApp, argsChat, argsMcp, controlDe } from "@/lib/programa-chat-texto";
+import { argsApp, argsChat, argsMcp, controlDe, instrucciones, recordatorio } from "@/lib/programa-chat-texto";
 
 const o = { clave: "/p/clave", carpeta: "/d/programas" };
 
@@ -36,6 +36,11 @@ describe("asistente de programas", () => {
     expect(permitidas(con("solo"))).toBe("mcp__pantalla");
     expect(con().join(" ")).not.toContain("«pantalla»");
     expect(con("solo").join(" ")).not.toContain("«programa»");
+  });
+  it("si se pidió hablando, la respuesta es corta y para oírla, también en una conversación seguida", () => {
+    expect(instrucciones("WordCraft", "/x", null, null, "tambien", { voz: true })).toContain("se lee en voz alta");
+    expect(recordatorio({ voz: true, ensena: true }, "tambien")).toContain("un solo paso");
+    expect(instrucciones("WordCraft", "/x")).not.toContain("se lee en voz alta");
   });
   it("al enseñar no puede cambiar el documento, y las notas van en las instrucciones", () => {
     const a = argsChat({ pedido: "hola", config: "/p/mcp.json", nombre: "PhotoCraft", carpeta: "/d", sesion: "s", nueva: true, ve: "tambien", ensena: true, notas: ["La letra es Inter"] });

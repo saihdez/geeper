@@ -13,6 +13,7 @@ import { EVENTO_ASISTENTE, useAsistenteAbierto } from "./cabecera";
 import { cambiarPanelApp, usePanelApp } from "./panel-app";
 import { TextoIa } from "./media-ficha";
 import { Compositor } from "./shady-compositor";
+import { ConversarPorVoz } from "./shady-voz";
 import type { Marca } from "@/lib/pantalla-control";
 import type { Modo } from "@/lib/programa-ordenes";
 import { Bienvenida, BotonNueva } from "./shady-flotante";
@@ -181,11 +182,16 @@ function Chat({ app, pedido }: { app: string; pedido: string }) {
     nueva.current = true;
   }
 
-  /** `boton`: lo que dice un botón de la conversación, con su modo ya decidido; si no, lo escrito. */
-  async function enviar(boton?: { texto: string; modo: Modo }) {
-    const pedido = boton?.texto ?? texto.trim();
-    if (!pedido || ocupado) return;
-    if (!boton) setTexto("");
+  /**
+   * `otro`: lo que dice un botón (con su modo ya decidido) o lo que se dijo hablando; si no, lo escrito.
+   * Devuelve la respuesta, o null si falló. `avisar`: lo que hay que decir en voz alta antes de que termine.
+   */
+  async function enviar(otro?: { texto: string; modo?: Modo; avisar?: (texto: string) => void }): Promise<string | null> {
+    const pedido = otro?.texto ?? texto.trim();
+    if (!pedido || ocupado) return null;
+    if (!otro) setTexto("");
+    let dicho = "";
+    let fallo = false;
     setMarcas([]);
     setOcupado(true);
     setMensajes((m) => [...m, { de: "tu", texto: pedido }]);
@@ -196,13 +202,12 @@ function Chat({ app, pedido }: { app: string; pedido: string }) {
       const r = await fetch(url(app), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ accion: "pedir", texto: pedido, sesion: sesion.current, nueva: nueva.current, antes: modo, modo: boton?.modo }),
+        body: JSON.stringify({ accion: "pedir", texto: pedido, sesion: sesion.current, nueva: nueva.current, antes: modo, modo: otro?.modo, voz: !!otro?.avisar }),
         signal: corte.current.signal,
       });
       if (!r.ok || !r.body) throw new Error(((await r.json().catch(() => null)) as { error?: string } | null)?.error ?? t("noEnviado"));
       const lector = r.body.pipeThrough(new TextDecoderStream()).getReader();
       let resto = "";
-      let dicho = "";
       for (;;) {
         const { value, done } = await lector.read();
         if (done) break;
@@ -214,28 +219,35 @@ function Chat({ app, pedido }: { app: string; pedido: string }) {
             nueva.current = false;
             setModo(e.modo);
           } else if (e.tipo === "directo") {
-            agregar({ de: "ia", texto: t(`directo.${e.hecho}`, { nombre: nombre ?? "" }) });
+            agregar({ de: "ia", texto: (dicho = t(`directo.${e.hecho}`, { nombre: nombre ?? "" })) });
             void recargar();
           } else if (e.tipo === "senal") setMarcas(e.marcas);
           else if (e.tipo === "texto") agregar({ de: "ia", texto: (dicho = e.texto) });
           else if (e.tipo === "herramienta") agregar({ de: "paso", texto: e.texto.replace(/^mcp__programa__/, "").replaceAll("_", " ") });
           else if (e.tipo === "toque") setToque((a) => ({ x: e.x, y: e.y, n: (a?.n ?? 0) + 1 }));
-          else if (e.tipo === "permiso") setPermiso({ texto: e.texto, riesgo: e.riesgo, escribe: e.escribe });
+          else if (e.tipo === "permiso") {
+            setPermiso({ texto: e.texto, riesgo: e.riesgo, escribe: e.escribe });
+            otro?.avisar?.(t("permisoVoz", { texto: e.texto.replace(/[.\s]+$/, "") }));
+          }
           else if (e.tipo === "permiso-cerrado") setPermiso(null);
           else if (e.tipo === "cedido") agregar({ de: "paso", texto: t("cedido") });
           else if (e.tipo === "aviso") agregar({ de: "error", texto: e.texto });
           else if (e.tipo === "comprobado") agregar({ de: "ia", texto: "", requisitos: e.requisitos });
-          else if (e.tipo === "error") agregar({ de: "error", texto: e.texto });
-          else if (e.tipo === "fin" && e.texto !== dicho) agregar({ de: "ia", texto: e.texto });
+          else if (e.tipo === "error") {
+            fallo = true;
+            agregar({ de: "error", texto: e.texto });
+          } else if (e.tipo === "fin" && e.texto !== dicho) agregar({ de: "ia", texto: (dicho = e.texto) });
         }
       }
     } catch (e) {
+      fallo = true;
       agregar({ de: "error", texto: corte.current.signal.aborted ? t("detenido") : e instanceof Error ? e.message : String(e) });
     } finally {
       setOcupado(false);
       setPermiso(null);
       setToque(null);
     }
+    return fallo ? null : dicho;
   }
 
   const vista = useVistaLista(estado?.abierto && estado.vista && enEstaComputadora() ? estado.vista : null);
@@ -332,6 +344,7 @@ function Chat({ app, pedido }: { app: string; pedido: string }) {
           <Compositor enPanel id={idTexto} max={4000} etiqueta={t("pedido")} placeholder={t("placeholder", { nombre: estado.nombre })} texto={texto} cambiar={setTexto}
             enviar={() => void enviar()} puedeEnviar={!ocupado && estado.abierto && estado.claude && !!texto.trim()}
             detener={ocupado ? () => corte.current?.abort() : undefined}
+            voz={<ConversarPorVoz nombre="Geepy" disabled={ocupado || !estado.abierto || !estado.claude} decir={(dicho, avisar) => enviar({ texto: dicho.slice(0, 4000), avisar })} />}
             izquierda={null} derecha={<SelectorModelo tarea="programa-chat" pastilla />} />
         </div>
       </>

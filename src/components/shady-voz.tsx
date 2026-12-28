@@ -38,8 +38,8 @@ export function textoParaLeer(respuesta: string): string {
 export function ConversarPorVoz({ nombre = "ShadyAI", decir, disabled, alTerminar }: {
   /** Con quién se habla. */
   nombre?: string;
-  /** Envía lo dicho y devuelve la respuesta (null si falló: el error ya se mostró). */
-  decir: (texto: string) => Promise<string | null>;
+  /** Envía lo dicho y devuelve la respuesta (null si falló: el error ya se mostró). Con `avisar` se dice algo mientras tanto. */
+  decir: (texto: string, avisar: (texto: string) => void) => Promise<string | null>;
   disabled?: boolean;
   /** Al terminar la conversación por voz (por ejemplo, para abrir la conversación guardada). */
   alTerminar?: () => void;
@@ -233,7 +233,11 @@ export function ConversarPorVoz({ nombre = "ShadyAI", decir, disabled, alTermina
       if (!activa.current) break;
       if (dicho.length < 2) continue;
       setFase("pensando");
-      const respuesta = await decirRef.current(dicho);
+      let aviso = Promise.resolve();
+      const respuesta = await decirRef.current(dicho, (texto) => { if (activa.current) aviso = aviso.then(() => hablar(textoParaLeer(texto), flujo)); });
+      // Llegó la respuesta: el aviso que siga sonando se corta.
+      cerrarTurno.current?.();
+      await aviso;
       if (!activa.current) break;
       if (respuesta === null) return terminar();
       setFase("hablando");

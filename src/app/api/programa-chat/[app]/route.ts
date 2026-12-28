@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 const Pedido = z.discriminatedUnion("accion", [
   z.object({ accion: z.literal("instalar") }).strict(),
   z.object({ accion: z.literal("abrir"), donde: z.enum(["dentro", "ventana"]).default("dentro") }).strict(),
-  z.object({ accion: z.literal("pedir"), texto: z.string().min(1).max(4000), sesion: z.string().uuid(), nueva: z.boolean(), antes: z.enum(["hacer", "ensenar"]).default("hacer"), modo: z.enum(["hacer", "ensenar"]).optional() }).strict(),
+  z.object({ accion: z.literal("pedir"), texto: z.string().min(1).max(4000), sesion: z.string().uuid(), nueva: z.boolean(), antes: z.enum(["hacer", "ensenar"]).default("hacer"), modo: z.enum(["hacer", "ensenar"]).optional(), voz: z.boolean().default(false) }).strict(),
   z.object({ accion: z.literal("permiso"), si: z.boolean() }).strict(),
   z.object({ accion: z.literal("olvidar"), nota: z.string().max(200) }).strict(),
   z.object({ accion: z.literal("quitar-marcas") }).strict(),
@@ -88,7 +88,7 @@ export async function POST(req: Request, ctx: Ctx) {
         enviar({ tipo: "modo", modo });
         const intentar = async (modelo: string, relevo: string | null): Promise<void> => {
           // Un modelo de esta PC puede esperar la tarjeta y tarda en cargar: mientras, se cuenta qué pasa.
-          const { proceso: p, leer, alFallar } = await pedirAlPrograma(a, { texto: d.texto, sesion: d.sesion, nueva: d.nueva, modelo, ensena: modo === "ensenar", notas: leerRecuerdo(a.app).notas }, { signal: corte.signal, aviso: (t) => enviar({ tipo: "herramienta", texto: frase(t) }) });
+          const { proceso: p, leer, alFallar } = await pedirAlPrograma(a, { texto: d.texto, sesion: d.sesion, nueva: d.nueva, modelo, ensena: modo === "ensenar", voz: d.voz, notas: leerRecuerdo(a.app).notas }, { signal: corte.signal, aviso: (t) => enviar({ tipo: "herramienta", texto: frase(t) }) });
           let resto = "";
           let errores = "";
           let empezo = false;
