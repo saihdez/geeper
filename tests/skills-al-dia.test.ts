@@ -31,3 +31,17 @@ it("avisa de una skill cuyo enlace ya no lleva a nada", () => {
   fs.symlinkSync(path.join(casa, "no-existe"), path.join(skills, "rota"), "junction");
   expect(chequearSkills(casa)?.detalle).toBe("Necesitan revisión: rota");
 });
+
+it("avisa de una skill cuyo encabezado no se puede leer", () => {
+  registro("matt", "== 2026-12-27 16:00:00 ==\nlisto\n");
+  const poner = (n: string, encabezado: string) => {
+    fs.mkdirSync(path.join(casa, ".claude", "skills", n), { recursive: true });
+    fs.writeFileSync(path.join(casa, ".claude", "skills", n, "SKILL.md"), `---\n${encabezado}\n---\n# Hola\n`);
+  };
+  poner("sana", "name: sana\ndescription: Úsala para revisar https://ejemplo.com");
+  poner("citada", 'name: citada\ndescription: "Úsala así: con comillas"');
+  poner("plegada", "name: plegada\ndescription: >-\n  Úsala así: en varias líneas");
+  poner("suelta", "name: suelta\ndescription: Úsala así: sin comillas");
+  poner("muda", "name: muda");
+  expect(chequearSkills(casa)?.detalle).toBe("Necesitan revisión: muda, suelta");
+});

@@ -17,13 +17,20 @@ export function sincronizadoresConError(casa = os.homedir()): string[] {
     .map((n) => n.slice("skills-".length));
 }
 
+/** Codex y otros agentes ignoran una skill cuyo encabezado no es YAML válido; lo usual es un «: » suelto en la descripción. */
+function encabezadoRoto(archivo: string): boolean {
+  if (!fs.existsSync(archivo)) return false;
+  const encabezado = /^---\r?\n([\s\S]*?)\r?\n---/.exec(fs.readFileSync(archivo, "utf8"))?.[1];
+  return !encabezado || !/^name:\s*\S/m.test(encabezado) || !/^description:\s*\S/m.test(encabezado) || /^description:\s+[^"'|>\s].*:\s/m.test(encabezado);
+}
+
 export function chequearSkills(casa = os.homedir()): Chequeo | null {
   const cache = path.join(casa, ".cache");
   if (!nombres(cache).some((n) => n.startsWith("skills-") && fs.existsSync(path.join(cache, n, "registro.log")))) return null;
   const conError = sincronizadoresConError(casa);
-  // Un enlace cuyo destino ya no existe: el agente no la ve.
+  // Un enlace cuyo destino ya no existe o un encabezado que no se entiende: el agente no la ve.
   const skills = path.join(casa, ".claude", "skills");
-  const rotas = nombres(skills).filter((n) => !fs.existsSync(path.join(skills, n)));
+  const rotas = nombres(skills).filter((n) => !fs.existsSync(path.join(skills, n)) || encabezadoRoto(path.join(skills, n, "SKILL.md")));
   const mal = [...new Set([...rotas, ...conError])];
   return {
     nombre: "Skills de los agentes", ok: !mal.length, aviso: mal.length > 0,

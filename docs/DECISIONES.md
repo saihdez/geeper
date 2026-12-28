@@ -2427,3 +2427,19 @@ miraba si una traía algo malo. [SkillSpector](https://github.com/NVIDIA/SkillSp
 **De la misma lista:** claude-mem no se instala (engancha cada acción, gasta un modelo en resumirla y trae telemetría encendida); la idea de buscar en
 sesiones pasadas quedó en el comando `recordar`, sin IA. Ponytail y Agent Reach siguen fuera (§125). FreeLLMAPI ya estaba: `freellmapi-al-dia`
 lo actualiza con respaldo y vuelta atrás.
+
+## 135. Las cinco skills «imprescindibles» de GitHub (2026-12-27: frontend-design, playwright, hyperframes, skill-creator, cloudflare)
+
+**Decisión:** no se instala ninguna nueva. Cuatro ya estaban o estaban cubiertas; de cada una se tomó sólo lo que faltaba.
+
+- **frontend-design (Anthropic):** la cubren `design-taste-frontend` y `hallmark`. `revisar-ui` suma tres señales suyas: etiqueta en mayúsculas
+  con letras separadas, flecha «→» pegada al texto de un botón o enlace, y crema con terracota.
+- **playwright (`playwright-cli`, Microsoft):** estaba sin actualizador. `skills-playwright` (timer diario) pone el comando y su skill desde el
+  mismo paquete y vuelve a la versión anterior si la nueva no abre una página de prueba. No deja que Playwright borre los Chromium de otros.
+- **skill-creator (Anthropic):** ya viene con Claude. Su validador halló una skill con el encabezado mal escrito, que Codex ignora: se corrigió, y
+  Sistema → «Skills de los agentes» ahora avisa de ese fallo.
+- **cloudflare:** son 25 skills para programar sobre su nube, que aquí no se usa. Lo único nuestro es Turnstile (Booka) y el túnel de Rumbo.
+  Cuando Farol abra el alta con Turnstile (`ALTA-PUBLICA.md`), conviene leer `turnstile-spin` de `cloudflare/skills`.
+- **hyperframes:** sigue en 0.9.27. La 0.10.79 dio una imagen idéntica (SSIM 1,0) en una pieza de 2 s por CPU, y `beats` responde igual que lo que
+  lee Geeper. Falta `check`, un proyecto real con audio y las pruebas de `/novedades`: la PC no tenía memoria libre. Subirla cambia la huella de
+  los renders y de los tiempos por palabra, así que los proyectos se vuelven a calcular una vez.
