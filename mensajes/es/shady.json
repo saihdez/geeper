@@ -582,6 +582,21 @@
     "noConecta": "No conecta",
     "manualAyuda": "Su autor la dejó así a propósito: se usa cuando la nombras (p. ej. /grill-me).",
     "sobra": "sobra",
+    "reposo": {
+      "titulo": "Peso de tus skills",
+      "total": "unos {n} tokens en cada conversación",
+      "intro": "En reposo, un paquete se sigue usando solo o con «/», pero casi no pesa. Vale desde la próxima conversación.",
+      "todos": "Poner en reposo (−{n} tokens)",
+      "etiqueta": "{nombre} en reposo",
+      "enReposo": "{n, plural, one {# skill} other {# skills}} en reposo · ahorra unos {tokens} tokens",
+      "despierto": "{n, plural, one {# skill} other {# skills}} · pesa unos {tokens} tokens",
+      "paquetes": {
+        "blender": "3D con Blender",
+        "consola": "Juegos de consola",
+        "bolsa": "Bolsa",
+        "negocio": "Lanzar un negocio"
+      }
+    },
     "repiten": {
       "titulo": "Se repiten",
       "cuantas": "{n, plural, one {# sobra} other {# sobran}}",

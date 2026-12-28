@@ -11,6 +11,8 @@ import type { Conector } from "@/servicios/shady/complementos";
 import { CategoriaPlugin, ConPista } from "./shady-categoria";
 import { ListaConectores } from "./shady-conectores";
 import { PanelHarness } from "./shady-harness";
+import { PesoSkills } from "./shady-reposo";
+import type { Reposo } from "@/servicios/shady/reposo";
 import { CATEGORIAS } from "@/servicios/shady/categorias";
 import { pedir, postJson } from "./comun";
 import type { Tokens } from "@/servicios/shady/tokens";
@@ -558,7 +560,7 @@ type Categoria = (typeof CATEGORIAS)[number];
 interface Skill { nombre: string; descripcion: string; de: string[]; resumen: string | null; categoria: Categoria; manual: boolean }
 interface Grupo { id: string; skills: string[]; mejor: string; sobran: string[] }
 interface Limpieza { fecha: string; nombres: string[] }
-interface Datos { skills: Skill[]; conectores: Conector[]; parecidas: Grupo[]; limpieza: Limpieza | null }
+interface Datos { skills: Skill[]; conectores: Conector[]; parecidas: Grupo[]; limpieza: Limpieza | null; reposo: Reposo }
 
 const inicial = (n: string) => n.replace(/^[^a-z0-9]+/i, "").charAt(0).toUpperCase() || "·";
 const FILA_PLUGIN = "flex items-start gap-3 border-b border-white/[.06] py-2.5";
@@ -656,6 +658,7 @@ export function VistaPlugins() {
       {!datos && !error && <p className="text-sm text-tenue">{t("revisando")}</p>}
       {datos && filtro !== "skills" && <ListaConectores datos={datos.conectores} buscar={buscado}
         alCambiar={conectores => setDatos(d => d && { ...d, conectores })} />}
+      {datos && filtro !== "conectores" && !buscado && <PesoSkills<Datos> reposo={datos.reposo} alCambiar={setDatos} />}
       {datos && filtro !== "conectores" && !buscado && <SeRepiten grupos={datos.parecidas ?? []} alCambiar={setDatos} />}
       {listaSkills()}
       {datos?.limpieza && <AvisoLimpieza limpieza={datos.limpieza} alCambiar={setDatos} />}

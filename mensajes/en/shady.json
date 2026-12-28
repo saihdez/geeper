@@ -582,6 +582,21 @@
     "noConecta": "Does not connect",
     "manualAyuda": "Its author made it this way on purpose: it runs when you name it (e.g. /grill-me).",
     "sobra": "extra",
+    "reposo": {
+      "titulo": "Weight of your skills",
+      "total": "about {n} tokens in every conversation",
+      "intro": "A resting pack still works on its own or with “/”, but weighs almost nothing. Applies from your next conversation.",
+      "todos": "Put to rest (−{n} tokens)",
+      "etiqueta": "{nombre} at rest",
+      "enReposo": "{n, plural, one {# skill} other {# skills}} at rest · saves about {tokens} tokens",
+      "despierto": "{n, plural, one {# skill} other {# skills}} · weighs about {tokens} tokens",
+      "paquetes": {
+        "blender": "3D with Blender",
+        "consola": "Console games",
+        "bolsa": "Stock market",
+        "negocio": "Launch a business"
+      }
+    },
     "repiten": {
       "titulo": "Overlapping",
       "cuantas": "{n, plural, one {# extra} other {# extra}}",

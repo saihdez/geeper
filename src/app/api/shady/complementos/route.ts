@@ -1,6 +1,7 @@
 import { json, manejar } from "@/lib/http";
 import { complementos, skillsCortas } from "@/servicios/shady/complementos";
 import { conLimpieza } from "@/servicios/shady/limpiar";
+import { resumenReposo } from "@/servicios/shady/reposo";
 
 export const dynamic = "force-dynamic";
 
@@ -11,6 +12,6 @@ export const dynamic = "force-dynamic";
 export async function GET(req: Request) {
   return manejar(async () => {
     if (new URL(req.url).searchParams.get("solo") === "skills") return json({ skills: skillsCortas() });
-    return json(conLimpieza(await complementos()));
+    return json({ ...conLimpieza(await complementos()), reposo: resumenReposo() });
   });
 }

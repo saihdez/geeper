@@ -2211,3 +2211,43 @@ su foto de cuerpo entero con Qwen Edit, la foto a 3D en detalle alto (§86) y el
 - **Límite conocido:** la boca, los ojos y los dedos no se mueven por separado; para que hable de verdad está el avatar en video.
 - **«Volver a intentar» no repite la tarjeta:** lo hecho de cada pedido se anota en `avatares/<id>/3d/`. «Hacerlo otra vez» empieza de cero.
 - **No se ofrece la «versión liviana»:** perdería los huesos.
+
+## 124. Mosaico, vidrio, malla de color y relieve (2026-12-27)
+
+**Decisión:** los cuatro estilos que más se nombran al pedir un diseño («bento grid», «glassmorphism», «gradient mesh» y «neumorphism»)
+entran como dos estilos de web y una forma de acomodar los puntos. La interfaz de Geeper no cambia: sigue mandando `DESIGN.md`.
+
+- **«Cristal»** es vidrio sobre malla. Las manchas y el fondo salen del color del negocio (`src/lib/webs/malla.ts`) y se oscurecen hasta que el
+  texto llega a 4,5:1, también dentro de una tarjeta. Sólo el menú desenfoca lo que pasa por detrás; en las tarjetas no se nota y gasta.
+- **«Relieve»** es neumorphism con lo que le falta: los botones llevan color o borde, porque sólo con sombra no se distinguen.
+- **«Mosaico»** es otra versión de «Beneficios», sirve en todos los estilos y es una columna en el teléfono. Sale sola cuando la marca
+  trae cuatro cosas o más en su catálogo.
+- **Automático:** `temasPara` los recomienda por lo que hace el negocio, y «Pídeselo a la IA» los entiende por su nombre de diseño.
+- **En los demás repos:** skill propia `estilos-visuales` (`~/.claude/fuentes-propias/`), que ShadyAI también ve. Farol, Booka, Delfín y Rumbo
+  conservan su identidad: no se rediseñan sin pedirlo.
+
+## 124. Skills en reposo, y qué se tomó de las 30 skills de moda (2026-12-27)
+
+**Decisión:** no se instala ninguna de las que faltaban. Claude Code recibe en cada conversación la descripción de todas las skills
+instaladas; en esta PC eran 185 y unos 13.400 tokens, y en 530 sesiones se usaron 14 veces. Sumar más empeora justo eso.
+
+- **Reposo** (`src/servicios/shady/reposo.ts`, ShadyAI → Plugins → «Peso de tus skills»): los paquetes de Blender, consola, bolsa y negocio
+  van sólo con su nombre (`skillOverrides: "name-only"` en `~/.claude/settings.json`). Se siguen usando solos o con «/». Baja a unos 7.900.
+- **Una de cada paquete conserva su descripción** (`entrada`), para que el pedido llegue al paquete correcto.
+- **No mueve archivos ni pisa lo ajustado a mano**, y si el archivo de ajustes no se entiende, no lo escribe.
+- **Sólo cuenta para Claude Code.** Codex no tiene este ajuste. Las skills de plugins tampoco lo admiten.
+
+| Ya estaban, o su función ya está cubierta | Con qué |
+|---|---|
+| Matt Pocock, Taste, Archify, Humanizer, HyperFrames, REA, Anthropic Skills, OpenMontage, ECC (curada) | Instaladas |
+| Ponytail, Karpathy | `nano-coding` |
+| Superpowers, Agent Skills, gstack, GSD, BMAD | Skills de Matt, `verification-loop`, `revision-seguridad` |
+| Graphify, Understand Anything, Diagram Design | `archify-mapa` y `archify` |
+| Claude-Mem | La memoria propia de Claude Code |
+| Caveman, Headroom | `ahorro.ts` y `compactar.ts`; Headroom además se pone en medio de todo lo que se envía a la IA |
+| UI UX Pro Max, Impeccable | `design-taste-frontend`, `hallmark`, `unslop`, `revisar-ui`, `mirar-web` |
+| PPT Master | Skill `pptx` |
+| Marketing Skills | Marketing por negocio, `founder-*`, `seo` |
+
+**Quedan fuera:** Agent Reach (`docs/PLAN-REPOS.md`) y Last 30 Days, que para leer X pide las cookies del navegador; Career Ops (buscar
+empleo) e I Have ADHD (estilo de respuesta), porque no aportan a estos productos.
