@@ -54,7 +54,7 @@ La última columna cuenta archivos de código con la ruta literal fuera de la AP
 | `/negocios` | Mi negocio | Menú | 11 |
 | `/negocios/reporte` | Mi negocio | Acceso directo | 1 |
 | `/nuevo` | Nuevo video | Menú | 16 |
-| `/one-shot` | One-shot | Menú | 2 |
+| `/one-shot` | One-shot | Buscador o pestaña | 2 |
 | `/opiniones` | Ayuda | Acceso directo | 1 |
 | `/` | Inicio | Menú | 0 |
 | `/plantillas` | Mi negocio | Redirección | 0 |
@@ -68,7 +68,7 @@ La última columna cuenta archivos de código con la ruta literal fuera de la AP
 | `/sistema/web` | Sistema | Acceso directo | 3 |
 | `/tablero` | Tablero de ideas | Menú | 3 |
 | `/trabajos` | En marcha | Buscador o pestaña | 7 |
-| `/video-modelo` | Video de modelo | Menú | 2 |
+| `/video-modelo` | Video de modelo | Buscador o pestaña | 2 |
 | `/videos` | Biblioteca | Buscador o pestaña | 5 |
 | `/webs/[id]/disenar` | Webs | Contextual | 2 |
 | `/webs/[id]` | Webs | Contextual | 5 |

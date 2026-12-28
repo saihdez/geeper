@@ -38,8 +38,6 @@ export const DESTINOS: Destino[] = [
   { id: "apps", ruta: "/media", grupo: "inicio" },
   { id: "shady", ruta: "/shady", grupo: "inicio" },
   { id: "nuevo", ruta: "/nuevo", grupo: "crear" },
-  { id: "videoModelo", ruta: "/video-modelo", grupo: "crear" },
-  { id: "oneShot", ruta: "/one-shot", grupo: "crear" },
   { id: "crearImagen", ruta: "/imagen", grupo: "crear" },
   { id: "audio", ruta: "/audio", grupo: "crear" },
   { id: "clips", ruta: "/clips", grupo: "crear" },
@@ -66,6 +64,8 @@ export const DESTINOS: Destino[] = [
   { id: "negocio", ruta: "/negocios", grupo: "negocio" },
   { id: "ayuda", ruta: "/ayuda", grupo: "pie" },
   // Sin entrada propia: como pestaña de su sección, o en el encabezado (el engranaje y la campana).
+  { id: "videoModelo", ruta: "/video-modelo", grupo: "aparte", dentroDe: "nuevo" },
+  { id: "oneShot", ruta: "/one-shot", grupo: "aparte", dentroDe: "nuevo" },
   { id: "videos", ruta: "/videos", grupo: "aparte", dentroDe: "biblioteca" },
   { id: "programas", ruta: "/programas", grupo: "aparte", dentroDe: "apps" },
   { id: "fotoA3d", ruta: "/foto-a-3d", grupo: "aparte", dentroDe: "escenas3d" },

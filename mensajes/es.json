@@ -267,9 +267,7 @@
     "seInstala": "Se instala una vez ({nombre})"
   },
   "herramientas": {
-    "nuevo": "De una idea a un video con voz, música y subtítulos.",
-    "videoModelo": "Una modelo creada con IA posa en un video corto con música.",
-    "oneShot": "Una imagen creada con IA se mueve en un solo clip, sin cortes.",
+    "nuevo": "Escribe un tema y Geeper hace el video. También con una modelo creada con IA o en un solo clip.",
     "crearImagen": "Escribe lo que quieres ver y sale la imagen.",
     "audio": "Una canción o una voz que lee tu texto.",
     "clips": "Saca los mejores momentos de un directo o una grabación.",

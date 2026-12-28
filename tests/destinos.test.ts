@@ -44,6 +44,8 @@ describe("secciones de la barra y del buscador", () => {
     const de = (ruta: string) => pestanasDe(ruta).map((d) => d.ruta);
     const tresD = ["/escenas-3d", "/foto-a-3d", "/lugar-3d", "/modelos-3d"];
     for (const r of tresD) expect(de(r), r).toEqual(tresD);
+    const video = ["/nuevo", "/video-modelo", "/one-shot"];
+    for (const r of video) expect(de(r), r).toEqual(video);
     expect(de("/sistema")).toEqual(["/configuracion", "/sistema"]);
     expect(de("/media")).toEqual(["/media", "/programas"]);
     for (const r of ["/", "/clips", "/trabajos", "/editar/foto", "/sistema/web"]) expect(de(r), r).toEqual([]);

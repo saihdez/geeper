@@ -267,9 +267,7 @@
     "seInstala": "Installs once ({nombre})"
   },
   "herramientas": {
-    "nuevo": "From an idea to a video with voice, music and subtitles.",
-    "videoModelo": "An AI-made model poses in a short video with music.",
-    "oneShot": "An AI-made image moves in a single clip, with no cuts.",
+    "nuevo": "Write a topic and Geeper makes the video. Also with an AI-made model or as a single clip.",
     "crearImagen": "Write what you want to see and get the image.",
     "audio": "A song, or a voice that reads your text.",
     "clips": "Pull the best moments from a live stream or a recording.",
