@@ -800,6 +800,14 @@
           "que": "That the picture doesn't freeze.",
           "hacer": "Press \"Fix everything\". If it still fails, look at the scene where it freezes: change its clip or remove it."
         },
+        "negro": {
+          "que": "That the screen doesn't go black.",
+          "hacer": "Look at that second of the video. If it wasn't on purpose, change that scene's clip or trim it."
+        },
+        "silencio": {
+          "que": "That no part is silent.",
+          "hacer": "Listen to that part. If it wasn't on purpose, add background music or cut the silence."
+        },
         "subtitulos": {
           "que": "That the subtitles are readable: short lines and no more than two.",
           "hacer": "Open the marked scenes and shorten the text that's shown (what is heard doesn't change)."

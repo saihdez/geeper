@@ -2464,3 +2464,21 @@ Claude Code puede leer la documentación de la versión que el repo tiene instal
 
 - **Tablas sin RLS:** se probó buscarlas en las migraciones de Farol y Booka y no se agregó. Daba 183 avisos y en Farol esas tablas se cierran por
   falta de permisos (`docs/database/TENANT_ISOLATION.md` de ese repo).
+
+## 136. Seis repos de video de moda: qué ya estaba y qué se sumó (2026-12-27)
+
+**Decisión:** HyperFrames, Whisper y yt-dlp ya son parte de Geeper. De los otros tres se tomó el método, no el código.
+
+| Repo | Qué se hizo |
+|---|---|
+| yt-dlp | Se pone al día solo (`src/lib/ytdlp-al-dia.ts`): cada semana y, si un enlace falla por algo que arregla una versión nueva, en ese momento y se reintenta una vez. Si la nueva no arranca, vuelve la anterior. Tenía dos meses de atraso |
+| video-use | «Medir el archivo terminado»: el QC avisa de pantalla en negro (≥ 0,3 s) y de partes mudas (≥ 2 s), sin bloquear. En 7 videos ya hechos no dio falsas alarmas y encontró uno con 3 s mudos al final |
+| claude-video | «Primero los subtítulos que ya trae el video»: al buscar momentos se puntúa todo el material por lo que se dice y por las risas anotadas (`src/lib/habla-fuente.ts`), sin transcribirlo. Whisper sigue afinando los bordes |
+| ffmpeg-skill | Herramienta de los agentes en todos los repos, no de la app: Geeper ya hace lo mismo por su cuenta |
+| HyperFrames | Sigue en 0.9.27. La 0.10.79 se probó aparte, sin tarjeta, con 6 s de un proyecto: abre, revisa y sale casi igual (SSIM 0,984). Completa el `check` que faltaba en §135; quedan un proyecto entero con audio y las pruebas de `/novedades`. Publica varias versiones por día y algunas corrigen cuadros negros de la anterior |
+| Whisper | Sin cambios: el repo de OpenAI no publica desde junio de 2025 y whisper.cpp con `medium` da los mejores tiempos medidos (`MODELOS.md`) |
+
+- **Fuera de la app:** `skills-video` (timer diario) mantiene `ffmpeg-skill` y `mirar-video`, que le da a cualquier agente los fotogramas y el texto de un video con el
+  Whisper de esta PC. No se usan Gemini, Groq ni OpenAI, que esos repos proponen por defecto.
+- **No se instaló video-use:** pide ElevenLabs, que es de pago, y su trabajo lo cubren la skill `geeper` y las dos de arriba.
+- **Los fundidos en los cortes no cambian:** ya son de 15 ms.

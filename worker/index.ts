@@ -24,6 +24,8 @@ import { EJECUTORES, rutaLog } from "./ejecutores";
 import { conMedidas, medidasDeLinea, muestrearGpu, type MedidasGpu } from "./telemetria";
 import { barrerLeases, esperarVacio, REVISAR_CANCELADOS_MS, tomarCandadoWorker, TOPE_APAGAR_MS, yaNoSonNuestros } from "./sistema";
 import { reanudarPendientes } from "@/lib/liberar-mpt";
+import { PYTHON_CLIPS } from "@/lib/fuentes";
+import { actualizarYtdlp, CADA_SEMANA } from "@/lib/ytdlp-al-dia";
 import { revisarPaginas } from "@/lib/vigia-disco";
 
 const workerId = nuevoWorkerId();
@@ -112,6 +114,14 @@ async function diagnosticoSiToca() {
   } finally {
     diagnosticando = false;
   }
+}
+
+/** Cada cuánto se mira si toca poner al día yt-dlp (ytdlp-al-dia.ts: una vez por semana). */
+const REVISAR_YTDLP_MS = 60 * 60 * 1000;
+
+async function ytdlpSiToca() {
+  if (apagando || enCurso.size) return; // sin trabajos: alguno podría estar bajando un video
+  await actualizarYtdlp(PYTHON_CLIPS, CADA_SEMANA, avisar).catch((e: unknown) => avisar(`No se pudo revisar yt-dlp: ${mensaje(e)}`));
 }
 
 /** Cada cuánto se copia lo nuevo a «Mis creaciones de Geeper» (src/servicios/mi-carpeta.ts). */
@@ -307,6 +317,8 @@ async function main() {
   // También al arrancar: si el motor se reinicia seguido, el reloj de abajo no llega a sonar.
   void paginasSiToca();
   const vigiaPaginas = setInterval(() => void paginasSiToca(), REVISAR_PAGINAS_MS);
+  void ytdlpSiToca();
+  const vigiaYtdlp = setInterval(() => void ytdlpSiToca(), REVISAR_YTDLP_MS);
   // Lo de MPT que Wan dejó parado (liberar-mpt.ts) si el worker se cortó a mitad.
   void reanudarPendientes();
   const latidoSistema = setInterval(() => {
@@ -344,6 +356,7 @@ async function main() {
     clearInterval(vigiaRespaldo);
     clearInterval(vigiaEstadisticas);
     clearInterval(vigiaPiloto);
+    clearInterval(vigiaYtdlp);
     clearInterval(vigiaDiagnostico);
     clearInterval(vigiaPaginas);
     clearInterval(vigiaCarpeta);

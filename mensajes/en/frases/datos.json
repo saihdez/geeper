@@ -96,6 +96,8 @@
  "datosNitidezDeImagenesYClips": "Sharpness of images and clips",
  "datosFotogramasDuplicadosAntesDeLaTarjeta": "Duplicate frames (before the end card)",
  "datosImagenCongeladaAntesDeLaTarjeta": "Frozen image (before the end card)",
+ "datosPantallaEnNegro": "Black screen",
+ "datosPartesSinSonido": "Parts without sound",
  "datosPartesConPocoMovimiento": "Parts with little movement",
  "datosCortesEnElPulsoDeLa": "Cuts on the music beat",
  "datosSonoridadIntegrada": "Integrated loudness",
