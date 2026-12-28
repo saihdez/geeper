@@ -1,5 +1,6 @@
 "use client";
 /** La tele virtual de esta PC (src/lib/tele.ts), en Configuración → General: encenderla, apagarla y abrirla en su pestaña. */
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import type { Encendido, EstadoTele } from "@/lib/tele";
@@ -11,6 +12,16 @@ const URL = "/api/tele";
 
 export function FilaTele() {
   return useEnEstaPc() ? <Encender /> : null;
+}
+
+/** La página de canales de una lista .m3u (/tv): se llega desde aquí o desde el buscador. */
+export function FilaCanales() {
+  const t = useTranslations("ajustes.tele");
+  return (
+    <Fila titulo={t("canales")} ayuda={t("canalesAyuda")}>
+      <Link className={BOTON} href="/tv">{t("abrirCanales")}</Link>
+    </Fila>
+  );
 }
 
 function Encender() {

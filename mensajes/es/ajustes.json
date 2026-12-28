@@ -18,6 +18,9 @@
     "ayuda": "Una línea en el borde de arriba con tu música, tus trabajos de Geeper, tu calendario y más. Acerca el puntero para abrirla. Sigue ahí aunque cierres Geeper."
   },
   "tele": {
+    "canales": "Canales en vivo",
+    "canalesAyuda": "Mira los canales de una lista .m3u desde el navegador.",
+    "abrirCanales": "Abrir",
     "titulo": "Tele en el navegador",
     "ayuda": "Un Google TV en una pestaña de tu computadora. Encendida usa bastante memoria; apágala cuando no la uses.",
     "encendiendo": "Encendiendo la tele… puede tardar un poco.",

@@ -135,6 +135,10 @@
       "titulo": "Games",
       "palabras": "game video game create play match record gameplay phaser opengame itch arcade platformer console playstation ps2 disc iso textures sounds mod"
     },
+    "tv": {
+      "titulo": "Live channels",
+      "palabras": "tv television iptv m3u channel list"
+    },
     "anuncios": {
       "titulo": "Ads",
       "palabras": "campaigns ads advertising calendar marketing"
@@ -200,6 +204,10 @@
     "ocultarPanel": "Hide the panel",
     "secciones": "Sections",
     "tresD": "3D",
+    "video": "Video",
+    "imagen": "Images",
+    "websInvitaciones": "Websites and invitations",
+    "redes": "Social media",
     "enEstaSeccion": "In this section"
   },
   "cabecera": {
@@ -268,7 +276,9 @@
     "seInstala": "Installs once ({nombre})"
   },
   "herramientas": {
-    "nuevo": "Write a topic and Geeper makes the video. Also with an AI-made model or as a single clip.",
+    "nuevo": "From an idea to a video with voice, music and subtitles.",
+    "videoModelo": "An AI-made model poses in a short video with music.",
+    "oneShot": "An AI-made image moves in a single clip, with no cuts.",
     "crearImagen": "Write what you want to see and get the image.",
     "audio": "A song, or a voice that reads your text.",
     "clips": "Pull the best moments from a live stream or a recording.",

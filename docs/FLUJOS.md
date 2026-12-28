@@ -10,7 +10,7 @@ La última columna cuenta archivos de código con la ruta literal fuera de la AP
 
 | Ruta | Sección | Entrada | Referencias |
 |---|---|---|---:|
-| `/angulos` | Ángulos | Menú | 1 |
+| `/angulos` | Ángulos | Buscador o pestaña | 1 |
 | `/anuncios/[id]` | Anuncios | Contextual | 9 |
 | `/anuncios/calendario` | Anuncios | Acceso directo | 5 |
 | `/anuncios/nueva` | Anuncios | Acceso directo | 2 |
@@ -22,24 +22,24 @@ La última columna cuenta archivos de código con la ruta literal fuera de la AP
 | `/ayuda` | Ayuda | Menú | 1 |
 | `/biblioteca/editar` | Biblioteca | Contextual | 1 |
 | `/biblioteca` | Biblioteca | Menú | 6 |
-| `/clips` | Clips | Menú | 8 |
+| `/clips` | Clips | Buscador o pestaña | 8 |
 | `/configuracion` | Configuración | Buscador o pestaña | 2 |
 | `/cuentas` | Cuentas | Menú | 8 |
 | `/diagnostico` | Diagnóstico | Menú | 1 |
-| `/editar/foto` | Editar una foto | Menú | 1 |
-| `/editar/portada` | Diseñar una portada | Menú | 1 |
-| `/editar/textos` | Animar textos | Menú | 1 |
-| `/editar/video` | Editar un video a mano | Menú | 2 |
+| `/editar/foto` | Editar una foto | Buscador o pestaña | 1 |
+| `/editar/portada` | Diseñar una portada | Buscador o pestaña | 1 |
+| `/editar/textos` | Animar textos | Buscador o pestaña | 1 |
+| `/editar/video` | Editar un video a mano | Buscador o pestaña | 2 |
 | `/escenas-3d` | Escenas 3D | Menú | 7 |
-| `/fondo` | Quitar o cambiar el fondo | Menú | 3 |
+| `/fondo` | Quitar o cambiar el fondo | Buscador o pestaña | 3 |
 | `/foto-a-3d` | De foto a 3D | Buscador o pestaña | 5 |
-| `/fotos-de-video` | Fotos de un video | Menú | 1 |
-| `/grabar` | Grabar la pantalla | Menú | 1 |
+| `/fotos-de-video` | Fotos de un video | Buscador o pestaña | 1 |
+| `/grabar` | Grabar la pantalla | Buscador o pestaña | 1 |
 | `/imagen` | Crear una imagen | Menú | 4 |
 | `/invitaciones/[slug]/a-mano` | Invitaciones | Contextual | 2 |
 | `/invitaciones/[slug]/editar` | Invitaciones | Contextual | 1 |
 | `/invitaciones/[slug]` | Invitaciones | Contextual | 4 |
-| `/invitaciones/nueva` | Invitaciones | Menú | 3 |
+| `/invitaciones/nueva` | Invitaciones | Buscador o pestaña | 3 |
 | `/invitaciones` | Invitaciones | Acceso directo | 6 |
 | `/juegos/[id]` | Juegos | Contextual | 2 |
 | `/juegos/consola/[id]` | Juegos | Contextual | 1 |
@@ -49,7 +49,7 @@ La última columna cuenta archivos de código con la ruta literal fuera de la AP
 | `/lugar-3d` | Un lugar en 3D | Buscador o pestaña | 1 |
 | `/media/[app]` | Apps | Contextual | 3 |
 | `/media` | Apps | Menú | 13 |
-| `/modelos-3d` | Modelos 3D | Menú | 5 |
+| `/modelos-3d` | Modelos 3D | Buscador o pestaña | 5 |
 | `/negocios/marketing` | Mi negocio | Acceso directo | 5 |
 | `/negocios` | Mi negocio | Menú | 11 |
 | `/negocios/reporte` | Mi negocio | Acceso directo | 1 |
@@ -62,12 +62,13 @@ La última columna cuenta archivos de código con la ruta literal fuera de la AP
 | `/programas` | Conectar otros programas | Buscador o pestaña | 2 |
 | `/proyectos/[id]/filmcraft` | Biblioteca | Contextual | 3 |
 | `/proyectos/[id]` | Biblioteca | Contextual | 28 |
-| `/resultados` | Resultados | Menú | 3 |
+| `/resultados` | Resultados | Buscador o pestaña | 3 |
 | `/shady` | ShadyAI | Menú | 1 |
 | `/sistema` | Sistema | Buscador o pestaña | 18 |
 | `/sistema/web` | Sistema | Acceso directo | 3 |
-| `/tablero` | Tablero de ideas | Menú | 3 |
+| `/tablero` | Tablero de ideas | Buscador o pestaña | 3 |
 | `/trabajos` | En marcha | Buscador o pestaña | 7 |
+| `/tv` | Canales en vivo | Configuración o buscador | 4 |
 | `/video-modelo` | Video de modelo | Buscador o pestaña | 2 |
 | `/videos` | Biblioteca | Buscador o pestaña | 5 |
 | `/webs/[id]/disenar` | Webs | Contextual | 2 |

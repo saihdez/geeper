@@ -44,6 +44,8 @@ const TRAZOS: Record<string, React.ReactNode> = {
   // Trabajos: un reloj.
   "/trabajos": <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
   // Anuncios: un megáfono.
+  // Televisor: una pantalla con su pie.
+  "/tv": <><rect x="3" y="5" width="18" height="12" rx="2" /><path d="M9 20h6M12 17v3" /></>,
   "/anuncios": <><path d="M3 10v4h4l6 4V6l-6 4z" /><path d="M17 9a4 4 0 0 1 0 6M19.5 6.5a7.5 7.5 0 0 1 0 11" /></>,
   // Invitaciones: un sobre.
   "/invitaciones": <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></>,

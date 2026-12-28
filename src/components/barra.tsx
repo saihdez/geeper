@@ -17,7 +17,7 @@ import { AccionesGlobales, useEsAncha } from "@/components/cabecera";
 import { AvisoMotor } from "@/components/motor";
 import { Paleta } from "@/components/paleta";
 import { SelectorNegocio } from "@/components/selector-negocio";
-import { destinoActual, destinosDe, entradaDe, GRUPOS, type GrupoDestino } from "@/lib/destinos";
+import { destinoActual, enMenuDe, entradaDe, GRUPOS, type GrupoDestino } from "@/lib/destinos";
 import { CLAVE_PANEL } from "@/lib/panel";
 import { useNombreEnMenu } from "@/i18n/destinos";
 import { useTranslations } from "next-intl";
@@ -85,7 +85,8 @@ export function Barra({ donde = null }: { donde?: string | null }) {
         <BotonActualizar alAbrir={() => setAbiertoEn(null)} />
         {GRUPOS.map((id) => {
           const g = { id, titulo: tGrupo(id) };
-          const items = destinosDe(g.id);
+          const items = enMenuDe(g.id);
+          if (!items.length) return null;
           const hayActual = actual?.grupo === g.id;
           const plegable = g.id !== "inicio" && items.length > 1;
           // El destino actual siempre se ve. Con sólo iconos no hay botones de grupo.
@@ -118,7 +119,7 @@ export function Barra({ donde = null }: { donde?: string | null }) {
             </div>
           );
         })}
-        {destinosDe("pie").map((d) => (
+        {enMenuDe("pie").map((d) => (
           <Link key={d.ruta} href={d.ruta} aria-current={actual?.ruta === d.ruta ? "page" : undefined} title={cerrado ? nombre(d) : undefined}
             className="panel-enlace" onClick={() => setAbiertoEn(null)}>
             <Icono ruta={d.seccion ?? d.ruta} />
