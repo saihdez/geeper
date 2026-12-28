@@ -62,7 +62,7 @@ const llamar = (p: Props, nombre: string, ...datos: unknown[]) => (p[nombre] as 
 const ultimaVista = () => JSON.parse(guardar.mock.lastCall![1] as string) as unknown;
 
 beforeEach(() => {
-  vi.stubGlobal("window", new EventTarget());
+  vi.stubGlobal("window", Object.assign(new EventTarget(), { location: { search: "" } }));
   vi.stubGlobal("location", { hostname: "localhost" });
   vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {} });
   guardar.mockReset();
@@ -101,6 +101,14 @@ it.each([
   expect(html).not.toContain("abriendo");
   expect(html).toContain(esperado);
   expect(html).toContain("[compositor shady-texto]");
+});
+
+it("un enlace a un cambio lo abre en vez de lo último guardado; uno con otra forma no cuenta", async () => {
+  window.location.search = "?tarea=t7";
+  expect(await abrir({ tipo: "mapas" })).toContain("[tarea]");
+  expect(props("tarea").id).toBe("t7");
+  window.location.search = "?tarea=../t7";
+  expect(await abrir({ tipo: "mapas" })).toContain("[mapas]");
 });
 
 it("un cambio abierto lleva al tablero, a su continuación y actualiza el historial", async () => {
