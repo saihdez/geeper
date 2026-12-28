@@ -34,3 +34,8 @@ it("con la lista guardada se ven los canales por grupo y su link", () => {
   expect(html).toContain("Un Canal");
   expect(html).toContain("https://ejemplo.mx/deportes/a.m3u8");
 });
+
+it("con una lista guardada se ofrece quitarla, y sin texto no aparece ese botón", () => {
+  expect(pintar(LISTA)).toContain("Quitar la lista");
+  expect(pintar("")).not.toContain("Quitar la lista");
+});
