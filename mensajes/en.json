@@ -1323,7 +1323,14 @@
     "esperaA": "In line: starts after “{nombre}”",
     "resumen": "{n} running{espera, plural, =0 {} other { · # in line}}",
     "pausadas": "{n, plural, one {1 paused task} other {# paused tasks}}",
-    "porReintentar": "Tasks that stopped"
+    "porReintentar": "Tasks that stopped",
+    "terminaronVarias": "{n} tasks finished. See them in Tasks.",
+    "avisarPregunta": "Want a notification when it's done, even if you're in another window?",
+    "avisarSi": "Yes, notify me",
+    "avisarNo": "No",
+    "avisarTitulo": "Notify me when something finishes",
+    "avisarAyuda": "You get a notification on your computer if you're in another window. While you record the screen it stays quiet and waits in the bell.",
+    "avisarBloqueado": "Your browser is blocking Geeper's notifications. Allow them from the icon next to the address, then turn this on again."
   },
   "motor": {
     "pausa": "<b>Geeper is paused: nothing moves forward.</b> Close it and open it again. What you had in line is still saved.",

@@ -21,6 +21,7 @@ import { respaldarSiToca } from "@/lib/respaldo";
 import { ordenarMiCarpeta } from "@/servicios/mi-carpeta";
 import { dirProyecto } from "@/lib/rutas";
 import { EJECUTORES, rutaLog } from "./ejecutores";
+import { mantenerDespierta } from "./despierta";
 import { conMedidas, medidasDeLinea, muestrearGpu, type MedidasGpu } from "./telemetria";
 import { barrerLeases, esperarVacio, REVISAR_CANCELADOS_MS, tomarCandadoWorker, TOPE_APAGAR_MS, yaNoSonNuestros } from "./sistema";
 import { reanudarPendientes } from "@/lib/liberar-mpt";
@@ -321,6 +322,8 @@ async function main() {
   const vigiaYtdlp = setInterval(() => void ytdlpSiToca(), REVISAR_YTDLP_MS);
   // Lo de MPT que Wan dejó parado (liberar-mpt.ts) si el worker se cortó a mitad.
   void reanudarPendientes();
+  // Cada 15 s: un trabajo corto no llega a pedirlo.
+  const vigiaDespierta = setInterval(() => mantenerDespierta(enCurso.size > 0, avisar), 15_000);
   const latidoSistema = setInterval(() => {
     guardarLatidoWorker().catch((e: unknown) => avisar(`No se pudo guardar el latido del worker: ${mensaje(e)} (se reintenta en ${LATIDO_MS / 1000} s)`));
     barrerLeases(enCurso.keys(), workerId).then(
@@ -360,6 +363,8 @@ async function main() {
     clearInterval(vigiaDiagnostico);
     clearInterval(vigiaPaginas);
     clearInterval(vigiaCarpeta);
+    clearInterval(vigiaDespierta);
+    mantenerDespierta(false, avisar);
     // Se espera a que cada trabajo cortado termine (sus procesos salieron, p. ej. gpu-solo ya volvió a
     // encender la IA de MPT, y quedó anotado «interrumpido»), con un tope de 12 s (WRK-07).
     const vacio = await esperarVacio(enCurso);

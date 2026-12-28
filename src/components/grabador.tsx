@@ -5,6 +5,7 @@
  */
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { GRABANDO, marcar } from "./avisar-afuera";
 import { Aviso, pedir } from "./comun";
 
 type Estado = "listo" | "eligiendo" | "contando" | "grabando" | "pausa" | "cerrando";
@@ -93,7 +94,8 @@ function useGrabador(alTerminar: (f: File) => void, prefijo: string) {
     }, 250);
     const salir = (e: BeforeUnloadEvent) => e.preventDefault();
     window.addEventListener("beforeunload", salir);
-    return () => { clearInterval(cada); window.removeEventListener("beforeunload", salir); };
+    const soltar = marcar(GRABANDO);
+    return () => { clearInterval(cada); window.removeEventListener("beforeunload", salir); soltar(); };
   }, [enCurso, terminar]);
 
   async function empezar(o: { microfono: boolean; sonido: boolean }) {

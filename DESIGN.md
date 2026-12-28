@@ -39,6 +39,8 @@ ArtCraft Launcher, por ejemplo) en cómo se organiza una pantalla, nunca en cóm
   modo claro u oscuro y Configuración, a la derecha. En pantallas anchas es una franja translúcida fija arriba;
   en el teléfono los mismos botones van en la franja del menú. Una sección no pone su propia campana ni su
   engranaje: si quiere avisar algo, lo publica con `publicarAviso` (`src/lib/avisos-cliente.ts`).
+- **Avisar fuera de Geeper** lo hace un solo lugar (`src/components/avisar-afuera.tsx`): una vez, al final de la tanda, y nunca mientras se graba.
+  Una pantalla no cambia `document.title` ni usa `Notification` por su cuenta (salvo el reloj del grabador).
 - **Modo claro sin reescribir pantallas** (`src/app/tema-claro.css`): con `<html data-tema="claro">` se
   invierten las variables de Tailwind (el blanco pasa a ser la tinta y cada escala de color se da vuelta). Por
   eso, en un componente nuevo: colores de Tailwind o tokens (`text-texto`, `text-texto-2`, `bg-panel`,

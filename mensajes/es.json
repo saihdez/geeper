@@ -1323,7 +1323,14 @@
     "esperaA": "En la fila: empieza después de «{nombre}»",
     "resumen": "{n} en marcha{espera, plural, =0 {} other { · # en la fila}}",
     "pausadas": "{n, plural, one {1 tarea en pausa} other {# tareas en pausa}}",
-    "porReintentar": "Tareas que se detuvieron"
+    "porReintentar": "Tareas que se detuvieron",
+    "terminaronVarias": "Terminaron {n} tareas. Míralas en Trabajos.",
+    "avisarPregunta": "¿Te aviso cuando termine, aunque estés en otra ventana?",
+    "avisarSi": "Sí, avísame",
+    "avisarNo": "No",
+    "avisarTitulo": "Avisarme cuando termine algo",
+    "avisarAyuda": "Sale un aviso en tu equipo si estás en otra ventana. Mientras grabas la pantalla no sale: queda en la campana.",
+    "avisarBloqueado": "Tu navegador tiene bloqueados los avisos de Geeper. Permítelos desde el icono que está junto a la dirección y vuelve a encenderlo."
   },
   "motor": {
     "pausa": "<b>Geeper está en pausa: nada avanza.</b> Ciérralo y ábrelo otra vez. Lo que tenías en la fila sigue guardado.",

@@ -172,10 +172,10 @@ export function abrirFuera(destino: string): boolean {
 /**
  * Permisos del navegador que Geeper concede, sólo a sus propias páginas (SEG-07). Son los que usan Geeper
  * y las apps Craft (comprobado en sus archivos): copiar y pegar, abrir y guardar archivos o carpetas
- * (File System Access), ver las fuentes instaladas (WordCraft, FigCraft) y pantalla completa. Todo lo
- * demás (cámara, micrófono, ubicación, avisos, MIDI, USB…) se niega.
+ * (File System Access), ver las fuentes instaladas (WordCraft, FigCraft), pantalla completa y avisar cuando
+ * termina un trabajo. Todo lo demás (cámara, micrófono, ubicación, MIDI, USB…) se niega.
  */
-export const PERMISOS_GEEPER: ReadonlySet<string> = new Set(["clipboard-read", "clipboard-sanitized-write", "fileSystem", "local-fonts", "fullscreen"]);
+export const PERMISOS_GEEPER: ReadonlySet<string> = new Set(["clipboard-read", "clipboard-sanitized-write", "fileSystem", "local-fonts", "fullscreen", "notifications"]);
 
 /** ¿Se concede `permiso` a la página `desde`? Sólo los de PERMISOS_GEEPER y sólo a páginas de Geeper. */
 export function concederPermiso(base: string, permiso: string, desde: string): boolean {

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 import { IdiomaFormato } from "@/i18n/formato-cliente";
+import { AvisarAfuera } from "@/components/avisar-afuera";
 import { AvisoVersion } from "@/components/aviso-version";
 import { Barra } from "@/components/barra";
 import { ChatAsistente } from "@/components/chat-asistente";
@@ -82,6 +83,7 @@ function interfaz(children: React.ReactNode, donde: string | null) {
       </main>
       <AvisoVersion />
       <TrabajosFlotantes />
+      <AvisarAfuera />
       <ChatAsistente />
       <DialogoOpinion />
       <FranjaLoPediste />

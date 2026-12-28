@@ -2524,3 +2524,22 @@ una tubería que esconda el fallo. No impide integrar: lo muestra antes de decid
 
 **Se descartó:** su planificador con varios agentes (Claude Code y Codex ya planifican), su registro en SQLite (los pasos ya quedan en el chat) y su
 bloqueo de escritura con Landlock (Codex ya trae el suyo).
+
+## 138. Avisar cuando la persona está en otra ventana, y no dormirse a mitad de un trabajo (2026-12-27, ideas de Veylit)
+
+[Veylit](https://github.com/code-savan/veylit) (MIT) es una «isla dinámica» para Mac, en Swift. No se instala ni se copia código: se tomaron sus reglas.
+
+**Qué faltaba.** El recuadro de tareas y la campana sólo sirven mirando Geeper. En otra ventana no había forma de saber que un video terminó, y si la PC
+se suspendía sola el trabajo quedaba «interrumpido».
+
+- **En otra ventana** (`src/components/avisar-afuera.tsx`, reglas puras en `src/lib/avisar-afuera.ts`): el título dice «43 % · …» y, al terminar, sale un
+  aviso del sistema que lleva al resultado. Cada noticia una vez y al final: los pasos de un video, o una tanda de tareas iguales, cuentan como una. Un
+  fallo se dice enseguida; lo que la persona detuvo, no.
+- **Se calla** si la persona usa otra ventana de Geeper o graba la pantalla (`navigator.locks`, que el navegador suelta solo si la ventana se cierra).
+- **El permiso se pide con algo en marcha**, desde el recuadro, y no al abrir Geeper. Se cambia en Configuración → General. La app de escritorio ya lo
+  concede a sus páginas (`PERMISOS_GEEPER`). En el teléfono no hay aviso: Android y iPhone no dejan darlo desde una página.
+- **La PC no se suspende sola con un trabajo en marcha** (`worker/despierta.ts`): la pantalla sí se apaga, y suspenderla a mano sigue funcionando. En WSL se le
+  pide a Windows. Si el motor muere, el pedido se suelta solo. `GEEPER_DESPIERTA=0` lo apaga.
+
+**Se descartó:** mandar un video al teléfono con un QR (en WSL la red de la casa no llega a Geeper sin abrir un puerto de Windows, y eso lo decide el
+dueño), la isla siempre a la vista (el recuadro ya cumple y la barra de arriba es del encabezado), las mascotas y el historial de lo copiado.

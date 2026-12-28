@@ -53,6 +53,15 @@ it("en la fila dice a quién espera y no muestra una barra", () => {
   expect(pintar(tarea("pendiente", "voz.regenerar", { motor: "voz" }), tarea("corriendo"))).not.toContain("empieza después");
 });
 
+it("achicado, dice qué terminó y lleva ahí", () => {
+  vi.stubGlobal("window", {});
+  vi.stubGlobal("localStorage", { getItem: () => "0" });
+  const proyecto = { id: "p1", nombre: "Mi video" };
+  expect(pintar(tarea("hecho", "voz.regenerar", { proyecto }))).toMatch(/href="\/proyectos\/p1"[^>]*>.*Mi video/);
+  expect(pintar(tarea("cancelado", "voz.regenerar", { proyecto }))).not.toContain("Mi video");
+  vi.unstubAllGlobals();
+});
+
 it("calcula cuánto falta por lo que lleva, y no inventa cuando apenas empieza", async () => {
   const { segundosQueFaltan } = await import("@/components/trabajos-flotantes");
   const iniciado = new Date(0).toISOString();
