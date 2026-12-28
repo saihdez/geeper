@@ -33,9 +33,11 @@ function Encender() {
   return (
     <>
       <Fila titulo={t("titulo")} ayuda={t(pedido === null ? "ayuda" : pedido ? "encendiendo" : "apagando")}>
-        {/* Siempre la misma pestaña: dos teles a la vez quitan fluidez. */}
-        {datos.encendida && pedido === null && <a className={BOTON} href={datos.url} target="geeper-tv">{t("ver")}</a>}
-        <Interruptor etiqueta={t("titulo")} activo={pedido ?? datos.encendida} cambiar={(v) => void cambiar(v)} />
+        <div className="flex shrink-0 items-center gap-3">
+          {/* Siempre la misma pestaña: dos teles a la vez quitan fluidez. */}
+          {datos.encendida && pedido === null && <a className={BOTON} href={datos.url} target="geeper-tv">{t("ver")}</a>}
+          <Interruptor etiqueta={t("titulo")} activo={pedido ?? datos.encendida} cambiar={(v) => void cambiar(v)} />
+        </div>
       </Fila>
       {error && <div className="px-4 pb-3"><Aviso tipo="error">{t(error)}</Aviso></div>}
     </>
