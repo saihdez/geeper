@@ -199,15 +199,7 @@
     "ocultarPanel": "Hide the panel",
     "secciones": "Sections",
     "tresD": "3D",
-    "enEstaSeccion": "In this section",
-    "verTv": "Watch TV",
-    "abriendoTv": "Opening the TV…",
-    "tvMemoria": "There isn’t enough free memory to turn on the TV. Close other programs and try again.",
-    "tvFallo": "The TV didn’t turn on. Try again in a minute.",
-    "tvBloqueada": "The browser blocked the TV tab. Allow pop-ups from Geeper.",
-    "islote": "Islote",
-    "abriendoIslote": "Opening Islote…",
-    "isloteAyuda": "Shows the island at the top edge of your screen"
+    "enEstaSeccion": "In this section"
   },
   "cabecera": {
     "acciones": "Assistant, notifications and settings",

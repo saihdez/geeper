@@ -10,10 +10,6 @@ const TRAZOS: Record<string, React.ReactNode> = {
   "/biblioteca": <><path d="M4 20h16" /><rect x="5" y="5" width="3.5" height="15" rx="1" /><rect x="10" y="7" width="3.5" height="13" rx="1" /><path d="m15.5 8.2 3.4-.9 3.1 11.6-3.4.9z" /></>,
   // Mis videos: una pantalla con «reproducir».
   "/videos": <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m10 9 5 3-5 3z" /></>,
-  // Ver TV: una tele con antenas.
-  tele: <><rect x="3" y="8" width="18" height="12" rx="2" /><path d="m8 3 4 5 4-5" /></>,
-  // Islote: una pantalla con su isla arriba.
-  islote: <><rect x="3" y="4" width="18" height="14" rx="2" /><path d="M8.5 4v1.5a2 2 0 0 0 2 2h3a2 2 0 0 0 2-2V4M9 21h6" /></>,
   // Nuevo video: un más en un círculo.
   "/nuevo": <><circle cx="12" cy="12" r="9" /><path d="M12 8v8M8 12h8" /></>,
   // Clips: tijeras.

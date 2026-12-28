@@ -1,11 +1,12 @@
 /**
  * La tele virtual de esta PC (un Google TV que se ve en el navegador). No viene con Geeper: es el comando
- * `~/.local/bin/tele`, y sin él el botón «Ver TV» no aparece.
+ * `~/.local/bin/tele`, y sin él Geeper no la menciona.
  */
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { correr } from "./proceso";
 
 export const URL_TELE = "http://localhost:8010/tele.html#completa";
 
@@ -33,6 +34,20 @@ export async function encenderTele(responde = paginaResponde, espera = 15_000): 
     await new Promise((r) => setTimeout(r, 300));
   }
   return { ok: false, motivo: "fallo" };
+}
+
+export type EstadoTele = { instalada: boolean; encendida: boolean; url: string };
+
+export async function estadoTele(): Promise<EstadoTele> {
+  const instalada = hayTele();
+  const encendida = instalada && await correr(comando(), ["estado"], { timeout: 10_000, signal: null }).then((r) => /^tele: active\b/m.test(r.stdout), () => false);
+  return { instalada, encendida, url: URL_TELE };
+}
+
+export async function apagarTele(): Promise<Encendido> {
+  if (!hayTele()) return { ok: false, motivo: "fallo" };
+  await correr(comando(), ["apagar"], { timeout: 60_000, signal: null }).catch(() => undefined);
+  return (await estadoTele()).encendida ? { ok: false, motivo: "fallo" } : { ok: true, url: URL_TELE };
 }
 
 async function paginaResponde(): Promise<boolean> {

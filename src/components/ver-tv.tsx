@@ -1,43 +1,43 @@
 "use client";
-/** «Ver TV» en el panel: abre la tele virtual de esta PC en su pestaña y la enciende si estaba apagada. */
+/** La tele virtual de esta PC (src/lib/tele.ts), en Configuración → General: encenderla, apagarla y abrirla en su pestaña. */
 import { useTranslations } from "next-intl";
-import { useState, useSyncExternalStore } from "react";
-import { Icono } from "@/components/iconos-secciones";
-import { publicarAviso } from "@/lib/avisos-cliente";
-import type { Encendido } from "@/lib/tele";
+import { useState } from "react";
+import type { Encendido, EstadoTele } from "@/lib/tele";
+import { Aviso, postJson, useSondeo } from "./comun";
+import { useEnEstaPc } from "./islote";
+import { BOTON, Fila, Interruptor } from "./media-piezas";
 
-const sinCambios = () => () => {};
-// La página de la tele sólo existe en esta PC: desde otro equipo el botón no llevaría a nada.
-const enEstaPc = () => ["localhost", "127.0.0.1"].includes(location.hostname);
+const URL = "/api/tele";
 
-export function VerTv({ cerrado, alAbrir }: { cerrado: boolean; alAbrir: () => void }) {
-  const t = useTranslations("barra");
-  const visible = useSyncExternalStore(sinCambios, enEstaPc, () => false);
-  const [abriendo, setAbriendo] = useState(false);
-  if (!visible) return null;
+export function FilaTele() {
+  return useEnEstaPc() ? <Encender /> : null;
+}
 
-  async function abrir() {
-    // La pestaña se abre en el clic (después, el navegador la bloquearía) y siempre es la misma: dos a la vez quitan fluidez.
-    const pestana = window.open("", "geeper-tv");
-    setAbriendo(true);
-    const r = await fetch("/api/tele", { method: "POST" })
-      .then((x) => x.json() as Promise<Encendido>)
-      .catch((): Encendido => ({ ok: false, motivo: "fallo" }));
-    setAbriendo(false);
-    if (r.ok) {
-      if (pestana) pestana.location.href = r.url;
-      else publicarAviso({ tipo: "error", texto: t("tvBloqueada") });
-      alAbrir();
-      return;
-    }
-    pestana?.close();
-    publicarAviso({ tipo: "error", texto: t(r.motivo === "memoria" ? "tvMemoria" : "tvFallo") });
+function Encender() {
+  const t = useTranslations("ajustes.tele");
+  const { datos, recargar } = useSondeo<EstadoTele>(URL, 15_000);
+  const [pedido, setPedido] = useState<boolean | null>(null);
+  const [error, setError] = useState<"memoria" | "fallo" | null>(null);
+  if (!datos?.instalada) return null;
+
+  async function cambiar(encender: boolean) {
+    if (pedido !== null) return;
+    setPedido(encender);
+    setError(null);
+    const r = await postJson<Encendido>(URL, { accion: encender ? "encender" : "apagar" }).catch((): Encendido => ({ ok: false, motivo: "fallo" }));
+    if (!r.ok) setError(r.motivo);
+    await recargar();
+    setPedido(null);
   }
 
   return (
-    <button type="button" className="panel-enlace w-full text-left" disabled={abriendo} aria-busy={abriendo} title={cerrado ? t("verTv") : undefined} onClick={abrir}>
-      <Icono ruta="tele" />
-      <span className="panel-nombre">{abriendo ? t("abriendoTv") : t("verTv")}</span>
-    </button>
+    <>
+      <Fila titulo={t("titulo")} ayuda={t(pedido === null ? "ayuda" : pedido ? "encendiendo" : "apagando")}>
+        {/* Siempre la misma pestaña: dos teles a la vez quitan fluidez. */}
+        {datos.encendida && pedido === null && <a className={BOTON} href={datos.url} target="geeper-tv">{t("ver")}</a>}
+        <Interruptor etiqueta={t("titulo")} activo={pedido ?? datos.encendida} cambiar={(v) => void cambiar(v)} />
+      </Fila>
+      {error && <div className="px-4 pb-3"><Aviso tipo="error">{t(error)}</Aviso></div>}
+    </>
   );
 }

@@ -199,15 +199,7 @@
     "ocultarPanel": "Ocultar el panel",
     "secciones": "Secciones",
     "tresD": "3D",
-    "enEstaSeccion": "En esta sección",
-    "verTv": "Ver TV",
-    "abriendoTv": "Abriendo la TV…",
-    "tvMemoria": "No hay memoria libre para encender la TV. Cierra otros programas e inténtalo de nuevo.",
-    "tvFallo": "La TV no encendió. Inténtalo de nuevo en un minuto.",
-    "tvBloqueada": "El navegador bloqueó la pestaña de la TV. Permite las ventanas emergentes de Geeper.",
-    "islote": "Islote",
-    "abriendoIslote": "Abriendo Islote…",
-    "isloteAyuda": "Muestra la isla en el borde de arriba de tu pantalla"
+    "enEstaSeccion": "En esta sección"
   },
   "cabecera": {
     "acciones": "Asistente, avisos y configuración",

@@ -17,11 +17,8 @@ import { AccionesGlobales, useEsAncha } from "@/components/cabecera";
 import { AvisoMotor } from "@/components/motor";
 import { Paleta } from "@/components/paleta";
 import { SelectorNegocio } from "@/components/selector-negocio";
-import { VerIslote } from "@/components/islote";
-import { VerTv } from "@/components/ver-tv";
 import { destinoActual, destinosDe, entradaDe, GRUPOS, type GrupoDestino } from "@/lib/destinos";
 import { CLAVE_PANEL } from "@/lib/panel";
-import { ES_WEB } from "@/lib/web";
 import { useNombreEnMenu } from "@/i18n/destinos";
 import { useTranslations } from "next-intl";
 
@@ -43,7 +40,7 @@ function plegar(cerrar: boolean) {
   window.dispatchEvent(new Event(AL_PLEGAR));
 }
 
-export function Barra({ donde = null, tele = false }: { donde?: string | null; tele?: boolean }) {
+export function Barra({ donde = null }: { donde?: string | null }) {
   const ruta = usePathname() ?? "/";
   const t = useTranslations("barra");
   const tGrupo = useTranslations("grupos");
@@ -117,8 +114,6 @@ export function Barra({ donde = null, tele = false }: { donde?: string | null; t
                     </li>
                   );
                 })}
-                {tele && g.id === "inicio" && <li><VerTv cerrado={cerrado} alAbrir={() => setAbiertoEn(null)} /></li>}
-                {!ES_WEB && g.id === "inicio" && <VerIslote cerrado={cerrado} alAbrir={() => setAbiertoEn(null)} />}
               </ul>
             </div>
           );

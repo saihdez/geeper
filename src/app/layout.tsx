@@ -15,7 +15,6 @@ import { SCRIPT_TEMA } from "@/lib/tema";
 import { CabeceraGlobal } from "@/components/cabecera";
 import { BASE_WEB, ES_WEB } from "@/lib/web";
 import { dondeCorre, nombreDondeCorre } from "@/lib/donde-corre";
-import { hayTele } from "@/lib/tele";
 import "./globals.css";
 import "./tema-claro.css";
 import "./movimiento.css";
@@ -76,7 +75,7 @@ async function etiquetaDonde(): Promise<string | null> {
 function interfaz(children: React.ReactNode, donde: string | null) {
   return (
     <>
-      <Barra donde={donde} tele={!ES_WEB && hayTele()} />
+      <Barra donde={donde} />
       <CabeceraGlobal />
       <main id="contenido" tabIndex={-1} className="mx-auto w-full min-w-0 max-w-[140rem] px-4 py-3 outline-none sm:px-6 md:py-6 2xl:px-10">
         <PestanasSeccion />

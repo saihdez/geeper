@@ -17,6 +17,15 @@
     "titulo": "Islote, la isla de arriba de tu pantalla",
     "ayuda": "Una línea en el borde de arriba con tu música, tus trabajos de Geeper, tu calendario y más. Acerca el puntero para abrirla. Sigue ahí aunque cierres Geeper."
   },
+  "tele": {
+    "titulo": "Tele en el navegador",
+    "ayuda": "Un Google TV en una pestaña de tu computadora. Encendida usa bastante memoria; apágala cuando no la uses.",
+    "encendiendo": "Encendiendo la tele… puede tardar un poco.",
+    "apagando": "Apagando la tele…",
+    "ver": "Ver TV",
+    "memoria": "No hay memoria libre para encender la tele. Cierra otros programas e inténtalo de nuevo.",
+    "fallo": "La tele no respondió. Inténtalo de nuevo en un minuto."
+  },
   "explorador": {
     "titulo": "Explorador de archivos",
     "ayuda": "Instala rustyfiles, gratis y más rápido, y deja lista tu carpeta de creaciones. Mientras tanto se usa el explorador de tu computadora.",

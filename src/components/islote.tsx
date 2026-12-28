@@ -1,51 +1,17 @@
 "use client";
-/** La isla del borde de arriba de la pantalla (src/lib/islote.ts): mostrarla desde el panel, encenderla y apagarla en Configuración. */
+/** La isla del borde de arriba de la pantalla (src/lib/islote.ts): encenderla y apagarla en Configuración. */
 import { useTranslations } from "next-intl";
 import { useState, useSyncExternalStore } from "react";
 import { useFraseServidor } from "@/i18n/textos";
-import { publicarAviso } from "@/lib/avisos-cliente";
 import type { EstadoIslote } from "@/lib/islote";
 import { Aviso, postJson, useSondeo } from "./comun";
-import { Icono } from "./iconos-secciones";
 import { Fila, Interruptor } from "./media-piezas";
 
 const URL = "/api/islote";
 const sinCambios = () => () => {};
-// La isla sale en la pantalla de esta PC: desde otro equipo no se vería.
+// La isla y la tele salen en esta PC: desde otro equipo no se verían.
 const enEstaPc = () => ["localhost", "127.0.0.1"].includes(location.hostname);
-const useEnEstaPc = () => useSyncExternalStore(sinCambios, enEstaPc, () => false);
-
-export function VerIslote(p: { cerrado: boolean; alAbrir: () => void }) {
-  return useEnEstaPc() ? <Boton {...p} /> : null;
-}
-
-function Boton({ cerrado, alAbrir }: { cerrado: boolean; alAbrir: () => void }) {
-  const t = useTranslations("barra");
-  const fr = useFraseServidor();
-  const { datos } = useSondeo<EstadoIslote>(URL, Infinity, undefined, { recordar: true });
-  const [abriendo, setAbriendo] = useState(false);
-  if (!datos?.instalado) return null;
-
-  async function mostrar() {
-    setAbriendo(true);
-    try {
-      await postJson(URL, { accion: "mostrar" });
-      alAbrir();
-    } catch (e) {
-      publicarAviso({ tipo: "error", texto: fr(e instanceof Error ? e.message : String(e), true) });
-    }
-    setAbriendo(false);
-  }
-
-  return (
-    <li>
-      <button type="button" className="panel-enlace w-full text-left" disabled={abriendo} aria-busy={abriendo} title={cerrado ? t("islote") : t("isloteAyuda")} onClick={() => void mostrar()}>
-        <Icono ruta="islote" />
-        <span className="panel-nombre">{t(abriendo ? "abriendoIslote" : "islote")}</span>
-      </button>
-    </li>
-  );
-}
+export const useEnEstaPc = () => useSyncExternalStore(sinCambios, enEstaPc, () => false);
 
 /** En Configuración → General. */
 export function FilaIslote() {
