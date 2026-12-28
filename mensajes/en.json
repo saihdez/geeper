@@ -396,6 +396,8 @@
     "avisarFallo": "Report this failure to Geeper"
   },
   "modeloIa": {
+    "sinLista": "Unavailable",
+    "falloLectura": "Could not load the models.",
     "etiqueta": "AI model",
     "noGuardo": "Couldn't save the model."
   },
@@ -571,6 +573,8 @@
     "sinMarca": "No logo or branded ending",
     "porLinea": "Create one video per line",
     "crearClip": "Create clip",
+    "sinVoz": "Without narration",
+    "confirmarDuracion": "You requested {segundos} s. I agree to generate a {real} s clip.",
     "planClip": "Silent clip · {n} s",
     "planVideo": "Narrated video · {estilo}",
     "narrar": "Add narration",

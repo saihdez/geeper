@@ -1,9 +1,9 @@
 "use client";
 import { ElegirPersona } from "./elegir-persona";
-import { MejorarVideo, useIdeaVideo } from "./mejorar-video";
+import { MejorarVideo, useIdeaVideo, usePuenteIdea, type PuenteIdea } from "./mejorar-video";
 import { VIDEO_LIBRE } from "@/lib/video-libre";
 import { PedidoAccion, SEGUNDOS_TOMA } from "@/lib/accion";
-import { AjustesClip } from "./form-accion";
+import { AjustesClip, ConfirmarDuracion } from "./form-accion";
 import { EnsayoEscena, useEnsayo } from "./ensayo-escena";
 import type { Formato } from "@/lib/esquema";
 import { IdeasTema } from "@/components/ideas-tema";
@@ -84,7 +84,7 @@ function useEstiloVideo(partida: EstiloGeneracion) {
   return { manual, setEstilo, setSetup, estilo, setup };
 }
 
-export function FormNuevo() {
+export function FormNuevo({ puente }: { puente?: React.Ref<PuenteIdea> }) {
   const router = useRouter();
   const t = useTranslations("nuevo");
   const tComun = useTranslations("comun");
@@ -105,7 +105,7 @@ export function FormNuevo() {
   const [negocio, setNegocio] = useState(params.get("negocio") === "1");
   const [duracionManual, setTomas] = useState<number>();
   const [porLinea, setPorLinea] = useState(false);
-  const [narrar, setNarrar] = useState(false);
+  const [clipManual, setClipManual] = useState<boolean>();
   const [formaManual, setFormato] = useState<string>();
   const tomas = duracionManual ?? sugerido.tomas;
   const { perfil } = usePerfil();
@@ -137,7 +137,8 @@ export function FormNuevo() {
   const importa = mptTaskId.trim().length > 0;
   const lote = porLinea || negocio;
   const { filas, texto, lista } = temasPedidos(temas, importa ? "" : tabla, lote);
-  const clip = !lote && !filas.length && !importa && !narrar && sugerido.clip;
+  usePuenteIdea(puente, idea, lote || !!filas.length || importa || enviando);
+  const clip = !lote && !filas.length && !importa && (clipManual ?? sugerido.clip);
   const ensayo = useEnsayo(texto, tomas);
   const accion = PedidoAccion.safeParse({ que: texto, formato, tomas, ...ensayo.pedido });
   const codigoMal = importa && !CODIGO_MPT.test(mptTaskId.trim());
@@ -393,8 +394,8 @@ export function FormNuevo() {
     return (
       <div className="flex flex-wrap items-center gap-3 text-sm text-tenue">
         <span role="status">{clip ? t("planClip", { n: tomas * SEGUNDOS_TOMA }) : t("planVideo", { estilo: tEstilo(`${estilo}.nombre`) })} · {formato}</span>
-        {!lote && sugerido.clip && <button type="button" className="text-enlace underline" onClick={() => setNarrar(!narrar)}>{clip ? t("narrar") : t("crearClip")}</button>}
-        {(manual || formaManual || duracionManual) && <button type="button" className="text-enlace underline" onClick={() => { setFormato(undefined); setTomas(undefined); setEstilo(undefined); setSetup(undefined); }}>{t("automatico")}</button>}
+        {!lote && <button type="button" className="text-enlace underline" onClick={() => setClipManual(!clip)}>{clip ? t("narrar") : t("sinVoz")}</button>}
+        {(manual || formaManual || duracionManual || clipManual !== undefined) && <button type="button" className="text-enlace underline" onClick={() => { setClipManual(undefined); setFormato(undefined); setTomas(undefined); setEstilo(undefined); setSetup(undefined); }}>{t("automatico")}</button>}
       </div>
     );
   }
@@ -428,6 +429,7 @@ export function FormNuevo() {
       {!negocio && !importa && !filas.length && planElegido()}
       {opcionesVideo()}
       {error && <Aviso tipo="error">{error}</Aviso>}
+      {clip && <ConfirmarDuracion segundos={sugerido.segundos} tomas={tomas} />}
       {botonEnviar()}
     </form>
   );

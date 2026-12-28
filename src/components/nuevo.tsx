@@ -1,4 +1,6 @@
 "use client";
+import { useRef } from "react";
+import type { PuenteIdea } from "./mejorar-video";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -16,7 +18,13 @@ export function Nuevo() {
   const t = useTranslations("nuevo");
   const pedido = useSearchParams().get("modo");
   const modo = MODOS.find((m) => m.id === pedido)?.id ?? "tema";
-  const elegir = (id: (typeof MODOS)[number]["id"]) => router.replace(id === "tema" ? "/nuevo" : `/nuevo?modo=${id}`, { scroll: false });
+  const tema = useRef<PuenteIdea>(null);
+  const accion = useRef<PuenteIdea>(null);
+  function elegir(id: (typeof MODOS)[number]["id"]) {
+    if (modo === "tema" && id === "accion") accion.current?.recibir(tema.current?.texto ?? "");
+    if (modo === "accion" && id === "tema") tema.current?.recibir(accion.current?.texto ?? "");
+    router.replace(id === "tema" ? "/nuevo" : `/nuevo?modo=${id}`, { scroll: false });
+  }
   return (
     <div className="space-y-5 max-lg:space-y-3">
       <h1 className="titulo-pagina">{t("titulo")}</h1>
@@ -48,8 +56,8 @@ export function Nuevo() {
         </Link>
       </div>
       {/* Los tres quedan montados (UX-42): cambiar de tarjeta no borra lo que ya se escribió. */}
-      <div hidden={modo !== "tema"}><FormNuevo /></div>
-      <div hidden={modo !== "accion"}><FormAccion /></div>
+      <div hidden={modo !== "tema"}><FormNuevo puente={tema} /></div>
+      <div hidden={modo !== "accion"}><FormAccion puente={accion} /></div>
       <div hidden={modo !== "web"}><FormDemo /></div>
       {/* Éste sí se monta al elegirlo: mira las carpetas de la PC. */}
       {modo === "carpeta" && <DesdeCarpeta />}

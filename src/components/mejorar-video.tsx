@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useImperativeHandle, useState } from "react";
 import { useTranslations } from "next-intl";
 import { sugerirVideo } from "@/lib/video-libre";
 import { MAX_MENSAJE } from "@/servicios/shady/contexto";
@@ -21,6 +21,18 @@ export function useIdeaVideo(inicial = "") {
     escribir(valor);
   }
   return { texto, cambiar, sugerido, aplicar, deshacer: original === null ? null : () => cambiar(original) };
+}
+
+export type PuenteIdea = { texto: string; recibir: (texto: string) => void };
+
+/** Sólo transfiere una idea libre a un formulario sin borrador ni texto independiente. */
+export function usePuenteIdea(ref: React.Ref<PuenteIdea> | undefined, idea: ReturnType<typeof useIdeaVideo>, bloqueado: boolean) {
+  useImperativeHandle(ref, () => ({
+    texto: bloqueado ? "" : idea.texto,
+    recibir(texto) {
+      if (!bloqueado && !idea.texto && texto.trim() && texto.length <= 600) idea.cambiar(texto);
+    },
+  }));
 }
 
 type Props = {

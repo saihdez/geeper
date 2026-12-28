@@ -62,7 +62,8 @@
     "general": "General",
     "ia": "Artificial intelligence",
     "opiniones": "Feedback",
-    "modelos": "Models",
+    "modelos": "Models by task",
+    "descargasIa": "Downloads",
     "modo": {
       "titulo": "Mode",
       "ayuda": "Dark, light or automatic (follows your computer). You can also change it with the sun or moon icon at the top.",

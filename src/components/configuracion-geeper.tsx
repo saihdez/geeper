@@ -21,7 +21,7 @@ import { TEXTO_PRUEBA, type AjustesFuentes } from "./media-fuentes";
 import { ExploradorArchivos } from "./explorador-archivos";
 import { FilaMiCarpeta } from "./mi-carpeta";
 import { SelectorIdioma } from "./selector-idioma";
-import { SelectorModelo } from "./selector-modelo";
+import { GrupoSelectores, SelectorModelo } from "./selector-modelo";
 import { TAREAS_IA, type TareaIa } from "@/lib/modelos-ia-tareas";
 import { ES_WEB } from "@/lib/web";
 import { useTema } from "./tema";
@@ -142,7 +142,7 @@ export function ConfiguracionGeeper({ inicial }: { inicial?: string }) {
       centro: (
         <GrupoVentanas grupo="ajustes-ia" etiqueta={t("ia")} arriba items={[
           { id: "cuentas", titulo: t("tusCuentas"), contenido: <Caja><div className="px-4 py-3.5"><PanelCuentas /></div></Caja> },
-          { id: "bajar", titulo: t("modelos"), contenido: <ModelosIaBajar /> },
+          { id: "bajar", titulo: t("descargasIa"), contenido: <ModelosIaBajar /> },
         ]} />
       ),
     }]),
@@ -151,13 +151,15 @@ export function ConfiguracionGeeper({ inicial }: { inicial?: string }) {
       texto: t("modelos"),
       centro: (
         <>
-          <Caja titulo={t("queModelo")}>
-            {pagina.map(([tarea]) => (
-              <Fila key={tarea} titulo={queHace(tarea)}>
-                <SelectorModelo tarea={tarea} etiqueta={t("modelo")} pastilla className="max-w-full" />
-              </Fila>
-            ))}
-          </Caja>
+          <GrupoSelectores>
+            <Caja titulo={t("queModelo")}>
+              {pagina.map(([tarea]) => (
+                <Fila key={tarea} titulo={queHace(tarea)}>
+                  <SelectorModelo tarea={tarea} etiqueta={t("modelo")} pastilla className="max-w-full" />
+                </Fila>
+              ))}
+            </Caja>
+          </GrupoSelectores>
           {botones}
         </>
       ),

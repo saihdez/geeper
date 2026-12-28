@@ -62,7 +62,8 @@
     "general": "General",
     "ia": "Inteligencia artificial",
     "opiniones": "Opiniones",
-    "modelos": "Modelos",
+    "modelos": "Modelos por tarea",
+    "descargasIa": "Descargas",
     "modo": {
       "titulo": "Modo",
       "ayuda": "Oscuro, claro o automático (sigue lo que use tu computadora). También se cambia con el sol o la luna de arriba.",

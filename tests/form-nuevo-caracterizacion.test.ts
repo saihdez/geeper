@@ -104,3 +104,19 @@ it("envía, abre el video y, si falla, deja reintentar", async () => {
   expect(e.push).toHaveBeenCalledWith("/proyectos/p1");
   expect(pintar()).toMatch(/disabled=""[^>]*>[^<]*…?<\/button>/);
 });
+
+it("permite elegir un clip aunque sugiera narrar y volver al modo automático", () => {
+  e.tema = "Atardecer en la playa";
+  pintar();
+  pulsar("Sin voz");
+  expect(pintar()).toContain("Clip sin sonido");
+  expect(escribir("temas", "Un documental del mar")).toContain("Clip sin sonido");
+  pulsar("Volver a automático");
+  expect(pintar()).toContain("Video narrado");
+});
+
+it("exige aceptar el ajuste de duración de un clip", () => {
+  e.tema = "Clip de 30 segundos";
+  expect(pintar()).toContain("Pediste 30 s");
+  expect(pintados.some(p => p.tipo === "input" && p.props.type === "checkbox" && p.props.required)).toBe(true);
+});

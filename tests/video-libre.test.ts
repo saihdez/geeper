@@ -33,3 +33,13 @@ describe("Videos sin negocio", () => {
     expect(r.cajas.some(c => /marca|tarjeta final/.test(c.nombre))).toBe(false);
   });
 });
+
+it.each(["El gato salta", "La gata salta", "Los gatos saltan", "The cat jumps"])("reconoce la acción sin depender del artículo en %s", inicio => {
+  expect(sugerirVideo(inicio).clip).toBe(true);
+});
+it("prioriza la voz pedida y conserva la duración original para avisar de ajustes", () => {
+  expect(sugerirVideo("Una escena de 10 segundos con narración").clip).toBe(false);
+  expect(sugerirVideo("A 10 second shot with narration").clip).toBe(false);
+  expect(sugerirVideo("Una toma de 7 segundos")).toMatchObject({ segundos: 7, tomas: 2 });
+  expect(sugerirVideo("Clip sin voz de 30 s")).toMatchObject({ segundos: 30, tomas: 3 });
+});

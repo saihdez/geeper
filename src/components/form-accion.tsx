@@ -1,5 +1,5 @@
 "use client";
-import { MejorarVideo, useIdeaVideo } from "./mejorar-video";
+import { MejorarVideo, useIdeaVideo, usePuenteIdea, type PuenteIdea } from "./mejorar-video";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -11,8 +11,9 @@ import { EnsayoEscena, useEnsayo } from "./ensayo-escena";
 const FORMATOS = ["9:16", "16:9", "1:1"] as const;
 
 /** «Nuevo video → Una escena de acción»: se cuenta lo que pasa y se ve pasar, sin narrador. */
-export function FormAccion() {
+export function FormAccion({ puente }: { puente?: React.Ref<PuenteIdea> }) {
   const t = useTranslations("accion");
+  const nuevo = useTranslations("nuevo");
   const tEnsayo = useTranslations("ensayo");
   const router = useRouter();
   const idea = useIdeaVideo();
@@ -24,6 +25,7 @@ export function FormAccion() {
   const ensayo = useEnsayo(que, tomas);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  usePuenteIdea(puente, idea, enviando);
   const faltan = que.trim().length < 8 ? [t("faltaQue")] : [];
 
   async function enviar(e: React.FormEvent) {
@@ -40,21 +42,37 @@ export function FormAccion() {
   }
 
   return (
-    <form onSubmit={enviar} className="space-y-5">
+    <form onSubmit={enviar} className="space-y-5 max-sm:space-y-3">
       <div>
         <label className="etiqueta" htmlFor="accion-que">{t("que")}</label>
         <textarea id="accion-que" className="campo min-h-28" maxLength={600} value={que} onChange={(e) => setQue(e.target.value)} placeholder={t("placeholder")} />
         <p className="mt-1 text-xs text-tenue">{t("consejo")}</p>
         <MejorarVideo idea={idea} objetivo={{ tipo: "clip", formato, tomas }} enviando={enviando} />
       </div>
-      <AjustesClip formato={formato} tomas={tomas} setFormato={setFormato} setTomas={setTomas} />
+      <details className="tarjeta space-y-3 p-3">
+        <summary className="cursor-pointer text-sm font-medium">{nuevo("planClip", { n: tomas * SEGUNDOS_TOMA })} · {formato} · {nuevo("ajustes")}</summary>
+        <AjustesClip formato={formato} tomas={tomas} setFormato={setFormato} setTomas={setTomas} />
+      </details>
       <EnsayoEscena ensayo={ensayo} formato={formato as Formato} enviando={enviando} />
+      <ConfirmarDuracion segundos={sugerido.segundos} tomas={tomas} />
       {error && <Aviso tipo="error">{error}</Aviso>}
       <div className="space-y-1">
         <button className="boton boton-primario" disabled={enviando || faltan.length > 0} aria-describedby="falta-accion">{enviando ? t("creando") : ensayo.plan ? tEnsayo("filmar") : t("crear")}</button>
         <LineaFalta id="falta-accion" faltan={faltan} />
       </div>
     </form>
+  );
+}
+
+export function ConfirmarDuracion({ segundos, tomas }: { segundos: number; tomas: number }) {
+  const t = useTranslations("nuevo");
+  const real = tomas * SEGUNDOS_TOMA;
+  if (!segundos || segundos === real) return null;
+  return (
+    <label className="flex items-center gap-2 text-sm">
+      <input key={`${segundos}-${real}`} type="checkbox" required />
+      {t("confirmarDuracion", { segundos, real })}
+    </label>
   );
 }
 

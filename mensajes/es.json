@@ -396,6 +396,8 @@
     "avisarFallo": "Avisar a Geeper de este fallo"
   },
   "modeloIa": {
+    "sinLista": "Sin lista",
+    "falloLectura": "No se pudieron consultar los modelos.",
     "etiqueta": "Modelo de IA",
     "noGuardo": "No se pudo guardar el modelo."
   },
@@ -571,6 +573,8 @@
     "sinMarca": "Sin logo ni cierre de marca",
     "porLinea": "Crear un video por línea",
     "crearClip": "Crear clip",
+    "sinVoz": "Sin voz",
+    "confirmarDuracion": "Pediste {segundos} s. Acepto generar un clip de {real} s.",
     "planClip": "Clip sin sonido · {n} s",
     "planVideo": "Video narrado · {estilo}",
     "narrar": "Hacerlo con voz",
