@@ -2386,6 +2386,9 @@ aparte que ocuparía memoria todo el día, y lo que faltaba cabía en código pr
 - **Lo que no se sumó:** de claude-ads 3.0 (diagnóstico de cuentas con pauta), porque no hay cuentas pagadas de las que leer; de LinkedIn, porque §118 ya
   cubre lo mismo; posiciones, enlaces entrantes y volumen de búsqueda, porque piden servicios de pago.
 - **Para los demás proyectos:** `pnpm diagnostico <enlace…>` hace la misma revisión desde la terminal.
+- **Lo que no es una falta** (se vio al revisar Farol, Dimerso, Delfín y Rumbo): un caso contado en su propia página vale como opinión, una página de
+  precios como precio y «Acerca de» como quién está detrás. La puerta de una aplicación (pide contraseña) no se juzga como página de ventas: sólo se le
+  pide que diga qué es.
 
 ## 132. El ensayo de una escena de acción (2026-12-27, idea de cpp-motion-guide)
 

@@ -56,7 +56,7 @@ const PAGINA: HechosWeb = {
   h1: ["Tu pastel listo mañana"], texto: "Tu pastel, tus sabores, te lo llevamos. Desde US$ 20. Lo que dicen nuestros clientes. © 2026", primeraPantalla: "Tu pastel listo mañana",
   viewport: true, desborde: 0, imagenCompartir: true, datos: ["Bakery"],
   enlaces: [{ href: "https://wa.me/1", texto: "Escríbenos", arriba: true }, { href: "https://ejemplo.com/nosotros", texto: "Nosotros", arriba: false }, { href: "https://ejemplo.com/privacidad", texto: "Privacidad", arriba: false }],
-  botones: [], formulario: false, buscador: false, fotos: [{ src: "https://ejemplo.com/a.jpg", ancho: 300, rota: false }],
+  botones: [], formulario: false, pideClave: false, buscador: false, fotos: [{ src: "https://ejemplo.com/a.jpg", ancho: 300, rota: false }],
   ordenes: "", canonica: "", subtitulos: [], sinTexto: { total: 1, sinTexto: 0 },
 };
 const EXTRAS = { html: '<script src="https://www.googletagmanager.com/gtag/js"></script>', pesos: [{ src: "https://ejemplo.com/a.jpg", bytes: 90_000 }], producto: null, ahora: new Date(AHORA) };
@@ -73,6 +73,25 @@ describe("una web", () => {
     );
     for (const id of ["candado", "tituloGoogle", "tituloPrincipal", "hablaDelCliente", "precios", "alDia", "celular", "fotosRotas", "fotosPesadas", "medicion", "contactoArriba", "contactoTocable"]) expect(ver(mala, id), id).toBe("mal");
     expect(mala.find((r) => r.id === "fotosRotas")!.pruebas).toEqual(["foto rota.jpg"]);
+  });
+
+  it("una página de casos, de precios o «Acerca de» cuenta aunque la portada no lo repita", () => {
+    const enlace = (href: string, texto = "") => ({ href, texto, arriba: false });
+    const sin = { ...PAGINA, texto: "Tu negocio, tus ventas.", enlaces: [] };
+    const con = { ...sin, enlaces: [enlace("https://ejemplo.com/casos/ana"), enlace("https://ejemplo.com/es/precios"), enlace("https://ejemplo.com/acerca-de", "Acerca de")] };
+    const ajenos = { ...sin, enlaces: [enlace("https://otra.com/casos/ana"), enlace("https://otra.com/precios"), enlace("https://otra.com/", "Conoce el producto")] };
+    for (const id of ["opiniones", "precios", "quienes"]) {
+      expect(ver(revisarWeb(con, EXTRAS), id), id).toBe("bien");
+      expect(ver(revisarWeb(sin, EXTRAS), id), id).toBe("mal");
+      expect(ver(revisarWeb(ajenos, EXTRAS), id), id).toBe("mal");
+    }
+  });
+
+  it("la pantalla de entrar de una aplicación no se juzga como página de ventas", () => {
+    const r = revisarWeb({ ...PAGINA, pideClave: true, texto: "Entra a tu cuenta", enlaces: [] }, EXTRAS);
+    for (const id of ["opiniones", "precios", "contactoArriba", "medicion"]) expect(ver(r, id), id).toBe("sinDatos");
+    expect(ver(r, "paginaPublica")).toBe("regular");
+    expect(ver(r, "privacidad")).toBe("mal");
   });
 
   it("cuenta «tú» con tilde", () => {
@@ -224,6 +243,7 @@ it("cada revisión y cada área tienen su explicación, en los dos idiomas", () 
   const revisiones = [
     ...revisarBuscadores(BUSCADA),
     ...revisarWeb(PAGINA, { ...EXTRAS, html: "cdn.shopify.com" }),
+    ...revisarWeb({ ...PAGINA, pideClave: true }, EXTRAS),
     ...revisarCanal({ descripcion: "", suscriptores: null, listas: null, videos: crudo }, AHORA),
     ...revisarPerfil({ nombre: "", bio: "", oficio: "x", enlaceBio: "", ganchos: [] }, null),
     ...revisarPerfil({ nombre: "", bio: "", oficio: "x", enlaceBio: "", ganchos: [] }, null, "LinkedIn"),

@@ -431,6 +431,11 @@
       "que": "Fotos con descripción",
       "mal": "{n} de {total} fotos no dicen qué muestran. Google no las entiende y quien usa un lector de pantalla tampoco.",
       "arreglo": "Escribe una frase corta en el «texto alternativo» de cada foto."
+    },
+    "paginaPublica": {
+      "que": "Dice qué es antes de entrar",
+      "mal": "La dirección abre una pantalla para entrar y no cuenta qué es.",
+      "arreglo": "Agrega junto al formulario tres o cuatro frases: qué hace, para quién es y cómo se pide."
     }
   },
   "linkedin": {

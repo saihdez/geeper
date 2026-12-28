@@ -431,6 +431,11 @@
       "que": "Photos with a description",
       "mal": "{n} of {total} photos don't say what they show. Google can't understand them, and neither can someone using a screen reader.",
       "arreglo": "Write a short sentence in the “alt text” of each photo."
+    },
+    "paginaPublica": {
+      "que": "Says what it is before signing in",
+      "mal": "The address opens a sign-in screen and doesn't say what it is.",
+      "arreglo": "Add three or four sentences next to the form: what it does, who it's for and how to get it."
     }
   },
   "linkedin": {
