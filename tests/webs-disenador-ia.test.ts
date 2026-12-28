@@ -126,6 +126,14 @@ describe("lo que suele equivocar un modelo chico", () => {
     expect(revisarCambios(r, { ...pedido, pedido: "pon el fondo de la portada en mi color" }, REC).cambios).toEqual([]);
     expect(revisarCambios(r, { ...pedido, pedido: "quiero un estilo más cálido" }, REC).cambios).toHaveLength(1);
   });
+
+  it("entiende los estilos por su nombre de diseño", () => {
+    const rec = { ...REC, bloques: [...REC.bloques, { id: "geeper-beneficios-mosaico", nombre: "Beneficios (mosaico)", categoria: "Secciones de tu web" }] };
+    for (const [nombre, tema] of [["glassmorphism", "cristal"], ["Gradient Mesh", "cristal"], ["vidrio", "cristal"], ["neumorphism", "relieve"], ["Neumorfismo", "relieve"]] as const) {
+      const r = RespuestaIa.parse({ respuesta: "ok", cambios: [{ tipo: "estiloWeb", tema: nombre }, { tipo: "agregar", bloque: "geeper-beneficios-mosaico" }] });
+      expect(revisarCambios(r, { ...pedido, pedido: `Bento Grid + ${nombre}` }, rec).cambios, nombre).toMatchObject([{ tipo: "estiloWeb", tema }, { tipo: "agregar", bloque: "geeper-beneficios-mosaico" }]);
+    }
+  });
 });
 
 describe("limpiarHtmlIa", () => {

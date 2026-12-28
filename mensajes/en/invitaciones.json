@@ -807,6 +807,14 @@
         "nombre": "Practice",
         "descripcion": "Calm, clear and careful"
       },
+      "cristal": {
+        "nombre": "Glass",
+        "descripcion": "Translucent glass over color"
+      },
+      "relieve": {
+        "nombre": "Soft relief",
+        "descripcion": "Soft, with depth and shadows"
+      },
       "marca": {
         "nombre": "Your brand",
         "descripcion": "With your brand's identity, similar to its website"

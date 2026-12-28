@@ -84,7 +84,7 @@ const objeto: Pintor = (s, c) => {
 const beneficios: Pintor = (s) => {
   const items = s.datos.items ?? [];
   if (!items.length) return "";
-  const forma = s.variante === "lista" ? "lista" : "tarjetas";
+  const forma = s.variante === "lista" ? "lista" : s.variante === "mosaico" ? "tarjetas mosaico" : "tarjetas";
   return caja(s, "beneficios", `${cabeza(s, "Beneficios")}<ul class="${forma}">${items.map((i) => `<li><h3>${esc(i.titulo)}</h3>${parrafo(i.texto)}</li>`).join("")}</ul>`);
 };
 

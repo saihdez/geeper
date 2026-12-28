@@ -3,6 +3,7 @@ import { aHex, contraste, leerColor, ajustarHasta } from "../colores-marca";
 import { esOscuro, legibleSobre, mezclar } from "./aspecto";
 import { CSS_EFECTOS } from "./efectos";
 import type { Tema } from "./catalogo";
+import { cssMalla, tenir, tonosMalla } from "./malla";
 
 const BLANCO = { r: 255, g: 255, b: 255 };
 const NEGRO = { r: 10, g: 10, b: 12 };
@@ -65,6 +66,10 @@ function hojaSecciones(t: Tema): string {
 .sec .tarjetas{grid-template-columns:repeat(auto-fit,minmax(min(17rem,100%),1fr));gap:1rem}
 .sec .tarjetas>li{background:var(--carta);border:1px solid var(--borde);border-radius:min(var(--radio),18px);padding:clamp(1.5rem,2.5vw,2.25rem)}
 .sec .tarjetas h3{margin-bottom:.6rem}
+@media(min-width:48rem){.sec .mosaico{grid-template-columns:repeat(5,1fr)}.sec .mosaico>li{grid-column:span 2;display:flex;flex-direction:column;justify-content:flex-end;min-height:13rem}.sec .mosaico>li:is(:nth-child(4n+1),:nth-child(4n)){grid-column:span 3}.sec .mosaico>li:last-child:nth-child(odd){grid-column:1/-1;min-height:0}}
+.sec .mosaico>li:is(:nth-child(4n+1),:nth-child(4n)) h3{font-family:var(--titulos);font-weight:${peso};font-size:clamp(1.45rem,2.6vw,2.1rem);line-height:1.12;letter-spacing:-.02em}
+.sec .mosaico>li:first-child{background:var(--acento);color:var(--sobre-acento);border-color:transparent}
+.sec .mosaico>li:first-child p{color:inherit}
 .sec .lista{border-bottom:1px solid var(--borde)}
 .sec .lista li{padding-block:clamp(1.75rem,3.5vw,3rem)}
 .sec .lista h3{font-family:var(--titulos);font-weight:${peso};font-size:clamp(1.45rem,2.6vw,2.1rem);line-height:1.15;letter-spacing:-.02em;margin:0 0 .75rem}
@@ -126,8 +131,11 @@ ${t.rasgos ?? ""}
 `;
 }
 
-export function hojaEstilos(t: Tema, color: string | undefined): string {
+export function hojaEstilos(base: Tema, color: string | undefined): string {
+  const t = tenir(base, color);
   const a = acentos(t, color);
+  const malla = t.malla ? tonosMalla(t, a.acento) : null;
+  if (malla) a.enlace = malla.enlace;
   return `:root{--fondo:${t.fondo};--superficie:${t.superficie};--tinta:${t.tinta};--tenue:${t.tenue};--borde:${t.borde};--acento:${a.acento};--sobre-acento:${a.sobreAcento};--enlace:${a.enlace};--luz:${t.propio ? t.acento : a.acento};--radio:${t.radio};--titulos:"${t.titulos}",system-ui,sans-serif;--texto:"${t.texto}",system-ui,sans-serif}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{overflow-x:clip}
@@ -189,7 +197,7 @@ details p{margin-top:.5rem}
 @supports(animation-timeline:view()){@media(prefers-reduced-motion:no-preference){.js.hondo .aparece{opacity:1;transform:none;transition:none;transform-origin:50% 100%;animation:llega linear both;animation-timeline:view();animation-range:entry 0% entry 90%}.js.hondo section:first-of-type .aparece{animation:none}}}
 @keyframes llega{from{opacity:.2;transform:perspective(60rem) translateY(3rem) translateZ(-14rem) rotateX(14deg)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.js.mueve .aparece{opacity:1;transform:none;transition:none}.boton{transition:none}}
-${hojaSecciones(t)}${CSS_EFECTOS}`;
+${malla ? cssMalla(malla.tonos) : ""}${hojaSecciones(t)}${CSS_EFECTOS}`;
 }
 
 /** Todo es un extra: sin JavaScript la página se lee entera. */

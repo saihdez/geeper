@@ -10,7 +10,7 @@ import { DIBUJOS } from "./dibujos";
 export const VERSION = 1;
 export const SLUG = /^[a-z0-9][a-z0-9-]{0,80}$/;
 
-export const TEMAS = ["limpio", "nocturno", "calido", "huerta", "velada", "bosque", "galeria", "agua", "vitrina", "cancha", "fruta", "consulta"] as const;
+export const TEMAS = ["limpio", "nocturno", "calido", "huerta", "velada", "bosque", "galeria", "agua", "vitrina", "cancha", "fruta", "consulta", "cristal", "relieve"] as const;
 export const IdTema = z.enum(TEMAS);
 export type IdTema = z.infer<typeof IdTema>;
 

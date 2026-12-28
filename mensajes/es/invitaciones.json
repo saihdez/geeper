@@ -807,6 +807,14 @@
         "nombre": "Consulta",
         "descripcion": "Sereno, claro y cuidado"
       },
+      "cristal": {
+        "nombre": "Cristal",
+        "descripcion": "Vidrio translúcido sobre color"
+      },
+      "relieve": {
+        "nombre": "Relieve",
+        "descripcion": "Suave, con volumen y sombras"
+      },
       "marca": {
         "nombre": "Tu marca",
         "descripcion": "Con la identidad de tu marca, parecida a su página"

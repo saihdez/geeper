@@ -102,6 +102,6 @@ export const conMarca = (secciones: Seccion[], p: PartidaMarca): Seccion[] =>
     if (s.tipo === "portada") {
       return { ...s, variante: p.aspecto.centrada ? "centrada" : "lateral", datos: { ...datos, ...(p.propia && p.aspecto.titulo ? { sobretitulo: p.nombre, titulo: p.aspecto.titulo } : {}), ...(p.propia && p.aspecto.bajada ? { texto: p.aspecto.bajada } : {}) } };
     }
-    if (s.tipo === "beneficios" && p.ofrece.length) return { ...s, variante: p.ofrece.length > 3 ? "tarjetas" : "lista", datos: { titulo: `Lo que hace ${p.nombre}`, items: p.ofrece.slice(0, 12) } };
+    if (s.tipo === "beneficios" && p.ofrece.length) return { ...s, variante: p.ofrece.length > 3 ? "mosaico" : "lista", datos: { titulo: `Lo que hace ${p.nombre}`, items: p.ofrece.slice(0, 12) } };
     return { ...s, datos };
   });

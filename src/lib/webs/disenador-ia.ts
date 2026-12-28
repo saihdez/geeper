@@ -113,7 +113,7 @@ const PROPIEDADES = new Set([
   "border", "border-radius", "border-color", "border-width", "border-style",
   "width", "max-width", "min-width", "height", "min-height", "max-height", "object-fit", "aspect-ratio",
   "gap", "display", "flex-direction", "flex-wrap", "justify-content", "align-items", "grid-template-columns",
-  "box-shadow", "opacity",
+  "box-shadow", "opacity", "backdrop-filter",
 ]);
 
 /** Un valor de CSS sin salidas: ni otra regla, ni código, ni recursos de fuera. */
@@ -168,6 +168,8 @@ const SINONIMOS_TEMA: Record<string, (typeof TEMAS)[number]> = {
   limpio: "limpio", claro: "limpio", blanco: "limpio", light: "limpio", nocturno: "nocturno", oscuro: "nocturno", negro: "nocturno", dark: "nocturno", noche: "nocturno",
   ...Object.fromEntries(TEMAS.map((t) => [t, t])), crema: "calido", revista: "calido", warm: "calido",
   natural: "huerta", elegante: "bosque", portafolio: "galeria", suave: "agua", deportivo: "cancha", alegre: "fruta", sereno: "consulta",
+  glassmorphism: "cristal", glasmorfismo: "cristal", glassmorfismo: "cristal", glass: "cristal", vidrio: "cristal", translucido: "cristal", "gradient mesh": "cristal", "mesh gradient": "cristal", malla: "cristal",
+  neumorphism: "relieve", neumorfismo: "relieve", neumorfico: "relieve", "soft ui": "relieve", volumen: "relieve",
 };
 const NOMBRA: Record<Exclude<Pantalla, "todas">, RegExp> = {
   telefono: /tel[eé]fono|celular|m[oó]vil|pantalla (chica|peque)/i,
@@ -175,7 +177,7 @@ const NOMBRA: Record<Exclude<Pantalla, "todas">, RegExp> = {
   computadora: /computadora|escritorio|laptop|port[aá]til|\bpc\b|pantalla grande/i,
 };
 /** El estilo de toda la web cambia sólo si el pedido habla de eso (un modelo chico lo usa para «el fondo de la portada»). */
-const PIDE_ESTILO_WEB = /estilo|toda la (web|p[aá]gina)|oscur|clar[oa]|nocturn|c[aá]lid|limpi|tema|aspecto general|huerta|velada|bosque|galer[ií]a|agua|vitrina|cancha|fruta|consulta|natural|elegante|deportiv|alegre|seren|letras y colores/i;
+const PIDE_ESTILO_WEB = /estilo|toda la (web|p[aá]gina)|oscur|clar[oa]|nocturn|c[aá]lid|limpi|tema|aspecto general|huerta|velada|bosque|galer[ií]a|agua|vitrina|cancha|fruta|consulta|natural|elegante|deportiv|alegre|seren|letras y colores|cristal|vidrio|glas|transl[uú]cid|mesh|malla|relieve|neumor|soft ui/i;
 
 function normalizarCambio(crudo: RespuestaIa["cambios"][number], texto?: string) {
   // Si el pedido no nombra una pantalla, lo que cambia vale en todas (el modelo a veces copia la que se ve).
@@ -372,6 +374,7 @@ Reglas:
 - Nunca inventes datos del negocio: precios, horarios, opiniones, premios, cifras, direcciones o teléfonos que no estén en los datos. Donde falten, escribe "Escribe aquí …" para que el dueño lo complete.
 - Para textos nuevos, escribe como el negocio le habla a su cliente: frases cortas, claras y en el idioma de la web. Di qué hace y para quién, sin eslóganes ni frases que sirvan para cualquier negocio («la mejor calidad», «soluciones a tu medida»). Un botón son 2 a 4 palabras que dicen qué pasa al tocarlo.
 - Una sección nueva se ve parte de la página: mismas letras, colores y espacios. Evita lo que se ve genérico: tres tarjetas iguales, etiquetas pequeñas sobre cada título, brillos, degradados morados, emojis y números 01/02/03 de adorno.
+- Si nombran un estilo de diseño: «glassmorphism», «vidrio» o «gradient mesh» es el tema cristal; «neumorphism» o «soft UI» es el tema relieve; «bento», «bento grid» o «mosaico» es la pieza geeper-beneficios-mosaico, con los textos que ya tiene la página. Si piden varios juntos, haz un cambio por cada uno.
 - Las piezas «Con movimiento» van sólo si piden animación o algo que se mueva, y una sola por página. «Números que suben» necesita cifras que te haya dado el dueño.`;
 
 export function promptIa(web: Web, p: PedidoIa, rec: Recursos): string {
