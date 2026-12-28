@@ -2421,7 +2421,7 @@ miraba si una traía algo malo. [SkillSpector](https://github.com/NVIDIA/SkillSp
   un problema al leerlas: eran guías que nombran el peligro para evitarlo. `~/.local/bin/revisar-skills` guarda lo ya mirado.
 - **Una señal se reconoce por la línea que marca**, no por su número ni por las de al lado: editar otro párrafo no la repite.
 - **Cada hora, sólo las que cambiaron.** Lo que no se pudo revisar se dice y nunca cuenta como sano. Nada se quita solo.
-- **Llega después de actualizarse la skill**, no antes: avisa, no impide. Tampoco lee archivos de más de 1 MB ni entiende lo que hace el código.
+- **Llega después de actualizarse la skill**, no antes: avisa, no impide. Tampoco lee archivos de más de 200 KB ni entiende lo que hace el código.
 - **Antes de instalar una ajena:** `revisar-skills <carpeta o https://…>`.
 
 **De la misma lista:** claude-mem no se instala (engancha cada acción, gasta un modelo en resumirla y trae telemetría encendida); la idea de buscar en
