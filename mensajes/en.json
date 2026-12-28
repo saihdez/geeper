@@ -431,6 +431,7 @@
     "avisarFallo": "Report this failure to Geeper"
   },
   "modeloIa": {
+    "sustituido": "The saved model is unavailable. The automatic option is shown. Select another model to change your preference.",
     "sinLista": "Unavailable",
     "falloLectura": "Could not load the models.",
     "etiqueta": "AI model",
@@ -610,6 +611,8 @@
     "crearClip": "Create clip",
     "sinVoz": "Without narration",
     "confirmarDuracion": "You requested {segundos} s. I agree to generate a {real} s clip.",
+    "decidirVoz": "You asked for both narration and silence. Which do you prefer?",
+    "intercambiar": "Swap idea and clip text",
     "planClip": "Silent clip · {n} s",
     "planVideo": "Narrated video · {estilo}",
     "narrar": "Add narration",
@@ -1241,7 +1244,7 @@
     "avance": "Progress: {tipo}",
     "pausaAnimar": "Paused. When resumed it continues with the remaining scenes, from the last frame drawn.",
     "pausa": "Paused: it won't start until you resume it. Whatever comes next waits for it to finish.",
-    "vacio": "Nothing here yet: you'll see everything Geeper does for you here.",
+    "vacio": "Your media jobs will appear here.",
     "secciones": "Task groups",
     "vacioAccion": "Create a video",
     "vacioEjemplo": "When you create a video, “Putting your video together” shows up with a progress bar, and when it's done it moves to “Done” with a button to watch it.",

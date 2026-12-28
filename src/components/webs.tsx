@@ -690,8 +690,16 @@ function Publicar({ web, revision, ocupado, hacer, irA, borrar }: { web: Web; re
   const { logo: _logo, ...inicial } = web.negocio;
   const [d, setD] = useState<Borrador>(inicial);
   const falta = pendientes(web, revision);
+  const sites = useTranslations("shadySites");
   return (
     <div className="space-y-5">
+      <section className="tarjeta space-y-2 p-4">
+        <h2 className="font-medium">{web.negocio.nombre} · {web.negocio.idioma.toUpperCase()}</h2>
+        <p className="text-sm text-tenue">{sites("revision")}</p>
+        {web.origen && <p className="break-all text-sm">{sites("origenWeb", { nombre: web.origen.titulo || web.origen.url })}</p>}
+        <p className="break-words text-sm">{[web.negocio.correo, web.negocio.whatsapp].filter(Boolean).join(" · ")}</p>
+        <a className="boton" target="_blank" rel="noopener" href={ruta('/api/webs/' + web.id + '/vista')}>{sites("verla")}</a>
+      </section>
       {falta.length ? (
         <section className="tarjeta space-y-2 p-4">
           <h2 className="font-medium">{t("antes")}</h2>

@@ -43,3 +43,15 @@ it("prioriza la voz pedida y conserva la duración original para avisar de ajust
   expect(sugerirVideo("Una toma de 7 segundos")).toMatchObject({ segundos: 7, tomas: 2 });
   expect(sugerirVideo("Clip sin voz de 30 s")).toMatchObject({ segundos: 30, tomas: 3 });
 });
+
+it.each([["una toma de siete segundos",7],["clip de 7,5 segundos",7.5],["clip de 1 minuto y 5 segundos",65],["one minute",60],["0.5 min",30],["toma de diez segundos",10]])("conserva la duración en %s", (texto,n) => {
+  expect(sugerirVideo(texto).segundos).toBe(n);
+});
+it("distingue indicaciones de voz opuestas de una simple negación", () => {
+  expect(sugerirVideo("clip con narración pero sin voz").contradiccion).toBe(true);
+  expect(sugerirVideo("a clip with no voiceover").contradiccion).toBe(false);
+  expect(sugerirVideo("Tutorial sin narración").contradiccion).toBe(false);
+});
+it("no toma el plural de uno como una duración", () => {
+  expect(sugerirVideo("unos gatos en un jardín").segundos).toBe(0);
+});

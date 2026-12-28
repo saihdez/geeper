@@ -1,4 +1,12 @@
 {
+  "volverTexto": "Volver a la descripción",
+  "usarEnlace": "Usar la web como base",
+  "soloDireccion": "Se copiará la web. Las instrucciones quedarán aquí para editarla después.",
+  "soloTexto": "Usar solo las instrucciones",
+  "revision": "Revisa marca, idioma, imágenes, enlaces, precios y contactos en la vista previa antes de publicar.",
+  "origenWeb": "Referencia original · {nombre}",
+  "interrumpida": "Geeper se reinició. Revisa tus webs antes de volver a crearla.",
+  "revisarWebs": "Revisar webs",
   "fondo": {
     "titulo": "Webs en segundo plano",
     "ayuda": "Puedes cambiar de sección o cerrar esta pestaña. Mantén Geeper en ejecución. El progreso aparece en Webs y Sites.",

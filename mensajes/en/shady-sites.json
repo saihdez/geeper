@@ -1,4 +1,12 @@
 {
+  "volverTexto": "Back to description",
+  "usarEnlace": "Use website as a starting point",
+  "soloDireccion": "The website will be copied. Your instructions stay here for later edits.",
+  "soloTexto": "Use instructions only",
+  "revision": "Check branding, language, images, links, pricing and contact details in the preview before publishing.",
+  "origenWeb": "Original reference · {nombre}",
+  "interrumpida": "Geeper restarted. Check your websites before creating it again.",
+  "revisarWebs": "Check websites",
   "fondo": {
     "titulo": "Background websites",
     "ayuda": "You can switch sections or close this tab. Keep Geeper running. Track progress in Websites and Sites.",

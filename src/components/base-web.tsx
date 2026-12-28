@@ -52,7 +52,8 @@ function FormularioBase({ web, cancelar, alCopiar }: { web: Base; cancelar: () =
   const [ocupado, esperar] = useState(false);
   const [fallo, error] = useState("");
 
-  const [adaptar, modo] = useState(false);
+  const [origen] = useState(() => typeof window === "undefined" ? "" : new URLSearchParams(window.location.search).get("repo") ?? "");
+  const [adaptar, modo] = useState(!!origen);
   const [repos, listar] = useState<string[] | null>();
   const [nombreCopia, nombrarCopia] = useState("");
   const [repo, seleccionar] = useState("");
@@ -62,10 +63,18 @@ function FormularioBase({ web, cancelar, alCopiar }: { web: Base; cancelar: () =
     if (!adaptar || repos !== undefined) return;
     let vigente = true;
     void pedir<{ activos: { nombre: string }[] }>("/api/shady/repos")
-      .then(r => { if (vigente) listar(r.activos.map(a => a.nombre)); })
+      .then(r => {
+        if (!vigente) return;
+        const nombres = r.activos.map(a => a.nombre);
+        listar(nombres);
+        if (origen && nombres.includes(origen)) {
+          seleccionar(origen);
+          cambiar(actual => actual || sugerido(origen));
+        }
+      })
       .catch(() => { if (vigente) listar(null); });
     return () => { vigente = false; };
-  }, [adaptar, repos]);
+  }, [adaptar, repos, origen]);
   const sugerido = (id: string) => id.charAt(0).toUpperCase() + id.slice(1).replaceAll("-", " ");
 
   const listo = adaptar ? !!repo && !!nombre.trim() : !!nombreCopia.trim();

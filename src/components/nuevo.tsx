@@ -1,5 +1,5 @@
 "use client";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import type { PuenteIdea } from "./mejorar-video";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
@@ -20,7 +20,18 @@ export function Nuevo() {
   const modo = MODOS.find((m) => m.id === pedido)?.id ?? "tema";
   const tema = useRef<PuenteIdea>(null);
   const accion = useRef<PuenteIdea>(null);
+  const [ofrecerCambio, ofrecer] = useState(false);
+  function intercambiar() {
+    const a = tema.current, b = accion.current;
+    if (a?.texto.trim() && b?.texto.trim() && a.texto.length <= 600 && b.texto.length <= 600) {
+      a.recibir(b.texto, true);
+      b.recibir(a.texto, true);
+    }
+    ofrecer(false);
+  }
   function elegir(id: (typeof MODOS)[number]["id"]) {
+    const a = tema.current?.texto, b = accion.current?.texto;
+    ofrecer(!!a && !!b && a !== b && a.length <= 600 && b.length <= 600 && (id === "tema" || id === "accion"));
     if (modo === "tema" && id === "accion") accion.current?.recibir(tema.current?.texto ?? "");
     if (modo === "accion" && id === "tema") tema.current?.recibir(accion.current?.texto ?? "");
     router.replace(id === "tema" ? "/nuevo" : `/nuevo?modo=${id}`, { scroll: false });
@@ -55,6 +66,7 @@ export function Nuevo() {
           <span className="block text-xs text-tenue max-sm:hidden">{t("videoLargoDesc")}</span>
         </Link>
       </div>
+      {ofrecerCambio && <button className="boton" type="button" onClick={intercambiar}>{t("intercambiar")}</button>}
       {/* Los tres quedan montados (UX-42): cambiar de tarjeta no borra lo que ya se escribió. */}
       <div hidden={modo !== "tema"}><FormNuevo puente={tema} /></div>
       <div hidden={modo !== "accion"}><FormAccion puente={accion} /></div>

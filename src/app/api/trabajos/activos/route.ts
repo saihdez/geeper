@@ -1,4 +1,5 @@
 import { soloAMano, TIPOS } from "@/lib/cola";
+import { tareasWeb } from "@/servicios/webs/tareas";
 import { db } from "@/lib/db";
 import { json, manejar } from "@/lib/http";
 
@@ -29,6 +30,8 @@ export async function GET() {
     ]);
     return json({
       ahora,
+      webs: tareasWeb().filter(t => (!t.id && !t.fallo) || ahora - t.actualizado < RECIENTE_MS)
+        .map(({ tarea, nombre, id, fallo }) => ({ tarea, nombre, id, error: !!fallo })),
       workerVivo: !!latido && ahora - new Date(latido.valor).getTime() < 60_000,
       trabajos: trabajos.map((t) => ({ ...t, nombre: tipoDe(t.tipo)?.nombre ?? "Trabajo de Geeper", usaGpu: tipoDe(t.tipo)?.usaGpu ?? false, soloAMano: soloAMano(t.tipo) })),
     });

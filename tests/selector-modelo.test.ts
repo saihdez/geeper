@@ -43,3 +43,23 @@ it("permite recuperar la lista de modelos tras un fallo de lectura", async () =>
     vi.unstubAllGlobals();
   }
 });
+
+it("explica la sustitución sin guardar nada hasta que se elija un modelo", async () => {
+  olvidarEstado();
+  efectos.previos = [];
+  const leer = vi.fn().mockResolvedValue({ ok: true, json: () => ({
+    opciones: [{ id: "auto", nombre: "Automático" }], elegido: "auto", fija: false, sustituido: true,
+  }) });
+  vi.stubGlobal("fetch", leer);
+  const pintar = () => {
+    efectos.turno = 0;
+    empezarPintada();
+    return renderToStaticMarkup(createElement(SelectorModelo, { tarea: "guion" }));
+  };
+  try {
+    pintar();
+    await esperar();
+    expect(pintar()).toContain("El modelo guardado");
+    expect(leer).toHaveBeenCalledTimes(1);
+  } finally { vi.unstubAllGlobals(); }
+});

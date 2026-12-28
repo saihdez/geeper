@@ -106,7 +106,7 @@ function Objetivos({ elegido, destino, listo }: { elegido?: string; destino: Des
   };
   return (
     <section className="space-y-3">
-      <h2 className="text-lg font-semibold">{tr("queQuieres")}</h2>
+      {(!listo || elegido) && <h2 className="text-lg font-semibold">{tr("queQuieres")}</h2>}
       <div className={elegido ? "-mx-4 flex gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:flex-wrap sm:px-0" : "rejilla-miniaturas gap-2"}>
         {OBJETIVOS.filter((o) => listo || o.enlace).map((o) => (
           <Link key={o.id} href={enlace(o)} scroll={!listo} aria-current={o.id === elegido || undefined}

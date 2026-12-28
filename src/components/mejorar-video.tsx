@@ -23,14 +23,14 @@ export function useIdeaVideo(inicial = "") {
   return { texto, cambiar, sugerido, aplicar, deshacer: original === null ? null : () => cambiar(original) };
 }
 
-export type PuenteIdea = { texto: string; recibir: (texto: string) => void };
+export type PuenteIdea = { texto: string; recibir: (texto: string, intercambiar?: boolean) => void };
 
 /** Sólo transfiere una idea libre a un formulario sin borrador ni texto independiente. */
 export function usePuenteIdea(ref: React.Ref<PuenteIdea> | undefined, idea: ReturnType<typeof useIdeaVideo>, bloqueado: boolean) {
   useImperativeHandle(ref, () => ({
     texto: bloqueado ? "" : idea.texto,
-    recibir(texto) {
-      if (!bloqueado && !idea.texto && texto.trim() && texto.length <= 600) idea.cambiar(texto);
+    recibir(texto, intercambiar) {
+      if (!bloqueado && (intercambiar || !idea.texto) && texto.trim() && texto.length <= 600) idea.cambiar(texto);
     },
   }));
 }

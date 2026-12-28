@@ -10,14 +10,22 @@ import { Aviso, pedir, useSondeo } from "./comun";
 const actualizar = "geeper:tareas-web";
 const ruta = "/api/webs/replicar";
 
-export async function encargarWeb(url: string, datos: unknown) {
-  await pedir<{ tarea: string }>(url, {
-    method: "POST", keepalive: true, headers: { "content-type": "application/json" }, body: JSON.stringify(datos),
-  });
-  window.dispatchEvent(new Event(actualizar));
+const solicitudes = new Map<string, Promise<void>>();
+
+export function encargarWeb(url: string, datos: unknown) {
+  const body = JSON.stringify(datos);
+  const clave = url + "\n" + body;
+  const activa = solicitudes.get(clave);
+  if (activa) return activa;
+  const solicitud = pedir<{ tarea: string }>(url, {
+    method: "POST", keepalive: true, headers: { "content-type": "application/json" }, body,
+  }).then(() => { window.dispatchEvent(new Event(actualizar)); })
+    .finally(() => solicitudes.delete(clave));
+  solicitudes.set(clave, solicitud);
+  return solicitud;
 }
 
-export function TareasWeb({ alTerminar }: { alTerminar: () => Promise<void> }) {
+export function TareasWeb({ alTerminar }: { alTerminar?: () => Promise<void> }) {
   const t = useTranslations("shadySites");
   const { datos, recargar, error } = useSondeo<{ tareas: TareaWeb[] }>(
     ruta + "?tareas=1", d => d?.tareas.some(x => !x.id && !x.fallo) ? 1800 : 10000,
@@ -37,7 +45,7 @@ export function TareasWeb({ alTerminar }: { alTerminar: () => Promise<void> }) {
   useEffect(() => {
     if (!datos) return;
     const listas = new Set(datos.tareas.filter(x => x.id).map(x => x.tarea));
-    if ([...listas].some(id => !conocidas.current.has(id))) void alTerminar();
+    if ([...listas].some(id => !conocidas.current.has(id))) void alTerminar?.();
     conocidas.current = listas;
   }, [datos, alTerminar]);
 
@@ -60,8 +68,8 @@ export function TareasWeb({ alTerminar }: { alTerminar: () => Promise<void> }) {
       {datos?.tareas.map(x => (
         <div key={x.tarea} className="flex flex-wrap items-center gap-2">
           <div className="min-w-0 flex-[1_1_12rem] space-y-1">
-            <p className="truncate text-sm font-medium">{x.nombre}</p>
-            {x.fallo ? <Aviso tipo="error">{x.fallo}</Aviso> : x.id ?
+            <p className="truncate text-sm font-medium">{x.nombre}{x.marca && <span className="text-xs text-tenue"> · {x.marca}</span>}</p>
+            {x.fallo ? <Aviso tipo="error">{x.interrumpida ? t("interrumpida") : x.fallo}</Aviso> : x.id ?
               <p className="text-xs text-tenue">{t("fondo.lista")}</p> :
               <progress className="block w-full" aria-label={x.nombre} max={x.etapa ? 3 : x.encontradas || 1}
                 value={x.etapa ? { analizar: 0, redactar: 1, montar: 2 }[x.etapa] : x.encontradas && x.leidas + x.omitidas < x.encontradas ? x.leidas + x.omitidas : undefined} />}
@@ -75,6 +83,7 @@ export function TareasWeb({ alTerminar }: { alTerminar: () => Promise<void> }) {
               {t("replicar.avance", { leidas: x.leidas, total: x.encontradas, omitidas: x.omitidas })}
             </p>}
           </div>
+          {x.fallo && !alTerminar && <Link className="boton" href="/webs">{t("revisarWebs")}</Link>}
           {x.id && <Link className="boton boton-primario" href={x.destino === "ajustes" ? rutaPagina(x.id) : rutaEditor(x.id, x.destino === "plantillas")}>
             {t("fondo.abrir")}
           </Link>}

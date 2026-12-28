@@ -431,6 +431,7 @@
     "avisarFallo": "Avisar a Geeper de este fallo"
   },
   "modeloIa": {
+    "sustituido": "El modelo guardado no está disponible. Se muestra la opción automática. Elige otro modelo para cambiar tu preferencia.",
     "sinLista": "Sin lista",
     "falloLectura": "No se pudieron consultar los modelos.",
     "etiqueta": "Modelo de IA",
@@ -610,6 +611,8 @@
     "crearClip": "Crear clip",
     "sinVoz": "Sin voz",
     "confirmarDuracion": "Pediste {segundos} s. Acepto generar un clip de {real} s.",
+    "decidirVoz": "Pediste con y sin voz. ¿Cuál prefieres?",
+    "intercambiar": "Intercambiar textos de idea y clip",
     "planClip": "Clip sin sonido · {n} s",
     "planVideo": "Video narrado · {estilo}",
     "narrar": "Hacerlo con voz",
@@ -1241,7 +1244,7 @@
     "avance": "Avance: {tipo}",
     "pausaAnimar": "En pausa. Al reanudar sigue con las escenas que faltan, desde el último cuadro dibujado.",
     "pausa": "En pausa: no empieza hasta que lo reanudes. Lo que venga después espera a que termine.",
-    "vacio": "Todavía no hay nada: aquí verás cada cosa que Geeper haga por ti.",
+    "vacio": "Aquí aparecerán tus trabajos multimedia.",
     "secciones": "Grupos de tareas",
     "vacioAccion": "Crear un video",
     "vacioEjemplo": "Al crear un video aparece «Armando tu video» con una barra que avanza, y al terminar queda en «Terminados» con un botón para verlo.",

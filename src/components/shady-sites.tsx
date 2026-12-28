@@ -1,6 +1,7 @@
 "use client";
 import { useBorradorIdea } from "./borrador-idea";
 /** ShadyAI → Sites: crear o cambiar una página web conversando. Usa las mismas webs y el mismo editor de «Webs». */
+import { usePaginado } from "./ventanas";
 import { PuntoDePartida } from "./base-web";
 import Link from "next/link";
 import { encargarWeb, TareasWeb } from "./tareas-web";
@@ -9,7 +10,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { palabrasBusqueda, coincideBusqueda } from "@/lib/busqueda-interfaz";
 import { ruta } from "@/lib/web";
 import { crearSite } from "./shady-sites-cliente";
-import { pedidoDe, enlaceSite, IDEAS, MAX_DESCRIPCION, rutaEditor, rutaPagina } from "@/servicios/shady/sites";
+import { pedidoDe, enlaceSite, separarReferencia, IDEAS, MAX_DESCRIPCION, rutaEditor, rutaPagina } from "@/servicios/shady/sites";
 import { Aviso, pedir, useSondeo } from "./comun";
 import { PartirDeOtraWeb } from "./partir-de-web";
 import type { Vista } from "./shady-historial";
@@ -55,7 +56,9 @@ export function VistaSites({ id, ir }: { id?: string; ir: (v: Vista) => void }) 
   const borrador = useBorradorIdea("sites", texto, setTexto);
   const [ocupado, setOcupado] = useState(false);
   const [fallo, setFallo] = useState<string | null>(null);
-  const enlace = enlaceSite(texto);
+  const mezcla = separarReferencia(texto);
+  const [usarReferencia, elegirReferencia] = useState(false);
+  const enlace = mezcla && usarReferencia ? new URL(mezcla.enlace) : enlaceSite(texto);
   const [confirmar, setConfirmar] = useState<string | null>(null);
   const [borrando, setBorrando] = useState(false);
   const [errorBorrar, setErrorBorrar] = useState("");
@@ -79,6 +82,7 @@ export function VistaSites({ id, ir }: { id?: string; ir: (v: Vista) => void }) 
   const [consulta, filtrar] = useState("");
   const palabras = palabrasBusqueda(consulta);
   const visibles = datos?.webs.filter(w => coincideBusqueda(palabras, w.nombre, w.id));
+  const { pagina, botones } = usePaginado(visibles ?? [], [6, 3], consulta);
   const [base, elegirBase] = useState("");
   const inicio = useRef<HTMLElement>(null);
   const campo = useRef<HTMLTextAreaElement>(null);
@@ -111,7 +115,7 @@ export function VistaSites({ id, ir }: { id?: string; ir: (v: Vista) => void }) 
           <label htmlFor="sites-describe" className="block text-sm font-medium">{t("entrada")}</label>
           <textarea ref={campo} id="sites-describe" form="sites-accion" className="campo" rows={enlace ? 2 : 3}
             maxLength={2000} value={texto} disabled={ocupado} placeholder={t("ejemploUnico")}
-            onChange={e => { setTexto(e.target.value); setFallo(null); }}
+            onChange={e => { elegirReferencia(false); setTexto(e.target.value); setFallo(null); }}
             onKeyDown={e => {
               if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
                 e.preventDefault();
@@ -119,6 +123,14 @@ export function VistaSites({ id, ir }: { id?: string; ir: (v: Vista) => void }) 
               }
             }} />
           {borrador.aviso}
+          {!enlace && <p className="text-right text-xs text-tenue">{texto.trim().length} / {MAX_DESCRIPCION}</p>}
+          {mezcla && <div className="flex flex-wrap items-center gap-2 text-sm">
+            <button type="button" className="boton" disabled={ocupado} onClick={() => elegirReferencia(!usarReferencia)}>
+              {usarReferencia ? t("volverTexto") : t("usarEnlace")}
+            </button>
+            {usarReferencia ? <span role="status">{t("soloDireccion")}</span> :
+              <button type="button" className="boton" disabled={ocupado} onClick={() => { setTexto(mezcla.instrucciones); campo.current?.focus(); }}>{t("soloTexto")}</button>}
+          </div>}
           {!texto.trim() && (
             <div className="flex flex-wrap items-center gap-2 text-xs text-tenue">
               {t("webPublica")}
@@ -169,7 +181,7 @@ export function VistaSites({ id, ir }: { id?: string; ir: (v: Vista) => void }) 
         {error && <Aviso tipo="error">{error}</Aviso>}
         {datos && !datos.webs.length && !palabras.length && <p className="text-sm text-tenue">{t("vacio")}</p>}
         <ul className="grid gap-3 sm:grid-cols-2">
-          {visibles?.map((w) => (
+          {pagina.map((w) => (
             <li key={w.id} className="tarjeta space-y-2 p-2.5">
               <Miniatura src={`/api/webs/${w.id}/vista?v=${encodeURIComponent(w.actualizada)}`} titulo={t("vistaDe", { nombre: w.nombre })} />
               <div className="flex items-center justify-between gap-2">
@@ -213,6 +225,7 @@ export function VistaSites({ id, ir }: { id?: string; ir: (v: Vista) => void }) 
             </li>
           ))}
         </ul>
+        {botones}
       </section>
     </div>
   );

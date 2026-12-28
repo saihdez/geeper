@@ -296,6 +296,11 @@ export function Shady() {
   // Al volver, abre lo último que tenía abierto.
   useEffect(() => {
     const leer = () => {
+      const tarea = new URLSearchParams(window.location.search).get("tarea");
+      if (tarea && /^[\w-]{1,100}$/.test(tarea)) {
+        setVista({ tipo: "tarea", id: tarea });
+        return;
+      }
       try { const v = JSON.parse(sessionStorage.getItem(CLAVE_VISTA) ?? "null") as Vista | null; if (v?.tipo) setVista(v); } catch { /* nada guardado */ }
     };
     leer();

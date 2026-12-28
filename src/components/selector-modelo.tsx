@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import type { OpcionModelo, TareaIa } from "@/lib/modelos-ia-tareas";
 
-type Estado = { opciones: OpcionModelo[]; elegido: string; fija: boolean };
+type Estado = { opciones: OpcionModelo[]; elegido: string; fija: boolean; sustituido?: boolean };
 
 /** Las opciones en bloques seguidos del mismo grupo, en el orden en que llegan (las sin grupo, sueltas). */
 export function gruposDe(opciones: readonly OpcionModelo[]): [string, OpcionModelo[]][] {
@@ -86,7 +86,7 @@ function SelectorPorTarea({ tarea, className = "", etiqueta: propia, pastilla }:
   const cambiar = async (modelo: string) => {
     guardar(true);
     const antes = estado.elegido;
-    setEstado({ ...estado, elegido: modelo });
+    setEstado({ ...estado, elegido: modelo, sustituido: false });
     setError("");
     const r = await fetch("/api/modelos-ia", {
       method: "POST",
@@ -113,6 +113,7 @@ function SelectorPorTarea({ tarea, className = "", etiqueta: propia, pastilla }:
           return grupo ? <optgroup key={grupo} label={grupo}>{lista}</optgroup> : lista;
         })}
       </select>
+      {estado.sustituido && <span role="status" className="text-amber-300">{t("sustituido")}</span>}
       {error && <span role="alert">{error}</span>}
     </label>
   );

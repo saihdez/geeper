@@ -63,6 +63,7 @@
     "ia": "Inteligencia artificial",
     "opiniones": "Opiniones",
     "modelos": "Modelos por tarea",
+    "alcanceModelo": "Cada elección se guarda para los próximos pedidos de esa tarea. Elige Automático para volver a la recomendación.",
     "descargasIa": "Descargas",
     "modo": {
       "titulo": "Modo",
@@ -1084,6 +1085,7 @@
     "yoTambien": "Yo también lo quiero"
   },
   "selectorNegocio": {
+    "textoPendiente": "Hay un pedido en edición. Cambiar de negocio recarga la página y podrías perder cambios. ¿Quieres continuar?",
     "trabajandoCon": "Trabajando con",
     "cambiar": "Cambiar de negocio",
     "error": "No se pudo cambiar de negocio. Inténtalo de nuevo.",

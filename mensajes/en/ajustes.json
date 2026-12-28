@@ -63,6 +63,7 @@
     "ia": "Artificial intelligence",
     "opiniones": "Feedback",
     "modelos": "Models by task",
+    "alcanceModelo": "Each choice is saved for future requests for that task. Select Automatic to restore the recommendation.",
     "descargasIa": "Downloads",
     "modo": {
       "titulo": "Mode",
@@ -1084,6 +1085,7 @@
     "yoTambien": "I want it too"
   },
   "selectorNegocio": {
+    "textoPendiente": "You have an unfinished request. Switching businesses reloads the page and you may lose changes. Continue?",
     "trabajandoCon": "Working with",
     "cambiar": "Switch business",
     "error": "Couldn’t switch businesses. Try again.",

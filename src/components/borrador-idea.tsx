@@ -23,6 +23,12 @@ export function useBorradorIdea(tipo: "video" | "clip" | "sites", texto: string,
   const anterior = useSyncExternalStore(suscribir, () => {
     try { return clave ? sessionStorage.getItem(clave) : null; } catch { return null; }
   }, () => null);
+  useEffect(() => {
+    if (!texto.trim() || texto === inicio) return;
+    const proteger = (e: Event) => e.preventDefault();
+    window.addEventListener("geeper:antes-de-cambiar-negocio", proteger);
+    return () => window.removeEventListener("geeper:antes-de-cambiar-negocio", proteger);
+  }, [texto, inicio]);
   function quitar() {
     if (!clave) return;
     try { sessionStorage.removeItem(clave); } catch { return; }

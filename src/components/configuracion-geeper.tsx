@@ -89,6 +89,30 @@ export function ConfiguracionGeeper({ inicial }: { inicial?: string }) {
     setRevisando(false);
   }
 
+  const modelos = (
+    <div className="space-y-3">
+      <p className="text-sm text-tenue">{t("alcanceModelo")}</p>
+      <GrupoSelectores>
+        <Caja titulo={t("queModelo")}>
+          {pagina.map(([tarea]) => (
+            <Fila key={tarea} titulo={queHace(tarea)}>
+              <SelectorModelo tarea={tarea} etiqueta={t("modelo")} pastilla className="max-w-full" />
+            </Fila>
+          ))}
+        </Caja>
+      </GrupoSelectores>
+      {botones}
+      <Lateral titulo={t("mismoModelo.titulo")}>
+        <p className="text-sm text-tenue">{t("mismoModelo.ayuda")}</p>
+        <ul className="space-y-2 text-sm">
+          {fijas.map(([tarea, d]) => (
+            <li key={tarea}><span className="font-medium">{queHace(tarea)}</span><br /><span className="text-tenue">{"nombre" in d ? d.nombre : ""}</span></li>
+          ))}
+        </ul>
+      </Lateral>
+    </div>
+  );
+
   const extras = [
     {
       valor: "general",
@@ -138,42 +162,16 @@ export function ConfiguracionGeeper({ inicial }: { inicial?: string }) {
         </>
       ),
     },
-    ...(ES_WEB ? [] : [{
-      valor: "ia",
-      texto: t("ia"),
-      centro: (
-        <GrupoVentanas grupo="ajustes-ia" etiqueta={t("ia")} arriba items={[
+    {
+      valor: ES_WEB ? "modelos" : "ia",
+      texto: ES_WEB ? t("modelos") : t("ia"),
+      centro: ES_WEB ? modelos : (
+        <GrupoVentanas grupo="ajustes-ia" etiqueta={t("ia")} arriba
+          porDefecto={inicial === "modelos" ? "modelos" : inicial === "bajar" ? "bajar" : "cuentas"} items={[
           { id: "cuentas", titulo: t("tusCuentas"), contenido: <Caja><div className="px-4 py-3.5"><PanelCuentas /></div></Caja> },
           { id: "bajar", titulo: t("descargasIa"), contenido: <ModelosIaBajar /> },
+          { id: "modelos", titulo: t("modelos"), contenido: modelos },
         ]} />
-      ),
-    }]),
-    {
-      valor: "modelos",
-      texto: t("modelos"),
-      centro: (
-        <>
-          <GrupoSelectores>
-            <Caja titulo={t("queModelo")}>
-              {pagina.map(([tarea]) => (
-                <Fila key={tarea} titulo={queHace(tarea)}>
-                  <SelectorModelo tarea={tarea} etiqueta={t("modelo")} pastilla className="max-w-full" />
-                </Fila>
-              ))}
-            </Caja>
-          </GrupoSelectores>
-          {botones}
-        </>
-      ),
-      lateral: (
-        <Lateral titulo={t("mismoModelo.titulo")}>
-          <p className="text-sm text-tenue">{t("mismoModelo.ayuda")}</p>
-          <ul className="space-y-2 text-sm">
-            {fijas.map(([tarea, d]) => (
-              <li key={tarea}><span className="font-medium">{queHace(tarea)}</span><br /><span className="text-tenue">{"nombre" in d ? d.nombre : ""}</span></li>
-            ))}
-          </ul>
-        </Lateral>
       ),
     },
   ];
@@ -188,7 +186,7 @@ export function ConfiguracionGeeper({ inicial }: { inicial?: string }) {
       </div>
       <ConfiguracionMedia ajustes={ajustes} cambiar={(a) => setAjustes({ ...ajustesGuardados, ...a })} fuentes={ajustesFuentes} cambiarFuentes={(a) => setFuentes({ ...fuentesGuardadas, ...a })}
         vista={vista} cambiarVista={setVista} apps={apps} comprobado={comprobado} revisarAhora={() => void revisarAhora()} revisando={revisando}
-        extras={extras} inicial={inicial}
+        extras={extras} inicial={!ES_WEB && (inicial === "modelos" || inicial === "bajar") ? "ia" : inicial}
         restablecer={() => {
           for (const k of ["ajustes", "letras", "origen", "grupo", "orden", "vista", "fijadas", "vistos"]) {
             try { localStorage.removeItem(`geeper:media:${k}`); } catch { /* sin almacenamiento */ }

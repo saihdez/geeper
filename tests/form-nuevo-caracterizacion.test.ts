@@ -120,3 +120,12 @@ it("exige aceptar el ajuste de duración de un clip", () => {
   expect(pintar()).toContain("Pediste 30 s");
   expect(pintados.some(p => p.tipo === "input" && p.props.type === "checkbox" && p.props.required)).toBe(true);
 });
+
+it("detiene el envío hasta resolver dos indicaciones de voz opuestas", async () => {
+  e.tema = "Clip con narración pero sin voz";
+  expect(pintar()).toContain("¿Cuál prefieres?");
+  await enviar();
+  expect(e.postJson).not.toHaveBeenCalled();
+  pulsar("Hacerlo con voz");
+  expect(pintar()).toContain("Video narrado");
+});

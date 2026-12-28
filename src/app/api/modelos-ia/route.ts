@@ -15,7 +15,7 @@ export async function GET(req: Request) {
     const guardado = await modeloElegido(tarea);
     // Si lo elegido ya no está (se borró el modelo, Docker apagado), se vuelve a lo automático.
     const elegido = opciones.some((o) => o.id === guardado) ? guardado : "auto";
-    return json({ opciones, elegido, fija: TAREAS_IA[tarea].tipo === "fijo" });
+    return json({ opciones, elegido, sustituido: guardado !== elegido, fija: TAREAS_IA[tarea].tipo === "fijo" });
   });
 }
 

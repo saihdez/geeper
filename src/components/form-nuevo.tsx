@@ -141,11 +141,14 @@ export function FormNuevo({ puente }: { puente?: React.Ref<PuenteIdea> }) {
   const { filas, texto, lista } = temasPedidos(temas, importa ? "" : tabla, lote);
   usePuenteIdea(puente, idea, lote || !!filas.length || importa || !!borrador.aviso || enviando);
   const clip = !lote && !filas.length && !importa && (clipManual ?? sugerido.clip);
+  const decidirVoz = !lote && !filas.length && !importa && sugerido.contradiccion && clipManual === undefined;
   const ensayo = useEnsayo(texto, tomas);
   const accion = PedidoAccion.safeParse({ que: texto, formato, tomas, ...ensayo.pedido });
   const codigoMal = importa && !CODIGO_MPT.test(mptTaskId.trim());
   const necesitaGpu = !importa;
   const faltan = clavesFalta({ clip, largoBien: accion.success, codigoMal, temas: lista.length, necesitaGpu, aceptoGpu: guarde.guardado }).map((k) => t(k));
+
+  if (decidirVoz) faltan.push(t("decidirVoz"));
 
   /** Lo que recibe la API; con un guion importado no viajan ni el estilo ni quién presenta. */
   function cuerpoPedido() {
@@ -396,6 +399,13 @@ export function FormNuevo({ puente }: { puente?: React.Ref<PuenteIdea> }) {
 
   /** Lo que se va a crear según lo escrito, y cómo cambiarlo. */
   function planElegido() {
+    if (decidirVoz) return (
+      <fieldset className="flex flex-wrap gap-2">
+        <legend className="etiqueta">{t("decidirVoz")}</legend>
+        <button type="button" className="boton" onClick={() => setClipManual(false)}>{t("narrar")}</button>
+        <button type="button" className="boton" onClick={() => setClipManual(true)}>{t("sinVoz")}</button>
+      </fieldset>
+    );
     return (
       <div className="flex flex-wrap items-center gap-3 text-sm text-tenue">
         <span role="status">{clip ? t("planClip", { n: tomas * SEGUNDOS_TOMA }) : t("planVideo", { estilo: tEstilo(`${estilo}.nombre`) })} · {formato}</span>
@@ -432,9 +442,9 @@ export function FormNuevo({ puente }: { puente?: React.Ref<PuenteIdea> }) {
       {presentadorElegido()}
       {entradaTemas()}
       {!negocio && !importa && !filas.length && planElegido()}
-      {opcionesVideo()}
+      {!decidirVoz && opcionesVideo()}
       {error && <Aviso tipo="error">{error}</Aviso>}
-      {clip && <ConfirmarDuracion segundos={sugerido.segundos} tomas={tomas} />}
+      {!decidirVoz && clip && <ConfirmarDuracion segundos={sugerido.segundos} tomas={tomas} />}
       {botonEnviar()}
     </form>
   );

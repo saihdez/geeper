@@ -101,6 +101,8 @@ export function PaginaOneShot() {
             <textarea id="one-shot-movimiento" className="campo min-h-28 max-lg:min-h-20" maxLength={TEXTO_ONE_SHOT} value={movimiento} onChange={(e) => setMovimiento(e.target.value)} placeholder={persona ? t("movimientoPersona") : t("movimientoEjemplo")} />
           </div>
         </div>
+        <details className="tarjeta space-y-3 p-3" onInvalidCapture={e => { e.currentTarget.open = true; }}>
+          <summary className="cursor-pointer text-sm">{t("forma")} · {formato} · {duraBien ? t("segundos", { n: segundos }) : t("faltaDura")} · {animo ? t("musica") : t("sinMusica")}</summary>
         <Pastillas nombre="formato" titulo={t("forma")} valor={formato} opciones={FORMATOS.map((f) => [f, `${tForma(`${f}.nombre`)} ${f}`])} elegir={setFormato} />
         {elegirDuracion()}
         <div>
@@ -110,6 +112,7 @@ export function PaginaOneShot() {
             {Object.keys(ANIMOS).map((id) => <option key={id} value={id}>{t(`animos.${id}` as "animos.upbeat")}</option>)}
           </select>
         </div>
+        </details>
         {error && <Aviso tipo="error">{error}</Aviso>}
         {botonCrearClip()}
       </form>
