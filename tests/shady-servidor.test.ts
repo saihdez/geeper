@@ -70,7 +70,8 @@ echo '{"type":"thread.started","thread_id":"hilo-1"}'
 echo '{"type":"item.completed","item":{"type":"agent_message","text":"instalado"}}'
 echo '{"type":"turn.completed","usage":{"input_tokens":1,"output_tokens":1}}'
 `, { mode: 0o755 });
-  hijo = spawn(path.join(process.cwd(), "node_modules", ".bin", "tsx"), ["scripts/shady/servidor.ts"], {
+  // Sin el comando tsx: enciende un segundo proceso que quedaría vivo tras el SIGKILL del final.
+  hijo = spawn(process.execPath, ["--import", "tsx", "scripts/shady/servidor.ts"], {
     cwd: process.cwd(),
     env: { ...process.env, GEEPER_CLAUDE: claude, GEEPER_CHATGPT: codex, ARCHIFY_MAPA: mapa, HOME: casa, GEEPER_CONFIG: path.join(casa, ".config", "geeper"), SHADY_PUERTO: String(puerto), GEEPER_ESCRITORIO: "1" },
     stdio: ["ignore", "pipe", "pipe"],
