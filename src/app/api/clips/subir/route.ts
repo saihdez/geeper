@@ -7,6 +7,7 @@ import { pipeline } from "node:stream/promises";
 import { z } from "zod";
 import { encolar } from "@/lib/cola";
 import { exigirEspacio } from "@/lib/espacio";
+import { anotarDuracion } from "@/lib/grabacion-pantalla";
 import { json, manejar } from "@/lib/http";
 import { dirDatos } from "@/lib/rutas";
 
@@ -50,6 +51,7 @@ export async function POST(req: Request) {
     }
     const final = path.join(dir, `${hash.digest("hex").slice(0, 8)}-${seguro}`);
     await fs.rename(tmp, final);
+    await anotarDuracion(final);
     const t = await encolar(null, "clip.momentos", { src: final, top: 8, ...opciones });
     return json({ trabajo: t.id, archivo: path.basename(final) }, 201);
   });

@@ -2251,3 +2251,28 @@ instaladas; en esta PC eran 185 y unos 13.400 tokens, y en 530 sesiones se usaro
 
 **Quedan fuera:** Agent Reach (`docs/PLAN-REPOS.md`) y Last 30 Days, que para leer X pide las cookies del navegador; Career Ops (buscar
 empleo) e I Have ADHD (estilo de respuesta), porque no aportan a estos productos.
+
+## 127. Grabar la pantalla, y qué se tomó de nueve programas abiertos (2026-12-27)
+
+**Decisión:** «Grabar la pantalla» (`/grabar`, `src/components/grabador.tsx`) graba con el navegador y lleva lo grabado a un video de
+demostración o a «Clips». El mismo grabador está dentro de «Nuevo video → Desde mi página». Sin dependencias nuevas; es una idea de Cap,
+no su código.
+
+- **En la app de escritorio se abre en el navegador.** La carcasa niega a propósito el micrófono y la captura (SEG-07) y eso no cambia.
+  Además, desde WSL sólo vería las ventanas de Linux; el navegador de Windows ve toda la pantalla.
+- **Sin cámara en una esquina.** Habría que dibujar cada cuadro en la página, y el navegador frena las pestañas que no se ven: justo lo
+  que pasa mientras se muestra otra ventana.
+- **La duración se anota al recibirla** (`anotarDuracion`): el navegador no la escribe y sin ella «Clips» leía 0 s. Se copia sin recodificar.
+- **Tope de una hora:** lo grabado espera en la memoria de la pestaña hasta que la persona elige qué hacer.
+
+De los otros ocho no se instala ninguno:
+
+| Programa | Por qué |
+|---|---|
+| Open Generative AI | Lo local ya está (§35); el resto pasa por un servicio de pago |
+| VoiceStudio | Geeper ya clona, diseña y traduce voces; es AGPL y sus voces de fábrica no permiten uso comercial |
+| OpenSEO | Sus datos salen de DataForSEO, de pago. La revisión gratis de buscadores va en «Diagnóstico» |
+| OpenWhispr | El dictado ya está en los chats (whisper en el procesador). Dictar en cualquier programa es una app aparte |
+| AppFlowy, OpenProject | Notas, tablero y PR ya están en NoteCraft y ShadyAI; serían otro servidor que mantener |
+| Cal.diy | Booka ya tiene márgenes entre citas, lista de espera, calendario y reprogramar; el proyecto no se recomienda para producción |
+| Chatwoot | Delfín ya junta WhatsApp, Messenger e Instagram y se pausa cuando contesta una persona |

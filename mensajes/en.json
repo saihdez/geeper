@@ -80,6 +80,10 @@
       "titulo": "Clips",
       "palabras": "clips highlights moments live vod stream long video cut"
     },
+    "grabar": {
+      "titulo": "Record your screen",
+      "palabras": "record screen recording capture screencast demo tutorial explain loom cap microphone window"
+    },
     "avatares": {
       "titulo": "Avatars",
       "palabras": "presenter host character face own voice avatar"
@@ -241,6 +245,7 @@
     "crearImagen": "Write what you want to see and get the image.",
     "audio": "A song, or a voice that reads your text.",
     "clips": "Pull the best moments from a live stream or a recording.",
+    "grabar": "Show something on your screen and turn it into a video.",
     "avatares": "A face that talks with your voice or a Geeper voice.",
     "escenas3d": "Create titles, objects and characters or turn photos into 3D scenes.",
     "modelos3d": "Rotate, download or open your models in Blender.",
@@ -938,14 +943,15 @@
     "comoMostrar": "How do we show it?",
     "fuenteLink": "Geeper records it on its own",
     "fuenteLinkDesc": "Paste the link and that's it.",
-    "fuenteGrab": "I'll upload a recording of my screen",
+    "fuenteGrab": "I'll record my screen or upload a video",
     "fuenteGrabDesc": "For pages that ask you to sign in or don't let Geeper in.",
     "tuGrabacion": "Your recording (a screen video showing the page)",
     "elegirOtra": "Choose another recording",
     "elegir": "Choose the recording",
     "ninguna": "You haven't chosen one yet.",
     "sinSonido": "The recording's sound isn't used: your voice is heard.",
-    "comoGrabo": "How do I record my screen?",
+    "grabDesc": "Show it slowly; it records right here. Or choose a video you already have.",
+    "comoGrabo": "Other ways to record it",
     "grabWindows": "Windows 11: open “Snipping Tool”, choose the video button, mark the part of the screen and record.",
     "grabMac": "Mac: press Command + Shift + 5 and choose “Record Entire Screen”.",
     "grabTelefono": "Phone: use “Screen recording” in the quick menu, then move the video to this computer.",

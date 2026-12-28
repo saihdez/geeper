@@ -7,6 +7,7 @@ import { pipeline } from "node:stream/promises";
 import { z } from "zod";
 import { MAX_CARACTERES_DEMO } from "@/lib/demo-web";
 import { exigirEspacio } from "@/lib/espacio";
+import { anotarDuracion } from "@/lib/grabacion-pantalla";
 import { json, manejar } from "@/lib/http";
 import { dirDatos } from "@/lib/rutas";
 import { crearDemo } from "@/servicios/servicios";
@@ -57,6 +58,7 @@ export async function POST(req: Request) {
     }
     const final = path.join(dir, `${hash.digest("hex").slice(0, 8)}-${seguro}`);
     await fs.rename(tmp, final);
+    await anotarDuracion(final);
     const url = d.url && !/^https?:\/\//i.test(d.url) ? `https://${d.url}` : d.url;
     const proyecto = await crearDemo({ url, formato: d.formato, estilo: d.estilo, texto: d.texto, plantilla: d.plantilla, propio: d.propio === "1", grabacion: final });
     return json({ proyecto }, 201);

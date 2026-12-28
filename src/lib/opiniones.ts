@@ -191,7 +191,7 @@ export function limpiarYCortar(texto: string, max: number, ocultar: readonly str
  * se cambia por «[id]». tests/opiniones.test.ts comprueba que estén todas las carpetas de src/app.
  */
 export const PARTES_FIJAS = new Set([
-  "a-mano", "angulos", "anuncios", "archify", "audio", "avatares", "biblioteca", "calendario", "clips", "configuracion", "consola", "craft", "cuentas", "diagnostico", "disenar", "editar", "escenas-3d", "filmcraft", "fondo", "fotos-de-video", "foto", "foto-a-3d", "imagen", "lugar-3d", "modelos-3d", "ayuda", "invitaciones", "juegos", "marketing", "media",
+  "a-mano", "angulos", "anuncios", "archify", "audio", "avatares", "biblioteca", "calendario", "clips", "configuracion", "consola", "craft", "cuentas", "diagnostico", "disenar", "editar", "escenas-3d", "filmcraft", "fondo", "fotos-de-video", "foto", "foto-a-3d", "grabar", "imagen", "lugar-3d", "modelos-3d", "ayuda", "invitaciones", "juegos", "marketing", "media",
   "negocios", "nueva", "nuevo", "one-shot", "opiniones", "pc", "plantillas", "portada", "programa-chat", "programas", "proyectos", "reporte", "resultados", "semana", "shady", "sistema", "tablero", "textos", "trabajos", "video", "video-modelo", "videos", "web",
   "webs", "workflows",
 ]);

@@ -43,6 +43,7 @@ export const DESTINOS: Destino[] = [
   { id: "crearImagen", ruta: "/imagen", grupo: "crear" },
   { id: "audio", ruta: "/audio", grupo: "crear" },
   { id: "clips", ruta: "/clips", grupo: "crear" },
+  { id: "grabar", ruta: "/grabar", grupo: "crear" },
   { id: "avatares", ruta: "/avatares", grupo: "crear" },
   { id: "escenas3d", ruta: "/escenas-3d", grupo: "crear", enMenu: "tresD" },
   { id: "invitaciones", ruta: "/invitaciones/nueva", seccion: "/invitaciones", grupo: "crear" },

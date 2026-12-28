@@ -80,6 +80,10 @@
       "titulo": "Clips",
       "palabras": "recortes momentos directo vod stream largo cortar"
     },
+    "grabar": {
+      "titulo": "Grabar la pantalla",
+      "palabras": "grabar pantalla grabacion capturar captura screencast demo tutorial explicar loom cap microfono ventana"
+    },
     "avatares": {
       "titulo": "Avatares",
       "palabras": "presentador personaje cara voz propia"
@@ -241,6 +245,7 @@
     "crearImagen": "Escribe lo que quieres ver y sale la imagen.",
     "audio": "Una canción o una voz que lee tu texto.",
     "clips": "Saca los mejores momentos de un directo o una grabación.",
+    "grabar": "Muestra algo en tu pantalla y hazlo video.",
     "avatares": "Una cara que habla con tu voz o con una voz de Geeper.",
     "escenas3d": "Crea títulos, objetos y personajes o pasa fotos a 3D.",
     "modelos3d": "Gira, descarga o abre en Blender tus modelos.",
@@ -938,14 +943,15 @@
     "comoMostrar": "¿Cómo la mostramos?",
     "fuenteLink": "Geeper la graba sola",
     "fuenteLinkDesc": "Pegas el link y listo.",
-    "fuenteGrab": "Subo una grabación de mi pantalla",
+    "fuenteGrab": "Grabo mi pantalla o subo un video",
     "fuenteGrabDesc": "Para páginas que piden iniciar sesión o que no dejan entrar a Geeper.",
     "tuGrabacion": "Tu grabación (un video de la pantalla mostrando la página)",
     "elegirOtra": "Elegir otra grabación",
     "elegir": "Elegir la grabación",
     "ninguna": "Todavía no elegiste ninguna.",
     "sinSonido": "El sonido de la grabación no se usa: se oye tu voz.",
-    "comoGrabo": "¿Cómo grabo mi pantalla?",
+    "grabDesc": "Muéstrala despacio; aquí mismo se graba. O elige un video que ya tengas.",
+    "comoGrabo": "Otras formas de grabarla",
     "grabWindows": "Windows 11: abre «Recortes», elige el botón de video, marca la parte de la pantalla y graba.",
     "grabMac": "Mac: aprieta Comando + Mayúsculas + 5 y elige «Grabar la pantalla».",
     "grabTelefono": "Teléfono: usa «Grabar pantalla» en el menú rápido y después pasa el video a esta computadora.",
