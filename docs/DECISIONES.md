@@ -2289,3 +2289,19 @@ repos y conversar. En el resto de Geeper no aparece: ahí las tareas son de escr
   llama.cpp no une dos adaptadores. Comparada en siete capas con el modelo ya fusionado del autor: escala 1,000 y 0,02 % de diferencia.
 - **basalt sigue primero en lo automático:** es más rápido y se usa sin el adaptador. «Qwen4 35B Coding» se elige a mano.
 - `GEEPER_ADAPTADOR_CODIGO=0` lo apaga. Sin el archivo, todo funciona como antes.
+
+## 128. Cuatro movimientos con nombre: fundido, elemento compartido, magnificación y desenfoque (2026-12-27)
+
+**Decisión:** viven en un solo archivo (`src/app/movimiento.css`) sobre lo que toda la app ya usa (`role="tabpanel"`, `.segmentado`, `#contenido`),
+así que una pantalla nueva los tiene sin hacer nada. Sin bibliotecas: `<ViewTransition>` de React no hizo falta.
+
+- **Fundido** (0,16 s) al cambiar de pestaña, de página o de captura. Se anima sólo lo que entra: un fundido entre páginas con la API del navegador
+  dibuja una copia por encima del panel y del encabezado, y se nota al bajar.
+- **Elemento compartido:** la pastilla de `.segmentado` se desliza con anclas de CSS. Anima `left` y `width`, excepción anotada en
+  `tests/movimiento.test.ts`. El retrato de un avatar crece hasta su ventana y vuelve (`src/components/crecer.ts`).
+- **Magnificación:** sólo los iconos del panel cerrado, con ratón. En el resto de Geeper estorba.
+- **Desenfoque:** sólo en textos cortos que cambian (`.enfoca`), nunca en una pantalla entera.
+- **En las webs que crea Geeper** hay cuatro piezas nuevas en «Con movimiento», y «Pídeselo a la IA» las entiende por su nombre técnico. Las fotos
+  de las galerías listas se agrandan al tocarlas y el título de «Con vida» entra enfocándose.
+- **En los demás repos:** skill propia `movimientos-clave` (`~/.claude/fuentes-propias/`). Farol, Booka y Rumbo reciben sólo el fundido: en Farol la
+  norma es movimiento funcional y las pestañas de Booka tienen un color propio en cada pantalla.

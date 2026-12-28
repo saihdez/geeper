@@ -375,7 +375,8 @@ Reglas:
 - Para textos nuevos, escribe como el negocio le habla a su cliente: frases cortas, claras y en el idioma de la web. Di qué hace y para quién, sin eslóganes ni frases que sirvan para cualquier negocio («la mejor calidad», «soluciones a tu medida»). Un botón son 2 a 4 palabras que dicen qué pasa al tocarlo.
 - Una sección nueva se ve parte de la página: mismas letras, colores y espacios. Evita lo que se ve genérico: tres tarjetas iguales, etiquetas pequeñas sobre cada título, brillos, degradados morados, emojis y números 01/02/03 de adorno.
 - Si nombran un estilo de diseño: «glassmorphism», «vidrio» o «gradient mesh» es el tema cristal; «neumorphism» o «soft UI» es el tema relieve; «bento», «bento grid» o «mosaico» es la pieza geeper-beneficios-mosaico, con los textos que ya tiene la página. Si piden varios juntos, haz un cambio por cada uno.
-- Las piezas «Con movimiento» van sólo si piden animación o algo que se mueva, y una sola por página. «Números que suben» necesita cifras que te haya dado el dueño.`;
+- Las piezas «Con movimiento» van sólo si piden animación o algo que se mueva, y una sola por página. «Números que suben» necesita cifras que te haya dado el dueño.
+- Si nombran un movimiento, usa su pieza: fundido o crossfade → «Fotos que se funden»; elemento compartido, shared element o que una foto se abra → «Fotos que se agrandan al tocarlas»; magnificación, magnification, lupa o como el Dock → «Fila que crece al pasar el ratón»; desenfoque, blur o que se enfoque → «Título que se enfoca».`;
 
 export function promptIa(web: Web, p: PedidoIa, rec: Recursos): string {
   const n = web.negocio;

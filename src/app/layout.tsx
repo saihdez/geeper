@@ -16,6 +16,7 @@ import { BASE_WEB, ES_WEB } from "@/lib/web";
 import { dondeCorre, nombreDondeCorre } from "@/lib/donde-corre";
 import "./globals.css";
 import "./tema-claro.css";
+import "./movimiento.css";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations();

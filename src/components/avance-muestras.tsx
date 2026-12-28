@@ -10,7 +10,7 @@ export function LineaMuestras({ m }: { m: Pick<ReturnType<typeof useMuestrasEstu
   return (
     <div className="space-y-1.5 text-xs">
       <div className="flex justify-between gap-3">
-        <p role="status" className="min-w-0">{m.etapa || t("creandoMuestras")}</p>
+        <p role="status" className="min-w-0"><span key={m.etapa} className="enfoca">{m.etapa || t("creandoMuestras")}</span></p>
         <span className="shrink-0 tabular-nums text-tenue">{Math.round(m.progreso * 100)} %</span>
       </div>
       <Barra valor={m.progreso} etiqueta={t("creandoMuestras")} />

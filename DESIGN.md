@@ -28,6 +28,9 @@ ArtCraft Launcher, por ejemplo) en cómo se organiza una pantalla, nunca en cóm
 - **Movimiento:** las curvas `--ease-out` / `--ease-in-out`; responder al apretar, no al soltar. Se anima `transform` y
   `opacity`, nunca `transition: all`, `ease-in` ni `scale(0)`. `tests/movimiento.test.ts` lo comprueba, también en las webs
   e invitaciones que crea Geeper.
+- **Ya viene hecho** (`src/app/movimiento.css`): el fundido de pestañas (`role="tabpanel"`) y páginas, y la pastilla que se desliza en `.segmentado`.
+  Para lo demás: una miniatura que se abre, `crecer()`; una imagen que cambia en su lugar, `animate-cruza` con `key`; un texto corto que cambia,
+  `enfoca` con `key` en un `<span>` dentro del `role="status"`.
 
 ## Encabezado y modo claro
 

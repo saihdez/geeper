@@ -330,7 +330,7 @@ export function DisenadorWeb({ id }: { id: string }) {
         <button type="button" className="boton" title={t("deshacerTitulo")} onClick={() => editorRef.current?.UndoManager.undo()}>{t("deshacer")}</button>
         <button type="button" className="boton" title={t("rehacerTitulo")} onClick={() => editorRef.current?.UndoManager.redo()}>{t("rehacer")}</button>
         <span className="ml-auto text-xs text-tenue" role="status">
-          {t(`estado.${estado}`)}
+          <span key={estado} className="enfoca">{t(`estado.${estado}`)}</span>
         </span>
         {paginas.length > 1 && (
           <select className="campo max-w-52 text-sm" aria-label={t("vistaInterna")} value={vista} onChange={e => setVista(e.target.value)}>

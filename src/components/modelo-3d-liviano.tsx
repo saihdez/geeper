@@ -36,7 +36,7 @@ export function VersionLiviana({ modelo, caras, trabajo, recargar }: { modelo: s
       {enCurso && trabajo ? (
         <div className="space-y-1">
           <div className="flex items-center justify-between gap-2 text-xs">
-            <p className="text-sky-200" role="status">{trabajo.estado === "pendiente" ? t("enFila") : trabajo.etapa}</p>
+            <p className="text-sky-200" role="status"><span key={trabajo.etapa} className="enfoca">{trabajo.estado === "pendiente" ? t("enFila") : trabajo.etapa}</span></p>
             <button type="button" className="text-tenue hover:text-red-200" disabled={enviando} onClick={() => void hacer(() => cancelarEstudio(trabajo.id))}>{t("cancelar")}</button>
           </div>
           <Barra valor={trabajo.progreso} etiqueta={t("titulo")} />

@@ -65,7 +65,7 @@ function Galeria({ app, capturas }: { app: string; capturas: Ficha["capturas"] }
       <figure className="space-y-2">
         <div className="relative overflow-hidden rounded-[14px] border border-white/[.06] bg-black/40">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img key={c.clave} src={src(c.clave)} alt={c.leyenda} className="aspect-video w-full object-contain" decoding="async" />
+          <img key={c.clave} src={src(c.clave)} alt={c.leyenda} className="aspect-video w-full animate-cruza object-contain" decoding="async" />
           {capturas.length > 1 && (
             <>
               <button type="button" onClick={() => mover(-1)} aria-label={t("capturaAnterior")}
@@ -207,7 +207,7 @@ export function HojaApp({ app, nombre, accion, editor, version, instalada, icono
           </div>
         </div>
 
-        <div className="min-h-[18rem] flex-1 overflow-y-auto overscroll-contain p-5 sm:p-6" role="tabpanel" aria-label={t(`pestanas.${pestana}`)}>
+        <div key={pestana} className="min-h-[18rem] flex-1 overflow-y-auto overscroll-contain p-5 sm:p-6" role="tabpanel" aria-label={t(`pestanas.${pestana}`)}>
           {pestana === "administrar" ? administrar
             : pestana === "novedades" ? <Novedades app={app} instalada={instalada} />
             : error ? <p className="py-10 text-center text-sm text-tenue">{t("fichaError")}</p>

@@ -149,7 +149,7 @@ function carta(items: [string, string][]): string {
   return `<ul class="g-carta">${items.map(([t, x]) => `<li><div><h3>${esc(t)}</h3>${p(x)}</div><span class="g-precio">Tu precio</span></li>`).join("")}</ul>`;
 }
 
-const galeria = (d: Datos, n: number) => `<div class="g-galeria">${Array.from({ length: n }, (_, i) => img(d.foto(i + 1))).join("")}</div>`;
+const galeria = (d: Datos, n: number) => `<div class="g-galeria g-crece">${Array.from({ length: n }, (_, i) => img(d.foto(i + 1))).join("")}</div>`;
 
 function dondeEstamos(d: Datos, titulo = "Dónde estamos"): string {
   if (!d.lugar) return "";
