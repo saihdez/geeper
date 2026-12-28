@@ -21,7 +21,7 @@ it("sólo cuenta la última vuelta: un error ya resuelto no avisa", () => {
   registro("nano", "== 2026-12-26 16:00:00 ==\nerror: falló\n== 2026-12-27 16:00:00 ==\nlisto: 2 skills\n");
   expect(chequearSkills(casa)).toMatchObject({ ok: true, detalle: "al día" });
   registro("nano", "== 2026-12-26 16:00:00 ==\nlisto\n== 2026-12-27 16:00:00 ==\nerror: el clon no trae las skills\n");
-  expect(chequearSkills(casa)).toMatchObject({ ok: false, aviso: true, detalle: "Necesitan revisión: nano" });
+  expect(chequearSkills(casa)).toMatchObject({ ok: false, aviso: true, detalle: "Necesitan revisión: nano", reparo: "skills" });
 });
 
 it("avisa de una skill cuyo enlace ya no lleva a nada", () => {

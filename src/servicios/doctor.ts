@@ -42,7 +42,7 @@ export interface Chequeo {
   reparo?: Reparo;
 }
 
-export type Reparo = "docker" | "contenedores-mpt" | "api-mpt" | "hyperframes" | "carpeta-datos" | "photocraft" | "vectorcraft" | "estudio";
+export type Reparo = "docker" | "contenedores-mpt" | "api-mpt" | "hyperframes" | "carpeta-datos" | "photocraft" | "vectorcraft" | "estudio" | "skills";
 
 /** En la app de escritorio casi todo se arregla con un botón (estudio.ts), no con comandos de Linux. */
 const PREPARAR = "Pulsa «Preparar» en «Preparar el estudio», arriba en esta página.";

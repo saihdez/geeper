@@ -9,14 +9,18 @@ import type { Chequeo } from "./doctor";
 
 const nombres = (dir: string) => { try { return fs.readdirSync(dir); } catch { return []; } };
 
+/** Los sincronizadores cuya última vuelta terminó con error, sin el «skills-». */
+export function sincronizadoresConError(casa = os.homedir()): string[] {
+  const cache = path.join(casa, ".cache");
+  return nombres(cache).filter((n) => /^skills-[a-z]+$/.test(n) && fs.existsSync(path.join(cache, n, "registro.log")))
+    .filter((n) => /^error/m.test(fs.readFileSync(path.join(cache, n, "registro.log"), "utf8").split(/^== .* ==$/m).at(-1)!))
+    .map((n) => n.slice("skills-".length));
+}
+
 export function chequearSkills(casa = os.homedir()): Chequeo | null {
   const cache = path.join(casa, ".cache");
-  const registros = nombres(cache).filter((n) => n.startsWith("skills-") && fs.existsSync(path.join(cache, n, "registro.log")));
-  if (!registros.length) return null;
-  const conError = registros.filter((n) => {
-    const ultima = fs.readFileSync(path.join(cache, n, "registro.log"), "utf8").split(/^== .* ==$/m).at(-1)!;
-    return /^error/m.test(ultima);
-  }).map((n) => n.slice("skills-".length));
+  if (!nombres(cache).some((n) => n.startsWith("skills-") && fs.existsSync(path.join(cache, n, "registro.log")))) return null;
+  const conError = sincronizadoresConError(casa);
   // Un enlace cuyo destino ya no existe: el agente no la ve.
   const skills = path.join(casa, ".claude", "skills");
   const rotas = nombres(skills).filter((n) => !fs.existsSync(path.join(skills, n)));
@@ -24,6 +28,7 @@ export function chequearSkills(casa = os.homedir()): Chequeo | null {
   return {
     nombre: "Skills de los agentes", ok: !mal.length, aviso: mal.length > 0,
     detalle: mal.length ? `Necesitan revisión: ${mal.join(", ")}` : "al día",
-    arreglo: mal.length ? "Se reintenta solo cada día. Si sigue mañana, pídele a ShadyAI, en «Esta PC», que lo arregle." : undefined,
+    arreglo: mal.length ? "Pulsa «Arreglar todo». Si vuelve a fallar, pídele a ShadyAI, en «Esta PC», que lo arregle." : undefined,
+    reparo: conError.length ? "skills" : undefined,
   };
 }
