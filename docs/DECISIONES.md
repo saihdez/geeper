@@ -2886,4 +2886,13 @@ instrucciones escondidas podría hacer daño).
 **También dentro de los programas** (2026-12-28): el mismo botón en «En WordCraft» y las demás apps. «¿Dónde está la negrita?» lo señala y dice un paso por turno; «deshaz» o «guarda» siguen
 sin pasar por la IA. Lo delicado se avisa hablando, pero se aprueba en la pantalla: un «sí» mal oído no borra ni envía nada.
 
-**Sin hacer:** hablarle con Geeper cerrado o desde otro programa, el atajo de teclado global, los recordatorios y el portapapeles.
+**Un solo Geepy, con lo de Freefall y Opensky** (2026-12-28, §152):
+
+- **Oye más rápido** (`src/lib/oido-rapido.ts`): whisper queda abierto mientras se conversa. En esta PC, de 5–7 s a 1,2–1,9 s por frase, sólo con el procesador; se cierra a los 3 minutos. Lo usan todos
+  los dictados. Los instaladores no traen `whisper-server`: ahí sigue como antes.
+- **La voz pasa de Geeper al programa** (`src/components/voz-relevo.ts`): «en WordCraft escribe…», «sí», y la conversación sigue allá, con el pedido ya enviado. Nunca hay dos micrófonos.
+- **«Para» vale mientras trabaja**, y «eso es todo» termina (`src/lib/geepy-mando.ts`). Sólo si es la frase entera; lo demás que se oiga mientras trabaja se ignora.
+- **«Recuerda que…» también en Geeper**, con las mismas reglas que en los programas (§152) y a la vista encima de la caja.
+- **`Ctrl+Alt+H`** empieza a hablar. Desde otro programa lo hace Islote: abre `/?geepy=1` con el botón elegido y falta un Enter. Un enlace nunca enciende el micrófono solo: cualquier web podría abrirlo.
+
+**Sin hacer:** hablarle con Geeper cerrado, los recordatorios y el portapapeles.

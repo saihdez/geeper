@@ -135,6 +135,32 @@ export function ChatAsistente() {
     return () => window.removeEventListener("keydown", tecla);
   }, [abierto]);
 
+  // Hablar con Geepy: Ctrl+Alt+H en la página, o la dirección con ?geepy (el atajo de Islote, desde cualquier programa).
+  // Por la dirección sólo se deja el botón listo: ningún enlace enciende el micrófono sin que la persona lo pulse.
+  useEffect(() => {
+    let reloj: ReturnType<typeof setInterval> | undefined;
+    const ir = (hacer: (boton: HTMLElement) => void) => {
+      setAbiertoEstado(true);
+      setPestana("shady");
+      setShadyVisto(true);
+      clearInterval(reloj);
+      const limite = Date.now() + 15_000;
+      reloj = setInterval(() => {
+        const boton = [...document.querySelectorAll<HTMLButtonElement>("[data-geepy]")].find((b) => b.checkVisibility() && !b.disabled);
+        if (boton) hacer(boton);
+        if (boton || Date.now() > limite) clearInterval(reloj);
+      }, 150);
+    };
+    const tecla = (e: KeyboardEvent) => {
+      if (!e.ctrlKey || !e.altKey || e.code !== "KeyH" || e.repeat) return;
+      e.preventDefault();
+      ir((b) => b.click());
+    };
+    window.addEventListener("keydown", tecla);
+    if (new URLSearchParams(window.location.search).has("geepy")) void Promise.resolve().then(() => ir((b) => b.focus({ focusVisible: true } as FocusOptions)));
+    return () => { clearInterval(reloj); window.removeEventListener("keydown", tecla); };
+  }, []);
+
   const cambiarPestana = (p: Pestana) => {
     setPestana(p);
     if (p === "shady") setShadyVisto(true);

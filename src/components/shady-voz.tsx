@@ -11,6 +11,8 @@ import { pedir } from "./comun";
 import { separarPensamiento } from "@/servicios/shady/charla";
 import { crearInterrupcion, crearTurno, fraseIncompleta } from "@/lib/turno-voz";
 import { frasesParaLeer } from "@/lib/geepy";
+import { mandoHablado } from "@/lib/geepy-mando";
+import { tomarVoz, soltarVoz, vozPasada } from "./voz-relevo";
 import { KOKORO } from "@/lib/voces-kokoro";
 
 type Fase = "apagada" | "escuchando" | "escribiendo" | "pensando" | "hablando";
@@ -37,11 +39,15 @@ export function textoParaLeer(respuesta: string): string {
   return separarPensamiento(respuesta).respuesta.replace(/[*#_`>]+/g, " ").replace(/https?:\/\/\S+/g, "").replace(/\s+/g, " ").trim();
 }
 
-export function ConversarPorVoz({ nombre = "ShadyAI", decir, disabled, alTerminar }: {
+export function ConversarPorVoz({ nombre = "ShadyAI", decir, parar, recibe, disabled, alTerminar }: {
   /** Con quién se habla. */
   nombre?: string;
   /** Envía lo dicho y devuelve la respuesta (null si falló: el error ya se mostró). Con `avisar` se dice algo mientras tanto. */
   decir: (texto: string, avisar: (texto: string) => void) => Promise<string | null>;
+  /** Detiene lo que se está haciendo cuando la persona dice «para». */
+  parar?: () => void;
+  /** Sigue la conversación que venía de otra parte (voz-relevo.ts), empezando por este pedido si no está vacío. */
+  recibe?: string;
   disabled?: boolean;
   /** Al terminar la conversación por voz (por ejemplo, para abrir la conversación guardada). */
   alTerminar?: () => void;
@@ -60,7 +66,8 @@ export function ConversarPorVoz({ nombre = "ShadyAI", decir, disabled, alTermina
   const cerrarTurno = useRef<(() => void) | null>(null);
   const decirRef = useRef(decir);
   const alTerminarRef = useRef(alTerminar);
-  useEffect(() => { decirRef.current = decir; alTerminarRef.current = alTerminar; vozRef.current = voz; });
+  const pararRef = useRef(parar);
+  useEffect(() => { pararRef.current = parar; decirRef.current = decir; alTerminarRef.current = alTerminar; vozRef.current = voz; });
 
   function soltarMicrofono() {
     microfono.current?.getTracks().forEach((p) => p.stop());
@@ -70,6 +77,7 @@ export function ConversarPorVoz({ nombre = "ShadyAI", decir, disabled, alTermina
   function terminar() {
     const estaba = activa.current;
     activa.current = false;
+    soltarVoz(terminar);
     cerrarTurno.current?.();
     cerrarTurno.current = null;
     soltarMicrofono();
@@ -107,7 +115,7 @@ export function ConversarPorVoz({ nombre = "ShadyAI", decir, disabled, alTermina
   }
 
   /** Graba un turno: termina con un silencio después de hablar (o al tope). Null si no dijo nada en `esperaMs`. */
-  function escuchar(flujo: MediaStream, esperaMs = TOPE_MS): Promise<Blob | null> {
+  function escuchar(flujo: MediaStream, esperaMs = TOPE_MS, aparte?: AbortSignal): Promise<Blob | null> {
     return new Promise((resolver) => {
       const tipo = ["audio/webm;codecs=opus", "audio/ogg;codecs=opus", "audio/mp4"].find((x) => MediaRecorder.isTypeSupported(x));
       const grabadora = new MediaRecorder(flujo, tipo ? { mimeType: tipo } : undefined);
@@ -124,10 +132,11 @@ export function ConversarPorVoz({ nombre = "ShadyAI", decir, disabled, alTermina
       grabadora.ondataavailable = (e) => { if (e.data.size) partes.push(e.data); };
       grabadora.onstop = () => {
         dejarDeMedir();
-        cerrarTurno.current = null;
-        resolver(hablo && activa.current ? new Blob(partes, { type: grabadora.mimeType }) : null);
+        if (!aparte) cerrarTurno.current = null;
+        resolver(hablo && activa.current && !aparte?.aborted ? new Blob(partes, { type: grabadora.mimeType }) : null);
       };
-      cerrarTurno.current = cerrar;
+      if (aparte) aparte.addEventListener("abort", cerrar, { once: true });
+      else cerrarTurno.current = cerrar;
       grabadora.start(250);
     });
   }
@@ -218,10 +227,38 @@ export function ConversarPorVoz({ nombre = "ShadyAI", decir, disabled, alTermina
     try { localStorage.setItem(CLAVE_VOZ, v); } catch { /* sin almacenamiento */ }
   }
 
-  async function empezar() {
+  /** Mientras trabaja sigue oyendo, sólo por si la persona dice «para» o se despide. Cualquier otra cosa se ignora. */
+  async function oirMando(flujo: MediaStream, signal: AbortSignal): Promise<"para" | "adios" | null> {
+    while (!signal.aborted && activa.current && flujo.active) {
+      const audio = await escuchar(flujo, TOPE_MS, signal);
+      const mando = audio && mandoHablado(await escribir(audio).catch(() => ""));
+      if (mando && !signal.aborted) return mando;
+    }
+    return null;
+  }
+
+  /** Un pedido hasta su respuesta. Null si falló; si la persona lo paró, lo dice. */
+  async function atender(dicho: string, flujo: MediaStream): Promise<string | null> {
+    const oyendo = new AbortController();
+    let mando: "para" | "adios" | null = null;
+    void oirMando(flujo, oyendo.signal).then((m) => { mando = m; if (m) pararRef.current?.(); });
+    let aviso = Promise.resolve();
+    const respuesta = await decirRef.current(dicho, (texto) => { if (activa.current) aviso = aviso.then(() => hablar(textoParaLeer(texto), flujo)); });
+    oyendo.abort();
+    // Llegó la respuesta: el aviso que siga sonando se corta.
+    cerrarTurno.current?.();
+    await aviso;
+    // Con una función: TypeScript no ve que se asigna mientras se espera.
+    const dijo = (() => mando)();
+    if (dijo === "adios") terminar();
+    return dijo === "para" ? t("parado") : respuesta;
+  }
+
+  async function empezar(primero = "") {
     setAviso(null);
     try { setVozElegida(localStorage.getItem(CLAVE_VOZ)); } catch { /* sin almacenamiento */ }
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") return setAviso(t("sinMicrofono"));
+    tomarVoz(terminar);
     activa.current = true;
     let flujo: MediaStream;
     try {
@@ -232,21 +269,22 @@ export function ConversarPorVoz({ nombre = "ShadyAI", decir, disabled, alTermina
     }
     microfono.current = flujo;
     if (!activa.current) return soltarMicrofono();
+    let pedido = primero;
     while (activa.current) {
       // Micrófono desconectado o permiso quitado a mitad de la conversación.
       if (!flujo.active) {
         setAviso(t("permiso"));
         return terminar();
       }
-      const dicho = await oirPedido(flujo);
+      const dicho = pedido || (await oirPedido(flujo));
+      pedido = "";
       if (!activa.current) break;
       if (dicho.length < 2) continue;
+      const mando = mandoHablado(dicho);
+      if (mando === "adios") return terminar();
+      if (mando) pararRef.current?.();
       setFase("pensando");
-      let aviso = Promise.resolve();
-      const respuesta = await decirRef.current(dicho, (texto) => { if (activa.current) aviso = aviso.then(() => hablar(textoParaLeer(texto), flujo)); });
-      // Llegó la respuesta: el aviso que siga sonando se corta.
-      cerrarTurno.current?.();
-      await aviso;
+      const respuesta = mando ? t("parado") : await atender(dicho, flujo);
       if (!activa.current) break;
       if (respuesta === null) return terminar();
       setFase("hablando");
@@ -254,11 +292,21 @@ export function ConversarPorVoz({ nombre = "ShadyAI", decir, disabled, alTermina
     }
   }
 
+  // Se pidió hablando en otra parte de Geeper: la conversación sigue aquí en cuanto se pueda.
+  const empezarRef = useRef(empezar);
+  useEffect(() => { empezarRef.current = empezar; });
+  useEffect(() => {
+    if (recibe === undefined || disabled) return;
+    // Un instante después: React puede montar, quitar y volver a montar, y la conversación se entrega una sola vez.
+    const reloj = setTimeout(() => { if (vozPasada()) void empezarRef.current(recibe); }, 50);
+    return () => clearTimeout(reloj);
+  }, [recibe, disabled]);
+
   const etiqueta = fase === "apagada" ? t("empezar", { nombre }) : t(fase);
   return (
     <>
       {fase === "apagada" ? (
-        <button type="button" className="boton-redondo" disabled={disabled} aria-label={etiqueta} title={etiqueta} onClick={() => void empezar()}>
+        <button type="button" className="boton-redondo" data-geepy disabled={disabled} aria-label={etiqueta} title={etiqueta} onClick={() => void empezar()}>
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><path d="M2.5 7v2M5 5v6M8 3v10M11 5v6M13.5 7v2" /></svg>
         </button>
       ) : (

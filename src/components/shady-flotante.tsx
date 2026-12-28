@@ -8,7 +8,7 @@
 import { useContextoShady } from "./shady-contexto";
 import { EtiquetaRed } from "./shady-red";
 import { consultaImagenes, type EstadoImagenes } from "@/lib/estado-imagenes-chat";
-import { aprobarHablando, cancelarPlan, planPropuesto, usePlan, EVENTO_SHADY_PEDIR, proponerPlan, TarjetaPlan, tomarPedidoShady, verPedidoShady } from "@/components/plan-asistente";
+import { aprobarHablando, pararPlan, cancelarPlan, planPropuesto, usePlan, EVENTO_SHADY_PEDIR, proponerPlan, TarjetaPlan, tomarPedidoShady, verPedidoShady } from "@/components/plan-asistente";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocale, useTranslations } from "next-intl";
@@ -20,6 +20,8 @@ import { MODELOS_CLAUDE, MOTORES_CHARLA, NOMBRE_MOTOR, type MotorCharla } from "
 import { Aviso, Cargando, pedir, postJson } from "./comun";
 import { useEnEstaPc } from "./islote";
 import { ConversarPorVoz } from "./shady-voz";
+import { RecuerdoAsistente } from "./recuerdo-asistente";
+import { notaDe } from "@/lib/programa-ordenes";
 import { guiaGeepy, respuestaDudosa, respuestaHablada, separarConsulta } from "@/lib/geepy";
 import { EsperaTarjeta, useEsperaTarjeta } from "./espera-tarjeta";
 import { elementosHistorial, FILA, grupoFecha, PUNTO, type Marca, type ResumenCharla, type TareaLista } from "./shady-historial";
@@ -138,6 +140,9 @@ export function ShadyFlotante({ ruta, pagina, visible, lugarBotones }: { ruta: s
   const planActual = usePlan();
   const esperaGpu = useEsperaTarjeta();
   const esperaActiva = useRef<AbortController | null>(null);
+  /** Lo que la persona pidió recordar en Geeper. */
+  const [notas, setNotas] = useState<string[]>([]);
+  useEffect(() => { pedir<{ notas: string[] }>("/api/geepy/notas").then((r) => setNotas(r.notas), () => {}); }, []);
   useEffect(() => () => esperaActiva.current?.abort(), []);
   const [respondiendo, setRespondiendo] = useState(false);
   const cola = useColaCharla();
@@ -392,6 +397,12 @@ export function ShadyFlotante({ ruta, pagina, visible, lugarBotones }: { ruta: s
     setPensando(true);
     if (sinIa) {
       setMensajes([...mensajes, nuevo]);
+      const nota = notaDe(nuevo.texto);
+      if (nota) {
+        const r = await postJson<{ notas: string[] }>("/api/geepy/notas", { accion: "anotar", nota });
+        setNotas(r.notas);
+        return cerrarTurno([...mensajes, nuevo, { rol: "ia", texto: t("anotado") }], motor);
+      }
       if (consultaImagenes(nuevo.texto, mensajes.slice(-2).map(m => m.texto).join(" "))) {
         return cerrarTurno([...mensajes, nuevo, { rol: "ia", texto: await comoVanImagenes(mensajes), sinIa: true }], motor);
       }
@@ -590,6 +601,8 @@ export function ShadyFlotante({ ruta, pagina, visible, lugarBotones }: { ruta: s
           {!ops?.hacer.length && <p className="text-xs text-tenue">{t("sinMotor")}</p>}
           {espera}
         </div>
+        {notas.length > 0 && !hace && <RecuerdoAsistente nombre="Geeper" notas={notas}
+          olvidar={(nota) => void postJson<{ notas: string[] }>("/api/geepy/notas", { accion: "olvidar", nota }).then((r) => setNotas(r.notas), (e: unknown) => setFallo(e instanceof Error ? e.message : String(e)))} />}
         <Compositor
           enPanel
           contextoIA={contextoIA}
@@ -602,7 +615,7 @@ export function ShadyFlotante({ ruta, pagina, visible, lugarBotones }: { ruta: s
           ocupado={ocupado}
           enCola={cola.enCola}
           local
-          voz={!hace && !!valor && <ConversarPorVoz nombre="Geepy" disabled={ocupadaCharla} decir={decirPorVoz} />}
+          voz={!hace && !!valor && <ConversarPorVoz nombre="Geepy" disabled={ocupadaCharla} decir={decirPorVoz} parar={() => { esperaActiva.current?.abort(); pararPlan(); }} />}
           placeholder={hace ? t("placeholderHacer") : t("placeholderHablar")}
           nota={hace && esCambio ? t("notaCambio") : <EtiquetaRed motor={modelo} conectados={estado} />}
           fallo={setFallo}

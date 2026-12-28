@@ -8,6 +8,8 @@ import { z } from "zod";
 import { traeSecreto } from "./pantalla-riesgo";
 import { ESTUDIO } from "./rutas";
 
+/** El propio Geeper, para lo que se le pide recordar fuera de un programa. */
+export const GEEPER = "geeper";
 const MAX_NOTAS = 5;
 const LARGO_NOTA = 200;
 const MAX_PEDIDOS = 3;
@@ -45,7 +47,7 @@ export function anotar(app: string, texto: string, base = BASE): void {
   if (r.notas.includes(nota)) return;
   if (nota.length > LARGO_NOTA) throw new Error("Es muy largo para recordarlo. Dímelo en una frase corta.");
   if (traeSecreto(nota)) throw new Error("No guardo claves ni tarjetas.");
-  if (r.notas.length >= MAX_NOTAS) throw new Error("Ya recuerdo cinco cosas de este programa. Quita una y vuelve a decírmelo.");
+  if (r.notas.length >= MAX_NOTAS) throw new Error("Ya recuerdo cinco cosas aquí. Quita una y vuelve a decírmelo.");
   guardar(app, base, { ...r, notas: [...r.notas, nota] });
 }
 

@@ -14,6 +14,7 @@ import { cambiarPanelApp, usePanelApp } from "./panel-app";
 import { TextoIa } from "./media-ficha";
 import { Compositor } from "./shady-compositor";
 import { ConversarPorVoz } from "./shady-voz";
+import { RecuerdoAsistente } from "./recuerdo-asistente";
 import type { Marca } from "@/lib/pantalla-control";
 import type { Modo } from "@/lib/programa-ordenes";
 import { Bienvenida, BotonNueva } from "./shady-flotante";
@@ -327,24 +328,14 @@ function Chat({ app, pedido }: { app: string; pedido: string }) {
           </div>
         )}
         {(estado.notas.length > 0 || !mensajes.length) && (
-          <details className="shrink-0 border-t border-borde px-4 py-2 text-xs">
-            <summary className="cursor-pointer text-tenue">{t("recuerdo", { nombre: estado.nombre, n: estado.notas.length })}</summary>
-            <ul className="mt-1 max-h-32 overflow-y-auto">
-              {estado.notas.map((n) => (
-                <li key={n} className="flex items-start gap-2">
-                  <span className="min-w-0 flex-1 py-1 wrap-break-word">{n}</span>
-                  <button type="button" className="-my-2 grid size-9 shrink-0 place-items-center text-tenue hover:text-white" aria-label={t("olvidar", { nota: n })} onClick={() => void avisarServidor({ accion: "olvidar", nota: n }).then(recargar)}>×</button>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-1 text-tenue">{t("recuerdoComo")}</p>
-          </details>
+          <RecuerdoAsistente nombre={estado.nombre} notas={estado.notas} olvidar={(nota) => void avisarServidor({ accion: "olvidar", nota }).then(recargar)} />
         )}
         <div className="shrink-0 border-t border-borde">
           <Compositor enPanel id={idTexto} max={4000} etiqueta={t("pedido")} placeholder={t("placeholder", { nombre: estado.nombre })} texto={texto} cambiar={setTexto}
             enviar={() => void enviar()} puedeEnviar={!ocupado && estado.abierto && estado.claude && !!texto.trim()}
             detener={ocupado ? () => corte.current?.abort() : undefined}
-            voz={<ConversarPorVoz nombre="Geepy" disabled={ocupado || !estado.abierto || !estado.claude} decir={(dicho, avisar) => enviar({ texto: dicho.slice(0, 4000), avisar })} />}
+            voz={<ConversarPorVoz nombre="Geepy" disabled={ocupado || !estado.abierto || !estado.claude} recibe={pedido} parar={() => corte.current?.abort()}
+              decir={(dicho, avisar) => { if (dicho === texto) setTexto(""); return enviar({ texto: dicho.slice(0, 4000), avisar }); }} />}
             izquierda={null} derecha={<SelectorModelo tarea="programa-chat" pastilla />} />
         </div>
       </>
