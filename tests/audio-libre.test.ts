@@ -7,13 +7,9 @@ import {
   agregarEfectoLibre,
   animoDeCarpeta,
   animoSugerido,
-  momentosSonidosSolos,
   musicaLibreActual,
-  PISTA_SONIDOS_SOLOS,
   ponerMusicaLibre,
-  ponerSonidosSolos,
   quitarMusica,
-  quitarSonidosSolos,
   SIN_MUSICA,
   VOLUMEN_MUSICA,
   ANIMOS,
@@ -29,9 +25,6 @@ import {
   VOLUMEN_FONDO,
   DIR_AUDIO_LIBRE,
   LICENCIA_REAL,
-  nombradosEnVideo,
-  SONIDO_TEXTO,
-  SONIDOS_CAMBIO,
 } from "../src/lib/audio-libre";
 import { PISTA_EFECTOS as PISTA_MOSS, VOLUMEN_EFECTO as VOLUMEN_MOSS } from "../src/servicios/efectos-sonido";
 import { usoComercial } from "../src/lib/licencias";
@@ -193,49 +186,5 @@ describe("cambiar la música del proyecto", () => {
     expect(sin.pistas.some((x) => x.id === "musica")).toBe(false);
     expect(sin.assets.musica).toBeUndefined();
     await expect(ponerMusicaLibre(tmp, base, sonidoLibre("pop-small")!)).rejects.toThrow(/efecto/);
-  });
-});
-
-describe("Poner sonidos solos", () => {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "geeper-sonidos-solos-"));
-  afterAll(() => fs.rmSync(tmp, { recursive: true, force: true }));
-
-  it("un whoosh antes de cada cambio de escena y un pop en cada texto, sin dos a menos de medio segundo", () => {
-    const p = proyectoDePrueba();
-    p.textos.push({ id: "t1", texto: "Hola", inicio: 1, duracion: 2, estilo: "titulo", posicion: "arriba" });
-    p.textos.push({ id: "t2", texto: "Pegado", inicio: 3.2, duracion: 2, estilo: "rotulo", posicion: "arriba" });
-    const m = momentosSonidosSolos(p, { nombrados: false });
-    // Escenas de 3 s desde 0,3: cambios en 3,3 y 6,3. Lo más fuerte de cada barrido cae en el corte; el pop de 3,2 se pisa con el primero.
-    expect(m.map((x) => x.id)).toEqual([SONIDO_TEXTO.id, SONIDOS_CAMBIO[0], SONIDOS_CAMBIO[1]]);
-    expect(m.map((x) => Number((x.inicio + (x.id === SONIDO_TEXTO.id ? 0 : sonidoLibre(x.id)!.pico!)).toFixed(2)))).toEqual([1, 3.3, 6.3]);
-    for (const id of [...SONIDOS_CAMBIO, SONIDO_TEXTO.id]) expect(sonidoLibre(id)?.pico, id).toBeDefined();
-  });
-
-  it("lo que nombra la voz suena cuando se dice; en otro idioma, no", async () => {
-    const p = proyectoDePrueba();
-    const escena = Object.values(p.escenas)[1]!;
-    escena.palabras[0]!.texto = "Lluvia,";
-    const [n, ...resto] = nombradosEnVideo(p);
-    expect(resto).toEqual([]);
-    expect(n).toMatchObject({ id: "r-rain-street", dicho: "lluvia" });
-    const m = momentosSonidosSolos(p).find((x) => x.id === "r-rain-street")!;
-    expect(m.inicio).toBeCloseTo(n!.inicio, 3);
-    expect(m.segundos).toBeGreaterThanOrEqual(3);
-    expect(momentosSonidosSolos(p, { nombrados: [] }).some((x) => x.id === "r-rain-street")).toBe(false);
-    const r = await ponerSonidosSolos(tmp, p);
-    expect(r.p.pistas.find((x) => x.id === PISTA_SONIDOS_SOLOS)!.clips.some((c) => c.asset.startsWith("libre-r-rain-street-"))).toBe(true);
-    p.voz.idioma = "en";
-    expect(nombradosEnVideo(p)).toEqual([]);
-  });
-
-  it("los pone en su propia pista, volver a ponerlos no los duplica y quitarlos no toca los elegidos a mano", async () => {
-    let p = await agregarEfectoLibre(tmp, proyectoDePrueba(), sonidoLibre("boom")!, 1);
-    const r = await ponerSonidosSolos(tmp, p);
-    expect(r.puestos).toBe(2);
-    const otra = await ponerSonidosSolos(tmp, r.p);
-    expect(otra.p.pistas.find((x) => x.id === PISTA_SONIDOS_SOLOS)!.clips).toHaveLength(2);
-    p = quitarSonidosSolos(otra.p);
-    expect(p.pistas.some((x) => x.id === PISTA_SONIDOS_SOLOS)).toBe(false);
-    expect(p.pistas.find((x) => x.id === PISTA_EFECTOS)!.clips).toHaveLength(1);
   });
 });

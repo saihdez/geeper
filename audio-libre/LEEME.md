@@ -25,3 +25,8 @@ Para actualizar: bajar la versión nueva de Doory, copiar `backend/data/audio/{m
 - **`reales.tsv`** es la lista, escrita a mano: diseño de earshot, grupo, nombre, nombre en inglés, palabras para buscarlo y lo que dice la voz.
 - **`py/sonidos_reales.py`** los rehace todos y escribe `reales.json` (duración, momento más fuerte, volumen y sha256). Se corre con el Python de
   earshot: `~/.local/share/uv/tools/earshot/bin/python -I py/sonidos_reales.py`.
+
+## Notas del cierre (`notas/`)
+
+Doce notas de piano de fieltro (de fa#3 a fa4), también CC0-1.0 y hechas con earshot, para la tarjeta final. Se rehacen con
+`~/.local/share/uv/tools/earshot/bin/python -I py/notas_cierre.py`. Cuál toca con cada canción está en `src/lib/sonidos-auto.ts`.

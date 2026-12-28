@@ -1,7 +1,7 @@
 /** «Tu grabación, editada sola»: el trabajo que importa la grabación entera y guarda encima la edición automática. */
 import path from "node:path";
 import { guardarProyecto, registrarAssetsEnDb } from "@/lib/almacen";
-import { ponerSonidosSolos } from "@/lib/audio-libre";
+import { ponerSonidosSolos } from "@/lib/sonidos-auto";
 import { detectarSilencios } from "@/lib/confianza";
 import { db } from "@/lib/db";
 import { dirigir, partesQueSobran, type HechoDirector } from "@/lib/director";

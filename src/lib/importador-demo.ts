@@ -20,6 +20,8 @@ import { paso, type Contexto } from "./pasos";
 import type { DatosPlantilla } from "./plantillas";
 import { sintetizarAsset } from "./regenerar";
 import { segmentar } from "./segmentar";
+import { SIN_MUSICA } from "./animos-musica";
+import { conSonidosDeInicio } from "./sonidos-auto";
 
 export interface DatosDemo {
   proyectoId: string;
@@ -126,7 +128,7 @@ export async function importarDemo(ctx: Contexto & { signal?: AbortSignal; etapa
     clipsVoz.push({ id: `voz-${id}`, asset: aVoz.id, escena: id, rango });
     clipsVisual.push({ id: `vis-${id}`, asset: aDemo.id, escena: id, rango: { ...rango }, sincro: "voz" as const });
   }
-  const proyecto: Proyecto = validarProyecto({
+  let proyecto: Proyecto = validarProyecto({
     schemaVersion: SCHEMA_VERSION,
     id: d.proyectoId,
     nombre: d.nombre,
@@ -146,6 +148,7 @@ export async function importarDemo(ctx: Contexto & { signal?: AbortSignal; etapa
     escenas,
     marcadores: tramos.slice(1).map((t, i) => ({ id: `m${i + 1}`, tiempo: t.inicio, nombre: `Corte ${i + 1}`, tipo: "corte" as const })),
   });
+  if (d.plantilla.datos.musica.carpeta !== SIN_MUSICA) proyecto = await conSonidosDeInicio(ctx.dir, proyecto, d.plantilla.datos.tarjetaFinal.duracion, ctx.log);
   const version = await guardarProyecto(d.proyectoId, proyecto, d.url ? `Demo de ${new URL(d.url).host}` : "Demo de tu grabación");
   await registrarAssetsEnDb(d.proyectoId, proyecto);
   ctx.log(`Proyecto: ${tramos.length} escenas, voz ${durVoz.toFixed(1)} s, demo ${durDemo.toFixed(1)} s, versión ${version}`);

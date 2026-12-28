@@ -97,6 +97,7 @@ cambiar código, reinícialo (lo que corría queda «interrumpido»).
 | Clips de material largo | `docs/DECISIONES.md` §21–22 y §136 (yt-dlp se actualiza solo; los subtítulos del video puntúan los momentos) |
 | Tocar «Tu grabación, editada sola» (tomas repetidas, pausas, frases en grande, ritmo) | `docs/DECISIONES.md` §146; `src/lib/director.ts` y `src/servicios/grabacion.ts`. Prueba real en procesador: `tests/grabacion-real.test.ts` |
 | Tocar los efectos de sonido (los que se ponen solos, el buscador, sumar uno a la biblioteca) | `docs/DECISIONES.md` §147; `src/lib/audio-libre.ts`, `src/lib/sonidos-palabras.ts` y la lista `audio-libre/reales.tsv` |
+| Cambiar cuántos sonidos se ponen solos, cuándo, a qué volumen o la nota del final | `docs/DECISIONES.md` §148; `src/lib/diseno-sonido.ts` (reglas) y `src/lib/sonidos-auto.ts` (cuáles). Para un video que no es de Geeper: skill `real-sound` y comando `sonorizar` |
 | Elegir qué construir después | `docs/BRECHAS.md` §2–3 |
 | Usar un modelo o revisar su licencia | `MODELOS.md` y `docs/PRODUCTO.md` §9 |
 | Traer algo de otro repo (storytold, ComfyUI, Wan2GP…) | `docs/HEREDADO.md`, sólo la sección de ese repo; `docs/fuentes.json` |

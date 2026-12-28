@@ -344,9 +344,10 @@ function recomendarSonido({ p, escenas, esClip }: ContextoVideo, peorCps: number
     out.push({ id: "ritmo-musica", prioridad: "idea", area: "sonido", titulo: "Haz que los cortes caigan al ritmo de la música",
       porque: "Geeper busca los pulsos y mueve la música para que los cambios de escena coincidan. Se nota aunque no se sepa por qué.", accion: "alinearMusica" });
   }
-  if (!esClip && escenas.length > 2 && !p.pistas.some((x) => /^efectos/.test(x.id) && x.clips.length)) {
+  // Con `origen.sonidos` y sin pista, la persona los quitó: no se insiste.
+  if (!esClip && escenas.length > 2 && !p.origen.sonidos && !p.pistas.some((x) => /^efectos/.test(x.id) && x.clips.length)) {
     out.push({ id: "sonidos", prioridad: "idea", area: "sonido", titulo: "El video no tiene efectos de sonido",
-      porque: "Un barrido suave en los cambios de escena, un pop en los textos y las cosas que nombra la voz (lluvia, una puerta, un perro) hacen que se sienta terminado. Entran al instante y los puedes quitar.", accion: "sonidosSolos" });
+      porque: "Un barrido suave en algún cambio de escena, un toque en los textos y las cosas que nombra la voz (lluvia, una puerta, un perro) hacen que se sienta terminado. Entran al instante y los puedes quitar.", accion: "sonidosSolos" });
   }
   if (peorCps > 17 && !esClip && p.voz.velocidad > 0.85 && pista(p, "voz").clips.every((c) => p.assets[c.asset]?.source !== "archivo")) {
     out.push({ id: "voz-rapida", prioridad: "idea", area: "subtitulos", titulo: "Los subtítulos pasan muy rápido",

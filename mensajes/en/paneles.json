@@ -479,7 +479,7 @@
     "titulo": "Sound effects",
     "intro": "A door, a dog, rain in the background, a hit when a title appears… They add to the voice and the music.",
     "facil": "The easy way:",
-    "facilTexto": "a soft sweep at every scene change and a pop when a text appears.",
+    "facilTexto": "a tap when a text appears, a soft sweep at the few scene changes that call for one, and a note at the end. They stay below the voice and follow the video if you change it.",
     "yaHay": "{n, plural, one {There is already # placed this way.} other {There are already # placed this way.}}",
     "serian": "{n, plural, one {That would be #.} other {That would be #.}}",
     "ponerNuevo": "Put them again",

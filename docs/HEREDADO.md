@@ -1125,6 +1125,6 @@ Hace, busca y mide sonidos sin tarjeta. Detalle de la decisión: `docs/DECISIONE
 | Pieza | Estado en Geeper |
 |---|---|
 | Catálogo de 922 diseños | **Traídos 307 sonidos ya hechos** a `audio-libre/reales/` (`py/sonidos_reales.py`); créditos en `reales/CREDITOS.md` |
-| Estudio de sonido en movimiento (pocos, y el pico en el corte) | **Traída la idea** a `momentosSonidosSolos` |
+| Estudio de sonido en movimiento (pocos, y el pico en el corte) | **Traída** a `src/lib/diseno-sonido.ts` y `src/lib/sonidos-auto.ts` (§148); fuera de Geeper, skill `real-sound` y comando `sonorizar` |
 | `make`, `find`, `match`, `measure` | **Fuera de Geeper**: comando y skill `earshot` para los agentes |
 | `llm` (Gemini), MCP y plugin | **No** |

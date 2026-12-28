@@ -479,7 +479,7 @@
     "titulo": "Efectos de sonido",
     "intro": "Una puerta, un perro, lluvia de fondo, un golpe cuando aparece un título… Se suman a la voz y la música.",
     "facil": "Lo más fácil:",
-    "facilTexto": "un barrido suave en cada cambio de escena y un pop cuando aparece un texto.",
+    "facilTexto": "un toque cuando aparece un texto, un barrido suave en los pocos cambios de escena que lo piden y una nota al final. Quedan por debajo de la voz y siguen al video si lo cambias.",
     "yaHay": "Ya hay {n} puestos así.",
     "serian": "Serían {n}.",
     "ponerNuevo": "Ponerlos de nuevo",

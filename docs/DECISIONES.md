@@ -2729,7 +2729,7 @@ de Doory eran sintetizados y faltaban las cosas de todos los días: una puerta, 
 
 - **Geeper no instala earshot.** Lleva 307 sonidos ya hechos en `audio-libre/reales/` (9,5 MB, CC0), así funcionan también en Windows y macOS. La lista se escribe a
   mano en `audio-libre/reales.tsv` y `py/sonidos_reales.py` la rehace entera en medio minuto; ninguno entra si earshot le encuentra un defecto.
-- **Solos, en una pulsación** (`momentosSonidosSolos` en `src/lib/audio-libre.ts`): un barrido cuyo punto más fuerte cae en el corte, un pop en cada texto y lo que
+- **Solos, en una pulsación** (qué suena y a qué volumen lo cambió §148): un barrido cuyo punto más fuerte cae en el corte, un pop en cada texto y lo que
   nombra la voz («perro», «lluvia», «aplausos»). Van bajos. Si dos caen a menos de medio segundo queda uno: primero lo nombrado, después el corte y al final el texto.
 - **Lo nombrado** (`src/lib/sonidos-palabras.ts`): cada sonido una vez, separados 5 s, hasta 8 por video y sólo con voz en español. La persona los oye y desmarca antes.
 - **Buscar escribiendo**, en español o inglés. Los ambientes se repiten sin corte y duran lo que se elija. Crear con la tarjeta queda para lo que no existe.
@@ -2739,3 +2739,21 @@ de Doory eran sintetizados y faltaban las cosas de todos los días: una puerta, 
 
 **Se descartó** su modo con Gemini, su MCP y su plugin (de pago o repetidos), y su mezclador dentro de Geeper: el render ya nivela.
 **Sin comprobar:** nadie los ha escuchado uno por uno; earshot mide defectos, no gusto.
+
+## 148. Pocos sonidos, en su sitio y por debajo de la voz (2026-12-28, con la skill real-sound)
+
+La skill `real-sound` (dentro de [earshot](https://github.com/Leonxlnx/earshot), MIT) mide cómo suenan los videos de lanzamiento profesionales. Cambia lo que §147 ponía
+en cada corte. Reglas en `src/lib/diseno-sonido.ts` (puro) y armado en `src/lib/sonidos-auto.ts`:
+
+- **Casi ningún corte suena.** Uno cada 15 s como mucho y separados 8 s: los que tienen una transición elegida o cierran una idea. Los textos suenan todos, turnando.
+- **Una familia de sonidos por video**, según el tema: cálida, nítida, alegre o de cine.
+- **El volumen sale de medir la voz**, no de un número fijo: 6 o 7 dB por debajo, y los ambientes 18.
+- **Una nota de piano en la tarjeta final**, en la nota que más suena en la canción (`audio-libre/notas/`, `py/notas_cierre.py`). Con otra música no hay nota: mejor
+  callar que desafinar.
+- **Siguen a lo que los causó.** `origen.sonidos` ata cada uno a su escena, texto o palabra; al guardar se mueven con él y se van si ya no está. Lo que la persona quita no
+  vuelve. Los videos de antes no cambian hasta volver a pulsar el botón.
+- **Los videos nuevos nacen con ellos**, salvo si el estilo va sin música o si se quitaron en dos de los últimos tres. Lo que nombra la voz se ofrece, no se pone solo.
+- **Fuera de Geeper:** la skill `real-sound` y el comando `sonorizar video.mp4 momentos.json`, para videos hechos con código en cualquier repo.
+
+**Se descartó:** sus cinco críticos por mezcla (muchos tokens), su masterización (el render ya nivela) y elegir la familia en el panel.
+**Sin comprobar:** el gusto. Medido en cuatro videos reales: de 1 a 3 sonidos por video, a la altura de lo que suena en ese momento o hasta 9 dB por debajo.

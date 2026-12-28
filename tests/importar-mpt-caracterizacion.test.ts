@@ -5,7 +5,7 @@ import path from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { importarMpt, type DatosImport } from "@/lib/importador";
 
-const m = vi.hoisted(() => ({ guardar: vi.fn(), registrar: vi.fn(), pulsos: vi.fn(), latina: vi.fn(), pedido: {} as Record<string, unknown> }));
+const m = vi.hoisted(() => ({ guardar: vi.fn(), registrar: vi.fn(), pulsos: vi.fn(), latina: vi.fn(), sonidos: vi.fn(), pedido: {} as Record<string, unknown> }));
 vi.mock("@/lib/almacen", async (original) => ({ ...(await original<object>()),
   crearCarpetas: vi.fn(), guardarProyecto: m.guardar, registrarAssetsEnDb: m.registrar,
   describirAsset: async (_: string, ruta: string, x: object) => ({ ...x, ruta, hash: "a".repeat(64), duracion: 12 }),
@@ -16,6 +16,7 @@ vi.mock("@/lib/ediciones", async (original) => ({ ...(await original<object>()),
 vi.mock("@/lib/modelos", async (original) => ({ ...(await original<object>()), huellaPesos: async () => "pesos" }));
 vi.mock("@/lib/pedido-video", async (original) => ({ ...(await original<object>()), leerPedido: async () => m.pedido }));
 vi.mock("@/lib/regenerar", async (original) => ({ ...(await original<object>()), conAcentoLatino: () => true, sintetizarAsset: m.latina }));
+vi.mock("@/lib/sonidos-auto", () => ({ conSonidosDeInicio: m.sonidos }));
 vi.mock("@/lib/voz", async (original) => ({ ...(await original<object>()), alinearVozNueva: async () => palabras }));
 
 const palabras = ["Uno", "dos", "tres", "cuatro", "cinco", "seis"].map((texto, i) => ({ texto, inicio: i * 2, fin: i * 2 + 1.5 }));
@@ -24,7 +25,7 @@ let dir: string;
 let log: string[];
 const datos = (musica: object = { carpeta: "libre:alegre", licencia: "Apache-2.0", volumen: 0.2 }) => ({
   proyectoId: "p1", slug: "p1", nombre: "Prueba", tema: "Café", formato: "9:16", taskId, modeloImagen: "z-image", anuncio: ["tiktok", "tiktok"],
-  plantilla: { slug: "base", datos: { voz: { motor: "kokoro", voz: "ef_dora", velocidad: 1, idioma: "es" }, mpt: { voice_name: "ef_dora", video_clip_duration: 6 }, musica, mostrar: undefined } },
+  plantilla: { slug: "base", datos: { voz: { motor: "kokoro", voz: "ef_dora", velocidad: 1, idioma: "es" }, mpt: { voice_name: "ef_dora", video_clip_duration: 6 }, musica, mostrar: undefined, tarjetaFinal: { titulo: "", duracion: 2.8 } } },
 }) as unknown as DatosImport;
 const tarea = async (cambios: object = {}, audio = true) => {
   const crudo = path.join(dir, "mpt", taskId);
@@ -41,6 +42,7 @@ beforeEach(async () => {
   vi.resetAllMocks();
   m.guardar.mockResolvedValue(3);
   m.pulsos.mockResolvedValue(null);
+  m.sonidos.mockImplementation(async (_dir: string, p: object) => p);
   m.latina.mockRejectedValue(new Error("sin voz"));
   m.pedido = {};
   log = [];
@@ -54,6 +56,7 @@ it("guarda clips en orden, voz de MPT, escenas y música", async () => {
   expect(guardado()).toMatchSnapshot();
   expect(await fs.readFile(path.join(dir, "assets/clip-01.mp4"), "utf8")).toBe("b.mp4");
   expect(m.registrar).toHaveBeenCalledWith("p1", guardado());
+  expect(m.sonidos.mock.calls[0]![2]).toBe(2.8);
   expect(log.at(-1)).toBe("Importado: 2 escenas, 6 palabras, voz 12.0 s, versión 3");
 });
 
@@ -64,6 +67,7 @@ it("con la voz latina usa la suya y sus palabras, sin repetir la de MPT", async 
   expect(Object.keys(guardado().assets)).toEqual(["clip-01", "clip-02", "voz-latina"]);
   expect(guardado().voz).toMatchObject({ acento: "latino", velocidad: 1 });
   expect(m.pulsos).not.toHaveBeenCalled();
+  expect(m.sonidos).not.toHaveBeenCalled(); // Un estilo sin música va callado a propósito.
 });
 
 it("con una voz elegida en «Nuevo» no intenta la latina y la deja puesta", async () => {
