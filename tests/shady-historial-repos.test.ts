@@ -1,4 +1,5 @@
 import { expect, it, vi } from "vitest";
+import { repartoBorrado } from "@/components/shady-borrar-carpeta";
 import { cambiosPorRepo, elementosHistorial, type TareaLista } from "@/components/shady-historial";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({}) }));
@@ -39,4 +40,14 @@ it("archiva PR cerrados sin borrar su historial ni ocultar errores pendientes", 
   expect(historial).toHaveLength(3);
   expect(porRepo.get("booka")?.map(t => t.id)).toEqual(["c"]);
   expect(porRepo.has("farol")).toBe(false);
+});
+
+it("borrar una carpeta deja la que trabaja y cuenta las que perderían cambios", () => {
+  const lista = [
+    { id: "a", tipo: "tarea" as const, estado: "trabajando" as const }, { id: "b", tipo: "tarea" as const, estado: "lista" as const },
+    { id: "c", tipo: "tarea" as const, estado: "error" as const }, { id: "d", tipo: "tarea" as const, estado: "integrada" as const }, { id: "e", tipo: "charla" as const },
+  ];
+  const r = repartoBorrado(lista);
+  expect(r.borrar.map((e) => e.id)).toEqual(["b", "c", "d", "e"]);
+  expect(r).toMatchObject({ trabajando: 1, sinIntegrar: 2 });
 });

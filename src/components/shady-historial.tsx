@@ -8,6 +8,7 @@ import { sinLecturasDeCache } from "@/servicios/shady/tokens";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import type { Conector } from "@/servicios/shady/complementos";
+import { BorrarCarpeta, type Borrable } from "./shady-borrar-carpeta";
 import { CategoriaPlugin, ConPista } from "./shady-categoria";
 import { ListaConectores } from "./shady-conectores";
 import { PanelHarness } from "./shady-harness";
@@ -366,14 +367,22 @@ export function BarraShady({ vista, ir, repos, historial, proyectos = [], porCon
     try { await fn(); } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
     await historial.recargar();
   };
-  const actual = (e: Elemento) => vista.tipo === e.tipo && "id" in vista && vista.id === e.id;
+  const borrarUna = async (e: Borrable) => {
+    if (e.tipo === "charla") return pedir(`/api/shady/charlas/${e.id}`, { method: "DELETE" });
+    await postJson(`/api/shady/tareas/${e.id}/borrar`, {});
+    await pedir(`/api/shady/marcas/${e.id}`, { method: "DELETE" });
+  };
+  const alBorrarCarpeta = async (borradas: Borrable[]) => {
+    if (borradas.some(actual)) ir({ tipo: "nueva" });
+    await historial.recargar();
+  };
+  const actual = (e: Borrable) => vista.tipo === e.tipo && "id" in vista && vista.id === e.id;
   const fila = (e: Elemento) => (
     <FilaHistorial key={`${e.tipo}:${e.id}`} e={e} actual={actual(e)} abrir={() => ir({ tipo: e.tipo, id: e.id })}
       fijar={() => accion(() => patch(e.tipo === "charla" ? `/api/shady/charlas/${e.id}` : `/api/shady/marcas/${e.id}`, { fijada: !e.fijada }))}
       renombrar={(titulo) => accion(() => patch(e.tipo === "charla" ? `/api/shady/charlas/${e.id}` : `/api/shady/marcas/${e.id}`, { titulo }))}
       borrar={() => accion(async () => {
-        if (e.tipo === "charla") await pedir(`/api/shady/charlas/${e.id}`, { method: "DELETE" });
-        else { await postJson(`/api/shady/tareas/${e.id}/borrar`, {}); await pedir(`/api/shady/marcas/${e.id}`, { method: "DELETE" }); }
+        await borrarUna(e);
         if (actual(e)) ir({ tipo: "nueva" });
       })} />
   );
@@ -431,9 +440,12 @@ export function BarraShady({ vista, ir, repos, historial, proyectos = [], porCon
               <>
                 {proyectos.map((p) => (
                   <div key={p.id}>
-                    <button type="button" className={FILA} aria-current={vista.tipo === "proyectos" && vista.id === p.id} onClick={() => ir({ tipo: "proyectos", id: p.id })}>
-                      <Icono d={D.carpeta} /><span className="truncate">{p.nombre}</span>{p.charlas.length > 0 && <span className="ml-auto text-xs text-tenue">{p.charlas.length}</span>}
-                    </button>
+                    <div className="flex items-center">
+                      <button type="button" className={`${FILA} flex-1`} aria-current={vista.tipo === "proyectos" && vista.id === p.id} onClick={() => ir({ tipo: "proyectos", id: p.id })}>
+                        <Icono d={D.carpeta} /><span className="truncate">{p.nombre}</span>{p.charlas.length > 0 && <span className="ml-auto text-xs text-tenue">{p.charlas.length}</span>}
+                      </button>
+                      <BorrarCarpeta carpeta={p.nombre} lista={p.charlas.map((c) => ({ id: c.id, tipo: "charla" as const }))} borrarUna={borrarUna} alTerminar={alBorrarCarpeta} />
+                    </div>
                     {p.charlas.length > 0 && (
                       <div className="pl-3">
                         {p.charlas.slice(0, 5).map((c) => (
@@ -465,6 +477,7 @@ export function BarraShady({ vista, ir, repos, historial, proyectos = [], porCon
                         <Icono d={D.publicar} className="size-3.5" />
                       </button>
                     )}
+                    <BorrarCarpeta carpeta={r} lista={lista} borrarUna={borrarUna} alTerminar={alBorrarCarpeta} />
                   </div>
                   {!cerrados[`repo:${r}`] && publicaciones.get(r)?.commit && (
                     <CambiosPendientes repo={r} recargar={historial.recargar} publicar={() => void revisar(r)} />
