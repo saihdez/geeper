@@ -2226,7 +2226,7 @@ entran como dos estilos de web y una forma de acomodar los puntos. La interfaz d
 - **En los demás repos:** skill propia `estilos-visuales` (`~/.claude/fuentes-propias/`), que ShadyAI también ve. Farol, Booka, Delfín y Rumbo
   conservan su identidad: no se rediseñan sin pedirlo.
 
-## 124. Skills en reposo, y qué se tomó de las 30 skills de moda (2026-12-27)
+## 125. Skills en reposo, y qué se tomó de las 30 skills de moda (2026-12-27)
 
 **Decisión:** no se instala ninguna de las que faltaban. Claude Code recibe en cada conversación la descripción de todas las skills
 instaladas; en esta PC eran 185 y unos 13.400 tokens, y en 530 sesiones se usaron 14 veces. Sumar más empeora justo eso.
