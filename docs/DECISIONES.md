@@ -2545,3 +2545,26 @@ se suspendía sola el trabajo quedaba «interrumpido».
 
 **Se descartó:** mandar un video al teléfono con un QR (en WSL la red de la casa no llega a Geeper sin abrir un puerto de Windows, y eso lo decide el
 dueño), la isla siempre a la vista (el recuadro ya cumple y la barra de arriba es del encabezado), las mascotas y el historial de lo copiado.
+
+## 139. Código repetido, funciones enredadas y pruebas que no avisan (2026-12-28, ideas de ub-mode de Robert C. Martin)
+
+[ub-mode](https://github.com/unclebob/ub-mode) (MIT) es una skill de reglas que se apoya en tres herramientas del mismo autor (0BSD): `dryer`, `crapper` y
+`mutator`. La skill no se instala: casi todo ya estaba (§90 y las reglas de Superpowers) y manda subir a la rama principal al terminar. Se usan
+las herramientas, desde un comando propio que sirve en cualquier repo: `calidad-codigo` (`~/.local/bin`, sin IA, sin tarjeta y sin conexión).
+
+- **`calidad-codigo`** mide todo el repo con cada `archify-mapa`. En Geeper se ve en ShadyAI → Mapas de código → «Código repetido»; «Juntar lo repetido»
+  deja preparado el pedido, no lo empieza.
+- **`--cambios`** dice qué copió o enredó un cambio. En Claude Code sale solo tras cada commit (nunca lo bloquea) y ShadyAI lo pide en `NANO`.
+- **`--pruebas <archivo>`** cambia el archivo a propósito, de a un detalle, y dice qué cambios no notó ninguna prueba. Sólo a pedido: tarda minutos.
+
+**Qué se hizo distinto y por qué**
+- **La comparación es propia.** `dryer` compara todas las funciones con todas y no terminaba en un minuto en Geeper, Farol ni Booka. Con un índice da los mismos pares
+  (comprobado contra el original) en 3 a 15 segundos.
+- **Las pruebas con código alterado corren en una caja** (`bwrap`): copia del repo, sin red, sin `~/geeper-data`, claves, Docker ni tarjeta. Un «borra
+  si…» invertido no puede tocar datos reales. Antes de medir se rompe el archivo entero: si las pruebas pasan igual, no lo cargan y se avisa.
+- **No se mide el CRAP completo** (complejidad con cobertura): Geeper y Rumbo no tienen medidor de cobertura, y `crapper` lo instala con npm dentro de
+  un `node_modules` de pnpm. Queda la complejidad, y se avisa sólo de lo que un cambio empeora: exigir menos de 10 en todo marcaría 1.235 funciones.
+- **`tree-sitter-language-pack` va fijo en 1.x:** la 2 quitó una función que las tres usan.
+
+**Se descartó:** `uml-viewer` (pide Clojure y Java, abre un agente de Grok sin permisos y no tiene licencia; Archify ya da los mapas), el registro de cada
+acción y los topes obligatorios.

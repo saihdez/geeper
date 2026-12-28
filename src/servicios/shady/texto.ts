@@ -18,7 +18,7 @@ export const PUERTO_SHADY_APP = 3323;
  * Sube cada vez que el servicio aprende algo que la página usa (rutas o campos nuevos). Si Geeper encuentra
  * corriendo uno más viejo, lo reinicia solo (cliente.ts), siempre que no haya un cambio trabajando (15: Mapas de código; 17: la charla con Claude lee los repos y las tareas instalan antes de empezar).
  */
-export const VERSION_SHADY = 79;
+export const VERSION_SHADY = 80;
 
 /** Motores para conversar. «auto» = Nemotron Ultra si hay clave; si no, la IA local. */
 export const MOTORES_CHARLA = ["auto", "nemotron-ultra", "nemotron-lightning", "local"] as const;
@@ -128,11 +128,12 @@ export const PERMITIDO_CLAUDE = [
   "Bash(docs-al-dia:*)",
   // Quién usa una función y qué se afecta de rebote: sólo lee el repo, sin red.
   "Bash(quien-usa:*)",
+  "Bash(calidad-codigo:*)",
 ];
 
 const AHORRO = "Busca primero, lee por rangos y filtra salidas largas. Agrupa consultas y pruebas. Si falta contexto, pide sólo el fragmento omitido. Evita releer archivos y repetir planes.";
 /** Escribir poco código y sin rodeos: lo esencial de la skill nano-coding de nanolize (NVIDIA, Apache-2.0), y cómo arreglar, de Superpowers y Ponytail (MIT). */
-export const NANO = "Escribe el código mínimo que cumple lo pedido: reusa lo que ya hay en el repo, la biblioteca estándar y las dependencias instaladas antes de escribir algo nuevo; sin opciones, capas, envoltorios ni archivos para un solo uso. Respeta las convenciones del repo y conserva tipos, validaciones, mensajes de error y comportamiento. Antes de cambiar una función mira quién la usa (`quien-usa <nombre>`, si existe), y no toques código que el pedido no necesita. Un fallo se arregla en su causa, una sola vez, y deja una prueba que falle sin el arreglo; si tres intentos no lo resuelven, para y cuenta qué descartaste. Nunca lo pongas en verde saltando o borrando pruebas, callando errores (ts-ignore, eslint-disable, catch vacío) ni bajando límites. La lógica nueva que pueda romperse lleva una prueba corta. Si el pedido admite dos lecturas, di cuál tomaste.";
+export const NANO = "Escribe el código mínimo que cumple lo pedido: reusa lo que ya hay en el repo, la biblioteca estándar y las dependencias instaladas antes de escribir algo nuevo; sin opciones, capas, envoltorios ni archivos para un solo uso. Respeta las convenciones del repo y conserva tipos, validaciones, mensajes de error y comportamiento. Antes de cambiar una función mira quién la usa (`quien-usa <nombre>`, si existe), y no toques código que el pedido no necesita. Un fallo se arregla en su causa, una sola vez, y deja una prueba que falle sin el arreglo; si tres intentos no lo resuelven, para y cuenta qué descartaste. Nunca lo pongas en verde saltando o borrando pruebas, callando errores (ts-ignore, eslint-disable, catch vacío) ni bajando límites. La lógica nueva que pueda romperse lleva una prueba corta. Antes de cerrar un cambio de código corre `calidad-codigo --cambios` (si existe): dice si copiaste algo que ya había o dejaste una función más enredada; son señales, corrige sólo lo tuyo. Si el pedido admite dos lecturas, di cuál tomaste.";
 const DOCS = "Antes de usar una API de una librería que no veas ya usada en el repo, o de subirla de versión, mira la documentación de la versión instalada: `docs-al-dia <paquete> \"pregunta en inglés\"` o `docs-al-dia subir <paquete> [versión]`; sin datos privados ni código en la pregunta.";
 /** Interfaz: lo esencial de las skills de Emil Kowalski (MIT) y, al final, tres reglas de Astryx (Meta, MIT). `tests/movimiento.test.ts` lo exige en Geeper. */
 export const INTERFAZ = "Si tocas interfaz: no animes lo que se usa cien veces al día ni lo que se hace con el teclado; ease-out con curva marcada y menos de 300 ms; sólo transform y opacity, nunca «transition: all», ease-in ni scale(0); respuesta al apretar (:active), :hover que mueve sólo con ratón, prefers-reduced-motion, 100dvh en vez de 100vh, y que aguante textos largos, vacíos y 390 px de ancho. Texto con contraste de 4,5:1 en claro y oscuro, el foco con :focus-visible, y Enter no manda mientras se compone una letra (isComposing).";
