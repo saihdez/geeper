@@ -1,0 +1,40 @@
+/**
+ * La tele virtual de esta PC (un Google TV que se ve en el navegador). No viene con Geeper: es el comando
+ * `~/.local/bin/tele`, y sin él el botón «Ver TV» no aparece.
+ */
+import { spawn } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
+export const URL_TELE = "http://localhost:8010/tele.html";
+
+const comando = () => process.env.GEEPER_TELE ?? path.join(os.homedir(), ".local", "bin", "tele");
+
+export function hayTele(): boolean {
+  return process.platform === "linux" && fs.existsSync(comando());
+}
+
+export type Encendido = { ok: true; url: string } | { ok: false; motivo: "memoria" | "fallo" };
+
+/** La enciende si está apagada y espera a que su página responda (Android sigue arrancando detrás). */
+export async function encenderTele(responde = paginaResponde, espera = 15_000): Promise<Encendido> {
+  if (!hayTele()) return { ok: false, motivo: "fallo" };
+  let salida = "";
+  let codigo: number | null = null;
+  const p = spawn(comando(), ["encender"], { stdio: ["ignore", "pipe", "ignore"] });
+  p.stdout.on("data", (d) => { salida += d; });
+  p.on("error", () => { codigo = 1; });
+  p.on("close", (c) => { codigo = c ?? 1; });
+  const limite = Date.now() + espera;
+  while (Date.now() < limite) {
+    if (codigo) return { ok: false, motivo: /poca memoria/i.test(salida) ? "memoria" : "fallo" };
+    if (await responde()) return { ok: true, url: URL_TELE };
+    await new Promise((r) => setTimeout(r, 300));
+  }
+  return { ok: false, motivo: "fallo" };
+}
+
+async function paginaResponde(): Promise<boolean> {
+  return fetch(URL_TELE, { signal: AbortSignal.timeout(2000) }).then((r) => r.ok, () => false);
+}

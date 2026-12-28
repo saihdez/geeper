@@ -17,6 +17,7 @@ import { AccionesGlobales, useEsAncha } from "@/components/cabecera";
 import { AvisoMotor } from "@/components/motor";
 import { Paleta } from "@/components/paleta";
 import { SelectorNegocio } from "@/components/selector-negocio";
+import { VerTv } from "@/components/ver-tv";
 import { destinoActual, destinosDe, entradaDe, GRUPOS, type GrupoDestino } from "@/lib/destinos";
 import { CLAVE_PANEL } from "@/lib/panel";
 import { useNombreEnMenu } from "@/i18n/destinos";
@@ -40,7 +41,7 @@ function plegar(cerrar: boolean) {
   window.dispatchEvent(new Event(AL_PLEGAR));
 }
 
-export function Barra({ donde = null }: { donde?: string | null }) {
+export function Barra({ donde = null, tele = false }: { donde?: string | null; tele?: boolean }) {
   const ruta = usePathname() ?? "/";
   const t = useTranslations("barra");
   const tGrupo = useTranslations("grupos");
@@ -114,6 +115,7 @@ export function Barra({ donde = null }: { donde?: string | null }) {
                     </li>
                   );
                 })}
+                {tele && g.id === "inicio" && <li><VerTv cerrado={cerrado} alAbrir={() => setAbiertoEn(null)} /></li>}
               </ul>
             </div>
           );
