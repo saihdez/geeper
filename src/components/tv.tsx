@@ -87,7 +87,7 @@ export function Tv() {
         <p className="text-sm text-tenue">{t("comoSacaLaLista")}</p>
         <div className="flex flex-wrap items-center gap-2">
           <label className="sr-only" htmlFor="link-lista">{t("pegarLink")}</label>
-          <input id="link-lista" type="url" inputMode="url" className="campo max-w-md flex-1" value={pegado} placeholder="https://…"
+          <input id="link-lista" type="url" inputMode="url" className="campo sm:max-w-md sm:flex-1" value={pegado} placeholder="https://…"
             onChange={(e) => setPegado(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter" && !componiendo(e)) { e.preventDefault(); void traer(); } }} />
           <button type="button" className="boton boton-primario disabled:opacity-45" disabled={!pegado.trim()} onClick={() => void traer()}>{t("traer")}</button>
