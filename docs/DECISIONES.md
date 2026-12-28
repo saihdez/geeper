@@ -2319,8 +2319,10 @@ así que una pantalla nueva los tiene sin hacer nada. Sin bibliotecas: `<ViewTra
 - **Desenfoque:** sólo en textos cortos que cambian (`.enfoca`), nunca en una pantalla entera.
 - **En las webs que crea Geeper** hay cuatro piezas nuevas en «Con movimiento», y «Pídeselo a la IA» las entiende por su nombre técnico. Las fotos
   de las galerías listas se agrandan al tocarlas y el título de «Con vida» entra enfocándose.
-- **En los demás repos:** skill propia `movimientos-clave` (`~/.claude/fuentes-propias/`). Farol, Booka y Rumbo reciben sólo el fundido: en Farol la
-  norma es movimiento funcional y las pestañas de Booka tienen un color propio en cada pantalla.
+- **En los demás repos:** skill propia `movimientos-clave` (`~/.claude/fuentes-propias/`). Farol, Booka y Rumbo llevan el fundido, la marca
+  que se desliza (una copia que viaja sólo con `transform` y respeta el color de cada pantalla) y el desenfoque en textos cortos; Farol y Booka, los
+  iconos que crecen en la barra contraída; Farol, la foto que crece en la galería. En dinero y fiscal la
+  marca queda quieta.
 
 ## 129. Menú, llamado, pie y 404 que se eligen solos, y ocho galerías como referencia (2026-12-27)
 
