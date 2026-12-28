@@ -53,6 +53,7 @@ function foto(nombre: string | undefined, c: Ctx, alt: string, primera = false):
 }
 
 const menu: Pintor = (s, c) => {
+  const franja = parrafo(s.datos.sobretitulo, "franja");
   const centrado = s.variante === "centrado";
   // Centrado: el nombre va al medio y a su izquierda no caben más de tres.
   const lista = c.enlaces.slice(0, centrado ? 3 : undefined).map((e) => `<a href="#${ancla(e.id)}">${esc(e.texto)}</a>`).join("");
@@ -60,9 +61,9 @@ const menu: Pintor = (s, c) => {
   if (!pantalla) {
     const nav = lista ? `<nav id="enlaces" aria-label="Secciones">${lista}</nav>` : "";
     const abrir = lista ? `<button type="button" class="abrir" aria-expanded="false" aria-controls="enlaces">Menú</button>` : "";
-    return `<header id="${ancla(s.id)}" class="menu menu-${centrado || s.variante === "flotante" ? s.variante : "simple"} menu-plegable"><div class="ancho fila">${centrado ? nav + marca(c) : marca(c) + nav}${boton(s.datos.boton, c, "boton chico")}${abrir}</div></header>`;
+    return `${franja}<header id="${ancla(s.id)}" class="menu menu-${centrado || s.variante === "flotante" ? s.variante : "simple"} menu-plegable"><div class="ancho fila">${centrado ? nav + marca(c) : marca(c) + nav}${boton(s.datos.boton, c, "boton chico")}${abrir}</div></header>`;
   }
-  return `<header id="${ancla(s.id)}" class="menu menu-pantalla"><div class="ancho fila">${marca(c)}<button type="button" class="abrir" aria-expanded="false" aria-controls="enlaces">Menú</button><nav id="enlaces" aria-label="Secciones">${lista}${boton(s.datos.boton, c, "boton chico")}</nav></div></header>`;
+  return `${franja}<header id="${ancla(s.id)}" class="menu menu-pantalla"><div class="ancho fila">${marca(c)}<button type="button" class="abrir" aria-expanded="false" aria-controls="enlaces">Menú</button><nav id="enlaces" aria-label="Secciones">${lista}${boton(s.datos.boton, c, "boton chico")}</nav></div></header>`;
 };
 
 const portada: Pintor = (s, c) => {
@@ -73,7 +74,7 @@ const portada: Pintor = (s, c) => {
   const telon = d.telon ? c.medio(d.telon) : null;
   return caja(
     s,
-    `portada${telon ? " con-telon" : ""} portada-${s.variante === "lateral" ? "lateral" : "centrada"}${imagen ? " con-foto" : ""}`,
+    `portada${telon ? " con-telon" : ""} portada-${s.variante === "lateral" ? "lateral" : "centrada"}${s.variante === "luz" && !telon ? " portada-luz" : ""}${imagen ? " con-foto" : ""}`,
     `<div class="dicho">${parrafo(d.sobretitulo, "sobretitulo ojo")}<h1${titulo.length > 48 ? ' class="largo"' : ""}>${esc(titulo)}</h1>${parrafo(d.texto, "bajada")}<div class="botones">${boton(d.boton, c)}${seguir}</div></div>${imagen}`,
     telon ? `<img class="telon" src="${telon}" alt="">` : "",
   );
@@ -146,6 +147,57 @@ const precios: Pintor = (s, c) => {
   );
 };
 
+const opiniones: Pintor = (s) => {
+  const items = (s.datos.items ?? []).filter((i) => i.texto);
+  if (!items.length) return "";
+  return caja(s, `opiniones opiniones-${s.variante === "grande" ? "grande" : "tarjetas"}`, `${cabeza(s, "Opiniones")}<div class="dichos">${items
+    .map((i) => `<figure><blockquote>${parrafo(i.texto)}</blockquote>${i.titulo ? `<figcaption>${esc(i.titulo)}${i.etiqueta ? `<small>${esc(i.etiqueta)}</small>` : ""}</figcaption>` : ""}</figure>`)
+    .join("")}</div>`);
+};
+
+const equipo: Pintor = (s, c) => {
+  const items = s.datos.items ?? [];
+  if (!items.length) return "";
+  // Si unos tienen foto y otros no, la inicial ocupa el lugar de la que falta y los nombres quedan parejos.
+  const conFotos = items.some((i) => i.imagen && c.medio(i.imagen));
+  const inicial = (nombre: string) => (conFotos ? `<div class="foto inicial" aria-hidden="true">${esc([...nombre.trim()][0]?.toUpperCase() ?? "")}</div>` : "");
+  return caja(s, `equipo equipo-${s.variante === "renglones" ? "renglones" : "tarjetas"}`, `${cabeza(s, "Equipo")}<ul class="personas">${items
+    .map((i) => `<li>${foto(i.imagen, c, i.titulo) || inicial(i.titulo)}<div><h3>${esc(i.titulo)}</h3>${parrafo(i.etiqueta)}${parrafo(i.texto)}</div></li>`)
+    .join("")}</ul>`);
+};
+
+const galeria: Pintor = (s, c) => {
+  const fotos = (s.datos.items ?? []).flatMap((i) => {
+    const src = i.imagen ? c.medio(i.imagen) : null;
+    return src ? `<img src="${src}" alt="${esc(i.titulo)}" loading="lazy">` : [];
+  });
+  if (!fotos.length) return "";
+  const titulo = s.datos.titulo || "Fotos";
+  const abre = s.variante === "desliza" ? `<div class="g-desliza g-crece" role="region" aria-label="${esc(titulo)}" tabindex="0">` : '<div class="g-fotos g-crece">';
+  return caja(s, "galeria", `${cabeza(s, titulo)}${abre}${fotos.join("")}</div>`);
+};
+
+const aliados: Pintor = (s, c) => {
+  const nombres = (s.datos.items ?? []).flatMap((i) => {
+    const src = i.imagen ? c.medio(i.imagen) : null;
+    return src ? `<li><img src="${src}" alt="${esc(i.titulo)}"></li>` : i.titulo ? `<li>${esc(i.titulo)}</li>` : [];
+  }).join("");
+  if (!nombres) return "";
+  return caja(s, "aliados", `${cabeza(s, "Trabajamos con")}${s.variante === "cinta" ? `<div class="g-cinta"><ul>${nombres}</ul></div>` : `<ul class="nombres">${nombres}</ul>`}`);
+};
+
+/** La dirección con un enlace al mapa (sin mapa incrustado: traería rastreadores) y el horario, un renglón por punto. */
+const lugar: Pintor = (s, c) => {
+  const n = c.web.negocio;
+  const horario = (s.datos.items ?? []).filter((i) => i.titulo);
+  const donde = n.direccion?.trim() ? [n.direccion.trim(), n.ciudad].filter(Boolean).join(", ") : "";
+  if (!donde && !horario.length) return "";
+  const mapa = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${n.nombre}, ${donde}`)}`;
+  return caja(s, "lugar", `${cabeza(s, "Dónde estamos")}<div class="partes">${donde ? `<div><p class="direccion">${esc(donde)}</p><a class="boton" href="${esc(mapa)}" rel="noopener">Cómo llegar</a></div>` : ""}${
+    horario.length ? `<dl class="horario">${horario.map((i) => `<div><dt>${esc(i.titulo)}</dt><dd>${esc(i.texto)}</dd></div>`).join("")}</dl>` : ""
+  }</div>`);
+};
+
 const preguntas: Pintor = (s) => {
   const items = s.datos.items ?? [];
   if (!items.length) return "";
@@ -189,4 +241,4 @@ const pie: Pintor = (s, c) => {
   }${secciones ? `<ul>${secciones}</ul>` : ""}${datos ? `<ul>${datos}</ul>` : ""}</div></footer>`;
 };
 
-export const PINTORES: Record<IdTipo, Pintor> = { menu, portada, objeto, beneficios, pasos, muestra, detalle, precios, preguntas, llamado, pie };
+export const PINTORES: Record<IdTipo, Pintor> = { menu, portada, objeto, beneficios, pasos, muestra, detalle, precios, opiniones, equipo, galeria, aliados, preguntas, lugar, llamado, pie };

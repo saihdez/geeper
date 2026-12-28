@@ -18,18 +18,25 @@ export interface TipoSeccion {
   fija?: boolean;
   /** Todavía no se ofrece en «Agregar sección» (falta cómo poner sus imágenes). */
   oculta?: boolean;
+  /** Sale aunque no tenga puntos: trae otra cosa que mostrar. */
+  sinPuntos?: boolean;
 }
 
 export const CATALOGO: Record<IdTipo, TipoSeccion> = {
-  menu: { nombre: "Menú", variantes: ["simple", "flotante", "centrado", "pantalla"], campos: ["boton"], fija: true },
-  portada: { nombre: "Portada", variantes: ["centrada", "lateral"], campos: ["sobretitulo", "titulo", "texto", "boton"] },
+  menu: { nombre: "Menú", variantes: ["simple", "flotante", "centrado", "pantalla"], campos: ["sobretitulo", "boton"], fija: true },
+  portada: { nombre: "Portada", variantes: ["centrada", "lateral", "luz"], campos: ["sobretitulo", "titulo", "texto", "boton"] },
   objeto: { nombre: "Objeto que gira", variantes: ["giro"], campos: ["titulo", "texto"], oculta: true },
   beneficios: { nombre: "Beneficios", variantes: ["tarjetas", "mosaico", "lista"], campos: ["sobretitulo", "titulo", "texto", "items"] },
   pasos: { nombre: "Paso a paso", variantes: ["fila", "vertical"], campos: ["sobretitulo", "titulo", "texto", "items"] },
   muestra: { nombre: "Lo que haces, con imagen", variantes: ["alternada"], campos: ["sobretitulo", "titulo", "texto", "items"] },
   detalle: { nombre: "Todo lo que incluye", variantes: ["columnas", "etiquetas"], campos: ["sobretitulo", "titulo", "texto", "items"] },
   precios: { nombre: "Precios", variantes: ["planes"], campos: ["sobretitulo", "titulo", "texto", "boton", "items"] },
+  opiniones: { nombre: "Opiniones", variantes: ["tarjetas", "grande"], campos: ["sobretitulo", "titulo", "items"] },
+  equipo: { nombre: "Equipo", variantes: ["tarjetas", "renglones"], campos: ["sobretitulo", "titulo", "texto", "items"] },
+  galeria: { nombre: "Fotos", variantes: ["cuadricula", "desliza"], campos: ["titulo", "texto", "items"] },
+  aliados: { nombre: "Con quién trabajas", variantes: ["fila", "cinta"], campos: ["titulo", "items"] },
   preguntas: { nombre: "Preguntas", variantes: ["plegadas", "abiertas"], campos: ["titulo", "items"] },
+  lugar: { nombre: "Dónde estás y horario", variantes: ["datos"], campos: ["titulo", "texto", "items"], sinPuntos: true },
   llamado: { nombre: "Llamado a escribir", variantes: ["banda", "tarjeta", "contactos"], campos: ["titulo", "texto", "boton"] },
   pie: { nombre: "Pie de página", variantes: ["minimo", "columnas", "gigante"], campos: ["texto"], fija: true },
 };

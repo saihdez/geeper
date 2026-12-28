@@ -8,7 +8,7 @@ import { RELLENO } from "./plantillas";
 export interface Pendiente {
   /** En español, para registros y pruebas; la pantalla usa `clave` (y `tipo`) para decirlo en el idioma de la interfaz. */
   texto: string;
-  clave: "contacto" | "relleno" | "sinPuntos" | "revisar" | "portadaLarga" | "botonLargo" | "fraseHecha" | "cifra" | "adornos" | "sinBoton" | "sinPrecio" | "sinDudas";
+  clave: "contacto" | "relleno" | "sinPuntos" | "sinFotos" | "sinDireccion" | "revisar" | "portadaLarga" | "botonLargo" | "fraseHecha" | "cifra" | "adornos" | "sinBoton" | "sinPrecio" | "sinDudas";
   /** Lo que conviene cambiar, tal como está escrito. */
   frase?: string;
   /** El tipo de sección de la que habla, si es una. */
@@ -27,7 +27,11 @@ export function pendientes(web: Web, extra: { relleno?: boolean; adornos?: boole
   // Diseñada a mano: las secciones guiadas ya no son la página.
   for (const s of web.libre ? [] : web.secciones) {
     const nombre = CATALOGO[s.tipo].nombre;
-    if (CATALOGO[s.tipo].campos.includes("items") && !s.datos.items?.length) {
+    if (s.tipo === "galeria" && !s.datos.items?.some((i) => i.imagen)) {
+      out.push({ texto: "Sube tus fotos: sin ellas, esa parte no sale en la web.", importante: false, seccion: s.id, clave: "sinFotos" });
+    } else if (s.tipo === "lugar" && !web.negocio.direccion?.trim() && !s.datos.items?.length) {
+      out.push({ texto: "Escribe tu dirección o tu horario: sin eso, «Dónde estás» no sale en la web.", importante: false, seccion: s.id, clave: "sinDireccion" });
+    } else if (CATALOGO[s.tipo].campos.includes("items") && !CATALOGO[s.tipo].sinPuntos && !s.datos.items?.length) {
       out.push({ texto: `«${nombre}» no tiene puntos y no saldrá en la web.`, importante: false, seccion: s.id, clave: "sinPuntos", tipo: s.tipo });
     } else if (RELLENO.test(JSON.stringify(s.datos))) {
       out.push({ texto: `Quedan textos de ejemplo en «${nombre}».`, importante: true, seccion: s.id, clave: "relleno" });

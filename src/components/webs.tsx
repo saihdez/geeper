@@ -397,7 +397,7 @@ export function VistaWeb({ id }: { id: string }) {
               </div>
             </div>
             <GrupoVentanas grupo={`web-${id}`} etiqueta={t("partes")} arriba items={web.secciones.map((s, i) => ({ id: s.id, titulo: cw.seccion(s.tipo), aviso: !!s.borrador, contenido: (
-              <TarjetaSeccion s={s} ocupado={ocupado} hacer={hacer}
+              <TarjetaSeccion webId={id} s={s} ocupado={ocupado} hacer={hacer}
                 sube={!CATALOGO[web.secciones[i - 1]?.tipo ?? "menu"].fija} baja={!CATALOGO[web.secciones[i + 1]?.tipo ?? "pie"].fija} />
             ) }))} />
             <Agregar web={web} ocupado={ocupado} hacer={hacer} />
@@ -469,14 +469,38 @@ export function VistaWeb({ id }: { id: string }) {
 
 type Hacer = (cambio: object, seccion?: string) => Promise<boolean>;
 
-function TarjetaSeccion({ s, sube, baja, ocupado, hacer }: { s: Seccion; sube: boolean; baja: boolean; ocupado: boolean; hacer: Hacer }) {
+const CON_FOTO: readonly string[] = ["equipo", "galeria", "aliados"];
+const CON_ETIQUETA: readonly string[] = ["precios", "muestra", "opiniones", "equipo"];
+/** Partes con nombres propios para sus campos: «Nombre» y «Puesto» en vez de «Título del punto». */
+const CON_NOMBRES = ["opiniones", "equipo", "galeria", "aliados", "lugar"] as const;
+type ConNombres = (typeof CON_NOMBRES)[number];
+
+function TarjetaSeccion({ webId, s, sube, baja, ocupado, hacer }: { webId: string; s: Seccion; sube: boolean; baja: boolean; ocupado: boolean; hacer: Hacer }) {
   const t = useTranslations("invitaciones.webSeccion");
   const cw = useCatalogoWebs();
   const info = CATALOGO[s.tipo];
   const [editando, setEditando] = useState<Seccion["datos"] | null>(null);
   const [eligiendo, setEligiendo] = useState(false);
+  const [subiendo, setSubiendo] = useState(false);
+  const [fallaFoto, setFallaFoto] = useState<string | null>(null);
+  const propios = CON_NOMBRES.find((x): x is ConNombres => x === s.tipo);
+  // Una foto o un aliado llevan sólo su nombre.
+  const conTexto = propios === "galeria" || propios === "aliados" ? undefined : propios;
   const items: Item[] = editando?.items ?? [];
   const ponerItem = (i: number, c: Partial<Item>) => setEditando({ ...editando, items: items.map((x, j) => (j === i ? { ...x, ...c } : x)) });
+
+  async function subir(archivos: FileList | null, usar: (nombres: string[]) => void | Promise<unknown>) {
+    if (!archivos?.length) return;
+    setSubiendo(true);
+    setFallaFoto(null);
+    try {
+      await usar(await subirFotos(webId, [...archivos].slice(0, 12)));
+    } catch (e) {
+      setFallaFoto(mensaje(e));
+    } finally {
+      setSubiendo(false);
+    }
+  }
 
   async function guardar({ imagenes: _imagenes, ...textos }: Seccion["datos"]) {
     const items = textos.items?.map((x) => ({ ...x, puntos: x.puntos?.filter((p) => p.trim()) })).filter((x) => x.titulo.trim() || x.imagen || x.puntos?.length);
@@ -488,11 +512,19 @@ function TarjetaSeccion({ s, sube, baja, ocupado, hacer }: { s: Seccion; sube: b
     return (
       <fieldset key={i} className="space-y-1 rounded-lg border border-borde p-2">
         <legend className="etiqueta">{t("punto", { n: i + 1 })}</legend>
-        <input aria-label={t("tituloPunto", { n: i + 1 })} className="campo" maxLength={160} value={x.titulo} onChange={(e) => ponerItem(i, { titulo: e.target.value })} />
-        <textarea aria-label={t("textoPunto", { n: i + 1 })} className="campo" rows={2} maxLength={600} value={x.texto} onChange={(e) => ponerItem(i, { texto: e.target.value })} />
-        {(s.tipo === "precios" || s.tipo === "muestra") && <Campo etiqueta={t(s.tipo === "precios" ? "precio" : "textoArriba")} valor={x.etiqueta} poner={(etiqueta) => ponerItem(i, { etiqueta })} maxLength={60} />}
+        <input aria-label={propios ? `${t(`campos.${propios}.titulo`)} (${i + 1})` : t("tituloPunto", { n: i + 1 })} placeholder={propios && t(`campos.${propios}.titulo`)} className="campo" maxLength={160} value={x.titulo} onChange={(e) => ponerItem(i, { titulo: e.target.value })} />
+        {s.tipo !== "galeria" && s.tipo !== "aliados" && <textarea aria-label={conTexto ? `${t(`campos.${conTexto}.texto`)} (${i + 1})` : t("textoPunto", { n: i + 1 })} placeholder={conTexto && t(`campos.${conTexto}.texto`)} className="campo" rows={2} maxLength={600} value={x.texto} onChange={(e) => ponerItem(i, { texto: e.target.value })} />}
+        {CON_ETIQUETA.includes(s.tipo) && <Campo etiqueta={t(s.tipo === "precios" ? "precio" : s.tipo === "opiniones" ? "quienEs" : s.tipo === "equipo" ? "puesto" : "textoArriba")} valor={x.etiqueta} poner={(etiqueta) => ponerItem(i, { etiqueta })} maxLength={60} />}
         {(s.tipo === "precios" || s.tipo === "muestra" || s.tipo === "detalle") && <Campo etiqueta={t("incluye")} valor={x.puntos?.join("\n")} poner={(v) => ponerItem(i, { puntos: v.split("\n") })} largo />}
-        <button type="button" className="boton" onClick={() => setEditando({ ...editando, items: items.filter((_, j) => j !== i) })}>{t("quitarPunto")}</button>
+        {CON_FOTO.includes(s.tipo) && (
+          <div className="flex flex-wrap items-center gap-2">
+            {/* eslint-disable-next-line @next/next/no-img-element -- archivo local de la web, ya achicado */}
+            {x.imagen && <img src={`/api/webs/${webId}/medios/${x.imagen}`} alt="" className="h-14 w-14 rounded-lg border border-borde object-cover" />}
+            <BotonFoto texto={t(x.imagen ? "cambiarFoto" : s.tipo === "aliados" ? "ponerLogo" : "ponerFoto")} ocupado={ocupado || subiendo} elegir={(a) => void subir(a, ([imagen]) => ponerItem(i, { imagen }))} />
+            {x.imagen && s.tipo !== "galeria" && <button type="button" className="boton" onClick={() => ponerItem(i, { imagen: undefined })}>{t("quitarFoto")}</button>}
+          </div>
+        )}
+        <button type="button" className="boton" onClick={() => setEditando({ ...editando, items: items.filter((_, j) => j !== i) })}>{t(s.tipo === "galeria" ? "quitarFoto" : "quitarPunto")}</button>
       </fieldset>
     );
   }
@@ -507,6 +539,16 @@ function TarjetaSeccion({ s, sube, baja, ocupado, hacer }: { s: Seccion; sube: b
       <div className="flex flex-wrap gap-2">
         {info.variantes.length > 1 && <button type="button" className="boton" disabled={ocupado} onClick={() => void hacer({ accion: "variante", seccion: s.id }, s.id)}>{t("otraVersion")}</button>}
         <button type="button" className="boton" aria-expanded={!!editando} onClick={() => setEditando(editando ? null : s.datos)}>{t("cambiarTexto")}</button>
+        {s.tipo === "portada" && !s.datos.telon && (
+          <>
+            <BotonFoto texto={t(s.datos.imagenes?.length ? "cambiarFoto" : "ponerFoto")} ocupado={ocupado || subiendo} elegir={(a) => void subir(a, ([imagen]) => hacer({ accion: "foto", seccion: s.id, imagen }, s.id))} />
+            {!!s.datos.imagenes?.length && <button type="button" className="boton" disabled={ocupado} onClick={() => void hacer({ accion: "foto", seccion: s.id, imagen: null }, s.id)}>{t("quitarFoto")}</button>}
+          </>
+        )}
+        {s.tipo === "galeria" && !editando && (s.datos.items?.length ?? 0) < 12 && (
+          <BotonFoto varias texto={t("subirFotos")} ocupado={ocupado || subiendo} elegir={(a) => void subir(a, (nombres) =>
+            hacer({ accion: "textos", seccion: s.id, datos: { items: [...(s.datos.items ?? []), ...nombres.map((imagen) => ({ titulo: "", texto: "", imagen }))].slice(0, 12) } }, s.id))} />
+        )}
         {/* Con foto, la portada muestra la foto. */}
         {s.tipo === "portada" && !s.datos.imagenes?.length && !s.datos.telon && (
           <button type="button" className="boton" aria-expanded={eligiendo} onClick={() => setEligiendo(!eligiendo)}>{t(s.datos.dibujo ? "cambiarDibujo" : "ponerDibujo")}</button>
@@ -519,6 +561,8 @@ function TarjetaSeccion({ s, sube, baja, ocupado, hacer }: { s: Seccion; sube: b
           </>
         )}
       </div>
+      {subiendo && <p role="status" className="text-sm text-tenue">{t("subiendoFoto")}</p>}
+      {fallaFoto && <Aviso tipo="error">{fallaFoto}</Aviso>}
       {eligiendo && (
         <div className="space-y-2 border-t border-borde pt-3">
           <p className="text-xs text-tenue">{t("dibujoAyuda")}</p>
@@ -540,10 +584,10 @@ function TarjetaSeccion({ s, sube, baja, ocupado, hacer }: { s: Seccion; sube: b
             c === "items" ? (
               <div key={c} className="space-y-2">
                 {items.map(campoItem)}
-                <button type="button" className="boton" disabled={items.length >= 12} onClick={() => setEditando({ ...editando, items: [...items, { titulo: "", texto: "" }] })}>{t("agregarPunto")}</button>
+                {s.tipo !== "galeria" && <button type="button" className="boton" disabled={items.length >= 12} onClick={() => setEditando({ ...editando, items: [...items, { titulo: "", texto: "" }] })}>{t(s.tipo === "lugar" ? "agregarHorario" : "agregarPunto")}</button>}
               </div>
             ) : (
-              <Campo key={c} etiqueta={cw.campo(c)} valor={editando[c]} poner={(v) => setEditando({ ...editando, [c]: v })} largo={c === "texto"}
+              <Campo key={c} etiqueta={s.tipo === "menu" && c === "sobretitulo" ? t("franja") : cw.campo(c)} valor={editando[c]} poner={(v) => setEditando({ ...editando, [c]: v })} largo={c === "texto"}
                 maxLength={c === "texto" ? 600 : c === "titulo" ? 160 : c === "sobretitulo" ? 80 : 30} />
             ),
           )}
@@ -551,6 +595,38 @@ function TarjetaSeccion({ s, sube, baja, ocupado, hacer }: { s: Seccion; sube: b
         </form>
       )}
     </div>
+  );
+}
+
+/** Las fotos del teléfono pesan varios megas: se achican aquí, y de paso se quita de ellas el lugar donde se tomaron. */
+async function achicar(a: File): Promise<File> {
+  if (a.type === "image/svg+xml") return a;
+  const mapa = await createImageBitmap(a);
+  const escala = Math.min(1, 1600 / Math.max(mapa.width, mapa.height));
+  const lienzo = document.createElement("canvas");
+  lienzo.width = Math.max(1, Math.round(mapa.width * escala));
+  lienzo.height = Math.max(1, Math.round(mapa.height * escala));
+  lienzo.getContext("2d")!.drawImage(mapa, 0, 0, lienzo.width, lienzo.height);
+  mapa.close();
+  const blob = await new Promise<Blob | null>((si) => lienzo.toBlob(si, "image/webp", 0.82));
+  if (!blob) return a;
+  // Un navegador que no escribe WebP entrega PNG: el nombre va con lo que de verdad es.
+  return new File([blob], a.name.replace(/\.[^.]+$/, "") + (blob.type === "image/webp" ? ".webp" : ".png"), { type: blob.type });
+}
+
+async function subirFotos(webId: string, archivos: File[]): Promise<string[]> {
+  const cuerpo = new FormData();
+  for (const a of archivos) cuerpo.append("archivos", await achicar(a));
+  return (await pedir<{ data: { name: string }[] }>(`/api/webs/${webId}/medios`, { method: "POST", body: cuerpo })).data.map((x) => x.name);
+}
+
+function BotonFoto({ texto, ocupado, varias, elegir }: { texto: string; ocupado: boolean; varias?: boolean; elegir: (a: FileList | null) => void }) {
+  const entrada = useRef<HTMLInputElement>(null);
+  return (
+    <>
+      <button type="button" className="boton" disabled={ocupado} onClick={() => entrada.current?.click()}>{texto}</button>
+      <input ref={entrada} type="file" hidden multiple={varias} accept="image/webp,image/png,image/jpeg,image/svg+xml" onChange={(e) => { elegir(e.target.files); e.target.value = ""; }} />
+    </>
   );
 }
 

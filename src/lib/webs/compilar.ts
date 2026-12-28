@@ -5,7 +5,7 @@
 import { esc } from "../invitaciones/compilar";
 import { CATALOGO, temaDe } from "./catalogo";
 import type { IdTipo, Seccion, Web } from "./esquema";
-import { tituloPorPalabras } from "./efectos";
+import { scriptEfectos, tituloPorPalabras } from "./efectos";
 import { hojaEstilos, SCRIPT } from "./estilos-css";
 import { PINTORES, type Ctx } from "./secciones";
 
@@ -17,7 +17,7 @@ export interface Piezas {
   familias: string[];
 }
 
-const EN_MENU: Partial<Record<IdTipo, string>> = { beneficios: "Qué hacemos", pasos: "Cómo funciona", muestra: "", detalle: "Qué incluye", precios: "Precios", preguntas: "Preguntas" };
+const EN_MENU: Partial<Record<IdTipo, string>> = { beneficios: "Qué hacemos", pasos: "Cómo funciona", muestra: "", detalle: "Qué incluye", precios: "Precios", opiniones: "Opiniones", equipo: "Equipo", galeria: "Fotos", preguntas: "Preguntas", lugar: "Dónde estamos" };
 
 /** Los enlaces del menú: pocos y cortos. Un título largo se cambia por el nombre de su tipo. */
 export function enlacesMenu(secciones: Seccion[]): Ctx["enlaces"] {
@@ -52,10 +52,11 @@ export function compilar(web: Web, medio: Ctx["medio"] = (n) => `medios/${n}`): 
   const principal = pintadas.filter((p) => p.s.tipo !== "menu" && p.s.tipo !== "pie").map((p) => p.html);
   const menu = web.secciones[0]?.tipo === "menu" ? cuerpo[0]! : "";
   const pie = web.secciones.at(-1)?.tipo === "pie" ? cuerpo.at(-1)! : "";
+  const todo = `<div id="arriba"></div>\n${menu}\n<main>\n${principal.filter(Boolean).join("\n")}\n</main>\n${pie}`;
   return {
-    cuerpo: `<div id="arriba"></div>\n${menu}\n<main>\n${principal.filter(Boolean).join("\n")}\n</main>\n${pie}`,
+    cuerpo: todo,
     estilos: hojaEstilos(tema, web.negocio.color || undefined),
-    script: SCRIPT,
+    script: SCRIPT + scriptEfectos(todo),
     familias: [...new Set([tema.titulos, tema.texto])],
   };
 }

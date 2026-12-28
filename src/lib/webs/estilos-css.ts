@@ -198,7 +198,7 @@ details p{margin-top:.5rem}
 @supports(animation-timeline:view()){@media(prefers-reduced-motion:no-preference){.js.hondo .aparece{opacity:1;transform:none;transition:none;transform-origin:50% 100%;animation:llega linear both;animation-timeline:view();animation-range:entry 0% entry 90%}.js.hondo section:first-of-type .aparece{animation:none}}}
 @keyframes llega{from{opacity:.2;transform:perspective(60rem) translateY(3rem) translateZ(-14rem) rotateX(14deg)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.js.mueve .aparece{opacity:1;transform:none;transition:none}.boton{transition:none}}
-${malla ? cssMalla(malla.tonos) : ""}${cssVariantes(t.titulos)}${hojaSecciones(t)}${CSS_EFECTOS}`;
+${malla ? cssMalla(malla.tonos) : ""}${cssVariantes(t, a.acento)}${hojaSecciones(t)}${CSS_EFECTOS}`;
 }
 
 /** Todo es un extra: sin JavaScript la página se lee entera. */

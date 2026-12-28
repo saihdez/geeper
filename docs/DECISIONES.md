@@ -2337,6 +2337,11 @@ propios: no se guardan capturas ni se recorren esos sitios en lote (motionsites,
   negocio recibe siempre lo mismo; «Otra versión» lo cambia.
 - **`404.html`** en cada web, con su estilo y sus letras adentro del archivo, porque puede salir en cualquier carpeta. No va en las copiadas de otra web:
   desentonaría.
+- **Cinco partes nuevas**, dos versiones cada una salvo «lugar»: opiniones, equipo, fotos, con quién trabajas, y dónde estás y horario. La dirección agrega sola la
+  última (enlace a Google Maps, sin incrustar nada de fuera) y «mostrar mi trabajo» agrega la de fotos. Lo que nadie escribió queda como pendiente: no se inventan
+  opiniones ni personas, y una parte vacía no se publica.
+- **Fotos desde la pantalla:** portada, equipo, logos y galería. El navegador las achica a 1600 px antes de subirlas, y eso les quita el lugar donde se tomaron.
+- **Portada «Luz»** (la primera opción en un lanzamiento) y **franja de aviso** sobre el menú. El tono de la luz se calcula para que la letra pase 4,5:1 con cualquier color de marca.
 - **Fuera:** los prompts de motionsites y el MCP de 60fps, que son de pago; ventanas emergentes y boletín, que estorban o piden un servidor.
 - **En los demás repos:** skill propia `referencias-ui` (`~/.claude/fuentes-propias/`): qué versión elegir, dónde mirar y qué no puede faltar.
 

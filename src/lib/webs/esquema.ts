@@ -22,13 +22,13 @@ export const OBJETIVOS = ["escriban", "vender", "mostrar", "lanzamiento", "event
 export const IdObjetivo = z.enum(OBJETIVOS);
 export type IdObjetivo = z.infer<typeof IdObjetivo>;
 
-export const TIPOS_SECCION = ["menu", "portada", "objeto", "beneficios", "pasos", "muestra", "detalle", "precios", "preguntas", "llamado", "pie"] as const;
+export const TIPOS_SECCION = ["menu", "portada", "objeto", "beneficios", "pasos", "muestra", "detalle", "precios", "opiniones", "equipo", "galeria", "aliados", "preguntas", "lugar", "llamado", "pie"] as const;
 export const IdTipo = z.enum(TIPOS_SECCION);
 export type IdTipo = z.infer<typeof IdTipo>;
 
 const corto = (max: number) => z.string().trim().max(max);
 
-const Imagen = z.string().regex(/^[\w-]+\.(webp|png|jpg|jpeg|svg)$/);
+export const Imagen = z.string().regex(/^[\w-]+\.(webp|png|jpg|jpeg|svg)$/);
 
 export const Item = z.object({
   titulo: corto(160),

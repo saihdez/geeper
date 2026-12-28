@@ -2,7 +2,7 @@
 import { z } from "zod";
 import { CATALOGO } from "./catalogo";
 import { DIBUJOS } from "./dibujos";
-import { conEstilo, Datos, IdEstiloWeb, IdTipo, NegocioWeb, type Web } from "./esquema";
+import { conEstilo, Datos, Imagen, IdEstiloWeb, IdTipo, NegocioWeb, type Web } from "./esquema";
 import { limpiarWeb } from "./limpieza";
 import { seccionNueva } from "./textos";
 
@@ -14,6 +14,8 @@ export const Accion = z.discriminatedUnion("accion", [
   z.object({ accion: z.literal("variante"), seccion }),
   z.object({ accion: z.literal("textos"), seccion, datos: Datos.omit({ imagenes: true, telon: true, dibujo: true }) }),
   z.object({ accion: z.literal("dibujo"), seccion, dibujo: z.enum(DIBUJOS).nullable() }),
+  /** La foto de la portada; null la quita. */
+  z.object({ accion: z.literal("foto"), seccion, imagen: Imagen.nullable() }),
   z.object({ accion: z.literal("mover"), seccion, hacia: z.enum(["arriba", "abajo"]) }),
   z.object({ accion: z.literal("quitar"), seccion }),
   z.object({ accion: z.literal("agregar"), tipo: IdTipo }),
@@ -49,6 +51,9 @@ export function aplicar(web: Web, a: Accion): Web {
     lista[i] = { ...actual, variante: v };
   } else if (a.accion === "textos") {
     lista[i] = { ...actual, datos: { ...actual.datos, ...a.datos }, borrador: false };
+  } else if (a.accion === "foto") {
+    if (actual.tipo !== "portada") throw new Error("Esa foto va en la portada.");
+    lista[i] = { ...actual, datos: { ...actual.datos, imagenes: a.imagen ? [a.imagen] : undefined } };
   } else if (a.accion === "dibujo") {
     if (actual.tipo !== "portada") throw new Error("El dibujo va en la portada.");
     lista[i] = { ...actual, datos: { ...actual.datos, dibujo: a.dibujo ?? undefined } };
