@@ -80,23 +80,32 @@ const ItemOv = z.object({
   mature: z.boolean().nullish(), unstable__sensitivity: z.array(z.string()).nullish(),
 });
 
+/** Con licencia que sirve, direcciones seguras y apto para todo público. */
+function sirveOv(m: z.infer<typeof ItemOv>, tipo: TipoLibre): boolean {
+  if (m.mature || m.unstable__sensitivity?.length || !["cc0", "pdm", "by"].includes(m.license)) return false;
+  return esHttps(m.url) && esHttps(m.foreign_landing_url) && !(tipo === "imagen" && m.filetype === "svg");
+}
+
+/** Lo que mide el archivo que entregan, no el original. */
+function medidasOv({ source, width, height }: z.infer<typeof ItemOv>): Pick<MedioLibre, "ancho" | "alto"> {
+  const lado = LADO_ENTREGADO[source ?? ""];
+  const escala = lado && width && height ? Math.min(1, lado / Math.max(width, height)) : 1;
+  return { ancho: width ? Math.round(width * escala) : null, alto: height ? Math.round(height * escala) : null };
+}
+
 /** Una página de resultados de Openverse. */
 export function deOpenverse(datos: unknown, tipo: TipoLibre): MedioLibreServidor[] {
   const lista = z.object({ results: z.array(z.unknown()) }).safeParse(datos);
   if (!lista.success) return [];
   return lista.data.results.flatMap((x): MedioLibreServidor[] => {
     const r = ItemOv.safeParse(x);
-    if (!r.success) return [];
+    if (!r.success || !sirveOv(r.data, tipo)) return [];
     const m = r.data;
-    if (m.mature || m.unstable__sensitivity?.length || !["cc0", "pdm", "by"].includes(m.license) || !esHttps(m.url) || !esHttps(m.foreign_landing_url)) return [];
-    if (tipo === "imagen" && m.filetype === "svg") return [];
-    const lado = LADO_ENTREGADO[m.source ?? ""];
-    const escala = lado && m.width && m.height ? Math.min(1, lado / Math.max(m.width, m.height)) : 1;
     return [{
       id: `ov-${m.id}`, tipo, titulo: corto(textoPlano(m.title ?? ""), 90), autor: corto(textoPlano(m.creator ?? ""), 80) || null, pagina: m.foreign_landing_url,
       ...licenciaDe(m.license as LicenciaLibre, m.license_version ?? null),
       fuente: NOMBRE_FUENTE[m.source ?? ""] ?? m.source ?? "Openverse",
-      ancho: m.width ? Math.round(m.width * escala) : null, alto: m.height ? Math.round(m.height * escala) : null,
+      ...medidasOv(m),
       segundos: m.duration ? m.duration / 1000 : null, archivo: m.url, miniatura: tipo === "imagen" ? (m.thumbnail ?? null) : null,
     }];
   });

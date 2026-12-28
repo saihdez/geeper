@@ -277,18 +277,45 @@ export class ControlPantalla {
     return distintos(v.img, ahora, { x: Math.round(a.x * k), y: Math.round(a.y * k), radio: 24 }) > 48 * 48 * 0.3;
   }
 
+  /** La captura en la que se basa la IA, si sigue siendo la última; si no, qué decirle. */
+  private vigente(pantalla: string): Vista | string {
+    const v = this.vista;
+    if (v?.id === pantalla) return v;
+    return v ? `Esa captura ya no vale: la última es ${v.id}. Mira de nuevo si hace falta.` : "Primero mira la pantalla.";
+  }
+
+  /** Por qué no se puede hacer esta tanda, antes de molestar a la persona; null si se puede. Cuenta la tanda. */
+  private negativa(acciones: Accion[], v: Vista, firma: string): string | null {
+    for (const a of acciones) {
+      const mal = problemaDe(a, v.ancho, v.alto);
+      if (mal) return `No hice nada. ${mal}`;
+    }
+    if (++this.tandas > MAX_TANDAS) return "Llegaste al tope de pasos de este pedido. Usa terminar y dile a la persona qué falta.";
+    if ((this.enVano.get(firma) ?? 0) >= INTENTOS_IGUALES) return "No hice nada: ya probaste exactamente esto y no cambió nada a la vista. Prueba otro camino (un menú, un atajo, mirar de cerca) o termina y dile a la persona qué no pudiste.";
+    return null;
+  }
+
+  /** Hace las acciones en orden hasta terminar, hasta que la persona toque el programa o hasta que cambie dónde iba a tocar. */
+  private async hacerTanda(r: Rfb, v: Vista, acciones: Accion[], turno: number): Promise<{ hechas: number; corte: "detenido" | "a-ciegas" | null }> {
+    const k = v.img.ancho / v.ancho;
+    for (const [i, a] of acciones.entries()) {
+      if (this.turno !== turno) return { hechas: i, corte: "detenido" };
+      if (Date.now() - this.ultimoToque < CALMA_MS) return { hechas: i, corte: null };
+      if (i > 0 && (await this.seriaACiegas(r, v, a, acciones.slice(0, i)))) return { hechas: i, corte: "a-ciegas" };
+      if (a.x !== undefined && a.y !== undefined) this.avisar?.({ tipo: "toque", x: a.x / v.ancho, y: a.y / v.alto });
+      await hacer(r, a, k);
+    }
+    return { hechas: acciones.length, corte: null };
+  }
+
   private async usar({ pantalla, paso, acciones, efecto }: z.infer<typeof Usar>): Promise<Bloque[]> {
     if (this.ensena) return [texto("La persona quiere aprender a hacerlo: no toques el programa. Señálale dónde con senalar y explícaselo.")];
     const turno = this.turno;
-    const v = this.vista;
-    if (!v || v.id !== pantalla) return [texto(v ? `Esa captura ya no vale: la última es ${v.id}. Mira de nuevo si hace falta.` : "Primero mira la pantalla.")];
-    for (const a of acciones) {
-      const mal = problemaDe(a, v.ancho, v.alto);
-      if (mal) return [texto(`No hice nada. ${mal}`)];
-    }
-    if (++this.tandas > MAX_TANDAS) return [texto("Llegaste al tope de pasos de este pedido. Usa terminar y dile a la persona qué falta.")];
+    const v = this.vigente(pantalla);
+    if (typeof v === "string") return [texto(v)];
     const firma = JSON.stringify(acciones);
-    if ((this.enVano.get(firma) ?? 0) >= INTENTOS_IGUALES) return [texto("No hice nada: ya probaste exactamente esto y no cambió nada a la vista. Prueba otro camino (un menú, un atajo, mirar de cerca) o termina y dile a la persona qué no pudiste.")];
+    const no = this.negativa(acciones, v, firma);
+    if (no) return [texto(no)];
     const riesgo = riesgoDe(paso, acciones) ?? (efecto === "ninguno" ? null : efecto);
     if (riesgo && !(await this.pedirPermiso(paso, riesgo, acciones))) return [texto("La persona no lo aprobó. No lo hagas de otra forma: sigue con lo demás o termina y explícalo.")];
     if (!(await this.esperarCalma())) return [texto("No hice nada: la persona está usando el programa. Termina y dile en qué quedaste.")];
@@ -300,31 +327,13 @@ export class ControlPantalla {
     this.avisar?.({ tipo: "herramienta", texto: paso });
     this.desdeCambio ??= this.n + 1;
     this.comprobo = false;
-    const k = v.img.ancho / v.ancho;
-    let hechas = 0;
-    let aCiegas = false;
-    for (const [i, a] of acciones.entries()) {
-      if (this.turno !== turno) return [texto("Pedido detenido.")];
-      if (Date.now() - this.ultimoToque < CALMA_MS) break;
-      if (i > 0 && (await this.seriaACiegas(r, v, a, acciones.slice(0, i)))) {
-        aCiegas = true;
-        break;
-      }
-      if (a.x !== undefined && a.y !== undefined) this.avisar?.({ tipo: "toque", x: a.x / v.ancho, y: a.y / v.alto });
-      await hacer(r, a, k);
-      hechas++;
-    }
+    const { hechas, corte } = await this.hacerTanda(r, v, acciones, turno);
+    if (corte === "detenido") return [texto("Pedido detenido.")];
     const { img: despues, quieta } = await this.asentar(r);
     const igual = distintos(antes, despues) < RUIDO;
     if (igual && hechas === acciones.length) this.enVano.set(firma, (this.enVano.get(firma) ?? 0) + 1);
     else this.enVano.clear();
-    const nota = aCiegas
-      ? `Hice ${hechas} de ${acciones.length} acciones: donde ibas a tocar después ya cambió. Decide lo que sigue con esta captura.`
-      : hechas < acciones.length
-        ? `La persona tomó el control: hice ${hechas} de ${acciones.length} acciones. Revisa cómo quedó antes de seguir.`
-        : igual ? "Hecho, pero no cambió nada a la vista: no lo repitas igual, revisa o prueba de otra forma."
-          : quieta ? "Hecho." : "Hecho, pero la pantalla todavía se mueve: si está cargando, espera y mira de nuevo.";
-    return [texto(nota), ...this.guardarVista(despues)];
+    return [texto(notaDeTanda({ hechas, total: acciones.length, aCiegas: corte === "a-ciegas", igual, quieta })), ...this.guardarVista(despues)];
   }
 
   /** Si lo que hizo antes en esta tanda cambió el lugar donde va a tocar ahora: ese clic se decidió con otra pantalla. */
@@ -338,8 +347,8 @@ export class ControlPantalla {
   }
 
   private senalar({ pantalla, marcas }: z.infer<typeof Senalar>): Bloque[] {
-    const v = this.vista;
-    if (!v || v.id !== pantalla) return [texto(v ? `Esa captura ya no vale: la última es ${v.id}. Mira de nuevo si hace falta.` : "Primero mira la pantalla.")];
+    const v = this.vigente(pantalla);
+    if (typeof v === "string") return [texto(v)];
     const fuera = marcas.find((m) => m.x >= v.ancho || m.y >= v.alto);
     if (fuera) return [texto(`No señalé nada. «${fuera.texto}» cae fuera de ${v.ancho}×${v.alto}.`)];
     this.marcas = marcas.map((m, i) => ({ n: i + 1, x: m.x / v.ancho, y: m.y / v.alto, ancho: Math.min(m.ancho ?? 36, v.ancho) / v.ancho, alto: Math.min(m.alto ?? 36, v.alto) / v.alto, texto: m.texto }));
@@ -390,6 +399,14 @@ export class ControlPantalla {
       return { content: [texto(que)], isError: true };
     }
   }
+}
+
+/** Lo que se le cuenta a la IA de lo que acaba de hacer. */
+function notaDeTanda({ hechas, total, aCiegas, igual, quieta }: { hechas: number; total: number; aCiegas: boolean; igual: boolean; quieta: boolean }): string {
+  if (aCiegas) return `Hice ${hechas} de ${total} acciones: donde ibas a tocar después ya cambió. Decide lo que sigue con esta captura.`;
+  if (hechas < total) return `La persona tomó el control: hice ${hechas} de ${total} acciones. Revisa cómo quedó antes de seguir.`;
+  if (igual) return "Hecho, pero no cambió nada a la vista: no lo repitas igual, revisa o prueba de otra forma.";
+  return quieta ? "Hecho." : "Hecho, pero la pantalla todavía se mueve: si está cargando, espera y mira de nuevo.";
 }
 
 const RUEDA = { arriba: 8, abajo: 16, izquierda: 32, derecha: 64 } as const;

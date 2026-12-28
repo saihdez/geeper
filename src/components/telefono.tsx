@@ -43,14 +43,97 @@ function Conectar({ c }: { c: Conexion }) {
   );
 }
 
+function Instalar({ ocupado, instalar }: { ocupado: boolean; instalar: () => void }) {
+  const t = useTranslations("ajustes.telefono");
+  return (
+    <div className="tarjeta space-y-3 p-4 text-sm">
+      <p>{t("queHace")}</p>
+      <p className="text-tenue">{t("firewall")}</p>
+      <button type="button" className="boton boton-primario" disabled={ocupado} onClick={instalar}>{t("instalar")}</button>
+    </div>
+  );
+}
+
+function Instalando({ i }: { i: NonNullable<EstadoTelefono["instalacion"]> }) {
+  const t = useTranslations("ajustes.telefono");
+  return (
+    <div className="tarjeta space-y-2 p-4 text-sm" role="status">
+      <p>{t(`paso.${i.paso}`)}</p>
+      {i.paso === "bajando" && <Barra valor={i.pct / 100} etiqueta={t("paso.bajando")} />}
+    </div>
+  );
+}
+
+function Conectados({ lista, ocupado, quitar }: { lista: EstadoTelefono["conectados"]; ocupado: boolean; quitar: (id: string) => void }) {
+  const t = useTranslations("ajustes.telefono");
+  if (!lista.length) return null;
+  return (
+    <ul className="space-y-2">
+      {lista.map((c) => (
+        <li key={c.id} className="tarjeta flex items-center justify-between gap-3 p-3 text-sm">
+          <span className="min-w-0">
+            <span className="block font-medium [overflow-wrap:anywhere]">{c.nombre || t("sinNombre")}</span>
+            <Visto cuando={c.visto} />
+          </span>
+          <button type="button" className="boton shrink-0" disabled={ocupado} onClick={() => quitar(c.id)}>{t("quitar")}</button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Fijar({ permiso, ocupado, fijar }: { permiso: string | null; ocupado: boolean; fijar: () => void }) {
+  const t = useTranslations("ajustes.telefono");
+  return (
+    <div className="tarjeta space-y-2 p-4 text-sm">
+      <h3 className="font-medium">{t("fijar.titulo")}</h3>
+      <p className="max-w-prose text-tenue">{t("fijar.ayuda")}</p>
+      {permiso
+        ? <p>{t("fijar.permiso")} <a href={permiso} target="_blank" rel="noreferrer" className="underline">{t("fijar.abrir")}</a></p>
+        : <button type="button" className="boton" disabled={ocupado} onClick={fijar}>{t("fijar.boton")}</button>}
+    </div>
+  );
+}
+
+/** `antes`: cuántos teléfonos había al pedir el código; con uno más, ya se conectó. */
+type ConexionPedida = Conexion & { antes: number };
+type Prueba = "si" | "no" | "nadie";
+
+/** Ya instalado: el código para conectar, los teléfonos conectados y los avisos. */
+function Listo({ e, conexion, haciendo, prueba, permiso, conectar, probar, fijar, quitar, avisar }: {
+  e: EstadoTelefono; conexion: ConexionPedida | null; haciendo: string | null; prueba: Prueba | null; permiso: string | null;
+  conectar: () => void; probar: () => void; fijar: () => void; quitar: (id: string) => void; avisar: (activos: boolean) => void;
+}) {
+  const t = useTranslations("ajustes.telefono");
+  const ocupado = haciendo !== null;
+  const esperando = conexion && e.conectados.length <= conexion.antes;
+  return (
+    <>
+      {esperando ? <Conectar c={conexion} /> : conexion && <Aviso tipo="ok">{t("conectado")}</Aviso>}
+      <Conectados lista={e.conectados} ocupado={ocupado} quitar={quitar} />
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="button" className={`boton ${e.conectados.length || esperando ? "" : "boton-primario"}`} disabled={ocupado} onClick={conectar}>{t(esperando ? "otroCodigo" : e.conectados.length ? "conectarOtro" : "conectar")}</button>
+        {e.conectados.length > 0 && <button type="button" className="boton" disabled={ocupado} onClick={probar}>{haciendo === "probar" ? t("probando") : t("probar")}</button>}
+        <label className="flex min-h-10 items-center gap-2 text-sm">
+          <input type="checkbox" checked={e.avisos} disabled={ocupado} onChange={(x) => avisar(x.target.checked)} />
+          {t("avisos")}
+        </label>
+      </div>
+      {!e.fija && <Fijar permiso={permiso} ocupado={ocupado} fijar={fijar} />}
+      <div role="status">{prueba && <Aviso tipo={prueba === "si" ? "ok" : "alerta"}>{t(`prueba.${prueba}`)}</Aviso>}</div>
+      <p className="max-w-prose text-xs text-tenue">{t("abierto")}</p>
+    </>
+  );
+}
+
 export function Telefono() {
   const t = useTranslations("ajustes.telefono");
   const fr = useFraseServidor();
   const { datos: e, error: errorSondeo, recargar } = useSondeo<EstadoTelefono>("/api/telefono", (d) => (d?.instalacion && !d.instalacion.error ? 1000 : 4000));
-  const [conexion, setConexion] = useState<Conexion & { antes: number } | null>(null);
+  const [conexion, setConexion] = useState<ConexionPedida | null>(null);
   const [haciendo, setHaciendo] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [prueba, setPrueba] = useState<"si" | "no" | "nadie" | null>(null);
+  const [prueba, setPrueba] = useState<Prueba | null>(null);
   const [permiso, setPermiso] = useState<string | null>(null);
   const pidio = useRef(false);
 
@@ -97,7 +180,6 @@ export function Telefono() {
   }, [listoParaConectar]);
 
   if (!e) return errorSondeo ? <Aviso tipo="error">{errorSondeo}</Aviso> : <Cargando>{t("cargando")}</Cargando>;
-  const esperando = conexion && e.conectados.length <= conexion.antes;
   return (
     <section className="space-y-3">
       <div>
@@ -108,56 +190,12 @@ export function Telefono() {
       {e.porCable && <Aviso tipo="ok">{t("porCable", { nombre: e.porCable.nombre })}</Aviso>}
       {(error || e.instalacion?.error) && <Aviso tipo="error">{error ?? fr(e.instalacion!.error!, true)}</Aviso>}
 
-      {e.sePuede && !e.listo && !instalando && (
-        <div className="tarjeta space-y-3 p-4 text-sm">
-          <p>{t("queHace")}</p>
-          <p className="text-tenue">{t("firewall")}</p>
-          <button type="button" className="boton boton-primario" disabled={haciendo !== null} onClick={() => void instalar()}>{t("instalar")}</button>
-        </div>
-      )}
-      {instalando && (
-        <div className="tarjeta space-y-2 p-4 text-sm" role="status">
-          <p>{t(`paso.${e.instalacion!.paso}`)}</p>
-          {e.instalacion!.paso === "bajando" && <Barra valor={e.instalacion!.pct / 100} etiqueta={t("paso.bajando")} />}
-        </div>
-      )}
+      {e.sePuede && !e.listo && !instalando && <Instalar ocupado={haciendo !== null} instalar={() => void instalar()} />}
+      {instalando && <Instalando i={e.instalacion!} />}
 
       {listoParaConectar && (
-        <>
-          {esperando ? <Conectar c={conexion} /> : conexion && <Aviso tipo="ok">{t("conectado")}</Aviso>}
-          {e.conectados.length > 0 && (
-            <ul className="space-y-2">
-              {e.conectados.map((c) => (
-                <li key={c.id} className="tarjeta flex items-center justify-between gap-3 p-3 text-sm">
-                  <span className="min-w-0">
-                    <span className="block font-medium [overflow-wrap:anywhere]">{c.nombre || t("sinNombre")}</span>
-                    <Visto cuando={c.visto} />
-                  </span>
-                  <button type="button" className="boton shrink-0" disabled={haciendo !== null} onClick={() => void pedir({ accion: "quitar", id: c.id })}>{t("quitar")}</button>
-                </li>
-              ))}
-            </ul>
-          )}
-          <div className="flex flex-wrap items-center gap-3">
-            <button type="button" className={`boton ${e.conectados.length || esperando ? "" : "boton-primario"}`} disabled={haciendo !== null} onClick={() => void conectar()}>{t(esperando ? "otroCodigo" : e.conectados.length ? "conectarOtro" : "conectar")}</button>
-            {e.conectados.length > 0 && <button type="button" className="boton" disabled={haciendo !== null} onClick={() => void probar()}>{haciendo === "probar" ? t("probando") : t("probar")}</button>}
-            <label className="flex min-h-10 items-center gap-2 text-sm">
-              <input type="checkbox" checked={e.avisos} disabled={haciendo !== null} onChange={(x) => void pedir({ accion: "avisos", activos: x.target.checked })} />
-              {t("avisos")}
-            </label>
-          </div>
-          {!e.fija && (
-            <div className="tarjeta space-y-2 p-4 text-sm">
-              <h3 className="font-medium">{t("fijar.titulo")}</h3>
-              <p className="max-w-prose text-tenue">{t("fijar.ayuda")}</p>
-              {permiso
-                ? <p>{t("fijar.permiso")} <a href={permiso} target="_blank" rel="noreferrer" className="underline">{t("fijar.abrir")}</a></p>
-                : <button type="button" className="boton" disabled={haciendo !== null} onClick={() => void fijar()}>{t("fijar.boton")}</button>}
-            </div>
-          )}
-          <div role="status">{prueba && <Aviso tipo={prueba === "si" ? "ok" : "alerta"}>{t(`prueba.${prueba}`)}</Aviso>}</div>
-          <p className="max-w-prose text-xs text-tenue">{t("abierto")}</p>
-        </>
+        <Listo e={e} conexion={conexion} haciendo={haciendo} prueba={prueba} permiso={permiso} conectar={() => void conectar()} probar={() => void probar()}
+          fijar={() => void fijar()} quitar={(id) => void pedir({ accion: "quitar", id })} avisar={(activos) => void pedir({ accion: "avisos", activos })} />
       )}
     </section>
   );

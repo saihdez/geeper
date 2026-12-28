@@ -47,6 +47,7 @@ export interface Motores {
 }
 
 type PlanAudio = Extract<Plan, { clase: "audio" }>;
+type PlanImagen = Extract<Plan, { clase: "image" }>;
 
 /** Dice `plan.prompt` con su voz, sea rápida, de estudio o guardada, y deja el WAV. Las dos últimas toman su turno de la tarjeta. */
 export async function decirVoz(ctx: ContextoArtcraft, plan: PlanAudio, wav: string, motores: Partial<Motores> = {}): Promise<void> {
@@ -105,7 +106,7 @@ async function medidasDeImagen(ruta: string): Promise<[number, number]> {
   return stdout.trim().split(",").map(Number) as [number, number];
 }
 
-async function agrandarParaEstudio(ctx: ContextoArtcraft, plan: Extract<Plan, { clase: "image" }>, trabajo: string, dirCorrida: string, agrandar: typeof agrandarFoto): Promise<{ medios: string[] }> {
+async function agrandarParaEstudio(ctx: ContextoArtcraft, plan: PlanImagen, trabajo: string, dirCorrida: string, agrandar: typeof agrandarFoto): Promise<{ medios: string[] }> {
   const original = await leerMedio(plan.referencias[0] ?? "");
   if (!original || original.clase !== "image") throw new Error("Ya no está la foto. Elige otra y vuelve a pedirlo.");
   await fs.mkdir(dirCorrida, { recursive: true });
@@ -121,16 +122,46 @@ async function agrandarParaEstudio(ctx: ContextoArtcraft, plan: Extract<Plan, { 
   }
 }
 
+async function audioParaArtcraft(ctx: ContextoArtcraft, plan: PlanAudio, trabajo: string, dirCorrida: string, motores: Motores): Promise<{ medios: string[] }> {
+  const wav = await generarSonido(ctx, plan, dirCorrida, motores);
+  const m = await guardarMedio({ ruta: wav }, { origen: "generado", prompt: plan.prompt, modelo: plan.modelo, motor: motorDelPlan(plan), trabajo, ...(plan.nombre ? { nombre: plan.nombre } : {}) });
+  await fs.rm(wav, { force: true });
+  ctx.log(`ArtCraft: listo el audio (${m.token})`);
+  return { medios: [m.token] };
+}
+
+/** El mismo pedido con cada modelo, de a uno. */
+async function generarComparadas(ctx: ContextoArtcraft, op: Parameters<Motores["imagenes"]>[0], comparar: ReturnType<typeof ajustesComparar>, motores: Motores): Promise<string[]> {
+  const salidas: string[] = [];
+  for (const [i, c] of comparar.entries()) {
+    ctx.log(`Comparar: ${c.nombre} (${c.ajustes.model_type})`);
+    const [una] = await motores.imagenes({ ...op, ajustes: c.ajustes, dirCorrida: path.join(op.dirCorrida, String(i + 1)) });
+    if (!una) throw new Error(`${c.nombre} no dejó su imagen.`);
+    salidas.push(una);
+  }
+  return salidas;
+}
+
+/** Lo que se le hace a la imagen que dejó el modelo: pegar la zona cambiada en la original y escribirle el rótulo. */
+async function retocarSalida(plan: PlanImagen, cruda: string, dirCorrida: string, n: number): Promise<string> {
+  let salida = cruda;
+  if (plan.zona) {
+    salida = path.join(dirCorrida, `pegada-${n}.png`);
+    await pegarZona(dirCorrida, cruda, salida);
+  }
+  if (plan.rotulo) {
+    const conTexto = path.join(dirCorrida, `rotulo-${n}.png`);
+    const [ancho, alto] = await medidasDeImagen(salida);
+    await rotular(salida, { ancho, alto }, plan.rotulo.texto, plan.rotulo.lugar, conTexto);
+    salida = conTexto;
+  }
+  return salida;
+}
+
 export async function generarParaArtcraft(ctx: ContextoArtcraft, trabajo: string, payload: unknown, motores: Motores = { imagenes: generarImagenes, plano: generarPlano }): Promise<{ medios: string[]; lote?: string }> {
   const plan = Plan.parse((payload as { plan?: unknown } | null)?.plan);
   const dirCorrida = path.join(dirMotor(), "corridas", `${new Date().toISOString().replace(/[:.]/g, "-")}-${trabajo}`);
-  if (plan.clase === "audio") {
-    const wav = await generarSonido(ctx, plan, dirCorrida, motores);
-    const m = await guardarMedio({ ruta: wav }, { origen: "generado", prompt: plan.prompt, modelo: plan.modelo, motor: motorDelPlan(plan), trabajo, ...(plan.nombre ? { nombre: plan.nombre } : {}) });
-    await fs.rm(wav, { force: true });
-    ctx.log(`ArtCraft: listo el audio (${m.token})`);
-    return { medios: [m.token] };
-  }
+  if (plan.clase === "audio") return audioParaArtcraft(ctx, plan, trabajo, dirCorrida, motores);
   if (plan.clase === "image" && plan.agrandar) return agrandarParaEstudio(ctx, plan, trabajo, dirCorrida, motores.agrandar ?? agrandarFoto);
   const referencias = plan.clase === "image" ? await Promise.all(plan.referencias.map(rutaDe)) : [];
   const inicio = plan.clase === "video" && plan.inicio ? await rutaDe(plan.inicio) : undefined;
@@ -146,30 +177,13 @@ export async function generarParaArtcraft(ctx: ContextoArtcraft, trabajo: string
   const op = { instalacion: instalacionWan2gp(), ajustes, dirCorrida, signal: ctx.signal, log: ctx.log, alAvanzar: ctx.alAvanzar };
   const comparar = plan.clase === "image" && plan.comparar ? ajustesComparar(plan, semilla) : [];
   let salidas: string[];
-  if (comparar.length) {
-    salidas = [];
-    for (const [i, c] of comparar.entries()) {
-      ctx.log(`Comparar: ${c.nombre} (${c.ajustes.model_type})`);
-      const [una] = await motores.imagenes({ ...op, ajustes: c.ajustes, dirCorrida: path.join(dirCorrida, String(i + 1)) });
-      if (!una) throw new Error(`${c.nombre} no dejó su imagen.`);
-      salidas.push(una);
-    }
-  } else salidas = plan.clase === "video" ? [await motores.plano(op)] : await motores.imagenes(op);
+  if (comparar.length) salidas = await generarComparadas(ctx, op, comparar, motores);
+  else salidas = plan.clase === "video" ? [await motores.plano(op)] : await motores.imagenes(op);
   if (!salidas.length) throw new Error("Wan2GP terminó sin dejar el archivo.");
   const lote = salidas.length > 1 ? nuevoToken("lote") : undefined;
   const medios: string[] = [];
   for (const [i, cruda] of salidas.entries()) {
-    let salida = cruda;
-    if (zona) {
-      salida = path.join(dirCorrida, `pegada-${i + 1}.png`);
-      await pegarZona(dirCorrida, cruda, salida);
-    }
-    if (plan.clase === "image" && plan.rotulo) {
-      const conTexto = path.join(dirCorrida, `rotulo-${i + 1}.png`);
-      const [ancho, alto] = await medidasDeImagen(salida);
-      await rotular(salida, { ancho, alto }, plan.rotulo.texto, plan.rotulo.lugar, conTexto);
-      salida = conTexto;
-    }
+    const salida = plan.clase === "image" ? await retocarSalida(plan, cruda, dirCorrida, i + 1) : cruda;
     const m = await guardarMedio({ ruta: salida }, { origen: "generado", lote, prompt: plan.prompt, modelo: plan.modelo, motor: comparar[i]?.nombre ?? motorDelPlan(plan), trabajo });
     medios.push(m.token);
     // Ya está guardado: se quita la copia de la corrida (sólo si de verdad quedó dentro de ella).

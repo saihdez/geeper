@@ -86,6 +86,24 @@ const MAX_FILAS = 600;
 const MAX_IMAGENES = 200;
 const RECIENTE_MS = 30 * 60_000;
 
+/** Lo que sigue en marcha, o falló hace poco. */
+function estaALaVista(t: TrabajoImagen, ahora: number): boolean {
+  if (!TERMINADOS.includes(t.estado)) return true;
+  return FALLOS.includes(t.estado) && ahora - new Date(t.terminado ?? t.creado).getTime() < RECIENTE_MS;
+}
+
+/** Las imágenes de un trabajo que siguen en la biblioteca, hasta `max`. */
+async function imagenesDe(t: TrabajoImagen, max: number): Promise<ImagenGuardada[]> {
+  const imagenes: ImagenGuardada[] = [];
+  for (const [i, token] of t.medios.entries()) {
+    if (imagenes.length >= max) break;
+    const m = await leerMedio(token);
+    if (!m || m.clase !== "image" || m.quitado) continue;
+    imagenes.push({ token, pedido: t.pedido || (m.prompt ?? ""), ...(t.modelos?.[i] ? { modelo: t.modelos[i] } : {}), ...(t.accion ? { accion: t.accion, origen: t.origen } : {}), ancho: m.ancho ?? null, alto: m.alto ?? null, creado: m.creado, trabajo: t.id });
+  }
+  return imagenes;
+}
+
 /** «Tus imágenes»: las que hizo ShadyAI y siguen en la biblioteca, de la más nueva a la más vieja. */
 export async function listarImagenesShady(ahora = Date.now()): Promise<ListaImagenes> {
   const filas = await db.trabajo.findMany({ where: { tipo: { in: [...TIPOS_MOTOR] } }, select: CAMPOS, orderBy: { creado: "desc" }, take: MAX_FILAS });
@@ -94,14 +112,8 @@ export async function listarImagenesShady(ahora = Date.now()): Promise<ListaImag
   for (const f of filas) {
     const t = comoTrabajoImagen(f);
     if (!t) continue;
-    if (!TERMINADOS.includes(t.estado) || (FALLOS.includes(t.estado) && ahora - new Date(t.terminado ?? t.creado).getTime() < RECIENTE_MS)) trabajos.push(t);
-    if (t.estado !== "hecho") continue;
-    for (const [i, token] of t.medios.entries()) {
-      if (imagenes.length >= MAX_IMAGENES) break;
-      const m = await leerMedio(token);
-      if (!m || m.clase !== "image" || m.quitado) continue;
-      imagenes.push({ token, pedido: t.pedido || (m.prompt ?? ""), ...(t.modelos?.[i] ? { modelo: t.modelos[i] } : {}), ...(t.accion ? { accion: t.accion, origen: t.origen } : {}), ancho: m.ancho ?? null, alto: m.alto ?? null, creado: m.creado, trabajo: t.id });
-    }
+    if (estaALaVista(t, ahora)) trabajos.push(t);
+    if (t.estado === "hecho") imagenes.push(...(await imagenesDe(t, MAX_IMAGENES - imagenes.length)));
   }
   const marcas = leerPertenencias();
   for (const t of trabajos) t.negocioId = marcas.get(`trabajo:${t.id}`) ?? null;
