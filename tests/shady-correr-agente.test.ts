@@ -240,3 +240,38 @@ describe("«¿Lo integro?» en el teléfono", () => {
     expect(integrar).not.toHaveBeenCalled();
   });
 });
+
+describe("lo que sigue al terminar una vuelta", () => {
+  /** Los tres pasos anotan si los llamaron y en qué estado se guardó la tarea. */
+  function conPaso(tarea: object) {
+    const guardados: string[] = [];
+    const pasos = { avanzarMapa: vi.fn(async () => true), continuarTarea: vi.fn(async () => {}), alTerminar: vi.fn() };
+    const { avanzarMapa, continuarTarea, alTerminar } = pasos;
+    const r = iniciar(null, true, { tarea, mundo: {
+      avanzarMapa, continuarTarea, prs: { alTerminar }, esDePr: () => true, ultimoTexto: () => "Listo", tareas: new Map(),
+      guardar: (t: { estado: string }) => { guardados.push(t.estado); },
+    } });
+    return { ...r, pasos, guardados };
+  }
+  const casos = [
+    ["el próximo lote del arreglo", "avanzarMapa", { arreglo: {} }, [false]],
+    ["el mensaje en cola", "continuarTarea", { cola: [{ pedido: "otro" }] }, [{ pedido: "otro" }, true]],
+    ["el cierre del PR", "alTerminar", { pr: { numero: 7 } }, ["Listo"]],
+  ] as const;
+
+  it.each(casos)("si salió bien, sigue con %s sin mostrarla como lista", async (_, paso, extra, datos) => {
+    const { tarea, cerrar, pasos, guardados } = conPaso(extra);
+    await cerrar(0);
+    for (const [nombre, fn] of Object.entries(pasos)) expect(fn).toHaveBeenCalledTimes(nombre === paso ? 1 : 0);
+    expect(pasos[paso]).toHaveBeenCalledWith(tarea, ...datos);
+    expect(guardados).not.toContain("lista");
+  });
+
+  it.each(casos)("si falló, no sigue con %s y queda en error", async (_, _paso, extra) => {
+    const { tarea, cerrar, pasos, guardados } = conPaso(extra);
+    await cerrar(1, "se rompió");
+    for (const fn of Object.values(pasos)) expect(fn).not.toHaveBeenCalled();
+    expect(tarea.estado).toBe("error");
+    expect(guardados.at(-1)).toBe("error");
+  });
+});
