@@ -36,7 +36,7 @@ que cualquier pieza se pueda reabrir y corregir una escena sin rehacer el video.
 |---|---|---|
 | MoneyPrinterTurbo (MIT, Docker, API en `127.0.0.1:8080`) | Tema → short en ~3 min | Motor de **volumen**: guion, voz, imágenes SDXL y armado base |
 | `mpt-acabado` | Short de MPT → acabado Hyperframes en ~55 s | Se vuelve el compilador «MPT → `geeper.json`» |
-| Hyperframes 0.9.27 (Apache 2.0) | Render 1080×1920 verificado, preview en vivo | **Compositor principal**: motion graphics, subtítulos karaoke, marca, tarjetas |
+| Hyperframes 0.10.79 (Apache 2.0) | Render 1080×1920 verificado, preview en vivo | **Compositor principal**: motion graphics, subtítulos karaoke, marca, tarjetas |
 | OpenMontage (AGPLv3) + Wan 2.2 TI2V-5B (Apache 2.0) | Wan hasta 576×1024, ~5 min por 2 s | Motor de **planos generativos** y pipelines premium; siempre como proceso aparte |
 | Remotion 4 (licencia Remotion) | Render verificado | Opcional; sólo si una pieza lo pide (§9) |
 | Kokoro, Piper, whisper.cpp / whisper `medium` | Voces es-MX/es-ES, tiempos por palabra | Voz y alineación de subtítulos |

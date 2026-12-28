@@ -185,7 +185,7 @@ async function main() {
     "@prisma/client": versionDe(real("@prisma/client")),
     "@prisma/adapter-better-sqlite3": versionDe(adaptador),
     "better-sqlite3": versionDe(path.join(adaptador, "..", "..", "better-sqlite3")),
-    hyperframes: process.env.GEEPER_HYPERFRAMES_VERSION ?? "0.9.27",
+    hyperframes: process.env.GEEPER_HYPERFRAMES_VERSION ?? "0.10.79",
     // REN-10: el render copia node_modules/gsap/dist/gsap.min.js al proyecto en vez de bajarlo del CDN.
     gsap: versionDe(real("gsap")),
     "playwright-core": versionDe(real("playwright-core")),

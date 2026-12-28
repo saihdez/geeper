@@ -1,7 +1,7 @@
 "use client";
 /**
  * Vista previa en vivo del geeper.json actual con <hyperframes-player> (el player oficial de Hyperframes
- * 0.9.27): sin renderizar, se ve cada cambio en cuanto se guarda la versión.
+ * 0.10.79): sin renderizar, se ve cada cambio en cuanto se guarda la versión.
  */
 import { createElement, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";

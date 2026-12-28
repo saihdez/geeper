@@ -292,8 +292,8 @@
       "como": [
         "binario"
       ],
-      "version": "0.9.27",
-      "revisado": "2026-11-19",
+      "version": "0.10.79",
+      "revisado": "2026-12-27",
       "que": "Motor de render (HTML → video), `check` y `snapshot`. Fijado en HYPERFRAMES_VERSION.",
       "archivos": [
         "src/lib/rutas.ts",

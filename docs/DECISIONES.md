@@ -155,12 +155,12 @@ descartado está en `docs/HEREDADO.md`.
 El editor tiene dos pestañas: «En vivo» y «Último render». «En vivo» compila la versión actual sin
 renderizar (`src/lib/vista-previa.ts`: mezcla + compilación, ~0,8 s la primera vez y ~30 ms después,
 cacheado por versión, compilador y plantilla en `build/vista-<formato>/`) y la reproduce con
-`@hyperframes/player` 0.9.27, de la misma versión que el render. Al guardar una edición se ve al
+`@hyperframes/player` 0.10.79, de la misma versión que el render. Al guardar una edición se ve al
 instante; el QC y la descarga siguen siendo del render.
 
 **Choque encontrado:** si la composición expone `window.__timelines`, el player la maneja «en directo»
 (sólo GSAP) y no inyecta el runtime de Hyperframes, que es quien muestra y oculta cada clip: se veía
-siempre el último clip. La vista previa enlaza una copia local de `@hyperframes/core` 0.9.27
+siempre el último clip. La vista previa enlaza una copia local de `@hyperframes/core` 0.10.79
 (`hyperframe.runtime.iife.js`, sin CDN); el HTML del render no cambia. Verificado en Chrome headless:
 listo en ~0,5 s, duración 57,44 s igual al render y saltos exactos con el mismo clip y subtítulo que el
 render (`scripts/ui/vista-en-vivo.ts`).
@@ -2439,9 +2439,13 @@ lo actualiza con respaldo y vuelta atrás.
   Sistema → «Skills de los agentes» ahora avisa de ese fallo.
 - **cloudflare:** son 25 skills para programar sobre su nube, que aquí no se usa. Lo único nuestro es Turnstile (Booka) y el túnel de Rumbo.
   Cuando Farol abra el alta con Turnstile (`ALTA-PUBLICA.md`), conviene leer `turnstile-spin` de `cloudflare/skills`.
-- **hyperframes:** sigue en 0.9.27. La 0.10.79 dio una imagen idéntica (SSIM 1,0) en una pieza de 2 s por CPU, y `beats` responde igual que lo que
-  lee Geeper. Falta `check`, un proyecto real con audio y las pruebas de `/novedades`: la PC no tenía memoria libre. Subirla cambia la huella de
-  los renders y de los tiempos por palabra, así que los proyectos se vuelven a calcular una vez.
+- **hyperframes:** pasa de 0.9.27 a **0.10.79** (`HYPERFRAMES_VERSION`), con sus seis skills del mismo tag. Comparadas con dos proyectos ya hechos, por CPU:
+  - Video entero de 42 s: audio idéntico muestra por muestra; imagen con SSIM 0,979 (mínimo 0,921). La diferencia es el remuestreo del zoom, de
+    alrededor de 0,1 px y con la misma nitidez; no crece a lo largo del video ni se ve.
+  - Otro de 40 s: `check` sin errores en las dos (la nueva suma avisos `duplicate_media_discovery_risk`, que no frenan), y el reproductor de «En vivo»
+    da la misma duración, los mismos saltos y la misma imagen. No se probó dentro de la pantalla de Geeper ni con la tarjeta.
+  - Cambia la huella de los renders y de los tiempos por palabra: cada proyecto se vuelve a calcular una vez. Para volver atrás, `git revert` del commit
+    y `pnpm install`.
 
 ## 133. Atajos a la vista y documentación al día, y qué se tomó de otros cinco repos (2026-12-27)
 
@@ -2474,7 +2478,7 @@ Claude Code puede leer la documentación de la versión que el repo tiene instal
 | video-use | «Medir el archivo terminado»: el QC avisa de pantalla en negro (≥ 0,3 s) y de partes mudas (≥ 2 s), sin bloquear. En 7 videos ya hechos no dio falsas alarmas y encontró uno con 3 s mudos al final |
 | claude-video | «Primero los subtítulos que ya trae el video»: al buscar momentos se puntúa todo el material por lo que se dice y por las risas anotadas (`src/lib/habla-fuente.ts`), sin transcribirlo. Whisper sigue afinando los bordes |
 | ffmpeg-skill | Herramienta de los agentes en todos los repos, no de la app: Geeper ya hace lo mismo por su cuenta |
-| HyperFrames | Sigue en 0.9.27. La 0.10.79 se probó aparte, sin tarjeta, con 6 s de un proyecto: abre, revisa y sale parecido, no idéntico (SSIM 0,961 en todos los fotogramas). Completa el `check` que faltaba en §135; quedan un proyecto entero con audio y las pruebas de `/novedades`. Publica varias versiones por día y algunas corrigen cuadros negros de la anterior |
+| HyperFrames | Se subió de 0.9.27 a 0.10.79 después de comparar un video entero: ver §135. Publica varias versiones por día y algunas corrigen cuadros negros de la anterior: se cambia sólo con prueba |
 | Whisper | Sin cambios: el repo de OpenAI no publica desde junio de 2025 y whisper.cpp con `medium` da los mejores tiempos medidos (`MODELOS.md`) |
 
 - **Fuera de la app:** `skills-video` (timer diario) mantiene `ffmpeg-skill` y `mirar-video`, que le da a cualquier agente los fotogramas y el texto de un video con el

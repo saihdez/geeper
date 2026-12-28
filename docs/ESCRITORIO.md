@@ -25,7 +25,7 @@ cosas y `src/lib/plataforma.ts` lo traduce para todo el código:
 | Datos (proyectos, base) | `~/geeper-data` | `Documentos\Geeper` | `~/Documents/Geeper` | `~/Documents/Geeper` |
 | Herramientas (venvs, CLIs, modelos) | `~/dev/video-tools` | `%LOCALAPPDATA%\Geeper\herramientas` | `~/Library/Application Support/Geeper/herramientas` | `~/.local/share/geeper/herramientas` |
 | ffmpeg | `~/.local/bin` (NVENC) | incluido (Gyan 9.1, NVENC) | incluido (9.0.2, VideoToolbox) | incluido (BtbN, con NVENC) |
-| Hyperframes | `npx hyperframes@0.9.27` | incluido (paquete npm) | incluido | incluido |
+| Hyperframes | `npx hyperframes@0.10.79` | incluido (paquete npm) | incluido | incluido |
 | whisper-cli | lo compila Hyperframes | incluido (whisper.cpp v1.9.5, CPU) | incluido (compilado con Metal) | incluido (compilado en el empaquetado, CPU) |
 | uv (crea los Python) | el del PATH | incluido (0.13.9) | incluido |
 | Python (voz, clips) | venvs de `~/dev/video-tools` | los crea «Preparar el estudio» en Herramientas | ídem | ídem |

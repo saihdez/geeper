@@ -62,7 +62,7 @@ pnpm run setup        # genera el cliente de Prisma, crea ~/geeper-data/geeper.d
 pnpm run doctor       # sólo lectura: dice qué falta y cómo arreglarlo
 ```
 
-La primera vez, `npx hyperframes@0.9.27` se descarga solo (necesita internet).
+La primera vez, `npx hyperframes@0.10.79` se descarga solo (necesita internet).
 
 ## Uso
 
@@ -168,7 +168,7 @@ horizontal (p. ej. un clip propio subido) se puede reencuadrar siguiendo la cara
 
 Datos de cada proyecto en `~/geeper-data/<slug>/`: `geeper.json`, `assets/`, `renders/`
 (`v<N>-<perfil>.mp4`, su `.qc.json` y la hoja de contacto), `manifiestos/`, `logs/` y `build/` (el
-proyecto Hyperframes compilado; se abre con `npx hyperframes@0.9.27 preview build/hf-9x16`).
+proyecto Hyperframes compilado; se abre con `npx hyperframes@0.10.79 preview build/hf-9x16`).
 
 ## Cómo está hecho
 

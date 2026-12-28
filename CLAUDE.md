@@ -24,7 +24,7 @@ necesita (mapa más abajo).
 - **Puerto 3300** es el de Geeper en uso; el 3000 es de Farol y de Remotion.
 - **Secretos nunca en git** (`.env*`, claves de las redes, `redes.json`).
 - **`geeper.json` es la fuente de verdad** de cada proyecto (esquema Zod en `src/lib/esquema.ts`).
-  Hyperframes (0.9.27 fijado) es un destino de compilación, no el formato guardado.
+  Hyperframes (0.10.79 fijado) es un destino de compilación, no el formato guardado.
 - **Sesiones en paralelo:** otra sesión suele editar el repo a la vez. Antes de crear un archivo,
   comprueba que no exista; commitea sólo lo tuyo; no uses `git stash` sin etiqueta ni `git reset --hard`.
 - Commits: Conventional Commits en español. Sin push hasta que el dueño pida publicar una versión.
