@@ -123,6 +123,9 @@ label:has(input.sr-only:focus-visible), label:has(input[type="file"]:focus-visib
 :where(button, summary, [role="button"]) { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 @media (pointer: coarse) {
   :where(a, button, summary, [role="button"]):active:not(:disabled, .boton, [class*="opcion"]) { opacity: .7; }
+  /* Un enlace o un paso bajito se toca bien sin ocupar más lugar en la pantalla. */
+  .zona-toque { position: relative; }
+  .zona-toque::after { content: ""; position: absolute; inset: -.625rem -.25rem; }
 }
 @media (prefers-reduced-motion: reduce) { .boton:active:not(:disabled) { transform: none; } }
 /* Aviso «Geeper está en pausa» (components/motor.tsx): oculto salvo con html[data-motor="apagado"]. */
@@ -283,6 +286,7 @@ html[data-panel="cerrado"] { --ancho-panel: 4.25rem; }
 .pastilla-sutil { display: inline-flex; align-items: center; gap: .35rem; min-height: 1.875rem; border-radius: 9999px; padding: .25rem .6rem;
   font-size: .75rem; color: var(--color-tenue); white-space: nowrap; transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out); }
 button.pastilla-sutil:hover { background: rgb(var(--tinta) / .08); color: var(--color-texto-2); }
+button.pastilla-sutil:is([aria-pressed="true"], [aria-selected="true"]) { background: rgb(var(--tinta) / .15); color: var(--color-texto); }
 button.pastilla-sutil:focus-visible { outline: 2px solid var(--color-acento); outline-offset: 1px; }
 .pastilla:focus-visible { outline: 2px solid var(--color-acento); outline-offset: 1px; }
 .boton-redondo { display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem; flex: none;

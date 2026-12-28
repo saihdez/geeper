@@ -114,7 +114,7 @@ function Pasos({ actual, ir }: { actual: number; ir?: (n: number) => void }) {
         const puede = !!ir && i >= 1 && i !== actual;
         return (
           <li key={p}>
-            <button type="button" disabled={!puede} aria-current={i === actual ? "step" : undefined} className={`flex items-center gap-1.5 ${CLASE_PASO[estado]}`} onClick={() => ir?.(i)}>
+            <button type="button" disabled={!puede} aria-current={i === actual ? "step" : undefined} className={`zona-toque flex items-center gap-1.5 ${CLASE_PASO[estado]}`} onClick={() => ir?.(i)}>
               <span className={`grid h-5 w-5 place-items-center rounded-full text-xs font-bold ${CIRCULO_PASO[estado]}`}>{estado === "hecho" ? "✓" : i + 1}</span>
               {t(p)}
             </button>
@@ -221,7 +221,7 @@ export function NuevaWeb() {
   return (
     <div className="space-y-3 max-lg:space-y-2">
       <div className="space-y-2 lg:flex lg:items-center lg:gap-6 lg:space-y-0">
-        <Link href="/webs" className="block text-xs text-tenue hover:text-white">{t("volver")}</Link>
+        <Link href="/webs" className="zona-toque block w-fit text-xs text-tenue hover:text-white">{t("volver")}</Link>
         <Pasos actual={0} />
       </div>
       <h1 className="titulo-pagina">{t("titulo")}</h1>
@@ -420,7 +420,7 @@ export function VistaWeb({ id }: { id: string }) {
 
   return (
     <div className="space-y-5">
-      <Link href="/webs" className="text-xs text-tenue hover:text-white">{t("volver")}</Link>
+      <Link href="/webs" className="zona-toque text-xs text-tenue hover:text-white">{t("volver")}</Link>
       <Pasos actual={actual} ir={setPaso} />
       <h1 className="titulo-pagina">{web.negocio.nombre}</h1>
       {falla && <Aviso tipo="error">{falla}</Aviso>}

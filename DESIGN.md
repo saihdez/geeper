@@ -20,6 +20,7 @@ ArtCraft Launcher, por ejemplo) en cómo se organiza una pantalla, nunca en cóm
 - **Controles:** `.boton` y `.boton-primario`; para elegir entre pocas opciones o pestañas, `.segmentado` con
   `.segmento` dentro (marca lo elegido con `aria-selected`, `aria-pressed` o `aria-checked`). Interruptores como los
   de iOS (`Interruptor` en `media-ajustes.tsx`). Ajustes en grupos (`Caja` + `Fila`).
+- **Tocar con el dedo:** un enlace o un paso más bajo que un botón lleva `zona-toque`: agranda dónde se toca, no lo que ocupa.
 - **Pantallas largas:** si no entra en una vista (1440×900 y 390×844 en el teléfono), se parte en secciones con `Secciones` y las listas van de a páginas con `usePaginado`
   (`src/components/ventanas.tsx`). Nada de apilar tarjetas hacia abajo ni de crear otras pestañas a mano.
 - **Dibujos:** una sección vacía o un 404 puede llevar un dibujo de línea que responde al cursor (`Dibujo` en

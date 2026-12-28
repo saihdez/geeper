@@ -54,6 +54,11 @@ describe("la letra se lee sobre la página y sobre una tarjeta (4,5:1)", () => {
   });
 });
 
+it("en claro, el texto gris y los enlaces se leen también sobre lo gris y lo elegido (buscador, pestañas, etiquetas)", () => {
+  for (const fondo of ["#e6e6e9", "#e1e1e4", "#dddddd", "#d2d2d7", "#d2e3f8"]) expect(contraste(rgb(claro, "tenue"), leerColor(fondo)!), `tenue sobre ${fondo}`).toBeGreaterThanOrEqual(4.5);
+  for (const fondo of ["#d9ebff", "#cfe1f8"]) expect(contraste(rgb(claro, "enlace"), leerColor(fondo)!), `enlace sobre ${fondo}`).toBeGreaterThanOrEqual(4.5);
+});
+
 it("Enter no manda ni elige mientras se compone una letra", () => {
   expect(componiendo({ nativeEvent: { isComposing: true } })).toBe(true);
   expect(componiendo({ nativeEvent: { isComposing: false, keyCode: 229 } })).toBe(true);
