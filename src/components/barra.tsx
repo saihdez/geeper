@@ -11,7 +11,7 @@
 import { BotonActualizar } from "@/components/actualizar-geeper";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useId, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { Icono, IconoMenu, IconoPanel } from "@/components/iconos-secciones";
 import { AccionesGlobales, useEsAncha } from "@/components/cabecera";
 import { AvisoMotor } from "@/components/motor";
@@ -50,16 +50,29 @@ export function Barra({ donde = null }: { donde?: string | null }) {
   const ancha = useEsAncha();
   // En el teléfono, el menú está abierto en la página donde se abrió: al ir a otra se cierra solo.
   const [abiertoEn, setAbiertoEn] = useState<string | null>(null);
-  const menuAbierto = abiertoEn === ruta;
+  const menuAbierto = !ancha && abiertoEn === ruta;
+  const botonMenu = useRef<HTMLButtonElement>(null);
   // Todas las herramientas están a la vista hasta que la persona pliega un grupo.
   const [plegados, setPlegados] = useState<GrupoDestino[]>([]);
 
   useEffect(() => {
     if (!menuAbierto) return;
-    const tecla = (e: KeyboardEvent) => e.key === "Escape" && setAbiertoEn(null);
+    const nav = document.getElementById(idSecciones);
+    const contenido = document.getElementById("contenido");
+    const anterior = contenido?.inert;
+    if (contenido) contenido.inert = true;
+    nav?.querySelector<HTMLElement>('[aria-current="page"], a[href], select')?.focus({ preventScroll: true });
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented || document.querySelector("dialog[open]")) return;
+      setAbiertoEn(null);
+      botonMenu.current?.focus();
+    };
     window.addEventListener("keydown", tecla);
-    return () => window.removeEventListener("keydown", tecla);
-  }, [menuAbierto]);
+    return () => {
+      if (contenido) contenido.inert = !!anterior;
+      window.removeEventListener("keydown", tecla);
+    };
+  }, [menuAbierto, idSecciones]);
 
   // Una app Craft abierta ocupa toda la ventana y trae su propia barra para volver.
   if (ruta.startsWith("/media/")) return null;
@@ -123,11 +136,11 @@ export function Barra({ donde = null }: { donde?: string | null }) {
       </a>
       <header className="panel-lateral" data-menu={menuAbierto ? "abierto" : undefined}>
         <div className="panel-cabeza">
-          <button type="button" className="panel-menu" aria-expanded={menuAbierto} aria-controls={idSecciones}
+          <button ref={botonMenu} type="button" className="panel-menu" aria-expanded={menuAbierto} aria-controls={idSecciones}
             aria-label={menuAbierto ? t("cerrarMenu") : t("abrirMenu")} onClick={() => setAbiertoEn(menuAbierto ? null : ruta)}>
             <IconoMenu abierto={menuAbierto} />
           </button>
-          <Link href="/" className="panel-marca">
+          <Link href="/" className="panel-marca" onClick={() => setAbiertoEn(null)}>
             Geeper
             {/* Cuál Geeper es (Windows, Linux, Mac o En vivo): con varios en la misma PC se distinguen. */}
             {donde && <span className="ml-1.5 rounded bg-[rgb(var(--tinta)/.08)] max-[430px]:sr-only px-1.5 py-0.5 align-middle text-[11px] font-medium text-tenue">{donde}</span>}
@@ -144,7 +157,7 @@ export function Barra({ donde = null }: { donde?: string | null }) {
         </div>
         {menuSecciones()}
       </header>
-      {menuAbierto && <div className="panel-fondo" aria-hidden="true" onClick={() => setAbiertoEn(null)} />}
+      {menuAbierto && <div className="panel-fondo" aria-hidden="true" onClick={() => { setAbiertoEn(null); botonMenu.current?.focus(); }} />}
       {/* El aviso del motor queda en su lugar (no flota): fijo arriba taparía la página al bajar. */}
       <AvisoMotor />
     </>

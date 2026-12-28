@@ -3,6 +3,18 @@ import { useEffect, useState } from "react";
 import type { ListaNegocios } from "@/lib/negocios";
 import { AL_CAMBIAR_NEGOCIOS, cargarNegocios } from "@/lib/perfil-cliente";
 
+// Los selectores y formularios que se montan juntos comparten sólo la lectura en curso.
+let pendiente: Promise<ListaNegocios> | undefined;
+function lectura() {
+  if (!pendiente) {
+    const actual = cargarNegocios().finally(() => {
+      if (actual === pendiente) pendiente = undefined;
+    });
+    pendiente = actual;
+  }
+  return pendiente;
+}
+
 /** La lista de negocios, al día aunque la cambie otra parte de la pantalla. null mientras carga. */
 export function useNegocios() {
   const [lista, setLista] = useState<ListaNegocios | null>(null);
@@ -13,7 +25,9 @@ export function useNegocios() {
       // Una lectura iniciada antes de elegir otra marca no debe deshacer el cambio.
       const turno = ++version;
       try {
-        const nueva = (aviso as CustomEvent<ListaNegocios> | undefined)?.detail ?? await cargarNegocios();
+        const cambio = (aviso as CustomEvent<ListaNegocios> | undefined)?.detail;
+        if (cambio) pendiente = undefined;
+        const nueva = cambio ?? await lectura();
         if (turno !== version) return;
         setLista(nueva);
         setError(null);

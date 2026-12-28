@@ -59,12 +59,18 @@ export function TareasWeb({ alTerminar }: { alTerminar: () => Promise<void> }) {
       {datos?.tareas.some(x => !x.id && !x.fallo) && <p className="text-xs text-tenue">{t("fondo.ayuda")}</p>}
       {datos?.tareas.map(x => (
         <div key={x.tarea} className="flex flex-wrap items-center gap-2">
-          <div className="min-w-0 flex-1 space-y-1">
+          <div className="min-w-0 flex-[1_1_12rem] space-y-1">
             <p className="truncate text-sm font-medium">{x.nombre}</p>
             {x.fallo ? <Aviso tipo="error">{x.fallo}</Aviso> : x.id ?
               <p className="text-xs text-tenue">{t("fondo.lista")}</p> :
-              <progress className="block w-full" aria-label={x.nombre} max={x.encontradas || 1}
-                value={x.encontradas && x.leidas + x.omitidas < x.encontradas ? x.leidas + x.omitidas : undefined} />}
+              <progress className="block w-full" aria-label={x.nombre} max={x.etapa ? 3 : x.encontradas || 1}
+                value={x.etapa ? { analizar: 0, redactar: 1, montar: 2 }[x.etapa] : x.encontradas && x.leidas + x.omitidas < x.encontradas ? x.leidas + x.omitidas : undefined} />}
+            {!x.fallo && !x.id && x.etapa && <p className="text-xs text-tenue" role="status">{t(`repo.${x.etapa}`)}</p>}
+            {x.id && x.resumen && <details className="text-xs text-tenue">
+              <summary className="cursor-pointer">{t(x.resumen.ia ? "repo.fuentes" : "repo.respaldo")} · {x.resumen.repo}</summary>
+              <p className="font-mono">{x.resumen.commit}</p>
+              {x.resumen.fuentes.map(f => <p key={f} className="break-all">{f}</p>)}
+            </details>}
             {!!x.encontradas && <p className="text-xs text-tenue">
               {t("replicar.avance", { leidas: x.leidas, total: x.encontradas, omitidas: x.omitidas })}
             </p>}

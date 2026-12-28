@@ -1,5 +1,5 @@
 "use client";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Aviso } from "./comun";
 import { EJEMPLO_CSV, leerTabla, MAX_FILAS, type AvisoTabla, type Lectura } from "@/lib/tabla-videos";
@@ -10,6 +10,7 @@ import { EJEMPLO_CSV, leerTabla, MAX_FILAS, type AvisoTabla, type Lectura } from
  */
 export function TablaVideos({ texto, alCambiar }: { texto: string; alCambiar: (texto: string) => void }) {
   const t = useTranslations("tablaVideos");
+  const [error, setError] = useState<string>();
   const archivo = useRef<HTMLInputElement>(null);
   const textoAviso = (a: AvisoTabla) => {
     const { clave, ...datos } = a;
@@ -19,12 +20,14 @@ export function TablaVideos({ texto, alCambiar }: { texto: string; alCambiar: (t
 
   async function subir(f: File | undefined) {
     if (!f) return;
-    if (/\.xlsx?$/i.test(f.name)) {
-      alert(t("excel"));
-      return;
-    }
-    alCambiar(await f.text());
     if (archivo.current) archivo.current.value = "";
+    if (/\.xlsx?$/i.test(f.name)) return setError(t("excel"));
+    setError(undefined);
+    try {
+      alCambiar(await f.text());
+    } catch {
+      setError(t("falloLectura"));
+    }
   }
 
   const ejemplo = `data:text/csv;charset=utf-8,${encodeURIComponent(`﻿${EJEMPLO_CSV}`)}`;
@@ -39,9 +42,10 @@ export function TablaVideos({ texto, alCambiar }: { texto: string; alCambiar: (t
         <input ref={archivo} type="file" accept=".csv,.tsv,.txt,text/csv,.xlsx,.xls" className="sr-only" aria-label={t("subirAria")} onChange={(e) => void subir(e.target.files?.[0])} />
         {texto && <button type="button" className="boton" onClick={() => alCambiar("")}>{t("quitar")}</button>}
       </div>
+      {error && <Aviso tipo="error">{error}</Aviso>}
       <label className="block">
         <span className="text-xs text-tenue">{t("pegar")}</span>
-        <textarea className="campo min-h-24 font-mono text-xs" value={texto} onChange={(e) => alCambiar(e.target.value)} placeholder={t("placeholder")} aria-label={t("aria")} />
+        <textarea className="campo min-h-24 font-mono text-xs" value={texto} onChange={(e) => { setError(undefined); alCambiar(e.target.value); }} placeholder={t("placeholder")} aria-label={t("aria")} />
       </label>
       {lectura && (
         <>

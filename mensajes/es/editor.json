@@ -53,6 +53,7 @@
     "usaVersion": "Usa la versión actual (v{version}), aunque no esté renderizada.",
     "noLlega": "Lo que no llega igual a FilmCraft",
     "pie": "Lo que guardes o exportes en FilmCraft queda en la carpeta del proyecto (editor/), pero no cambia el proyecto de Geeper. ¿Usas DaVinci Resolve? <enlace>Descarga el paquete para Resolve</enlace>.",
+    "otio": "Descargar solo la línea de tiempo (.otio)",
     "paqueteTrae": "El paquete trae el montaje (qué va dónde) y los subtítulos, con una guía paso a paso. Los videos, la voz y la música se quedan en esta computadora: ábrelo aquí mismo.",
     "noLlegaLista": {
       "i0": "Las animaciones de entrada de los textos y el resaltado palabra por palabra de los subtítulos (el texto y los tiempos sí llegan).",
@@ -883,15 +884,15 @@
         "palabras": "el tiempo de las palabras",
         "subtitulos": "los subtítulos",
         "musica": "el ritmo de la música",
-        "tecnico": "los ajustes del video",
         "musica-nueva": "la música de fondo que faltaba",
+        "tecnico": "los ajustes del video",
         "revision": "la revisión de la imagen"
       }
     },
     "hayQueArreglar": "Hay que arreglarlo: ",
     "paraMirar": "Para mirar: ",
-    "queHacer": "Qué hacer: {hacer}",
     "enQueMomento": "En el minuto {lista}",
+    "queHacer": "Qué hacer: {hacer}",
     "irEscena": "Ir a la escena {n}",
     "yaCambio": "(ya cambió desde que se hizo este video)",
     "fraseFalla": "«{texto}» {porque}.",

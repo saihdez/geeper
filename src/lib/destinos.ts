@@ -75,6 +75,33 @@ export const DESTINOS: Destino[] = [
   { id: "trabajos", ruta: "/trabajos", grupo: "aparte" },
 ];
 
+/** Acciones directas compartidas por Ctrl+K y el asistente, sin duplicar el menú lateral. */
+export const ACCESOS_DIRECTOS = {
+  catalogo: "/negocios/marketing?traer=1",
+  websGuardadas: "/webs",
+  invitacionesGuardadas: "/invitaciones",
+  agenda: "/anuncios/calendario",
+  semana: "/anuncios/semana",
+  plantillasAnuncio: "/anuncios/plantillas",
+  campana: "/anuncios/nueva",
+  marketing: "/negocios/marketing",
+  reporte: "/negocios/reporte",
+  opinion: "/opiniones",
+  consola: "/juegos/consola",
+  pc: "/juegos/pc",
+  conectar: "/sistema/web",
+} as const;
+export type AccesoDirecto = keyof typeof ACCESOS_DIRECTOS;
+
+/** Enlaces antiguos o contextuales que no coinciden con el prefijo de su sección. */
+const SECCION_DE: Record<string, IdDestino> = {
+  "/plantillas": "negocio",
+  "/programa-chat": "apps",
+  "/opiniones": "ayuda",
+  "/videos": "biblioteca",
+  "/proyectos": "biblioteca",
+};
+
 /** Los destinos de un grupo, en el orden del menú. */
 export const destinosDe = (g: GrupoDestino): Destino[] => DESTINOS.filter((d) => d.grupo === g);
 
@@ -84,11 +111,12 @@ export const destinosDe = (g: GrupoDestino): Destino[] => DESTINOS.filter((d) =>
  */
 export function destinoActual(ruta: string): Destino | null {
   let mejor: Destino | null = null;
-  const deVideos = ruta === "/videos" || ruta.startsWith("/videos/") || ruta.startsWith("/proyectos/");
+  const principal = SECCION_DE["/" + ruta.split("/")[1]];
+  if (principal) return DESTINOS.find(d => d.id === principal) ?? null;
   for (const d of DESTINOS) {
     const base = d.seccion ?? d.ruta;
-    const coincide = d.ruta === "/" ? ruta === "/" : d.ruta === "/biblioteca" && deVideos ? true : ruta === base || ruta.startsWith(`${base}/`);
-    if (coincide && (!mejor || d.ruta.length > mejor.ruta.length)) mejor = d;
+    const coincide = d.ruta === "/" ? ruta === "/" : ruta === base || ruta.startsWith(`${base}/`);
+    if (coincide && (!mejor || base.length > (mejor.seccion ?? mejor.ruta).length)) mejor = d;
   }
   return mejor;
 }

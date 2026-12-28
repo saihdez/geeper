@@ -1176,7 +1176,7 @@ function PasoFinal({ c }: { c: CtxEditor }) {
             <div className="tarjeta p-4"><PanelTraducir proyectoId={id} idiomaActual={p.voz.idioma} ocupado={ocupado} /></div>
           ) },
           p && { id: "otro-editor", titulo: te("vOtroEditor"), detalle: te("vOtroEditorDet"), perezoso: true, contenido: (
-            <div className="tarjeta p-4"><PanelOtroEditor proyectoId={id} version={fila.versionActual} /></div>
+            <PanelOtroEditor proyectoId={id} version={fila.versionActual} />
           ) },
           { id: "historial", titulo: te("vHistorial"), detalle: te("vHistorialDet"), ancla: "historial", contenido: (
             <div className="tarjeta p-4">

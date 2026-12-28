@@ -1,3 +1,5 @@
+import { portadaRepo } from "@/lib/webs/desde-repo";
+import type { ContenidoRepo, PedidoRepo } from "@/lib/webs/contenido-repo";
 import { conFauna, leerFauna, esServicios, leerSubmarino, esContacto, leerCielo, esOceanoInterior, incluirOceano, leerHallazgos, leerOceanoInterior, pieDimerso } from "./oceano";
 /**
  * Disco de las webs: `<GEEPER_DATA>/webs/<id>/` con `web.json`, `historial/`, `medios/`, `sitio/`
@@ -712,4 +714,41 @@ export async function compararConReferencia(id: string): Promise<Parecido[]> {
   } finally {
     await fs.rm(tmp, { recursive: true, force: true });
   }
+}
+
+/** La referencia aporta dirección visual. Ninguna página, contacto ni publicación se hereda. */
+export function adaptarDesdeRepo(pedido: PedidoRepo, contenido: ContenidoRepo, propietario: string | null) {
+  return enFila(pedido.baseId, async () => {
+    const base = await leerWeb(pedido.baseId);
+    const id = idNuevo(pedido.nombre);
+    const dir = dirWeb(id);
+    const modelo = base.libre ? await leerDiseno(base.id) : null;
+    const { fuentes, diseno } = portadaRepo(base, modelo, pedido, contenido);
+    const negocio = NegocioWeb.parse({ nombre: pedido.nombre, descripcion: contenido.descripcion,
+      color: base.negocio.color, correo: pedido.correo });
+    const web = Web.parse({ id, negocio, version: VERSION, objetivo: "escriban",
+      estilo: { tema: base.estilo.tema, movimiento: "suave" }, libre: true, elegido: true,
+      secciones: seccionesIniciales(negocio, "escriban"), actualizada: new Date().toISOString() });
+    await fs.mkdir(dir);
+    try {
+      const medios = path.join(dirWeb(base.id), "medios");
+      if (fuentes.size) {
+        if (!(await fs.lstat(medios)).isDirectory()) throw new Error("Faltan las fuentes de la base.");
+        await fs.mkdir(path.join(dir, "medios"));
+        for (const archivo of fuentes) {
+          const origen = path.join(medios, archivo);
+          if (!(await fs.lstat(origen)).isFile()) throw new Error("Fuente de diseño no válida.");
+          await fs.copyFile(origen, path.join(dir, "medios", archivo));
+        }
+      }
+      await escribirAtomico(archivoDiseno(id), JSON.stringify(Diseno.parse(diseno)));
+      await construirSitio(web);
+      anotarNegocio(`webs:${id}`, propietario);
+      await escribirAtomico(path.join(dir, "web.json"), JSON.stringify(web, null, 2));
+      return web;
+    } catch (error) {
+      await fs.rm(dir, { recursive: true, force: true });
+      throw error;
+    }
+  });
 }

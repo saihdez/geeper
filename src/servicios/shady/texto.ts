@@ -1,3 +1,4 @@
+import { NombreRepo } from "@/lib/nombre-repo";
 /**
  * ShadyAI (docs/DECISIONES.md §39): un chat que conversa con Nemotron o con la IA local y que, con
  * Claude Code o Codex (ChatGPT), cambia un repo en una rama aparte que sólo se integra con el «sí» de la persona.
@@ -67,7 +68,7 @@ export const PERMISOS = ["edits", "auto", "manual", "plan"] as const;
 export type Permisos = (typeof PERMISOS)[number];
 const MODO_CLAUDE: Record<Permisos, string> = { edits: "acceptEdits", auto: "auto", manual: "manual", plan: "plan" };
 
-export const NombreRepo = z.string().regex(/^[a-z][a-z0-9-]{0,40}$/);
+export { NombreRepo };
 
 /** Un modelo concreto: los de `modelosLocales`, `modelosClaude` y `modelosChatgpt` (modelos-ia.ts). */
 const MODELO_LOCAL = /^(claude:(fable|opus|sonnet|haiku|claude-[a-z0-9][a-z0-9.-]{1,60})|chatgpt:[a-z0-9][\w.-]{0,60}|basalt:qwen4|lms:[\w.@/][\w.@/-]*|gguf:[\w.-]+\.gguf|magnitude:[\w.@/][\w.@/:-]{0,120}|nvidia:[\w.-]+\/[\w.-]+)$/;

@@ -43,6 +43,7 @@ jobs:
       - run: pnpm exec prisma db push
       - run: pnpm typecheck
       - run: pnpm lint
+      - run: pnpm flujos:auditar
       - name: Probar los contratos entre campañas, tareas y publicaciones
         run: pnpm exec vitest run tests/integracion-piloto.test.ts tests/trabajos-anteriores.test.ts tests/migracion-campanas.test.ts tests/biblioteca-integral.test.ts
       - run: pnpm test --maxWorkers=3

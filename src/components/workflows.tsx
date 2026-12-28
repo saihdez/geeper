@@ -156,7 +156,7 @@ function Galeria({ destino, filtros, avanzado, objetivo }: {
   const { buscar, setBuscar, categoria, setCategoria, filtro, setFiltro, base, lista, categorias } = filtros;
   const { pagina, botones } = usePaginado(lista, POR_PAGINA, `${objetivo?.id}|${filtro}|${categoria}|${buscar}`, undefined, "geeper:por-ventana:recetas");
   const n = (f: Filtro) => base.filter((w) => enFiltro(w, f)).length;
-  const deGeeper = objetivo?.enlace && !buscar.trim() && (filtro === "recomendadas" || filtro === "local") ? objetivo : undefined;
+  const deGeeper = !destino.proyecto && objetivo?.enlace && !buscar.trim() && (filtro === "recomendadas" || filtro === "local") ? objetivo : undefined;
   return (
     <section className="space-y-2">
       <h2 className={`text-lg font-semibold${objetivo ? "" : " sr-only"}`}>{objetivo ? tr("lasMejores", { objetivo: dic(`objetivo.${objetivo.id}.titulo`) }) : tr("masTipos")}</h2>
@@ -185,7 +185,7 @@ function Galeria({ destino, filtros, avanzado, objetivo }: {
           {deGeeper && <FichaGeeper objetivo={deGeeper} />}
           {pagina.map((w, i) => (
             <Link key={w.id} href={abrirReceta(w, destino, objetivo?.id)} prefetch={false} className="opcion-tarjeta overflow-hidden">
-              <FichaReceta w={w} mejor={!!objetivo && !objetivo.enlace && i === 0 && recomendable(w)} />
+              <FichaReceta w={w} mejor={!!objetivo && !deGeeper && i === 0 && recomendable(w)} />
             </Link>
           ))}
         </div>
@@ -260,7 +260,7 @@ export function PaginaWorkflows() {
         ]} />
       ) : (
         <>
-          <Objetivos elegido={objetivo?.id} destino={destino} listo={datos.comfy.listo} />
+          {(datos.comfy.listo || !destino.proyecto) && <Objetivos elegido={objetivo?.id} destino={destino} listo={datos.comfy.listo} />}
           {datos.comfy.listo ? <Galeria destino={destino} filtros={filtros} avanzado={avanzado} objetivo={objetivo} /> : <Instalar comfy={datos.comfy} alTerminar={() => void recargar()} />}
         </>
       )}

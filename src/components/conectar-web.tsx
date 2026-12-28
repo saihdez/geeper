@@ -5,9 +5,9 @@
  */
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { idiomaFormato } from "@/lib/formato";
-import { Aviso, postJson } from "./comun";
+import { Aviso, Cargando, postJson, useSondeo } from "./comun";
 import { ES_WEB } from "@/lib/web";
 
 interface Estado {
@@ -18,22 +18,28 @@ interface Estado {
 
 export function ConectarWeb() {
   const t = useTranslations("ajustes.conectarWeb");
-  const [datos, setDatos] = useState<Estado | null>(null);
-  const recargar = useCallback(async () => {
-    const r = await fetch("/api/web", { cache: "no-store" });
-    if (r.ok) setDatos((await r.json()) as Estado);
-  }, []);
-  useEffect(() => {
-    if (ES_WEB) return;
-    fetch("/api/web", { cache: "no-store" })
-      .then((r) => (r.ok ? (r.json() as Promise<Estado>) : null))
-      .then((d) => d && setDatos(d))
-      .catch(() => {});
-  }, []);
+  return (
+    <div className="space-y-4">
+      <Link href="/sistema" className="text-xs text-tenue hover:text-white">{t("volver")}</Link>
+      <h1 className="titulo-pagina">{t("titulo")}</h1>
+      {ES_WEB ? <Aviso>{t("seHaceEnPc")}</Aviso> : <Vinculo />}
+    </div>
+  );
+}
+
+function Vinculo() {
+  const t = useTranslations("ajustes.conectarWeb");
+  const comun = useTranslations("comun");
+  const { datos, error, recargar } = useSondeo<Estado>("/api/web", 60000);
   const [enviando, setEnviando] = useState(false);
   const [fallo, setFallo] = useState<string | null>(null);
-  if (ES_WEB) return <Aviso>{t("seHaceEnPc")}</Aviso>;
-  if (!datos) return null;
+  if (error) return (
+    <Aviso tipo="error">
+      <p>{error}</p>
+      <button type="button" className="boton mt-2" onClick={() => void recargar()}>{comun("volverAIntentar")}</button>
+    </Aviso>
+  );
+  if (!datos) return <Cargando>{comun("cargando")}</Cargando>;
 
   async function conectar() {
     setFallo(null);
@@ -57,9 +63,7 @@ export function ConectarWeb() {
   }
 
   return (
-    <div className="space-y-4">
-      <Link href="/sistema" className="text-xs text-tenue hover:text-white">{t("volver")}</Link>
-      <h1 className="titulo-pagina">{t("titulo")}</h1>
+    <>
       <p className="text-sm">
         {t.rich("puedesUsar", { origen: datos.origen, b: (c) => <strong>{c}</strong> })}
       </p>
@@ -84,6 +88,6 @@ export function ConectarWeb() {
         )}
       </div>
       {fallo && <Aviso tipo="error">{fallo}</Aviso>}
-    </div>
+    </>
   );
 }

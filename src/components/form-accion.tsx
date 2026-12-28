@@ -1,4 +1,5 @@
 "use client";
+import { useBorradorIdea } from "./borrador-idea";
 import { MejorarVideo, useIdeaVideo, usePuenteIdea, type PuenteIdea } from "./mejorar-video";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
@@ -18,6 +19,7 @@ export function FormAccion({ puente }: { puente?: React.Ref<PuenteIdea> }) {
   const router = useRouter();
   const idea = useIdeaVideo();
   const { texto: que, cambiar: setQue, sugerido } = idea;
+  const borrador = useBorradorIdea("clip", que, setQue);
   const [formaManual, setFormato] = useState<string>();
   const [duracionManual, setTomas] = useState<number>();
   const formato = formaManual ?? sugerido.formato;
@@ -25,7 +27,7 @@ export function FormAccion({ puente }: { puente?: React.Ref<PuenteIdea> }) {
   const ensayo = useEnsayo(que, tomas);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  usePuenteIdea(puente, idea, enviando);
+  usePuenteIdea(puente, idea, !!borrador.aviso || enviando);
   const faltan = que.trim().length < 8 ? [t("faltaQue")] : [];
 
   async function enviar(e: React.FormEvent) {
@@ -34,6 +36,7 @@ export function FormAccion({ puente }: { puente?: React.Ref<PuenteIdea> }) {
     setError(null);
     try {
       const r = await postJson<{ id: string }>("/api/accion", { que, formato, tomas, ...ensayo.pedido });
+      borrador.quitar();
       router.push(`/proyectos/${r.id}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -46,6 +49,7 @@ export function FormAccion({ puente }: { puente?: React.Ref<PuenteIdea> }) {
       <div>
         <label className="etiqueta" htmlFor="accion-que">{t("que")}</label>
         <textarea id="accion-que" className="campo min-h-28" maxLength={600} value={que} onChange={(e) => setQue(e.target.value)} placeholder={t("placeholder")} />
+        {borrador.aviso}
         <p className="mt-1 text-xs text-tenue">{t("consejo")}</p>
         <MejorarVideo idea={idea} objetivo={{ tipo: "clip", formato, tomas }} enviando={enviando} />
       </div>

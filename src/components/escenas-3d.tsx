@@ -1083,6 +1083,8 @@ function TusEscenas({ corridas, ocupadas, recargar }: { corridas: CorridaV[]; oc
   const tituloDe = useTituloEscena3d();
   const fr = useFraseServidor();
   const formato = useFormatter();
+  const [falloBorrado, setFalloBorrado] = useState<string>();
+  const [borrando, setBorrando] = useState(false);
   const listas = corridas.filter((c) => !ocupadas.has(c.id));
   const { visibles = [], barra, vacio } = useDeNegocio(listas);
   const { pagina, botones } = usePaginado(visibles, [3, 1], "", (c) => `escena-${c.id}`, "geeper:por-ventana:escenas-3d");
@@ -1090,12 +1092,21 @@ function TusEscenas({ corridas, ocupadas, recargar }: { corridas: CorridaV[]; oc
   if (!listas.length) return <p className="text-sm text-tenue">{tr("ninguna")}</p>;
   async function borrar(id: string) {
     if (!confirm(tr("confirmarBorrar"))) return;
-    await pedir(`/api/escenas-3d/${id}`, { method: "DELETE" }).catch((e: Error) => alert(e.message));
-    recargar();
+    setFalloBorrado(undefined);
+    setBorrando(true);
+    try {
+      await pedir(`/api/escenas-3d/${id}`, { method: "DELETE" });
+      recargar();
+    } catch (e) {
+      setFalloBorrado(e instanceof Error ? fr(e.message, true) : tr("errorDesconocido"));
+    } finally {
+      setBorrando(false);
+    }
   }
   return (
     <div className="space-y-3">
     {barra}
+    {falloBorrado && <Aviso tipo="error">{falloBorrado}</Aviso>}
     {vacio}
     <ul className="rejilla-tarjetas gap-3">
       {pagina.map((c) => (
@@ -1121,7 +1132,7 @@ function TusEscenas({ corridas, ocupadas, recargar }: { corridas: CorridaV[]; oc
             {c.estado === "hecha" && c.imagen && <a className="boton text-xs" href={archivo(c.imagen, true)}>{tr("descargarImagen")}</a>}
             {c.estado === "hecha" && c.video && <a className="boton text-xs" href={archivo(c.video, true)}>{c.transparente ? tr("descargarConFondo") : tr("descargar")}</a>}
             {c.estado === "hecha" && c.transparente && <a className="boton text-xs" href={archivo(c.transparente, true)}>{tr("descargarSinFondo")}</a>}
-            <button type="button" className="boton text-xs" onClick={() => void borrar(c.id)}>{tr("borrar")}</button>
+            <button type="button" className="boton text-xs" disabled={borrando} onClick={() => void borrar(c.id)}>{tr("borrar")}</button>
             {c.estado === "hecha" && <SoloAvanzado><EditarEnBlender corrida={c.id} compacto /></SoloAvanzado>}
           </div>
         </li>

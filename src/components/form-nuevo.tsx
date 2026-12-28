@@ -1,4 +1,5 @@
 "use client";
+import { useBorradorIdea } from "./borrador-idea";
 import { ElegirPersona } from "./elegir-persona";
 import { MejorarVideo, useIdeaVideo, usePuenteIdea, type PuenteIdea } from "./mejorar-video";
 import { VIDEO_LIBRE } from "@/lib/video-libre";
@@ -99,6 +100,7 @@ export function FormNuevo({ puente }: { puente?: React.Ref<PuenteIdea> }) {
   // Un tema que llega por el enlace (los de la portada).
   const idea = useIdeaVideo(temaDelEnlace);
   const { texto: temas, cambiar: setTemas, sugerido } = idea;
+  const borrador = useBorradorIdea("video", temas, setTemas);
   // Varios videos desde una tabla (tabla-videos.ts): si hay tabla, manda ella.
   const [tabla, setTabla] = useState("");
   const [verTabla, setVerTabla] = useState(false);
@@ -137,7 +139,7 @@ export function FormNuevo({ puente }: { puente?: React.Ref<PuenteIdea> }) {
   const importa = mptTaskId.trim().length > 0;
   const lote = porLinea || negocio;
   const { filas, texto, lista } = temasPedidos(temas, importa ? "" : tabla, lote);
-  usePuenteIdea(puente, idea, lote || !!filas.length || importa || enviando);
+  usePuenteIdea(puente, idea, lote || !!filas.length || importa || !!borrador.aviso || enviando);
   const clip = !lote && !filas.length && !importa && (clipManual ?? sugerido.clip);
   const ensayo = useEnsayo(texto, tomas);
   const accion = PedidoAccion.safeParse({ que: texto, formato, tomas, ...ensayo.pedido });
@@ -165,10 +167,12 @@ export function FormNuevo({ puente }: { puente?: React.Ref<PuenteIdea> }) {
     try {
       if (clip && accion.success) {
         const r = await postJson<{ id: string }>("/api/accion", accion.data);
+        borrador.quitar();
         router.push(`/proyectos/${r.id}`);
         return;
       }
       const r = await postJson<{ proyectos: { id: string }[] }>("/api/proyectos", cuerpoPedido());
+      if (!filas.length && !importa) borrador.quitar();
       // Las ideas anotadas que ya son un video dejan la lista (sólo si se creó).
       const propietario = negocio && usarDatos && delNegocio?.negocio;
       const creados = new Set(lista.map(llano));
@@ -198,6 +202,7 @@ export function FormNuevo({ puente }: { puente?: React.Ref<PuenteIdea> }) {
             }}
             placeholder={negocio && perfil ? `${[...propios, ...valoresPara(perfil, "nuevo-video").temas].slice(0, 2).join("\n")}` : t("placeholderTemas")} required={!filas.length} />
         )}
+        {!filas.length && !importa && borrador.aviso}
         <p className="mt-1 text-xs text-tenue">{lista.length === 0 ? t("sinTemas") : t("cuantos", { n: lista.length })}</p>
         {!filas.length && !importa && (!lote || lista.length <= 1) && (
           <MejorarVideo idea={idea} enviando={enviando} objetivo={clip

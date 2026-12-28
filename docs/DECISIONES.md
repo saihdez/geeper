@@ -2411,6 +2411,27 @@ aparte que ocuparía memoria todo el día, y lo que faltaba cabía en código pr
 - **Mientras se filma**, la página del proyecto muestra el ensayo, también si se pidió desde el chat.
 - **En los demás repos:** comando y skill `ensayo-camara` (el motor en C++, sólo por procesador); los pone al día `skills-ensayo`.
 
+## 133. Atajos a la vista y documentación al día, y qué se tomó de otros cinco repos (2026-12-27)
+
+**Decisión:** al terminar una tarea, ShadyAI avisa si la IA saltó o borró pruebas, calló errores o apagó reglas. Y antes de usar una librería,
+Claude Code puede leer la documentación de la versión que el repo tiene instalada. No se suman skills ni servicios (§125).
+
+- **Atajos** (`src/servicios/shady/atajos.ts`, `shady-atajos.tsx`): se leen del diff, sin IA. Lo que sólo se movió no cuenta, y con el diff recortado
+  no se afirma que se borraron pruebas. No impide integrar: a veces hay un buen motivo. «Pídele que lo arregle» manda el pedido armado.
+- **Documentación** (`~/.local/bin/docs-al-dia`, con Context7): gratis y sin cuenta. Toma la versión de `node_modules` y el repo que declara el paquete.
+  Sólo salen el nombre, la versión y la pregunta; rechaza preguntas largas o con forma de clave o correo. Codex trabaja sin red y no la usa.
+
+| Repo | Qué se hizo | Por qué |
+|---|---|---|
+| Agent Skills (Addy Osmani) | La idea de no bajar la vara, hecha comprobación | Sus 26 skills repiten las que hay |
+| Context7 | `docs-al-dia` | No había nada que lo hiciera |
+| Graphify | `quien-usa` | Solo no alcanza: no vio 45 de 147 archivos que nombran la función, y varios eran usos reales (`await import`). Por eso los usos directos salen de `git grep` y del grafo sólo lo que se afecta de rebote |
+| 21st | Fuera | Buscar pide cuenta, y gratis son dos copias al día. Ya están `astryx` y `bits` |
+| Strix | Fuera | Pide Docker y mandar el código a un modelo; ataca una app encendida. Ya está `revisar-seguridad` |
+
+- **Tablas sin RLS:** se probó buscarlas en las migraciones de Farol y Booka y no se agregó. Daba 183 avisos y en Farol esas tablas se cierran por
+  falta de permisos (`docs/database/TENANT_ISOLATION.md` de ese repo).
+
 ## 134. Skills revisadas antes de obedecerlas (2026-12-27, SkillSpector de NVIDIA)
 
 **Decisión:** ShadyAI → Seguridad suma «Skills de tus agentes». Casi todas las skills de esta PC se actualizan solas desde repos ajenos, y nadie
@@ -2447,27 +2468,6 @@ lo actualiza con respaldo y vuelta atrás.
   - Cambia la huella de los renders y de los tiempos por palabra: cada proyecto se vuelve a calcular una vez. Para volver atrás, `git revert` del commit
     y `pnpm install`.
 
-## 133. Atajos a la vista y documentación al día, y qué se tomó de otros cinco repos (2026-12-27)
-
-**Decisión:** al terminar una tarea, ShadyAI avisa si la IA saltó o borró pruebas, calló errores o apagó reglas. Y antes de usar una librería,
-Claude Code puede leer la documentación de la versión que el repo tiene instalada. No se suman skills ni servicios (§125).
-
-- **Atajos** (`src/servicios/shady/atajos.ts`, `shady-atajos.tsx`): se leen del diff, sin IA. Lo que sólo se movió no cuenta, y con el diff recortado
-  no se afirma que se borraron pruebas. No impide integrar: a veces hay un buen motivo. «Pídele que lo arregle» manda el pedido armado.
-- **Documentación** (`~/.local/bin/docs-al-dia`, con Context7): gratis y sin cuenta. Toma la versión de `node_modules` y el repo que declara el paquete.
-  Sólo salen el nombre, la versión y la pregunta; rechaza preguntas largas o con forma de clave o correo. Codex trabaja sin red y no la usa.
-
-| Repo | Qué se hizo | Por qué |
-|---|---|---|
-| Agent Skills (Addy Osmani) | La idea de no bajar la vara, hecha comprobación | Sus 26 skills repiten las que hay |
-| Context7 | `docs-al-dia` | No había nada que lo hiciera |
-| Graphify | `quien-usa` | Solo no alcanza: no vio 45 de 147 archivos que nombran la función, y varios eran usos reales (`await import`). Por eso los usos directos salen de `git grep` y del grafo sólo lo que se afecta de rebote |
-| 21st | Fuera | Buscar pide cuenta, y gratis son dos copias al día. Ya están `astryx` y `bits` |
-| Strix | Fuera | Pide Docker y mandar el código a un modelo; ataca una app encendida. Ya está `revisar-seguridad` |
-
-- **Tablas sin RLS:** se probó buscarlas en las migraciones de Farol y Booka y no se agregó. Daba 183 avisos y en Farol esas tablas se cierran por
-  falta de permisos (`docs/database/TENANT_ISOLATION.md` de ese repo).
-
 ## 136. Seis repos de video de moda: qué ya estaba y qué se sumó (2026-12-27)
 
 **Decisión:** HyperFrames, Whisper y yt-dlp ya son parte de Geeper. De los otros tres se tomó el método, no el código.
@@ -2485,16 +2485,16 @@ Claude Code puede leer la documentación de la versión que el repo tiene instal
   Whisper de esta PC. No se usan Gemini, Groq ni OpenAI, que esos repos proponen por defecto.
 - **No se instaló video-use:** pide ElevenLabs, que es de pago, y su trabajo lo cubren la skill `geeper` y las dos de arriba.
 - **Los fundidos en los cortes no cambian:** ya son de 15 ms.
-
-## 137. La IA ve y usa los programas, y «terminado» pide pruebas (2026-12-27, ideas de NOCA de NVIDIA)
-
-**Qué es NOCA** (github.com/NVIDIA/NOCA, Apache-2.0, revisado en `0807956`): un agente de investigación que maneja escritorios enteros desde
-una máquina virtual y un contenedor aparte. No se instala: pide otra máquina encendida y Geeper ya tiene una pantalla propia por programa (§85).
 - **«Segunda mirada» también ve el video:** hasta seis imágenes de la revisión del último video, si es de la versión actual. Sólo las recibe la IA de esta
   PC («Automático» u Ollama); con un modelo de internet o de llama.cpp van únicamente las palabras, y la pantalla lo dice. Si el modelo no puede con ellas,
   se repite sin imágenes.
 - **«Arreglar todo» corrige un final mudo** poniendo una canción libre acorde al tema (`musicaQueFalta`), como en los videos nuevos. No lo hace si ya hay
   música, si es un clip de una grabación o si el estilo va sin música: ahí decide la persona.
+
+## 137. La IA ve y usa los programas, y «terminado» pide pruebas (2026-12-27, ideas de NOCA de NVIDIA)
+
+**Qué es NOCA** (github.com/NVIDIA/NOCA, Apache-2.0, revisado en `0807956`): un agente de investigación que maneja escritorios enteros desde
+una máquina virtual y un contenedor aparte. No se instala: pide otra máquina encendida y Geeper ya tiene una pantalla propia por programa (§85).
 Se tomaron sus reglas; el código es propio y no suma dependencias.
 
 **Decisión 1: el asistente de los programas ve la pantalla y usa el ratón y el teclado** (`src/lib/pantalla-control.ts`, `src/lib/pantalla-rfb.ts`).

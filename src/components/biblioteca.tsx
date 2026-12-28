@@ -7,7 +7,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { Categoria, ElementoBiblioteca } from "@/servicios/biblioteca";
 import { Aviso, postJson, useSondeo } from "./comun";
 import { AbrirEditor } from "./abrir-editor";
@@ -128,21 +128,54 @@ function elementosVisibles(elementos: ElementoBiblioteca[], { categoria, enCarpe
   return elementos.filter((e) => (categoria === "menu" || e.categoria === categoria) && coincide(e));
 }
 
+function NombreCarpeta({ carpeta, organizar }: { carpeta?: Carpeta; organizar: Organizar }) {
+  const t = useTranslations("media.biblioteca.carpetas");
+  const [nombre, escribir] = useState<string>();
+  const [guardando, guardar] = useState(false);
+  const boton = useRef<HTMLButtonElement>(null);
+  function cerrar() {
+    escribir(undefined);
+    requestAnimationFrame(() => boton.current?.focus());
+  }
+  if (nombre === undefined) return (
+    <button ref={boton} type="button" className="boton" onClick={() => escribir(carpeta?.nombre ?? "")}>
+      {carpeta ? t("renombrar") : "+ " + t("nueva")}
+    </button>
+  );
+  const valor = nombre.trim();
+  const valido = valor && valor !== carpeta?.nombre && !guardando;
+  return (
+    <form className="flex flex-wrap items-center gap-2" aria-busy={guardando}
+      onKeyDown={e => { if (e.key === "Escape" && !guardando) { e.stopPropagation(); cerrar(); } }}
+      onSubmit={async e => {
+        e.preventDefault();
+        if (!valido) return;
+        guardar(true);
+        const resultado = await organizar(carpeta
+          ? { accion: "renombrar", carpeta: carpeta.token, nombre: valor }
+          : { accion: "crear", nombre: valor });
+        guardar(false);
+        if (resultado) cerrar();
+      }}>
+      <input autoFocus className="campo min-w-0 flex-1" aria-label={t("nombre")} placeholder={t("nombre")}
+        value={nombre} disabled={guardando} onChange={e => escribir(e.target.value)} />
+      <button type="submit" className="boton boton-primario" disabled={!valido}>{t("guardar")}</button>
+      <button type="button" className="boton" disabled={guardando} onClick={cerrar}>{t("cancelar")}</button>
+    </form>
+  );
+}
+
 function BarraCarpetas({ elementos, carpetas, abrir, organizar }: { elementos: ElementoBiblioteca[]; carpetas: Carpeta[]; abrir: (token: string) => void; organizar: Organizar }) {
   const tc = useTranslations("media.biblioteca.carpetas");
   const vivos = new Set(elementos.map(medioDe));
   const cuantasSin = elementosVisibles(elementos, { categoria: "menu", enCarpeta: "ninguna", busqueda: "" }, carpetas).length;
-  async function nuevaCarpeta() {
-    const nombre = window.prompt(tc("nombre"))?.trim();
-    if (nombre) await organizar({ accion: "crear", nombre });
-  }
   return (
     <div className="space-y-2">
       <h2 className="titulo-grupo">{tc("titulo")}</h2>
       <ul className="flex flex-wrap gap-2">
         {carpetas.map((c) => <li key={c.token}><button type="button" className="boton max-w-64" onClick={() => abrir(c.token)}><Icono ruta="carpeta" className="size-4" /> <span className="truncate">{c.nombre}</span> <span className="tabular-nums text-tenue">{c.medios.filter((m) => vivos.has(m)).length}</span></button></li>)}
         <li><button type="button" className="boton" onClick={() => abrir("ninguna")}>{tc("sinCarpeta")} <span className="tabular-nums text-tenue">{cuantasSin}</span></button></li>
-        <li><button type="button" className="boton" onClick={() => void nuevaCarpeta()}>+ {tc("nueva")}</button></li>
+        <li><NombreCarpeta organizar={organizar} /></li>
       </ul>
     </div>
   );
@@ -150,10 +183,6 @@ function BarraCarpetas({ elementos, carpetas, abrir, organizar }: { elementos: E
 
 function CabeceraCarpeta({ carpeta, cuantas, volver, organizar }: { carpeta: Carpeta | undefined; cuantas: number; volver: () => void; organizar: Organizar }) {
   const tc = useTranslations("media.biblioteca.carpetas");
-  function renombrar(c: Carpeta) {
-    const nombre = window.prompt(tc("nombre"), c.nombre)?.trim();
-    if (nombre) void organizar({ accion: "renombrar", carpeta: c.token, nombre });
-  }
   function borrar(c: Carpeta) {
     if (window.confirm(tc("confirmar", { nombre: c.nombre }))) void organizar({ accion: "borrar", carpeta: c.token }).then((r) => r && volver());
   }
@@ -164,7 +193,7 @@ function CabeceraCarpeta({ carpeta, cuantas, volver, organizar }: { carpeta: Car
       <span className="text-sm tabular-nums text-tenue">{cuantas}</span>
       {carpeta && (
         <>
-          <button type="button" className="boton" onClick={() => renombrar(carpeta)}>{tc("renombrar")}</button>
+          <NombreCarpeta key={carpeta.token} carpeta={carpeta} organizar={organizar} />
           <button type="button" className="boton boton-peligro" onClick={() => borrar(carpeta)}>{tc("borrar")}</button>
         </>
       )}

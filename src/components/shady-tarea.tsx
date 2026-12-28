@@ -381,8 +381,8 @@ export function DetalleTarea({ lugarBarra, ejecutar, id, alCambiar, cuentas, alC
     <div ref={raiz} className={enPagina || enPanel ? "flex flex-1 flex-col gap-2" : "mt-2 space-y-2"}>
       {tarea && !enPanel && <ResumenTarea tarea={tarea} trabaja={trabaja} modelos={estadoMotor?.modelos} />}
       <ListaEventos eventos={eventos} enPagina={enPagina || enPanel} />
-      <AtajosTarea atajos={cambios.atajos} disabled={enviando || !!adjunto || !!otra.trim()} pedir={(que) => void seguir(que)} />
       {tarea?.pruebas && !trabaja && <PruebasTarea pruebas={tarea.pruebas} disabled={enviando || !!adjunto || !!otra.trim()} pedir={(que) => void seguir(que)} />}
+      <AtajosTarea atajos={cambios.atajos} disabled={enviando || !!adjunto || !!otra.trim()} pedir={(que) => void seguir(que)} />
       {esperaModelo}
       {avance()}
       {cierre()}

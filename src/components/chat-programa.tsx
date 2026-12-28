@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { SelectorModelo } from "@/components/selector-modelo";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
@@ -55,7 +56,9 @@ const sinCambios = () => () => {};
 export function ChatPrograma() {
   const t = useTranslations("shady.chatPrograma");
   // El programa viene en la dirección (?app=): la página también se exporta estática para la web.
-  const app = useSyncExternalStore(sinCambios, () => new URLSearchParams(window.location.search).get("app"), () => null);
+  const apps = useTranslations("destinos.apps");
+  const app = useSyncExternalStore(sinCambios, () => new URLSearchParams(window.location.search).get("app")?.trim() || "", () => null);
+  if (app === "") return <div className="space-y-3"><p>{t("eligeApp")}</p><Link className="boton" href="/media">← {apps("titulo")}</Link></div>;
   return app ? <Chat key={app} app={app} /> : <Cargando>{t("preparando")}</Cargando>;
 }
 

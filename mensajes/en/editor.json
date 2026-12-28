@@ -53,6 +53,7 @@
     "usaVersion": "It uses the current version (v{version}), even if it isn't rendered.",
     "noLlega": "What doesn't carry over the same to FilmCraft",
     "pie": "What you save or export in FilmCraft stays in the project folder (editor/), but it doesn't change the Geeper project. Do you use DaVinci Resolve? <enlace>Download the package for Resolve</enlace>.",
+    "otio": "Download timeline only (.otio)",
     "paqueteTrae": "The package has the edit (what goes where) and the subtitles, with a step-by-step guide. The videos, the voice and the music stay on this computer: open it right here.",
     "noLlegaLista": {
       "i0": "The entrance animations of the texts and the word-by-word highlight of the subtitles (the text and the timing do carry over).",
@@ -883,15 +884,15 @@
         "palabras": "the word timing",
         "subtitulos": "the subtitles",
         "musica": "the music rhythm",
-        "tecnico": "the video settings",
         "musica-nueva": "the missing background music",
+        "tecnico": "the video settings",
         "revision": "the picture review"
       }
     },
     "hayQueArreglar": "It has to be fixed: ",
     "paraMirar": "To look at: ",
-    "queHacer": "What to do: {hacer}",
     "enQueMomento": "At {lista}",
+    "queHacer": "What to do: {hacer}",
     "irEscena": "Go to scene {n}",
     "yaCambio": "(it has changed since this video was made)",
     "fraseFalla": "\"{texto}\" {porque}.",

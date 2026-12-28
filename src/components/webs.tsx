@@ -1,9 +1,9 @@
 "use client";
 /** «Webs»: un paso a la vez, de «¿para qué es?» al sitio descargado (docs/PLAN-WEBS.md). */
 import { encargarWeb, TareasWeb } from "./tareas-web";
-import { BaseWeb, PuntoDePartida } from "./base-web";
+import { PuntoDePartida } from "./base-web";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useCatalogoWebs } from "@/i18n/invitaciones";
@@ -42,6 +42,7 @@ interface Resumen {
 
 export function PaginaWebs() {
   const t = useTranslations("invitaciones.webLista");
+  const sites = useTranslations("shadySites");
   const cw = useCatalogoWebs();
   const formato = useFormatter();
   const { datos, error, recargar } = useSondeo<{ webs: Resumen[] }>("/api/webs", 30_000);
@@ -91,7 +92,7 @@ export function PaginaWebs() {
               </span>
             </Link>
             <Link href={`/webs/${w.id}/disenar${w.libre ? "" : "?plantillas=1"}`} className="boton shrink-0">{w.libre ? t("abrirDisenador") : t("disenarAMano")}</Link>
-            <BaseWeb web={w} />
+            <Link className="boton" href={`/webs/nueva?base=${encodeURIComponent(w.id)}`}>{sites("usarBase")}</Link>
             <button type="button" className="boton shrink-0" disabled={borrando === w.id} aria-label={t("borrarNombre", { nombre: w.nombre })} onClick={() => void borrar(w)}>{t("borrar")}</button>
           </li>
         ))}
@@ -169,6 +170,9 @@ function CamposContacto({ d, cambiar }: { d: Borrador; cambiar: (c: Partial<Borr
 }
 
 export function NuevaWeb() {
+  const inicial = useSearchParams().get("base") ?? "";
+  const [base, elegirBase] = useState(inicial);
+  const listaWebs = useTranslations("invitaciones.webLista");
   const { datos: guardadas, recargar: recargarBases } = useSondeo<{ webs: Resumen[] }>("/api/webs", 30_000);
   const t = useTranslations("invitaciones.webNueva");
   const cw = useCatalogoWebs();
@@ -217,17 +221,18 @@ export function NuevaWeb() {
     }
   }
 
+  const desdeBase = guardadas?.webs.some(w => w.id === base);
   if (!lista && origen === null) return <p className="text-sm text-tenue">{t("cargando")}</p>;
   return (
     <div className="space-y-3 max-lg:space-y-2">
       <div className="space-y-2 lg:flex lg:items-center lg:gap-6 lg:space-y-0">
         <Link href="/webs" className="zona-toque block w-fit text-xs text-tenue hover:text-white">{t("volver")}</Link>
-        <Pasos actual={0} />
+        {!desdeBase && <Pasos actual={0} />}
       </div>
-      <h1 className="titulo-pagina">{t("titulo")}</h1>
+      <h1 className="titulo-pagina">{desdeBase ? listaWebs("nueva") : t("titulo")}</h1>
 
       <TareasWeb alTerminar={recargarBases} />
-      <PuntoDePartida webs={guardadas?.webs} ocupado={ocupado !== null}>
+      <PuntoDePartida seleccion={[base, elegirBase]} webs={guardadas?.webs} ocupado={ocupado !== null}>
         {/* En el teléfono, el negocio y cómo contactarlo van en dos pestañas. */}
         <PartesAngosta grupo="webNueva" etiqueta={t("titulo")} items={[
           { id: "negocio", titulo: t("pestanaNegocio"), contenido: (

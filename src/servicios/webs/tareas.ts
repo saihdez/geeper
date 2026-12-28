@@ -6,13 +6,15 @@ import type { ProgresoSitio } from "./sitio";
 
 export type TareaWeb = ProgresoSitio & {
   tarea: string;
+  etapa?: "analizar" | "redactar" | "montar";
+  resumen?: { repo: string; commit: string; ia: boolean; fuentes: string[] };
   nombre: string;
   destino: "editor" | "plantillas" | "ajustes";
   id?: string;
   fallo?: string;
 };
 
-type Crear = (negocio: string | null, avance: (p: ProgresoSitio) => void) => Promise<{ id: string; negocio: { nombre: string } }>;
+type Crear = (negocio: string | null, avance: (p: ProgresoSitio | Pick<TareaWeb, "etapa" | "resumen">) => void) => Promise<{ id: string; negocio: { nombre: string } }>;
 
 // El servidor local es el dueño del trabajo. La pestaña sólo consulta su estado.
 const proceso = globalThis as typeof globalThis & { geeperTareasWeb?: Map<string, TareaWeb> };

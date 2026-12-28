@@ -891,17 +891,6 @@
     "lejos": "{nombre} es un programa de la computadora donde corre Geeper: ábrelo desde esa computadora.",
     "irApps": "Ir a Apps"
   },
-  "atajos": {
-    "titulo": "Mira esto antes de integrar",
-    "que": "La IA pudo haber tapado un problema en vez de arreglarlo. A veces hay un buen motivo.",
-    "prueba-saltada": "{n, plural, one {Dejó # prueba sin correr.} other {Dejó # pruebas sin correr.}}",
-    "prueba-borrada": "{n, plural, one {Borró # prueba.} other {Borró # pruebas.}}",
-    "error-callado": "{n, plural, one {Calló un error en # lugar.} other {Calló errores en # lugares.}}",
-    "regla-apagada": "{n, plural, one {Apagó # regla de calidad.} other {Apagó # reglas de calidad.}}",
-    "donde": "Dónde está",
-    "arreglar": "Pídele que lo arregle",
-    "pedido": "Arregla la causa, sin saltarte pruebas ni callar errores."
-  },
   "pruebas": {
     "titulo": "Lo que pediste",
     "comprobado": "Comprobado",
@@ -916,7 +905,19 @@
     "pedido": "Comprueba lo que quedó pendiente.",
     "ninguna": "Cambió archivos y no dijo cómo lo comprobó. Pídele que lo pruebe antes de integrar."
   },
+  "atajos": {
+    "titulo": "Mira esto antes de integrar",
+    "que": "La IA pudo haber tapado un problema en vez de arreglarlo. A veces hay un buen motivo.",
+    "prueba-saltada": "{n, plural, one {Dejó # prueba sin correr.} other {Dejó # pruebas sin correr.}}",
+    "prueba-borrada": "{n, plural, one {Borró # prueba.} other {Borró # pruebas.}}",
+    "error-callado": "{n, plural, one {Calló un error en # lugar.} other {Calló errores en # lugares.}}",
+    "regla-apagada": "{n, plural, one {Apagó # regla de calidad.} other {Apagó # reglas de calidad.}}",
+    "donde": "Dónde está",
+    "arreglar": "Pídele que lo arregle",
+    "pedido": "Arregla la causa, sin saltarte pruebas ni callar errores."
+  },
   "chatPrograma": {
+    "eligeApp": "Elige una app para abrir su chat.",
     "preparando": "Preparando el asistente…",
     "titulo": "Asistente de {nombre}",
     "ayuda": "Pide cambios y se hacen en el programa abierto. Sus archivos van en {carpeta}.",

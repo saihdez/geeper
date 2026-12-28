@@ -1,10 +1,12 @@
 "use client";
+import { useBorradorIdea } from "./borrador-idea";
 /** ShadyAI → Sites: crear o cambiar una página web conversando. Usa las mismas webs y el mismo editor de «Webs». */
-import { BaseWeb, PuntoDePartida } from "./base-web";
+import { PuntoDePartida } from "./base-web";
 import Link from "next/link";
 import { encargarWeb, TareasWeb } from "./tareas-web";
 import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { palabrasBusqueda, coincideBusqueda } from "@/lib/busqueda-interfaz";
 import { ruta } from "@/lib/web";
 import { crearSite } from "./shady-sites-cliente";
 import { pedidoDe, enlaceSite, IDEAS, MAX_DESCRIPCION, rutaEditor, rutaPagina } from "@/servicios/shady/sites";
@@ -50,6 +52,7 @@ export function VistaSites({ id, ir }: { id?: string; ir: (v: Vista) => void }) 
   const idioma = useLocale();
   const { datos, error, recargar } = useSondeo<{ webs: Resumen[] }>("/api/webs", 30_000);
   const [texto, setTexto] = useState("");
+  const borrador = useBorradorIdea("sites", texto, setTexto);
   const [ocupado, setOcupado] = useState(false);
   const [fallo, setFallo] = useState<string | null>(null);
   const enlace = enlaceSite(texto);
@@ -73,6 +76,11 @@ export function VistaSites({ id, ir }: { id?: string; ir: (v: Vista) => void }) 
     } finally { setBorrando(false); }
   }
 
+  const [consulta, filtrar] = useState("");
+  const palabras = palabrasBusqueda(consulta);
+  const visibles = datos?.webs.filter(w => coincideBusqueda(palabras, w.nombre, w.id));
+  const [base, elegirBase] = useState("");
+  const inicio = useRef<HTMLElement>(null);
   const campo = useRef<HTMLTextAreaElement>(null);
 
   async function crear(e?: React.FormEvent) {
@@ -82,6 +90,7 @@ export function VistaSites({ id, ir }: { id?: string; ir: (v: Vista) => void }) 
     setFallo(null);
     try {
       await encargarWeb("/api/webs?fondo=sites", pedidoDe(texto, idioma));
+      borrador.quitar();
       setTexto("");
       setOcupado(false);
     } catch (err) {
@@ -97,8 +106,8 @@ export function VistaSites({ id, ir }: { id?: string; ir: (v: Vista) => void }) 
       </header>
 
       <TareasWeb alTerminar={recargar} />
-      <section className="tarjeta space-y-3 p-3 sm:p-4" aria-busy={ocupado}>
-        <PuntoDePartida webs={datos?.webs} ocupado={ocupado}>
+      <section ref={inicio} className="tarjeta scroll-mt-4 space-y-3 p-3 sm:p-4" aria-busy={ocupado}>
+        <PuntoDePartida alCopiar={setOcupado} seleccion={[base, elegirBase]} webs={datos?.webs} ocupado={ocupado}>
           <label htmlFor="sites-describe" className="block text-sm font-medium">{t("entrada")}</label>
           <textarea ref={campo} id="sites-describe" form="sites-accion" className="campo" rows={enlace ? 2 : 3}
             maxLength={2000} value={texto} disabled={ocupado} placeholder={t("ejemploUnico")}
@@ -109,6 +118,7 @@ export function VistaSites({ id, ir }: { id?: string; ir: (v: Vista) => void }) 
                 e.currentTarget.form?.requestSubmit();
               }
             }} />
+          {borrador.aviso}
           {!texto.trim() && (
             <div className="flex flex-wrap items-center gap-2 text-xs text-tenue">
               {t("webPublica")}
@@ -145,12 +155,21 @@ export function VistaSites({ id, ir }: { id?: string; ir: (v: Vista) => void }) 
       </section>
 
       <section aria-labelledby="sites-tus" className="space-y-3">
-        <h3 id="sites-tus" className="text-sm font-medium">{t("tus")}</h3>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 id="sites-tus" className="text-sm font-medium">{t("tus")}</h3>
+          {((datos?.webs.length ?? 0) >= 3 || consulta) && <input type="search" className="campo min-w-0 max-w-xs"
+            aria-label={t("buscar")} placeholder={t("buscar")} value={consulta}
+            onChange={e => filtrar(e.target.value)} />}
+        </div>
+        {datos && palabras.length > 0 && !visibles?.length && <div className="flex flex-wrap items-center gap-2 text-sm text-tenue">
+          <span role="status">{t("sinResultados")}</span>
+          <button type="button" className="boton" onClick={() => filtrar("")}>{t("verTodas")}</button>
+        </div>}
         {eliminada && <p role="status" className="text-sm text-tenue">{t("eliminada", {nombre: eliminada})}</p>}
         {error && <Aviso tipo="error">{error}</Aviso>}
-        {datos && !datos.webs.length && <p className="text-sm text-tenue">{t("vacio")}</p>}
+        {datos && !datos.webs.length && !palabras.length && <p className="text-sm text-tenue">{t("vacio")}</p>}
         <ul className="grid gap-3 sm:grid-cols-2">
-          {datos?.webs.map((w) => (
+          {visibles?.map((w) => (
             <li key={w.id} className="tarjeta space-y-2 p-2.5">
               <Miniatura src={`/api/webs/${w.id}/vista?v=${encodeURIComponent(w.actualizada)}`} titulo={t("vistaDe", { nombre: w.nombre })} />
               <div className="flex items-center justify-between gap-2">
@@ -160,7 +179,7 @@ export function VistaSites({ id, ir }: { id?: string; ir: (v: Vista) => void }) 
                     {t("cobertura", w.cobertura)}
                   </p>}
                   <p className="break-all text-xs text-tenue">
-                    <time dateTime={w.actualizada}>{fecha.format(new Date(w.actualizada))}</time> · {w.id}
+                    <time dateTime={w.actualizada}>{fecha.format(new Date(w.actualizada))}</time>
                   </p>
                 </div>
                 {confirmar !== w.id && <button type="button" className="boton shrink-0" disabled={borrando}
@@ -183,7 +202,12 @@ export function VistaSites({ id, ir }: { id?: string; ir: (v: Vista) => void }) 
                 <Link href={rutaEditor(w.id, !w.libre)} className="boton boton-primario">{t("abrir")}</Link>
                 <a href={ruta(`/api/webs/${w.id}/vista?v=${encodeURIComponent(w.actualizada)}`)} target="_blank" rel="noopener" className="boton">{t("verla")}</a>
                 <Link href={rutaPagina(w.id)} className="boton">{t("ajustes")}</Link>
-                <BaseWeb web={w} />
+                <button type="button" className="boton" disabled={ocupado || base === w.id}
+                  onClick={() => {
+                    elegirBase(w.id);
+                    inicio.current?.querySelector("select")?.focus({ preventScroll: true });
+                    inicio.current?.scrollIntoView({ block: "start" });
+                  }}>{t("usarBase")}</button>
               </div>
               )}
             </li>

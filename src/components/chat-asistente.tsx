@@ -16,8 +16,8 @@ import { useFraseServidor } from "@/i18n/textos";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { buscarAcciones, intencion, type AccionChat } from "@/lib/chat-asistente";
-import { DESTINOS, destinoActual } from "@/lib/destinos";
-import { useTextoDestino } from "@/i18n/destinos";
+import { destinoActual } from "@/lib/destinos";
+import { useNavegacion, useTextoDestino } from "@/i18n/destinos";
 import type { Paso } from "@/lib/manos";
 import type { Recomendacion } from "@/lib/recomendaciones";
 import { pedir, postJson } from "./comun";
@@ -184,7 +184,7 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes, 
 }) {
   const router = useRouter();
   const t = useTranslations("asistente");
-  const tp = useTranslations("paleta");
+  const destinos = useNavegacion();
   const fr = useFraseServidor();
   const textoDestino = useTextoDestino();
   const SUGERENCIAS_INICIO = t.raw("sugerenciasInicio") as string[];
@@ -213,11 +213,10 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes, 
   // Todo lo que se puede hacer desde aquí: lo de la página, las secciones y las recomendaciones.
   const todas = useMemo<AccionPaleta[]>(() => [
     ...registradas,
-    ...DESTINOS.filter((d) => d.ruta !== ruta).map((d) => {
-      const { titulo, palabras } = textoDestino(d);
-      return { id: `ir:${d.ruta}`, titulo: t("irA", { seccion: titulo }), grupo: tp("irA"), palabras: `${titulo} ${palabras}`, hacer: () => router.push(d.ruta) };
-    }),
-  ], [registradas, ruta, router, textoDestino, t, tp]);
+    ...destinos.filter(d => d.ruta !== ruta).map(d => ({
+      ...d, titulo: t("irA", { seccion: d.titulo }), palabras: `${d.titulo} ${d.palabras}`, hacer: () => router.push(d.ruta),
+    })),
+  ], [registradas, ruta, router, destinos, t]);
   const porId = useMemo(() => new Map(todas.map((a) => [a.id, a])), [todas]);
   const recPorId = useMemo(() => new Map(recs.map((r) => [`rec:${r.id}`, r])), [recs]);
   const paraBuscar = useMemo<AccionChat[]>(() => [
@@ -397,8 +396,8 @@ function Conversacion({ ruta, abierto, reiniciar, mensajes: todos, setMensajes, 
     try {
       await a.hacer();
       // Los botones de la página muestran su propio aviso (y si no había nada que cambiar, lo dicen ahí).
-      const seccion = DESTINOS.find((d) => `ir:${d.ruta}` === id);
-      decir({ de: "asistente", texto: seccion ? t("estasEn", { seccion: textoDestino(seccion).titulo }) : t("hecho", { titulo: a.titulo }) });
+      const seccion = destinos.find(d => d.id === id);
+      decir({ de: "asistente", texto: seccion ? t("estasEn", { seccion: seccion.titulo }) : t("hecho", { titulo: a.titulo }) });
       if (proyectoId) void cargarInforme();
     } catch (e) {
       decir({ de: "asistente", texto: e instanceof Error ? e.message : String(e), error: true });
