@@ -10,6 +10,7 @@ import { z } from "zod";
 import { ESTILOS } from "./catalogo";
 import type { Web } from "./esquema";
 import { estiloEnUso, TEMAS } from "./esquema";
+import { conNombrados } from "./estilos-nombrados";
 import { corto, nombrePieza } from "./disenador-ia-nombres";
 import { esBrillo, limpiarHtml, permisosDe, sinAdornos, type Permisos } from "./limpieza";
 import { FOTO_RELLENO } from "./plantillas";
@@ -85,6 +86,7 @@ export type Cambio = { descripcion: string } & (
   | { tipo: "quitar"; id: string }
   | { tipo: "mover"; id: string; destino: string; donde: Donde }
   | { tipo: "duplicar"; id: string }
+  | { tipo: "mosaico"; id: string }
   | { tipo: "agregar"; bloque?: string; html?: string; destino?: string; donde: Donde }
   | { tipo: "reemplazar"; id: string; html: string }
   | { tipo: "enlace"; id: string; href: string }
@@ -291,7 +293,7 @@ function revisarContenido(c: Propuesta, rec: Recursos, { existe, raiz, porId, pe
   return null;
 }
 
-export function revisarCambios(r: RespuestaIa, pedido: Pick<PedidoIa, "nodos" | "pantalla"> & { pedido?: string }, rec: Recursos): { cambios: Cambio[]; descartados: number } {
+export function revisarCambios(r: RespuestaIa, pedido: Pick<PedidoIa, "nodos" | "pantalla"> & { pedido?: string; seleccion?: string | null }, rec: Recursos): { cambios: Cambio[]; descartados: number } {
   const porId = new Map(pedido.nodos.map((n) => [n.id, n]));
   const raiz = pedido.nodos.find((n) => n.padre === null)?.id;
   const existe = (id: string | undefined): id is string => !!id && porId.has(id);
@@ -318,7 +320,7 @@ export function revisarCambios(r: RespuestaIa, pedido: Pick<PedidoIa, "nodos" | 
     if (hecho) cambios.push(hecho);
     else descartados++;
   }
-  return { cambios, descartados };
+  return { cambios: conNombrados(cambios, pedido, rec), descartados };
 }
 
 function esDentroDe(id: string, ancestro: string, porId: Map<string, Nodo>): boolean {

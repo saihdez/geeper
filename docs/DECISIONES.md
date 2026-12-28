@@ -2223,8 +2223,10 @@ entran como dos estilos de web y una forma de acomodar los puntos. La interfaz d
 - **«Mosaico»** es otra versión de «Beneficios», sirve en todos los estilos y es una columna en el teléfono. Sale sola cuando la marca
   trae cuatro cosas o más en su catálogo.
 - **Automático:** `temasPara` los recomienda por lo que hace el negocio, y «Pídeselo a la IA» los entiende por su nombre de diseño.
-- **En los demás repos:** skill propia `estilos-visuales` (`~/.claude/fuentes-propias/`), que ShadyAI también ve. Farol, Booka, Delfín y Rumbo
-  conservan su identidad: no se rediseñan sin pedirlo.
+- **Por su nombre, sin depender de la IA** (`src/lib/webs/estilos-nombrados.ts`): el estilo y el mosaico se aplican aunque el modelo no los
+  devuelva, y si el pedido es sólo el nombre no se llama a ninguno. Una copia fiel de otra web conserva su diseño, y el chat lo dice.
+- **En los demás repos:** skill propia `estilos-visuales` (`~/.claude/fuentes-propias/`), que ShadyAI también ve. Booka, Delfín y Rumbo
+  conservan su identidad y sólo toman el mosaico, en una pantalla cada uno. Farol no cambia: su guía prohíbe vidrio y degradados.
 
 ## 125. Skills en reposo, y qué se tomó de las 30 skills de moda (2026-12-27)
 

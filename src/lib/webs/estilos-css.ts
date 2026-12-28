@@ -67,10 +67,10 @@ function hojaSecciones(t: Tema): string {
 .sec .tarjetas{grid-template-columns:repeat(auto-fit,minmax(min(17rem,100%),1fr));gap:1rem}
 .sec .tarjetas>li{background:var(--carta);border:1px solid var(--borde);border-radius:min(var(--radio),18px);padding:clamp(1.5rem,2.5vw,2.25rem)}
 .sec .tarjetas h3{margin-bottom:.6rem}
-@media(min-width:48rem){.sec .mosaico{grid-template-columns:repeat(5,1fr)}.sec .mosaico>li{grid-column:span 2;display:flex;flex-direction:column;justify-content:flex-end;min-height:13rem}.sec .mosaico>li:is(:nth-child(4n+1),:nth-child(4n)){grid-column:span 3}.sec .mosaico>li:last-child:nth-child(odd){grid-column:1/-1;min-height:0}}
-.sec .mosaico>li:is(:nth-child(4n+1),:nth-child(4n)) h3{font-family:var(--titulos);font-weight:${peso};font-size:clamp(1.45rem,2.6vw,2.1rem);line-height:1.12;letter-spacing:-.02em}
-.sec .mosaico>li:first-child{background:var(--acento);color:var(--sobre-acento);border-color:transparent}
-.sec .mosaico>li:first-child p{color:inherit}
+@media(min-width:48rem){:is(.sec,body) .mosaico{grid-template-columns:repeat(5,1fr)}:is(.sec,body) .mosaico>li{grid-column:span 2;display:flex;flex-direction:column;justify-content:flex-end;min-height:13rem}:is(.sec,body) .mosaico>li:is(:nth-child(4n+1),:nth-child(4n)){grid-column:span 3}:is(.sec,body) .mosaico>li:last-child:nth-child(odd){grid-column:1/-1;min-height:0}}
+:is(.sec,body) .mosaico>li:is(:nth-child(4n+1),:nth-child(4n)) h3{font-family:var(--titulos);font-weight:${peso};font-size:clamp(1.45rem,2.6vw,2.1rem);line-height:1.12;letter-spacing:-.02em}
+:is(.sec,body) .mosaico>li:first-child{background:var(--acento);color:var(--sobre-acento);border-color:transparent}
+:is(.sec,body) .mosaico>li:first-child p{color:inherit}
 .sec .lista{border-bottom:1px solid var(--borde)}
 .sec .lista li{padding-block:clamp(1.75rem,3.5vw,3rem)}
 .sec .lista h3{font-family:var(--titulos);font-weight:${peso};font-size:clamp(1.45rem,2.6vw,2.1rem);line-height:1.15;letter-spacing:-.02em;margin:0 0 .75rem}
