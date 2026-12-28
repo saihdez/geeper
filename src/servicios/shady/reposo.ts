@@ -31,7 +31,7 @@ function leerAjustes(casa: string): Ajustes {
   if (!fs.existsSync(ruta)) return {};
   try {
     const a: unknown = JSON.parse(fs.readFileSync(ruta, "utf8"));
-    if (a && typeof a === "object" && !Array.isArray(a)) return a;
+    if (a && typeof a === "object" && !Array.isArray(a)) return a as Ajustes;
   } catch { /* se avisa abajo */ }
   throw new Error("No pude leer los ajustes de Claude Code, así que no cambié nada.");
 }
