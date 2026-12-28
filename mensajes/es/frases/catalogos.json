@@ -209,5 +209,8 @@
   "catalogosMdSinAccesos": "En esta computadora todavía no se pueden crear accesos directos.",
   "catalogosMdAccesoRechazado": "Windows no dejó crear el acceso directo en el escritorio.",
   "catalogosMdSinExplorador": "No se pudo abrir el explorador de archivos en esta computadora.",
+  "catalogosMdIsloteFalta": "Islote no está instalado en esta computadora.",
+  "catalogosMdIsloteNoAbrio": "Islote no se abrió. Ábrelo tú desde el menú de tu computadora.",
+  "catalogosMdIsloteNoCerro": "Islote no se cerró. Ciérralo desde sus Ajustes.",
   "catalogosMdSoloVentana": "En esta computadora los programas instalados se abren en su propia ventana."
 }

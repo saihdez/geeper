@@ -12,6 +12,7 @@ import { useTranslations } from "next-intl";
 import { pedir, useSondeo } from "./comun";
 import { AjustesOpiniones, abrirCuentanos } from "./dialogo-opinion";
 import { FilaAvisarAfuera } from "./avisar-afuera";
+import { FilaIslote } from "./islote";
 import { AvisoPrivados } from "./aviso-privados";
 import { PanelCuentas } from "./cuentas-ia";
 import { ModelosIaBajar } from "./modelos-ia-bajar";
@@ -131,6 +132,7 @@ export function ConfiguracionGeeper({ inicial }: { inicial?: string }) {
               </div>
             </Fila>
             <FilaAvisarAfuera />
+            {!ES_WEB && <FilaIslote />}
             {!ES_WEB && <ExploradorArchivos />}
             {!ES_WEB && <FilaMiCarpeta />}
           </Caja>

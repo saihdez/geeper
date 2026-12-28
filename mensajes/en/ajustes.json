@@ -13,6 +13,10 @@
     "abrir": "Open my folder",
     "apagar": "Stop copying"
   },
+  "islote": {
+    "titulo": "Islote, the island at the top of your screen",
+    "ayuda": "A thin line at the top edge with your music, your Geeper jobs, your calendar and more. Move the pointer there to open it. It stays even if you close Geeper."
+  },
   "explorador": {
     "titulo": "File explorer",
     "ayuda": "Install rustyfiles, free and faster, and set up your creations folder. Until then your computer's own explorer is used.",

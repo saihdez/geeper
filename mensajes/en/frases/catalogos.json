@@ -209,5 +209,8 @@
   "catalogosMdSinAccesos": "Shortcuts can't be created on this computer yet.",
   "catalogosMdAccesoRechazado": "Windows did not allow creating the desktop shortcut.",
   "catalogosMdSinExplorador": "Could not open the file explorer on this computer.",
+  "catalogosMdIsloteFalta": "Islote is not installed on this computer.",
+  "catalogosMdIsloteNoAbrio": "Islote did not open. Open it yourself from your computer’s menu.",
+  "catalogosMdIsloteNoCerro": "Islote did not close. Close it from its Settings.",
   "catalogosMdSoloVentana": "On this computer installed programs open in their own window."
 }

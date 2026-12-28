@@ -56,7 +56,8 @@ export function ordenExplorador(lugar: Lugar, ruta: string, marcar: boolean, rus
   return ["explorer.exe", [marcar ? `/select,${ruta}` : ruta]];
 }
 
-function lanzar([cmd, args]: [string, string[]]): Promise<void> {
+/** Abre un programa y lo deja andando por su cuenta. */
+export function lanzar([cmd, args]: [string, string[]]): Promise<void> {
   return new Promise((ok, mal) => {
     const h = spawn(cmd, args, { detached: true, stdio: "ignore", windowsHide: false });
     h.once("error", mal);

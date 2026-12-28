@@ -13,6 +13,10 @@
     "abrir": "Abrir mi carpeta",
     "apagar": "Dejar de copiar"
   },
+  "islote": {
+    "titulo": "Islote, la isla de arriba de tu pantalla",
+    "ayuda": "Una línea en el borde de arriba con tu música, tus trabajos de Geeper, tu calendario y más. Acerca el puntero para abrirla. Sigue ahí aunque cierres Geeper."
+  },
   "explorador": {
     "titulo": "Explorador de archivos",
     "ayuda": "Instala rustyfiles, gratis y más rápido, y deja lista tu carpeta de creaciones. Mientras tanto se usa el explorador de tu computadora.",
