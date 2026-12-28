@@ -2274,7 +2274,11 @@ repos y conversar. En el resto de Geeper no aparece: ahí las tareas son de escr
 - **Sólo el adaptador, no el modelo entero:** 100 MB sobre el GGUF que ya está. Los de 14 a 40 GB de su autor no abren sin la tabla n-gram aparte.
 - **La conversión es propia** (`~/dev/video-tools/modelos/adaptadores/convertir-qwen4-fable.py`): el GGUF de Qwen4 une dos capas y el conversor de
   llama.cpp no une dos adaptadores. Comparada en siete capas con el modelo ya fusionado del autor: escala 1,000 y 0,02 % de diferencia.
-- **basalt sigue primero en lo automático:** es más rápido y se usa sin el adaptador. «Qwen4 35B Coding» se elige a mano.
+- **En el «Automático» de ShadyAI va detrás de basalt y sólo para código.** basalt es más rápido y se usa sin el adaptador; el orden lo sigue
+  moviendo lo que rinde cada uno (`rendimiento.ts`), que cada tanto prueba al menos conocido. Al cambiar un repo se elige a mano.
+- **Los GGUF de Qwen4 van en el disco de Linux:** desde `/mnt/e` se leen a ~70 MB/s (6 min sólo en cargar). Los copia y comprueba
+  `~/dev/video-tools/modelos/adaptadores/copiar-qwen4-a-linux.sh`; los de E: siguen para LM Studio.
+- **Los demás proyectos:** `ask_local` con `codigo: true` (MCP `local`) o `llama servidor codigo`.
 - `GEEPER_ADAPTADOR_CODIGO=0` lo apaga. Sin el archivo, todo funciona como antes.
 
 ## 127. Grabar la pantalla, y qué se tomó de nueve programas abiertos (2026-12-27)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clasificar, esSinCensura, razonDe, rutaAutomatica, rutaSinCensura, type Disponibles } from "@/servicios/shady/enrutador";
+import { clasificar, esSinCensura, QWEN4_CODIGO, razonDe, rutaAutomatica, rutaSinCensura, type Disponibles } from "@/servicios/shady/enrutador";
 
 const p = (texto: string) => [{ rol: "persona" as const, texto }];
 const todo: Disponibles = {
@@ -50,6 +50,14 @@ describe("el automático de ShadyAI", () => {
     const privado = clasificar(p("Analiza a fondo los datos del cliente juan@correo.com"));
     expect(rutaAutomatica(privado, porModelo)[0]).toBe("magnitude:deepseek-v4.1-flash-1214");
     expect(rutaAutomatica(privado, porModelo, ["magnitude:deepseek-v4.1-flash-1214"])[0]).toBe("magnitude:qwen3.8-flash-next");
+  });
+
+  it("el Qwen4 de programar va detrás de basalt, sólo para código, y lo privado no lo saca de esta PC", () => {
+    const con = { ...todo, modelos: [...todo.modelos, QWEN4_CODIGO] };
+    const ruta = (texto: string) => rutaAutomatica(clasificar(p(texto)), con);
+    expect(ruta("Explícame este error de typescript").slice(-3)).toEqual(["basalt:qwen4", QWEN4_CODIGO, "local"]);
+    expect(ruta("Explícame este error de typescript, el token es confidencial").slice(0, 3)).toEqual(["basalt:qwen4", QWEN4_CODIGO, "local"]);
+    expect(ruta("Escribe un correo para mi tío contándole del viaje a la playa")).not.toContain(QWEN4_CODIGO);
   });
 
   it("una charla muy larga no va a la IA local de siempre", () => {

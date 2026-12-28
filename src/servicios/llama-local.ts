@@ -22,6 +22,7 @@ import { PREFIJO_MAGNITUDE, preguntarMagnitude } from "./magnitude-local";
 import { postLargo } from "@/lib/post-largo";
 import { analisisComplejo, consultarHarness, harnessDisponible, revisarFormato } from "./deepseek-harness";
 import { ESTUDIO } from "@/lib/rutas";
+import { QWEN4_CODIGO } from "./shady/enrutador";
 
 export const LLAMA_SERVER = process.env.GEEPER_LLAMA_SERVER ?? path.join(ESTUDIO, "src", "llama.cpp", "build", "bin", "llama-server");
 
@@ -43,7 +44,7 @@ export function deepseekLibreDisponible(): boolean {
  * Es sólo el adaptador (100 MB): el modelo entero de su autor no abre sin la tabla n-gram, que aquí ya está.
  */
 export const QWEN4_GGUF = path.join(ESTUDIO, "modelos", "gguf", "Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf");
-export const QWEN4_CODIGO = "gguf:Qwen4-35B-A3B-Fable-5-Coding.gguf";
+export { QWEN4_CODIGO };
 const LORA_CODIGO = path.join(ESTUDIO, "modelos", "adaptadores", QWEN4_CODIGO.slice(5));
 
 /** El adaptador de código, sólo para el GGUF del que salió. `GEEPER_ADAPTADOR_CODIGO=0` lo apaga. */
