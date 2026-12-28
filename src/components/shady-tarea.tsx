@@ -1,5 +1,7 @@
 "use client";
 import { relevoPorCuota } from "@/servicios/shady/continuar-cuota";
+import { AtajosTarea } from "./shady-atajos";
+import { atajosDe, type Atajo } from "@/servicios/shady/atajos";
 /** Una tarea de código de ShadyAI: lo que va haciendo, la barra para pedirle más y cómo se cierra. */
 import { useContextoShady } from "./shady-contexto";
 import { AccionesTarea, BotonBorrar, CierreTarea, fasesTarea, ListaEventos, puedeSeguirLightning, ResumenTarea, RetomarLightning, type Borrando, type Evento, type Tarea } from "./shady-detalle";
@@ -36,17 +38,19 @@ function planDe(tarea: Tarea | null, eventos: Evento[]) {
   return loUltimoQueConto(eventos);
 }
 
-/** En el panel se sabe de entrada si la tarea cambió algo: un plan se ejecuta, no se integra. */
-function useSinCambios(tarea: Tarea | null, { id, enPanel, vuelta }: { id: string; enPanel: boolean; vuelta: number }) {
-  const [sinCambios, setSinCambios] = useState(false);
-  const mirar = enPanel && !tarea?.pr && !tarea?.pc && tarea?.estado === "lista";
+const SIN_MIRAR: { vacio: boolean; atajos: Atajo[] } = { vacio: false, atajos: [] };
+
+/** De una tarea terminada se sabe de entrada si cambió algo (un plan se ejecuta, no se integra) y si tomó atajos. */
+function useCambios(tarea: Tarea | null, { id, vuelta }: { id: string; vuelta: number }) {
+  const [cambios, setCambios] = useState<{ vacio: boolean; atajos: Atajo[] }>(SIN_MIRAR);
+  const mirar = !tarea?.pr && !tarea?.pc && tarea?.estado === "lista";
   useEffect(() => {
     if (!mirar) return;
     let vivo = true;
-    void pedir<{ diff: string }>(`/api/shady/tareas/${id}/diff`).then((r) => { if (vivo) setSinCambios(!r.diff.trim()); }, () => undefined);
+    void pedir<{ diff: string }>(`/api/shady/tareas/${id}/diff`).then((r) => { if (vivo) setCambios({ vacio: !r.diff.trim(), atajos: atajosDe(r.diff) }); }, () => undefined);
     return () => { vivo = false; };
   }, [mirar, id, vuelta]);
-  return mirar && sinCambios;
+  return mirar ? cambios : SIN_MIRAR;
 }
 
 /**
@@ -145,7 +149,8 @@ export function DetalleTarea({ lugarBarra, ejecutar, id, alCambiar, cuentas, alC
   }, [id, alCambiar, vuelta, enPanel]);
 
   const esPr = !!tarea?.pr;
-  const sinCambios = useSinCambios(tarea, { id, enPanel, vuelta });
+  const cambios = useCambios(tarea, { id, vuelta });
+  const sinCambios = enPanel && cambios.vacio;
   const plan = ejecutar && planDe(tarea, eventos);
   // Como en el chat: al abrirla y con lo nuevo, se ve el final.
   useEffect(() => {
@@ -376,6 +381,7 @@ export function DetalleTarea({ lugarBarra, ejecutar, id, alCambiar, cuentas, alC
     <div ref={raiz} className={enPagina || enPanel ? "flex flex-1 flex-col gap-2" : "mt-2 space-y-2"}>
       {tarea && !enPanel && <ResumenTarea tarea={tarea} trabaja={trabaja} modelos={estadoMotor?.modelos} />}
       <ListaEventos eventos={eventos} enPagina={enPagina || enPanel} />
+      <AtajosTarea atajos={cambios.atajos} disabled={enviando || !!adjunto || !!otra.trim()} pedir={(que) => void seguir(que)} />
       {esperaModelo}
       {avance()}
       {cierre()}

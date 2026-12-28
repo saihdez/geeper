@@ -891,6 +891,17 @@
     "lejos": "{nombre} is a program on the computer where Geeper runs: open it from that computer.",
     "irApps": "Go to Apps"
   },
+  "atajos": {
+    "titulo": "Check this before merging",
+    "que": "The AI may have hidden a problem instead of fixing it. Sometimes there is a good reason.",
+    "prueba-saltada": "{n, plural, one {It left # test out of the run.} other {It left # tests out of the run.}}",
+    "prueba-borrada": "{n, plural, one {It deleted # test.} other {It deleted # tests.}}",
+    "error-callado": "{n, plural, one {It silenced an error in # place.} other {It silenced errors in # places.}}",
+    "regla-apagada": "{n, plural, one {It turned off # quality rule.} other {It turned off # quality rules.}}",
+    "donde": "Where it is",
+    "arreglar": "Ask it to fix this",
+    "pedido": "Fix the cause, without skipping tests or silencing errors."
+  },
   "chatPrograma": {
     "preparando": "Getting the assistant ready…",
     "titulo": "{nombre} assistant",

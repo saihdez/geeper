@@ -2443,3 +2443,24 @@ lo actualiza con respaldo y vuelta atrás.
 - **hyperframes:** sigue en 0.9.27. La 0.10.79 dio una imagen idéntica (SSIM 1,0) en una pieza de 2 s por CPU, y `beats` responde igual que lo que
   lee Geeper. Falta `check`, un proyecto real con audio y las pruebas de `/novedades`: la PC no tenía memoria libre. Subirla cambia la huella de
   los renders y de los tiempos por palabra, así que los proyectos se vuelven a calcular una vez.
+
+## 133. Atajos a la vista y documentación al día, y qué se tomó de otros cinco repos (2026-12-27)
+
+**Decisión:** al terminar una tarea, ShadyAI avisa si la IA saltó o borró pruebas, calló errores o apagó reglas. Y antes de usar una librería,
+Claude Code puede leer la documentación de la versión que el repo tiene instalada. No se suman skills ni servicios (§125).
+
+- **Atajos** (`src/servicios/shady/atajos.ts`, `shady-atajos.tsx`): se leen del diff, sin IA. Lo que sólo se movió no cuenta, y con el diff recortado
+  no se afirma que se borraron pruebas. No impide integrar: a veces hay un buen motivo. «Pídele que lo arregle» manda el pedido armado.
+- **Documentación** (`~/.local/bin/docs-al-dia`, con Context7): gratis y sin cuenta. Toma la versión de `node_modules` y el repo que declara el paquete.
+  Sólo salen el nombre, la versión y la pregunta; rechaza preguntas largas o con forma de clave o correo. Codex trabaja sin red y no la usa.
+
+| Repo | Qué se hizo | Por qué |
+|---|---|---|
+| Agent Skills (Addy Osmani) | La idea de no bajar la vara, hecha comprobación | Sus 26 skills repiten las que hay |
+| Context7 | `docs-al-dia` | No había nada que lo hiciera |
+| Graphify | Fuera | En una muestra de Geeper no vio 45 de 147 archivos que nombran la función; varios eran usos reales (`await import`). `git grep` los ve |
+| 21st | Fuera | Buscar pide cuenta, y gratis son dos copias al día. Ya están `astryx` y `bits` |
+| Strix | Fuera | Pide Docker y mandar el código a un modelo; ataca una app encendida. Ya está `revisar-seguridad` |
+
+- **Tablas sin RLS:** se probó buscarlas en las migraciones de Farol y Booka y no se agregó. Daba 183 avisos y en Farol esas tablas se cierran por
+  falta de permisos (`docs/database/TENANT_ISOLATION.md` de ese repo).
