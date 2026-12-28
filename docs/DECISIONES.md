@@ -2858,3 +2858,25 @@ Geeper ya tenía su asistente (§137). Se tomaron ideas; el código es propio y 
 agenda) ya cumplían en su código, revisado por lectura; no se cambiaron.
 
 **Sin comprobar:** un modelo de esta PC con el efecto obligatorio, y el paso de Claude a ChatGPT.
+
+## 153. Geepy: hablar con el asistente (2026-12-28, a partir de Hitodama)
+
+**Qué es:** en el panel de ShadyAI, el botón de las ondas abre una conversación por voz. Oye, contesta con una voz de Geeper, propone pasos y vuelve a escuchar.
+
+**Qué se miró de Hitodama:** es un programa comercial cerrado y su licencia (§1) prohíbe la ingeniería inversa. No se descompiló ni se copió nada: sólo se leyeron su
+guía de inicio, su política de privacidad y su licencia. Según ellas, es una app de Windows en Python que manda la conversación a Gemini con una clave de la persona; se habla con
+Win+Alt; guarda memorias, recordatorios, portapapeles y calendarios en la PC. Cómo está hecho por dentro no se sabe ni se supone.
+
+**Cómo va un turno:** micrófono → fin de frase (`turno-voz.ts`) → whisper en el procesador (`/api/dictado`) → el modelo elegido en el panel, con las manos de siempre y la guía de
+`geepy.ts` → frases → Kokoro (`voz-hablada.ts`). Mientras suena una frase se prepara la siguiente. Si la persona habla encima, se calla.
+
+- **La voz queda abierta mientras se conversa** y se cierra a los 3 minutos: abrir Kokoro en cada frase tardaba 2,7 s; abierto, de 0,4 a 0,8 s. Si no está lista, habla la del sistema.
+- **El «sí» hablado** aprueba sólo si es la frase entera («bueno» solo, no) y el plan está completo. Publicar, o un paso con permiso aparte, se aprueba en la pantalla.
+- **Las cuentas (correo, calendario, archivos, notas)** se consultan con los conectores del Claude Code de la persona, sólo desde la PC y sólo para leer: Claude recibe una lista
+  cerrada de herramientas de lectura, sin terminal ni archivos, y lo demás se niega (`dontAsk`). Cargar todos los conectores costaba unos 616.000 tokens por pregunta; con ToolSearch se cargan los que hacen falta.
+- **Lo que sale de esas cuentas no viaja al modelo del panel**, que puede ser de otra empresa: se ve y se oye, y al modelo le llega sólo un aviso de que se consultó.
+
+**Descartado:** Gemini Live y otras voces en vivo por internet (clave propia, y el audio sale de la PC); mandar estas consultas a una tarea de «Esta PC» (tiene terminal: un correo con
+instrucciones escondidas podría hacer daño).
+
+**Sin hacer:** hablarle con Geeper cerrado o desde otro programa, el atajo de teclado global, los recordatorios y el portapapeles.

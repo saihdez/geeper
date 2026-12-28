@@ -760,6 +760,12 @@
     "modoHacer": "Usa Geeper por ti: videos, webs, imágenes, publicar…",
     "modoCambiar": "Cambia cómo funciona o cómo se ve Geeper",
     "notaCambio": "Esto cambia Geeper por dentro. Revisa el pedido y envíalo.",
+    "geepyPregunta": "¿Lo hago?",
+    "geepyEmpece": "Listo, ya empecé. Puedes ver cómo va aquí mismo.",
+    "geepyEnPantalla": "Para esto necesito que lo revises y lo apruebes en la pantalla.",
+    "geepyCancelado": "De acuerdo, no lo hago.",
+    "geepyMiro": "Déjame mirar.",
+    "geepyPrivado": "(Geepy consultó las cuentas de la persona. El resultado sólo lo ve ella.)",
     "planIntro": "Puedo hacerlo por ti. Estos son los pasos:",
     "ultimoImagenes": "El último pedido de imágenes",
     "esteImagenes": "El pedido de esta conversación",
@@ -1055,7 +1061,8 @@
     "ultracodeSoloRepo": "Sólo al cambiar un repo con Claude Code: al conversar, Claude no usa herramientas ni agentes."
   },
   "voz": {
-    "empezar": "Hablar con ShadyAI",
+    "empezar": "Hablar con {nombre}",
+    "voz": "Voz con la que responde",
     "escuchando": "Te escucho",
     "escribiendo": "Escribiendo lo que dijiste",
     "pensando": "Pensando",

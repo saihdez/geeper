@@ -760,6 +760,12 @@
     "modoHacer": "Uses Geeper for you: videos, websites, images, publishing…",
     "modoCambiar": "Changes how Geeper works or looks",
     "notaCambio": "This changes Geeper itself. Check the request and send it.",
+    "geepyPregunta": "Should I do it?",
+    "geepyEmpece": "Done, I've started. You can follow it right here.",
+    "geepyEnPantalla": "I need you to review and approve this one on the screen.",
+    "geepyCancelado": "Okay, I won't do it.",
+    "geepyMiro": "Let me look.",
+    "geepyPrivado": "(Geepy checked the person's accounts. Only they can see the result.)",
     "planIntro": "I can do that for you. These are the steps:",
     "ultimoImagenes": "The latest image request",
     "esteImagenes": "The request in this conversation",
@@ -1055,7 +1061,8 @@
     "ultracodeSoloRepo": "Only when changing a repo with Claude Code: in a chat, Claude uses no tools or agents."
   },
   "voz": {
-    "empezar": "Talk to ShadyAI",
+    "empezar": "Talk to {nombre}",
+    "voz": "Voice for the answers",
     "escuchando": "Listening",
     "escribiendo": "Writing what you said",
     "pensando": "Thinking",

@@ -71,6 +71,27 @@ export function proponerPlan(pasos: Paso[], proyecto: string | null): string {
   return id;
 }
 
+/** El plan que espera un «sí» (para quien lo aprueba hablando). */
+export const planPropuesto = (): Plan | null => { const p = leer(); return p?.estado === "propuesto" ? p : null; };
+
+/**
+ * El «sí» dicho en voz alta. Empieza sólo si no falta ningún dato y ningún paso pide un permiso aparte ni publica: ésos
+ * se aprueban en la pantalla, viendo qué va a pasar. Devuelve si empezó.
+ */
+export function aprobarHablando(id: string, proyectoAbierto: string | null): boolean {
+  const p = planPropuesto();
+  const proyecto = p?.proyecto ?? proyectoAbierto;
+  if (!p || p.id !== id || p.pasos.some((x) => x.mano === "video.publicar" || x.aparte || x.faltan.length)) return false;
+  if (!proyecto && p.pasos.some((x, i) => x.usaProyecto && !p.pasos.slice(0, i).some((y) => y.mano === "video.crear"))) return false;
+  guardarPlan({ ...p, proyecto, estado: "corriendo" });
+  return true;
+}
+
+export function cancelarPlan(id: string) {
+  const p = planPropuesto();
+  if (p?.id === id) guardarPlan({ ...p, estado: "cancelado" });
+}
+
 const cambiarPaso = (p: Plan, i: number, cambio: Partial<PasoPlan>): Plan => ({ ...p, pasos: p.pasos.map((x, j) => (j === i ? { ...x, ...cambio } : x)) });
 
 /** ShadyAI se monta la primera vez que se abre su pestaña: el pedido queda guardado hasta que lo lea. */

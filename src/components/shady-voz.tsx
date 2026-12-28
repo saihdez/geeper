@@ -2,13 +2,16 @@
 /**
  * Conversar por voz con ShadyAI: escucha, envía solo cuando dejas de hablar, lee la respuesta en voz alta y
  * vuelve a escuchar, hasta que pulsas «Terminar». Si le hablas encima, se calla y te escucha. Lo que dices se escribe con el mismo dictado de siempre
- * (whisper en esta computadora, sin la tarjeta) y la respuesta se lee con las voces del sistema: nada de pago.
+ * (whisper en esta computadora, sin la tarjeta) y la respuesta se lee con las voces de Geeper (Kokoro, en el procesador);
+ * si no están listas, con las del sistema. Nada de pago.
  */
 import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { pedir } from "./comun";
 import { separarPensamiento } from "@/servicios/shady/charla";
 import { crearInterrupcion, crearTurno, fraseIncompleta } from "@/lib/turno-voz";
+import { frasesParaLeer } from "@/lib/geepy";
+import { KOKORO } from "@/lib/voces-kokoro";
 
 type Fase = "apagada" | "escuchando" | "escribiendo" | "pensando" | "hablando";
 
@@ -17,13 +20,24 @@ const SILENCIO_MS = 1300;
 const TOPE_MS = 45_000;
 /** Cuánto se espera a que siga quien dejó una frase a medias. */
 const SEGUIR_MS = 5000;
+/** Un audio que no avanza en este tiempo se da por terminado. */
+const QUIETO_MS = 3000;
+const CLAVE_VOZ = "geeper:geepy:voz";
+
+/** Una frase con una voz de Geeper; null si no se pudo (la dice la voz del sistema). */
+async function traerVoz(texto: string, voz: string, signal: AbortSignal): Promise<Blob | null> {
+  const r = await fetch("/api/geepy/voz", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ texto, voz }), signal }).catch(() => null);
+  return r?.ok ? r.blob().catch(() => null) : null;
+}
 
 /** Lo que se lee en voz alta: sin el razonamiento ni las marcas de texto. */
 export function textoParaLeer(respuesta: string): string {
   return separarPensamiento(respuesta).respuesta.replace(/[*#_`>]+/g, " ").replace(/https?:\/\/\S+/g, "").replace(/\s+/g, " ").trim();
 }
 
-export function ConversarPorVoz({ decir, disabled, alTerminar }: {
+export function ConversarPorVoz({ nombre = "ShadyAI", decir, disabled, alTerminar }: {
+  /** Con quién se habla. */
+  nombre?: string;
   /** Envía lo dicho y devuelve la respuesta (null si falló: el error ya se mostró). */
   decir: (texto: string) => Promise<string | null>;
   disabled?: boolean;
@@ -34,13 +48,17 @@ export function ConversarPorVoz({ decir, disabled, alTerminar }: {
   const idioma = useLocale();
   const [fase, setFase] = useState<Fase>("apagada");
   const [aviso, setAviso] = useState<string | null>(null);
+  const voces = KOKORO[idioma.startsWith("en") ? "en" : "es"]!;
+  const [vozElegida, setVozElegida] = useState<string | null>(null);
+  const voz = voces.find((v) => v.voz === vozElegida)?.voz ?? voces[0]!.voz;
+  const vozRef = useRef(voz);
   const activa = useRef(false);
   const microfono = useRef<MediaStream | null>(null);
   /** Corta lo que esté pasando ahora: el turno que se graba o la respuesta que se lee. */
   const cerrarTurno = useRef<(() => void) | null>(null);
   const decirRef = useRef(decir);
   const alTerminarRef = useRef(alTerminar);
-  useEffect(() => { decirRef.current = decir; alTerminarRef.current = alTerminar; });
+  useEffect(() => { decirRef.current = decir; alTerminarRef.current = alTerminar; vozRef.current = voz; });
 
   function soltarMicrofono() {
     microfono.current?.getTracks().forEach((p) => p.stop());
@@ -134,31 +152,66 @@ export function ConversarPorVoz({ decir, disabled, alTerminar }: {
     return texto.trim();
   }
 
-  /** Lee la respuesta. Si la persona habla encima, se calla y la escucha. */
-  function hablar(texto: string, flujo: MediaStream): Promise<void> {
+  /** La voz del sistema, por si la de Geeper no está lista. */
+  function decirConSistema(texto: string, signal: AbortSignal): Promise<void> {
     return new Promise((resolver) => {
-      if (typeof speechSynthesis === "undefined" || !texto) return resolver();
+      if (typeof speechSynthesis === "undefined") return resolver();
       const frase = new SpeechSynthesisUtterance(texto);
-      const voz = speechSynthesis.getVoices().find((v) => v.lang.toLowerCase().startsWith(idioma.slice(0, 2)));
-      if (voz) frase.voice = voz;
-      frase.lang = voz?.lang ?? (idioma.startsWith("es") ? "es-ES" : "en-US");
-      let dejarDeMedir = () => {};
-      const fin = () => { dejarDeMedir(); cerrarTurno.current = null; resolver(); };
-      const callar = () => { speechSynthesis.cancel(); fin(); };
-      frase.onstart = () => {
-        const interrupcion = crearInterrupcion();
-        dejarDeMedir = medir(flujo, (nivel, t) => { if (interrupcion.medir(nivel, t)) callar(); });
-      };
-      frase.onend = fin;
-      frase.onerror = fin;
-      cerrarTurno.current = callar;
+      const deSistema = speechSynthesis.getVoices().find((v) => v.lang.toLowerCase().startsWith(idioma.slice(0, 2)));
+      if (deSistema) frase.voice = deSistema;
+      frase.lang = deSistema?.lang ?? (idioma.startsWith("es") ? "es-ES" : "en-US");
+      frase.onend = frase.onerror = () => resolver();
+      signal.addEventListener("abort", () => { speechSynthesis.cancel(); resolver(); }, { once: true });
       speechSynthesis.cancel();
       speechSynthesis.speak(frase);
     });
   }
 
+  function sonar(audio: Blob, signal: AbortSignal): Promise<void> {
+    return new Promise((resolver) => {
+      const url = URL.createObjectURL(audio);
+      const sonido = new Audio(url);
+      // Si se corta la salida de sonido, el navegador deja el audio quieto y no avisa: la conversación no se queda esperando.
+      let iba = 0;
+      const vigia = setInterval(() => { if (sonido.currentTime === iba) fin(); iba = sonido.currentTime; }, QUIETO_MS);
+      const fin = () => { clearInterval(vigia); sonido.pause(); URL.revokeObjectURL(url); resolver(); };
+      sonido.onended = sonido.onerror = fin;
+      signal.addEventListener("abort", fin, { once: true });
+      sonido.play().catch(fin);
+    });
+  }
+
+  /** Lee la respuesta frase por frase: mientras suena una se prepara la que sigue. Si la persona habla encima, se calla y la escucha. */
+  async function hablar(texto: string, flujo: MediaStream): Promise<void> {
+    const frases = frasesParaLeer(texto);
+    if (!frases.length) return;
+    const control = new AbortController();
+    const { signal } = control;
+    cerrarTurno.current = () => control.abort();
+    let dejarDeMedir: (() => void) | null = null;
+    let siguiente = traerVoz(frases[0]!, vozRef.current, signal);
+    for (let i = 0; i < frases.length && !signal.aborted; i++) {
+      const audio = await siguiente;
+      if (signal.aborted) break;
+      if (i + 1 < frases.length) siguiente = traerVoz(frases[i + 1]!, vozRef.current, signal);
+      if (!dejarDeMedir) {
+        const interrupcion = crearInterrupcion();
+        dejarDeMedir = medir(flujo, (nivel, t) => { if (interrupcion.medir(nivel, t)) control.abort(); });
+      }
+      await (audio ? sonar(audio, signal) : decirConSistema(frases[i]!, signal));
+    }
+    dejarDeMedir?.();
+    cerrarTurno.current = null;
+  }
+
+  function elegirVoz(v: string) {
+    setVozElegida(v);
+    try { localStorage.setItem(CLAVE_VOZ, v); } catch { /* sin almacenamiento */ }
+  }
+
   async function empezar() {
     setAviso(null);
+    try { setVozElegida(localStorage.getItem(CLAVE_VOZ)); } catch { /* sin almacenamiento */ }
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") return setAviso(t("sinMicrofono"));
     activa.current = true;
     let flujo: MediaStream;
@@ -188,11 +241,11 @@ export function ConversarPorVoz({ decir, disabled, alTerminar }: {
     }
   }
 
-  const etiqueta = fase === "apagada" ? t("empezar") : t(fase);
+  const etiqueta = fase === "apagada" ? t("empezar", { nombre }) : t(fase);
   return (
     <>
       {fase === "apagada" ? (
-        <button type="button" className="boton-redondo" disabled={disabled} aria-label={t("empezar")} title={t("empezar")} onClick={() => void empezar()}>
+        <button type="button" className="boton-redondo" disabled={disabled} aria-label={etiqueta} title={etiqueta} onClick={() => void empezar()}>
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><path d="M2.5 7v2M5 5v6M8 3v10M11 5v6M13.5 7v2" /></svg>
         </button>
       ) : (
@@ -201,6 +254,11 @@ export function ConversarPorVoz({ decir, disabled, alTerminar }: {
           {etiqueta}
           <span className="opacity-80">· {t("terminar")}</span>
         </button>
+      )}
+      {fase !== "apagada" && (
+        <select className="pastilla" aria-label={t("voz")} title={t("voz")} value={voz} onChange={(e) => elegirVoz(e.target.value)}>
+          {voces.map((v) => <option key={v.voz} value={v.voz}>{v.nombre}</option>)}
+        </select>
       )}
       <span className="sr-only" role="status">{fase === "apagada" ? "" : etiqueta}</span>
       {aviso && <span className="basis-full px-1.5 text-xs text-amber-300">{aviso}</span>}

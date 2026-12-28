@@ -1,5 +1,9 @@
 """Voz rápida en español de Latinoamérica con Kokoro (procesador). El pedido llega en JSON por la entrada:
-{modelo, voces, voz, velocidad, texto, salida}. `hyperframes tts` sólo ofrece «es», que pronuncia como en España."""
+{modelo, voces, voz, velocidad, texto, salida}. `hyperframes tts` sólo ofrece «es», que pronuncia como en España.
+Con `--seguir <modelo> <voces>` queda abierto para conversar (src/lib/voz-hablada.ts): una línea JSON {texto, voz, lang}
+por frase y contesta otra con el WAV en base64, o con el error."""
+import base64
+import io
 import json
 import re
 import sys
@@ -45,5 +49,27 @@ def main() -> None:
     sf.write(p["salida"], np.concatenate(audio[:-1]), hz)
 
 
+def seguir(modelo: str, voces: str) -> None:
+    from kokoro_onnx import Kokoro
+
+    respuestas, sys.stdout = sys.stdout, sys.stderr  # lo que escriba una librería no se mezcla con las respuestas
+    kokoro = Kokoro(modelo, voces)
+    for linea in sys.stdin:
+        try:
+            p = json.loads(linea)
+            partes = [kokoro.create(f, voice=p["voz"], speed=1.0, lang=p["lang"]) for f in frases(p["texto"])]
+            if not partes:
+                raise ValueError("El texto no tiene nada que decir.")
+            wav = io.BytesIO()
+            sf.write(wav, np.concatenate([m for m, _ in partes]), partes[0][1], format="WAV")
+            r = {"wav": base64.b64encode(wav.getvalue()).decode()}
+        except Exception as e:  # una frase que falla no cierra la conversación
+            r = {"error": str(e)[:200]}
+        print(json.dumps(r), file=respuestas, flush=True)
+
+
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:2] == ["--seguir"]:
+        seguir(sys.argv[2], sys.argv[3])
+    else:
+        main()
