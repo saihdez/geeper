@@ -180,7 +180,7 @@ function Tarjeta({ p, abierta, modelo, ir, editar, accion }: {
           <p className="text-sm text-tenue">{cuandoTexto(p.cuando)} · {modelo}</p>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
-          {nuevos > 0 && <span className="rounded-full bg-[var(--color-acento)] px-2 py-0.5 text-xs text-white">{t("nuevo")}</span>}
+          {nuevos > 0 && <span className="rounded-full bg-boton px-2 py-0.5 text-xs text-white">{t("nuevo")}</span>}
           <span role="status" className={`rounded-full px-2 py-0.5 text-xs ${color}`}>{t(`estado.${estado}`)}</span>
         </div>
       </div>

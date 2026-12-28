@@ -183,7 +183,7 @@ function Insignia({ e }: { e: { id: IdEstado; tono: Tono } }) {
 }
 
 /** El botón principal de la tarjeta: azul, redondeado, en minúsculas normales. */
-const GRANDE = "inline-flex min-h-10 flex-1 items-center justify-center rounded-full bg-[#0a84ff] px-4 text-sm font-semibold text-white transition-[transform,background-color] duration-150 [transition-timing-function:var(--ease-out)] active:scale-[.97] active:bg-[#0071e3] disabled:cursor-not-allowed disabled:opacity-45 motion-reduce:transition-none motion-reduce:active:scale-100 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[#1a8cff]";
+const GRANDE = "inline-flex min-h-10 flex-1 items-center justify-center rounded-full bg-boton px-4 text-sm font-semibold text-white transition-[transform,background-color] duration-150 [transition-timing-function:var(--ease-out)] active:scale-[.97] active:bg-[#0071e3] disabled:cursor-not-allowed disabled:opacity-45 motion-reduce:transition-none motion-reduce:active:scale-100 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-boton-encima";
 const CHICO = "grid size-10 shrink-0 place-items-center rounded-full bg-white/[.06] text-tenue transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-white/10 [@media(hover:hover)_and_(pointer:fine)]:hover:text-white aria-pressed:text-[#0a84ff]";
 
 /** Un menú chico («…»): se cierra al tocar afuera o con Escape. */
@@ -736,7 +736,7 @@ export function Media() {
         <div className="flex flex-wrap gap-2 max-sm:hidden" role="group" aria-label={t("categorias")}>
           {["todas", ...grupos].map((g) => (
             <button key={g} type="button" aria-pressed={grupo === g} onClick={() => setGrupo(g)}
-              className={`h-9 rounded-full border px-3 text-sm transition-colors ${grupo === g ? "border-transparent bg-[#0a84ff] text-white" : "border-transparent bg-white/[.06] text-texto-2 [@media(hover:hover)_and_(pointer:fine)]:hover:text-white"}`}>
+              className={`h-9 rounded-full border px-3 text-sm transition-colors ${grupo === g ? "border-transparent bg-boton text-white" : "border-transparent bg-white/[.06] text-texto-2 [@media(hover:hover)_and_(pointer:fine)]:hover:text-white"}`}>
               {g === "todas" ? t("todas") : nombreGrupo(g)}
             </button>
           ))}

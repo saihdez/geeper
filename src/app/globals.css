@@ -8,6 +8,9 @@
   --color-borde: #38383a;
   --color-tenue: #98989f;
   --color-acento: #0a84ff;
+  /* Relleno con letra blanca (4,5:1); el acento es para iconos, bordes y barras. */
+  --color-boton: #0071e3;
+  --color-boton-encima: #0065cc;
   /* Texto principal y secundario, y lo que cambia con el modo claro (tema-claro.css). */
   --color-texto: #f2f2f7;
   --color-texto-2: #d1d1d6;
@@ -55,11 +58,11 @@ body { background: var(--color-fondo); color: var(--color-texto); overflow-wrap:
 .boton { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; border-radius: var(--radius-control); padding: .5rem .9rem;
          font-size: .875rem; font-weight: 500; background: var(--color-elevado); border: 1px solid transparent; color: var(--color-texto); }
 .boton:disabled { opacity: .45; cursor: not-allowed; }
-.boton-primario { background: var(--color-acento); color: white; }
+.boton-primario { background: var(--color-boton); color: white; }
 /* El :hover sólo con ratón: con el dedo se queda pegado después de tocar. */
 @media (hover: hover) and (pointer: fine) {
   .boton:hover:not(:disabled) { background: var(--color-presionado); }
-  .boton-primario:hover:not(:disabled) { background: #1a8cff; }
+  .boton-primario:hover:not(:disabled) { background: var(--color-boton-encima); }
 }
 /* Al apretar, el botón responde en el momento (no al soltar). */
 .boton { transition: transform .12s var(--ease-out), background-color .12s ease; }
@@ -87,7 +90,7 @@ body { background: var(--color-fondo); color: var(--color-texto); overflow-wrap:
   .opcion:is([aria-pressed="true"], [aria-checked="true"], [aria-current="true"], :has(> input:checked))::before { content: "✓"; color: var(--color-acento); font-weight: 700; }
   .opcion-tarjeta:is([aria-pressed="true"], [aria-checked="true"], :has(> input:checked))::after {
     content: "✓"; position: absolute; top: .35rem; right: .35rem; width: 1.15rem; height: 1.15rem; border-radius: 999px;
-    display: grid; place-items: center; background: var(--color-acento); color: #fff; font-size: .7rem; font-weight: 700; }
+    display: grid; place-items: center; background: var(--color-boton); color: #fff; font-size: .7rem; font-weight: 700; }
 }
 /* Control segmentado (como en Apple): una pastilla gris con la opción elegida resaltada encima. Sirve para
    pestañas (role="tab" + aria-selected) y para elegir entre pocas opciones (aria-pressed). */
@@ -112,7 +115,7 @@ body { background: var(--color-fondo); color: var(--color-texto); overflow-wrap:
 .campo:focus { outline: 3px solid rgb(10 132 255 / .55); outline-offset: 0; border-color: var(--color-acento); }
 /* Fecha y hora: el foco entra a las partes de dentro y la caja también debe marcarse. */
 .campo:focus-within { outline: 3px solid rgb(10 132 255 / .55); outline-offset: 0; }
-.panel-insignia { margin-left: auto; border-radius: 999px; background: var(--color-acento); color: #fff; padding: 0 .45rem; font-size: .75rem; font-weight: 600; }
+.panel-insignia { margin-left: auto; border-radius: 999px; background: var(--color-boton); color: #fff; padding: 0 .45rem; font-size: .75rem; font-weight: 600; }
 /* Foco del teclado: visible también en las opciones hechas con un input oculto dentro de un label
    (formato, subir archivo, tarjetas elegibles), que si no quedaban sin anillo. */
 :where(a, button, summary, select, [tabindex]:not([tabindex="-1"])):focus-visible { outline: 2px solid var(--color-acento); outline-offset: 2px; }
@@ -299,8 +302,8 @@ button.pastilla-sutil:focus-visible { outline: 2px solid var(--color-acento); ou
   border-radius: 9999px; color: var(--color-texto-2); transition: background-color 150ms var(--ease-out), transform 100ms var(--ease-out); }
 .boton-redondo:hover { background: rgb(var(--tinta) / .1); }
 .boton-redondo:active { transform: scale(.94); }
-.boton-enviar { background: var(--color-acento); color: #fff; }
-.boton-enviar:hover { background: var(--color-acento); filter: brightness(1.1); }
+.boton-enviar { background: var(--color-boton); color: #fff; }
+.boton-enviar:hover { background: var(--color-boton-encima); }
 .boton-enviar:disabled { background: rgb(var(--tinta) / .12); color: var(--color-tenue); filter: none; transform: none; cursor: default; }
 
 /* El asistente: un panel a la derecha que muestra u oculta el botón «Asistente» del encabezado.

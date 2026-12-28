@@ -11,7 +11,7 @@ ArtCraft Launcher, por ejemplo) en cómo se organiza una pantalla, nunca en cóm
   todo ese ancho. No pongas `max-w-*` ni `mx-auto` en el bloque de una página; sólo en un párrafo largo, para que se
   lea bien, o en algo que tiene su propia medida (el marco de un teléfono, un juego).
 - **Colores:** los del `@theme` de `src/app/globals.css` (`fondo`, `panel`, `elevado`, `borde`, `tenue`, `acento`).
-  Un solo azul de acción (`acento`, #0a84ff). Verde #30d158 para «listo» o encendido; naranja #ff9f0a para avisos.
+  Un solo azul de acción: `acento` (#0a84ff) en iconos, bordes y barras, y `boton` (#0071e3) de fondo cuando lleva letra blanca, para que se lea. Verde #30d158 para «listo» o encendido; naranja #ff9f0a para avisos.
 - **Formas:** tarjetas con `rounded-[var(--radius-tarjeta)]` (14 px), `bg-panel` y borde `border-white/[.06]`; controles
   con `--radius-control` (10 px). Nada de esquinas cuadradas ni marcos con esquinas dibujadas.
 - **Texto:** en minúsculas normales. Nada de mayúsculas con letras separadas ni letra de máquina de escribir para

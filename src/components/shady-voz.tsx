@@ -196,7 +196,7 @@ export function ConversarPorVoz({ decir, disabled, alTerminar }: {
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><path d="M2.5 7v2M5 5v6M8 3v10M11 5v6M13.5 7v2" /></svg>
         </button>
       ) : (
-        <button type="button" className="pastilla-sutil bg-[var(--color-acento)] !text-white" aria-label={`${etiqueta}. ${t("terminar")}`} title={t("terminar")} onClick={terminar}>
+        <button type="button" className="pastilla-sutil bg-boton !text-white" aria-label={`${etiqueta}. ${t("terminar")}`} title={t("terminar")} onClick={terminar}>
           <span className="size-1.5 rounded-full bg-white motion-safe:animate-pulse" aria-hidden="true" />
           {etiqueta}
           <span className="opacity-80">· {t("terminar")}</span>

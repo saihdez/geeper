@@ -79,9 +79,9 @@ export function PaginaOneShot() {
   }
 
   return (
-    <div className="max-w-3xl space-y-3">
+    <div className="space-y-3">
       <h1 className="titulo-pagina">{titulo}</h1>
-      <form onSubmit={enviar} className="space-y-5">
+      <form onSubmit={enviar} className="space-y-4">
         <p className="text-sm text-tenue">{t("intro")}</p>
         <fieldset className="space-y-2">
           <legend className="etiqueta">{t("quien")}</legend>
@@ -91,13 +91,15 @@ export function PaginaOneShot() {
             <a href={ruta("/avatares")} target="_blank" rel="noopener" className="text-enlace underline">{t("crearPersona")}</a>
           </p>
         </fieldset>
-        <div>
-          <label className="etiqueta" htmlFor="one-shot-imagen">{persona ? t("escena", { nombre: persona.nombre }) : t("imagen")}</label>
-          <textarea id="one-shot-imagen" className="campo min-h-28" maxLength={TEXTO_ONE_SHOT} value={imagen} onChange={(e) => setImagen(e.target.value)} placeholder={persona ? t("escenaEjemplo") : t("imagenEjemplo")} />
-        </div>
-        <div>
-          <label className="etiqueta" htmlFor="one-shot-movimiento">{t("movimiento")}</label>
-          <textarea id="one-shot-movimiento" className="campo min-h-28" maxLength={TEXTO_ONE_SHOT} value={movimiento} onChange={(e) => setMovimiento(e.target.value)} placeholder={persona ? t("movimientoPersona") : t("movimientoEjemplo")} />
+        <div className="grid gap-5 lg:grid-cols-2">
+          <div>
+            <label className="etiqueta" htmlFor="one-shot-imagen">{persona ? t("escena", { nombre: persona.nombre }) : t("imagen")}</label>
+            <textarea id="one-shot-imagen" className="campo min-h-28 max-lg:min-h-20" maxLength={TEXTO_ONE_SHOT} value={imagen} onChange={(e) => setImagen(e.target.value)} placeholder={persona ? t("escenaEjemplo") : t("imagenEjemplo")} />
+          </div>
+          <div>
+            <label className="etiqueta" htmlFor="one-shot-movimiento">{t("movimiento")}</label>
+            <textarea id="one-shot-movimiento" className="campo min-h-28 max-lg:min-h-20" maxLength={TEXTO_ONE_SHOT} value={movimiento} onChange={(e) => setMovimiento(e.target.value)} placeholder={persona ? t("movimientoPersona") : t("movimientoEjemplo")} />
+          </div>
         </div>
         <Pastillas nombre="formato" titulo={t("forma")} valor={formato} opciones={FORMATOS.map((f) => [f, `${tForma(`${f}.nombre`)} ${f}`])} elegir={setFormato} />
         {elegirDuracion()}
