@@ -3,9 +3,10 @@ import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { ControlPantalla, esDelicada, type EventoPantalla, problemaDe, servirControl } from "@/lib/pantalla-control";
+import { ControlPantalla, type EventoPantalla, problemaDe, servirControl, sinTocadas } from "@/lib/pantalla-control";
+import { riesgoDe, traeSecreto } from "@/lib/pantalla-riesgo";
 import { codigoLetra, codigosTecla, distintos, png, recortar, type Imagen } from "@/lib/pantalla-rfb";
-import { esToque } from "@/lib/pantalla-virtual";
+import { abrirPuente, esToque } from "@/lib/pantalla-virtual";
 
 const lisa = (ancho: number, alto: number, v = 0): Imagen => ({ ancho, alto, px: Buffer.alloc(ancho * alto * 4, v) });
 
@@ -70,17 +71,24 @@ describe("las imágenes y las teclas", () => {
 
 describe("lo que no se deshace", () => {
   it("pide permiso por lo que dice el paso, aunque la IA no lo marque", () => {
-    for (const paso of ["Borra la hoja 2", "Elimina el título", "Envía el correo", "Publica el video", "Paga con la tarjeta", "Vacía la papelera", "Cierra el documento sin guardar", "Reemplaza el archivo que ya existe", "Delete the page", "Overwrites the file"]) expect(esDelicada(paso, []), paso).toBe(true);
+    for (const paso of ["Borra la hoja 2", "Elimina el título", "Envía el correo", "Publica el video", "Paga con la tarjeta", "Vacía la papelera", "Cierra el documento sin guardar", "Reemplaza el archivo que ya existe", "Delete the page", "Overwrites the file"]) expect(riesgoDe(paso, []), paso).not.toBeNull();
   });
   it("no molesta con lo que se puede deshacer", () => {
-    for (const paso of ["Comprueba el tamaño", "Comprime la imagen", "Abre la página 2", "Escribe «Borra esto» en la hoja", "Cierra el cuadro sin borrar nada", "Elige la caja vacía"]) expect(esDelicada(paso, []), paso).toBe(false);
+    for (const paso of ["Comprueba el tamaño", "Comprime la imagen", "Abre la página 2", "Escribe «Borra esto» en la hoja", "Cierra el cuadro sin borrar nada", "Elige la caja vacía"]) expect(riesgoDe(paso, []), paso).toBeNull();
   });
   it("mira también las teclas: cerrar un documento o borrar sin escribir encima", () => {
     const tecla = (teclas: string) => ({ accion: "tecla" as const, teclas });
-    expect(esDelicada("Sigue", [tecla("ctrl+w")])).toBe(true);
-    expect(esDelicada("Limpia el lienzo", [tecla("ctrl+a"), tecla("delete")])).toBe(true);
-    expect(esDelicada("Corrige el número", [tecla("ctrl+a"), tecla("delete"), { accion: "escribir" as const }])).toBe(false);
-    expect(esDelicada("Guarda", [tecla("ctrl+s")])).toBe(false);
+    expect(riesgoDe("Sigue", [tecla("ctrl+w")])).toBe("borra");
+    expect(riesgoDe("Sigue", [tecla("Shift+Delete"), { accion: "escribir" as const, texto: "a" }])).toBe("borra");
+    expect(riesgoDe("Limpia el lienzo", [tecla("ctrl+a"), tecla("delete")])).toBe("borra");
+    expect(riesgoDe("Corrige el número", [tecla("ctrl+a"), tecla("delete"), { accion: "escribir" as const }])).toBeNull();
+    expect(riesgoDe("Guarda", [tecla("ctrl+s")])).toBeNull();
+  });
+  it("dice por qué pregunta, aunque el paso traiga letras invisibles, y reconoce claves y tarjetas", () => {
+    expect([riesgoDe("Paga el pedido", []), riesgoDe("Envía el correo", []), riesgoDe("Bo\u200brra la hoja", [])]).toEqual(["paga", "envia", "borra"]);
+    expect(riesgoDe("Llena el campo", [{ accion: "escribir", texto: "4111 1111 1111 1111" }])).toBe("secreto");
+    expect(traeSecreto("sk-proj-abcdefghijklmnop1234")).toBe(true);
+    for (const t of ["4111 1111 1111 1112", "Tel. 300 123 4567", "0000000000000000", "3.14159265358979323846"]) expect(traeSecreto(t), t).toBe(false);
   });
 });
 
@@ -90,7 +98,7 @@ describe.runIf(process.platform !== "win32")("el asistente en la pantalla", () =
   let c: ControlPantalla;
   let eventos: EventoPantalla[];
   const decir = (r: { content: { type: string; text?: string }[] }) => r.content.map((b) => b.text ?? "").join(" ");
-  const usar = (o: object = {}) => c.llamar("usar", { pantalla: "p1", paso: "Toca el botón", acciones: [{ accion: "clic", x: 50, y: 40 }], ...o });
+  const usar = (o: object = {}) => c.llamar("usar", { pantalla: "p1", paso: "Toca el botón", acciones: [{ accion: "clic", x: 50, y: 40 }], efecto: "ninguno", ...o });
   beforeEach(async () => {
     dir = mkdtempSync(path.join(os.tmpdir(), "geeper-control-"));
     f = await pantallaFalsa(path.join(dir, "s"));
@@ -124,15 +132,74 @@ describe.runIf(process.platform !== "win32")("el asistente en la pantalla", () =
   });
   it("lo delicado espera el sí de la persona", async () => {
     await c.llamar("mirar", {});
-    const no = usar({ delicada: true });
-    await expect.poll(() => eventos).toContainEqual({ tipo: "permiso", texto: "Toca el botón" });
+    const no = usar({ efecto: "envia", acciones: [{ accion: "escribir", texto: "Hola" }, { accion: "tecla", teclas: "enter" }] });
+    await expect.poll(() => eventos).toContainEqual({ tipo: "permiso", texto: "Toca el botón", riesgo: "envia", escribe: "Hola" });
     expect(c.responder(false)).toBe(true);
     expect(decir(await no)).toMatch(/no lo aprobó/);
-    expect(f.p.clics).toHaveLength(0);
-    const si = usar({ delicada: true });
+    expect(f.p.teclas).toHaveLength(0);
+    const si = usar({ efecto: "borra" });
     await expect.poll(() => c.responder(true)).toBe(true);
     await si;
     expect(f.p.clics).toHaveLength(1);
+  });
+  it("sin decir qué causa no hace nada, y decir «ninguno» no quita la pregunta", async () => {
+    await c.llamar("mirar", {});
+    const r = await usar({ efecto: undefined });
+    expect([r.isError, decir(r)]).toEqual([true, expect.stringMatching(/efecto: di qué causa/)]);
+    const p = usar({ paso: "Borra la capa", efecto: "ninguno" });
+    await expect.poll(() => c.responder(false)).toBe(true);
+    await p;
+    expect(f.p.clics).toHaveLength(0);
+  });
+  it("no da a ciegas un clic donde la pantalla ya cambió, pero sí repite en el mismo lugar", async () => {
+    await c.llamar("mirar", {});
+    expect(decir(await usar({ acciones: [{ accion: "clic", x: 50, y: 40 }, { accion: "clic", x: 150, y: 40 }] }))).toMatch(/Hice 1 de 2/);
+    expect(f.p.clics).toEqual([[50, 40]]);
+    await usar({ pantalla: "p2", acciones: [{ accion: "clic", x: 50, y: 40 }, { accion: "clic", x: 52, y: 40 }] });
+    expect(f.p.clics).toHaveLength(3);
+  });
+  it("a la tercera vez que algo no cambia nada, deja de insistir", async () => {
+    f.p.cambia = false;
+    await c.llamar("mirar", {});
+    await usar();
+    await usar({ pantalla: "p2" });
+    expect(decir(await usar({ pantalla: "p3" }))).toMatch(/ya probaste exactamente esto/);
+    expect(f.p.clics).toHaveLength(2);
+  }, 10_000);
+  it("al enseñar señala y no toca; cada marca se va cuando la persona la toca", async () => {
+    c.empezar((e) => eventos.push(e), true);
+    await c.llamar("mirar", {});
+    expect(decir(await usar())).toMatch(/quiere aprender/);
+    const marcar = (marcas: object[]) => c.llamar("senalar", { pantalla: "p1", marcas });
+    expect(decir(await marcar([{ x: 500, y: 5, texto: "Archivo" }]))).toMatch(/cae fuera/);
+    await marcar([{ x: 20, y: 10, ancho: 20, alto: 10, texto: "Abre Archivo" }, { x: 150, y: 80, texto: "Guardar" }]);
+    expect(eventos.at(-1)).toMatchObject({ tipo: "senal", marcas: [{ n: 1, x: 0.1, y: 0.1, texto: "Abre Archivo" }, { n: 2 }] });
+    c.tocado({ x: 100, y: 50 });
+    expect(c.marcas).toHaveLength(2);
+    c.tocado({ x: 22, y: 11 });
+    expect(c.marcas.map((m) => m.n)).toEqual([2]);
+    expect(sinTocadas(c.marcas, 0.75, 0.8)).toEqual([]);
+    expect(f.p.clics).toHaveLength(0);
+  });
+  it("la vista dice dónde tocó la persona", async () => {
+    const toques: unknown[] = [];
+    const v = await abrirPuente(path.join(dir, "s"), dir, (punto) => toques.push(punto));
+    const s = net.connect(v.puerto, "127.0.0.1");
+    try {
+      const yo = `127.0.0.1:${v.puerto}`;
+      s.write(`GET /ws HTTP/1.1\r\nHost: ${yo}\r\nOrigin: http://${yo}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: AAAAAAAAAAAAAAAAAAAAAA==\r\nSec-WebSocket-Version: 13\r\n\r\n`);
+      s.once("data", () => s.write(Buffer.from("8286000000000501009b006e", "hex")));
+      await expect.poll(() => toques).toEqual([{ x: 155, y: 110 }]);
+    } finally {
+      s.destroy();
+      v.cerrar();
+    }
+  });
+  it("una orden directa se hace sin IA y «otra vez» la repite", async () => {
+    expect(await c.directo("repetir")).toBeNull();
+    expect(await c.directo({ accion: "tecla", teclas: "ctrl+z" })).toBe(false);
+    await c.directo("repetir");
+    expect(f.p.teclas).toEqual([0xffe3, 0x7a, 0xffe3, 0x7a]);
   });
   it("si la persona toca el programa, suelta el control", async () => {
     await c.llamar("mirar", {});
@@ -163,7 +230,7 @@ describe.runIf(process.platform !== "win32")("el asistente en la pantalla", () =
       expect((await pedir({ id: 1, method: "tools/list" }, "otra")).status).toBe(401);
       expect((await pedir({ method: "notifications/initialized" })).status).toBe(202);
       const { result } = (await (await pedir({ id: 1, method: "tools/list" })).json()) as { result: { tools: { name: string }[] } };
-      expect(result.tools.map((t) => t.name)).toEqual(["mirar", "usar", "terminar"]);
+      expect(result.tools.map((t) => t.name)).toEqual(["mirar", "usar", "senalar", "terminar"]);
       const r = (await (await pedir({ id: 2, method: "tools/call", params: { name: "mirar", arguments: {} } })).json()) as { result: { content: { type: string }[] } };
       expect(r.result.content.map((b) => b.type)).toEqual(["text", "image"]);
     } finally {

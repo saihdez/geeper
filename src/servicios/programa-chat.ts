@@ -29,11 +29,12 @@ import { entornoDeCuenta, leerLista, ordenDeUso, TERMINAL, type TipoCuenta } fro
 
 /** La cuenta que se usa primero (src/servicios/cuentas-lista.ts): la conversación sigue en ella. */
 const cuentaPrimera = (tipo: TipoCuenta) => entornoDeCuenta(tipo, ordenDeUso(leerLista()[tipo])[0] ?? TERMINAL);
-import { argsApp, argsChat, argsChatCodex, argsMcp, CLAVE_PANTALLA, type Control, controlDe, instrucciones, mcpCodex, pantallaCodex } from "@/lib/programa-chat-texto";
+import { argsApp, argsChat, argsChatCodex, argsMcp, CLAVE_PANTALLA, type Control, controlDe, type DelPedido, instrucciones, mcpCodex, pantallaCodex, recordatorio } from "@/lib/programa-chat-texto";
 import { type EventoShady, leerEventoClaude } from "./shady/texto";
 import { correr } from "@/lib/proceso";
 import { dirDatos, ESTUDIO } from "@/lib/rutas";
 import { buscarPrograma } from "@/lib/programa-windows";
+import type { OrdenDirecta } from "@/lib/programa-ordenes";
 import { preguntarTelefono } from "@/servicios/telefono";
 import { ControlPantalla, type EventoPantalla, servirControl } from "@/lib/pantalla-control";
 import { type Apertura, type Donde, integradaAbierta, lanzarIntegrado, motivoSinIntegrar, pantallaDe } from "@/lib/ventana-integrada";
@@ -104,7 +105,8 @@ const abiertos = (g.__programasAbiertos ??= new Map<string, Abierto>());
 export function estaAbierto(app: string): boolean {
   const a = abiertos.get(app);
   if (!a) return false;
-  return a.proceso ? a.proceso.exitCode === null : integradaAbierta(app) !== null;
+  // Si lo cerró una señal (al apagarse su pantalla), exitCode queda en null.
+  return a.proceso ? a.proceso.exitCode === null && a.proceso.signalCode === null : integradaAbierta(app) !== null;
 }
 
 /** Si el programa del asistente se ve dentro de Geeper, el puerto de su vista. */
@@ -135,7 +137,7 @@ async function conectarPantalla(app: string): Promise<Abierto["pantalla"]> {
   if (!p) return null;
   const control = new ControlPantalla(p.socket);
   const { url, clave, cerrar } = await servirControl(control);
-  p.alTocar(() => control.tocado());
+  p.alTocar((punto) => control.tocado(punto));
   p.alCerrar(() => {
     control.cerrar();
     cerrar();
@@ -225,11 +227,24 @@ const sinPasosDePantalla = (eventos: EventoShady[]) => eventos.filter((e) => e.t
 /** Cómo ve la IA este programa, para sus instrucciones. */
 const comoVe = (a: Abierto) => (!a.pantalla ? "no" : a.mcp ? "tambien" : "solo");
 
+/** Lo que el asistente le señaló a la persona y todavía no tocó. */
+export const marcasDe = (app: string) => abiertos.get(app)?.pantalla?.control.marcas ?? [];
+
+export function quitarMarcas(app: string): void {
+  const c = abiertos.get(app)?.pantalla?.control;
+  if (c) c.marcas = [];
+}
+
+/** Una orden de una sola tecla, sin IA. undefined si aquí no se puede (no se ve su pantalla o no hay qué repetir): va a la IA. */
+export async function ordenarDirecto(app: string, orden: OrdenDirecta | "repetir"): Promise<boolean | undefined> {
+  return (await abiertos.get(app)?.pantalla?.control.directo(orden)) ?? undefined;
+}
+
 /** El «sí» o el «no» de la persona a una acción delicada. false si ya no esperaba respuesta. */
 export const responderPermiso = (app: string, si: boolean) => abiertos.get(app)?.pantalla?.control.responder(si) ?? false;
 
 /** Las manos en la pantalla empiezan con el pedido y se detienen con él. */
-export function usarPantalla(app: string, avisar: (e: EventoPantalla) => void): { detener: () => { sinComprobar: boolean } } {
+export function usarPantalla(app: string, avisar: (e: EventoPantalla) => void, ensena = false): { detener: () => { sinComprobar: boolean } } {
   const c = abiertos.get(app)?.pantalla?.control;
   /** La misma pregunta, en el teléfono: vale la primera respuesta y la otra se retira. */
   let enTelefono: AbortController | null = null;
@@ -241,7 +256,7 @@ export function usarPantalla(app: string, avisar: (e: EventoPantalla) => void): 
     const { signal } = (enTelefono = new AbortController());
     void preguntarTelefono(`${appConChat(app)?.nombre ?? "El programa"}: ${e.texto}. ¿Lo apruebas?`, { si: "Sí, hazlo", no: "No", segundos: 235, signal })
       .then((si) => { if (si !== null && !signal.aborted) c.responder(si); });
-  });
+  }, ensena);
   return { detener: () => c?.detener() ?? { sinComprobar: false } };
 }
 
@@ -261,26 +276,26 @@ function contar(lugar: "claude" | "chatgpt", modelo: string, linea: string) {
 
 const sinSesion = (quien: string) => `${quien} no pudo responder. Revisa que tengas la sesión iniciada.`;
 
-interface Pedido { texto: string; sesion: string; nueva: boolean; modelo: string }
+interface Pedido extends DelPedido { texto: string; sesion: string; nueva: boolean; modelo: string }
 
 /**
  * Corre un pedido en Claude Code o en Codex, con ChatGPT (`chatgpt:<modelo>`) o con un modelo de esta PC (`basalt:`, `lms:`).
  * `aviso` cuenta lo que se espera mientras ese modelo carga; `signal` lo cancela.
  */
-export async function pedirAlPrograma(a: ConChat, { texto: pedido, sesion, nueva, modelo }: Pedido, op: { signal: AbortSignal; aviso: (t: string) => void }): Promise<PedidoEnCurso> {
+export async function pedirAlPrograma(a: ConChat, { texto: pedido, sesion, nueva, modelo, ...delPedido }: Pedido, op: { signal: AbortSignal; aviso: (t: string) => void }): Promise<PedidoEnCurso> {
   const abierto = abiertos.get(a.app);
   if (!abierto || !estaAbierto(a.app)) throw new Error(`${a.nombre} no está abierto. Vuelve a abrirlo.`);
   if (abierto.mcp && !abierto.proceso) throw new Error(`${a.nombre} todavía se está abriendo. Espera un momento y vuelve a pedirlo.`);
   const local = esModeloDeEstaPc(modelo);
   if (local || modelo.startsWith("chatgpt:")) {
     if (nueva) sinClaude.add(sesion);
-    if (!local) return pedirConCodex(a, abierto, { texto: pedido, sesion, nueva, modelo: modelo.slice("chatgpt:".length) });
+    if (!local) return pedirConCodex(a, abierto, { ...delPedido, texto: pedido, sesion, nueva, modelo: modelo.slice("chatgpt:".length) });
     if (!rutaCodex()) throw new Error(SIN_CODEX);
     const motor = await abrirMotorProgramas(modelo, op.signal, op.aviso, a.nombre);
     const puente = await abrirPuente(motor).catch(async (e: unknown) => { await motor.cerrar(); throw e; });
     try {
       op.signal.throwIfAborted();
-      const p = pedirConCodex(a, abierto, { texto: pedido, sesion, nueva, modelo }, puente);
+      const p = pedirConCodex(a, abierto, { ...delPedido, texto: pedido, sesion, nueva, modelo }, puente);
       // El modelo ocupa la tarjeta: se suelta apenas termina el pedido.
       p.proceso.once("close", () => void puente.cerrar().catch(console.warn));
       p.proceso.once("error", () => void puente.cerrar().catch(console.warn));
@@ -298,7 +313,7 @@ export async function pedirAlPrograma(a: ConChat, { texto: pedido, sesion, nueva
   env.PATH = `${path.dirname(claude)}${path.delimiter}${env.PATH ?? ""}`;
   env.MCP_TOOL_TIMEOUT = "280000"; // Una acción delicada espera a la persona.
   Object.assign(env, versionesClaude(env), cuentaPrimera("claude"));
-  const proceso = spawn(claude, argsChat({ pedido, config: abierto.config, nombre: a.nombre, carpeta: carpetaProgramas(), sesion, nueva: nueva || sinClaude.delete(sesion), modelo, guia: guiaDe(a.app, { pedido, max: 8000 }), otras: otrasOpciones(pedido, a.app), ve: comoVe(abierto) }), {
+  const proceso = spawn(claude, argsChat({ ...delPedido, pedido, config: abierto.config, nombre: a.nombre, carpeta: carpetaProgramas(), sesion, nueva: nueva || sinClaude.delete(sesion), modelo, guia: guiaDe(a.app, { pedido, max: 8000 }), otras: otrasOpciones(pedido, a.app), ve: comoVe(abierto) }), {
     cwd: path.dirname(abierto.config),
     env,
     stdio: ["ignore", "pipe", "pipe"],
@@ -307,13 +322,20 @@ export async function pedirAlPrograma(a: ConChat, { texto: pedido, sesion, nueva
   return { proceso, leer: (l) => { contar("claude", modelo, l); return sinPasosDePantalla(leerEventoClaude(l)); }, alFallar: sinSesion("Claude Code") };
 }
 
+/** Con qué sigue un pedido si a la IA elegida se le acabó el uso. Un modelo de esta PC nunca pasa a la nube. */
+export function relevoPrograma(modelo: string): string | null {
+  if (esModeloDeEstaPc(modelo)) return null;
+  if (modelo.startsWith("chatgpt:")) return rutaClaude() ? "auto" : null;
+  return rutaCodex() ? "chatgpt:gpt-6.3-astra" : null;
+}
+
 const SIN_CODEX = "No encontré Codex en esta computadora. Instálalo en Apps para usar el asistente con este modelo.";
 
 /** Lo que el programa mande a la tarjeta espera a que este modelo la suelte: si se queda mirando, no termina nunca. */
 const OCUPA_TARJETA = " Mientras trabajas ocupas la tarjeta de video: lo que el programa mande a crear con IA empieza cuando termines. Déjalo pedido, dilo y termina, sin esperarlo.";
 
 /** `puente`: Codex habla con un modelo de esta PC, sin la cuenta de ChatGPT. */
-function pedirConCodex(a: ConChat, abierto: Abierto, { texto: pedido, sesion, nueva, modelo }: Pedido, puente?: Puente): PedidoEnCurso {
+function pedirConCodex(a: ConChat, abierto: Abierto, { texto: pedido, sesion, nueva, modelo, ...delPedido }: Pedido, puente?: Puente): PedidoEnCurso {
   const codex = rutaCodex();
   if (!codex) throw new Error(SIN_CODEX);
   const clave = `${puente ? "local" : "chatgpt"}:${sesion}`;
@@ -321,7 +343,7 @@ function pedirConCodex(a: ConChat, abierto: Abierto, { texto: pedido, sesion, nu
   const hilo = hilos.get(clave);
   const casa = path.join(ESTUDIO, "asistente-programas", "codex-local");
   if (puente) mkdirSync(casa, { recursive: true, mode: 0o700 });
-  const mcp = [...(abierto.mcp ? mcpCodex("programa", abierto.mcp.comando, abierto.mcp.args) : []), ...(abierto.pantalla ? pantallaCodex(abierto.pantalla.url) : [])];
+  const mcp = [...(abierto.mcp && !delPedido.ensena ? mcpCodex("programa", abierto.mcp.comando, abierto.mcp.args) : []), ...(abierto.pantalla ? pantallaCodex(abierto.pantalla.url) : [])];
   const env = { ...entornoCodex(codex, puente ? { CODEX_HOME: casa, SHADY_PUENTE: puente.clave } : cuentaPrimera("chatgpt")), ...(abierto.pantalla ? { [CLAVE_PANTALLA]: abierto.pantalla.clave } : {}) };
   const proceso = spawn(
     codex,
@@ -329,7 +351,7 @@ function pedirConCodex(a: ConChat, abierto: Abierto, { texto: pedido, sesion, nu
     { cwd: path.dirname(abierto.config), env, stdio: ["pipe", "pipe", "pipe"], windowsHide: true },
   );
   proceso.stdin?.on("error", () => {});
-  proceso.stdin?.end(hilo ? pedido : `${instrucciones(a.nombre, carpetaProgramas(), guiaDe(a.app, { pedido, max: 8000 }), otrasOpciones(pedido, a.app), comoVe(abierto))}${puente ? OCUPA_TARJETA : ""}\n\nPedido de la persona: ${pedido}`);
+  proceso.stdin?.end(hilo ? `${recordatorio(delPedido, comoVe(abierto))}\n\nPedido de la persona: ${pedido}` : `${instrucciones(a.nombre, carpetaProgramas(), guiaDe(a.app, { pedido, max: 8000 }), otrasOpciones(pedido, a.app), comoVe(abierto), delPedido)}${puente ? OCUPA_TARJETA : ""}\n\nPedido de la persona: ${pedido}`);
   const leer = (linea: string) => {
     if (!puente) contar("chatgpt", modelo, linea);
     const r = leerEventoCodex(linea);

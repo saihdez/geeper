@@ -178,7 +178,7 @@ export const esToque = (d: Buffer): boolean =>
   (d[0] === 5 && d.length >= 6 && d[1] !== 0) || (d[0] === 4 && d.length >= 8 && d[1] === 1) || (d[0] === 255 && d.length >= 12 && d[1] === 0 && d[3] === 1);
 
 /** Sirve la vista en un puerto libre de 127.0.0.1. Sólo su propia página puede conectarse: ningún otro sitio web. */
-export async function abrirPuente(socketVnc: string, dirWeb = novnc(), alTocar?: () => void): Promise<{ puerto: number; cerrar: () => void }> {
+export async function abrirPuente(socketVnc: string, dirWeb = novnc(), alTocar?: (punto?: { x: number; y: number }) => void): Promise<{ puerto: number; cerrar: () => void }> {
   const abiertos = new Set<net.Socket>();
   let puerto = 0;
   const servidor = http.createServer((req, res) => {
@@ -222,7 +222,7 @@ export async function abrirPuente(socketVnc: string, dirWeb = novnc(), alTocar?:
         if (t.codigo === 8) return void s.end(trama(Buffer.alloc(0), 8));
         if (t.codigo === 9) s.write(trama(t.datos, 10));
         else if (t.codigo === 0 || t.codigo === 2) {
-          if (esToque(t.datos)) alTocar?.();
+          if (esToque(t.datos)) alTocar?.(t.datos[0] === 5 ? { x: t.datos.readUInt16BE(2), y: t.datos.readUInt16BE(4) } : undefined);
           vnc.write(t.datos);
         }
       }
@@ -250,8 +250,8 @@ export interface Pantalla {
   numero: number;
   /** El socket privado de la pantalla, para verla y usarla desde el servidor (pantalla-control.ts). */
   socket: string;
-  /** Avisa cada vez que la persona usa el programa desde la vista. */
-  alTocar: (f: () => void) => void;
+  /** Avisa cada vez que la persona usa el programa desde la vista y, con el ratón, dónde. */
+  alTocar: (f: (punto?: { x: number; y: number }) => void) => void;
   viva: () => boolean;
   /** Avisa una vez cuando la pantalla se apaga. */
   alCerrar: (f: () => void) => void;
@@ -313,10 +313,10 @@ export async function encenderPantalla(): Promise<Pantalla> {
   });
   ob.on("error", () => {});
   ob.unref();
-  const toques: (() => void)[] = [];
+  const toques: ((punto?: { x: number; y: number }) => void)[] = [];
   let puente: Awaited<ReturnType<typeof abrirPuente>>;
   try {
-    puente = await abrirPuente(socket, novnc(), () => toques.forEach((f) => f()));
+    puente = await abrirPuente(socket, novnc(), (p) => toques.forEach((f) => f(p)));
   } catch (e) {
     xviva.kill();
     throw e;

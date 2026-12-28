@@ -772,8 +772,17 @@
     "noEraEso": "Not what I meant: ask the AI",
     "intro": "What would you like me to do?",
     "introNota": "I show you the steps and start when you say yes.",
-    "ideas": ["Create a video about coffee and translate it to English", "Make an image of a cup of coffee in soft light", "Create calm piano music", "Make a website for my business"],
-    "ideasVideo": ["Translate this video to English", "Publish this video", "Create calm piano music"],
+    "ideas": [
+      "Create a video about coffee and translate it to English",
+      "Make an image of a cup of coffee in soft light",
+      "Create calm piano music",
+      "Make a website for my business"
+    ],
+    "ideasVideo": [
+      "Translate this video to English",
+      "Publish this video",
+      "Create calm piano music"
+    ],
     "sinRepo": "ShadyAI does not have Geeper among its repos.",
     "sinMotor": "To change Geeper itself I need Claude Code or Codex on Linux, signed in. I can still do everything else.",
     "modelo": "Model",
@@ -929,14 +938,18 @@
   },
   "chatPrograma": {
     "intro": "What do you want to do in {nombre}?",
-    "ideas": ["What do I have open?", "Create a new document and type the title", "Show me where to start"],
+    "ideas": [
+      "Show me where to start",
+      "What do I have open?",
+      "Create a new document and type the title"
+    ],
     "placeholder": "What should I do in {nombre}?",
     "nueva": "New conversation",
     "abrirPanel": "Open assistant",
     "enSuVentana": "{nombre} is open in its own window. Ask for changes in the panel.",
     "eligeApp": "Choose an app to open its chat.",
     "preparando": "Getting the assistant ready…",
-    "ayuda": "Ask for changes and they are made in the open program. Its files go in {carpeta}.",
+    "ayuda": "Ask for a change and it's made in the program, or ask “where is…?” and it points to it. Its files go in {carpeta}.",
     "sinMotor": "The assistant needs Claude Code or Codex. With a model on this computer, Codex is enough, with no sign-in.",
     "avance": "Progress: installing {nombre}",
     "instalar": "Install {nombre}",
@@ -957,7 +970,28 @@
     "permiso": "Should I do this?",
     "permisoSi": "Yes, do it",
     "permisoNo": "No",
-    "usando": "Using the program. Click it to take control."
+    "usando": "Using the program. Click it to take control.",
+    "ensenando": "I'll point to it. You click.",
+    "quitarMarcas": "Clear marks",
+    "queSigue": "Done, what's next?",
+    "hazloTu": "Do it for me",
+    "directo": {
+      "anotado": "Noted. I'll always keep it in mind in {nombre}.",
+      "listo": "Done.",
+      "sin-cambio": "I did it, but nothing visibly changed."
+    },
+    "recuerdo": "What I remember about {nombre} ({n})",
+    "recuerdoComo": "To add something, tell me “Remember that…”.",
+    "olvidar": "Forget: {nota}",
+    "repetir": "Your latest requests",
+    "riesgo": {
+      "borra": "It may delete or discard something.",
+      "envia": "It sends or publishes something.",
+      "paga": "It pays for or buys something.",
+      "instala": "It installs something or accepts terms.",
+      "secreto": "It types a key or a card number."
+    },
+    "escribe": "It will type:"
   },
   "estado": {
     "agentes": "{n, plural, =0 {No agents} one {# agent} other {# agents}}",

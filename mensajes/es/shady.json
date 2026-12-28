@@ -772,8 +772,17 @@
     "noEraEso": "No era eso: preguntarle a la IA",
     "intro": "¿Qué quieres que haga?",
     "introNota": "Te muestro los pasos y empiezo cuando me digas que sí.",
-    "ideas": ["Crea un video sobre café y tradúcelo al inglés", "Haz una imagen de una taza de café con luz suave", "Crea música tranquila de piano", "Haz una página web para mi negocio"],
-    "ideasVideo": ["Traduce este video al inglés", "Publica este video", "Crea música tranquila de piano"],
+    "ideas": [
+      "Crea un video sobre café y tradúcelo al inglés",
+      "Haz una imagen de una taza de café con luz suave",
+      "Crea música tranquila de piano",
+      "Haz una página web para mi negocio"
+    ],
+    "ideasVideo": [
+      "Traduce este video al inglés",
+      "Publica este video",
+      "Crea música tranquila de piano"
+    ],
     "sinRepo": "ShadyAI no tiene Geeper entre sus repos.",
     "sinMotor": "Para cambiar Geeper por dentro hace falta Claude Code o Codex en Linux, con tu sesión iniciada. Lo demás lo puedo hacer igual.",
     "modelo": "Modelo",
@@ -929,14 +938,18 @@
   },
   "chatPrograma": {
     "intro": "¿Qué quieres hacer en {nombre}?",
-    "ideas": ["¿Qué tengo abierto?", "Crea un documento nuevo y escribe el título", "Enséñame por dónde empezar"],
+    "ideas": [
+      "Enséñame por dónde empezar",
+      "¿Qué tengo abierto?",
+      "Crea un documento nuevo y escribe el título"
+    ],
     "placeholder": "¿Qué hago en {nombre}?",
     "nueva": "Conversación nueva",
     "abrirPanel": "Abrir asistente",
     "enSuVentana": "{nombre} está abierto en su propia ventana. Pide los cambios en el panel.",
     "eligeApp": "Elige una app para abrir su chat.",
     "preparando": "Preparando el asistente…",
-    "ayuda": "Pide cambios y se hacen en el programa abierto. Sus archivos van en {carpeta}.",
+    "ayuda": "Pide un cambio y se hace en el programa, o pregunta «¿dónde está…?» y te lo señala. Sus archivos van en {carpeta}.",
     "sinMotor": "Para el asistente hace falta Claude Code o Codex. Con un modelo de esta PC basta con Codex, sin iniciar sesión.",
     "avance": "Avance: instalando {nombre}",
     "instalar": "Instalar {nombre}",
@@ -957,7 +970,28 @@
     "permiso": "¿Hago esto?",
     "permisoSi": "Sí, hazlo",
     "permisoNo": "No",
-    "usando": "Usando el programa. Tócalo si quieres tomar el control."
+    "usando": "Usando el programa. Tócalo si quieres tomar el control.",
+    "ensenando": "Te lo señalo. Tócalo tú.",
+    "quitarMarcas": "Quitar marcas",
+    "queSigue": "Ya lo hice, ¿qué sigue?",
+    "hazloTu": "Hazlo tú",
+    "directo": {
+      "anotado": "Anotado. Lo tendré en cuenta siempre en {nombre}.",
+      "listo": "Listo.",
+      "sin-cambio": "Lo hice, pero no cambió nada a la vista."
+    },
+    "recuerdo": "Lo que recuerdo de {nombre} ({n})",
+    "recuerdoComo": "Para sumar algo, dime «Recuerda que…».",
+    "olvidar": "Olvidar: {nota}",
+    "repetir": "Lo último que pediste",
+    "riesgo": {
+      "borra": "Puede borrar o descartar algo.",
+      "envia": "Envía o publica algo.",
+      "paga": "Paga o compra algo.",
+      "instala": "Instala algo o acepta condiciones.",
+      "secreto": "Escribe una clave o una tarjeta."
+    },
+    "escribe": "Va a escribir:"
   },
   "estado": {
     "agentes": "{n, plural, =0 {Sin agentes} one {# agente} other {# agentes}}",

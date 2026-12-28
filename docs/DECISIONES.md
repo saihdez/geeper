@@ -2502,9 +2502,9 @@ Antes sólo servían los programas con canal de control. Ahora también LoopCraf
 comprobar a la vista lo que hicieron. Si hay canal de control, se prefiere: es exacto y gasta menos.
 
 - **Cada tanda va atada a la captura que la IA vio.** Si donde va a tocar ya cambió algo, no lo hace y vuelve a mirar.
-- **Lo delicado espera el «sí»**, con esas acciones exactas. Lo marca la IA, y además Geeper lo reconoce solo (`esDelicada`): por lo que dice el paso
+- **Lo delicado espera el «sí»**, con esas acciones exactas. Lo marca la IA, y además Geeper lo reconoce solo (`riesgoDe`, §152): por lo que dice el paso
   (borrar, sobrescribir, descartar, enviar, publicar, pagar) y por las teclas (cerrar un documento, Supr sin escribir encima). Límite: si la IA describe
-  mal un clic, no se nota. Alt+F4 y Ctrl+Q están bloqueados siempre.
+  mal un clic y también declara mal su efecto (§152), no se nota. Alt+F4 y Ctrl+Q están bloqueados siempre.
 - **Si la persona toca el programa, la IA suelta el control** y sigue cuando pasan tres segundos sin tocarlo.
 - **Tope de 80 tandas por pedido.** Fuera de un pedido, las herramientas no hacen nada. Sólo escuchan en 127.0.0.1 y con clave.
 - **La captura se pide por franjas:** TigerVNC corta la conexión si junta más de 32 MB sin enviar, y la pantalla inicial pesa 44.
@@ -2836,3 +2836,25 @@ El tutorial arma la cámara en Blender y después un servicio de pago hace el ac
   también dice desde dónde se mira.
 
 **Sin comprobar:** una secuencia entera con la tarjeta y con la guía puesta.
+
+## 152. El asistente de los programas enseña, recuerda y pregunta mejor (2026-12-28, ideas de Freefall y Opensky)
+
+**Qué son:** Freefall (github.com/walidboulanouar/freefall, MIT, revisado en `9c899c0`) y Opensky (github.com/saadkamal/opensky, MIT, `84ee4f2`), dos agentes que ven
+la pantalla y la usan. **No se instala ninguno:** manejan el escritorio entero, Freefall fuera de Mac es una vista previa sin firmar y varios modos piden claves de pago.
+Geeper ya tenía su asistente (§137). Se tomaron ideas; el código es propio y no suma dependencias.
+
+- **«¿Dónde está…?» se enseña.** La IA señala el botón encima del programa y no toca nada: en ese modo el servidor rechaza las acciones, no sólo se lo pide a la IA. La marca se
+  quita al tocar ahí. «Hazlo tú» le devuelve el control.
+- **Cada tanda declara su efecto** (`src/lib/pantalla-riesgo.ts`): nada, borra, envía, paga o instala. Sin eso no se ejecuta. Lo declarado sólo suma una pregunta; lo que Geeper
+  reconoce por su cuenta pregunta igual. La tarjeta muestra el texto exacto que se va a escribir.
+- **Freno a lo repetido:** la misma tanda sin efecto, a la tercera se niega.
+- **Lo trivial no pasa por la IA** (`src/lib/programa-ordenes.ts`): «deshaz», «guarda», «selecciona todo», «otra vez»… sólo si la frase entera es la orden.
+- **«Recuerda que…»** guarda hasta cinco notas por programa, a la vista y fáciles de quitar (`src/lib/programa-notas.ts`). No acepta claves ni tarjetas, y una nota no da permisos.
+- **Si ChatGPT o Claude se queda sin uso, sigue el otro** y se avisa. Un modelo de esta PC nunca pasa a la nube.
+
+**Descartado:** repetir rutinas por posición en la pantalla (fallan si algo se movió; queda «Lo último que pediste»), su modo de voz en vivo (de pago) y «sube» o «baja» a secas (ambiguos).
+
+**En los otros proyectos:** las mismas reglas son la skill `ia-que-actua`. Farol (tarjeta con clave única y revisión sin IA) y Booka (plan firmado, con vencimiento y comparado con la
+agenda) ya cumplían en su código, revisado por lectura; no se cambiaron.
+
+**Sin comprobar:** un modelo de esta PC con el efecto obligatorio, y el paso de Claude a ChatGPT.

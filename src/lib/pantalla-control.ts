@@ -7,11 +7,15 @@
  * - Lo delicado (borrar, sobrescribir, enviar, pagar) espera el «sí» de la persona para esa acción exacta.
  * - Si la persona toca el programa, la IA se detiene y le deja el control.
  * - «Terminado» se dice con capturas posteriores a los cambios, no con la palabra de la IA.
+ * De Freefall y Opensky (MIT), también sólo las ideas: enseñar señalando sin tocar, declarar el efecto de cada tanda, no dar
+ * un clic decidido con una pantalla que ya cambió y no insistir con lo que no hace nada.
  */
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import http from "node:http";
 import type net from "node:net";
 import { z } from "zod";
+import { EFECTOS, type Riesgo, riesgoDe } from "./pantalla-riesgo";
+import type { OrdenDirecta } from "./programa-ordenes";
 import { codigoLetra, codigosTecla, conectarRfb, distintos, png, recortar, type Imagen, type Rfb } from "./pantalla-rfb";
 
 /** Lado mayor de lo que ve la IA: se lee bien y gasta pocos tokens; para lo chico hay `zona`. */
@@ -27,6 +31,12 @@ const ESPERA_PERSONA_MS = 20_000;
 const ESPERA_PERMISO_MS = 240_000;
 /** Menos que esto es un cursor que parpadea, no un cambio. */
 const RUIDO = 80;
+/** Veces que se puede probar lo mismo si no cambia nada a la vista. */
+const INTENTOS_IGUALES = 2;
+/** Tan cerca de donde ya tocó, el cambio lo hizo ella misma (un botón apretado, el trazo que sigue). */
+const CERCA = 30;
+/** Lo que se perdona al tocar cerca de una marca, en fracción de la pantalla. */
+const MARGEN_MARCA = 0.015;
 
 const pausa = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -51,7 +61,7 @@ const Accion = z.object({
   teclas: z.string().max(40).optional().describe("Por ejemplo enter, escape, ctrl+s, shift+tab, f2"),
   ms: z.number().int().min(50).max(5000).optional(),
 });
-type Accion = z.infer<typeof Accion>;
+export type Accion = z.infer<typeof Accion>;
 
 const Mirar = z.object({
   zona: z.object({ x: z.number().min(0), y: z.number().min(0), ancho: z.number().min(8), alto: z.number().min(8) }).optional()
@@ -61,7 +71,18 @@ const Usar = z.object({
   pantalla: z.string().describe("El id de la última captura completa"),
   paso: z.string().min(3).max(140).describe("Qué haces, en español simple, para la persona: «Abre el menú Archivo»"),
   acciones: lista(Accion, 12),
-  delicada: z.boolean().default(false).describe("true si borra, sobrescribe, cierra sin guardar, envía, publica o paga: la persona tiene que aprobarla"),
+  efecto: z.enum(EFECTOS, { error: `di qué causa esta tanda: ${EFECTOS.join(", ")}` })
+    .describe("Qué causa. borra: borra, sobrescribe o cierra sin guardar; envia: envía o publica; paga: paga o compra; instala: instala o acepta condiciones; ninguno: se puede deshacer. Lo que no es ninguno lo aprueba la persona"),
+});
+const Senalar = z.object({
+  pantalla: z.string().describe("El id de la última captura completa"),
+  marcas: lista(z.object({
+    x: z.number().min(0).describe("Centro de lo que señalas, en píxeles de la captura completa"),
+    y: z.number().min(0),
+    ancho: z.number().min(1).optional().describe("Tamaño de lo que señalas"),
+    alto: z.number().min(1).optional(),
+    texto: z.string().min(1).max(48).describe("Qué hacer ahí, de 1 a 5 palabras: «Abre Archivo»"),
+  }), 5),
 });
 const Terminar = z.object({
   requisitos: lista(z.object({
@@ -74,6 +95,7 @@ const Terminar = z.object({
 const HERRAMIENTAS = [
   { name: "mirar", args: Mirar, readOnly: true, description: "Mira la pantalla del programa. Devuelve una captura con su id. Con `zona`, muestra esa parte de cerca (las coordenadas para actuar siguen siendo las de la captura completa)." },
   { name: "usar", args: Usar, readOnly: false, description: "Usa el ratón y el teclado, atado a la última captura, y devuelve cómo quedó la pantalla. Junta en una tanda sólo lo que no dependa de ver el resultado intermedio. Si la pantalla cambió desde que la viste, no hace nada y te la muestra de nuevo." },
+  { name: "senalar", args: Senalar, readOnly: true, description: "Le señala a la persona, encima del programa, dónde tocar, en orden. No toca nada. Sólo lo que se ve ahora: lo que aparece después de un paso se señala después. Reemplaza las marcas anteriores." },
   { name: "terminar", args: Terminar, readOnly: true, description: "Antes de responder que terminaste: una línea por cada cosa que pidió la persona y la captura, posterior a tus cambios, donde se ve cumplida. Si no la viste, es sin_comprobar." },
 ] as const;
 
@@ -81,7 +103,10 @@ export type EventoPantalla =
   | { tipo: "herramienta"; texto: string }
   /** Dónde tocó, en fracciones de la pantalla, para mostrarlo encima de la vista. */
   | { tipo: "toque"; x: number; y: number }
-  | { tipo: "permiso"; texto: string }
+  /** `escribe`: el texto exacto que va a escribir, para aprobarlo viéndolo. */
+  | { tipo: "permiso"; texto: string; riesgo: Riesgo; escribe?: string }
+  /** Lo que señala, para mostrarlo encima; las que quedan están en `ControlPantalla.marcas`. */
+  | { tipo: "senal"; marcas: Marca[] }
   | { tipo: "permiso-cerrado" }
   | { tipo: "cedido" }
   | { tipo: "comprobado"; requisitos: { que: string; estado: "cumplido" | "no_cumplido" | "sin_comprobar"; foto?: string }[] };
@@ -104,22 +129,12 @@ export function problemaDe(a: Accion, ancho: number, alto: number): string | nul
   return CIERRA.test(a.teclas.toLowerCase().replaceAll(" ", "")) ? "No cierres el programa: la persona puede perder su trabajo." : null;
 }
 
-/** Lo que no se deshace, en el paso que la IA le cuenta a la persona (sin tildes ni lo que va entre comillas). */
-const NO_SE_DESHACE = new RegExp(
-  "(?<!\\b(?:sin|no|without|not) )\\b(?:(?:borr|elimin|sobr?e?escrib|descart|delet|overwrit|discard)\\w*|envi(?:a|ar|o)|publi(?:ca|car|co|sh)|pag(?:a|ar|o)|compr(?:a|ar|o)|send|pay|buy|purchase|vaci(?:a|ar) (?:el|la|los|las|todo)|reemplaz\\w* .*archivo|cierr\\w* .*sin guardar)\\b",
-);
-const CIERRA_DOCUMENTO = /^ctrl\+(shift\+)?(w|f4)$/;
+/** Algo que la persona tiene que tocar, en fracciones de la pantalla. Desaparece cuando lo toca. */
+export interface Marca { n: number; x: number; y: number; ancho: number; alto: number; texto: string }
 
-/** Si una tanda necesita el «sí» de la persona aunque la IA no la haya marcado (función pura). */
-export function esDelicada(paso: string, acciones: Pick<Accion, "accion" | "teclas">[]): boolean {
-  const dicho = paso.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/«[^»]*»|"[^"]*"|“[^”]*”/g, "");
-  if (NO_SE_DESHACE.test(dicho)) return true;
-  return acciones.some((a, i) => {
-    const teclas = (a.accion === "tecla" && a.teclas?.toLowerCase().replaceAll(" ", "")) || "";
-    // Borrar para escribir otra cosa encima es corregir, no perder.
-    return CIERRA_DOCUMENTO.test(teclas) || (teclas === "delete" && acciones[i + 1]?.accion !== "escribir");
-  });
-}
+/** Las marcas que quedan después de un toque de la persona (función pura). */
+export const sinTocadas = (marcas: Marca[], x: number, y: number): Marca[] =>
+  marcas.filter((m) => Math.abs(x - m.x) > m.ancho / 2 + MARGEN_MARCA || Math.abs(y - m.y) > m.alto / 2 + MARGEN_MARCA);
 
 interface Vista { id: string; img: Imagen; ancho: number; alto: number }
 
@@ -137,13 +152,22 @@ export class ControlPantalla {
   private comprobo = false;
   /** Cambia con cada pedido y al detenerse: lo que quedó a medias de otro pedido no sigue. */
   private turno = 0;
+  private ensena = false;
+  /** Lo que probó y no cambió nada, con las veces; se olvida cuando algo cambia. */
+  private enVano = new Map<string, number>();
+  private directa: OrdenDirecta | null = null;
+  marcas: Marca[] = [];
 
   constructor(private socket: string) {}
 
-  /** Empieza un pedido de la persona. Fuera de un pedido las herramientas no hacen nada. */
-  empezar(avisar: (e: EventoPantalla) => void): void {
+  /** Empieza un pedido de la persona. Fuera de un pedido las herramientas no hacen nada. `ensena`: mira y señala, sin tocar. */
+  empezar(avisar: (e: EventoPantalla) => void, ensena = false): void {
     this.detener();
     this.avisar = avisar;
+    this.ensena = ensena;
+    this.enVano.clear();
+    this.marcas = [];
+    this.directa = null;
     this.fotos.clear();
     this.vista = null;
     this.desdeCambio = null;
@@ -160,8 +184,10 @@ export class ControlPantalla {
     return { sinComprobar };
   }
 
-  tocado(): void {
+  /** La persona usó el programa; con el ratón, dónde (en píxeles de la pantalla). */
+  tocado(punto?: { x: number; y: number }): void {
     this.ultimoToque = Date.now();
+    if (punto && this.vista) this.marcas = sinTocadas(this.marcas, punto.x / this.vista.img.ancho, punto.y / this.vista.img.alto);
   }
 
   /** La respuesta de la persona a lo que está esperando. false si ya no esperaba nada. */
@@ -199,7 +225,7 @@ export class ControlPantalla {
       let img = await r.capturar();
       if (img.ancho > SIN_VISTA) {
         r.ajustar(1440, 900);
-        img = await this.asentar(r);
+        ({ img } = await this.asentar(r));
       }
       return this.guardarVista(img);
     }
@@ -220,8 +246,9 @@ export class ControlPantalla {
     return true;
   }
 
-  private async pedirPermiso(paso: string): Promise<boolean> {
-    this.avisar?.({ tipo: "permiso", texto: paso });
+  private async pedirPermiso(paso: string, riesgo: Riesgo, acciones: Accion[]): Promise<boolean> {
+    const escribe = acciones.flatMap((a) => (a.accion === "escribir" && a.texto ? [a.texto] : [])).join("\n");
+    this.avisar?.({ tipo: "permiso", texto: paso, riesgo, ...(escribe ? { escribe } : {}) });
     const si = await new Promise<boolean>((ok) => {
       const tarde = setTimeout(() => ok(false), ESPERA_PERMISO_MS);
       this.permiso = (r) => (clearTimeout(tarde), ok(r));
@@ -231,16 +258,16 @@ export class ControlPantalla {
     return si;
   }
 
-  /** Espera a que la pantalla deje de moverse y devuelve la última captura. */
-  private async asentar(r: Rfb): Promise<Imagen> {
+  /** Espera a que la pantalla deje de moverse y devuelve la última captura. `quieta`: false si se cansó de esperar. */
+  private async asentar(r: Rfb): Promise<{ img: Imagen; quieta: boolean }> {
     let antes = await r.capturar();
     for (const fin = Date.now() + 2500; Date.now() < fin;) {
       await pausa(150);
       const ahora = await r.capturar();
-      if (distintos(antes, ahora) < RUIDO) return ahora;
+      if (distintos(antes, ahora) < RUIDO) return { img: ahora, quieta: true };
       antes = ahora;
     }
-    return antes;
+    return { img: antes, quieta: false };
   }
 
   /** Si lo que la IA vio ya no es lo que hay: donde va a tocar o, con el teclado, en buena parte de la pantalla. */
@@ -250,7 +277,8 @@ export class ControlPantalla {
     return distintos(v.img, ahora, { x: Math.round(a.x * k), y: Math.round(a.y * k), radio: 24 }) > 48 * 48 * 0.3;
   }
 
-  private async usar({ pantalla, paso, acciones, delicada }: z.infer<typeof Usar>): Promise<Bloque[]> {
+  private async usar({ pantalla, paso, acciones, efecto }: z.infer<typeof Usar>): Promise<Bloque[]> {
+    if (this.ensena) return [texto("La persona quiere aprender a hacerlo: no toques el programa. Señálale dónde con senalar y explícaselo.")];
     const turno = this.turno;
     const v = this.vista;
     if (!v || v.id !== pantalla) return [texto(v ? `Esa captura ya no vale: la última es ${v.id}. Mira de nuevo si hace falta.` : "Primero mira la pantalla.")];
@@ -259,7 +287,10 @@ export class ControlPantalla {
       if (mal) return [texto(`No hice nada. ${mal}`)];
     }
     if (++this.tandas > MAX_TANDAS) return [texto("Llegaste al tope de pasos de este pedido. Usa terminar y dile a la persona qué falta.")];
-    if ((delicada || esDelicada(paso, acciones)) && !(await this.pedirPermiso(paso))) return [texto("La persona no lo aprobó. No lo hagas de otra forma: sigue con lo demás o termina y explícalo.")];
+    const firma = JSON.stringify(acciones);
+    if ((this.enVano.get(firma) ?? 0) >= INTENTOS_IGUALES) return [texto("No hice nada: ya probaste exactamente esto y no cambió nada a la vista. Prueba otro camino (un menú, un atajo, mirar de cerca) o termina y dile a la persona qué no pudiste.")];
+    const riesgo = riesgoDe(paso, acciones) ?? (efecto === "ninguno" ? null : efecto);
+    if (riesgo && !(await this.pedirPermiso(paso, riesgo, acciones))) return [texto("La persona no lo aprobó. No lo hagas de otra forma: sigue con lo demás o termina y explícalo.")];
     if (!(await this.esperarCalma())) return [texto("No hice nada: la persona está usando el programa. Termina y dile en qué quedaste.")];
     const r = await this.conexion();
     const antes = await r.capturar();
@@ -271,18 +302,60 @@ export class ControlPantalla {
     this.comprobo = false;
     const k = v.img.ancho / v.ancho;
     let hechas = 0;
-    for (const a of acciones) {
+    let aCiegas = false;
+    for (const [i, a] of acciones.entries()) {
       if (this.turno !== turno) return [texto("Pedido detenido.")];
       if (Date.now() - this.ultimoToque < CALMA_MS) break;
+      if (i > 0 && (await this.seriaACiegas(r, v, a, acciones.slice(0, i)))) {
+        aCiegas = true;
+        break;
+      }
       if (a.x !== undefined && a.y !== undefined) this.avisar?.({ tipo: "toque", x: a.x / v.ancho, y: a.y / v.alto });
       await hacer(r, a, k);
       hechas++;
     }
-    const despues = await this.asentar(r);
-    const nota = hechas < acciones.length
-      ? `La persona tomó el control: hice ${hechas} de ${acciones.length} acciones. Revisa cómo quedó antes de seguir.`
-      : distintos(antes, despues) < RUIDO ? "Hecho, pero no cambió nada a la vista: no lo repitas igual, revisa o prueba de otra forma." : "Hecho.";
+    const { img: despues, quieta } = await this.asentar(r);
+    const igual = distintos(antes, despues) < RUIDO;
+    if (igual && hechas === acciones.length) this.enVano.set(firma, (this.enVano.get(firma) ?? 0) + 1);
+    else this.enVano.clear();
+    const nota = aCiegas
+      ? `Hice ${hechas} de ${acciones.length} acciones: donde ibas a tocar después ya cambió. Decide lo que sigue con esta captura.`
+      : hechas < acciones.length
+        ? `La persona tomó el control: hice ${hechas} de ${acciones.length} acciones. Revisa cómo quedó antes de seguir.`
+        : igual ? "Hecho, pero no cambió nada a la vista: no lo repitas igual, revisa o prueba de otra forma."
+          : quieta ? "Hecho." : "Hecho, pero la pantalla todavía se mueve: si está cargando, espera y mira de nuevo.";
     return [texto(nota), ...this.guardarVista(despues)];
+  }
+
+  /** Si lo que hizo antes en esta tanda cambió el lugar donde va a tocar ahora: ese clic se decidió con otra pantalla. */
+  private async seriaACiegas(r: Rfb, v: Vista, a: Accion, antes: Accion[]): Promise<boolean> {
+    if ((a.accion !== "clic" && a.accion !== "arrastrar") || a.x === undefined || a.y === undefined) return false;
+    const { x, y } = a;
+    const junto = (px?: number, py?: number) => px !== undefined && py !== undefined && Math.hypot(px - x, py - y) <= CERCA;
+    if (antes.some((b) => junto(b.x, b.y) || junto(b.hasta_x, b.hasta_y))) return false;
+    await pausa(120); // Lo que tarda en dibujarse un menú.
+    return this.cambio(v, await r.capturar(), a);
+  }
+
+  private senalar({ pantalla, marcas }: z.infer<typeof Senalar>): Bloque[] {
+    const v = this.vista;
+    if (!v || v.id !== pantalla) return [texto(v ? `Esa captura ya no vale: la última es ${v.id}. Mira de nuevo si hace falta.` : "Primero mira la pantalla.")];
+    const fuera = marcas.find((m) => m.x >= v.ancho || m.y >= v.alto);
+    if (fuera) return [texto(`No señalé nada. «${fuera.texto}» cae fuera de ${v.ancho}×${v.alto}.`)];
+    this.marcas = marcas.map((m, i) => ({ n: i + 1, x: m.x / v.ancho, y: m.y / v.alto, ancho: Math.min(m.ancho ?? 36, v.ancho) / v.ancho, alto: Math.min(m.alto ?? 36, v.alto) / v.alto, texto: m.texto }));
+    this.avisar?.({ tipo: "senal", marcas: this.marcas });
+    return [texto("La persona ya ve las marcas numeradas; cada una se quita cuando la toca.")];
+  }
+
+  /** Una orden de una sola tecla, sin IA. Dice si algo cambió a la vista, o null si «otra vez» no tiene qué repetir. */
+  async directo(orden: OrdenDirecta | "repetir"): Promise<boolean | null> {
+    const que = orden === "repetir" ? this.directa : orden;
+    if (!que) return null;
+    const r = await this.conexion();
+    const antes = await r.capturar();
+    await hacer(r, { ...que, x: antes.ancho / 2, y: antes.alto / 2 }, 1);
+    this.directa = que;
+    return distintos(antes, (await this.asentar(r)).img) >= RUIDO;
   }
 
   private terminar({ requisitos }: z.infer<typeof Terminar>): Bloque[] {
@@ -309,6 +382,7 @@ export class ControlPantalla {
     try {
       if (nombre === "mirar") return { content: await this.mirar(Mirar.parse(args)) };
       if (nombre === "usar") return { content: await this.usar(Usar.parse(args)) };
+      if (nombre === "senalar") return { content: this.senalar(Senalar.parse(args)) };
       if (nombre === "terminar") return { content: this.terminar(Terminar.parse(args)) };
       return { content: [texto(`No existe la herramienta ${nombre}.`)], isError: true };
     } catch (e) {

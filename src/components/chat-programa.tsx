@@ -11,7 +11,10 @@ import { dondeAbrir, enEstaComputadora, usePantallaCompleta, useVistaLista } fro
 import { Aviso, Barra, Cargando, pedir, useSondeo } from "./comun";
 import { EVENTO_ASISTENTE, useAsistenteAbierto } from "./cabecera";
 import { cambiarPanelApp, usePanelApp } from "./panel-app";
+import { TextoIa } from "./media-ficha";
 import { Compositor } from "./shady-compositor";
+import type { Marca } from "@/lib/pantalla-control";
+import type { Modo } from "@/lib/programa-ordenes";
 import { Bienvenida, BotonNueva } from "./shady-flotante";
 
 interface Estado {
@@ -23,11 +26,16 @@ interface Estado {
   vista: number | null;
   claude: boolean;
   carpeta: string;
+  /** Lo que la persona pidió recordar aquí, y lo último que pidió. */
+  notas: string[];
+  pedidos: string[];
 }
+/** Lo que se va a hacer y espera el «sí». */
+interface Permiso { texto: string; riesgo: "borra" | "envia" | "paga" | "instala" | "secreto"; escribe?: string }
 interface Requisito { que: string; estado: "cumplido" | "no_cumplido" | "sin_comprobar"; foto?: string }
 interface Mensaje { de: "tu" | "ia" | "paso" | "error"; texto: string; requisitos?: Requisito[] }
 /** Una línea de la respuesta: los pasos del asistente y lo que hace en la pantalla (programa-chat.ts). */
-interface EventoChat { tipo: string; texto: string; x: number; y: number; requisitos: Requisito[] }
+interface EventoChat extends Permiso { tipo: string; x: number; y: number; requisitos: Requisito[]; marcas: Marca[]; modo: Modo; hecho: "anotado" | "listo" | "sin-cambio" }
 
 const COLOR_REQUISITO = { cumplido: "text-emerald-300", no_cumplido: "text-red-300", sin_comprobar: "text-amber-300" } as const;
 
@@ -50,6 +58,22 @@ function Comprobado({ requisitos }: { requisitos: Requisito[] }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+/** Lo que el asistente señala, encima del programa. Los clics pasan de largo: los da la persona en el programa. */
+function Marcas({ marcas }: { marcas: Marca[] }) {
+  return (
+    <div className="pointer-events-none absolute inset-px overflow-hidden" aria-hidden="true">
+      {marcas.map((m) => (
+        <div key={`${m.n} ${m.texto}`} className="marca-ia" style={{ left: `${(m.x - m.ancho / 2) * 100}%`, top: `${(m.y - m.alto / 2) * 100}%`, width: `${m.ancho * 100}%`, height: `${m.alto * 100}%` }}>
+          {/* Hacia adentro si está pegada a un borde, para que el texto se lea entero. */}
+          <span className={`absolute flex w-max max-w-48 items-center gap-1.5 rounded-md bg-sky-800 px-2 py-1 text-xs font-medium text-white ${m.y > 0.85 ? "bottom-full mb-1.5" : "top-full mt-1.5"} ${m.x > 0.75 ? "right-0" : "left-0"}`}>
+            <b>{m.n}</b>{m.texto}
+          </span>
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -87,7 +111,10 @@ function Chat({ app, pedido }: { app: string; pedido: string }) {
   const fin = useRef<HTMLDivElement>(null);
   const intentado = useRef(false);
   /** La acción delicada que espera el «sí» de la persona. */
-  const [permiso, setPermiso] = useState<string | null>(null);
+  const [permiso, setPermiso] = useState<Permiso | null>(null);
+  /** Si el último pedido era para aprender: se explica y se señala, sin tocar el programa. */
+  const [modo, setModo] = useState<Modo>("hacer");
+  const [marcas, setMarcas] = useState<Marca[]>([]);
   /** El último lugar que tocó el asistente, para mostrarlo encima del programa. */
   const [toque, setToque] = useState<{ x: number; y: number; n: number } | null>(null);
   const error = fallo ?? errorLectura;
@@ -120,21 +147,46 @@ function Chat({ app, pedido }: { app: string; pedido: string }) {
   // Con llaves: en Chromium nuevo devuelve una promesa y React no la admite como limpieza.
   useEffect(() => { fin.current?.scrollIntoView({ block: "end" }); }, [mensajes]);
 
+  // Cada marca se quita cuando la persona la toca: eso sólo lo sabe la pantalla del programa.
+  const quedanMarcas = marcas.length > 0;
+  useEffect(() => {
+    if (!quedanMarcas) return;
+    let sigue = true;
+    const reloj = setInterval(() => {
+      pedir<{ marcas: Marca[] }>(`${url(app)}?marcas`).then((r) => { if (sigue) setMarcas(r.marcas); }, () => { if (sigue) setMarcas([]); });
+    }, 400);
+    return () => { sigue = false; clearInterval(reloj); };
+  }, [app, quedanMarcas]);
+
+  /** Un cambio chico que no es un pedido a la IA. */
+  async function avisarServidor(cuerpo: object) {
+    await pedir(url(app), { method: "POST", body: JSON.stringify(cuerpo) }).catch((e: unknown) => setFallo(e instanceof Error ? e.message : String(e)));
+  }
+
+  function quitarMarcas() {
+    setMarcas([]);
+    void avisarServidor({ accion: "quitar-marcas" });
+  }
+
   async function responder(si: boolean) {
     setPermiso(null);
-    await pedir(url(app), { method: "POST", body: JSON.stringify({ accion: "permiso", si }) }).catch((e: unknown) => setFallo(e instanceof Error ? e.message : String(e)));
+    await avisarServidor({ accion: "permiso", si });
   }
 
   function empezarDeNuevo() {
     setMensajes([]);
+    setModo("hacer");
+    if (quedanMarcas) quitarMarcas();
     sesion.current = "";
     nueva.current = true;
   }
 
-  async function enviar() {
-    const pedido = texto.trim();
+  /** `boton`: lo que dice un botón de la conversación, con su modo ya decidido; si no, lo escrito. */
+  async function enviar(boton?: { texto: string; modo: Modo }) {
+    const pedido = boton?.texto ?? texto.trim();
     if (!pedido || ocupado) return;
-    setTexto("");
+    if (!boton) setTexto("");
+    setMarcas([]);
     setOcupado(true);
     setMensajes((m) => [...m, { de: "tu", texto: pedido }]);
     const agregar = (x: Mensaje) => setMensajes((m) => [...m, x]);
@@ -144,11 +196,10 @@ function Chat({ app, pedido }: { app: string; pedido: string }) {
       const r = await fetch(url(app), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ accion: "pedir", texto: pedido, sesion: sesion.current, nueva: nueva.current }),
+        body: JSON.stringify({ accion: "pedir", texto: pedido, sesion: sesion.current, nueva: nueva.current, antes: modo, modo: boton?.modo }),
         signal: corte.current.signal,
       });
       if (!r.ok || !r.body) throw new Error(((await r.json().catch(() => null)) as { error?: string } | null)?.error ?? t("noEnviado"));
-      nueva.current = false;
       const lector = r.body.pipeThrough(new TextDecoderStream()).getReader();
       let resto = "";
       let dicho = "";
@@ -159,10 +210,17 @@ function Chat({ app, pedido }: { app: string; pedido: string }) {
         resto = lineas.pop() ?? "";
         for (const l of lineas) {
           const e = JSON.parse(l) as EventoChat;
-          if (e.tipo === "texto") agregar({ de: "ia", texto: (dicho = e.texto) });
+          if (e.tipo === "modo") {
+            nueva.current = false;
+            setModo(e.modo);
+          } else if (e.tipo === "directo") {
+            agregar({ de: "ia", texto: t(`directo.${e.hecho}`, { nombre: nombre ?? "" }) });
+            void recargar();
+          } else if (e.tipo === "senal") setMarcas(e.marcas);
+          else if (e.tipo === "texto") agregar({ de: "ia", texto: (dicho = e.texto) });
           else if (e.tipo === "herramienta") agregar({ de: "paso", texto: e.texto.replace(/^mcp__programa__/, "").replaceAll("_", " ") });
           else if (e.tipo === "toque") setToque((a) => ({ x: e.x, y: e.y, n: (a?.n ?? 0) + 1 }));
-          else if (e.tipo === "permiso") setPermiso(e.texto);
+          else if (e.tipo === "permiso") setPermiso({ texto: e.texto, riesgo: e.riesgo, escribe: e.escribe });
           else if (e.tipo === "permiso-cerrado") setPermiso(null);
           else if (e.tipo === "cedido") agregar({ de: "paso", texto: t("cedido") });
           else if (e.tipo === "aviso") agregar({ de: "error", texto: e.texto });
@@ -201,9 +259,9 @@ function Chat({ app, pedido }: { app: string; pedido: string }) {
     return mensajes.map((m, i) => m.requisitos ? <Comprobado key={i} requisitos={m.requisitos} />
       : m.de === "paso" ? <p key={i} className="text-xs text-tenue">· {m.texto}</p> : (
         <div key={i} className={m.de === "tu" ? "flex justify-end" : ""}>
-          <p className={`max-w-[92%] whitespace-pre-wrap wrap-break-word rounded-lg px-3 py-2 text-sm ${m.de === "tu" ? "bg-sky-800 text-white" : m.de === "error" ? "bg-white/5 text-amber-300" : "bg-white/5"}`}>
-            {m.de === "error" ? fr(m.texto, true) : m.texto}
-          </p>
+          <div className={`max-w-[92%] wrap-break-word rounded-lg px-3 py-2 text-sm ${m.de === "ia" ? "bg-white/5" : `whitespace-pre-wrap ${m.de === "tu" ? "bg-sky-800 text-white" : "bg-white/5 text-amber-300"}`}`}>
+            {m.de === "ia" ? <TextoIa texto={m.texto} /> : m.de === "error" ? fr(m.texto, true) : m.texto}
+          </div>
         </div>
       ));
   }
@@ -217,21 +275,58 @@ function Chat({ app, pedido }: { app: string; pedido: string }) {
           {/* Con la pantalla angosta el panel tapa la página, que muestra lo mismo. */}
           <div className="flex flex-col empty:hidden min-[1100px]:hidden">{estadoPrograma(estado)}</div>
           {mensajes.length ? conversacion() : (
-            <Bienvenida titulo={t("intro", { nombre: estado.nombre })} nota={t("ayuda", { carpeta: estado.carpeta })} ideas={t.raw("ideas") as string[]}
-              alElegir={(x) => { setTexto(x); document.getElementById(idTexto)?.focus(); }} />
+            <Bienvenida titulo={t("intro", { nombre: estado.nombre })} nota={t("ayuda", { carpeta: estado.carpeta })} ideas={(t.raw("ideas") as string[]).slice(0, estado.pedidos.length ? 2 : 3)}
+              alElegir={(x) => { setTexto(x); document.getElementById(idTexto)?.focus(); }}>
+              {estado.pedidos.length > 0 && (
+                <section className="space-y-2">
+                  <h3 className="text-xs text-tenue">{t("repetir")}</h3>
+                  <ul className="space-y-2">
+                    {estado.pedidos.map((p) => <li key={p}><button type="button" className="opcion w-full wrap-break-word" onClick={() => { setTexto(p); document.getElementById(idTexto)?.focus(); }}>{p}</button></li>)}
+                  </ul>
+                </section>
+              )}
+            </Bienvenida>
           )}
-          {ocupado && !permiso && <Cargando>{t(vista ? "usando" : "trabajando")}</Cargando>}
+          {ocupado && !permiso && <Cargando>{t(!vista ? "trabajando" : modo === "ensenar" ? "ensenando" : "usando")}</Cargando>}
+          {!ocupado && modo === "ensenar" && mensajes.at(-1)?.de === "ia" && (
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className="boton boton-primario text-sm" onClick={() => void enviar({ texto: t("queSigue"), modo: "ensenar" })}>{t("queSigue")}</button>
+              <button type="button" className="boton text-sm" onClick={() => void enviar({ texto: t("hazloTu"), modo: "hacer" })}>{t("hazloTu")}</button>
+              {quedanMarcas && <button type="button" className="boton text-sm" onClick={quitarMarcas}>{t("quitarMarcas")}</button>}
+            </div>
+          )}
           <div ref={fin} />
         </div>
         {permiso && (
           <div className="mx-3 mb-2 shrink-0 space-y-2 rounded-lg border border-amber-400/60 p-3 text-sm" role="alertdialog" aria-label={t("permiso")}>
             <p className="font-medium">{t("permiso")}</p>
-            <p className="wrap-break-word">{permiso}</p>
+            <p className="wrap-break-word">{permiso.texto}</p>
+            <p className="text-amber-300">{t(`riesgo.${permiso.riesgo}`)}</p>
+            {permiso.escribe && (
+              <div>
+                <p className="text-xs text-tenue">{t("escribe")}</p>
+                <p className="max-h-28 overflow-y-auto whitespace-pre-wrap wrap-break-word rounded bg-white/5 p-2">{permiso.escribe}</p>
+              </div>
+            )}
             <div className="flex gap-2">
               <button type="button" className="boton boton-primario" onClick={() => void responder(true)}>{t("permisoSi")}</button>
               <button type="button" className="boton" onClick={() => void responder(false)}>{t("permisoNo")}</button>
             </div>
           </div>
+        )}
+        {(estado.notas.length > 0 || !mensajes.length) && (
+          <details className="shrink-0 border-t border-borde px-4 py-2 text-xs">
+            <summary className="cursor-pointer text-tenue">{t("recuerdo", { nombre: estado.nombre, n: estado.notas.length })}</summary>
+            <ul className="mt-1 max-h-32 overflow-y-auto">
+              {estado.notas.map((n) => (
+                <li key={n} className="flex items-start gap-2">
+                  <span className="min-w-0 flex-1 py-1 wrap-break-word">{n}</span>
+                  <button type="button" className="-my-2 grid size-9 shrink-0 place-items-center text-tenue hover:text-white" aria-label={t("olvidar", { nota: n })} onClick={() => void avisarServidor({ accion: "olvidar", nota: n }).then(recargar)}>×</button>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-1 text-tenue">{t("recuerdoComo")}</p>
+          </details>
         )}
         <div className="shrink-0 border-t border-borde">
           <Compositor enPanel id={idTexto} max={4000} etiqueta={t("pedido")} placeholder={t("placeholder", { nombre: estado.nombre })} texto={texto} cambiar={setTexto}
@@ -264,6 +359,7 @@ function Chat({ app, pedido }: { app: string; pedido: string }) {
           <iframe title={estado!.nombre} src={`http://127.0.0.1:${vista}/`} className={`size-full border bg-[#1b1b1b] ${ocupado ? "border-sky-400" : "border-transparent"}`}
             allow="clipboard-read; clipboard-write; fullscreen" />
           {/* El borde del marco mide 1 px: los toques se ubican sobre lo de adentro. */}
+          <Marcas marcas={marcas} />
           {toque && <div className="pointer-events-none absolute inset-px" aria-hidden="true"><span key={toque.n} className="toque-ia" style={{ left: `${toque.x * 100}%`, top: `${toque.y * 100}%` }} /></div>}
         </div>
       ) : <div className="m-auto flex w-full max-w-md flex-col items-center gap-3 p-6 text-center text-sm text-white">{sinVista()}</div>}
