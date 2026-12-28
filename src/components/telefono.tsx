@@ -2,11 +2,14 @@
 /** Sistema → «Tu teléfono»: instalar PhoneBox, conectarlo y elegir si Geeper avisa ahí (src/servicios/telefono.ts). */
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import { renderSVG } from "uqr";
 import { useFraseServidor } from "@/i18n/textos";
 import type { Conexion, EstadoTelefono } from "@/servicios/telefono";
 import { Aviso, Barra, Cargando, haceCuanto, hora, postJson, useSondeo } from "./comun";
 
 const AHORA_MS = 30_000;
+/** La página de descarga, que sirve para iPhone y Android. */
+const QR_TAILSCALE = `data:image/svg+xml,${encodeURIComponent(renderSVG("https://tailscale.com/download"))}`;
 
 function Conectar({ c }: { c: Conexion }) {
   const t = useTranslations("ajustes.telefono");
@@ -15,15 +18,21 @@ function Conectar({ c }: { c: Conexion }) {
       {/* eslint-disable-next-line @next/next/no-img-element -- es un dibujo que llega con la respuesta, no un archivo */}
       <img src={c.qr} alt={t("qr")} width={176} height={176} className="size-44 shrink-0 rounded-lg bg-white p-2" />
       <ol className="min-w-0 flex-1 basis-64 list-decimal space-y-2 pl-5 text-sm">
-        {c.fija && <li>{t("pasoTailscale")}</li>}
+        {c.fija && (
+          <li>
+            {t("pasoTailscale")}
+            {/* eslint-disable-next-line @next/next/no-img-element -- es un dibujo hecho aquí, no un archivo */}
+            <img src={QR_TAILSCALE} alt={t("qrTailscale")} width={96} height={96} className="mt-1 size-24 rounded-md bg-white p-1" />
+          </li>
+        )}
         <li>{t(c.fija ? "paso1Fija" : "paso1")}</li>
-        {!c.fija && <li>{t("paso2", { comprobacion: c.comprobacion })}</li>}
+        {c.fija ? <li>{t("pasoIcono")}</li> : <li>{t("paso2", { comprobacion: c.comprobacion })}</li>}
         <li>
           {t("paso3")}
           <span className="mt-1 block font-mono text-2xl font-semibold tracking-wider">{c.codigo}</span>
           <span className="block text-xs text-tenue">{t("vence", { hora: hora(c.vence) })}</span>
         </li>
-        <li>{t("paso4")}</li>
+        {!c.fija && <li>{t("paso4")}</li>}
       </ol>
       <details className="basis-full text-xs text-tenue">
         <summary className="cursor-pointer">{t("noAbre")}</summary>
