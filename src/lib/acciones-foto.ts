@@ -11,6 +11,9 @@ export type TemaAccion = (typeof TEMAS_ACCION)[number];
 export const FORMAS_AMPLIAR = ["9:16", "1:1", "16:9", "4:5"] as const;
 export type FormaAmpliar = (typeof FORMAS_AMPLIAR)[number];
 
+/** Dónde pone Geeper la frase de la persona: título grande a un lado, o abajo. */
+export type LugarRotulo = "lado" | "abajo";
+
 export interface AccionFoto {
   id: string;
   tema: TemaAccion;
@@ -22,8 +25,10 @@ export interface AccionFoto {
   opciones?: Readonly<Record<string, string>>;
   /** La forma del resultado; sin valor, la de la foto. */
   forma?: "cuadrada" | "horizontal" | "vertical";
-  /** «zona»: se pinta con el dedo qué cambiar. «ampliar»: la opción es la forma nueva. */
-  modo?: "zona" | "ampliar";
+  /** «zona»: se pinta con el dedo qué cambiar. «ampliar»: la opción es la forma nueva. «agrandar»: SeedVR2, si está ComfyUI. */
+  modo?: "zona" | "ampliar" | "agrandar";
+  /** La frase no la dibuja el modelo (escribe con errores): la pone Geeper encima (src/servicios/rotulo.ts). */
+  rotulo?: LugarRotulo;
   /** Muestra a una persona inventada: se avisa que es IA. */
   personaIA?: boolean;
   /** Lo que se le pide al modelo; `opcion` ya es el texto de la variante y `texto` va limpio. */
@@ -68,13 +73,13 @@ const LISTA = [
     instruccion: ({ texto }) => `Turn this into an appetizing restaurant menu photo: the same dish with the same ingredients and portion, fresh colors, soft side light, clean table and gently blurred background. Do not add ingredients.${extra(texto)}`,
   },
   {
-    id: "portada", tema: "redes", fotos: [1, 1], texto: "obligatorio", forma: "horizontal",
-    instruccion: ({ texto }) => `Make an eye-catching video thumbnail from this photo: main subject large on one side, simple high-contrast background, and the headline "${texto}" in huge bold letters on the other side, spelled exactly like that, easy to read on a phone. No other text. ${PERSONA}`,
+    id: "portada", tema: "redes", fotos: [1, 1], texto: "obligatorio", forma: "horizontal", rotulo: "lado",
+    instruccion: () => `Make an eye-catching video thumbnail from this photo: main subject large on the right half, and the left half a simple, darker, uncluttered background with empty space. No text, no letters, no logos added. ${PERSONA}`,
   },
   {
-    id: "anuncio", tema: "redes", fotos: [1, 1], texto: "obligatorio",
+    id: "anuncio", tema: "redes", fotos: [1, 1], texto: "obligatorio", rotulo: "abajo",
     opciones: { limpio: "minimal and elegant, lots of empty space", alegre: "bright and playful, with bold flat colors", oscuro: "dark and premium, with dramatic light" },
-    instruccion: ({ opcion, texto }) => `Design a social media ad with the product from the image as the hero. Style: ${opcion}. Include only this text, spelled exactly: "${texto}", large and legible. ${IGUAL}`,
+    instruccion: ({ opcion }) => `Design a social media ad photo with the product from the image as the hero, in the upper two thirds. Style: ${opcion}. The bottom third stays plain and empty. Do not add any text or letters. ${IGUAL}`,
   },
   {
     id: "juntar", tema: "redes", fotos: [2, 3], texto: "opcional",
@@ -117,7 +122,7 @@ const LISTA = [
     opciones: { color: "Colorize it with natural, believable colors.", original: "Keep its original tones: do not colorize." },
     instruccion: ({ opcion }) => `Restore this old photo: remove scratches, stains, folds and dust, and recover faded contrast. ${opcion} Keep every face and detail faithful; do not invent features.`,
   },
-  { id: "mejorar", tema: "arreglar", fotos: [1, 1], instruccion: () => "Enhance this photo: remove noise and blur, balance exposure and white balance, recover fine detail. Keep the content, faces, text and composition exactly the same. Natural look." },
+  { id: "mejorar", tema: "arreglar", fotos: [1, 1], modo: "agrandar", instruccion: () => "Enhance this photo: remove noise and blur, balance exposure and white balance, recover fine detail. Keep the content, faces, text and composition exactly the same. Natural look." },
   {
     id: "cuarto", tema: "arreglar", fotos: [1, 1], texto: "opcional",
     opciones: { moderno: "modern and bright", calido: "cozy with wood and plants", minimalista: "minimalist and tidy", industrial: "industrial with metal and brick" },
@@ -132,8 +137,8 @@ const LISTA = [
     instruccion: ({ opcion, texto }) => `Decorate this scene for ${opcion}. Keep the main subject identical and in the same position: same face, clothes, shape, colors and labels. Realistic light on the subject. No text.${extra(texto)}`,
   },
   {
-    id: "tarjeta", tema: "fiestas", fotos: [1, 1], texto: "obligatorio", forma: "vertical",
-    instruccion: ({ texto }) => `Design a beautiful greeting card using this photo as the main picture, with an elegant decorated border and only this message, spelled exactly: "${texto}", in large legible lettering. Keep the people and objects in the photo identical.`,
+    id: "tarjeta", tema: "fiestas", fotos: [1, 1], texto: "obligatorio", forma: "vertical", rotulo: "abajo",
+    instruccion: () => "Design a beautiful greeting card using this photo as the main picture, with an elegant decorated border. The bottom quarter stays plain and empty. Do not add any text or letters. Keep the people and objects in the photo identical.",
   },
 ] as const satisfies readonly AccionFoto[];
 
@@ -143,8 +148,10 @@ export const IDS_ACCION = LISTA.map((a) => a.id) as [IdAccion, ...IdAccion[]];
 export const accionFoto = (id: string) => ACCIONES_FOTO.find((a) => a.id === id);
 
 /** Herramientas que ya tienen su página y se ofrecen junto a las acciones. */
-export const HERRAMIENTAS_FOTO: Record<"productoVideo" | "transicion" | "medidas" | "variasFotos" | "fondo" | "angulos" | "foto3d", { ruta: string; tema: TemaAccion; /** Recibe la foto elegida (`foto=`). */ foto?: true }> = {
+export const HERRAMIENTAS_FOTO: Record<"productoVideo" | "personaVideo" | "giro" | "transicion" | "medidas" | "variasFotos" | "fondo" | "angulos" | "foto3d", { ruta: string; tema: TemaAccion; /** Recibe la foto elegida (`foto=`). */ foto?: true }> = {
   productoVideo: { ruta: "/foto-a-video?modo=producto", tema: "producto", foto: true },
+  personaVideo: { ruta: "/foto-a-video?modo=persona", tema: "producto", foto: true },
+  giro: { ruta: "/foto-a-video?modo=giro", tema: "redes", foto: true },
   transicion: { ruta: "/foto-a-video?modo=transicion", tema: "redes", foto: true },
   medidas: { ruta: "/varias-fotos?para=medidas", tema: "redes", foto: true },
   variasFotos: { ruta: "/varias-fotos", tema: "arreglar" },
@@ -162,10 +169,12 @@ export function faltaAccion(a: AccionFoto, d: { fotos: number; texto: string; zo
   return a.texto === "obligatorio" && !d.texto.trim() ? "texto" : null;
 }
 
-/** La instrucción final. El texto entra sin comillas ni saltos: va citado dentro de la instrucción. */
+/** La frase de la persona sin comillas, saltos ni punto final. */
+export const fraseLimpia = (texto: string) => texto.replace(/["“”«»\s]+/g, " ").trim().replace(/\.+$/, "").slice(0, MAX_TEXTO_ACCION);
+
+/** La instrucción final. */
 export function instruccionAccion(a: AccionFoto, d: { opcion?: string; texto: string; fotos: number }): string {
   const claves = Object.keys(a.opciones ?? {});
   const opcion = a.opciones?.[d.opcion && claves.includes(d.opcion) ? d.opcion : claves[0]!] ?? "";
-  const texto = d.texto.replace(/["“”«»\s]+/g, " ").trim().replace(/\.+$/, "").slice(0, MAX_TEXTO_ACCION);
-  return a.instruccion({ opcion, texto, fotos: d.fotos });
+  return a.instruccion({ opcion, texto: fraseLimpia(d.texto), fotos: d.fotos });
 }

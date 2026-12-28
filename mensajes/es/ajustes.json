@@ -1593,6 +1593,11 @@
     }
   },
   "estiloMarca": {
+    "hoja": "Hoja de tu marca",
+    "hojaPdf": "Para imprimir (PDF)",
+    "hojaPng": "Como imagen",
+    "hojaHaciendo": "Armando la hoja…",
+    "ayudaHoja": "Tu logo, tus colores y tu letra en una página, para mandársela a quien te haga un diseño.",
     "video": "Todos los detalles del video",
     "portada": "Color y portada",
     "ayuda": "Subtítulos, frase final, voz, música, color de la imagen y diseño de las portadas. Lo que cambies aquí se aplica a lo próximo que crees.",

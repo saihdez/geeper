@@ -1593,6 +1593,11 @@
     }
   },
   "estiloMarca": {
+    "hoja": "Your brand sheet",
+    "hojaPdf": "To print (PDF)",
+    "hojaPng": "As a picture",
+    "hojaHaciendo": "Making the sheet…",
+    "ayudaHoja": "Your logo, colors and font on one page, to send to whoever makes a design for you.",
     "video": "All the video details",
     "portada": "Color and cover",
     "ayuda": "Subtitles, closing line, voice, music, picture color and cover design. What you change here applies to the next things you create.",

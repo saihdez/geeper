@@ -14,12 +14,13 @@ import { PYTHON_CARAS } from "@/lib/caras";
 import { disponibles, IDS_ANGULOS, MAX_REFERENCIAS, Plan, planDeImagen, PedidoInvalido } from "./artcraft-motor/catalogo";
 import { ES_TOKEN, leerMedio, type Medio } from "./artcraft-motor/medios";
 import { encolarFondo, encolarFoto3d, encolarLiviano, encolarPlan, TIPO_FONDO, TIPO_FOTO3D, TIPO_LIVIANO, TIPO_LOTE, TIPOS_ESTUDIO } from "./artcraft-motor/trabajos";
+import { sePuedeAgrandar } from "./agrandar-foto";
 import { listoFoto3d } from "@/servicios/foto3d";
 import { MODOS_DE_PAGINA, NIVELES_LIVIANO, PedidoFoto3d, type ModoFoto3d } from "@/lib/foto3d-catalogo";
 import { revisarWan2gp } from "@/lib/instalar-wan2gp";
 import { versionBlender } from "@/lib/blender";
 import { hayModeloFondo } from "@/lib/quitar-fondo";
-import { accionFoto, faltaAccion, IDS_ACCION, instruccionAccion, MAX_TEXTO_ACCION, type FormaAmpliar } from "@/lib/acciones-foto";
+import { accionFoto, faltaAccion, fraseLimpia, IDS_ACCION, instruccionAccion, MAX_TEXTO_ACCION, type FormaAmpliar } from "@/lib/acciones-foto";
 
 export const HERRAMIENTAS_IMAGEN = ["fondo", "angulos", "tablero", "foto3d", "lugar3d", "liviano", "acciones", "lote"] as const;
 export type HerramientaImagen = (typeof HERRAMIENTAS_IMAGEN)[number];
@@ -144,13 +145,20 @@ export const promptFondo = (texto: string) =>
 const FALTA_ACCION = { foto: "Elige una foto.", fotos: "Elige al menos dos fotos.", texto: "Escribe la frase que pide esta acción.", zona: "Pinta la parte de la foto que quieres cambiar." };
 
 /** El plan de una acción lista: la instrucción sale del catálogo, nunca de la pantalla. */
-export async function planDeAccion(p: Extract<PedidoEstudio, { herramienta: "acciones" }>, wan2gp?: boolean): Promise<Plan> {
+export async function planDeAccion(p: Extract<PedidoEstudio, { herramienta: "acciones" }>, wan2gp?: boolean, agrandar = sePuedeAgrandar()): Promise<Plan> {
   const a = accionFoto(p.accion)!;
   const falta = faltaAccion(a, { fotos: p.fotos.length, texto: p.texto, zona: !!p.mascara });
   if (falta) throw new Error(FALTA_ACCION[falta]);
   const fotos = p.fotos.slice(0, a.fotos[1]);
-  const plan = await planDeEstudio({ herramienta: "tablero", referencias: fotos, prompt: instruccionAccion(a, { opcion: p.opcion, texto: p.texto, fotos: fotos.length }), formato: a.forma ?? null, cantidad: p.cantidad, clave: p.clave }, wan2gp);
-  if (!a.modo || plan.clase !== "image") return plan;
+  if (a.modo === "agrandar" && agrandar) {
+    await medidasDe(fotos);
+    return { clase: "image", modelo: "seedvr2", prompt: p.que, referencias: fotos, resolucion: "1024x1024", cantidad: 1, agrandar: true };
+  }
+  const base = await planDeEstudio({ herramienta: "tablero", referencias: fotos, prompt: instruccionAccion(a, { opcion: p.opcion, texto: p.texto, fotos: fotos.length }), formato: a.forma ?? null, cantidad: p.cantidad, clave: p.clave }, wan2gp);
+  if (base.clase !== "image") return base;
+  const frase = fraseLimpia(p.texto);
+  const plan = a.rotulo && frase ? { ...base, rotulo: { texto: frase, lugar: a.rotulo } } : base;
+  if (!a.modo || a.modo === "agrandar") return plan;
   if (!existsSync(PYTHON_CARAS)) throw new Error("Falta preparar el estudio de esta PC: abre «Sistema» y sigue los pasos.");
   if (a.modo === "zona") {
     await medidasDe([p.mascara!]);

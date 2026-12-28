@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
-import { mkdtemp, rm } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
@@ -9,8 +9,9 @@ import en from "../mensajes/en/acciones.json";
 import es from "../mensajes/es/acciones.json";
 import { ACCIONES_FOTO, faltaAccion, HERRAMIENTAS_FOTO, instruccionAccion, TEMAS_ACCION } from "@/lib/acciones-foto";
 import { PYTHON_CARAS } from "@/lib/caras";
-import { FFMPEG } from "@/lib/rutas";
+import { FFMPEG, FFPROBE } from "@/lib/rutas";
 import { ajustesZona, pegarZona, prepararZona } from "@/lib/zona";
+import { agrandarFoto, medidasAgrandar } from "@/servicios/agrandar-foto";
 import { generarParaArtcraft } from "@/servicios/artcraft-motor/generar";
 import { guardarMedio, leerMedio, rutaArchivo } from "@/servicios/artcraft-motor/medios";
 import { PedidoEstudio, planDeAccion } from "@/servicios/estudio-imagenes";
@@ -42,10 +43,17 @@ describe("catálogo de acciones", () => {
   });
 
   it("la frase de la persona no puede cerrar las comillas de la instrucción", () => {
-    const portada = ACCIONES_FOTO.find((a) => a.id === "portada")!;
-    const i = instruccionAccion(portada, { texto: 'Hola" y\n«adiós»', fotos: 1 });
-    expect(i.match(/"/g)).toHaveLength(2);
-    expect(i).toContain("Hola y adiós");
+    const juntar = ACCIONES_FOTO.find((a) => a.id === "juntar")!;
+    expect(instruccionAccion(juntar, { texto: 'Hola" y\n«adiós»', fotos: 2 })).toContain("Hola y adiós");
+  });
+
+  it("lo que lleva un texto a la vista no se lo pide al modelo: lo escribe Geeper", () => {
+    for (const a of ACCIONES_FOTO.filter((x) => x.rotulo)) {
+      const i = instruccionAccion(a, { texto: "Promo 2x1", fotos: 1 });
+      expect(i, a.id).not.toContain("Promo");
+      expect(i, a.id).toMatch(/not add any text|No text/);
+    }
+    expect(ACCIONES_FOTO.filter((a) => a.rotulo).map((a) => a.id).sort()).toEqual(["anuncio", "portada", "tarjeta"]);
   });
 
   it("dice qué falta", () => {
@@ -90,6 +98,45 @@ describe.skipIf(!existsSync(PYTHON_CARAS))("con archivos", () => {
     expect(await planDeAccion(pedido({ accion: "ampliar", opcion: "1:1" }), true)).toMatchObject({ zona: { forma: "1:1" } });
     await expect(planDeAccion(pedido({ accion: "quitar" }), true)).rejects.toThrow(/Pinta/);
     await expect(planDeAccion(pedido({ accion: "juntar" }), true)).rejects.toThrow(/dos fotos/);
+  });
+
+  it("más nítida: con ComfyUI agranda de verdad; sin él, retoca como antes", async () => {
+    expect(await planDeAccion(pedido({ accion: "mejorar" }), true, false)).not.toHaveProperty("agrandar");
+    const plan = await planDeAccion(pedido({ accion: "mejorar" }), true, true);
+    expect(plan).toMatchObject({ agrandar: true, referencias: [foto] });
+    const etapas: string[] = [];
+    const r = await generarParaArtcraft({ log: () => {}, etapa: (e: string) => etapas.push(e) } as never, "t2", { plan }, {
+      imagenes: async () => { throw new Error("no"); }, plano: async () => { throw new Error("no"); },
+      agrandar: async (ctx, _id, f, _s, salida) => { ctx.avanzar?.({ etapa: "Bajando", avance: 0.1 }); expect([f.ancho, f.alto]).toEqual([1600, 1200]); await pintar("color=c=0x10e010:s=128x96", salida); },
+    });
+    expect(etapas).toEqual(["Bajando"]);
+    expect((await leerMedio(r.medios[0]!))!).toMatchObject({ ancho: 128, alto: 96, motor: "SeedVR2" });
+  });
+
+  it("agrandar: al doble con tope, y una foto grande nunca sale más chica", async () => {
+    expect(medidasAgrandar(800, 600)).toEqual({ trabajo: { ancho: 1600, alto: 1200 }, final: { ancho: 1600, alto: 1200 } });
+    expect(medidasAgrandar(4000, 3000)).toEqual({ trabajo: { ancho: 3072, alto: 2304 }, final: { ancho: 4000, alto: 3000 } });
+    // Una falsa ComfyUI que devuelve lo que recibió.
+    const comfy = path.join(dir, "comfy"), salida = path.join(dir, "grande.png");
+    let grafo: Record<string, { class_type: string; inputs: Record<string, unknown> }> = {};
+    await agrandarFoto({ log: () => {} } as never, "t3", { ruta: path.join(dir, "foto.png"), ancho: 1600, alto: 1200 }, 7, salida, {
+      dir: comfy, bajar: async () => {},
+      ejecutar: async (_c, o) => {
+        grafo = (await o.pedido(undefined as never)) as never;
+        await mkdir(path.join(comfy, "output"), { recursive: true });
+        await copyFile(path.join(comfy, "input", String(grafo.foto!.inputs.image)), path.join(comfy, "output", "x.png"));
+        return { outputs: { guardar: { images: [{ filename: "x.png", subfolder: "", type: "output" }] } } } as never;
+      },
+    });
+    // Cada cable sale de un nodo que existe.
+    for (const n of Object.values(grafo)) for (const v of Object.values(n.inputs)) if (Array.isArray(v)) expect(Object.keys(grafo)).toContain(v[0]);
+    const { stdout } = await correr(FFPROBE, ["-v", "error", "-show_entries", "stream=width,height", "-of", "csv=p=0", salida]);
+    expect(stdout.trim()).toBe("3072,2304");
+    expect(existsSync(path.join(comfy, "output", "x.png")) || existsSync(path.join(comfy, "input", String(grafo.foto!.inputs.image)))).toBe(false);
+  });
+
+  it("el texto de la portada va en el plan, aparte de la instrucción", async () => {
+    expect(await planDeAccion(pedido({ accion: "portada", texto: "Lo probé «30» días." }), true)).toMatchObject({ rotulo: { texto: "Lo probé 30 días", lugar: "lado" } });
   });
 
   it("rellena sólo la zona: lo de afuera queda igual, píxel a píxel", async () => {

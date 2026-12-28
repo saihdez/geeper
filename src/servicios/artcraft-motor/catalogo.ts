@@ -380,6 +380,10 @@ export const Plan = z.discriminatedUnion("clase", [
     zona: z.union([z.object({ mascara: token }), z.object({ forma: z.enum(FORMAS_AMPLIAR) })]).optional(),
     /** Una imagen con cada uno de estos dos modelos, para compararlos (comparar-imagenes.ts). */
     comparar: z.array(z.string()).length(2).optional(),
+    /** Más nítida y grande con SeedVR2 (agrandar-foto.ts), sin instrucción. */
+    agrandar: z.literal(true).optional(),
+    /** La frase que Geeper escribe encima al terminar (rotulo.ts). */
+    rotulo: z.object({ texto: z.string().min(1).max(200), lugar: z.enum(["lado", "abajo"]) }).optional(),
   }),
   z.object({
     clase: z.literal("video"),
@@ -593,6 +597,7 @@ export function motorDelPlan(plan: Plan): string {
     if (plan.motorVoz === "wan2gp") return MOTORES_ESTUDIO[leerVozEstudio(plan.voz ?? "").motor].nombre;
     return "Kokoro";
   }
+  if (plan.clase === "image" && plan.agrandar) return "SeedVR2";
   if (plan.clase === "image") return plan.referencias.length ? "Qwen Edit" : "Z-Image";
   return Object.values(VIDEO_LOCAL).find((v) => v.plano === plan.plano)?.nombre ?? "Wan 2.2";
 }
