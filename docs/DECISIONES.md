@@ -2784,3 +2784,29 @@ Código: `src/lib/medios-libres.ts` (puro) y `src/servicios/medios-libres.ts`; t
 
 **Sin hacer:** crear un video directo con fotos reales (hoy primero nacen las imágenes con IA) y poner fotos solas en las webs: una foto de otro local en la página de un
 negocio engaña a sus clientes.
+
+## 150. Lo que se tomó de Adobe Firefly, sin conectarse a Adobe (2026-12-28)
+
+Se comparó Geeper con Firefly pantalla por pantalla (`docs/PLAN-FIREFLY.md`). Los motores ya estaban; faltaba llevar de la mano. No hay modelos ni dependencias nuevas.
+
+**Qué hay**
+
+- **Acciones listas** en «Crear una imagen»: parten de una foto. Cada una es un dato (qué pide, instrucción, motor), no una pantalla. Con pincel y bordes que se agrandan.
+- **Arregla muchas fotos** y **mejora una grabación**, sin tarjeta.
+- **Tu foto en video**, **de una foto a otra** (Wan 2.2 acepta el cuadro final) y **un tablero armado desde una idea**.
+- **Elementos** (`src/servicios/elementos.ts`): una persona, un producto o un lugar con hasta tres fotos, el máximo que admite Qwen Image Edit. Viven en un JSON, sin tocar la base.
+- **Comparar** el mismo pedido con dos modelos.
+- **Ver los dibujos antes** (`src/servicios/dibujos.ts`): la cadena del video se detiene tras dibujar las escenas y sigue con el sí. «Crear el video», arriba, vale como ese sí:
+  si no, saldría sin animar.
+- **Puente con Firefly** (`src/lib/firefly.ts`, `src/servicios/firefly.ts`): copia el pedido, abre la página y pone en la escena lo descargado.
+
+**Decisiones**
+
+- **Geeper no entra a la cuenta de Adobe.** No hay una vía oficial para generar con una cuenta personal; la API se contrata aparte. Un robot que use la página se descartó: sus
+  condiciones no lo permiten y la persona perdería la cuenta. Si Adobe lo abre, cambia sólo el puente.
+- **De Descargas se ve lo mínimo:** nombres de fotos, videos y sonidos que llegaron desde que se abrió el panel, y sólo mientras está abierto. El nombre que manda la pantalla tiene
+  que estar en esa lista; nunca se usa como ruta. Se copia, no se mueve.
+- **La licencia queda anotada en cada archivo**, porque depende del modelo que la persona eligió en Firefly.
+- **Sin entrenar modelos ni otro editor de nodos.** Elementos debería resolver la mayoría de los casos, y ComfyUI ya está.
+
+**Sin comprobar:** la calidad de todo lo que usa la tarjeta, y el puente con una descarga real de Firefly (probado con archivos propios).
