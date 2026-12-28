@@ -284,6 +284,8 @@ async function main() {
   const vigiaEstadisticas = setInterval(() => void estadisticasSiToca(), REVISAR_ESTADISTICAS_MS);
   const vigiaCarpeta = setInterval(() => void carpetaSiToca(), ORDENAR_CARPETA_MS);
   const vigiaPiloto = setInterval(() => void pilotoSiToca(), REVISAR_PILOTO_MS);
+  // También al arrancar: si el motor se reinicia seguido, el reloj de abajo no llega a sonar.
+  void paginasSiToca();
   const vigiaPaginas = setInterval(() => void paginasSiToca(), REVISAR_PAGINAS_MS);
   // Lo de MPT que Wan dejó parado (liberar-mpt.ts) si el worker se cortó a mitad.
   void reanudarPendientes();
