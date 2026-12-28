@@ -34,6 +34,7 @@ import { type EventoShady, leerEventoClaude } from "./shady/texto";
 import { correr } from "@/lib/proceso";
 import { dirDatos, ESTUDIO } from "@/lib/rutas";
 import { buscarPrograma } from "@/lib/programa-windows";
+import { preguntarTelefono } from "@/servicios/telefono";
 import { ControlPantalla, type EventoPantalla, servirControl } from "@/lib/pantalla-control";
 import { type Apertura, type Donde, integradaAbierta, lanzarIntegrado, motivoSinIntegrar, pantallaDe } from "@/lib/ventana-integrada";
 
@@ -230,7 +231,17 @@ export const responderPermiso = (app: string, si: boolean) => abiertos.get(app)?
 /** Las manos en la pantalla empiezan con el pedido y se detienen con él. */
 export function usarPantalla(app: string, avisar: (e: EventoPantalla) => void): { detener: () => { sinComprobar: boolean } } {
   const c = abiertos.get(app)?.pantalla?.control;
-  c?.empezar(avisar);
+  /** La misma pregunta, en el teléfono: vale la primera respuesta y la otra se retira. */
+  let enTelefono: AbortController | null = null;
+  c?.empezar((e) => {
+    avisar(e);
+    enTelefono?.abort();
+    enTelefono = null;
+    if (e.tipo !== "permiso") return;
+    const { signal } = (enTelefono = new AbortController());
+    void preguntarTelefono(`${appConChat(app)?.nombre ?? "El programa"}: ${e.texto}. ¿Lo apruebas?`, { si: "Sí, hazlo", no: "No", segundos: 235, signal })
+      .then((si) => { if (si !== null && !signal.aborted) c.responder(si); });
+  });
   return { detener: () => c?.detener() ?? { sinComprobar: false } };
 }
 

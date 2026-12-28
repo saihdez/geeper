@@ -486,5 +486,11 @@
   "sistemaTxtFrasesHechas": "Suena a escrito por una IA: «{frases}».",
   "sistemaTxtFrasesHechasHacer": "Dilo con tus palabras o cámbialo por un dato concreto.",
   "sistemaTxtPideReacciones": "Pide «me gusta», etiquetas o comentarios: Facebook muestra menos esas publicaciones.",
-  "sistemaTxtPideReaccionesHacer": "Cámbialo por una pregunta sobre el video."
+  "sistemaTxtPideReaccionesHacer": "Cámbialo por una pregunta sobre el video.",
+  "sistemaErrTelNoBajo": "No se pudo bajar PhoneBox. Revisa tu internet y prueba otra vez.",
+  "sistemaErrTelNoOriginal": "Lo que se bajó no es el PhoneBox original, así que no se instaló.",
+  "sistemaErrTelNoAbrio": "PhoneBox no terminó de abrir. Ábrelo desde el menú de Windows y pulsa el botón otra vez.",
+  "sistemaErrTelNoDejo": "Windows no dejó instalar PhoneBox. Mira si tu antivirus lo frenó y prueba otra vez.",
+  "sistemaErrTelSoloWindows": "Por ahora esto sólo funciona en una PC con Windows.",
+  "sistemaErrTelSinRed": "Esta PC no está conectada a tu red. Conéctala al mismo Wi-Fi que el teléfono."
 }

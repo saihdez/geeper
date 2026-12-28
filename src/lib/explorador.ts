@@ -65,6 +65,9 @@ export function lanzar([cmd, args]: [string, string[]]): Promise<void> {
   });
 }
 
+/** Abre un programa de Windows como si la persona le hiciera doble clic: sigue abierto aunque Geeper se cierre. */
+export const abrirPrograma = (rutaWindows: string): Promise<void> => lanzar(["explorer.exe", [rutaWindows]]);
+
 async function abrir(ruta: string, marcar: boolean): Promise<void> {
   try {
     const destino = LUGAR === "wsl" ? (await correr("wslpath", ["-w", ruta], { signal: null })).stdout.trim() : ruta;

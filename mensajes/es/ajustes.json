@@ -133,10 +133,51 @@
     "certificado": "{dias, plural, =0 {El certificado de seguridad venció.} one {El certificado de seguridad vence mañana.} other {El certificado de seguridad vence en # días.}} Renuévalo con quien aloja tu página.",
     "historia": "Últimas {n} revisiones: abrió {bien}."
   },
+  "telefono": {
+    "titulo": "Geeper en tu teléfono",
+    "cargando": "Buscando tu teléfono…",
+    "ayuda": "Convierte un iPhone o un Android en el panel de Geeper: ahí ves lo que se está creando, te avisa cuando termina y contestas lo que necesita tu permiso.",
+    "soloWindows": "Por ahora esto sólo funciona en una PC con Windows.",
+    "porCable": "Reconocí tu teléfono: {nombre}.",
+    "queHace": "Geeper instala PhoneBox, un programa gratis y de código abierto, y lo deja configurado. En el teléfono no se instala nada: se abre en su navegador, por tu Wi-Fi.",
+    "firewall": "Si Windows pregunta, permite el acceso sólo en redes privadas. El teléfono que conectes también podrá usar el volumen, los atajos y otros controles de esta PC.",
+    "instalar": "Instalar y conectar",
+    "paso": {
+      "bajando": "Bajando PhoneBox…",
+      "instalando": "Instalando…",
+      "configurando": "Dejando todo listo. Si Windows pregunta, pulsa «Permitir»…"
+    },
+    "qr": "Código QR para abrir el panel en el teléfono",
+    "paso1": "Con el teléfono en el mismo Wi-Fi, apunta la cámara al código y abre el enlace.",
+    "paso2": "El navegador dirá que la conexión no es privada, porque el certificado lo hizo tu propia PC. En iPhone: «Mostrar detalles» y «visitar este sitio web». La huella del certificado empieza con {comprobacion}.",
+    "paso3": "Escribe este código:",
+    "vence": "Vale hasta las {hora}",
+    "paso4": "En iPhone, toca Compartir y «Agregar a inicio» para verlo a pantalla completa.",
+    "noAbre": "No abre en el teléfono",
+    "noAbreAyuda": "Revisa que el teléfono use el mismo Wi-Fi que esta PC y que Windows permita PhoneBox en redes privadas. También puedes escribir una de estas direcciones:",
+    "conectado": "Listo: tu teléfono quedó conectado.",
+    "sinNombre": "Teléfono",
+    "ahora": "Conectado ahora",
+    "visto": "Visto {cuando}",
+    "quitar": "Desconectar",
+    "conectar": "Conectar un teléfono",
+    "conectarOtro": "Conectar otro",
+    "otroCodigo": "Pedir otro código",
+    "probar": "Probar",
+    "probando": "Contesta en el teléfono…",
+    "avisos": "Avisarme y preguntarme en el teléfono",
+    "prueba": {
+      "si": "Funciona: tu respuesta llegó.",
+      "no": "Tu respuesta llegó: dijiste que no.",
+      "nadie": "Nadie contestó en un minuto. Abre el panel en el teléfono y prueba otra vez."
+    },
+    "abierto": "Los avisos se ven mientras el panel está abierto en el teléfono. Si lo cierras o bloqueas la pantalla, no suena."
+  },
   "sistema": {
     "secciones": {
       "revision": "Revisión",
       "enLinea": "En línea",
+      "telefono": "Teléfono",
       "estudio": "Estudio",
       "ia": "Modelos de IA",
       "espacio": "Espacio",

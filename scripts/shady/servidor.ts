@@ -34,6 +34,7 @@ import { estadoHarness } from "../../src/servicios/deepseek-harness";
 import { configurarHarness } from "../../src/servicios/harness-config";
 import { cambiarPacks, estadoPacks, prepararPack } from "../../src/servicios/shady/packs-disco";
 import { leerSkill } from "../../src/servicios/shady/complementos";
+import { avisarTelefono, preguntarTelefono } from "../../src/servicios/telefono";
 import { mediana, MUESTRAS } from "../../src/servicios/shady/tiempos";
 import { atenderProgramadas, iniciarProgramadas } from "./programadas";
 import { fallosEnLinea, type Prueba, pruebasDe } from "../../src/servicios/shady/evidencia";
@@ -454,6 +455,26 @@ function correrAgente(t: Tarea, pedido: string, nueva: boolean, imagenes: Contex
     if (!fallo && t.cola?.length) return seguirCola(t.cola);
     if (!fallo && t.pr && esDePr(t)) return prs.alTerminar(t, ultimoTexto(t));
     guardar(t);
+    if (t.integrarAlTerminar) return integrarSiToca();
+    if (!t.pc && !t.pr && t.permisos !== "plan") void preguntarIntegrar().catch((e: unknown) => console.error("No se pudo preguntar en el teléfono:", e));
+  }
+
+  /** El «sí» para integrar, también desde el teléfono. La pregunta se retira si la tarea cambia en la PC. */
+  async function preguntarIntegrar() {
+    if (t.estado === "error") return avisarTelefono(`ShadyAI no pudo terminar: ${t.pedidos[0] ?? ""}`, "error");
+    if (!(await diff(t)).trim()) return;
+    const pedidos = t.pedidos.length;
+    const vigente = () => tareas.get(t.id) === t && t.estado === "lista" && t.pedidos.length === pedidos;
+    const mal = t.pruebas?.filter((p) => p.estado !== "comprobado").length ?? 0;
+    const corte = new AbortController();
+    const vigilar = setInterval(() => { if (!vigente()) corte.abort(); }, 3000);
+    const si = await preguntarTelefono(
+      `ShadyAI terminó en ${t.repo}: ${(t.pedidos[0] ?? "").slice(0, 200)}\n\n${ultimoTexto(t).slice(0, 500)}${mal ? `\n\nSin comprobar: ${mal}.` : ""}\n\n¿Lo integro?`,
+      { si: "Sí, intégralo", no: "Lo reviso en la PC", segundos: 3500, signal: corte.signal },
+    );
+    clearInterval(vigilar);
+    if (!si || !vigente()) return;
+    t.integrarAlTerminar = true;
     integrarSiToca();
   }
 

@@ -486,5 +486,11 @@
   "sistemaTxtFrasesHechas": "Sounds like an AI wrote it: “{frases}”.",
   "sistemaTxtFrasesHechasHacer": "Say it in your own words or swap it for a concrete fact.",
   "sistemaTxtPideReacciones": "It asks for likes, tags or comments: Facebook shows those posts to fewer people.",
-  "sistemaTxtPideReaccionesHacer": "Swap it for a question about the video."
+  "sistemaTxtPideReaccionesHacer": "Swap it for a question about the video.",
+  "sistemaErrTelNoBajo": "PhoneBox could not be downloaded. Check your internet and try again.",
+  "sistemaErrTelNoOriginal": "The download is not the original PhoneBox, so it was not installed.",
+  "sistemaErrTelNoAbrio": "PhoneBox did not finish opening. Open it from the Windows menu and press the button again.",
+  "sistemaErrTelNoDejo": "Windows did not allow PhoneBox to install. Check whether your antivirus blocked it and try again.",
+  "sistemaErrTelSoloWindows": "For now this only works on a Windows PC.",
+  "sistemaErrTelSinRed": "This PC is not connected to your network. Connect it to the same Wi-Fi as the phone."
 }

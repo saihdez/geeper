@@ -133,10 +133,51 @@
     "certificado": "{dias, plural, =0 {The security certificate has expired.} one {The security certificate expires tomorrow.} other {The security certificate expires in # days.}} Renew it with whoever hosts your page.",
     "historia": "Last {n} checks: opened {bien}."
   },
+  "telefono": {
+    "titulo": "Geeper on your phone",
+    "cargando": "Looking for your phone…",
+    "ayuda": "Turn an iPhone or Android into Geeper's panel: see what is being created, get told when it's done, and answer whatever needs your permission.",
+    "soloWindows": "For now this only works on a Windows PC.",
+    "porCable": "Found your phone: {nombre}.",
+    "queHace": "Geeper installs PhoneBox, a free, open source program, and sets it up. Nothing gets installed on the phone: it opens in its browser, over your Wi-Fi.",
+    "firewall": "If Windows asks, allow access on private networks only. The phone you connect will also be able to use this PC's volume, shortcuts and other controls.",
+    "instalar": "Install and connect",
+    "paso": {
+      "bajando": "Downloading PhoneBox…",
+      "instalando": "Installing…",
+      "configurando": "Getting everything ready. If Windows asks, click “Allow”…"
+    },
+    "qr": "QR code that opens the panel on the phone",
+    "paso1": "With the phone on the same Wi-Fi, point its camera at the code and open the link.",
+    "paso2": "The browser will say the connection is not private, because your own PC made the certificate. On iPhone: “Show Details”, then “visit this website”. The certificate fingerprint starts with {comprobacion}.",
+    "paso3": "Type this code:",
+    "vence": "Valid until {hora}",
+    "paso4": "On iPhone, tap Share and “Add to Home Screen” to see it full screen.",
+    "noAbre": "It won't open on the phone",
+    "noAbreAyuda": "Check that the phone uses the same Wi-Fi as this PC and that Windows allows PhoneBox on private networks. You can also type one of these addresses:",
+    "conectado": "Done: your phone is connected.",
+    "sinNombre": "Phone",
+    "ahora": "Connected now",
+    "visto": "Last seen {cuando}",
+    "quitar": "Disconnect",
+    "conectar": "Connect a phone",
+    "conectarOtro": "Connect another",
+    "otroCodigo": "Get another code",
+    "probar": "Test",
+    "probando": "Answer on the phone…",
+    "avisos": "Notify me and ask me on the phone",
+    "prueba": {
+      "si": "It works: your answer arrived.",
+      "no": "Your answer arrived: you said no.",
+      "nadie": "Nobody answered within a minute. Open the panel on the phone and try again."
+    },
+    "abierto": "Notifications show while the panel is open on the phone. If you close it or lock the screen, there is no sound."
+  },
   "sistema": {
     "secciones": {
       "revision": "Checkup",
       "enLinea": "Online",
+      "telefono": "Phone",
       "estudio": "Studio",
       "ia": "AI models",
       "espacio": "Storage",

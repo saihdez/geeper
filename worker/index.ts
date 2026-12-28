@@ -6,7 +6,7 @@ import { appendFileSync } from "node:fs";
 import path from "node:path";
 import {
   CambiarDeFila, cambiarDeFila, Espera, esperar, fallar, guardarLatidoWorker, latido, LATIDO_MS, marcarEtapa, MOTORES, nuevoWorkerId, reclamar,
-  recuperarAlArrancar, terminar, type Motor, type Payload, type TipoTrabajo,
+  recuperarAlArrancar, terminar, TIPOS, type Motor, type Payload, type TipoTrabajo,
 } from "@/lib/cola";
 import { cargarConfigDeArchivos, configuracionConsola, enviarAhora } from "@/servicios/consola-dimerso/enviar";
 import { db, prepararDb } from "@/lib/db";
@@ -28,6 +28,8 @@ import { reanudarPendientes } from "@/lib/liberar-mpt";
 import { PYTHON_CLIPS } from "@/lib/fuentes";
 import { actualizarYtdlp, CADA_SEMANA } from "@/lib/ytdlp-al-dia";
 import { revisarPaginas } from "@/lib/vigia-disco";
+import { avisoDeTrabajo } from "@/lib/avisos";
+import { avisarTelefono, marchaTelefono } from "@/servicios/telefono";
 
 const workerId = nuevoWorkerId();
 let apagando = false;
@@ -91,7 +93,11 @@ async function paginasSiToca() {
   if (visitando || apagando) return;
   visitando = true;
   try {
-    for (const c of (await revisarPaginas()).cambios) avisar(`En línea: ${c.nombre} ${c.estado === "caida" ? "no abre" : "volvió a abrir"}`);
+    for (const c of (await revisarPaginas()).cambios) {
+      const texto = `${c.nombre} ${c.estado === "caida" ? "no abre" : "volvió a abrir"}`;
+      avisar(`En línea: ${texto}`);
+      void avisarTelefono(texto, c.estado === "caida" ? "error" : "ok");
+    }
   } catch (e) {
     avisar(`No se pudieron revisar las páginas en línea: ${mensaje(e)} (se vuelve a probar en 1 min)`);
   } finally {
@@ -200,6 +206,12 @@ async function correrUno(motor: Motor): Promise<boolean> {
       if (proyecto && t.motor !== "red") await db.proyecto.updateMany({ where: { id: proyecto.id, estado: { not: "papelera" } }, data: { estado: "fallido" } }).catch(() => undefined);
     }
     avisar(`${motor}: ${t.tipo} ${t.id} ${ctrl.signal.aborted ? "detenido" : "falló"}: ${e instanceof Error ? e.message.split("\n")[0] : e}`);
+    if (!ctrl.signal.aborted) decirAlTelefono("fallido", tapar(mensaje(e) ?? "").split("\n")[0]!);
+  };
+  /** Al teléfono va cómo terminó la cadena, no cada paso. */
+  const decirAlTelefono = (estado: "hecho" | "fallido", error: string | null = null) => {
+    const a = avisoDeTrabajo({ id: t.id, nombre: TIPOS[t.tipo as TipoTrabajo].nombre, estado, error, terminado: null, proyecto });
+    if (a) void avisarTelefono(a.texto, estado === "hecho" ? "ok" : "error");
   };
 
   try {
@@ -207,6 +219,7 @@ async function correrUno(motor: Motor): Promise<boolean> {
     logAbs = log.abs;
     await db.trabajo.update({ where: { id: t.id }, data: { log: log.rel } });
     avisar(`${motor}: empieza ${t.tipo} ${t.id}`);
+    void marchaTelefono(TIPOS[t.tipo as TipoTrabajo].nombre);
     escribir(`== ${t.tipo} (${t.id}), intento ${t.intentos}, worker ${workerId}`);
     pulso = setInterval(() => {
       latido(t.id, workerId).then(
@@ -241,6 +254,7 @@ async function correrUno(motor: Motor): Promise<boolean> {
     await terminar(t.id, workerId, resultado, salida.siguiente && { ...salida.siguiente, proyectoId: t.proyectoId });
     escribir(`== hecho${salida.siguiente ? `; sigue ${salida.siguiente.tipo}` : ""}`);
     avisar(`${motor}: terminó ${t.tipo} ${t.id}`);
+    if (!salida.siguiente) decirAlTelefono("hecho");
   } catch (e) {
     if (e instanceof Espera && !apagando && !ctrl.signal.aborted) {
       // Espera algo externo (VPN, cuota): vuelve a la cola sin gastar el intento.
@@ -261,6 +275,7 @@ async function correrUno(motor: Motor): Promise<boolean> {
     tele?.parar();
     clearInterval(pulso);
     enCurso.delete(t.id);
+    if (!enCurso.size) void marchaTelefono(null);
   }
   return true;
 }

@@ -2568,3 +2568,22 @@ las herramientas, desde un comando propio que sirve en cualquier repo: `calidad-
 
 **Se descartó:** `uml-viewer` (pide Clojure y Java, abre un agente de Grok sin permisos y no tiene licencia; Archify ya da los mapas), el registro de cada
 acción y los topes obligatorios.
+
+## 140. Geeper en el teléfono, con PhoneBox (2026-12-28)
+
+Sistema → «Teléfono» convierte un iPhone o un Android en el panel de Geeper: se ve si está creando algo, llegan los avisos y se contesta lo que
+necesita permiso. Usa [PhoneBox](https://github.com/ersinkoc/phonebox) (MIT, gratis, sin nube) en Windows. El teléfono no instala nada: abre
+el panel en su navegador, por el Wi-Fi. Código en `src/servicios/telefono.ts`.
+
+- **Un botón:** baja la versión fijada de PhoneBox (0.13.5), comprueba su huella antes de abrirla, la instala sin preguntas y la configura. Al subir de versión se
+  cambian `VERSION` y `SHA256` juntos y se repite la prueba con un teléfono. El instalador no está firmado: por eso la huella va en el código.
+- **Se conserva lo que la persona ya tenía en PhoneBox:** Geeper sólo prende la red local, el panel en el navegador y las preguntas, y suma una página.
+- **Lo que se pregunta:** los permisos del asistente que usa programas y «¿Lo integro?» de ShadyAI. Vale la primera respuesta, en la PC o en el teléfono. Sin
+  respuesta, o con una que no es ninguno de los dos botones, no se hace nada.
+- **Las preguntas van como las de Claude Code** (`/api/hooks/claude/permission`): es la única tarjeta con respuesta que PhoneBox muestra en un navegador.
+  Por eso arriba dice «Claude Code».
+- **Los avisos llevan `wake`:** de 00:30 a 07:30 PhoneBox muestra sólo un reloj y, sin eso, el aviso no se ve.
+
+**Límites:** el panel tiene que estar abierto en el teléfono (un navegador no recibe avisos cerrado), el primer ingreso muestra la advertencia del certificado
+propio y el teléfono conectado también puede usar los controles de la PC. Sólo Windows. **Se descartó** la app de iPhone de PhoneBox (hay que
+compilarla en una Mac) y CarPlay (pide un chip o un certificado de Apple).
