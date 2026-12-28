@@ -36,5 +36,58 @@
   "descargar": "Descargar",
   "otra": "Grabar otra",
   "siBorrar": "Borrar ésta y grabar otra",
-  "sePierde": "Ésta no se guardó: descárgala antes si la quieres."
+  "sePierde": "Ésta no se guardó: descárgala antes si la quieres.",
+  "sola": "Editarla sola",
+  "solaAyuda": "Quita errores y pausas, y le pone subtítulos con tu voz.",
+  "editar": {
+    "intro": "Sube un video donde hablas a la cámara o explicas algo. Geeper quita lo que repetiste, los «eh» y las pausas, y le pone subtítulos.",
+    "paso1": "1. Tu video",
+    "elegir": "Elige un video o arrástralo aquí",
+    "elegirAyuda": "Hasta 20 minutos",
+    "cambiar": "Toca para elegir otro",
+    "grabarAhora": "¿No lo tienes? Graba tu pantalla",
+    "paso2": "2. ¿Qué tan rápido?",
+    "ritmos": {
+      "tranquilo": {
+        "titulo": "Tranquilo",
+        "desc": "Deja respirar. Para explicar o contar algo."
+      },
+      "agil": {
+        "titulo": "Ágil",
+        "desc": "Recomendado. Sin huecos, pero natural."
+      },
+      "rapido": {
+        "titulo": "Muy rápido",
+        "desc": "Casi sin pausas. Para TikTok y Reels."
+      },
+      "ejemplo": {
+        "titulo": "Como otro video",
+        "desc": "Copia el ritmo de uno que te guste."
+      }
+    },
+    "enlace": "Enlace del video que te gusta",
+    "enlaceAyuda": "Sólo se mide cada cuánto cambia la imagen y cuántas pausas tiene. No se usa nada de ese video.",
+    "vertical": "Vertical (teléfono)",
+    "horizontal": "Horizontal",
+    "idioma": "¿En qué idioma hablas?",
+    "idiomas": {
+      "es": "Español",
+      "en": "Inglés"
+    },
+    "tituloVideo": "Título al empezar (opcional)",
+    "tituloEjemplo": "3 errores al vender",
+    "agregar": "Agregar",
+    "partes": {
+      "destacados": "Frases en grande",
+      "acercamientos": "Acercamientos",
+      "sonidos": "Sonidos cortos"
+    },
+    "aprendido": "Esto viene apagado porque lo quitaste en tus últimos videos: {partes}. Puedes prenderlo en los ajustes.",
+    "falta": {
+      "video": "elegir tu video",
+      "enlace": "el enlace completo del video que te gusta"
+    },
+    "crear": "Editar mi video",
+    "despues": "Tu grabación entera queda guardada: en «Historial» puedes volver a ella cuando quieras."
+  }
 }

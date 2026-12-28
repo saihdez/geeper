@@ -284,10 +284,10 @@ export const SONIDO_CAMBIO = { id: "whoosh-soft", antes: 0.25, volumen: 0.4 };
 export const SONIDO_TEXTO = { id: "pop-small", antes: 0, volumen: 0.5 };
 
 /** Cuándo suena cada sonido solo: los cambios de escena y los textos en pantalla, sin repetir el mismo instante. */
-export function momentosSonidosSolos(p: Proyecto): { id: string; inicio: number; volumen: number }[] {
+export function momentosSonidosSolos(p: Proyecto, conCambios = true): { id: string; inicio: number; volumen: number }[] {
   let cambios: number[] = [];
   try {
-    cambios = escenasEnLinea(p).slice(1).map((e) => e.inicio);
+    if (conCambios) cambios = escenasEnLinea(p).slice(1).map((e) => e.inicio);
   } catch {
     // Un clip de un video largo puede no tener escenas: sólo los textos.
   }
@@ -308,10 +308,10 @@ export function quitarSonidosSolos(original: Proyecto): Proyecto {
   return validarProyecto(p);
 }
 
-/** Pone (o vuelve a poner) los sonidos solos. Devuelve el proyecto y cuántos puso. No guarda. */
-export async function ponerSonidosSolos(dir: string, original: Proyecto): Promise<{ p: Proyecto; puestos: number }> {
+/** Pone (o vuelve a poner) los sonidos solos; sin `conCambios`, sólo en los textos. Devuelve el proyecto y cuántos puso. No guarda. */
+export async function ponerSonidosSolos(dir: string, original: Proyecto, conCambios = true): Promise<{ p: Proyecto; puestos: number }> {
   let p = quitarSonidosSolos(original);
-  const momentos = momentosSonidosSolos(p);
+  const momentos = momentosSonidosSolos(p, conCambios);
   await fs.mkdir(path.join(dir, "assets"), { recursive: true });
   for (const id of new Set(momentos.map((m) => m.id))) {
     const s = sonidoLibre(id);

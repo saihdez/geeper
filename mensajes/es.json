@@ -584,6 +584,10 @@
         "titulo": "Desde una idea",
         "desc": "Describe lo que quieres y Geeper te sugiere la forma del video."
       },
+      "grabacion": {
+        "titulo": "Desde mi grabación",
+        "desc": "Sube un video donde hablas y sale editado solo."
+      },
       "accion": {
         "titulo": "Clip sin voz",
         "desc": "Elige la duración y el encuadre de una escena de 5 a 15 s."
@@ -1146,6 +1150,9 @@
         "fondo": "Dibujando el fondo de la invitación",
         "efecto": "Dibujando el efecto del sobre",
         "qr": "Dibujando el QR de la invitación"
+      },
+      "grabacion": {
+        "editar": "Editando tu grabación"
       },
       "demo": {
         "crear": "Grabando la demo de una página web"

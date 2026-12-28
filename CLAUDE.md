@@ -95,6 +95,7 @@ cambiar código, reinícialo (lo que corría queda «interrumpido»).
 | Cambiar una decisión ya tomada (voz, música, NVENC, vista previa…) | `docs/DECISIONES.md`, la sección del tema |
 | Trabajar en la cola, reinicios o reanudar | `docs/PRODUCTO.md` §8 y `docs/DECISIONES.md` §7, §12 y §20 |
 | Clips de material largo | `docs/DECISIONES.md` §21–22 y §136 (yt-dlp se actualiza solo; los subtítulos del video puntúan los momentos) |
+| Tocar «Tu grabación, editada sola» (tomas repetidas, pausas, frases en grande, ritmo) | `docs/DECISIONES.md` §146; `src/lib/director.ts` y `src/servicios/grabacion.ts`. Prueba real en procesador: `tests/grabacion-real.test.ts` |
 | Elegir qué construir después | `docs/BRECHAS.md` §2–3 |
 | Usar un modelo o revisar su licencia | `MODELOS.md` y `docs/PRODUCTO.md` §9 |
 | Traer algo de otro repo (storytold, ComfyUI, Wan2GP…) | `docs/HEREDADO.md`, sólo la sección de ese repo; `docs/fuentes.json` |

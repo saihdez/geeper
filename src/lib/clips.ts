@@ -33,6 +33,8 @@ export const OrigenClip = z.object({
   reencuadre: z.string().optional(),
   credito: z.string(),
   campania: Campania.optional(),
+  /** Grabación de la propia persona: las reglas para material ajeno no aplican. */
+  propio: z.boolean().optional(),
 });
 export type OrigenClip = z.infer<typeof OrigenClip>;
 
@@ -57,10 +59,10 @@ export function origenClip(p: Pick<Proyecto, "origen">): OrigenClip | null {
   return r.success ? r.data : null;
 }
 
-/** QC de un clip (null si el proyecto no es un clip). `duracion` = lo que dura el video sin la tarjeta final. */
+/** QC de un clip de material ajeno (null si el proyecto no lo es). `duracion` = lo que dura el video sin la tarjeta final. */
 export function reglaClip(p: Pick<Proyecto, "origen" | "textos" | "nombre">, duracion: number): Regla | null {
   const o = origenClip(p);
-  if (!o) return null;
+  if (!o || o.propio) return null;
   const problemas: string[] = [];
   const textos = [p.nombre, ...p.textos.map((t) => t.texto)];
   for (const t of textos) {

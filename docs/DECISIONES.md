@@ -2614,6 +2614,25 @@ ve en ShadyAI → «Lo aprendido».
 
 **Se descartó:** su aviso al cerrar cada sesión, el alias `/learn`, el espejo `.aprende/` dentro del repo y crear skills a medio llenar.
 
+## 142. Publicar a buena hora en las cuatro redes, y qué se usó de Zernio (2026-12-28)
+
+[Zernio](https://github.com/zernio-dev) vende una API para publicar en redes. Se revisaron sus 14 repos públicos.
+
+**Se usa**
+- `social-media-benchmarks` (CC BY 4.0, con cita): las horas en que rinde más cada red y lo normal de interacción y de ritmo. Están copiadas como tabla en el código:
+  Geeper no llama a Zernio. Son promedios de sus clientes, así que lo propio de la cuenta pesa en cuanto hay 8 videos medidos.
+- `social-media-api-best-practices` (sin licencia, sólo la idea): el error 2207051 de Instagram y los píxeles que mira el Diagnóstico.
+- `ad-conversion-tracking` (MIT): skill para todos los repos de la PC, con `skills-conversiones`, sin las partes que llevan a su servicio.
+
+**Se descartó**
+- Su API, SDK, CLI, MCP, plugin, `latewiz`, `unified-inbox`, `zernflow` y `ads-dashboard`: necesitan su servicio de pago, y Geeper ya publica directo en las redes.
+- `is-bleeding`: publica en una página abierta el informe de cada sitio que revisa. El Diagnóstico avisa en local si hay píxeles de anuncios sin aviso de permiso a la vista.
+- `madison` (Apache-2.0): sus reglas para leer pruebas de anuncios ya están en `src/lib/anuncios/lectura.ts`.
+
+**Decisiones**
+- Donde la red no programa, espera Geeper y no se busca un servicio en la nube: cuesta US$0 a cambio de tener la PC encendida.
+- Con más de 6 h de atraso no se publica solo: una promoción vencida hace más daño que un aviso. Es el mismo margen de «Aprueba la semana».
+
 ## 143. «Qué funciona»: aprender de otras cuentas sin tener videos propios (2026-12-28, ideas de matriz-viralidad)
 
 [matriz-viralidad](https://github.com/soyenriquerocha/matriz-viralidad) (MIT, © 2026 Enrique Rocha, commit `559ee4d`) son agentes que analizan cuentas con Apify y
@@ -2674,21 +2693,31 @@ gitleaks cuáles faltaban de verdad. Se suman a §117, sin pantalla nueva: salen
 
 **Se descartó** su escáner (se salta toda línea con `${` o `todo`), su informe y sus agentes: repiten lo que ya hay y gastan IA.
 
-## 142. Publicar a buena hora en las cuatro redes, y qué se usó de Zernio (2026-12-28)
+## 146. Tu grabación, editada sola (2026-12-28, ideas de Video Editor Architect)
 
-[Zernio](https://github.com/zernio-dev) vende una API para publicar en redes. Se revisaron sus 14 repos públicos.
+[Video Editor Architect](https://github.com/soyenriquerocha/video-editor-architect) (Enrique Rocha, MIT, commit `ac8e7d8`) edita videos de alguien
+hablando con Remotion y un agente de IA. A Geeper le faltaba justo eso: sacaba clips de algo largo y narraba ideas, pero no editaba una grabación propia.
+Se trajeron las reglas, no el programa.
 
-**Se usa**
-- `social-media-benchmarks` (CC BY 4.0, con cita): las horas en que rinde más cada red y lo normal de interacción y de ritmo. Están copiadas como tabla en el código:
-  Geeper no llama a Zernio. Son promedios de sus clientes, así que lo propio de la cuenta pesa en cuanto hay 8 videos medidos.
-- `social-media-api-best-practices` (sin licencia, sólo la idea): el error 2207051 de Instagram y los píxeles que mira el Diagnóstico.
-- `ad-conversion-tracking` (MIT): skill para todos los repos de la PC, con `skills-conversiones`, sin las partes que llevan a su servicio.
+**Qué hace** (`/nuevo?modo=grabacion`, «Editarla sola» en Grabar la pantalla y `editar-grabacion <video>` en la terminal): importa la grabación entera
+como versión 1 y guarda encima la «Edición automática». Todo en procesador, sin IA que invente nada. Código: `src/lib/director.ts` (puro) y
+`src/servicios/grabacion.ts` (trabajo `grabacion.editar`).
 
-**Se descartó**
-- Su API, SDK, CLI, MCP, plugin, `latewiz`, `unified-inbox`, `zernflow` y `ads-dashboard`: necesitan su servicio de pago, y Geeper ya publica directo en las redes.
-- `is-bleeding`: publica en una página abierta el informe de cada sitio que revisa. El Diagnóstico avisa en local si hay píxeles de anuncios sin aviso de permiso a la vista.
-- `madison` (Apache-2.0): sus reglas para leer pruebas de anuncios ya están en `src/lib/anuncios/lectura.ts`.
+- **Tomas repetidas** (`src/lib/tomas.ts`): se cortan solas únicamente si quitarlas no pierde nada (la siguiente frase la repite entera, o quedó a medias).
+  Lo parecido pero distinto («el primer plan cuesta diez… el segundo cuesta veinte») se ofrece en el asistente y lo decide la persona. Vale para todo video
+  con voz grabada, también los clips.
+- **Una pausa donde suena algo** casi tan fuerte como la voz no se corta: puede ser algo que whisper no entendió. El asistente dice dónde escuchar.
+- **Frases en grande** (`src/lib/destacados.ts`): cifras, preguntas, nombres y «la clave es…», tal como se dijeron. Sólo en español.
+- **Ritmo** (`src/lib/ritmo-grabacion.ts`): tres opciones o «Como otro video», que mide cada cuánto cambia la imagen de un enlace. No usa nada de él.
+- **Aprende:** si en dos de las tres últimas grabaciones se quitó todo un tipo de agregado, la próxima viene apagado y lo dice.
+- **Hasta 20 minutos.** Lo más largo va a Clips.
 
-**Decisiones**
-- Donde la red no programa, espera Geeper y no se busca un servicio en la nube: cuesta US$0 a cambio de tener la PC encendida.
-- Con más de 6 h de atraso no se publica solo: una promoción vencida hace más daño que un aviso. Es el mismo margen de «Aprueba la semana».
+**Dos fallos de antes que salieron al probarlo, y también arreglan los clips:**
+
+- Con el detector de voz, whisper.cpp devuelve al tiempo real las frases pero no las palabras: tras una pausa de 2,5 s, los subtítulos iban 1,5 s adelantados y el
+  corte de pausas no encontraba nada. `deshacerVad` (`src/lib/whisper.ts`) usa la tabla que whisper deja en su registro. Los proyectos ya hechos no cambian
+  hasta que se transcriban otra vez.
+- Los videos HDR del teléfono salían con los colores lavados: el importador los convierte (`HDR_A_SDR`) si ffmpeg trae `zscale`.
+
+**Se descartó:** Remotion (el destino es Hyperframes), Gemini y Apify (de pago), stickers y memes, acelerar la voz, y buscar claves a la vista en grabaciones de
+pantalla (pide un lector de texto en imágenes, una dependencia nueva).

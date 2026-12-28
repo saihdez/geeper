@@ -180,6 +180,9 @@ apaga) y casilla de permiso. Por terminal:
 5. El QC suma la regla «clip»: sin leaks, «jugar antes», piratería, trampas de dinero ni bots; nunca
    «oficial»; crédito del creador; duración de la campaña si se cargó.
 
+**Una grabación de la propia persona hablando** no va por Clips: `editar-grabacion <video> [--ritmo tranquilo|agil|rapido] [--como <enlace>]` (o «Nuevo video →
+Desde mi grabación») la edita entera, sola y en procesador. La versión 1 es la grabación sin tocar; lo que hizo queda en `origen.director`.
+
 **Permiso:** clipea a un creador sólo dentro de su campaña de clipping o con su permiso; dilo con
 `--permiso` (queda en la licencia). Sin permiso, la licencia queda «revisar» y un proyecto de uso
 comercial no pasa el QC. El **crédito** va en la descripción del post (`origen.clip.credito`), no en el

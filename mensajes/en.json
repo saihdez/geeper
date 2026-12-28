@@ -584,6 +584,10 @@
         "titulo": "From an idea",
         "desc": "You write what it's about and Geeper makes the script, voice and images."
       },
+      "grabacion": {
+        "titulo": "From my recording",
+        "desc": "Upload a video of you talking and get it edited for you."
+      },
       "accion": {
         "titulo": "Silent clip",
         "desc": "Describe something happening and watch it happen on video, with no narrator."
@@ -1146,6 +1150,9 @@
         "fondo": "Drawing the invitation background",
         "efecto": "Drawing the envelope effect",
         "qr": "Drawing the invitation QR code"
+      },
+      "grabacion": {
+        "editar": "Editing your recording"
       },
       "demo": {
         "crear": "Recording a web page demo"

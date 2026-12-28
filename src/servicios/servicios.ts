@@ -1,6 +1,8 @@
 import { VIDEO_LIBRE } from "@/lib/video-libre";
 /** Operaciones de alto nivel que usan la web y los scripts. */
 import { randomBytes } from "node:crypto";
+import path from "node:path";
+import type { PedidoGrabacion } from "@/lib/grabacion-pedido";
 import { guardarAvatarDelVideo, type CuerpoAvatar } from "./actuar";
 import { guardarEstiloGeneracion } from "./animar-escenas";
 import { imagenElegida } from "./modelos-ia";
@@ -212,5 +214,14 @@ export async function crearClip(c: NuevoClip, tituloFuente: string) {
   const p = await crearFila({ tema, nombre: c.nombre ?? c.titulo ?? c.gancho ?? tema, formato: c.formato, plantilla: c.plantilla });
   const { renderizar = true, formato: _f, plantilla: _p, nombre: _n, ...payload } = c;
   await encolar(p.id, "clip.importar", { ...payload, cadena: renderizar ? ["render.entregar"] : [] });
+  return p;
+}
+
+/** «Tu grabación, editada sola»: se importa entera, se edita como una versión aparte y se arma. */
+export async function crearGrabacion(pedido: PedidoGrabacion, archivo: string) {
+  const { formato, plantilla, ...resto } = pedido;
+  const nombre = pedido.titulo || path.parse(archivo).name.replace(/^[a-f0-9]{8}-/, "");
+  const p = await crearFila({ tema: nombre, nombre, formato, plantilla });
+  await encolar(p.id, "grabacion.editar", { ...resto, grabacion: archivo, cadena: ["render.entregar"] });
   return p;
 }

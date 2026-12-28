@@ -36,5 +36,58 @@
   "descargar": "Download",
   "otra": "Record another",
   "siBorrar": "Delete this one and record another",
-  "sePierde": "This one isn't saved: download it first if you want it."
+  "sePierde": "This one isn't saved: download it first if you want it.",
+  "sola": "Edit it for me",
+  "solaAyuda": "Removes mistakes and pauses, and adds captions from your voice.",
+  "editar": {
+    "intro": "Upload a video where you talk to the camera or explain something. Geeper removes what you repeated, the “ums” and the pauses, and adds captions.",
+    "paso1": "1. Your video",
+    "elegir": "Choose a video or drop it here",
+    "elegirAyuda": "Up to 20 minutes",
+    "cambiar": "Tap to choose another",
+    "grabarAhora": "Don't have one? Record your screen",
+    "paso2": "2. How fast?",
+    "ritmos": {
+      "tranquilo": {
+        "titulo": "Calm",
+        "desc": "Room to breathe. For explaining or telling a story."
+      },
+      "agil": {
+        "titulo": "Brisk",
+        "desc": "Recommended. No gaps, still natural."
+      },
+      "rapido": {
+        "titulo": "Very fast",
+        "desc": "Almost no pauses. For TikTok and Reels."
+      },
+      "ejemplo": {
+        "titulo": "Like another video",
+        "desc": "Copies the pace of one you like."
+      }
+    },
+    "enlace": "Link to the video you like",
+    "enlaceAyuda": "It only measures how often the picture changes and how many pauses there are. Nothing from that video is used.",
+    "vertical": "Vertical (phone)",
+    "horizontal": "Horizontal",
+    "idioma": "What language do you speak in it?",
+    "idiomas": {
+      "es": "Spanish",
+      "en": "English"
+    },
+    "tituloVideo": "Opening title (optional)",
+    "tituloEjemplo": "3 sales mistakes",
+    "agregar": "Add",
+    "partes": {
+      "destacados": "Big key phrases",
+      "acercamientos": "Zooms",
+      "sonidos": "Short sounds"
+    },
+    "aprendido": "These start turned off because you removed them from your latest videos: {partes}. You can turn them on in the settings.",
+    "falta": {
+      "video": "choose your video",
+      "enlace": "the full link to the video you like"
+    },
+    "crear": "Edit my video",
+    "despues": "Your full recording is kept: you can go back to it any time from “History”."
+  }
 }

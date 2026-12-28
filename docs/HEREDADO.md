@@ -1105,3 +1105,15 @@ funciona» (`docs/DECISIONES.md` §143). No se copió código ni se usan Apify o
 
 Sólo la idea, escrita de nuevo en `revisar-seguridad`: detectar direcciones de base con contraseña, avisos de Discord, secretos de webhooks y contraseñas
 literales, y avisar si faltan las versiones fijas de las dependencias (`docs/DECISIONES.md` §145). Ni su escáner ni sus agentes se usan.
+
+## Video Editor Architect (soyenriquerocha/video-editor-architect, MIT, © Enrique Rocha) — revisión 2026-12-28 (commit `ac8e7d8`)
+
+Edita videos de alguien hablando con Remotion. Detalle de la decisión: `docs/DECISIONES.md` §146.
+
+| Pieza | Estado en Geeper |
+|---|---|
+| `herramientas/lib/tomas.ts` (tomas repetidas y arranques en falso) | **Traído** a `src/lib/tomas.ts`, más estricto: aquí se corta sin preguntar |
+| `lib/director/` (palabras clave en pantalla) | **Traída la idea** a `src/lib/destacados.ts` |
+| `estilo/referencia.ts` (medir el ritmo de un video) | **Traída la idea** a `src/lib/ritmo-grabacion.ts` |
+| Aprender de las correcciones; original siempre recuperable | **Traída la idea** (`partesQueSobran`, versión 1) |
+| Remotion, Gemini, Apify, stickers, texto a la vista en la pantalla | **No** |

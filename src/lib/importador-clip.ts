@@ -18,7 +18,7 @@ import { mascaraInsultos, type Campania, type OrigenClip } from "./clips";
 import { detectarSilencios, puntuarPalabras, resumirConfianza } from "./confianza";
 import { SCHEMA_VERSION, validarProyecto, type Asset, type Escena, type Palabra, type Proyecto, type Texto } from "./esquema";
 import { credito, leerFuente } from "./fuentes";
-import { ffmpeg, huellaFfmpeg, probar } from "./media";
+import { ffmpeg, huellaFfmpeg, probar, tieneFiltro } from "./media";
 import { etiquetaPesos, huellaPesos } from "./modelos";
 import { paso, type Contexto } from "./pasos";
 import type { DatosPlantilla } from "./plantillas";
@@ -29,6 +29,8 @@ import { FILTRO_VOZ, limpiarVoz, VERSION_FILTRO_VOZ } from "./voz-limpia";
 
 export const ENCUADRES = ["cubrir", "contener", "react", "cara"] as const;
 export type EncuadreClip = (typeof ENCUADRES)[number];
+
+const HDR_A_SDR = "zscale=t=linear:npl=203,format=gbrpf32le,tonemap=mobius:desat=0,zscale=p=bt709:t=bt709:m=bt709:r=tv,format=yuv420p";
 
 /** Margen del tramo a cada lado: deja aire para correr los bordes y para la entrada en silencio. */
 export const MARGEN = 1;
@@ -58,6 +60,10 @@ export interface DatosClip {
   campania?: Campania;
   /** «Mejorar la voz» (voz-limpia.ts): quita ruido de fondo y empareja el volumen. Por defecto, sí. */
   mejorarVoz?: boolean;
+  /** Es una grabación de la propia persona, no material de otro. */
+  propio?: boolean;
+  /** Lo que dura cada escena, más o menos (s). Por defecto, ESCENA_CLIP. */
+  segundosEscena?: number;
 }
 
 /** Palabras del tramo (tiempo del asset de voz) con su confianza; paso con manifiesto. */
@@ -87,6 +93,8 @@ export async function importarClip(ctx: Contexto, d: DatosClip): Promise<{ versi
   const a1 = Math.min(durFuente, d.fin + MARGEN);
   if (a1 - a0 < 1) throw new Error(`El tramo ${d.inicio}–${d.fin} s cae fuera de la fuente (${durFuente.toFixed(0)} s)`);
   const ff = await huellaFfmpeg();
+  // Los teléfonos graban en HDR (HLG o PQ): sin convertirlo, los colores salen lavados. Si a ffmpeg le falta el filtro, va sin convertir.
+  const hdr = /arib-std-b67|smpte2084/.test((await probar(fuente.video)).video?.color_transfer ?? "") && (await tieneFiltro("zscale"));
 
   // 1. Tramo: video (sin audio) y voz. El VOD puede pesar GB: su huella es tamaño + fecha, no sha256.
   const rutaTramo = path.join(ctx.dir, "assets", "tramo.mp4");
@@ -94,12 +102,12 @@ export async function importarClip(ctx: Contexto, d: DatosClip): Promise<{ versi
   await paso(
     ctx,
     "clip.tramo",
-    { archivos: [], params: { fuente: fuente.id, tamano: st.size, mtime: st.mtimeMs, a0, a1 }, motor: `clip-tramo-v1+${ff}` },
+    { archivos: [], params: { fuente: fuente.id, tamano: st.size, mtime: st.mtimeMs, a0, a1, ...(hdr ? { hdr } : {}) }, motor: `clip-tramo-v1+${ff}` },
     [rutaTramo, rutaVoz],
     async ([tv, ta]) => {
       await ffmpeg(
         ["-ss", a0.toFixed(3), "-t", (a1 - a0).toFixed(3), "-i", fuente.video,
-          "-map", "0:v:0", "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-g", "30", "-keyint_min", "30", "-pix_fmt", "yuv420p", "-an", tv!,
+          "-map", "0:v:0", ...(hdr ? ["-vf", HDR_A_SDR] : []), "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-g", "30", "-keyint_min", "30", "-pix_fmt", "yuv420p", "-an", tv!,
           "-map", "0:a:0", "-ac", "2", "-ar", "48000", "-c:a", "pcm_s16le", ta!],
         ctx.log,
       );
@@ -184,7 +192,7 @@ export async function importarClip(ctx: Contexto, d: DatosClip): Promise<{ versi
   const enVentana = palabras
     .filter((w) => (w.inicio + w.fin) / 2 >= off && (w.inicio + w.fin) / 2 <= off + largo)
     .map((w) => ({ ...w, inicio: Math.max(0, w.inicio - off), fin: Math.min(largo, w.fin - off) }));
-  const tramos = segmentar(enVentana, largo, ESCENA_CLIP);
+  const tramos = segmentar(enVentana, largo, d.segundosEscena ?? ESCENA_CLIP);
   const escenas: Record<string, Escena> = {};
   const clipsVoz = [];
   const clipsVisual = [];
@@ -222,6 +230,7 @@ export async function importarClip(ctx: Contexto, d: DatosClip): Promise<{ versi
     reencuadre: resumen,
     credito: credito(fuente.info),
     campania: d.campania,
+    ...(d.propio ? { propio: true } : {}),
   };
   const proyecto = validarProyecto({
     schemaVersion: SCHEMA_VERSION,
@@ -247,7 +256,7 @@ export async function importarClip(ctx: Contexto, d: DatosClip): Promise<{ versi
     marca: encuadre !== "react",
   });
   await escribirAtomico(path.join(ctx.dir, "assets", "origen-clip.json"), JSON.stringify(origen, null, 1));
-  const version = await guardarProyecto(d.proyectoId, proyecto, `Clip de ${fuente.info.canal ?? fuente.info.titulo} (${d.inicio.toFixed(0)}–${d.fin.toFixed(0)} s)`);
+  const version = await guardarProyecto(d.proyectoId, proyecto, d.propio ? "Tu grabación entera, sin editar" : `Clip de ${fuente.info.canal ?? fuente.info.titulo} (${d.inicio.toFixed(0)}–${d.fin.toFixed(0)} s)`);
   await registrarAssetsEnDb(d.proyectoId, proyecto);
   ctx.log(`Importado: ${tramos.length} escenas, ${enVentana.length} palabras, ${total.toFixed(1)} s, encuadre ${encuadre}, versión ${version}`);
   return { version, escenas: tramos.length, encuadre };

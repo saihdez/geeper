@@ -16,6 +16,8 @@ import { importarDemo } from "@/lib/importador-demo";
 import { buscarHuecos, espiar, marcarFallo, sacarPlantillas } from "@/servicios/anuncios/espia-trabajo";
 import { buscarMomentos } from "@/lib/buscar-momentos";
 import { Campania } from "@/lib/clips";
+import { PedidoGrabacion } from "@/lib/grabacion-pedido";
+import { editarGrabacion } from "@/servicios/grabacion";
 import { ENCUADRES, importarClip, type EncuadreClip } from "@/lib/importador-clip";
 import { asegurarApi, crearVideo, cuerpoVideo, estadoTarea, materialesListos, modeloImagen, PROGRESO_MATERIALES, soltarCuandoTermine } from "@/lib/mpt";
 import type { Contexto } from "@/lib/pasos";
@@ -282,6 +284,15 @@ function grabacionSubida(v: unknown): string | undefined {
   const base = path.resolve(dirDatos(), "_subidos");
   const ruta = path.resolve(v);
   return ruta.startsWith(base + path.sep) ? ruta : undefined;
+}
+
+async function grabacionEditar(t: Trabajo, h: Herramientas): Promise<Salida> {
+  const archivo = grabacionSubida(t.payload.grabacion);
+  if (!archivo) throw new Error("No encuentro la grabación. Súbela otra vez.");
+  const proyecto = await db.proyecto.findUniqueOrThrow({ where: { id: t.proyectoId! } });
+  const r = await editarGrabacion(h, proyecto, archivo, PedidoGrabacion.parse({ ...t.payload, formato: proyecto.formato, plantilla: proyecto.plantilla }));
+  await db.proyecto.update({ where: { id: proyecto.id }, data: { estado: "ensamblado" } });
+  return { resultado: r, siguiente: siguienteDe(t.payload, { version: r.version }) };
 }
 
 /** Anuncios → «Mira qué le funciona a otros» (paso 1, CPU): perfiles, videos que se dispararon y su comienzo. */
@@ -897,6 +908,7 @@ export const EJECUTORES: Record<TipoTrabajo, (t: Trabajo, h: Herramientas) => Pr
   "proyecto.importar": proyectoImportar,
   "clip.momentos": clipMomentos,
   "clip.importar": clipImportar,
+  "grabacion.editar": grabacionEditar,
   "visual.reencuadrar": visualReencuadrar,
   "plano.generar": planoGenerar,
   "avatar.proponer": avatarProponer,

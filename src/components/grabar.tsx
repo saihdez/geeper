@@ -7,6 +7,7 @@ import { dejarGrabacion } from "@/lib/grabacion-lista";
 import { Aviso, Barra } from "./comun";
 import { CabeceraEstudio } from "./estudio-comun";
 import { Grabador } from "./grabador";
+import { subirVideo } from "./subir-video";
 
 interface Hecha { archivo: File; url: string }
 
@@ -15,23 +16,6 @@ function medir(v: HTMLVideoElement) {
   if (Number.isFinite(v.duration)) return;
   v.addEventListener("durationchange", () => { v.currentTime = 0; }, { once: true });
   v.currentTime = 1e7;
-}
-
-/** Sube la grabación y deja buscando sus mejores momentos; devuelve el trabajo que hay que seguir. */
-function subirAClips(f: File, avance: (n: number) => void, fallos: Record<"recibir" | "corte", string>): Promise<string> {
-  return new Promise((ok, mal) => {
-    const x = new XMLHttpRequest();
-    x.open("POST", `/api/clips/subir?${new URLSearchParams({ nombre: f.name })}`);
-    x.upload.onprogress = (e) => { if (e.lengthComputable) avance(e.loaded / e.total); };
-    x.onerror = () => mal(new Error(fallos.corte));
-    x.onload = () => {
-      let r: { trabajo?: string; error?: string } = {};
-      try { r = JSON.parse(x.responseText) as typeof r; } catch { /* respuesta que no es de Geeper */ }
-      if (x.status < 400 && r.trabajo) ok(r.trabajo);
-      else mal(new Error(r.error ?? fallos.recibir));
-    };
-    x.send(f);
-  });
 }
 
 export function Grabar() {
@@ -59,16 +43,17 @@ export function Grabar() {
     setHecha({ archivo, url: URL.createObjectURL(archivo) });
   }
 
-  function hacerDemo() {
+  /** Pasa la grabación a «Nuevo video», que la sube con lo que se elija ahí. */
+  function llevarANuevo(consulta: string) {
     dejarGrabacion(hecha!.archivo);
-    router.push("/nuevo?modo=web&fuente=grabacion");
+    router.push(`/nuevo?${consulta}`);
   }
 
   async function sacarClips() {
     setError(null);
     setSubida(0);
     try {
-      const trabajo = await subirAClips(hecha!.archivo, setSubida, { recibir: t("fallas.recibir"), corte: t("fallas.corte") });
+      const { trabajo } = await subirVideo<{ trabajo: string }>(`/api/clips/subir?${new URLSearchParams({ nombre: hecha!.archivo.name })}`, hecha!.archivo, setSubida, { recibir: t("fallas.recibir"), corte: t("fallas.corte") });
       router.push(`/clips?trabajo=${encodeURIComponent(trabajo)}`);
     } catch (e) {
       setError((e as Error).message);
@@ -87,7 +72,11 @@ export function Grabar() {
           <video src={hecha.url} controls playsInline className="aspect-video max-h-[60vh] w-full rounded-[10px] bg-black object-contain" onLoadedMetadata={(e) => medir(e.currentTarget)} />
           <div className="space-y-3">
             <h2 className="titulo-grupo">{t("queHacer")}</h2>
-            <button type="button" className="opcion-tarjeta w-full p-3 text-left" disabled={ocupado} onClick={hacerDemo}>
+            <button type="button" className="opcion-tarjeta w-full p-3 text-left" disabled={ocupado} onClick={() => llevarANuevo("modo=grabacion")}>
+              <span className="block text-sm font-medium">{t("sola")}</span>
+              <span className="block text-xs text-tenue">{t("solaAyuda")}</span>
+            </button>
+            <button type="button" className="opcion-tarjeta w-full p-3 text-left" disabled={ocupado} onClick={() => llevarANuevo("modo=web&fuente=grabacion")}>
               <span className="block text-sm font-medium">{t("demo")}</span>
               <span className="block text-xs text-tenue">{t("demoAyuda")}</span>
             </button>

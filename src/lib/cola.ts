@@ -21,6 +21,7 @@ export const TIPOS = {
   "proyecto.importar": { motor: "voz", usaGpu: false, nombre: "Importar y alinear" },
   "clip.momentos": { motor: "voz", usaGpu: false, nombre: "Buscar momentos de una fuente" },
   "clip.importar": { motor: "voz", usaGpu: false, nombre: "Importar clip de material largo" },
+  "grabacion.editar": { motor: "voz", usaGpu: false, nombre: "Editar una grabación" },
   "visual.reencuadrar": { motor: "voz", usaGpu: false, nombre: "Reencuadrar siguiendo la cara" },
   "demo.crear": { motor: "voz", usaGpu: false, nombre: "Demo de una página web" },
   // Anuncios → «Mira qué le funciona a otros»: bajar y escuchar los videos (CPU) y, en la fila de la
