@@ -1128,3 +1128,15 @@ Hace, busca y mide sonidos sin tarjeta. Detalle de la decisión: `docs/DECISIONE
 | Estudio de sonido en movimiento (pocos, y el pico en el corte) | **Traída** a `src/lib/diseno-sonido.ts` y `src/lib/sonidos-auto.ts` (§148); fuera de Geeper, skill `real-sound` y comando `sonorizar` |
 | `make`, `find`, `match`, `measure` | **Fuera de Geeper**: comando y skill `earshot` para los agentes |
 | `llm` (Gemini), MCP y plugin | **No** |
+
+## Openverse (WordPress/openverse, MIT) — revisión 2026-12-28 (commit `a361cd4`)
+
+Buscador de obras con licencia abierta. Detalle de la decisión: `docs/DECISIONES.md` §149.
+
+| Pieza | Estado en Geeper |
+|---|---|
+| API pública de fotos y sonidos | **En uso** desde `src/servicios/medios-libres.ts` |
+| Cómo se escribe un crédito (obra, autor, licencia y enlace) | **Traída la idea** a `creditoLibre` |
+| Contenido delicado escondido de entrada | **Traída la idea**: no se muestra |
+| Correr su servidor aquí (Postgres, Elasticsearch, Airflow) | **No**: cientos de GB para lo que la API ya da |
+| Colecciones, denunciar una obra, extensión del navegador | **No** |

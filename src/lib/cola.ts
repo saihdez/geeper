@@ -21,6 +21,7 @@ export const TIPOS = {
   "proyecto.importar": { motor: "voz", usaGpu: false, nombre: "Importar y alinear" },
   "clip.momentos": { motor: "voz", usaGpu: false, nombre: "Buscar momentos de una fuente" },
   "clip.importar": { motor: "voz", usaGpu: false, nombre: "Importar clip de material largo" },
+  "fotos.libres": { motor: "voz", usaGpu: false, nombre: "Fotos reales en las escenas" },
   "grabacion.editar": { motor: "voz", usaGpu: false, nombre: "Editar una grabación" },
   "visual.reencuadrar": { motor: "voz", usaGpu: false, nombre: "Reencuadrar siguiendo la cara" },
   "demo.crear": { motor: "voz", usaGpu: false, nombre: "Demo de una página web" },

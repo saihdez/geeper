@@ -25,6 +25,7 @@ import { POST as instalarWeb } from "@/app/api/media/[app]/route";
 import { POST as escritorio } from "@/app/api/media/[app]/escritorio/route";
 import { POST as musicaIa } from "@/app/api/proyectos/[id]/musica-ia/route";
 import { POST as efecto } from "@/app/api/proyectos/[id]/efecto/route";
+import { POST as mediosLibres } from "@/app/api/proyectos/[id]/medios-libres/route";
 import { POST as sonidosSolos } from "@/app/api/proyectos/[id]/sonidos-solos/route";
 import { publicarRender } from "@/servicios/publicar-render";
 import { vistaCuenta } from "@/servicios/marketing/autorizacion";
@@ -47,7 +48,10 @@ import { ESTILOS as ESTILOS_AVATAR, FONDOS as FONDOS_AVATAR, listarAvatares } fr
 import { personaDe } from "@/servicios/video-modelo";
 import { AVNAC } from "@/lib/avnac";
 import { APPS_CRAFT } from "@/lib/craft-web";
+import { creditosDe } from "@/lib/creditos";
+import { textoCreditos } from "@/lib/creditos-texto";
 import { db } from "@/lib/db";
+import { versionDeProyecto } from "@/lib/render";
 import { slugEnUso } from "@/lib/estilo-negocio";
 import { armarPaso, limpiarDatos, manoPorId, type Catalogo, type Datos, type Mano, type ResultadoMano } from "@/lib/manos";
 import { PedidoAccion } from "@/lib/accion";
@@ -182,6 +186,11 @@ const videoSonidos: Hacer = async ({ d, p }) => {
   return { texto: `Listo: «${s.nombre}» suena en el segundo ${String(segundo).replace(".", ",")}. Escúchalo en «En vivo».`, ...enVideo(p) };
 };
 
+const videoFotos: Hacer = async ({ p }) => {
+  await llamar(mediosLibres, `/api/proyectos/${p}/medios-libres`, { todas: true }, { id: p });
+  return { texto: "Estoy buscando una foto real para cada escena hecha con IA; al terminar quedan puestas.", ...enVideo(p), ...ESPERAR };
+};
+
 const videoVoz: Hacer = async ({ p }) => {
   await llamar(voz, `/api/proyectos/${p}/voz`, {}, { id: p });
   return { texto: "Estoy rehaciendo la voz y después armo el video de nuevo.", ...enVideo(p), ...ESPERAR };
@@ -198,7 +207,9 @@ async function envioActual(d: Datos, p: string, c: Catalogo) {
   if (!render) throw new Error("Este video todavía no tiene una versión final aprobada. Pídeme «termina el video» y después lo publico.");
   const cuenta = c.cuentas.find((x) => x.id && x.id === d.red);
   if (!cuenta?.id || !cuenta.huella) throw new Error("Elige una cuenta conectada para publicar.");
-  const destino = { cuentaId: cuenta.id, titulo: proy.nombre.slice(0, 100) || "Video", descripcion: "", privacidad: d.privacidad ?? cuenta.privacidad };
+  // Lo que pide nombrar al autor se nombra también cuando publica el asistente.
+  const creditos = textoCreditos(creditosDe((await versionDeProyecto(p)).p));
+  const destino = { cuentaId: cuenta.id, titulo: proy.nombre.slice(0, 100) || "Video", descripcion: creditos, privacidad: d.privacidad ?? cuenta.privacidad };
   const pedido = { renderId: render.id, destinos: [destino] };
   const confirmacion = sha256Texto(jsonEstable({ p, version: proy.versionActual, pedido, huella: cuenta.huella }));
   const aviso = manoPorId("video.publicar")!.aparte!(d, c);
@@ -433,7 +444,7 @@ const shadyPedir: Hacer = async ({ d }) =>
 
 /** Qué hace cada mano, por su id (las ids salen de `manos.ts`). */
 const HACEDORES: Record<string, Hacer> = {
-  "video.crear": videoCrear, "video.armar": videoArmar, "video.traducir": videoTraducir, "video.musica": videoMusica, "video.sonidos": videoSonidos,
+  "video.crear": videoCrear, "video.armar": videoArmar, "video.traducir": videoTraducir, "video.musica": videoMusica, "video.sonidos": videoSonidos, "video.fotos": videoFotos,
   "video.voz": videoVoz, "video.publicar": videoPublicar, "clips.buscar": clipsBuscar, "ideas.video": ideasVideo,
   "web.desdeOtra": webDesdeOtra, "web.crear": webCrear, "pagina.revisar": paginaRevisar, "clientes.buscar": clientesBuscar, "cuenta.seguir": cuentaSeguir, "gente.pregunta": gentePregunta, "campana.crear": campanaCrear, "juego.crear": juegoCrear,
   "app.instalar": appInstalar, "app.abrir": appAbrir, "avatar.crear": avatarCrear, "modelo.crear": modeloCrear, "oneshot.crear": oneShotCrear, "escena3d.crear": escena3dCrear,

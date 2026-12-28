@@ -10,6 +10,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { enlaceWorkflows, leerDestinoWorkflow, type DestinoWorkflow } from "@/lib/destino-workflow";
 import { Aviso, AvisoTarjeta, Barra, LineaFalta, archivo, faltanConGuardar, pedir, postJson, useGuardeAntes, useSondeo } from "./comun";
 import { useMotorVivo } from "./motor";
+import { archivoLibre, BuscarLibre } from "./buscar-libre";
 import { ElegirDeGeeper } from "./elegir-de-geeper";
 import type { TipoEntrada } from "@/servicios/medios-geeper";
 import { coincideBusqueda, completaPedido, entradasSinArchivo, HABLADO, iconoDeTipo, LETRA, LIGERA, MARGEN_DISCO, NEGATIVO, textoGb, tipoMiniatura } from "@/lib/workflows-texto";
@@ -528,6 +529,7 @@ const haceFalta = (d: Detalle, e: Detalle["entradas"][number], objetivo?: string
 function ArchivosReceta({ d, pedido, desde, objetivo }: { d: Detalle; pedido: Pedido; desde?: string; objetivo?: string }) {
   const { previo, archivos, setArchivos } = pedido;
   const tr = useTranslations("escenas.workflows");
+  const tl = useTranslations("mediosLibres");
   const dic = libre(tr);
   return (
     <fieldset className="space-y-3">
@@ -544,6 +546,10 @@ function ArchivosReceta({ d, pedido, desde, objetivo }: { d: Detalle; pedido: Pe
             </label>
             {MEDIOS.includes(e.medio) && (
               <ElegirDeGeeper tipo={e.medio as TipoEntrada} elegir={(f) => setArchivos((x) => ({ ...x, [e.nodo]: f }))} />
+            )}
+            {(e.medio === "image" || e.medio === "audio") && (
+              <BuscarLibre sinCredito tipo={e.medio === "image" ? "imagen" : "audio"} texto={tl("enArchivo")} usar={tl("usarFoto")}
+                elegir={async (m) => { const f = await archivoLibre(m); setArchivos((x) => ({ ...x, [e.nodo]: f })); }} />
             )}
             {nota && <span className="min-w-0 break-all text-xs text-tenue">{nota}</span>}
           </div>

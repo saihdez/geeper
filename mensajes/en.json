@@ -1152,6 +1152,9 @@
         "efecto": "Drawing the envelope effect",
         "qr": "Drawing the invitation QR code"
       },
+      "fotos": {
+        "libres": "Finding real photos"
+      },
       "grabacion": {
         "editar": "Editing your recording"
       },

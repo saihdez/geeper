@@ -11,6 +11,7 @@ export const TIPOS_TRABAJO: Record<TipoTrabajo, string> = {
   "proyecto.importar": "Preparando el video y sus subtítulos",
   "clip.momentos": "Buscando los mejores momentos",
   "clip.importar": "Preparando el clip",
+  "fotos.libres": "Buscando fotos reales",
   "grabacion.editar": "Editando tu grabación",
   "visual.reencuadrar": "Acomodando la imagen a la forma del video",
   "plano.generar": "Animando una escena",

@@ -573,5 +573,21 @@
  "datosGrabEscuchando": "Listening to what you say",
  "datosGrabQuitando": "Removing what isn't needed",
  "datosGrabEntera": "Your full recording, unedited",
- "datosGrabAutomatica": "Automatic edit"
+ "datosGrabAutomatica": "Automatic edit",
+ "datosLibreEtapa": "Finding real photos ({i} of {n})",
+ "datosLibreEtapaCorta": "Finding real photos",
+ "datosLibreAcomodando": "Placing the photos",
+ "datosLibreEscribe": "Type what you are looking for.",
+ "datosLibreVencida": "That search is gone. Search again.",
+ "datosLibreSinRed": "I could not search right now. Check your internet connection and try again in a minute.",
+ "datosLibreNoBaja": "I could not download that file. Choose another one.",
+ "datosLibrePesa": "That file is too big. Choose another one.",
+ "datosLibreDanado": "That file is damaged or cannot be used. Choose another one.",
+ "datosLibreEscenaNo": "That scene is no longer in the video.",
+ "datosLibreSinIa": "This video has no AI-made scenes to change.",
+ "datosLibreNinguna": "I found no good photos for this video. Try scene by scene with “Photo from the internet”.",
+ "datosLibreCambio": "The video changed while downloading. Try again.",
+ "datosLibreCorreoMal": "Enter a valid email.",
+ "datosLibreCorreoNo": "Openverse did not accept that email. Check it and try again.",
+ "datosLibreCuentasNo": "Openverse does not allow more accounts today. Try tomorrow."
 }

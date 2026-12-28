@@ -1152,6 +1152,9 @@
         "efecto": "Dibujando el efecto del sobre",
         "qr": "Dibujando el QR de la invitación"
       },
+      "fotos": {
+        "libres": "Buscando fotos reales"
+      },
       "grabacion": {
         "editar": "Editando tu grabación"
       },

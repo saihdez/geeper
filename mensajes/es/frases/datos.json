@@ -573,5 +573,21 @@
  "datosGrabEscuchando": "Escuchando lo que dices",
  "datosGrabQuitando": "Quitando lo que sobra",
  "datosGrabEntera": "Tu grabación entera, sin editar",
- "datosGrabAutomatica": "Edición automática"
+ "datosGrabAutomatica": "Edición automática",
+ "datosLibreEtapa": "Buscando fotos reales ({i} de {n})",
+ "datosLibreEtapaCorta": "Buscando fotos reales",
+ "datosLibreAcomodando": "Acomodando las fotos",
+ "datosLibreEscribe": "Escribe qué buscas.",
+ "datosLibreVencida": "Esa búsqueda ya no está. Busca otra vez.",
+ "datosLibreSinRed": "No pude buscar ahora. Revisa que haya internet y prueba en un minuto.",
+ "datosLibreNoBaja": "No pude bajar ese archivo. Elige otro.",
+ "datosLibrePesa": "Ese archivo pesa demasiado. Elige otro.",
+ "datosLibreDanado": "Ese archivo está dañado o no se puede usar. Elige otro.",
+ "datosLibreEscenaNo": "Esa escena ya no está en el video.",
+ "datosLibreSinIa": "Este video no tiene escenas hechas con IA para cambiar.",
+ "datosLibreNinguna": "No encontré fotos buenas para este video. Prueba escena por escena con «Foto de internet».",
+ "datosLibreCambio": "El video cambió mientras se bajaba. Prueba otra vez.",
+ "datosLibreCorreoMal": "Escribe un correo válido.",
+ "datosLibreCorreoNo": "Openverse no aceptó ese correo. Revísalo y prueba otra vez.",
+ "datosLibreCuentasNo": "Openverse no deja crear más cuentas hoy. Prueba mañana."
 }

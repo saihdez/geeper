@@ -2757,3 +2757,30 @@ en cada corte. Reglas en `src/lib/diseno-sonido.ts` (puro) y armado en `src/lib/
 
 **Se descartó:** sus cinco críticos por mezcla (muchos tokens), su masterización (el render ya nivela) y elegir la familia en el panel.
 **Sin comprobar:** el gusto. Medido en cuatro videos reales: de 1 a 3 sonidos por video, a la altura de lo que suena en ese momento o hasta 9 dB por debajo.
+
+## 149. Fotos y sonidos libres de internet (2026-12-28, con Openverse y Wikimedia Commons)
+
+[Openverse](https://github.com/WordPress/openverse) (WordPress, MIT, commit `a361cd4`) es el buscador de obras de licencia abierta. Se usa su API, no su código.
+Código: `src/lib/medios-libres.ts` (puro) y `src/servicios/medios-libres.ts`; trabajo `fotos.libres`, sin tarjeta ni IA.
+
+**Qué hace**
+
+- **«Fotos reales»** cambia de una vez las escenas hechas con IA. Busca con las palabras que cada escena ya tenía guardadas; si no hay una buena, deja la que estaba y dice cuál.
+- **«Foto de internet»** en cada escena y en las webs; **«Buscar más en internet»** en música y efectos; también en los archivos de los workflows.
+- **Comando y skill `medios-libres`** para cualquier repo (`scripts/medios-libres.ts`): baja y anota el origen en `CREDITOS-MEDIOS.md`.
+
+**Decisiones**
+
+- **Sólo CC0, dominio público y CC BY.** Ni NC ni ND, y tampoco SA: podría obligar a publicar el video entero con esa licencia. Donde no hay lugar para el crédito (webs,
+  workflows, anuncios), sólo lo que no lo pide.
+- **El crédito viaja con la obra** (`regenerar.credito`) y llega a la descripción. El asistente publicaba con la descripción vacía: ahora también lo escribe.
+- **Wikimedia va directo y primero en las fotos**, porque las da en grande; Openverse suma otras colecciones y manda en los sonidos (Freesound).
+- **Los límites se respetan.** Openverse da 10 búsquedas al día sin cuenta. Su código muestra cómo hacerse pasar por su propia web o por el editor de WordPress para
+  saltárselo: no se hace. Se guarda cada búsqueda una semana y la persona puede crear la cuenta gratis con su correo.
+- **Wikimedia, 9 pedidos por minuto** sin decir quién llama (150 si se pone una dirección propia en `GEEPER_CONTACTO`). Geeper no manda datos de nadie por su cuenta.
+  Las fotos se bajan en su versión reducida y los sonidos en mp3: los originales los frena por diez minutos.
+- **La pantalla nunca manda una dirección**, sólo el id de un resultado ya buscado. Lo bajado se vuelve a escribir con ffmpeg y sólo se aceptan formatos de foto o sonido.
+- **Elegir sin que nadie mire es más estricto:** el título tiene que nombrar lo buscado, y no entran láminas, mapas ni fotos de archivo. Aun así puede fallar.
+
+**Sin hacer:** crear un video directo con fotos reales (hoy primero nacen las imágenes con IA) y poner fotos solas en las webs: una foto de otro local en la página de un
+negocio engaña a sus clientes.

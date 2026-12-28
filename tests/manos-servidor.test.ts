@@ -10,6 +10,7 @@ const h = vi.hoisted(() => {
     sinIdeas: false,
     proyecto: { nombre: "Mi video" } as { nombre: string } | null,
     renderOk: { id: "r1" } as { id: string } | null,
+    video: { pistas: [], assets: {} } as object,
     cuenta: { id: "cu1" } as { id: string } | null,
     cuentas: [{ id: "cu1", red: "youtube", alias: "Canal", usuario: "@canal" }] as { id: string; red: string; alias: string | null; usuario: string }[],
   };
@@ -83,6 +84,8 @@ vi.mock("@/lib/db", () => ({
     render: { findFirst: async () => h.estado.renderOk },
   },
 }));
+vi.mock("@/lib/render", () => ({ versionDeProyecto: async () => ({ p: h.estado.video }) }));
+vi.mock("@/app/api/proyectos/[id]/medios-libres/route", () => ({ POST: h.fake("mediosLibres") }));
 vi.mock("@/lib/estilo-negocio", () => ({ slugEnUso: async () => null }));
 vi.mock("@/lib/voces", () => ({ listarGuardadas: async () => [{ id: "v1", nombre: "Ana", idioma: "es", tarjeta: false }], vozInstalada: () => true }));
 vi.mock("@/servicios/redes/puente", () => ({ cargarAppsPuente: async () => undefined }));
@@ -101,6 +104,7 @@ beforeEach(() => {
   h.estado.fallan.clear();
   h.estado.sinIdeas = false;
   h.estado.proyecto = { nombre: "Mi video" };
+  h.estado.video = { pistas: [], assets: {} };
   h.estado.renderOk = { id: "r1" };
   h.estado.cuenta = { id: "cu1" };
   // Las capturas de invitaciones usan una zona fija, independientemente de la PC del agente.
@@ -187,6 +191,18 @@ describe("hacerMano: cada mano llama a su ruta y contesta con palabras simples",
 });
 
 describe("hacerMano: casos especiales", () => {
+  it("video.fotos pide cambiar todas las escenas hechas con IA", async () => {
+    const { resultado, llamadas } = await hacer("video.fotos", {}, "p1");
+    expect(llamadas).toEqual([{ ruta: "mediosLibres", url: "/api/proyectos/p1/medios-libres", params: { id: "p1" }, cuerpo: { todas: true } }]);
+    expect(resultado).toMatchObject({ proyecto: "p1" });
+  });
+
+  it("video.publicar nombra al autor de lo que lo pide", async () => {
+    h.estado.video = { pistas: [{ clips: [{ asset: "f" }] }], assets: { f: { id: "f", tipo: "imagen", licencia: "CC BY 4.0 (Wikimedia Commons)", regenerar: { credito: "«Faro», de Ana" } } } };
+    const { llamadas } = await hacer("video.publicar", { red: "youtube" }, "p1");
+    expect(llamadas[0]!.cuerpo).toMatchObject({ destinos: [{ descripcion: "Créditos:\nUna imagen: «Faro», de Ana" }] });
+  });
+
   it("ideas.video sin ideas lo dice y no ofrece nada", async () => {
     h.estado.sinIdeas = true;
     expect(await hacer("ideas.video", { tema: "x" })).toMatchSnapshot();

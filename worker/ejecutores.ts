@@ -46,6 +46,7 @@ import { bajarModelos } from "@/servicios/bajar-modelos";
 import { aprenderVozPropia } from "@/lib/voz-propia";
 import { agregarEfecto, describirEnIngles, generarEfecto, generarEfectos, presetsQueFaltan } from "@/servicios/efectos-sonido";
 import { crearMusica, PedidoMusica } from "@/servicios/musica-ia";
+import { fotosEnTodo } from "@/servicios/medios-libres";
 import { generarImagenEscena, PedidoImagenEscena } from "@/servicios/imagen-escena";
 import { generarParaArtcraft, quitarFondoParaArtcraft } from "@/servicios/artcraft-motor/generar";
 import { crearFoto3d } from "@/servicios/foto3d";
@@ -292,6 +293,14 @@ async function grabacionEditar(t: Trabajo, h: Herramientas): Promise<Salida> {
   const proyecto = await db.proyecto.findUniqueOrThrow({ where: { id: t.proyectoId! } });
   const r = await editarGrabacion(h, proyecto, archivo, PedidoGrabacion.parse({ ...t.payload, formato: proyecto.formato, plantilla: proyecto.plantilla }));
   await db.proyecto.update({ where: { id: proyecto.id }, data: { estado: "ensamblado" } });
+  return { resultado: r, siguiente: siguienteDe(t.payload, { version: r.version }) };
+}
+
+/** Cambia las escenas hechas con IA por fotos libres de internet (procesador y red, sin tarjeta). */
+async function fotosLibres(t: Trabajo, h: Herramientas): Promise<Salida> {
+  const { p } = await versionDeProyecto(t.proyectoId!);
+  const r = await fotosEnTodo(h, { id: t.proyectoId!, dir: h.dir, p });
+  h.log(`${r.puestas} fotos puestas${r.sin.length ? `; sin foto buena: escenas ${r.sin.join(", ")}` : ""} → versión ${r.version}`);
   return { resultado: r, siguiente: siguienteDe(t.payload, { version: r.version }) };
 }
 
@@ -908,6 +917,7 @@ export const EJECUTORES: Record<TipoTrabajo, (t: Trabajo, h: Herramientas) => Pr
   "proyecto.importar": proyectoImportar,
   "clip.momentos": clipMomentos,
   "clip.importar": clipImportar,
+  "fotos.libres": fotosLibres,
   "grabacion.editar": grabacionEditar,
   "visual.reencuadrar": visualReencuadrar,
   "plano.generar": planoGenerar,

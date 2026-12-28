@@ -239,6 +239,18 @@ const BASICAS: Mano[] = [
     },
   },
   {
+    id: "video.fotos",
+    titulo: "Poner fotos reales en el video",
+    que: "Cambia las escenas hechas con IA por fotos libres de internet de lo que cuenta cada una. No toca las fotos ni los videos propios.",
+    destino: "video",
+    usaProyecto: true,
+    tarjeta: false,
+    tarda: "unos minutos",
+    campos: () => [],
+    resumen: () => "Cambiar las escenas hechas con IA por fotos reales",
+    reconocer: (t, _o, _c, x) => (/\b(fotos?|imagenes) (reales|de verdad|de internet|libres|de stock)\b/.test(t) && (x.hayVideo || /\bvideo\b/.test(t)) ? {} : null),
+  },
+  {
     id: "video.voz",
     titulo: "Rehacer la voz",
     que: "Vuelve a grabar la voz del video con el guion actual (sirve después de cambiar el texto).",

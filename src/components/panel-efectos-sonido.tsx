@@ -4,6 +4,7 @@ import { useDeferredValue, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useDinamico } from "@/i18n/paneles";
 import { buscarSonidos } from "@/lib/sonidos-palabras";
+import { BuscarLibre } from "./buscar-libre";
 import { Aviso, AvisoTarjeta, LineaFalta, archivo, faltanConGuardar, numero, postJson, useGuardeAntes, useSondeo } from "./comun";
 
 interface Datos {
@@ -33,14 +34,17 @@ const DE_UNA_VEZ = 18;
  * Geeper (audio-libre/) y los ya creados entran al instante; sólo lo que no existe se crea con la tarjeta de
  * video (~3 min) y se agrega solo al terminar.
  */
-export function PanelEfectosSonido({ proyectoId, escenas, total, ocupado, alCambiar }: {
+export function PanelEfectosSonido({ proyectoId, escenas, total, comercial, ocupado, alCambiar }: {
   proyectoId: string;
   escenas: { numero: number; inicio: number }[];
   total: number;
+  /** Un anuncio: sólo sonidos que no pidan nombrar al autor. */
+  comercial: boolean;
   ocupado: boolean;
   alCambiar: () => void;
 }) {
   const t = useTranslations("paneles.efectosSonido");
+  const tl = useTranslations("mediosLibres");
   const dinamico = useDinamico("efectosSonido");
   const { datos } = useSondeo<Datos>("/api/efectos", 30_000);
   const solos = useSondeo<Solos>(`/api/proyectos/${proyectoId}/sonidos-solos`, 60_000);
@@ -271,6 +275,13 @@ export function PanelEfectosSonido({ proyectoId, escenas, total, ocupado, alCamb
           )}
         </div>
       </div>
+
+      <BuscarLibre tipo="audio" uso="efecto" texto={tl("enVideo")} usar={tl("usarSonido")} ocupado={ocupado || enviando} sugerida={texto.trim()} sinCredito={comercial}
+        elegir={async (m) => {
+          await postJson(`/api/proyectos/${proyectoId}/medios-libres`, { busqueda: m.busqueda, medio: m.id, inicio });
+          setMsg({ tipo: "ok", texto: tl("sonidoPuesto", { titulo: m.titulo || tl("sinTitulo"), inicio: numero(inicio, 1) }) });
+          alCambiar();
+        }} />
 
       {crea && <AvisoTarjeta g={guarde}>{t("tardaCrear")}</AvisoTarjeta>}
       <div className="space-y-1">

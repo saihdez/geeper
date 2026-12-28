@@ -19,6 +19,7 @@ import { pendientes } from "@/lib/webs/revisar";
 import { useDeNegocio } from "./de-negocio";
 import { Aviso, CIRCULO_PASO, CLASE_PASO, pedir, postJson, useSondeo } from "./comun";
 import { PartirDeOtraWeb, ReferenciaWeb } from "./partir-de-web";
+import { archivoLibre, BuscarLibre } from "./buscar-libre";
 import { Dibujo } from "./dibujo";
 import { useNegocios } from "./use-negocios";
 import { Vacio } from "./vacio";
@@ -482,6 +483,7 @@ type ConNombres = (typeof CON_NOMBRES)[number];
 
 function TarjetaSeccion({ webId, s, sube, baja, ocupado, hacer }: { webId: string; s: Seccion; sube: boolean; baja: boolean; ocupado: boolean; hacer: Hacer }) {
   const t = useTranslations("invitaciones.webSeccion");
+  const tl = useTranslations("mediosLibres");
   const cw = useCatalogoWebs();
   const info = CATALOGO[s.tipo];
   const [editando, setEditando] = useState<Seccion["datos"] | null>(null);
@@ -507,6 +509,14 @@ function TarjetaSeccion({ webId, s, sube, baja, ocupado, hacer }: { webId: strin
     }
   }
 
+  const sumarAGaleria = (nombres: string[]) =>
+    hacer({ accion: "textos", seccion: s.id, datos: { items: [...(s.datos.items ?? []), ...nombres.map((imagen) => ({ titulo: "", texto: "", imagen }))].slice(0, 12) } }, s.id);
+  /** Una foto libre que no pide nombrar al autor: en la página no hay dónde ponerlo. */
+  const deInternet = (sugerida: string, usar: (nombres: string[]) => void | Promise<unknown>) => (
+    <BuscarLibre tipo="imagen" sinCredito texto={tl("enEscena")} usar={tl("usarFoto")} sugerida={sugerida} ocupado={ocupado || subiendo}
+      elegir={async (m) => usar(await subirFotos(webId, [await archivoLibre(m)]))} />
+  );
+
   async function guardar({ imagenes: _imagenes, ...textos }: Seccion["datos"]) {
     const items = textos.items?.map((x) => ({ ...x, puntos: x.puntos?.filter((p) => p.trim()) })).filter((x) => x.titulo.trim() || x.imagen || x.puntos?.length);
     const limpio = items ? { ...textos, items } : textos;
@@ -526,6 +536,7 @@ function TarjetaSeccion({ webId, s, sube, baja, ocupado, hacer }: { webId: strin
             {/* eslint-disable-next-line @next/next/no-img-element -- archivo local de la web, ya achicado */}
             {x.imagen && <img src={`/api/webs/${webId}/medios/${x.imagen}`} alt="" className="h-14 w-14 rounded-lg border border-borde object-cover" />}
             <BotonFoto texto={t(x.imagen ? "cambiarFoto" : s.tipo === "aliados" ? "ponerLogo" : "ponerFoto")} ocupado={ocupado || subiendo} elegir={(a) => void subir(a, ([imagen]) => ponerItem(i, { imagen }))} />
+            {s.tipo !== "aliados" && s.tipo !== "equipo" && s.tipo !== "opiniones" && deInternet(x.titulo, ([imagen]) => ponerItem(i, { imagen }))}
             {x.imagen && s.tipo !== "galeria" && <button type="button" className="boton" onClick={() => ponerItem(i, { imagen: undefined })}>{t("quitarFoto")}</button>}
           </div>
         )}
@@ -547,12 +558,15 @@ function TarjetaSeccion({ webId, s, sube, baja, ocupado, hacer }: { webId: strin
         {s.tipo === "portada" && !s.datos.telon && (
           <>
             <BotonFoto texto={t(s.datos.imagenes?.length ? "cambiarFoto" : "ponerFoto")} ocupado={ocupado || subiendo} elegir={(a) => void subir(a, ([imagen]) => hacer({ accion: "foto", seccion: s.id, imagen }, s.id))} />
+            {deInternet("", ([imagen]) => hacer({ accion: "foto", seccion: s.id, imagen }, s.id))}
             {!!s.datos.imagenes?.length && <button type="button" className="boton" disabled={ocupado} onClick={() => void hacer({ accion: "foto", seccion: s.id, imagen: null }, s.id)}>{t("quitarFoto")}</button>}
           </>
         )}
         {s.tipo === "galeria" && !editando && (s.datos.items?.length ?? 0) < 12 && (
-          <BotonFoto varias texto={t("subirFotos")} ocupado={ocupado || subiendo} elegir={(a) => void subir(a, (nombres) =>
-            hacer({ accion: "textos", seccion: s.id, datos: { items: [...(s.datos.items ?? []), ...nombres.map((imagen) => ({ titulo: "", texto: "", imagen }))].slice(0, 12) } }, s.id))} />
+          <>
+            <BotonFoto varias texto={t("subirFotos")} ocupado={ocupado || subiendo} elegir={(a) => void subir(a, sumarAGaleria)} />
+            {deInternet("", sumarAGaleria)}
+          </>
         )}
         {/* Con foto, la portada muestra la foto. */}
         {s.tipo === "portada" && !s.datos.imagenes?.length && !s.datos.telon && (

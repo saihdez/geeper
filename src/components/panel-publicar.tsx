@@ -10,7 +10,7 @@ import { AVISO_DESPERTANDO, Aviso, Estado, archivo, fecha, numero, pedir, postJs
 import { PRODUCTOS_DIMERSO, ProductoDimerso } from "@/lib/anuncios/esquema";
 import { textoVpn, type CuentaInfo, type DatosCuentas, type RedInfo } from "./cuentas";
 import { FormCifras } from "./estadisticas";
-import { textoCreditos, type DatosCreditos } from "./panel-creditos";
+import { textoCreditos, type DatosCreditos } from "@/lib/creditos-texto";
 import { descripcionPara, enlaceUsable, REDES_CON_ENLACE, textoParaOtrasRedes } from "@/lib/texto-redes";
 import { usePerfil } from "./use-perfil";
 import { MensajesClientes } from "./mensajes-clientes";
