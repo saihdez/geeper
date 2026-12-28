@@ -375,7 +375,7 @@ async function assetLibre(dir: string, m: MedioLibreServidor, signal?: AbortSign
  * Un acercamiento parejo, alternado: una foto quieta varios segundos parece un error. Más lento que esto, los cuadros de un cielo o
  * una pared salen iguales y el control de calidad lo rechaza con razón.
  */
-function conVida(p: Proyecto, escena: string, indice: number): Proyecto {
+export function conVida(p: Proyecto, escena: string, indice: number): Proyecto {
   const e = escenasEnLinea(p).find((x) => x.escena.id === escena);
   if (!e || e.visual.movimiento) return p;
   const [a, b] = [{ escala: 1, x: 0, y: 0 }, { escala: Math.min(1.25, 1.03 + e.duracion * 0.02), x: 0, y: 0 }];

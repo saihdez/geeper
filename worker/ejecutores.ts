@@ -50,6 +50,7 @@ import { fotosEnTodo } from "@/servicios/medios-libres";
 import { generarImagenEscena, PedidoImagenEscena } from "@/servicios/imagen-escena";
 import { arreglarFotos } from "@/servicios/fotos-lote";
 import { PedidoFotoVideo } from "@/lib/foto-video";
+import { dibujarEscenas } from "@/servicios/dibujos";
 import { GrupoZ } from "@/servicios/elementos";
 import { crearFotoVideo } from "@/servicios/foto-video";
 import { generarParaArtcraft, quitarFondoParaArtcraft } from "@/servicios/artcraft-motor/generar";
@@ -723,6 +724,14 @@ async function avatarEscenas(t: Trabajo, h: Herramientas): Promise<Salida> {
   return { resultado: r, siguiente: siguienteDe(t.payload) };
 }
 
+/** Las imágenes de cada escena. Si la persona quiso verlas antes, los pasos que faltan esperan su sí (dibujos.ts). */
+async function escenasDibujar(t: Trabajo, h: Herramientas): Promise<Salida> {
+  const fila = await db.proyecto.findUniqueOrThrow({ where: { id: t.proyectoId! } });
+  await h.etapa("Dibujando las escenas", 0.01);
+  const r = await dibujarEscenas(conAvance(h, "Dibujando"), fila.id, fila.slug, t.payload.cadena ?? []);
+  return { resultado: r, siguiente: r.espera ? undefined : siguienteDe(t.payload) };
+}
+
 /** Video nuevo «Equilibrado» o «Lo más real posible»: cada escena de MPT pasa a video (animar-escenas.ts). */
 async function escenasAnimar(t: Trabajo, h: Herramientas): Promise<Salida> {
   const fila = await db.proyecto.findUniqueOrThrow({ where: { id: t.proyectoId! } });
@@ -946,6 +955,7 @@ export const EJECUTORES: Record<TipoTrabajo, (t: Trabajo, h: Herramientas) => Pr
   "avatar.streamer": avatarStreamer,
   "avatar.escenas": avatarEscenas,
   "escenas.animar": escenasAnimar,
+  "escenas.dibujar": escenasDibujar,
   "accion.crear": accionCrear,
   "modelo.crear": modeloCrear,
   "oneshot.crear": oneShotCrear,

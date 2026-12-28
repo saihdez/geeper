@@ -592,7 +592,43 @@
     "suave (respeta la cámara del 3D) + RIFE": "gentle (keeps the 3D camera) + RIFE",
     "fuerte (más movimiento propio) + RIFE": "strong (more of its own motion) + RIFE"
   },
+  "firefly": {
+    "resumen": "Create this scene with your Firefly account",
+    "resumenAyuda": "(for difficult shots; it's done on Adobe's page)",
+    "que": "What do you want to create?",
+    "tipos": {
+      "video": "Video",
+      "image": "Image",
+      "audio": "Sound"
+    },
+    "paso1": "1. Copy the request (you can change it)",
+    "copiar": "Copy the request",
+    "copiado": "Copied",
+    "noCopia": "Couldn't copy: select the text and copy it by hand.",
+    "abrir": "Open Firefly",
+    "bajarImagen": "Download the scene's image",
+    "usarImagen": "If you want it to look like the current one, upload the scene's image too.",
+    "paso2": "2. In Firefly, paste the request, choose the model and the video shape, and download the result. Check how many credits it uses before creating.",
+    "paso3": "3. What you download appears here",
+    "esperando": "Waiting for your download…",
+    "sinCarpeta": "I couldn't find your Downloads folder. Use “Replace clip” to upload the file.",
+    "poner": "Put in scene {numero}",
+    "ponerSonido": "Add the sound to scene {numero}",
+    "poniendo": "Adding…",
+    "puesta": "Done: it's in scene {numero}.",
+    "cuenta": "Geeper doesn't sign in to your account or create anything for you: Adobe doesn't allow it. Use your own account."
+  },
+  "revisarDibujos": {
+    "titulo": "Your drawings are ready",
+    "texto": "Tap one to change it. When you like them, Geeper finishes the video.",
+    "cambiar": "Change scene {n}",
+    "aprobar": "I like them: make the video",
+    "sigue": "Done: the video is in the queue."
+  },
   "nuevo": {
+    "elementosNota": "They appear in every scene. Up to three; they look closer to the original with one or two.",
+    "revisar": "See the drawings before making the video",
+    "revisarNota": "Geeper draws each scene and waits for you. Change what you don't like, then it animates them.",
     "titulo": "New video",
     "deDonde": "Where does the video come from?",
     "modos": {
@@ -1228,6 +1264,7 @@
         "generar": "Your avatar talking"
       },
       "escenas": {
+        "dibujar": "Drawing the scenes",
         "animar": "Animating the scenes"
       },
       "escena": {

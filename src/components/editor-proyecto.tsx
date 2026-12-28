@@ -16,6 +16,8 @@ import { VistaEnVivo, type IrA } from "./vista-en-vivo";
 import { ListaTrabajos } from "./lista-trabajos";
 import { ListaPublicaciones, PanelPublicar, type PublicacionV } from "./panel-publicar";
 import { PanelAnimar, type OpcionesAnimar } from "./panel-animar";
+import { RevisarDibujos } from "./revisar-dibujos";
+import { PanelFirefly } from "./panel-firefly";
 import { PanelImagenEscena } from "./panel-imagen-escena";
 import { PanelPortada } from "./panel-portada";
 import { InformeTraduccion, PanelTraducir, type InformeTraduccionV } from "./panel-traducir";
@@ -419,6 +421,8 @@ function TarjetaEscena({ e, anterior, slug, proyectoId, total, formato, estilo, 
           imgA={anterior ? miniatura(slug, anterior) : undefined} imgB={miniatura(slug, e)} editar={editar} ocupado={ocupado} />
         <Plegado titulo={te("masEscena")}>
         <PanelImagenEscena proyectoId={proyectoId} escena={e.id} numero={e.indice + 1} ocupado={ocupado} />
+        <PanelFirefly proyectoId={proyectoId} escena={e.id} numero={e.indice + 1} ocupado={ocupado} descripcion={e.visual.prompt} texto={e.texto} segundos={e.duracion} formato={formato}
+          imagen={e.visual.tipo === "imagen" ? archivo(`${slug}/${e.visual.ruta}`, true) : null} />
         <PanelAnimar proyectoId={proyectoId} escena={e.id} numero={e.indice + 1} ocupado={ocupado} animar={animar} />
         {(e.visual.tipo === "imagen" || e.visual.source === "mpt") && <PanelCamara3d proyectoId={proyectoId} escena={e.id} numero={e.indice + 1} ocupado={ocupado} />}
         <PanelAvatarEscena proyectoId={proyectoId} escena={e.id} numero={e.indice + 1} ocupado={ocupado} />
@@ -723,6 +727,7 @@ function EditorVentanas({ id }: { id: string }) {
       <AvisoCaras c={c} />
       <AvisoOtroTrabajo c={c} />
       <AvisoCreacion c={c} />
+      <RevisarDibujos id={id} escenas={escenas.map((e) => ({ id: e.id, indice: e.indice, texto: e.texto, imagen: miniatura(c.fila.slug, e) }))} ocupado={ocupado} hacer={hacer} />
       <NavPasos c={c} />
       <PasoVistaPrevia c={c} />
       <PasoEscenas c={c} />

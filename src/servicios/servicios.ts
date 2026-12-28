@@ -5,6 +5,8 @@ import path from "node:path";
 import type { PedidoGrabacion } from "@/lib/grabacion-pedido";
 import { guardarAvatarDelVideo, type CuerpoAvatar } from "./actuar";
 import { guardarEstiloGeneracion } from "./animar-escenas";
+import { dirProyecto } from "@/lib/rutas";
+import { copiarElementos } from "./elementos";
 import { imagenElegida } from "./modelos-ia";
 import { ESTILOS_GENERACION, type EstiloGeneracion } from "@/lib/estilos-generacion";
 import { necesitaPasoAnimar, type SetupVideo } from "@/lib/setup-video";
@@ -67,6 +69,10 @@ export interface NuevoProyecto {
   cta?: string;
   /** Otra voz que la del estilo (de estudio o de la biblioteca): dice el guion completo al importar. Con avatar no cuenta. */
   voz?: VozPedida;
+  /** Productos, lugares y personas guardados que salen en todas las escenas (elementos.ts). */
+  elementos?: string[];
+  /** Parar en los dibujos de cada escena hasta que la persona los apruebe (dibujos.ts). */
+  revisar?: boolean;
 }
 
 async function crearFila(n: NuevoProyecto) {
@@ -106,10 +112,14 @@ export async function crearProyecto(n: NuevoProyecto, op: { yaComprobado?: boole
   const conAnimar: TipoTrabajo[] = anima ? [...base.slice(0, -1), "escenas.animar", base[base.length - 1]!] : base;
   // La voz elegida va antes que todo lo demás: cambia lo que dura cada escena.
   const voz = n.avatar ? undefined : n.voz;
-  const cadena: TipoTrabajo[] = voz ? [conAnimar[0]!, "voz.regenerar", ...conAnimar.slice(1)] : conAnimar;
+  const dibuja = !!n.revisar || !!n.elementos?.length;
+  const cadena: TipoTrabajo[] = [conAnimar[0]!, ...(voz ? ["voz.regenerar" as const] : []), ...(dibuja ? ["escenas.dibujar" as const] : []), ...conAnimar.slice(1)];
   if (n.avatar) await guardarAvatarDelVideo(p.slug, { avatar: n.avatar, cuerpo: n.cuerpo ?? "medio" });
   // El modelo de imagen elegido queda fijado al crear (cambiarlo después no cambia este video).
-  if (anima) await guardarEstiloGeneracion(p.slug, n.estilo!, n.setup, await imagenElegida("imagen-video"));
+  if (anima || dibuja) {
+    const elementos = n.elementos?.length ? await copiarElementos(n.elementos, path.join(dirProyecto(p.slug), "build", "elementos")) : undefined;
+    await guardarEstiloGeneracion(p.slug, n.estilo ?? "rapido", n.setup, await imagenElegida("imagen-video"), { elementos, revisar: n.revisar });
+  }
   if (n.cta?.trim() || voz) await guardarPedido(p.slug, { ...(n.cta?.trim() ? { cta: n.cta.trim() } : {}), ...(voz ? { voz } : {}) });
   await encolar(p.id, "mpt.generar", n.guion?.trim() ? { cadena, guion: n.guion.trim(), ...(n.anuncio ? { anuncio: n.anuncio } : {}) } : { cadena, ...(n.datosNegocio ? { datosNegocio: n.datosNegocio } : {}) });
   return p;

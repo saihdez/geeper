@@ -23,6 +23,7 @@ export const TIPOS_TRABAJO: Record<TipoTrabajo, string> = {
   "avatar.streamer": "Tu avatar como streamer",
   "avatar.escenas": "Tu avatar en el video nuevo",
   "escenas.animar": "Animando las escenas",
+  "escenas.dibujar": "Dibujando las escenas",
   "accion.crear": "Filmando tu escena de acción",
   "modelo.crear": "Creando tu video de modelo",
   "oneshot.crear": "Creando tu one-shot",

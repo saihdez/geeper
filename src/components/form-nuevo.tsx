@@ -17,6 +17,7 @@ import { SugerenciasBusqueda, cambiarUltimaLinea, ultimaLinea } from "./sugerenc
 import { Aviso, AvisoTarjeta, LineaFalta, postJson, useGuardeAntes, useSondeo } from "./comun";
 import { ESTILOS_GENERACION, pasosDe, type EstiloGeneracion } from "@/lib/estilos-generacion";
 import { mismoSetup, type SetupVideo } from "@/lib/setup-video";
+import { ElegirElementos } from "./elementos";
 import { PanelSetup } from "./panel-setup";
 import { leerTabla, pareceTabla } from "@/lib/tabla-videos";
 import { TablaVideos } from "./tabla-videos";
@@ -134,6 +135,8 @@ export function FormNuevo({ puente }: { puente?: React.Ref<PuenteIdea> }) {
   const [usarDatos, setUsarDatos] = useState(true);
   const { datos: delNegocio, cambiar } = useMemoria();
   const propios = negocio ? temasPropios(delNegocio?.memoria.diferencia) : [];
+  const [elementos, setElementos] = useState<string[]>([]);
+  const [revisar, setRevisar] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const importa = mptTaskId.trim().length > 0;
@@ -157,6 +160,7 @@ export function FormNuevo({ puente }: { puente?: React.Ref<PuenteIdea> }) {
       ...(importa ? {} : {
         avatar: avatar || undefined, estilo, setup: personalizado ? setup : undefined,
         cuerpo: avatar ? cuerpo : undefined, voz: !avatar && voz ? voz : undefined,
+        ...(lista.length <= 1 && { elementos: elementos.length ? elementos : undefined, revisar: revisar || undefined }),
       }),
       usarDatos: negocio && usarDatos,
     };
@@ -356,6 +360,10 @@ export function FormNuevo({ puente }: { puente?: React.Ref<PuenteIdea> }) {
           {!negocio && !importa && <label className="flex gap-2 text-sm"><input type="checkbox" checked={porLinea} onChange={e => setPorLinea(e.target.checked)} />{t("porLinea")}</label>}
           {opcionesAvatar()}
           {opcionesEstilo()}
+          {!importa && lista.length <= 1 && <>
+            <ElegirElementos valor={elementos} cambiar={setElementos} nota={t("elementosNota")} />
+            <label className="flex items-start gap-2 text-sm"><input type="checkbox" className="mt-1" checked={revisar} onChange={(e) => setRevisar(e.target.checked)} /><span>{t("revisar")}<span className="block text-xs text-tenue">{t("revisarNota")}</span></span></label>
+          </>}
           {/* Para quien instaló MoneyPrinterTurbo (UX-39): queda guardado en «Más opciones». */}
           {!importa && (
             <details className="rounded-lg border border-borde p-3" open={verTabla || !!tabla} onToggle={(e) => setVerTabla((e.target as HTMLDetailsElement).open)}>

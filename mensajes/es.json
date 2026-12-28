@@ -592,7 +592,43 @@
     "suave (respeta la cámara del 3D) + RIFE": "suave (respeta la cámara del 3D) + RIFE",
     "fuerte (más movimiento propio) + RIFE": "fuerte (más movimiento propio) + RIFE"
   },
+  "firefly": {
+    "resumen": "Crear esta escena con tu cuenta de Firefly",
+    "resumenAyuda": "(para tomas difíciles; se hace en la página de Adobe)",
+    "que": "¿Qué quieres crear?",
+    "tipos": {
+      "video": "Video",
+      "image": "Imagen",
+      "audio": "Sonido"
+    },
+    "paso1": "1. Copia el pedido (puedes cambiarlo)",
+    "copiar": "Copiar el pedido",
+    "copiado": "Copiado",
+    "noCopia": "No se pudo copiar: selecciona el texto y cópialo a mano.",
+    "abrir": "Abrir Firefly",
+    "bajarImagen": "Descargar la imagen de la escena",
+    "usarImagen": "Si quieres que se parezca a la de ahora, sube también la imagen de la escena.",
+    "paso2": "2. En Firefly, pega el pedido, elige el modelo y la forma del video, y descarga el resultado. Fíjate cuántos créditos usa antes de crear.",
+    "paso3": "3. Lo que descargues aparece aquí",
+    "esperando": "Esperando tu descarga…",
+    "sinCarpeta": "No encontré tu carpeta de Descargas. Usa «Reemplazar clip» para subir el archivo.",
+    "poner": "Poner en la escena {numero}",
+    "ponerSonido": "Agregar el sonido a la escena {numero}",
+    "poniendo": "Poniendo…",
+    "puesta": "Listo: ya está en la escena {numero}.",
+    "cuenta": "Geeper no entra a tu cuenta ni crea nada por ti: Adobe no lo permite. Usa tu propia cuenta."
+  },
+  "revisarDibujos": {
+    "titulo": "Tus dibujos están listos",
+    "texto": "Toca uno para cambiarlo. Cuando te gusten, Geeper termina el video.",
+    "cambiar": "Cambiar la escena {n}",
+    "aprobar": "Me gustan: crear el video",
+    "sigue": "Listo: el video está en la fila."
+  },
   "nuevo": {
+    "elementosNota": "Salen en todas las escenas. Hasta tres; con uno o dos se parecen más.",
+    "revisar": "Ver los dibujos antes de crear el video",
+    "revisarNota": "Geeper dibuja cada escena y te espera. Cambias lo que no te guste y después lo anima.",
     "titulo": "Nuevo video",
     "deDonde": "¿De dónde sale el video?",
     "modos": {
@@ -1228,6 +1264,7 @@
         "generar": "Tu avatar hablando"
       },
       "escenas": {
+        "dibujar": "Dibujando las escenas",
         "animar": "Animando las escenas"
       },
       "escena": {
