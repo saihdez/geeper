@@ -38,10 +38,10 @@ export async function pedirImagenShady(p: PedidoShady): Promise<string> {
 type Fila = { id: string; estado: string; etapa: string; progreso: number; error: string | null; payload: unknown; resultado: unknown; creado: Date; iniciado: Date | null; terminado: Date | null };
 const CAMPOS = { id: true, estado: true, etapa: true, progreso: true, error: true, payload: true, resultado: true, creado: true, iniciado: true, terminado: true } as const;
 
-/** De una fila de la cola a lo que ve la pantalla. Null si no es un pedido de ShadyAI. */
+/** De una fila de la cola a lo que ve la pantalla. Null si no es un pedido de esa página. */
 export function comoTrabajoImagen(f: Fila): TrabajoImagen | null {
-  const payload = (f.payload ?? {}) as { herramienta?: unknown; plan?: unknown };
-  if (payload.herramienta !== HERRAMIENTA_SHADY) return null;
+  const payload = (f.payload ?? {}) as { herramienta?: unknown; plan?: unknown; que?: unknown; accion?: unknown };
+  if (payload.herramienta !== HERRAMIENTA_SHADY && payload.herramienta !== "acciones") return null;
   const plan = Plan.safeParse(payload.plan);
   const r = (f.resultado ?? {}) as { medios?: unknown };
   const medios = Array.isArray(r.medios) ? r.medios.filter((m): m is string => typeof m === "string") : [];
@@ -51,7 +51,8 @@ export function comoTrabajoImagen(f: Fila): TrabajoImagen | null {
     etapa: f.etapa,
     progreso: f.progreso,
     error: f.error ? f.error.split("\n")[0]!.slice(0, 300) : null,
-    pedido: plan.success && plan.data.clase === "image" ? plan.data.prompt : "",
+    ...(typeof payload.accion === "string" && plan.success && plan.data.clase === "image" ? { accion: payload.accion, origen: plan.data.referencias[0] } : {}),
+    pedido: typeof payload.que === "string" ? payload.que : plan.success && plan.data.clase === "image" ? plan.data.prompt : "",
     cantidad: plan.success && plan.data.clase === "image" ? plan.data.cantidad : 1,
     medios,
     creado: f.creado.toISOString(),
@@ -83,7 +84,7 @@ export async function listarImagenesShady(ahora = Date.now()): Promise<ListaImag
       if (imagenes.length >= MAX_IMAGENES) break;
       const m = await leerMedio(token);
       if (!m || m.clase !== "image" || m.quitado) continue;
-      imagenes.push({ token, pedido: m.prompt ?? t.pedido, ancho: m.ancho ?? null, alto: m.alto ?? null, creado: m.creado, trabajo: t.id });
+      imagenes.push({ token, pedido: t.accion ? t.pedido : m.prompt ?? t.pedido, ...(t.accion ? { accion: t.accion, origen: t.origen } : {}), ancho: m.ancho ?? null, alto: m.alto ?? null, creado: m.creado, trabajo: t.id });
     }
   }
   const marcas = leerPertenencias();

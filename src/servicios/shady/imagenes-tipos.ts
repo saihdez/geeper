@@ -13,6 +13,9 @@ export interface TrabajoImagen {
   pedido: string;
   cantidad: number;
   medios: string[];
+  /** Hecha con una acción lista (acciones-foto.ts): cuál, y la foto de la que partió. */
+  accion?: string;
+  origen?: string;
   negocioId?: string | null;
   creado: string;
   iniciado: string | null;
@@ -27,6 +30,8 @@ export interface ImagenGuardada {
   negocioId?: string | null;
   creado: string;
   trabajo: string;
+  accion?: string;
+  origen?: string;
 }
 
 export interface ListaImagenes {

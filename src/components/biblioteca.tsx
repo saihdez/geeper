@@ -282,12 +282,14 @@ function ListaElementos({ visibles, filtro, nombreDe, carpetas, mover, alAsignar
   alAsignar?: () => Promise<unknown>;
   seleccion: ReturnType<typeof useEliminarVarios>;
 }) {
+  const t = useTranslations("media.biblioteca");
   const { pagina, botones } = usePaginado(visibles, POR_PAGINA, filtro, undefined, "geeper:por-ventana:biblioteca");
   const pie = (e: ElementoBiblioteca) => {
     const medio = medioDe(e);
     return (
       <>
         <AbrirEditor e={e} />
+        {medio && e.categoria === "imagenes" && <Link href={`/imagen?foto=${medio}`} className="px-3 pb-3 text-xs text-acento underline max-sm:px-2">{t("hacerAlgo")}</Link>}
         {carpetas.length > 0 && medio && <MoverA medio={medio} carpetas={carpetas} mover={mover} />}
         {alAsignar && <AsignarNegocio clave={e.clave} negocioId={e.negocioId} alCambiar={alAsignar} />}
       </>

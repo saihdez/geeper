@@ -77,10 +77,11 @@ async function yaPedido(tipos: string[], idempotencia: string): Promise<string |
  */
 /**
  * `herramienta`: la página de Geeper que lo pidió («angulos», «tablero»…), para que cada una muestre lo suyo.
- * ArtCraft no la manda. `que`: lo que pidió la persona con sus palabras, cuando no es el prompt del plan.
+ * ArtCraft no la manda. `que`: lo que pidió la persona con sus palabras, cuando no es el prompt del plan. `accion`: cuál
+ * de las acciones listas (acciones-foto.ts).
  */
-export async function encolarPlan(plan: Plan, idempotencia: string, herramienta?: string, que?: string): Promise<string> {
-  return (await yaPedido(TIPOS_PLAN, idempotencia)) ?? (await encolar(null, tipoDelPlan(plan), { plan, idempotencia, ...(herramienta ? { herramienta } : {}), ...(que ? { que } : {}) })).id;
+export async function encolarPlan(plan: Plan, idempotencia: string, herramienta?: string, que?: string, accion?: string): Promise<string> {
+  return (await yaPedido(TIPOS_PLAN, idempotencia)) ?? (await encolar(null, tipoDelPlan(plan), { plan, idempotencia, ...(herramienta ? { herramienta } : {}), ...(que ? { que } : {}), ...(accion ? { accion } : {}) })).id;
 }
 
 /** Quitar el fondo de una imagen (y poner otro, si viene `poner`); la misma clave devuelve el mismo trabajo. */

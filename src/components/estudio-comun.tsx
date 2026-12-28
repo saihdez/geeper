@@ -19,7 +19,7 @@ export const urlImagen = (token: string, miniatura = false) => `/api/biblioteca/
 export const enCurso = (t: TrabajoEstudio) => t.estado === "pendiente" || t.estado === "corriendo";
 
 /** Lo que hay listo y los trabajos de una herramienta; pregunta seguido mientras algo se está haciendo. */
-export function useEstudio(herramienta: "fondo" | "angulos" | "tablero" | "foto3d" | "lugar3d" | "liviano") {
+export function useEstudio(herramienta: "fondo" | "angulos" | "tablero" | "foto3d" | "lugar3d" | "liviano" | "acciones") {
   return useSondeo<{ listo: Listo; trabajos: TrabajoEstudio[] }>(`/api/estudio?herramienta=${herramienta}`, (d) => (d?.trabajos.some(enCurso) ? 2000 : 20_000), ["trabajos"], { recordar: true });
 }
 
@@ -31,10 +31,11 @@ export async function pedirEstudio(cuerpo: Record<string, unknown>): Promise<str
 export const cancelarEstudio = (id: string) => pedir(`/api/estudio?trabajo=${encodeURIComponent(id)}`, { method: "DELETE" });
 
 /** Sube una imagen (o una foto sacada de un video) a la biblioteca. */
-export async function subirImagen(archivo: Blob, nombre: string): Promise<ImagenBiblioteca> {
+export async function subirImagen(archivo: Blob, nombre: string, interno = false): Promise<ImagenBiblioteca> {
   const f = new FormData();
   f.append("archivo", archivo, nombre);
   f.append("nombre", nombre);
+  if (interno) f.append("interno", "1");
   const r = await pedir<{ imagen: ImagenBiblioteca }>("/api/biblioteca", { method: "POST", body: f });
   return r.imagen;
 }

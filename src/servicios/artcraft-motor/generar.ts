@@ -18,6 +18,7 @@ import { sintetizarVoxcpm } from "@/lib/voces";
 import { sintetizarEstudio } from "@/lib/voces-estudio";
 import { sintetizarLatina } from "@/lib/voz-latina";
 import { generarAudio, generarImagenes, generarPlano, instalacionWan2gp, type Avance } from "@/lib/wan2gp";
+import { ajustesZona, pegarZona, prepararZona } from "@/lib/zona";
 import { ajustesDelPlan, motorDelPlan, Plan, VOZ_KOKORO } from "./catalogo";
 import { dirMotor, ES_TOKEN, guardarMedio, leerMedio, nuevoToken, rutaArchivo } from "./medios";
 
@@ -96,14 +97,26 @@ export async function generarParaArtcraft(ctx: ContextoArtcraft, trabajo: string
   }
   const referencias = plan.clase === "image" ? await Promise.all(plan.referencias.map(rutaDe)) : [];
   const inicio = plan.clase === "video" && plan.inicio ? await rutaDe(plan.inicio) : undefined;
-  const ajustes = ajustesDelPlan(plan, { referencias, inicio }, randomInt(2_147_483_647));
+  const semilla = randomInt(2_147_483_647);
+  const zona = plan.clase === "image" ? plan.zona : undefined;
+  let ajustes = ajustesDelPlan(plan, { referencias, inicio }, semilla);
+  if (zona && plan.clase === "image") {
+    await fs.mkdir(dirCorrida, { recursive: true });
+    const preparada = await prepararZona(referencias[0]!, dirCorrida, "mascara" in zona ? await rutaDe(zona.mascara) : zona.forma);
+    ajustes = ajustesZona(preparada, plan.prompt, plan.cantidad, semilla);
+  }
   ctx.log(`ArtCraft: ${motorDelPlan(plan)} (${ajustes.model_type}, ${ajustes.resolution}). Prompt: ${plan.prompt}`);
   const op = { instalacion: instalacionWan2gp(), ajustes, dirCorrida, signal: ctx.signal, log: ctx.log, alAvanzar: ctx.alAvanzar };
   const salidas = plan.clase === "video" ? [await motores.plano(op)] : await motores.imagenes(op);
   if (!salidas.length) throw new Error("Wan2GP terminó sin dejar el archivo.");
   const lote = salidas.length > 1 ? nuevoToken("lote") : undefined;
   const medios: string[] = [];
-  for (const salida of salidas) {
+  for (const [i, cruda] of salidas.entries()) {
+    let salida = cruda;
+    if (zona) {
+      salida = path.join(dirCorrida, `pegada-${i + 1}.png`);
+      await pegarZona(dirCorrida, cruda, salida);
+    }
     const m = await guardarMedio({ ruta: salida }, { origen: "generado", lote, prompt: plan.prompt, modelo: plan.modelo, motor: motorDelPlan(plan), trabajo });
     medios.push(m.token);
     // Ya está guardado: se quita la copia de la corrida (sólo si de verdad quedó dentro de ella).

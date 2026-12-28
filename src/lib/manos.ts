@@ -8,6 +8,8 @@
  * paso para mostrarlo antes de hacerlo. Nada corre sin el «sí» de la persona; publicar pide un segundo «sí».
  */
 import { z } from "zod";
+import accionesEs from "../../mensajes/es/acciones.json";
+import { ACCIONES_FOTO } from "./acciones-foto";
 import type { Giro } from "./clientes";
 import type { IdDestino } from "./destinos";
 
@@ -122,7 +124,29 @@ const GIRO_DICHO: [RegExp, Giro][] = [
 
 const SIN_DATOS: Datos = {};
 
+/** Acciones listas que se pueden pedir por el chat: las de pincel piden pintar, y juntar pide varias fotos. */
+const ACCIONES_CHAT = ACCIONES_FOTO.filter((a) => a.modo !== "zona" && a.fotos[0] === 1);
+const textosAccion = accionesEs.lista as Record<string, { titulo: string; opciones?: Record<string, string> }>;
+/** «acción» o «acción:variante», con su nombre: cada variante se puede pedir por separado. */
+const VARIANTES_ACCION = ACCIONES_CHAT.flatMap((a) => {
+  const { titulo, opciones = {} } = textosAccion[a.id]!;
+  const claves = Object.keys(a.opciones ?? {});
+  return claves.length ? claves.map((k) => ({ valor: `${a.id}:${k}`, etiqueta: `${titulo}: ${opciones[k]!.toLowerCase()}` })) : [{ valor: a.id, etiqueta: titulo }];
+});
+const ACCION_DICHA: [RegExp, string][] = [
+  [/\bacuarela\b/, "dibujo:acuarela"], [/\banime\b/, "dibujo:anime"], [/\blapiz\b/, "dibujo:lapiz"], [/\bplastilina\b/, "dibujo:plastilina"], [/\b(caricatura|dibujo|dibujame|dibujala)\b/, "dibujo:caricatura"],
+  [/\blogo\b.*\btaza\b/, "logo-objeto:taza"], [/\blogo\b.*\bcamiseta\b/, "logo-objeto:camiseta"], [/\blogo\b.*\bbolsa\b/, "logo-objeto:bolsa"], [/\blogo\b.*\bgorra\b/, "logo-objeto:gorra"],
+  [/\b(restaura|restaurar|foto vieja|foto antigua)\b/, "restaurar:color"], [/\b(amplia|ampliar|agranda|agrandar)\b.*\bvertical\b/, "ampliar:9:16"], [/\b(amplia|ampliar|agranda|agrandar)\b.*\bhorizontal\b/, "ampliar:16:9"],
+  [/\b(nitida|borrosa|mejora la calidad)\b/, "mejorar"], [/\batardecer\b/, "luz:atardecer"], [/\bde noche\b/, "luz:noche"], [/\b(foto de perfil|foto profesional)\b/, "foto-profesional:estudio"],
+  [/\b(foto de catalogo|fondo blanco)\b/, "producto-blanco"], [/\bnavidad\b/, "fiesta:navidad"], [/\bcumpleanos\b/, "fiesta:cumple"],
+];
+
 const primero = <T>(lista: [RegExp, T][], t: string): T | undefined => lista.find(([r]) => r.test(t))?.[1];
+
+function accionDicha(t: string): Datos | null {
+  const accion = primero(ACCION_DICHA, t);
+  return accion ? { accion } : null;
+}
 
 /** La app de Media que nombra el pedido («vectorcraft», «vector craft», «filmcraft»…). */
 function appNombrada(t: string, c: Catalogo): string | undefined {
@@ -772,6 +796,22 @@ const DESPUES: Mano[] = [
       const texto = (despuesDe(original, /\bque (lo )?diga\s*:?\s*/i) ?? despuesDe(original, /\b(narra(me)?|l[eé]e(me)?|locuci[oó]n( de| con)?|narraci[oó]n( de| con)?|gr[aá]ba(me)?)\s*:?\s*/i))?.slice(0, 4000);
       return texto && texto.length >= 3 ? { texto } : SIN_DATOS;
     },
+  },
+  {
+    id: "imagen.accion",
+    titulo: "Hacerle algo a una foto",
+    que: `Transforma una foto de la persona con una acción lista: ${ACCIONES_CHAT.map((a) => textosAccion[a.id]!.titulo.toLowerCase()).join(", ")}.`,
+    destino: "crearImagen",
+    tarjeta: true,
+    tarda: "uno o dos minutos",
+    campos: () => [
+      { clave: "imagen", etiqueta: "La foto", tipo: "archivo", acepta: "imagen", requerido: true },
+      { clave: "accion", etiqueta: "¿Qué le hago?", tipo: "opcion", requerido: true, opciones: VARIANTES_ACCION },
+      { clave: "texto", etiqueta: "Tu frase o un detalle (portada, anuncio y tarjeta la necesitan)", tipo: "texto" },
+    ],
+    resumen: (d) => `${VARIANTES_ACCION.find((o) => o.valor === d.accion)?.etiqueta ?? "Hacerle algo a la foto"}${d.texto ? `: «${d.texto}»` : ""}`,
+    // Sólo si habla de una foto suya: «una imagen de un gato en acuarela» es crear una desde cero.
+    reconocer: (t) => (/\b(esta|mi|mis|la|una) (foto|imagen|logo|producto)\b/.test(t) && !/\b(una|crea|dibuja) (una )?imagen de\b|\bvideo\b/.test(t) ? accionDicha(t) : null),
   },
   {
     id: "imagen.crear",

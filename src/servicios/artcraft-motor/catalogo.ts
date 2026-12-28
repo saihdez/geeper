@@ -25,6 +25,7 @@ import { MODELO_MUSICA } from "../musica-ia";
 import { PYTHON_VOZ } from "@/lib/rutas";
 import { leerVozEstudio, MOTORES_ESTUDIO } from "@/lib/voces-estudio";
 import type { Formato } from "@/lib/esquema";
+import { FORMAS_AMPLIAR } from "@/lib/acciones-foto";
 import type { PedidoFoto3d } from "@/lib/foto3d-catalogo";
 import { ajustesWan2gp, estadoModelos, faltaEnInstalacion, instalacionWan2gp, modeloPlano, MODELOS_PLANO, type AjustesWan2gp, type ModeloPlano } from "@/lib/wan2gp";
 
@@ -375,6 +376,8 @@ export const Plan = z.discriminatedUnion("clase", [
     referencias: z.array(token).max(MAX_REFERENCIAS),
     resolucion: z.string().regex(/^\d{3,4}x\d{3,4}$/),
     cantidad: z.number().int().min(1).max(MAX_IMAGENES),
+    /** Cambia sólo una parte de la referencia: lo pintado (token de la máscara) o los bordes hasta otra forma. */
+    zona: z.union([z.object({ mascara: token }), z.object({ forma: z.enum(FORMAS_AMPLIAR) })]).optional(),
   }),
   z.object({
     clase: z.literal("video"),

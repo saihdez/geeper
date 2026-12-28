@@ -843,7 +843,78 @@ exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 
 }
 `;
 
-exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 37: cuenta.conectar {"red":"youtube"} 1`] = `
+exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 37: imagen.accion {"imagen":"i.png","accion":"tarjeta","texto":"Feliz día"} 1`] = `
+{
+  "llamadas": [
+    {
+      "cuerpo": {
+        "archivo": "File:i.png",
+        "nombre": "i.png",
+      },
+      "params": {},
+      "ruta": "biblioteca",
+      "url": "/api/biblioteca",
+    },
+    {
+      "cuerpo": {
+        "accion": "tarjeta",
+        "clave": "uuid-1",
+        "fotos": [
+          "tok",
+        ],
+        "herramienta": "acciones",
+        "que": "Tarjeta para felicitar · Feliz día",
+        "texto": "Feliz día",
+      },
+      "params": {},
+      "ruta": "estudio",
+      "url": "/api/estudio",
+    },
+  ],
+  "resultado": {
+    "href": "/imagen",
+    "texto": "Ya está en la fila. Queda en «Tus imágenes», junto a la foto de antes.",
+  },
+}
+`;
+
+exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 38: imagen.accion {"imagen":"i.png","accion":"ampliar:9:16"} 1`] = `
+{
+  "llamadas": [
+    {
+      "cuerpo": {
+        "archivo": "File:i.png",
+        "nombre": "i.png",
+      },
+      "params": {},
+      "ruta": "biblioteca",
+      "url": "/api/biblioteca",
+    },
+    {
+      "cuerpo": {
+        "accion": "ampliar",
+        "clave": "uuid-1",
+        "fotos": [
+          "tok",
+        ],
+        "herramienta": "acciones",
+        "opcion": "9:16",
+        "que": "Agrandar los bordes",
+        "texto": "",
+      },
+      "params": {},
+      "ruta": "estudio",
+      "url": "/api/estudio",
+    },
+  ],
+  "resultado": {
+    "href": "/imagen",
+    "texto": "Ya está en la fila. Queda en «Tus imágenes», junto a la foto de antes.",
+  },
+}
+`;
+
+exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 39: cuenta.conectar {"red":"youtube"} 1`] = `
 {
   "llamadas": [],
   "resultado": {
@@ -853,7 +924,7 @@ exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 
 }
 `;
 
-exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 38: tablero.crear {"nombre":"Ideas"} 1`] = `
+exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 40: tablero.crear {"nombre":"Ideas"} 1`] = `
 {
   "llamadas": [
     {
@@ -872,7 +943,7 @@ exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 
 }
 `;
 
-exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 39: estilo.crear {"nombre":"Mío"} 1`] = `
+exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 41: estilo.crear {"nombre":"Mío"} 1`] = `
 {
   "llamadas": [
     {
@@ -891,7 +962,7 @@ exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 
 }
 `;
 
-exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 40: estilo.crear {"nombre":"Mío","color":"#E4572E"} 1`] = `
+exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 42: estilo.crear {"nombre":"Mío","color":"#E4572E"} 1`] = `
 {
   "llamadas": [
     {
@@ -911,7 +982,7 @@ exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 
 }
 `;
 
-exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 41: estilo.crear {"nombre":"Mío","color":"rojo"} 1`] = `
+exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 43: estilo.crear {"nombre":"Mío","color":"rojo"} 1`] = `
 {
   "llamadas": [
     {
@@ -930,7 +1001,7 @@ exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 
 }
 `;
 
-exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 42: negocio.crear {"nombre":"Taller","enlace":"https://taller.mx"} 1`] = `
+exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 44: negocio.crear {"nombre":"Taller","enlace":"https://taller.mx"} 1`] = `
 {
   "llamadas": [
     {
@@ -953,7 +1024,7 @@ exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 
 }
 `;
 
-exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 43: negocio.crear {"nombre":"Taller","enlace":"https://taller.mx","ciudad":"Puebla"} 1`] = `
+exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 45: negocio.crear {"nombre":"Taller","enlace":"https://taller.mx","ciudad":"Puebla"} 1`] = `
 {
   "llamadas": [
     {
@@ -977,7 +1048,7 @@ exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 
 }
 `;
 
-exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 44: app.pedir {"app":"artcraft","pedido":"dibuja un perro"} 1`] = `
+exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 46: app.pedir {"app":"artcraft","pedido":"dibuja un perro"} 1`] = `
 {
   "llamadas": [],
   "resultado": {
@@ -991,7 +1062,7 @@ exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 
 }
 `;
 
-exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 45: programa.pedir {"pedido":"abre la calculadora"} 1`] = `
+exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 47: programa.pedir {"pedido":"abre la calculadora"} 1`] = `
 {
   "llamadas": [],
   "resultado": {
@@ -1004,7 +1075,7 @@ exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 
 }
 `;
 
-exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 46: shady.pedir {"pedido":"revisa el repo"} 1`] = `
+exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 48: shady.pedir {"pedido":"revisa el repo"} 1`] = `
 {
   "llamadas": [],
   "resultado": {
@@ -1017,7 +1088,7 @@ exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 
 }
 `;
 
-exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 47: imagen.a3d {"imagen":"i.png"} 1`] = `
+exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 49: imagen.a3d {"imagen":"i.png"} 1`] = `
 {
   "llamadas": [
     {
@@ -1048,7 +1119,7 @@ exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 
 }
 `;
 
-exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 48: modelo.crear {"genero":"hombre"} 1`] = `
+exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 50: modelo.crear {"genero":"hombre"} 1`] = `
 {
   "llamadas": [
     {
@@ -1069,7 +1140,7 @@ exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 
 }
 `;
 
-exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 49: oneshot.crear {"imagen":"un faro","movimiento":"la cámara avanza","animo":"calm"} 1`] = `
+exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 51: oneshot.crear {"imagen":"un faro","movimiento":"la cámara avanza","animo":"calm"} 1`] = `
 {
   "llamadas": [
     {
@@ -1092,7 +1163,7 @@ exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 
 }
 `;
 
-exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 50: oneshot.crear {"imagen":"un faro","movimiento":"la cámara avanza","duracion":"30"} 1`] = `
+exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 52: oneshot.crear {"imagen":"un faro","movimiento":"la cámara avanza","duracion":"30"} 1`] = `
 {
   "llamadas": [
     {
@@ -1115,7 +1186,7 @@ exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 
 }
 `;
 
-exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 51: pagina.revisar {"enlace":"https://ejemplo.com"} 1`] = `
+exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 53: pagina.revisar {"enlace":"https://ejemplo.com"} 1`] = `
 {
   "llamadas": [
     {
@@ -1134,7 +1205,7 @@ exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 
 }
 `;
 
-exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 52: clientes.buscar {"giro":"belleza","zona":"Heredia, Costa Rica"} 1`] = `
+exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 54: clientes.buscar {"giro":"belleza","zona":"Heredia, Costa Rica"} 1`] = `
 {
   "llamadas": [
     {
@@ -1154,7 +1225,7 @@ exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 
 }
 `;
 
-exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 53: gente.pregunta {"tema":"barbería"} 1`] = `
+exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 55: gente.pregunta {"tema":"barbería"} 1`] = `
 {
   "llamadas": [
     {
@@ -1173,7 +1244,7 @@ exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 
 }
 `;
 
-exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 54: cuenta.seguir {"cuenta":"@platzi","red":"youtube"} 1`] = `
+exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 56: cuenta.seguir {"cuenta":"@platzi","red":"youtube"} 1`] = `
 {
   "llamadas": [
     {
@@ -1194,7 +1265,7 @@ exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 
 }
 `;
 
-exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 55: video.sonidos {} 1`] = `
+exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 57: video.sonidos {} 1`] = `
 {
   "llamadas": [
     {
@@ -1214,7 +1285,7 @@ exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 
 }
 `;
 
-exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 56: video.sonidos {"sonido":"aplausos","segundo":"4,5"} 1`] = `
+exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 58: video.sonidos {"sonido":"aplausos","segundo":"4,5"} 1`] = `
 {
   "llamadas": [
     {

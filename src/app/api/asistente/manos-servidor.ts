@@ -3,6 +3,8 @@
  * sección: misma validación, misma cola de la tarjeta y los mismos errores en palabras simples. Así el chat no tiene
  * funciones propias que se puedan separar de la app.
  */
+import accionesEs from "../../../../mensajes/es/acciones.json";
+import { accionFoto } from "@/lib/acciones-foto";
 import { POST as crearCampana } from "@/app/api/anuncios/route";
 import { POST as audio } from "@/app/api/audio/route";
 import { POST as crearAvatar } from "@/app/api/avatares/route";
@@ -414,6 +416,16 @@ const imagenAngulo: Hacer = async ({ d, archivo }) => {
   return { texto: "Estoy creando la imagen desde ese ángulo. Queda en «Ángulos» y en la biblioteca.", href: "/angulos" };
 };
 
+const imagenAccion: Hacer = async ({ d, archivo }) => {
+  const [id, ...variante] = d.accion!.split(":");
+  const a = accionFoto(id!)!;
+  if (a.texto === "obligatorio" && !d.texto) throw new Error("Para eso necesito tu frase: escríbela en la tarjeta.");
+  const token = await subirALaBiblioteca(archivo("imagen")!);
+  const que = [(accionesEs.lista as Record<string, { titulo: string }>)[a.id]!.titulo, d.texto].filter(Boolean).join(" · ").slice(0, 200);
+  await llamar(estudio, "/api/estudio", { herramienta: "acciones", accion: a.id, opcion: variante.join(":") || undefined, fotos: [token], texto: d.texto ?? "", que, clave: crypto.randomUUID() });
+  return { texto: "Ya está en la fila. Queda en «Tus imágenes», junto a la foto de antes.", href: "/imagen" };
+};
+
 const cuentaConectar: Hacer = async ({ d }) =>
   ({ texto: "Te llevo a la página de la red para que des permiso. Al volver, la cuenta queda conectada.", abrir: `/api/cuentas/conectar/${encodeURIComponent(d.red!)}` });
 
@@ -449,7 +461,7 @@ const HACEDORES: Record<string, Hacer> = {
   "web.desdeOtra": webDesdeOtra, "web.crear": webCrear, "pagina.revisar": paginaRevisar, "clientes.buscar": clientesBuscar, "cuenta.seguir": cuentaSeguir, "gente.pregunta": gentePregunta, "campana.crear": campanaCrear, "juego.crear": juegoCrear,
   "app.instalar": appInstalar, "app.abrir": appAbrir, "avatar.crear": avatarCrear, "modelo.crear": modeloCrear, "oneshot.crear": oneShotCrear, "escena3d.crear": escena3dCrear,
   "invitacion.crear": invitacionCrear, "voz.clonar": vozClonar, "voz.disenar": vozDisenar, "audio.musica": audioMusica,
-  "audio.voz": audioVoz, "imagen.crear": imagenCrear, "imagen.fondo": imagenFondo, "imagen.a3d": imagenA3d, "imagen.angulo": imagenAngulo,
+  "audio.voz": audioVoz, "imagen.crear": imagenCrear, "imagen.fondo": imagenFondo, "imagen.a3d": imagenA3d, "imagen.angulo": imagenAngulo, "imagen.accion": imagenAccion,
   "cuenta.conectar": cuentaConectar, "tablero.crear": tableroCrear, "estilo.crear": estiloCrear, "negocio.crear": negocioCrear,
   "app.pedir": appPedir, "programa.pedir": programaPedir, "shady.pedir": shadyPedir,
 };

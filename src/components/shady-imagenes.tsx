@@ -5,6 +5,7 @@
  * También exporta `pedirImagen` y `<ImagenDeTrabajo>` para usarlos desde la conversación.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useExplicarError } from "@/i18n/textos";
 import { FORMATOS, CANTIDADES, MAX_PEDIDO, type ListaImagenes, type TrabajoImagen } from "@/servicios/shady/imagenes-tipos";
@@ -14,6 +15,8 @@ import { galeriaImagenes } from "./galeria-imagenes";
 import { useDeNegocio } from "./de-negocio";
 import { DestinoCtx, Eliminar, TarjetaCorrida, UsarEnVideo, useRecetasSeccion } from "./workflows";
 import { EnlaceDiagnostico, archivo, useSondeo } from "./comun";
+import { accionFoto, type IdAccion } from "@/lib/acciones-foto";
+import { FormAccionFoto, GaleriaAcciones } from "./acciones-foto";
 import { CabeceraEstudio } from "./estudio-comun";
 import { useAngosta, usePaginado } from "./ventanas";
 
@@ -124,7 +127,14 @@ export function VistaImagenes({ id, pagina = false }: { id?: string; pagina?: bo
   const [mios, setMios] = useState<string[]>(id ? [id] : []);
   // «Crear» es pestaña sólo en el teléfono: en la PC el formulario está siempre al lado.
   const angosta = useAngosta();
-  const [pestana, setPestana] = useState<"crear" | "tus" | "descubrir">(id ? "tus" : "crear");
+  // «Hacer algo con esta foto» llega con `?foto=m_…`; un enlace directo, con `?accion=quitar`.
+  const params = useSearchParams();
+  const fotoPedida = params.get("foto");
+  const [foto, setFoto] = useState(fotoPedida && /^m_[a-f0-9]{32}$/.test(fotoPedida) ? fotoPedida : null);
+  const [accion, setAccion] = useState<IdAccion | null>(accionFoto(params.get("accion") ?? "")?.id ?? null);
+  const [conFoto, setConFoto] = useState(true);
+  const [pestana, setPestana] = useState<"crear" | "tus" | "descubrir">(id ? "tus" : foto && !accion ? "descubrir" : "crear");
+  const ta = useTranslations("acciones");
   const actual = !angosta && pestana === "crear" ? "tus" : pestana;
   const [tema, setTema] = useState<TemaIdea>(TEMAS_IDEAS[0]);
   const campo = useRef<HTMLTextAreaElement>(null);
@@ -154,8 +164,16 @@ export function VistaImagenes({ id, pagina = false }: { id?: string; pagina?: bo
     }
   }, [enviando, pedido, formato, cantidad, recargar]);
 
+  const abrirAccion = (cual: IdAccion, con = foto) => {
+    setNormal(true);
+    recetas.editar(null);
+    setFoto(con);
+    setAccion(cual);
+    setPestana("crear");
+  };
   const usar = (texto: string) => {
     setNormal(true);
+    setAccion(null);
     setPestana("crear");
     recetas.editar(null);
     setPedido(texto.slice(0, MAX_PEDIDO));
@@ -210,6 +228,7 @@ export function VistaImagenes({ id, pagina = false }: { id?: string; pagina?: bo
   const editar = (c: Parameters<typeof recetas.editar>[0]) => { setPestana("crear"); recetas.editar(c); };
   // Con una receta abierta el formulario es grande: va a todo lo ancho.
   const receta = !!recetas.formulario;
+  const abierta = accion && accionFoto(accion);
 
   function pestanas() {
     return (
@@ -251,7 +270,9 @@ export function VistaImagenes({ id, pagina = false }: { id?: string; pagina?: bo
     const img = item.imagen;
     return (
       <TarjetaImagen key={item.clave} titulo={img.pedido} url={urlDeImagen(img.token)} miniatura={urlDeImagen(img.token, "miniatura")} descarga={urlDeImagen(img.token, "descargar")}>
-        <button type="button" className="boton text-xs" onClick={() => usar(img.pedido)}>{t("repetir")}</button>
+        {img.accion && img.origen && <a className="text-acento underline" href={urlDeImagen(img.origen)} target="_blank" rel="noreferrer">{ta("antes")}</a>}
+        <button type="button" className="boton text-xs" onClick={() => { const a = accionFoto(img.accion ?? ""); if (a) abrirAccion(a.id, img.origen ?? null); else usar(img.pedido); }}>{t("repetir")}</button>
+        <button type="button" className="boton text-xs" onClick={() => { setFoto(img.token); setConFoto(true); setPestana("descubrir"); }}>{ta("otraAccion")}</button>
         <button type="button" className="boton text-xs" aria-label={t("quitarEtiqueta")} onClick={async () => {
           try {
             await pedirJson(`/api/shady/imagenes/${encodeURIComponent(img.token)}`, { method: "DELETE" });
@@ -288,12 +309,17 @@ export function VistaImagenes({ id, pagina = false }: { id?: string; pagina?: bo
   function descubrir() {
     return (
       <section role="tabpanel" id="shady-img-panel-descubrir" aria-labelledby="shady-img-tab-descubrir" className="space-y-3">
+        <div role="group" aria-label={ta("queHacer")} className="flex gap-1.5">
+          {[true, false].map((x) => <button key={String(x)} type="button" aria-pressed={conFoto === x} onClick={() => setConFoto(x)} className={`pastilla-sutil ${conFoto === x ? "bg-white/15 text-white" : ""}`}>{x ? ta("conTuFoto") : ta("desdeCero")}</button>)}
+        </div>
+        {conFoto ? <GaleriaAcciones foto={foto} soltarFoto={() => setFoto(null)} hechas={datos?.imagenes ?? []} abrir={abrirAccion} /> : <>
         <div role="group" aria-label={t("temasEtiqueta")} className="flex flex-wrap gap-1.5">
           {TEMAS_IDEAS.map((x) => (
             <button key={x} type="button" aria-pressed={tema === x} onClick={() => setTema(x)} className={`pastilla-sutil ${tema === x ? "bg-white/15 text-white" : ""}`}>{t(`temas.${x}`)}</button>
           ))}
         </div>
         <IdeasDelTema tema={tema} usar={(p) => usar(p)} />
+        </>}
       </section>
     );
   }
@@ -314,7 +340,7 @@ export function VistaImagenes({ id, pagina = false }: { id?: string; pagina?: bo
 
         <div className={`flex flex-col gap-3 ${receta ? "" : "lg:grid lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-5"}`}>
           <div className={`order-2 min-w-0 ${receta ? "" : "lg:col-start-1 lg:row-span-2 lg:row-start-1"}${actual === "crear" ? "" : " max-lg:hidden"}`}>
-            {recetas.formulario ?? formularioImagen()}
+            {recetas.formulario ?? (abierta ? <FormAccionFoto key={`${abierta.id}-${foto}`} accion={abierta} foto={foto} cerrar={() => { setAccion(null); setPestana("descubrir"); }} alPedir={(trabajo) => { setAccion(null); setFoto(null); setMios((m) => [trabajo, ...m]); setPestana("tus"); void recargar(); }} /> : formularioImagen())}
           </div>
 
           {pestanas()}
