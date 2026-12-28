@@ -17,9 +17,13 @@ const cantidades: Record<string, number> = {
 
 function duracion(pedido: string) {
   let total = 0;
-  for (const [, valor, unidad] of pedido.matchAll(/\b(\d+(?:[.,]\d+)?|[a-z]+(?=[ -]))[ -]*(min(?:uto|ute)?s?|s|seg|segundos?|seconds?)\b/g)) {
+  let fin = 0;
+  for (const parte of pedido.matchAll(/\b(\d+(?:[.,]\d+)?|[a-z]+(?=[ -]))[ -]*(min(?:uto|ute)?s?|s|seg|segundos?|seconds?)\b/g)) {
+    const [, valor, unidad] = parte;
+    if (fin && (!unidad!.startsWith("s") || !/^\s*(?:y|and)?\s*$/.test(pedido.slice(fin, parte.index)))) break;
     const n = cantidades[valor!] ?? Number(valor!.replace(",", "."));
     if (!Number.isFinite(n) || !n) continue;
+    fin = parte.index + parte[0].length;
     total += n * (unidad!.startsWith("m") ? 60 : 1);
     if (!unidad!.startsWith("m")) break;
   }
@@ -31,9 +35,9 @@ export function sugerirVideo(texto: string) {
   const segundos = duracion(pedido);
   const formato = /\b(16:9|horizontal|landscape|panoramico)\b/.test(pedido) ? "16:9"
     : /\b(1:1|cuadrad[ao]|square)\b/.test(pedido) ? "1:1" : "9:16";
-  const silencio = /\b(sin (?:voz|narrador|narracion|audio|sonido)|mudo|silent|no voiceover)\b/.test(pedido);
-  const narrado = /\b(narrad[oa]|explica\w*|documental|tutorial|con (?:voz|narracion|narrador)|with (?:narration|voiceover)|voiceover|narrated)\b/.test(pedido);
-  const contradiccion = silencio && /\b(narrad[oa]|con (?:voz|narracion|narrador)|with (?:narration|voiceover)|narrated)\b/.test(pedido);
+  const silencio = /\b((?:sin|no quiero) (?:voz|narrador|narracion|locucion|audio|sonido)|mudo|silent|(?:no|without) (?:voice(?:[ -]?over)?|narration|audio|sound))\b/.test(pedido);
+  const narrado = /\b(narrad[oa]|explica\w*|documental|tutorial|con (?:voz|narracion|locucion|narrador)|with (?:narration|voiceover)|voiceover|narrated)\b/.test(pedido);
+  const contradiccion = silencio && /\b(narrad[oa]|con (?:voz|narracion|locucion|narrador)|with (?:narration|voiceover)|narrated)\b/.test(pedido);
   const maximo = TOMAS_ACCION.length * SEGUNDOS_TOMA;
   const sujeto = pedido.split(HACE, 1)[0] ?? "";
   const movimiento = ALGUIEN.test(pedido.trim()) && HACE.test(pedido) && !/\b(precios?|ventas?|economia|mercado|bolsa|dolar)\b/.test(sujeto);

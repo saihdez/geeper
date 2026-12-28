@@ -55,3 +55,13 @@ it("distingue indicaciones de voz opuestas de una simple negación", () => {
 it("no toma el plural de uno como una duración", () => {
   expect(sugerirVideo("unos gatos en un jardín").segundos).toBe(0);
 });
+
+it.each(["Video sin locución", "No quiero narración", "A video without voiceover", "A video with no narration"])("respeta el pedido de silencio en %s", texto => {
+  expect(sugerirVideo(texto)).toMatchObject({ clip: true, contradiccion: false });
+});
+
+it("solo suma segundos cuando forman parte de la misma duración", () => {
+  expect(sugerirVideo("Un minuto con una intro de 5 segundos").segundos).toBe(60);
+  expect(sugerirVideo("1 min 30 s").segundos).toBe(90);
+  expect(sugerirVideo("One minute and ten seconds").segundos).toBe(70);
+});

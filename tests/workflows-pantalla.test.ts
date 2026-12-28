@@ -159,3 +159,12 @@ it("ofrece alternativas sin ComfyUI solo si conservan el contexto", () => {
     expect(escena).not.toContain(`href="${ruta}"`);
   }
 });
+
+it("al buscar una receta más ligera vuelve al objetivo con categoría, proyecto y escena", () => {
+  const detalle = {
+    workflow: { ...receta, tamano: 40e9 }, entradas: [], textos: [], notas: [],
+    nodos: [], faltan: 0, porBajar: 0, libre: null,
+  };
+  const html = pintar({}, "receta=a&objetivo=imagen&categoria=Imagenes&proyecto=p1&escena=e2", [null, detalle]);
+  expect(html.match(/\/workflows\?categoria=Imagenes&amp;proyecto=p1&amp;escena=e2&amp;para=imagen/g)).toHaveLength(2);
+});

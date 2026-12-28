@@ -1,3 +1,5 @@
+import { agregarDestino, type DestinoWorkflow } from "./destino-workflow";
+
 /**
  * «¿Qué quieres hacer?» de Workflows. Cada objetivo dice qué recetas lo cumplen (`etiquetas` del catálogo, en inglés),
  * cuáles van primero en una tarjeta de 16 GB (`recetas`, la mejor al inicio), si parte de un archivo de la persona y,
@@ -76,12 +78,9 @@ export function seccionReceta(w: Receta, salidas: { tipo: string; archivo: strin
   return "imagen";
 }
 
-export function abrirReceta(w: Receta, destino: { proyecto?: string; escena?: string }, objetivo?: string | null) {
+export function abrirReceta(w: Receta, destino: DestinoWorkflow, objetivo?: string | null) {
   const q = new URLSearchParams({ receta: w.id });
   if (objetivo) q.set("objetivo", objetivo);
-  if (destino.proyecto && destino.escena) {
-    q.set("proyecto", destino.proyecto);
-    q.set("escena", destino.escena);
-  }
+  agregarDestino(q, destino);
   return `/${seccionReceta(w)}?${q}`;
 }

@@ -1205,6 +1205,9 @@
       "accion": {
         "crear": "Filmando tu escena de acción"
       },
+      "grabacion": {
+        "editar": "Editando tu grabación"
+      },
       "oneshot": {
         "crear": "Creando tu one-shot"
       }

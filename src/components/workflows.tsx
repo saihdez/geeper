@@ -667,6 +667,7 @@ function CrearReceta({ d, pedido, objetivo }: { d: Detalle; pedido: Pedido; obje
 /** Una receta abierta: pide sólo el archivo y el texto que hacen falta; lo demás ya viene puesto. */
 function Detalle({ id, desde, objetivo, cerrar, creado }: Seleccion & { cerrar?: () => void; creado: () => void }) {
   const tr = useTranslations("escenas.workflows");
+  const destino = useContext(DestinoCtx);
   const pedido = usePedido({ id, desde }, creado);
   const { d, error } = pedido;
   if (error && !d) return <Aviso tipo="error">{error}</Aviso>;
@@ -694,7 +695,7 @@ function Detalle({ id, desde, objetivo, cerrar, creado }: Seleccion & { cerrar?:
           {muyPesada(w) && (
             <Aviso tipo="alerta">
               {tr("pesadaExplica", { gb: gb(w.tamano) })}{" "}
-              <Link className="underline" href={enlaceWorkflows({}, objetivo)}>{tr("verQueCaben")}</Link>
+              <Link className="underline" href={enlaceWorkflows(destino, objetivo)}>{tr("verQueCaben")}</Link>
             </Aviso>
           )}
           {d.entradas.length > 0 && <ArchivosReceta d={d} pedido={pedido} desde={desde} objetivo={objetivo} />}

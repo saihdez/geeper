@@ -73,7 +73,7 @@ it("los diez objetivos conservan su herramienta o su receta y la escena de orige
     }
     expect(o.recetas?.length).toBeGreaterThan(0);
     for (const id of o.recetas ?? []) {
-      const destino = { proyecto: "p1", escena: "e1" };
+      const destino = { proyecto: "p1", escena: "e1", categoria: "Video" };
       const url = new URL(abrirReceta({ id }, destino, o.id), "https://local.invalid");
       expect(url.pathname).toBe("/" + recetas[o.id as keyof typeof recetas]);
       expect(url.pathname).toBe("/" + seccionReceta({ id }));

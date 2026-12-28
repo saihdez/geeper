@@ -4,6 +4,8 @@ El objetivo es llegar de una idea al resultado sin repetir datos ni tener que co
 
 ## Avance verificado el 28 de diciembre de 2026
 
+La revisión de seguimiento pasó 217 pruebas en 26 archivos. Al abrir una receta y buscar alternativas más ligeras se conservan la categoría, el proyecto y la escena. En video se comprobaron pedidos sin narración en ambos idiomas y la separación entre la duración total y la de una introducción. El panel de trabajos identifica la edición de grabaciones en español e inglés.
+
 | Fase | Cambios aplicados o comprobados | Falta para el cierre |
 | --- | --- | --- |
 | 1 | Se comprobó en Chromium el intercambio de borradores y la solicitud para un clip horizontal de quince segundos. Se recibieron tres tomas y el texto original en una API simulada. | Extender la comparación a los demás perfiles de generación. |
