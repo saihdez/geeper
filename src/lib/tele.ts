@@ -7,7 +7,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-export const URL_TELE = "http://localhost:8010/tele.html";
+export const URL_TELE = "http://localhost:8010/tele.html#completa";
 
 const comando = () => process.env.GEEPER_TELE ?? path.join(os.homedir(), ".local", "bin", "tele");
 
