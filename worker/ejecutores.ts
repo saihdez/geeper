@@ -50,6 +50,7 @@ import { fotosEnTodo } from "@/servicios/medios-libres";
 import { generarImagenEscena, PedidoImagenEscena } from "@/servicios/imagen-escena";
 import { arreglarFotos } from "@/servicios/fotos-lote";
 import { PedidoFotoVideo } from "@/lib/foto-video";
+import { GrupoZ } from "@/servicios/elementos";
 import { crearFotoVideo } from "@/servicios/foto-video";
 import { generarParaArtcraft, quitarFondoParaArtcraft } from "@/servicios/artcraft-motor/generar";
 import { crearFoto3d } from "@/servicios/foto3d";
@@ -747,7 +748,7 @@ async function modeloCrear(t: Trabajo, h: Herramientas): Promise<Salida> {
 async function oneShotCrear(t: Trabajo, h: Herramientas): Promise<Salida> {
   const pedido = PedidoOneShot.parse(t.payload.pedido);
   const { ctx, empezar } = porTramos(h);
-  const resultado = await crearOneShot(ctx, t.proyectoId!, pedido, String(t.payload.modelo), empezar, PersonaOneShot.optional().parse(t.payload.persona));
+  const resultado = await crearOneShot(ctx, t.proyectoId!, pedido, String(t.payload.modelo), empezar, PersonaOneShot.optional().parse(t.payload.persona), GrupoZ.array().default([]).parse(t.payload.elementos));
   return { resultado, siguiente: siguienteDe(t.payload, { pedido: { animo: pedido.animo } }) };
 }
 

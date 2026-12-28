@@ -378,6 +378,8 @@ export const Plan = z.discriminatedUnion("clase", [
     cantidad: z.number().int().min(1).max(MAX_IMAGENES),
     /** Cambia sólo una parte de la referencia: lo pintado (token de la máscara) o los bordes hasta otra forma. */
     zona: z.union([z.object({ mascara: token }), z.object({ forma: z.enum(FORMAS_AMPLIAR) })]).optional(),
+    /** Una imagen con cada uno de estos dos modelos, para compararlos (comparar-imagenes.ts). */
+    comparar: z.array(z.string()).length(2).optional(),
   }),
   z.object({
     clase: z.literal("video"),

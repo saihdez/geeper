@@ -115,6 +115,10 @@
       "titulo": "Ángulos",
       "palabras": "angulo camara girar perfil desde atras desde arriba otra vista foto producto toma"
     },
+    "elementos": {
+      "titulo": "Elementos",
+      "palabras": "elementos personaje producto lugar persona guardar reutilizar mismo consistente referencia"
+    },
     "variasFotos": {
       "titulo": "Varias fotos",
       "palabras": "varias fotos lote muchas arreglar todas catalogo medidas tamanos redes fondo blanco color instagram batch resize"
@@ -305,6 +309,7 @@
     "editarVideo": "Corta y une tus videos en una línea de tiempo.",
     "quitarFondo": "Deja sólo a la persona o el objeto, o ponle otro fondo.",
     "angulos": "La misma foto vista desde otro lado.",
+    "elementos": "Guarda un producto, un lugar o una persona y úsalo en todo.",
     "variasFotos": "Arregla muchas fotos de una vez, o saca una en todas las medidas.",
     "fotosDeVideo": "Saca imágenes de los mejores momentos de un video.",
     "portada": "Portadas, pósters y piezas para redes, a mano.",
@@ -687,7 +692,51 @@
     "presenta": "Presenta {nombre}",
     "quitarAvatar": "Quitar"
   },
+  "elementos": {
+    "titulo": "Elementos",
+    "texto": "Guarda a una persona, un producto o un lugar y úsalo en tus imágenes y videos.",
+    "nuevo": "Guardar un elemento",
+    "queEs": "¿Qué es?",
+    "tipos": {
+      "todos": "Todos",
+      "producto": "Producto",
+      "lugar": "Lugar",
+      "persona": "Persona"
+    },
+    "nombre": "Nombre",
+    "ejemplo": {
+      "producto": "Taza azul",
+      "lugar": "Mi cafetería",
+      "persona": "Ana"
+    },
+    "detalle": "¿Cómo es? (opcional)",
+    "detalleEjemplo": {
+      "producto": "Cerámica azul con asa redonda",
+      "lugar": "Paredes de ladrillo y muchas plantas",
+      "persona": "Pelo corto y lentes redondos"
+    },
+    "fotos": "Sus fotos (hasta {n}, de distintos lados)",
+    "permiso": "Soy yo, o tengo su permiso para usar su foto.",
+    "guardar": "Guardar",
+    "guardando": "Guardando…",
+    "cancelar": "Cancelar",
+    "faltaFoto": "elegir una foto",
+    "faltaNombre": "ponerle un nombre",
+    "faltaPermiso": "marcar el permiso",
+    "usar": "Que salga (opcional)",
+    "usarNota": "Hasta tres a la vez. Con uno o dos se parecen más.",
+    "guardarNuevo": "+ Guardar uno nuevo",
+    "verTodos": "Ver los {n}",
+    "tusElementos": "Tus elementos",
+    "ver": "Ver",
+    "cargando": "Cargando…",
+    "sinElementos": "Todavía no has guardado ninguno.",
+    "borrar": "Borrar",
+    "esAvatar": "Es un avatar",
+    "confirmar": "¿Borrar «{nombre}»? Lo que ya creaste con él no cambia."
+  },
   "fotoVideo": {
+    "conElemento": "O elige uno que ya guardaste: sus fotos se ponen solas.",
     "titulo": "Tu foto en video",
     "texto": "Elige una foto y Geeper la pone en movimiento.",
     "que": "¿Qué quieres hacer?",

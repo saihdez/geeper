@@ -57,6 +57,7 @@ export const DESTINOS: Destino[] = [
   { id: "quitarFondo", ruta: "/fondo", grupo: "editar", dentroDe: "crearImagen" },
   { id: "modelos3d", ruta: "/modelos-3d", grupo: "editar", dentroDe: "escenas3d" },
   { id: "angulos", ruta: "/angulos", grupo: "editar", dentroDe: "crearImagen" },
+  { id: "elementos", ruta: "/elementos", grupo: "crear", dentroDe: "crearImagen" },
   { id: "variasFotos", ruta: "/varias-fotos", grupo: "editar", dentroDe: "crearImagen" },
   { id: "fotosDeVideo", ruta: "/fotos-de-video", grupo: "editar", dentroDe: "crearImagen" },
   { id: "portada", ruta: "/editar/portada", grupo: "editar", dentroDe: "crearImagen" },

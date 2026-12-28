@@ -6,6 +6,7 @@ import { useState } from "react";
 import { ANIMOS } from "@/lib/animos-musica";
 import { IDS_LUGAR, MAX_FOTOS_PRODUCTO, MAX_TEXTO_FOTO, pasosFotoVideo, type LugarFoto, type ModoFotoVideo } from "@/lib/foto-video";
 import { Aviso, LineaFalta, postJson } from "./comun";
+import { ElegirElementos } from "./elementos";
 import { AvisoModelos, CabeceraEstudio, ElegirImagen, urlImagen, useEstudio } from "./estudio-comun";
 import { Pastillas } from "./video-modelo";
 
@@ -26,6 +27,7 @@ export function PaginaFotoVideo() {
   const [texto, setTexto] = useState("");
   const [formato, setFormato] = useState<(typeof FORMATOS)[number]>("9:16");
   const [animo, setAnimo] = useState<"" | keyof typeof ANIMOS>("upbeat");
+  const [elemento, setElemento] = useState<string[]>([]);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const tope = modo === "producto" ? MAX_FOTOS_PRODUCTO : 2;
@@ -63,6 +65,13 @@ export function PaginaFotoVideo() {
               {modo === "transicion" && fotos.length === 2 && <li className="self-center"><button type="button" className="boton" onClick={() => setFotos(([a, b]) => [b!, a!])}>{t("invertir")}</button></li>}
             </ol>
           )}
+          {modo === "producto" && <ElegirElementos valor={elemento} tipos={["producto"]} nota={t("conElemento")} cambiar={(ids, elegidos) => {
+            // De a uno: sus fotos pasan a ser las del video.
+            const e = elegidos.find((x) => x.id === ids.at(-1));
+            setElemento(e ? [e.id] : []);
+            setFotos(e?.fotos ?? []);
+            if (e) setTexto(e.detalle || e.nombre);
+          }} />}
           <ElegirImagen titulo={t(`elige.${modo}`)} elegidas={fotos} alElegir={({ token }) => setFotos((f) => (f.includes(token) ? f.filter((x) => x !== token) : [...f, token].slice(-tope)))} />
           <AvisoModelos listo={datos?.listo} cual="retoque" />
         </div>
@@ -73,7 +82,7 @@ export function PaginaFotoVideo() {
             <textarea id="foto-video-texto" className="campo min-h-16" maxLength={MAX_TEXTO_FOTO} value={texto} placeholder={t(`ejemplo_${modo}`)} onChange={(e) => setTexto(e.target.value)} />
           </div>
           <details className="tarjeta space-y-3 p-3">
-            <summary className="cursor-pointer text-sm">{tMusica("forma")} · {formato} · {animo ? tMusica(`animos.${animo}`) : tMusica("sinMusica")}</summary>
+            <summary className="cursor-pointer text-sm">{tMusica("forma")} · {formato} · {animo ? tMusica(`animos.${animo}` as "animos.upbeat") : tMusica("sinMusica")}</summary>
             <Pastillas nombre="formato" titulo={tMusica("forma")} valor={formato} opciones={FORMATOS.map((f) => [f, `${tForma(`${f}.nombre`)} ${f}`])} elegir={setFormato} />
             <div>
               <label className="etiqueta" htmlFor="foto-video-musica">{tMusica("musica")}</label>

@@ -46,7 +46,7 @@ describe("secciones de la barra y del buscador", () => {
     for (const r of tresD) expect(de(r), r).toEqual(tresD);
     const video = ["/nuevo", "/video-modelo", "/foto-a-video", "/one-shot", "/clips", "/grabar", "/editar/video", "/editar/textos"];
     for (const r of video) expect(de(r), r).toEqual(video);
-    const imagen = ["/imagen", "/tablero", "/editar/foto", "/fondo", "/angulos", "/varias-fotos", "/fotos-de-video", "/editar/portada"];
+    const imagen = ["/imagen", "/tablero", "/editar/foto", "/fondo", "/angulos", "/elementos", "/varias-fotos", "/fotos-de-video", "/editar/portada"];
     for (const r of imagen) expect(de(r), r).toEqual(imagen);
     expect(de("/resultados")).toEqual(["/cuentas", "/resultados", "/que-funciona"]);
     expect(de("/webs")).toEqual(["/webs/nueva", "/invitaciones/nueva"]);

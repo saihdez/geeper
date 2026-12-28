@@ -115,6 +115,10 @@
       "titulo": "Angles",
       "palabras": "angle camera rotate profile from behind from above another view photo product shot"
     },
+    "elementos": {
+      "titulo": "Elements",
+      "palabras": "elements character product place person save reuse same consistent reference"
+    },
     "variasFotos": {
       "titulo": "Several photos",
       "palabras": "several photos batch many fix all catalog sizes networks white background color instagram resize varias fotos"
@@ -305,6 +309,7 @@
     "editarVideo": "Cut and join your videos on a timeline.",
     "quitarFondo": "Keep only the person or object, or give it another background.",
     "angulos": "The same photo seen from another side.",
+    "elementos": "Save a product, a place or a person and use it everywhere.",
     "variasFotos": "Fix many photos at once, or get one in every size.",
     "fotosDeVideo": "Pull images from the best moments of a video.",
     "portada": "Covers, posters and social media pieces, by hand.",
@@ -687,7 +692,51 @@
     "presenta": "Presented by {nombre}",
     "quitarAvatar": "Remove"
   },
+  "elementos": {
+    "titulo": "Elements",
+    "texto": "Save a person, a product or a place and use it in your images and videos.",
+    "nuevo": "Save an element",
+    "queEs": "What is it?",
+    "tipos": {
+      "todos": "All",
+      "producto": "Product",
+      "lugar": "Place",
+      "persona": "Person"
+    },
+    "nombre": "Name",
+    "ejemplo": {
+      "producto": "Blue mug",
+      "lugar": "My coffee shop",
+      "persona": "Ana"
+    },
+    "detalle": "What is it like? (optional)",
+    "detalleEjemplo": {
+      "producto": "Blue ceramic with a round handle",
+      "lugar": "Brick walls and lots of plants",
+      "persona": "Short hair and round glasses"
+    },
+    "fotos": "Its photos (up to {n}, from different sides)",
+    "permiso": "It's me, or I have permission to use their photo.",
+    "guardar": "Save",
+    "guardando": "Saving…",
+    "cancelar": "Cancel",
+    "faltaFoto": "choose a photo",
+    "faltaNombre": "give it a name",
+    "faltaPermiso": "tick the permission box",
+    "usar": "Include (optional)",
+    "usarNota": "Up to three at once. They look closer to the original with one or two.",
+    "guardarNuevo": "+ Save a new one",
+    "verTodos": "See all {n}",
+    "tusElementos": "Your elements",
+    "ver": "Show",
+    "cargando": "Loading…",
+    "sinElementos": "You haven't saved any yet.",
+    "borrar": "Delete",
+    "esAvatar": "It's an avatar",
+    "confirmar": "Delete “{nombre}”? What you already made with it won't change."
+  },
   "fotoVideo": {
+    "conElemento": "Or choose one you already saved: its photos are filled in.",
     "titulo": "Your photo as a video",
     "texto": "Choose a photo and Geeper sets it in motion.",
     "que": "What do you want to do?",

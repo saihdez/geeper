@@ -7,6 +7,7 @@ import { DURACIONES_ONE_SHOT, MAX_ONE_SHOT, MIN_ONE_SHOT, minutosOneShot, SEGUND
 import { ruta } from "@/lib/web";
 import type { AvatarV } from "./avatares";
 import { Aviso, LineaFalta, postJson, useSondeo } from "./comun";
+import { ElegirElementos } from "./elementos";
 import { ElegirPersona } from "./elegir-persona";
 import { Pastillas } from "./video-modelo";
 
@@ -34,6 +35,7 @@ export function PaginaOneShot() {
   const { datos: lib } = useSondeo<{ avatares: AvatarV[] }>("/api/avatares", 15_000);
   const personas = lib?.avatares.filter((a) => a.origen === "descripcion") ?? [];
   const persona = personas.find((a) => a.id === avatar);
+  const [elementos, setElementos] = useState<string[]>([]);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -42,7 +44,7 @@ export function PaginaOneShot() {
     setEnviando(true);
     setError(null);
     try {
-      const r = await postJson<{ id: string }>("/api/one-shot", { imagen, movimiento, formato, duracion: segundos, animo: animo || undefined, avatar: (lib ? persona?.id : avatar) ?? undefined });
+      const r = await postJson<{ id: string }>("/api/one-shot", { imagen, movimiento, formato, duracion: segundos, animo: animo || undefined, elementos: elementos.length ? elementos : undefined, avatar: (lib ? persona?.id : avatar) ?? undefined });
       router.push(`/proyectos/${r.id}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -101,6 +103,7 @@ export function PaginaOneShot() {
             <textarea id="one-shot-movimiento" className="campo min-h-28 max-lg:min-h-20" maxLength={TEXTO_ONE_SHOT} value={movimiento} onChange={(e) => setMovimiento(e.target.value)} placeholder={persona ? t("movimientoPersona") : t("movimientoEjemplo")} />
           </div>
         </div>
+        <ElegirElementos valor={elementos} cambiar={setElementos} tipos={["producto", "lugar"]} />
         <details className="tarjeta space-y-3 p-3" onInvalidCapture={e => { e.currentTarget.open = true; }}>
           <summary className="cursor-pointer text-sm">{t("forma")} · {formato} · {duraBien ? t("segundos", { n: segundos }) : t("faltaDura")} · {animo ? t("musica") : t("sinMusica")}</summary>
         <Pastillas nombre="formato" titulo={t("forma")} valor={formato} opciones={FORMATOS.map((f) => [f, `${tForma(`${f}.nombre`)} ${f}`])} elegir={setFormato} />

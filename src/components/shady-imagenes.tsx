@@ -17,6 +17,7 @@ import { DestinoCtx, Eliminar, TarjetaCorrida, UsarEnVideo, useRecetasSeccion } 
 import { EnlaceDiagnostico, archivo, useSondeo } from "./comun";
 import { accionFoto, type IdAccion } from "@/lib/acciones-foto";
 import { FormAccionFoto, GaleriaAcciones } from "./acciones-foto";
+import { ElegirElementos } from "./elementos";
 import { CabeceraEstudio } from "./estudio-comun";
 import { useAngosta, usePaginado } from "./ventanas";
 
@@ -73,6 +74,7 @@ export function ImagenDeTrabajo({ trabajoId, alTerminar, alPedirDeNuevo }: { tra
               <img src={urlDeImagen(token)} alt={t("trabajo.imagenAlt", { n: i + 1, total: trabajo.medios.length, pedido: trabajo.pedido })} loading="lazy" className="mx-auto max-h-96 w-auto max-w-full object-contain" />
             </a>
             <figcaption className="flex flex-wrap items-center gap-3 px-3 py-2 text-sm">
+              {trabajo.modelos?.[i] && <span className="w-full font-medium">{trabajo.modelos[i]}</span>}
               <a className="text-acento underline" href={urlDeImagen(token)} target="_blank" rel="noreferrer">{t("abrir")}</a>
               <a className="text-acento underline" href={urlDeImagen(token, "descargar")} download>{t("descargar")}</a>
             </figcaption>
@@ -122,6 +124,8 @@ export function VistaImagenes({ id, pagina = false }: { id?: string; pagina?: bo
   const [pedido, setPedido] = useState("");
   const [formato, setFormato] = useState<FormatoImagen>("cuadrada");
   const [cantidad, setCantidad] = useState<1 | 2 | 4>(1);
+  const [elementos, setElementos] = useState<string[]>([]);
+  const [comparar, setComparar] = useState<[string, string] | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [fallo, setFallo] = useState<string | null>(null);
   const [mios, setMios] = useState<string[]>(id ? [id] : []);
@@ -152,7 +156,7 @@ export function VistaImagenes({ id, pagina = false }: { id?: string; pagina?: bo
     setEnviando(true);
     setFallo(null);
     try {
-      const trabajo = await pedirImagen(pedido.trim(), { formato, cantidad });
+      const trabajo = await pedirImagen(pedido.trim(), { formato, cantidad, ...(comparar ? { comparar } : { elementos }) });
       setPestana("tus");
       setMios((m) => (m.includes(trabajo) ? m : [trabajo, ...m]));
       setPedido("");
@@ -162,7 +166,7 @@ export function VistaImagenes({ id, pagina = false }: { id?: string; pagina?: bo
     } finally {
       setEnviando(false);
     }
-  }, [enviando, pedido, formato, cantidad, recargar]);
+  }, [enviando, pedido, formato, cantidad, comparar, elementos, recargar]);
 
   const abrirAccion = (cual: IdAccion, con = foto) => {
     setNormal(true);
@@ -182,6 +186,26 @@ export function VistaImagenes({ id, pagina = false }: { id?: string; pagina?: bo
   };
 
   const sinWan = datos ? !datos.listo : false;
+
+  function comparadores() {
+    const modelos = datos?.modelos ?? [];
+    if (modelos.length < 2) return null;
+    return (
+      <div className="w-full space-y-2 text-sm">
+        <label className="flex items-center gap-2"><input type="checkbox" checked={!!comparar} onChange={(e) => setComparar(e.target.checked ? [modelos[0]!.id, modelos[1]!.id] : null)} />{t("comparar")}</label>
+        {comparar && (
+          <div className="flex flex-wrap gap-2">
+            {([0, 1] as const).map((i) => (
+              <select key={i} aria-label={t("compararModelo", { n: i + 1 })} className="campo w-auto min-w-0 flex-1 py-1" value={comparar[i]} onChange={(e) => setComparar(i ? [comparar[0], e.target.value] : [e.target.value, comparar[1]])}>
+                {modelos.map((m) => <option key={m.id} value={m.id} disabled={m.id === comparar[1 - i]}>{m.nombre}</option>)}
+              </select>
+            ))}
+            <p className="text-xs text-tenue">{t("compararNota")}</p>
+          </div>
+        )}
+      </div>
+    );
+  }
 
   function formularioImagen() {
     return (
@@ -207,10 +231,12 @@ export function VistaImagenes({ id, pagina = false }: { id?: string; pagina?: bo
           </fieldset>
           <label className="flex items-center gap-2 text-sm text-tenue">
             <span>{t("cantidadEtiqueta")}</span>
-            <select className="campo w-auto py-1" value={cantidad} onChange={(e) => setCantidad(Number(e.target.value) as 1 | 2 | 4)}>
+            <select className="campo w-auto py-1" disabled={!!comparar} value={comparar ? 2 : cantidad} onChange={(e) => setCantidad(Number(e.target.value) as 1 | 2 | 4)}>
               {CANTIDADES.map((n) => <option key={n} value={n}>{t(`cantidad.${n}`)}</option>)}
             </select>
           </label>
+          {!comparar && <ElegirElementos valor={elementos} cambiar={setElementos} />}
+          {comparadores()}
           <span className="ml-auto text-xs text-tenue" aria-hidden="true">{t("letras", { n: pedido.length, max: MAX_PEDIDO })}</span>
           <button type="submit" className="boton boton-primario" disabled={enviando || pedido.trim().length < 3 || sinWan}>{enviando ? t("creando") : t("crear")}</button>
         </div>
@@ -269,7 +295,7 @@ export function VistaImagenes({ id, pagina = false }: { id?: string; pagina?: bo
     }
     const img = item.imagen;
     return (
-      <TarjetaImagen key={item.clave} titulo={img.pedido} url={urlDeImagen(img.token)} miniatura={urlDeImagen(img.token, "miniatura")} descarga={urlDeImagen(img.token, "descargar")}>
+      <TarjetaImagen key={item.clave} titulo={img.modelo ? `${img.modelo}: ${img.pedido}` : img.pedido} url={urlDeImagen(img.token)} miniatura={urlDeImagen(img.token, "miniatura")} descarga={urlDeImagen(img.token, "descargar")}>
         {img.accion && img.origen && <a className="text-acento underline" href={urlDeImagen(img.origen)} target="_blank" rel="noreferrer">{ta("antes")}</a>}
         <button type="button" className="boton text-xs" onClick={() => { const a = accionFoto(img.accion ?? ""); if (a) abrirAccion(a.id, img.origen ?? null); else usar(img.pedido); }}>{t("repetir")}</button>
         <button type="button" className="boton text-xs" onClick={() => { setFoto(img.token); setConFoto(true); setPestana("descubrir"); }}>{ta("otraAccion")}</button>

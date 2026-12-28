@@ -69,6 +69,7 @@ const TARJETAS: Record<IdHerramienta, Tarjeta> = {
   quitarFondo: { color: "#a78bfa", icono: I.varita, insignia: "nuevo" },
   modelos3d: { color: "#22d3ee", icono: I.giro, insignia: "nuevo" },
   angulos: { color: "#a3e635", icono: I.angulos, insignia: "nuevo" },
+  elementos: { color: "#22d3ee", icono: I.cuadros, insignia: "nuevo" },
   variasFotos: { color: "#34d399", icono: I.cuadros, insignia: "nuevo" },
   fotosDeVideo: { color: "#fb923c", icono: I.cuadros },
   portada: { color: "#60a5fa", icono: I.pluma, app: "avnac" },
