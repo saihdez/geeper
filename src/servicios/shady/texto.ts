@@ -16,7 +16,7 @@ export const PUERTO_SHADY_APP = 3323;
  * Sube cada vez que el servicio aprende algo que la página usa (rutas o campos nuevos). Si Geeper encuentra
  * corriendo uno más viejo, lo reinicia solo (cliente.ts), siempre que no haya un cambio trabajando (15: Mapas de código; 17: la charla con Claude lee los repos y las tareas instalan antes de empezar).
  */
-export const VERSION_SHADY = 72;
+export const VERSION_SHADY = 74;
 
 /** Motores para conversar. «auto» = Nemotron Ultra si hay clave; si no, la IA local. */
 export const MOTORES_CHARLA = ["auto", "nemotron-ultra", "nemotron-lightning", "local"] as const;
@@ -32,7 +32,7 @@ export const esModeloCodex = (m: string) => MODELO_CODEX.test(m);
 /** Nemotron o un modelo de esta PC: Codex hace de agente y habla con ellos por un puente (puente-codigo.ts). */
 const MODELO_LIBRE = /^(nvidia:[\w.-]+\/[\w.-]+|nemotron-(ultra|lightning)|basalt:qwen4|lms:[\w.@/][\w.@/-]{0,120}|magnitude:[\w.@/][\w.@/:-]{0,120})$/;
 export type ModeloLibre = `nvidia:${string}` | `gguf:${string}.gguf` | `nemotron-${string}` | `basalt:${string}` | `lms:${string}` | `magnitude:${string}`;
-export const esModeloLibre = (m: string): m is ModeloLibre => MODELO_LIBRE.test(m) || (/^gguf:[\w.-]{1,160}\.gguf$/.test(m) && esSinCensura(m));
+export const esModeloLibre = (m: string): m is ModeloLibre => MODELO_LIBRE.test(m) || (/^gguf:[\w.-]{1,160}\.gguf$/.test(m) && (esSinCensura(m) || /coding|coder/i.test(m)));
 /** Usa la tarjeta de video de esta computadora (y nada sale de ella). */
 export const esModeloDeEstaPc = (m: string) => /^(basalt|lms|gguf|magnitude):/.test(m);
 /** También se pueden elegir las variantes sin censura para programar. */

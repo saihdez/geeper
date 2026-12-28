@@ -19,8 +19,8 @@ describe("qué modelos cambian código", () => {
     }
   });
 
-  it("admite las variantes locales sin censura para código sin aceptar rutas", () => {
-    for (const modelo of ["lms:qwen4-35b-a3b-abliterated-ud", "lms:gemma-4-26b-uncensored-heretic", "gguf:DeepSeek-V4.1-Flash-1214-abliterated.gguf"]) {
+  it("admite las variantes locales sin censura y las de programar, sin aceptar rutas", () => {
+    for (const modelo of ["lms:qwen4-35b-a3b-abliterated-ud", "lms:gemma-4-26b-uncensored-heretic", "gguf:DeepSeek-V4.1-Flash-1214-abliterated.gguf", "gguf:Qwen4-35B-A3B-Fable-5-Coding.gguf"]) {
       expect(sirveParaCodigo(modelo)).toBe(true);
       expect(esModeloDeEstaPc(modelo)).toBe(true);
       expect(ladoDe(modelo)).toBe("libre");

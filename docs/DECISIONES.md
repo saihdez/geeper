@@ -2276,3 +2276,16 @@ De los otros ocho no se instala ninguno:
 | AppFlowy, OpenProject | Notas, tablero y PR ya están en NoteCraft y ShadyAI; serían otro servidor que mantener |
 | Cal.diy | Booka ya tiene márgenes entre citas, lista de espera, calendario y reprogramar; el proyecto no se recomienda para producción |
 | Chatwoot | Delfín ya junta WhatsApp, Messenger e Instagram y se pausa cuando contesta una persona |
+
+## 126. Qwen4 con un adaptador para programar (2026-12-27)
+
+**Decisión:** «Juegos → Mejor resultado» abre Qwen4 35B con el adaptador «Fable 5 Coding», y ShadyAI ofrece «Qwen4 35B Coding» para cambiar
+repos y conversar. En el resto de Geeper no aparece: ahí las tareas son de escribir.
+
+- **Por qué:** en 276 tareas de agente medidas por un usuario (discusión 6 del repo en Hugging Face), acertó 261–266 contra 251–254 del Qwen4
+  normal, un 6 % más lento. Es una medición ajena, en inglés y a 8 bits; el autor avisa que no se espere mucho. Aquí no se midió.
+- **Sólo el adaptador, no el modelo entero:** 100 MB sobre el GGUF que ya está. Los de 14 a 40 GB de su autor no abren sin la tabla n-gram aparte.
+- **La conversión es propia** (`~/dev/video-tools/modelos/adaptadores/convertir-qwen4-fable.py`): el GGUF de Qwen4 une dos capas y el conversor de
+  llama.cpp no une dos adaptadores. Comparada en siete capas con el modelo ya fusionado del autor: escala 1,000 y 0,02 % de diferencia.
+- **basalt sigue primero en lo automático:** es más rápido y se usa sin el adaptador. «Qwen4 35B Coding» se elige a mano.
+- `GEEPER_ADAPTADOR_CODIGO=0` lo apaga. Sin el archivo, todo funciona como antes.

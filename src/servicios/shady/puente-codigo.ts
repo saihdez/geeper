@@ -13,7 +13,7 @@ import { enviar } from "@/lib/post-largo";
 import type { AddressInfo } from "node:net";
 import { abrirBasalt } from "../basalt-local";
 import { tomarGpu } from "@/lib/gpu";
-import { abrirLlama, DEEPSEEK_LIBRE, deepseekLibreDisponible } from "../llama-local";
+import { abrirLlama, DEEPSEEK_LIBRE, deepseekLibreDisponible, QWEN4_CODIGO, qwen4CodigoDisponible } from "../llama-local";
 import { rutaDe } from "../modelos-ia";
 import { abrirLmStudio } from "../lmstudio-local";
 import { abrirMagnitude, PREFIJO_MAGNITUDE } from "../magnitude-local";
@@ -72,7 +72,7 @@ async function motorDeEstaPc(id: string, signal: AbortSignal, aviso: (t: string)
     const base = { temperature: 0.6, stream: false };
     if (id.startsWith("gguf:")) {
       const modelo = rutaDe(id, { ollama: "" }).gguf;
-      if (!sirveParaCodigo(id) || !modelo || (modelo === DEEPSEEK_LIBRE && !deepseekLibreDisponible())) {
+      if (!sirveParaCodigo(id) || !modelo || (modelo === DEEPSEEK_LIBRE && !deepseekLibreDisponible()) || (modelo === QWEN4_CODIGO && !qwen4CodigoDisponible())) {
         throw new Error("El modelo GGUF elegido no está disponible.");
       }
       const m = await abrirLlama(modelo, CONTEXTO_LOCAL, signal);

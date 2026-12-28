@@ -28,7 +28,7 @@ import {
   type MotorJuego, type PedidoJuego,
 } from "@/lib/juegos-texto";
 import { pausarParaWan, reanudarLuego } from "@/lib/liberar-mpt";
-import { LLAMA_MODELO, LLAMA_SERVER } from "./llama-local";
+import { LLAMA_MODELO, LLAMA_SERVER, QWEN4_GGUF } from "./llama-local";
 import { abrirNavegador, rutaChrome } from "@/lib/navegador";
 import { ESCRITORIO, pythonDeVenv } from "@/lib/plataforma";
 import { correr, matarArbol, type Registro } from "@/lib/proceso";
@@ -66,11 +66,10 @@ export const PYTHON_AUDIO_JUEGO = pythonDeVenv(VENV_AUDIO_JUEGO);
 
 /**
  * El GGUF de cada motor. «Calidad» es Qwen4 35B (en dos partes: llama.cpp encuentra la segunda junto a la
- * primera); si no está, el Qwen3.8 27B a 4 bits de antes. «Rápido» usa el mismo modelo que el resto de Geeper.
+ * primera), con el adaptador de código si está; si no, el Qwen3.8 27B a 4 bits de antes. «Rápido» usa el mismo modelo que el resto de Geeper.
  */
-const QWEN4_JUEGO = pieza("modelos", "gguf", "Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf");
 export const GGUF_JUEGO: Record<MotorJuego, string> = {
-  calidad: process.env.GEEPER_JUEGOS_GGUF ?? (existsSync(QWEN4_JUEGO) ? QWEN4_JUEGO : pieza("modelos", "gguf", "qwen3.8-27b.gguf")),
+  calidad: process.env.GEEPER_JUEGOS_GGUF ?? (existsSync(QWEN4_GGUF) ? QWEN4_GGUF : pieza("modelos", "gguf", "qwen3.8-27b.gguf")),
   rapido: process.env.GEEPER_JUEGOS_GGUF_RAPIDO ?? LLAMA_MODELO,
 };
 /** Contexto de llama.cpp. OpenGame supone 128K para un modelo que no conoce: se resume antes de llenarlo. */
