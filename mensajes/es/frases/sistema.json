@@ -492,5 +492,7 @@
   "sistemaErrTelNoAbrio": "PhoneBox no terminó de abrir. Ábrelo desde el menú de Windows y pulsa el botón otra vez.",
   "sistemaErrTelNoDejo": "Windows no dejó instalar PhoneBox. Mira si tu antivirus lo frenó y prueba otra vez.",
   "sistemaErrTelSoloWindows": "Por ahora esto sólo funciona en una PC con Windows.",
-  "sistemaErrTelSinRed": "Esta PC no está conectada a tu red. Conéctala al mismo Wi-Fi que el teléfono."
+  "sistemaErrTelSinRed": "Esta PC no está conectada a tu red. Conéctala al mismo Wi-Fi que el teléfono.",
+  "sistemaErrTelSinTailscale": "Falta Tailscale en esta PC. Instálalo desde tailscale.com, entra con tu cuenta y prueba otra vez.",
+  "sistemaErrTelTailscaleMudo": "Tailscale no respondió. Ábrelo en esta PC, revisa que esté conectado y prueba otra vez."
 }

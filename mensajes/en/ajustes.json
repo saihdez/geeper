@@ -180,7 +180,16 @@
       "no": "Your answer arrived: you said no.",
       "nadie": "Nobody answered within a minute. Open the panel on the phone and try again."
     },
-    "abierto": "Notifications show while the panel is open on the phone. If you close it or lock the screen, there is no sound."
+    "abierto": "Notifications show while the panel is open on the phone. If you close it or lock the screen, there is no sound.",
+    "pasoTailscale": "On the phone, install Tailscale from the app store and sign in with the same account as on this PC.",
+    "paso1Fija": "Point the camera at the code and open the link.",
+    "fijar": {
+      "titulo": "Make it work every time",
+      "ayuda": "With Tailscale, free, the panel opens without the security warning, away from home too, and the phone's icon keeps its connection. Only your devices can see it. This PC's name goes into a public certificate log.",
+      "boton": "Make it permanent",
+      "permiso": "Tailscale needs your permission. Accept it, then connect the phone again.",
+      "abrir": "Open Tailscale"
+    }
   },
   "sistema": {
     "secciones": {

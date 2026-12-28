@@ -8,7 +8,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 // En WSL el curl de Windows no ve el servidor de esta prueba: se usa el de Linux.
 vi.mock("@/lib/explorador", () => ({ abrirPrograma: async () => {}, LUGAR: "linux", datosLocales: async () => "/nada" }));
 
-import { activarAvisos, avisarTelefono, conGeeper, leerRespuesta, preguntarTelefono, telefonoEn } from "@/servicios/telefono";
+import { activarAvisos, avisarTelefono, conGeeper, leerRespuesta, nombreFijo, preguntarTelefono, telefonoEn } from "@/servicios/telefono";
 
 type Pedido = { ruta: string; cuerpo: { session_id?: string; tool_input?: { questions: { question: string }[] } } };
 let pedidos: Pedido[] = [];
@@ -62,6 +62,16 @@ describe("configurar PhoneBox", () => {
     expect(una).toMatchObject({ port: 8765, lan: { port: 9000, enabled: true, browserPanel: true }, claude: { typedAnswers: true, waitForPhone: true, answerQuestions: true } });
     expect(una.pages.map((p) => p.id)).toEqual(["geeper", "home"]);
     expect(conGeeper(una)).toEqual(una);
+  });
+
+  it("la dirección fija va primero, una sola vez, y sin perder las otras", () => {
+    const una = conGeeper({ lan: { browserHosts: ["mi-pc.local"] }, claude: {}, pages: [] }, "pc.red.ts.net");
+    expect(una.lan.browserHosts).toEqual(["pc.red.ts.net", "mi-pc.local"]);
+    expect(conGeeper(una, "pc.red.ts.net")).toEqual(una);
+    expect(nombreFijo('{"Web":{"pc.red.ts.net:443":{},"pc.red.ts.net:8766":{}}}')).toBe("pc.red.ts.net");
+    expect(nombreFijo('{"Web":{"pc.red.ts.net:443":{}}}')).toBeNull();
+    expect(nombreFijo("{}")).toBeNull();
+    expect(nombreFijo("Tailscale is stopped.")).toBeNull();
   });
 
   it("lee la versión y el cuerpo aunque antes venga un «100 Continue»", () => {

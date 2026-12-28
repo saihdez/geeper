@@ -2584,6 +2584,9 @@ el panel en su navegador, por el Wi-Fi. Código en `src/servicios/telefono.ts`.
   Por eso arriba dice «Claude Code».
 - **Los avisos llevan `wake`:** de 00:30 a 07:30 PhoneBox muestra sólo un reloj y, sin eso, el aviso no se ve.
 
+- **«Dejarlo fijo» usa Tailscale** (gratis): certificado válido, sin advertencia, también fuera de casa y sin depender de la IP. Se publica en el mismo puerto
+  (8766) para que el QR de PhoneBox ya salga con esa dirección. Pide una vez permiso en la cuenta del dueño y el teléfono necesita la app de Tailscale.
+
 **Límites:** el panel tiene que estar abierto en el teléfono (un navegador no recibe avisos cerrado), el primer ingreso muestra la advertencia del certificado
 propio y el teléfono conectado también puede usar los controles de la PC. Sólo Windows. **Se descartó** la app de iPhone de PhoneBox (hay que
 compilarla en una Mac) y CarPlay (pide un chip o un certificado de Apple).

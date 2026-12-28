@@ -15,8 +15,9 @@ function Conectar({ c }: { c: Conexion }) {
       {/* eslint-disable-next-line @next/next/no-img-element -- es un dibujo que llega con la respuesta, no un archivo */}
       <img src={c.qr} alt={t("qr")} width={176} height={176} className="size-44 shrink-0 rounded-lg bg-white p-2" />
       <ol className="min-w-0 flex-1 basis-64 list-decimal space-y-2 pl-5 text-sm">
-        <li>{t("paso1")}</li>
-        <li>{t("paso2", { comprobacion: c.comprobacion })}</li>
+        {c.fija && <li>{t("pasoTailscale")}</li>}
+        <li>{t(c.fija ? "paso1Fija" : "paso1")}</li>
+        {!c.fija && <li>{t("paso2", { comprobacion: c.comprobacion })}</li>}
         <li>
           {t("paso3")}
           <span className="mt-1 block font-mono text-2xl font-semibold tracking-wider">{c.codigo}</span>
@@ -41,6 +42,7 @@ export function Telefono() {
   const [haciendo, setHaciendo] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [prueba, setPrueba] = useState<"si" | "no" | "nadie" | null>(null);
+  const [permiso, setPermiso] = useState<string | null>(null);
   const pidio = useRef(false);
 
   async function pedir<T>(cuerpo: { accion: string } & Record<string, unknown>): Promise<T | null> {
@@ -59,6 +61,11 @@ export function Telefono() {
   async function conectar() {
     const c = await pedir<Conexion>({ accion: "conectar" });
     if (c) setConexion({ ...c, antes: e?.conectados.length ?? 0 });
+  }
+  async function fijar() {
+    const r = await pedir<{ permiso: string | null }>({ accion: "fijar" });
+    if (r?.permiso) setPermiso(r.permiso);
+    else if (r) await conectar();
   }
   async function instalar() {
     pidio.current = true;
@@ -130,6 +137,15 @@ export function Telefono() {
               {t("avisos")}
             </label>
           </div>
+          {!e.fija && (
+            <div className="tarjeta space-y-2 p-4 text-sm">
+              <h3 className="font-medium">{t("fijar.titulo")}</h3>
+              <p className="max-w-prose text-tenue">{t("fijar.ayuda")}</p>
+              {permiso
+                ? <p>{t("fijar.permiso")} <a href={permiso} target="_blank" rel="noreferrer" className="underline">{t("fijar.abrir")}</a></p>
+                : <button type="button" className="boton" disabled={haciendo !== null} onClick={() => void fijar()}>{t("fijar.boton")}</button>}
+            </div>
+          )}
           <div role="status">{prueba && <Aviso tipo={prueba === "si" ? "ok" : "alerta"}>{t(`prueba.${prueba}`)}</Aviso>}</div>
           <p className="max-w-prose text-xs text-tenue">{t("abierto")}</p>
         </>

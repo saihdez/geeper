@@ -180,7 +180,16 @@
       "no": "Tu respuesta llegó: dijiste que no.",
       "nadie": "Nadie contestó en un minuto. Abre el panel en el teléfono y prueba otra vez."
     },
-    "abierto": "Los avisos se ven mientras el panel está abierto en el teléfono. Si lo cierras o bloqueas la pantalla, no suena."
+    "abierto": "Los avisos se ven mientras el panel está abierto en el teléfono. Si lo cierras o bloqueas la pantalla, no suena.",
+    "pasoTailscale": "En el teléfono, instala Tailscale desde la tienda de apps y entra con la misma cuenta que en esta PC.",
+    "paso1Fija": "Apunta la cámara al código y abre el enlace.",
+    "fijar": {
+      "titulo": "Que funcione siempre",
+      "ayuda": "Con Tailscale, gratis, el panel abre sin la advertencia de seguridad, también fuera de casa, y el icono del teléfono no pierde la conexión. Sólo lo ven tus equipos. El nombre de esta PC queda en un registro público de certificados.",
+      "boton": "Dejarlo fijo",
+      "permiso": "Falta tu permiso en Tailscale. Acéptalo y luego conecta el teléfono otra vez.",
+      "abrir": "Abrir Tailscale"
+    }
   },
   "sistema": {
     "secciones": {

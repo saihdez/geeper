@@ -492,5 +492,7 @@
   "sistemaErrTelNoAbrio": "PhoneBox did not finish opening. Open it from the Windows menu and press the button again.",
   "sistemaErrTelNoDejo": "Windows did not allow PhoneBox to install. Check whether your antivirus blocked it and try again.",
   "sistemaErrTelSoloWindows": "For now this only works on a Windows PC.",
-  "sistemaErrTelSinRed": "This PC is not connected to your network. Connect it to the same Wi-Fi as the phone."
+  "sistemaErrTelSinRed": "This PC is not connected to your network. Connect it to the same Wi-Fi as the phone.",
+  "sistemaErrTelSinTailscale": "Tailscale is missing on this PC. Install it from tailscale.com, sign in and try again.",
+  "sistemaErrTelTailscaleMudo": "Tailscale did not respond. Open it on this PC, check that it is connected and try again."
 }

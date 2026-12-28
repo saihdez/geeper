@@ -117,10 +117,10 @@ async function bajar(destino: string, avance: (pct: number) => void): Promise<vo
   fs.writeFileSync(destino, datos);
 }
 
-type Ajustes = { lan: object; claude: object; pages: { id: string }[] } & Record<string, unknown>;
+type Ajustes = { lan: { browserHosts?: string[] } & Record<string, unknown>; claude: object; pages: { id: string }[] } & Record<string, unknown>;
 
 /** Los ajustes de PhoneBox con lo que Geeper necesita; lo demás queda como lo tenga la persona. */
-export function conGeeper(c: Ajustes): Ajustes {
+export function conGeeper(c: Ajustes, nombre: string | null = null): Ajustes {
   const pagina = {
     id: "geeper", title: "Geeper", icon: "🎬", enabled: true,
     widgets: [
@@ -130,7 +130,7 @@ export function conGeeper(c: Ajustes): Ajustes {
   };
   return {
     ...c,
-    lan: { ...c.lan, enabled: true, browserPanel: true },
+    lan: { ...c.lan, enabled: true, browserPanel: true, ...(nombre && { browserHosts: [...new Set([nombre, ...(c.lan.browserHosts ?? [])])] }) },
     claude: { ...c.claude, phoneApprovals: true, waitForPhone: true, answerQuestions: true, onlyWhenAway: false, timeoutSec: ESPERA_MAX_S },
     pages: c.pages.some((p) => p.id === "geeper") ? c.pages : [pagina, ...c.pages],
   };
@@ -144,9 +144,46 @@ async function esperarA(cosa: () => Promise<boolean>): Promise<void> {
   throw new Error("PhoneBox no terminó de abrir. Ábrelo desde el menú de Windows y pulsa el botón otra vez.");
 }
 
-export async function configurar(): Promise<void> {
+// ---------- La dirección fija (Tailscale) ----------
+
+const TAILSCALE = LUGAR === "wsl" ? "/mnt/c/Program Files/Tailscale/tailscale.exe" : "C:\\Program Files\\Tailscale\\tailscale.exe";
+const PUERTO_PANEL = 8766;
+const tailscale = (args: string[], timeout: number) =>
+  new Promise<string>((ok) => execFile(TAILSCALE, args, { encoding: "utf8", timeout, windowsHide: true }, (_e, salida, error) => ok(`${salida}\n${error}`)));
+
+/** El nombre fijo de `tailscale serve status --json`, si ya publica el panel; null si no. */
+export function nombreFijo(estado: string): string | null {
+  try {
+    const web = (JSON.parse(estado) as { Web?: Record<string, unknown> }).Web ?? {};
+    return Object.keys(web).find((k) => k.endsWith(`:${PUERTO_PANEL}`))?.split(":")[0] ?? null;
+  } catch {
+    return null;
+  }
+}
+const direccionFija = async () => (SE_PUEDE && fs.existsSync(TAILSCALE) ? nombreFijo(await tailscale(["serve", "status", "--json"], 5000)) : null);
+
+/**
+ * Una dirección con certificado válido, que sirve en cualquier red y sin la advertencia del navegador. Va en el mismo
+ * puerto que PhoneBox para que su código QR ya salga con ella. Si la cuenta aún no lo permite, Tailscale da un enlace
+ * y se queda esperando: al aceptarlo, termina solo.
+ */
+export async function fijarDireccion(): Promise<{ permiso: string | null }> {
+  if (!fs.existsSync(TAILSCALE)) throw new Error("Falta Tailscale en esta PC. Instálalo desde tailscale.com, entra con tu cuenta y prueba otra vez.");
+  let nombre = await direccionFija();
+  if (!nombre) {
+    const dijo = await tailscale(["serve", "--bg", `--https=${PUERTO_PANEL}`, `https+insecure://127.0.0.1:${PUERTO_PANEL}`], 12_000);
+    const permiso = /https:\/\/login\.tailscale\.com\/\S+/.exec(dijo)?.[0];
+    if (permiso) return { permiso };
+    nombre = await direccionFija();
+    if (!nombre) throw new Error("Tailscale no respondió. Ábrelo en esta PC, revisa que esté conectado y prueba otra vez.");
+  }
+  await configurar(nombre);
+  return { permiso: null };
+}
+
+export async function configurar(nombre: string | null = null): Promise<void> {
   const r = await pedir("GET", "/api/settings");
-  await pedir("PUT", "/api/settings", conGeeper(JSON.parse(r.cuerpo) as Ajustes), { version: r.version });
+  await pedir("PUT", "/api/settings", conGeeper(JSON.parse(r.cuerpo) as Ajustes, nombre), { version: r.version });
   const red = () => pedirJson<{ active: boolean; restartNeeded: boolean }>("GET", "/api/lan");
   if ((await red()).restartNeeded) await pedir("POST", "/api/restart");
   await esperarA(() => red().then((l) => l.active && !l.restartNeeded, () => false));
@@ -200,6 +237,8 @@ export interface EstadoTelefono {
   avisos: boolean;
   instalacion: Omit<Instalacion, "termino"> | null;
   porCable: Telefono | null;
+  /** Hay una dirección con certificado válido (Tailscale). */
+  fija: boolean;
   conectados: { id: string; nombre: string; visto: string }[];
 }
 
@@ -207,21 +246,24 @@ export async function estadoTelefono(): Promise<EstadoTelefono> {
   const i = g.__phonebox;
   const instalacion = i && (!i.termino || i.error) ? { paso: i.paso, pct: i.pct, error: i.error } : null;
   const base = { sePuede: SE_PUEDE, avisos: avisosActivos(), instalacion };
-  if (!SE_PUEDE) return { ...base, listo: false, porCable: null, conectados: [] };
-  const [porCable, navegadores] = await Promise.all([
+  if (!SE_PUEDE) return { ...base, listo: false, porCable: null, fija: false, conectados: [] };
+  const [porCable, fija, navegadores] = await Promise.all([
     telefonoPorCable(),
+    direccionFija(),
     fs.existsSync(archivo()) ? pedirJson<{ browsers: Navegador[] }>("GET", "/api/browsers").then((r) => r.browsers, () => null) : null,
   ]);
-  return { ...base, listo: navegadores !== null, porCable, conectados: (navegadores ?? []).map((n) => ({ id: n.id, nombre: n.name, visto: new Date(n.lastSeen).toISOString() })) };
+  return { ...base, listo: navegadores !== null, porCable, fija: fija !== null, conectados: (navegadores ?? []).map((n) => ({ id: n.id, nombre: n.name, visto: new Date(n.lastSeen).toISOString() })) };
 }
 
-export interface Conexion { codigo: string; direcciones: string[]; qr: string; comprobacion: string; vence: string }
+export interface Conexion { fija: boolean; codigo: string; direcciones: string[]; qr: string; comprobacion: string; vence: string }
 
 /** Un código de un solo uso (5 minutos) para el navegador del teléfono. */
 export async function conectar(): Promise<Conexion> {
+  const fija = await direccionFija();
+  if (fija) await configurar(fija);
   const r = await pedirJson<{ enabled: boolean; code: string; urls: string[]; qr: string | null; check: string; expiresAt: number }>("POST", "/api/browsers/start");
   if (!r.enabled || !r.urls.length || !r.qr) throw new Error("Esta PC no está conectada a tu red. Conéctala al mismo Wi-Fi que el teléfono.");
-  return { codigo: r.code, direcciones: r.urls, qr: `data:image/svg+xml;base64,${Buffer.from(r.qr).toString("base64")}`, comprobacion: r.check, vence: new Date(r.expiresAt).toISOString() };
+  return { fija: fija !== null, codigo: r.code, direcciones: r.urls, qr: `data:image/svg+xml;base64,${Buffer.from(r.qr).toString("base64")}`, comprobacion: r.check, vence: new Date(r.expiresAt).toISOString() };
 }
 
 export async function desconectar(id: string): Promise<void> {
