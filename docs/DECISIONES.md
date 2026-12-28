@@ -2512,6 +2512,8 @@ comprobar a la vista lo que hicieron. Si hay canal de control, se prefiere: es e
 - **ArtCraft, Avnac y Craft Anything** también, mirando su pantalla. Fuera quedan los programas abiertos en su propia ventana: ahí Geeper no ve nada.
 - **Con un modelo de esta PC que ve imágenes** (Qwen4, Gemma 4), Codex hace de agente por el puente de ShadyAI y nada sale de la computadora. El modelo
   recibe las dos últimas capturas y ocupa la tarjeta sólo durante el pedido. Nemotron no se ofrece: mandaría capturas de lo que la persona tiene abierto.
+- **Su conversación va en el panel de ShadyAI, no en una columna propia** (2026-12-28). La app ocupa el resto de la pantalla (`chat-programa.tsx`) y dibuja
+  su chat en el panel (`panel-app.ts`), que se abre solo y al salir vuelve a como estaba. «En la app / En Geeper» elige dónde se hace lo pedido.
 - **Un cierre sin explicación** se vio una vez. No fue el reloj: con saltos de −5 s a +27 h, Xvnc siguió vivo y su temporizador sonó a su hora. Desde ahora
   el registro dice si se cerró primero el programa o su pantalla.
 

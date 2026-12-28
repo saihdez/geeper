@@ -257,9 +257,7 @@ function MenuAbrir({ a, x }: { a: FilaApp; x: Acciones }) {
   const anteriores = a.versiones.filter((v) => v !== a.instalada).slice(0, 2);
   return (
     <>
-      {a.asistente && (x.abrirApps === "ventana"
-        ? <button type="button" role="menuitem" onClick={() => window.open(ruta(`/programa-chat?app=${a.app}`), `chat-${a.app}`, "width=480,height=760")}>{t("abrirConAsistente")}</button>
-        : <Link role="menuitem" href={`/programa-chat?app=${a.app}`}>{t("abrirConAsistente")}</Link>)}
+      {a.asistente && <Link role="menuitem" href={`/programa-chat?app=${a.app}`}>{t("abrirConAsistente")}</Link>}
       {a.soloEscritorio && a.instalada && !a.soloVentana && x.abrirApps === "dentro" && <button type="button" role="menuitem" onClick={() => void x.escritorio(a, "abrir", "ventana")}>{t("abrirVentana")}</button>}
       {!a.soloEscritorio && a.instalada && <a role="menuitem" href={ruta(`/craft/${a.app}/index.html`)} target="_blank" rel="noreferrer">{t("abrirPestana")}</a>}
       {a.ultima && a.instalada && !a.soloEscritorio && masNueva(a.ultima.version, a.instalada) && <a role="menuitem" href={a.ultima.url} target="_blank" rel="noreferrer">{t("queCambio", { version: a.ultima.version })}</a>}

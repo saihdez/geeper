@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { AppCraftAbierta } from "@/components/media";
 import { ProgramaIntegrado } from "@/components/programa-integrado";
+import { appConChat } from "@/servicios/programa-chat";
 import { ARTCRAFT } from "@/servicios/artcraft";
 import { AVNAC } from "@/lib/avnac";
 import { appEscritorio } from "@/lib/craft-escritorio";
@@ -31,7 +32,7 @@ export default async function Pagina({ params, searchParams }: {
   if (nombre) {
     const { importar, elige } = await searchParams;
     const texto = (v: string | string[] | undefined) => (typeof v === "string" ? v.slice(0, 200) : undefined);
-    return <ProgramaIntegrado app={app} nombre={nombre} importar={texto(importar)} elige={texto(elige)} />;
+    return <ProgramaIntegrado app={app} nombre={nombre} importar={texto(importar)} elige={texto(elige)} asistente={!!appConChat(app)} />;
   }
   const a = appCraft(app);
   if (!a) notFound();

@@ -22,6 +22,7 @@ import type { Paso } from "@/lib/manos";
 import type { Recomendacion } from "@/lib/recomendaciones";
 import { pedir, postJson } from "./comun";
 import { useAccionesRegistradas, type AccionPaleta } from "./paleta";
+import { lugarBotonesApp, lugarChat, usePanelApp } from "./panel-app";
 import { proponerPlan, TarjetaPlan, useAvancePlan, usePlan } from "./plan-asistente";
 import { usePasoNegocio } from "./use-paso-negocio";
 import { EVENTO_ASISTENTE, EVENTO_ASISTENTE_ESTADO } from "./cabecera";
@@ -88,16 +89,27 @@ export function ChatAsistente() {
     try { localStorage.setItem(CLAVE_ABIERTO, a ? "1" : "0"); } catch { /* sin almacenamiento */ }
   };
 
+  /** La app abierta con asistente: su conversación va en la pestaña ShadyAI, que se abre sola. */
+  const { app } = usePanelApp();
+  const [enApp, setEnApp] = useState(true);
+
   useEffect(() => {
-    // Se lee después de montar para que el HTML del servidor y el primer dibujo coincidan.
+    // Se lee después de montar para que el HTML del servidor y el primer dibujo coincidan. Al salir de una app,
+    // el panel vuelve a como la persona lo tenía.
     const leer = () => {
+      let shady = !!app;
+      let abrir = !!app;
       try {
-        if (localStorage.getItem(CLAVE_PESTANA) === "shady") { setPestana("shady"); setShadyVisto(true); }
-        if (localStorage.getItem(CLAVE_ABIERTO) === "1") setAbiertoEstado(true);
+        shady ||= localStorage.getItem(CLAVE_PESTANA) === "shady";
+        abrir ||= localStorage.getItem(CLAVE_ABIERTO) === "1";
       } catch { /* sin almacenamiento */ }
+      setPestana(shady ? "shady" : "asistente");
+      if (shady) setShadyVisto(true);
+      setAbiertoEstado(abrir);
+      setEnApp(true);
     };
     leer();
-  }, []);
+  }, [app]);
 
   // El botón «Asistente» del encabezado (cabecera.tsx) muestra u oculta el panel.
   useEffect(() => {
@@ -132,6 +144,7 @@ export function ChatAsistente() {
   const proyectoId = /^\/proyectos\/([^/]+)/.exec(ruta)?.[1] ?? null;
   const actual = destinoActual(ruta);
   const pagina = proyectoId ? t("editor") : actual ? textoDestino(actual).titulo : "Geeper";
+  const conApp = !!app && enApp;
   const idPestanas = useId();
   const [lugarBotones, setLugarBotones] = useState<HTMLElement | null>(null);
 
@@ -152,6 +165,7 @@ export function ChatAsistente() {
         </div>
         {/* Los botones de la pestaña a la vista (createPortal). */}
         <div ref={setLugarBotones} className="ml-auto flex items-center gap-1" />
+        <div ref={lugarBotonesApp} hidden={!conApp || pestana !== "shady"} className="flex items-center gap-1 [[hidden]]:hidden" />
         <button type="button" className="grid size-8 place-items-center rounded-full text-tenue hover:bg-white/[.08] hover:text-white" onClick={() => setAbierto(false)}
           aria-label={t("cerrar")} title={t("cerrar")}>
           <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4 fill-none stroke-current" strokeWidth={2.2} strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
@@ -163,7 +177,21 @@ export function ChatAsistente() {
       </div>
       {shadyVisto && (
         <div role="tabpanel" id={`${idPestanas}-shady-panel`} aria-labelledby={`${idPestanas}-shady`} hidden={pestana !== "shady"} className="flex min-h-0 flex-1 flex-col [[hidden]]:hidden">
-          <ShadyFlotante ruta={ruta} pagina={pagina} visible={abierto && pestana === "shady"} lugarBotones={lugarBotones} />
+          {app && (
+            <div className="shrink-0 border-b border-borde px-3 py-2">
+              <div className="segmentado w-full" role="group" aria-label={t("dondeHacer")}>
+                {[true, false].map((en) => (
+                  <button key={String(en)} type="button" aria-pressed={enApp === en} className="segmento min-w-0 flex-1 truncate py-0.5 text-sm" onClick={() => setEnApp(en)}>
+                    {t("enDonde", { nombre: en ? app : "Geeper" })}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          <div ref={lugarChat} hidden={!conApp} className="flex min-h-0 flex-1 flex-col [[hidden]]:hidden" />
+          <div hidden={conApp} className="flex min-h-0 flex-1 flex-col [[hidden]]:hidden">
+            <ShadyFlotante ruta={ruta} pagina={pagina} visible={abierto && pestana === "shady" && !conApp} lugarBotones={lugarBotones} />
+          </div>
         </div>
       )}
     </aside>

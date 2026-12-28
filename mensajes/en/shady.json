@@ -880,6 +880,7 @@
     }
   },
   "integrado": {
+    "asistente": "Use with assistant",
     "apps": "← Apps",
     "ventanaPropia": "Open in its own window",
     "cerrar": "Close {nombre}",
@@ -917,21 +918,23 @@
     "pedido": "Fix the cause, without skipping tests or silencing errors."
   },
   "chatPrograma": {
+    "intro": "What do you want to do in {nombre}?",
+    "ideas": ["What do I have open?", "Create a new document and type the title", "Show me where to start"],
+    "placeholder": "What should I do in {nombre}?",
+    "nueva": "New conversation",
+    "abrirPanel": "Open assistant",
+    "enSuVentana": "{nombre} is open in its own window. Ask for changes in the panel.",
     "eligeApp": "Choose an app to open its chat.",
     "preparando": "Getting the assistant ready…",
-    "titulo": "{nombre} assistant",
     "ayuda": "Ask for changes and they are made in the open program. Its files go in {carpeta}.",
     "sinMotor": "The assistant needs Claude Code or Codex. With a model on this computer, Codex is enough, with no sign-in.",
     "avance": "Progress: installing {nombre}",
     "instalar": "Install {nombre}",
     "abrir": "Open {nombre}",
-    "ejemplo": "For example: “create a new document and type the title” or “what do I have open?”.",
     "trabajando": "Working…",
-    "placeholder": "What should I do in the program?",
     "pedido": "Your request",
     "detener": "Stop",
     "detenido": "Stopped.",
-    "enviar": "Send",
     "noEnviado": "Could not send.",
     "comprobado": "What you asked for",
     "requisito": {

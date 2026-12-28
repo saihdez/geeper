@@ -880,6 +880,7 @@
     }
   },
   "integrado": {
+    "asistente": "Usar con asistente",
     "apps": "← Apps",
     "ventanaPropia": "Abrir en su propia ventana",
     "cerrar": "Cerrar {nombre}",
@@ -917,21 +918,23 @@
     "pedido": "Arregla la causa, sin saltarte pruebas ni callar errores."
   },
   "chatPrograma": {
+    "intro": "¿Qué quieres hacer en {nombre}?",
+    "ideas": ["¿Qué tengo abierto?", "Crea un documento nuevo y escribe el título", "Enséñame por dónde empezar"],
+    "placeholder": "¿Qué hago en {nombre}?",
+    "nueva": "Conversación nueva",
+    "abrirPanel": "Abrir asistente",
+    "enSuVentana": "{nombre} está abierto en su propia ventana. Pide los cambios en el panel.",
     "eligeApp": "Elige una app para abrir su chat.",
     "preparando": "Preparando el asistente…",
-    "titulo": "Asistente de {nombre}",
     "ayuda": "Pide cambios y se hacen en el programa abierto. Sus archivos van en {carpeta}.",
     "sinMotor": "Para el asistente hace falta Claude Code o Codex. Con un modelo de esta PC basta con Codex, sin iniciar sesión.",
     "avance": "Avance: instalando {nombre}",
     "instalar": "Instalar {nombre}",
     "abrir": "Abrir {nombre}",
-    "ejemplo": "Por ejemplo: «crea un documento nuevo y escribe el título» o «¿qué tengo abierto?».",
     "trabajando": "Trabajando…",
-    "placeholder": "¿Qué hago en el programa?",
     "pedido": "Tu pedido",
     "detener": "Detener",
     "detenido": "Detenido.",
-    "enviar": "Enviar",
     "noEnviado": "No se pudo enviar.",
     "comprobado": "Lo que pediste",
     "requisito": {

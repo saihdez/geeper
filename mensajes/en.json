@@ -317,6 +317,8 @@
     "cerrar": "Close the assistant",
     "ayudaBoton": "Assistant and ShadyAI: ask me for anything. Drag me wherever you like.",
     "panel": "Geeper assistant",
+    "dondeHacer": "Where to do it",
+    "enDonde": "In {nombre}",
     "conQuien": "Who to talk to",
     "pestana": "Assistant",
     "volverLugar": "Back to its place",
