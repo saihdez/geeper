@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { json, manejar } from "@/lib/http";
 import { getLocale, getTranslations } from "next-intl/server";
 import { traducirError } from "@/lib/frases-servidor";
+import { novedadesDeTemas } from "@/servicios/conversacion";
 import { empeoradas } from "@/servicios/diagnostico";
 import { cambiosRecientes } from "@/servicios/referentes";
 import { avisosDeVigia } from "@/lib/vigia";
@@ -40,6 +41,7 @@ export async function GET() {
     avisos.push(...avisosDeVigia(leerVigia(), Date.now(), (clave, datos) => ta(clave, datos)));
     avisos.push(...(await empeoradas()).map((d): Aviso => ({ id: `diagnostico:${d.id}`, tipo: "error", texto: ta("empeoroWeb", { n: d.n, nombre: d.nombre }), fecha: d.fecha, enlace: "/diagnostico" })));
     avisos.push(...cambiosRecientes().map((c): Aviso => ({ id: `funciona:${c.id}:${c.cuando}`, tipo: "nueva", texto: ta("cambioQueFunciona", { nombre: c.nombre }), fecha: c.cuando, enlace: "/que-funciona" })));
+    avisos.push(...(await novedadesDeTemas()).map((c): Aviso => ({ id: `gente:${c.id}:${c.fecha}`, tipo: "nueva", texto: ta("temaNuevo", { n: c.n, tema: c.tema }), fecha: c.fecha, enlace: "/diagnostico?ver=hablan" })));
     const apps = await Promise.all(APPS_CRAFT.filter((a) => !a.soloEscritorio).map(async (a) => {
       const instalada = await versionWeb(a.app);
       const c = catalogo?.apps.find((x) => x.id === a.app && x.repo.toLowerCase() === repoDe(a).toLowerCase());

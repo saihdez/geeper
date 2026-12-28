@@ -446,7 +446,8 @@
   "partes": {
     "etiqueta": "Qué quieres hacer",
     "pagina": "Revisar una página",
-    "clientes": "Clientes posibles"
+    "clientes": "Clientes posibles",
+    "hablan": "Qué pregunta la gente"
   },
   "vigila": {
     "texto": "Revisar solo, cada semana, las páginas de mis negocios",

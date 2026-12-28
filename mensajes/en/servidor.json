@@ -716,6 +716,7 @@
   "falloDe": "Couldn't finish: {nombre} for “{proyecto}”.{detalle}",
   "interrumpido": "Interrupted: {nombre}. You can start it again from In progress.",
   "interrumpidoDe": "Interrupted: {nombre} for “{proyecto}”. You can start it again from In progress.",
+  "temaNuevo": "People are searching for {n, plural, one {# new thing} other {# new things}} about “{tema}”.",
   "cambioQueFunciona": "What works for “{nombre}” has changed.",
   "empeoroWeb": "{n, plural, one {# thing is} other {# things are}} no longer fine on the site of “{nombre}”.",
   "enMarcha": "{n, plural, one {# job is running.} other {# jobs are running.}}",

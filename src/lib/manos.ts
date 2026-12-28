@@ -358,6 +358,21 @@ const BASICAS: Mano[] = [
     },
   },
   {
+    id: "gente.pregunta",
+    titulo: "Ver qué pregunta la gente",
+    que: "Mira qué busca, qué pregunta y qué videos ve la gente sobre un tema, para saber de qué hacer el próximo video.",
+    destino: "diagnostico",
+    tarjeta: false,
+    tarda: "15 segundos",
+    campos: () => [{ clave: "tema", etiqueta: "¿Sobre qué tema? (una o dos palabras)", tipo: "texto", requerido: true }],
+    resumen: (d) => `Ver qué pregunta la gente${d.tema ? ` sobre ${d.tema}` : ""}`,
+    reconocer: (t, original) => {
+      if (!/\b(que|lo que)\b.*\b(pregunta|preguntan|busca|buscan|habla|hablan)\b/.test(t) || !/\b(gente|personas|clientes)\b/.test(t)) return null;
+      const tema = /\b(?:sobre|acerca de)\s+(.{3,60})$/i.exec(original.trim())?.[1]?.replace(/[.!?]+$/, "");
+      return tema ? { tema } : SIN_DATOS;
+    },
+  },
+  {
     id: "web.crear",
     titulo: "Crear una página web",
     que: "Crea la página web de tu negocio lista para publicar (con WhatsApp, horarios, productos…), que luego ajustas a mano.",

@@ -1154,7 +1154,26 @@ exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 
 }
 `;
 
-exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 53: cuenta.seguir {"cuenta":"@platzi","red":"youtube"} 1`] = `
+exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 53: gente.pregunta {"tema":"barbería"} 1`] = `
+{
+  "llamadas": [
+    {
+      "cuerpo": {
+        "tema": "barbería",
+      },
+      "params": {},
+      "ruta": "conversacion",
+      "url": "/api/conversacion",
+    },
+  ],
+  "resultado": {
+    "href": "/diagnostico?ver=hablan",
+    "texto": "Sobre «barbería» la gente busca «cómo abrir una barbería», «barbería para niños». Ahí tienes el resto, sus dudas y un botón para hacer el video.",
+  },
+}
+`;
+
+exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 54: cuenta.seguir {"cuenta":"@platzi","red":"youtube"} 1`] = `
 {
   "llamadas": [
     {

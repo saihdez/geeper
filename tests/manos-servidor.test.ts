@@ -14,6 +14,7 @@ const h = vi.hoisted(() => {
     cuentas: [{ id: "cu1", red: "youtube", alias: "Canal", usuario: "@canal" }] as { id: string; red: string; alias: string | null; usuario: string }[],
   };
   const RESPUESTAS: Record<string, unknown> = {
+    conversacion: { tema: "barbería", buscan: [{ texto: "cómo abrir una barbería" }, { texto: "barbería para niños" }], preguntan: [] },
     estudio: { trabajo: "imagen-1" },
     proyectos: { proyectos: [{ id: "nuevo1" }] },
     traducir: { proyecto: { id: "tr1", nombre: "Hecho" } },
@@ -39,6 +40,7 @@ const h = vi.hoisted(() => {
 
 vi.mock("@/app/api/anuncios/route", () => ({ POST: h.fake("anuncios") }));
 vi.mock("@/app/api/que-funciona/route", () => ({ POST: h.fake("que-funciona") }));
+vi.mock("@/app/api/conversacion/route", () => ({ POST: h.fake("conversacion") }));
 vi.mock("@/app/api/clientes/route", () => ({ POST: h.fake("clientes") }));
 vi.mock("@/app/api/diagnostico/route", () => ({ POST: h.fake("diagnostico") }));
 vi.mock("@/app/api/audio/route", () => ({ POST: h.fake("audio") }));
@@ -170,6 +172,7 @@ describe("hacerMano: cada mano llama a su ruta y contesta con palabras simples",
     ["oneshot.crear", { imagen: "un faro", movimiento: "la cámara avanza", duracion: "30" }, null],
     ["pagina.revisar", { enlace: "https://ejemplo.com" }, null],
     ["clientes.buscar", { giro: "belleza", zona: "Heredia, Costa Rica" }, null],
+    ["gente.pregunta", { tema: "barbería" }, null],
     ["cuenta.seguir", { cuenta: "@platzi", red: "youtube" }, null],
   ];
 

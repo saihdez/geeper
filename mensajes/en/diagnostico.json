@@ -446,7 +446,8 @@
   "partes": {
     "etiqueta": "What do you want to do",
     "pagina": "Review a site",
-    "clientes": "Possible customers"
+    "clientes": "Possible customers",
+    "hablan": "What people ask"
   },
   "vigila": {
     "texto": "Review my businesses' sites every week on its own",

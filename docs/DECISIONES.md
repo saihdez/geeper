@@ -2636,6 +2636,30 @@ recomendado queda para cuando haya videos publicados.
 
 Los demás proyectos usan el comando `que-funciona` y la skill del mismo nombre, que corren este mismo código.
 
+## 144. «Qué pregunta la gente»: temas con lo que se busca, se pregunta y se ve (2026-12-28, ideas de last30days)
+
+[last30days](https://github.com/mvanhorn/last30days-skill) (MIT, v5.1.2) investiga un tema en redes y foros de los últimos 30 días. Se usa la idea, sin su código:
+`src/lib/conversacion.ts` (puro), `src/servicios/conversacion.ts` y la tercera parte de Diagnóstico (`/diagnostico?ver=hablan`).
+
+**Qué hace.** Con un tema de una o dos palabras trae lo que sugiere el buscador de Google, las dudas de los comentarios de YouTube y los videos con más vistas al
+día. Cada cosa abre «Crear video». Los temas seguidos se miran solos cada semana desde el worker, y hay aviso si aparece una búsqueda nueva. La IA sólo entra al
+pulsar «Dame ideas», y cada idea tiene que decir qué búsqueda o pregunta contesta.
+
+**Decisiones**
+- **Por tema, no por cuenta:** lo que destaca en otras cuentas es «Qué funciona» (§143).
+- **Sale de la PC sólo el tema**, sin cuenta ni sesión. Si una fuente no responde, la pantalla lo dice y se conserva lo demás.
+- **«Nueva» se compara con todo lo visto antes**, no con la última lista: las sugerencias cambian de orden cada día.
+- **La fecha de un comentario se muestra con mes y año:** YouTube la da aproximada.
+- **Un tema largo trae poco.** En la prueba real, «barbería» dio 7 preguntas y «pasteles por encargo», 1.
+
+**Se descartó**
+- Reddit (contesta 403 y no se salta el bloqueo), X, TikTok e Instagram (piden cuenta, cookies o un servicio de pago), Google Noticias (su RSS es de uso personal),
+  GDELT (vacío o lento) y Bluesky (casi todo publicidad en español).
+- Su plugin y su asistente: leen las cookies del navegador, ofrecen servicios de pago y bajan un programa ya compilado.
+
+Los demás proyectos usan el comando `ultimos-30` y su skill: el motor original con Hacker News, GitHub, YouTube y Polymarket, dentro de una caja que no ve claves,
+sesiones ni los discos.
+
 ## 145. Más claves a la vista y dependencias sin versión fija (2026-12-28, ideas de cyber-neo)
 
 [cyber-neo](https://github.com/soyenriquerocha/cyber-neo) (MIT, © 2026 Enrique Rocha) es una skill de revisión de seguridad. De sus 81 patrones de claves, se probó con

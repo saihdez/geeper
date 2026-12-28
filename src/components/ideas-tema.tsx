@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { PRESETS } from "@/lib/presets";
@@ -69,6 +70,7 @@ export function IdeasTema({ escrito, plantilla, alElegir }: { escrito: string; p
           {estado.cargando ? t("buscando") : estado.ideas ? t("buscarOtraVez") : t("buscarIdeas")}
         </button>
         <SelectorModelo tarea="ideas-tema" />
+        <Link className="text-xs text-cyan-300 underline" href={`/diagnostico?ver=hablan&tema=${encodeURIComponent(palabras.trim())}`}>{t("verGente")}</Link>
       </div>
       <UsarDatos para="temas" plantilla={plantilla} usar={usarDatos} alCambiar={setUsarDatos} />
       {estado.cargando && <p className="text-xs text-tenue" role="status">{t("mirando")}</p>}

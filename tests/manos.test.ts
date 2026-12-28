@@ -54,8 +54,10 @@ describe("manos: reconocer pedidos sin IA", () => {
   });
 
   it("web, campaña y juego", () => {
+    expect(entenderPedido("¿qué pregunta la gente sobre barbería?", c, sin)[0]).toMatchObject({ mano: "gente.pregunta", datos: { tema: "barbería" } });
     expect(entenderPedido("aprende de @platzi en YouTube", c, sin)[0]).toMatchObject({ mano: "cuenta.seguir", datos: { cuenta: "@platzi", red: "youtube" } });
     expect(entenderPedido("sigue a @salon.aurora", c, sin)[0]).toMatchObject({ mano: "cuenta.seguir", faltan: ["red"] });
+    expect(entenderPedido("dime lo que busca la gente", c, sin)[0]).toMatchObject({ mano: "gente.pregunta", faltan: ["tema"] });
     expect(entenderPedido("búscame clientes: salones de belleza en Heredia, Costa Rica", c, sin)[0]).toMatchObject({ mano: "clientes.buscar", datos: { giro: "belleza", zona: "Heredia, Costa Rica" } });
     expect(entenderPedido("revisa el SEO de https://ejemplo.com", c, sin)[0]).toMatchObject({ mano: "pagina.revisar", datos: { enlace: "https://ejemplo.com" } });
     expect(entenderPedido("hazme una web para mi panadería La Espiga", c, sin)[0]).toMatchObject({ mano: "web.crear", datos: { nombre: "panadería La Espiga" } });

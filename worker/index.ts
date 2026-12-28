@@ -12,6 +12,7 @@ import { cargarConfigDeArchivos, configuracionConsola, enviarAhora } from "@/ser
 import { db, prepararDb } from "@/lib/db";
 import { refrescarSiToca } from "@/servicios/estadisticas/refrescar";
 import { leerSiToca } from "@/servicios/referentes";
+import { mirarSiToca } from "@/servicios/conversacion";
 import { revisarSiToca } from "@/servicios/diagnostico";
 import { publicarLoQueToca } from "@/servicios/marketing/piloto";
 import { guardarFotoSiToca } from "@/lib/reporte-disco";
@@ -121,6 +122,23 @@ async function diagnosticoSiToca() {
     avisar(`No se pudo hacer la revisión semanal de las páginas: ${mensaje(e)} (se vuelve a probar en 30 min)`);
   } finally {
     diagnosticando = false;
+  }
+}
+
+/** Cada cuánto se mira si a un tema de «Qué pregunta la gente» le toca su vuelta semanal (sólo red, sin tarjeta). */
+const REVISAR_TEMAS_MS = 30 * 60 * 1000;
+let mirandoTema = false;
+
+async function temasSiToca() {
+  if (mirandoTema || apagando || enCurso.size) return;
+  mirandoTema = true;
+  try {
+    const c = await mirarSiToca();
+    if (c) avisar(`Qué pregunta la gente: al día «${c.tema}»`);
+  } catch (e) {
+    avisar(`No se pudo mirar qué pregunta la gente: ${mensaje(e)} (se vuelve a probar en 30 min)`);
+  } finally {
+    mirandoTema = false;
   }
 }
 
@@ -347,6 +365,7 @@ async function main() {
   const vigiaEstadisticas = setInterval(() => void estadisticasSiToca(), REVISAR_ESTADISTICAS_MS);
   const vigiaReferentes = setInterval(() => void referentesSiToca(), REVISAR_REFERENTES_MS);
   const vigiaCarpeta = setInterval(() => void carpetaSiToca(), ORDENAR_CARPETA_MS);
+  const vigiaTemas = setInterval(() => void temasSiToca(), REVISAR_TEMAS_MS);
   const vigiaDiagnostico = setInterval(() => void diagnosticoSiToca(), REVISAR_DIAGNOSTICO_MS);
   const vigiaPiloto = setInterval(() => void pilotoSiToca(), REVISAR_PILOTO_MS);
   // También al arrancar: si el motor se reinicia seguido, el reloj de abajo no llega a sonar.
@@ -395,6 +414,7 @@ async function main() {
     clearInterval(vigiaReferentes);
     clearInterval(vigiaPiloto);
     clearInterval(vigiaYtdlp);
+    clearInterval(vigiaTemas);
     clearInterval(vigiaDiagnostico);
     clearInterval(vigiaPaginas);
     clearInterval(vigiaCarpeta);

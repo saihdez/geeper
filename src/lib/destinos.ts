@@ -88,6 +88,7 @@ export const ACCESOS_DIRECTOS = {
   campana: "/anuncios/nueva",
   marketing: "/negocios/marketing",
   reporte: "/negocios/reporte",
+  gente: "/diagnostico?ver=hablan",
   opinion: "/opiniones",
   consola: "/juegos/consola",
   pc: "/juegos/pc",

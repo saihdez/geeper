@@ -35,6 +35,7 @@ import { POST as crearAccion } from "@/app/api/accion/route";
 import { POST as crearWeb } from "@/app/api/webs/route";
 import { POST as buscarClientes } from "@/app/api/clientes/route";
 import { POST as seguirCuenta } from "@/app/api/que-funciona/route";
+import { POST as mirarGente } from "@/app/api/conversacion/route";
 import { POST as revisarPagina } from "@/app/api/diagnostico/route";
 import { POST as replicarWeb } from "@/app/api/webs/replicar/route";
 import { ARTCRAFT } from "@/servicios/artcraft";
@@ -238,6 +239,12 @@ const cuentaSeguir: Hacer = async ({ d }) => {
   return { texto: `Estoy mirando los videos de ${d.cuenta}. En uno o dos minutos ves qué tienen en común los que destacan.`, href: "/que-funciona" };
 };
 
+const gentePregunta: Hacer = async ({ d }) => {
+  const c = await llamar<{ tema: string; buscan: { texto: string }[]; preguntan: unknown[] }>(mirarGente, "/api/conversacion", { tema: d.tema });
+  const primeras = c.buscan.slice(0, 3).map((b) => `«${b.texto}»`).join(", ");
+  return { texto: primeras ? `Sobre «${c.tema}» la gente busca ${primeras}. Ahí tienes el resto, sus dudas y un botón para hacer el video.` : `Encontré poco sobre «${c.tema}». Prueba con una palabra más general.`, href: "/diagnostico?ver=hablan" };
+};
+
 const campanaCrear: Hacer = async ({ d }) => {
   const r = await llamar<{ campana: { id: string } }>(crearCampana, "/api/anuncios", { nombre: d.nombre });
   return { texto: `Creé la campaña «${d.nombre}». Dentro la completas en pocos pasos.`, href: `/anuncios/${r.campana.id}` };
@@ -411,7 +418,7 @@ const shadyPedir: Hacer = async ({ d }) =>
 const HACEDORES: Record<string, Hacer> = {
   "video.crear": videoCrear, "video.armar": videoArmar, "video.traducir": videoTraducir, "video.musica": videoMusica,
   "video.voz": videoVoz, "video.publicar": videoPublicar, "clips.buscar": clipsBuscar, "ideas.video": ideasVideo,
-  "web.desdeOtra": webDesdeOtra, "web.crear": webCrear, "pagina.revisar": paginaRevisar, "clientes.buscar": clientesBuscar, "cuenta.seguir": cuentaSeguir, "campana.crear": campanaCrear, "juego.crear": juegoCrear,
+  "web.desdeOtra": webDesdeOtra, "web.crear": webCrear, "pagina.revisar": paginaRevisar, "clientes.buscar": clientesBuscar, "cuenta.seguir": cuentaSeguir, "gente.pregunta": gentePregunta, "campana.crear": campanaCrear, "juego.crear": juegoCrear,
   "app.instalar": appInstalar, "app.abrir": appAbrir, "avatar.crear": avatarCrear, "modelo.crear": modeloCrear, "oneshot.crear": oneShotCrear, "escena3d.crear": escena3dCrear,
   "invitacion.crear": invitacionCrear, "voz.clonar": vozClonar, "voz.disenar": vozDisenar, "audio.musica": audioMusica,
   "audio.voz": audioVoz, "imagen.crear": imagenCrear, "imagen.fondo": imagenFondo, "imagen.a3d": imagenA3d, "imagen.angulo": imagenAngulo,

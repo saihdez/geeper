@@ -10,6 +10,7 @@ import { negocioActivo } from "@/lib/negocios";
 import { anteriorDe, tipoDeEnlace, type Diagnostico as Datos } from "@/lib/diagnostico/tipos";
 import { Campo } from "./anuncios/ui";
 import { ClientesPosibles } from "./clientes-posibles";
+import { Conversacion } from "./conversacion";
 import { Aviso, Cargando, haceCuanto, pedir, postJson, useSondeo } from "./comun";
 import { useDeNegocio } from "./de-negocio";
 import { ResultadoDiagnostico } from "./diagnostico-resultado";
@@ -17,11 +18,14 @@ import { CabeceraEstudio } from "./estudio-comun";
 import { useNegocios } from "./use-negocios";
 
 const mensaje = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const PARTES = ["pagina", "clientes", "hablan"] as const;
+type Parte = (typeof PARTES)[number];
 const PERFIL_VACIO = { nombre: "", oficio: "", bio: "", ganchos: "", alcance: "", visitas: "", clics: "" };
 const entero = (t: string) => (/\d/.test(t) ? Number(t.replace(/\D/g, "")) : undefined);
 
 export function Diagnostico() {
   const t = useTranslations("diagnostico");
+  const tGente = useTranslations("conversacion");
   const { lista } = useNegocios();
   const negocio = lista ? negocioActivo(lista) : null;
   const { datos, error, recargar } = useSondeo<{ diagnosticos: Datos[]; vigila: boolean }>("/api/diagnostico", (d) => (d?.diagnosticos.some((x) => x.estado === "corriendo") ? 1500 : 60_000));
@@ -32,7 +36,8 @@ export function Diagnostico() {
   const [abierto, setAbierto] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [fallo, setFallo] = useState<string | null>(null);
-  const [parte, setParte] = useState<"pagina" | "clientes">(useSearchParams().get("ver") === "clientes" ? "clientes" : "pagina");
+  const ver = useSearchParams().get("ver");
+  const [parte, setParte] = useState<Parte>(PARTES.find((p) => p === ver) ?? "pagina");
   const idAyuda = useId();
 
   // El enlace de su negocio ya puesto: con un toque sale el primer diagnóstico.
@@ -144,11 +149,11 @@ export function Diagnostico() {
 
   return (
     <div className="space-y-6">
-      <CabeceraEstudio titulo={t("titulo")} texto={t("texto")} />
+      <CabeceraEstudio titulo={t("titulo")} texto={parte === "hablan" ? tGente("intro") : t("texto")} />
       <div className="segmentado max-w-full" role="group" aria-label={t("partes.etiqueta")}>
-        {(["pagina", "clientes"] as const).map((p) => <button key={p} type="button" className="segmento min-w-0" aria-pressed={parte === p} onClick={() => setParte(p)}>{t(`partes.${p}`)}</button>)}
+        {PARTES.map((p) => <button key={p} type="button" className="segmento min-w-0" aria-pressed={parte === p} onClick={() => setParte(p)}>{t(`partes.${p}`)}</button>)}
       </div>
-      {parte === "clientes" ? <ClientesPosibles revisarWeb={(e) => { setParte("pagina"); setEscrito(e); void revisar(e, false); }} /> : paginas()}
+      {parte === "clientes" ? <ClientesPosibles revisarWeb={(e) => { setParte("pagina"); setEscrito(e); void revisar(e, false); }} /> : parte === "hablan" ? <Conversacion /> : paginas()}
     </div>
   );
 

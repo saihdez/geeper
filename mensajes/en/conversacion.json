@@ -1,0 +1,39 @@
+{
+  "intro": "Type a topic and I show you what people search for, ask and watch, so your next video answers something they already care about.",
+  "tema": "What topic?",
+  "ejemplo": "barbershop",
+  "mirar": "Look",
+  "mirando": "Looking…",
+  "prueba": "Try:",
+  "tarda": "Looking at what people search for and ask about “{tema}”. It takes about 15 seconds.",
+  "deDonde": "One or two words work best. I look at Google search and YouTube; only the topic is sent.",
+  "tusTemas": "Your topics",
+  "mirado": "Checked {cuando}",
+  "seguir": "Every week",
+  "otraVez": "Refresh",
+  "quitar": "Remove",
+  "partes": { "etiqueta": "What do you want to see", "buscan": "Searches", "preguntan": "Questions", "videos": "Videos", "ideas": "Ideas" },
+  "nueva": "New",
+  "crear": "Create video",
+  "contestar": "Answer",
+  "gustas": "{n, plural, one {# person liked it} other {# people liked it}}",
+  "verComentario": "See the comment",
+  "porDia": "{n} views a day",
+  "vistas": "{n} in total",
+  "vacio": {
+    "buscan": "Search doesn't complete anything for that topic. Try a more general word.",
+    "preguntan": "I found no clear questions in the comments. Look at what people search for.",
+    "videos": "I found no videos from this year about that in your language."
+  },
+  "sin": {
+    "buscador": "Search didn't answer this time. If you had checked this topic before, you see the last results.",
+    "youtube": "YouTube didn't answer this time. If you had checked this topic before, you see the last results."
+  },
+  "noRespondio": "No answer this time. Try “Look again” in a while.",
+  "ideasTexto": "The AI proposes five videos. Each one answers something people searched for or asked, and I tell you what.",
+  "dameIdeas": "Give me ideas",
+  "otras": "Give me others",
+  "pensando": "Thinking…",
+  "empieza": "Start by saying:",
+  "contesta": "Answers: “{texto}”"
+}

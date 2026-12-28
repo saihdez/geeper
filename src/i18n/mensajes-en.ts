@@ -21,6 +21,7 @@ import shadyAprendido from "../../mensajes/en/shady-aprendido.json";
 import servidor from "../../mensajes/en/servidor.json";
 import voces from "../../mensajes/en/voces.json";
 import clientes from "../../mensajes/en/clientes.json";
+import conversacion from "../../mensajes/en/conversacion.json";
 import diagnostico from "../../mensajes/en/diagnostico.json";
 import ensayo from "../../mensajes/en/ensayo.json";
 import grabar from "../../mensajes/en/grabar.json";
@@ -34,5 +35,5 @@ import frases_datos from "../../mensajes/en/frases/datos.json";
 /** Frases del servidor y de los datos (src/lib/frases-servidor.ts): las de servidor.json y las de mensajes/en/frases/. */
 const frases = { ...servidor.frases, ...frases_anuncios, ...frases_catalogos, ...frases_sistema, ...frases_datos };
 
-const mensajes = { ...nucleo, editor, paneles, ajustes, anuncios, media, invitaciones, escenas, shady, shadyImagenes, shadySites, shadyProgramadas, shadyProyectos, shadyMapas, shadySeguridad, shadyAprendido, servidor: { ...servidor, frases }, voces, diagnostico, clientes, ensayo, grabar, tv, queFunciona };
+const mensajes = { ...nucleo, editor, paneles, ajustes, anuncios, media, invitaciones, escenas, shady, shadyImagenes, shadySites, shadyProgramadas, shadyProyectos, shadyMapas, shadySeguridad, shadyAprendido, servidor: { ...servidor, frases }, voces, diagnostico, clientes, conversacion, ensayo, grabar, tv, queFunciona };
 export default mensajes;
