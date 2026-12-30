@@ -3,6 +3,7 @@
   "tuCarpetaDejoDeRecibirCopias": "The disk is almost full: your folder stopped receiving new copies.",
   "rustyfilesTodaviaNoEstaListo": "rustyfiles is not ready for this system yet.",
   "elAntivirusNoDejoInstalarRustyfiles": "The antivirus or the system did not allow installing rustyfiles. The usual explorer is still used.",
+  "aTuLinuxLeFaltaParaRustyfiles": "Your Linux is missing this to open rustyfiles: {faltan}. Install it from your software manager and try again. Your usual file manager is still being used.",
   "rustyfilesNoQuedoInstalado": "The installer finished, but rustyfiles was not installed.",
   "laIaNoPudoEntenderComo": "The AI couldn't understand how you want the music: try with different words.",
   "esaVozYaNoEstaElige": "That voice is no longer available: choose another.",

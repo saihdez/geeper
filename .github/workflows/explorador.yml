@@ -23,7 +23,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2022, macos-15, ubuntu-24.04]
+        os: [windows-2022, macos-26, macos-15, ubuntu-24.04]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
@@ -34,7 +34,16 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # El Ubuntu de GitHub no trae una biblioteca que rustyfiles necesita, y macOS 15 es demasiado viejo.
+      - name: Donde no puede abrir, Geeper lo dice y no cambia nada
+        if: matrix.os == 'ubuntu-24.04' || matrix.os == 'macos-15'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: pnpm exec tsx scripts/escritorio/probar-explorador.ts no-sirve
+      - if: runner.os == 'Linux'
+        run: sudo apt-get install -y libxkbcommon-x11-0
       - name: rustyfiles se instala, queda de predeterminado y abre una carpeta
+        if: matrix.os != 'macos-15'
         shell: bash
         env:
           GITHUB_TOKEN: ${{ github.token }}

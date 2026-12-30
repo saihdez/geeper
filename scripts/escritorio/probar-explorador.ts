@@ -25,17 +25,27 @@ globalThis.fetch = (url, op) => {
   return pedir(url, { ...op, headers });
 };
 
+const deCarpetas = () => leer("xdg-mime", ["query", "default", "inode/directory"]);
+
 async function main() {
+  // Con «no-sirve»: en este equipo rustyfiles no puede abrir, y Geeper tiene que decirlo y no cambiar nada.
+  const noSirve = process.argv[2] === "no-sirve";
+  if (noSirve && LUGAR === "mac") return exigir(!(await estadoExplorador()).disponible, "en este macOS no se ofrece");
+  const antes = LUGAR === "linux" ? await deCarpetas() : "";
   instalarExplorador();
   for (let fase = ""; fase !== "lista"; await esperar(500)) {
     const e = await estadoExplorador();
+    if (noSirve && e.fase === "error") {
+      exigir(/le falta esto/.test(e.detalle), e.detalle);
+      return exigir(!(await rutaRustyfiles()) && (await deCarpetas()) === antes, "no cambia nada");
+    }
     if (e.fase === "error") throw new Error(`FALLÓ: instalar (${e.detalle})`);
     if (e.fase !== fase) console.log((fase = e.fase));
   }
   const programa = await rutaRustyfiles();
   exigir(!!programa, `rustyfiles queda instalado en ${programa}`);
   if (LUGAR === "mac") exigir((await leer("defaults", ["read", "-g", "NSFileViewer"])) === "com.rustyfiles.mac", "«Mostrar en Finder» pasa a rustyfiles");
-  if (LUGAR === "linux") exigir((await leer("xdg-mime", ["query", "default", "inode/directory"])) === "com.rustyfiles.linux.desktop", "las carpetas se abren con rustyfiles");
+  if (LUGAR === "linux") exigir((await deCarpetas()) === "com.rustyfiles.linux.desktop", "las carpetas se abren con rustyfiles");
   if (LUGAR === "windows") {
     await esperar(5000);
     exigir(/rustyfiles/i.test(await leer("tasklist", ["/FI", "IMAGENAME eq rustyfiles.exe"])), "rustyfiles se abre para preguntar si es el predeterminado");

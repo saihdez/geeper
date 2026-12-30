@@ -15,10 +15,10 @@ import { correr } from "./proceso";
 
 const ULTIMA = "https://api.github.com/repos/gelenmedya/rustyfiles/releases/latest";
 
-/** El instalador de esta computadora, o null donde rustyfiles no sirve (otros procesadores en Linux). */
-export function archivoRustyfiles(lugar: Lugar, arch: string): string | null {
+/** El instalador de esta computadora, o null donde rustyfiles no sirve: otros procesadores en Linux y macOS anterior al 26 (`sistema` 25 de Darwin), donde no abre. */
+export function archivoRustyfiles(lugar: Lugar, arch: string, sistema = os.release()): string | null {
   if (lugar === "linux") return arch === "x64" ? "rustyfiles-linux-x86_64.AppImage" : arch === "arm64" ? "rustyfiles-linux-aarch64.AppImage" : null;
-  if (lugar === "mac") return "rustyfiles-mac.dmg";
+  if (lugar === "mac") return parseInt(sistema) >= 25 ? "rustyfiles-mac.dmg" : null;
   return arch === "arm64" ? "rustyfiles-win-arm64-Setup.exe" : "rustyfiles-win-Setup.exe";
 }
 
@@ -41,12 +41,19 @@ export function fichaLinux(programa: string): string {
   return `[Desktop Entry]\nType=Application\nName=rustyfiles\nExec=${orden} %U\nIcon=${icono}\nTerminal=false\nCategories=System;FileTools;FileManager;Utility;Core;\nMimeType=inode/directory;\n`;
 }
 
+/** Las bibliotecas que le faltan a este Linux, según `ldd` (función pura). */
+export const bibliotecasQueFaltan = (ldd: string) => [...ldd.matchAll(/^\s*(\S+) => not found/gm)].map((m) => m[1]!);
+
 /**
  * Abre el AppImage en su carpeta en vez de correrlo entero: así no pide FUSE, que muchos Linux ya no traen.
  * La copia anterior sólo se quita cuando la nueva está completa.
  */
 async function ponerEnLinux(appimage: string, tmp: string): Promise<void> {
   await correr(appimage, ["--appimage-extract"], { cwd: tmp, timeout: 300_000, signal: null });
+  // Sin ellas no abre, y como predeterminado dejaría a la persona sin poder abrir carpetas: se mira antes de tocar nada.
+  const { stdout } = await correr("ldd", [path.join(tmp, "squashfs-root", "usr", "bin", "rustyfiles")], { permitirFallo: true, timeout: 30_000, signal: null }).catch(() => ({ stdout: "" }));
+  const faltan = bibliotecasQueFaltan(stdout).join(", ");
+  if (faltan) throw new Error(`A tu Linux le falta esto para abrir rustyfiles: ${faltan}. Instálalo desde tu gestor de programas y prueba de nuevo. Se sigue usando el explorador de siempre.`);
   const destino = path.join(datosLinux(), "rustyfiles-app"); // «rustyfiles» a secas es de sus propios datos
   const nuevo = `${destino}.nuevo`;
   await fs.mkdir(datosLinux(), { recursive: true });

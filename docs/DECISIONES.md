@@ -2076,6 +2076,8 @@ o si no arranca, el explorador del sistema. No hay ajuste que cambiar: al desins
   rustyfiles dejó de hacerlo sin preguntar porque Defender lo tomaba por un troyano, y le pasaría a Geeper.
   En Linux, solo: queda como el programa que abre las carpetas (`xdg-mime`), sin administrador y sólo para esa persona. Se abre su AppImage en
   `~/.local/share/rustyfiles-app` para no depender de FUSE. rustyfiles en Linux es beta.
+- **Sólo donde abre:** en macOS anterior al 26 no se ofrece, y en Linux se mira con `ldd` que no falte ninguna biblioteca. Si falta, se dice cuál y no se cambia nada: un explorador
+  predeterminado que no abre deja a la persona sin poder ver sus carpetas.
 - **La prueba real** es `scripts/escritorio/probar-explorador.ts`; cambia el explorador del equipo, así que sólo corre en GitHub.
 - **Para deshacerlo**, en los ajustes de rustyfiles y antes de borrarlo.
 - **El instalador todavía no lleva firma** y Defender puede marcarlo (issue 1200 de su repo). Si lo bloquea, Geeper lo dice y no lo esquiva.

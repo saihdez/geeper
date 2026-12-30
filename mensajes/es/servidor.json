@@ -3,6 +3,7 @@
   "tuCarpetaDejoDeRecibirCopias": "Queda poco espacio en el disco: tu carpeta dejó de recibir copias nuevas.",
   "rustyfilesTodaviaNoEstaListo": "rustyfiles todavía no está listo para este sistema.",
   "elAntivirusNoDejoInstalarRustyfiles": "El antivirus o el sistema no dejó instalar rustyfiles. Se sigue usando el explorador de siempre.",
+  "aTuLinuxLeFaltaParaRustyfiles": "A tu Linux le falta esto para abrir rustyfiles: {faltan}. Instálalo desde tu gestor de programas y prueba de nuevo. Se sigue usando el explorador de siempre.",
   "rustyfilesNoQuedoInstalado": "El instalador terminó, pero rustyfiles no quedó instalado.",
   "laIaNoPudoEntenderComo": "La IA no pudo entender cómo quieres la música: prueba con otras palabras.",
   "esaVozYaNoEstaElige": "Esa voz ya no está: elige otra.",

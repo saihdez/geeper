@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { lugaresRustyfiles, ordenExplorador } from "@/lib/explorador";
-import { archivoRustyfiles, descargaVerificable, fichaLinux, ordenesPredeterminado } from "@/lib/instalar-explorador";
+import { archivoRustyfiles, bibliotecasQueFaltan, descargaVerificable, fichaLinux, ordenesPredeterminado } from "@/lib/instalar-explorador";
 
 const RF = "/mnt/c/Users/ana/AppData/Local/rustyfiles/current/rustyfiles.exe";
 
@@ -43,6 +43,11 @@ describe("explorador de archivos", () => {
     expect(ordenesPredeterminado("wsl", RF)).toEqual([[RF, []]]);
   });
 
+  it("en Linux ve qué biblioteca falta antes de dejarlo de predeterminado", () => {
+    expect(bibliotecasQueFaltan("\tlibxkbcommon.so.0 => /lib/libxkbcommon.so.0 (0x00007e)\n\tlibxkbcommon-x11.so.0 => not found\n")).toEqual(["libxkbcommon-x11.so.0"]);
+    expect(bibliotecasQueFaltan("\tlibc.so.6 => /lib/libc.so.6 (0x00007e)\n")).toEqual([]);
+  });
+
   it("sólo acepta el archivo oficial con su huella", () => {
     const url = "https://github.com/gelenmedya/rustyfiles/releases/download/v1/rustyfiles-win-Setup.exe";
     const con = (x: object) => ({ assets: [{ name: "rustyfiles-win-Setup.exe", digest: `sha256:${"A".repeat(64)}`, browser_download_url: url, ...x }] });
@@ -50,6 +55,8 @@ describe("explorador de archivos", () => {
     expect(archivoRustyfiles("linux", "x64")).toBe("rustyfiles-linux-x86_64.AppImage");
     expect(archivoRustyfiles("linux", "arm64")).toBe("rustyfiles-linux-aarch64.AppImage");
     expect(archivoRustyfiles("linux", "ia32")).toBeNull();
+    expect(archivoRustyfiles("mac", "arm64", "25.1.0")).toBe("rustyfiles-mac.dmg");
+    expect(archivoRustyfiles("mac", "arm64", "24.6.0")).toBeNull();
     expect(descargaVerificable(con({}), "rustyfiles-win-Setup.exe")).toEqual({ url, sha256: "a".repeat(64) });
     expect(descargaVerificable(con({ digest: null }), "rustyfiles-win-Setup.exe")).toBeNull();
     expect(descargaVerificable(con({ browser_download_url: "https://rustyfiles.org/x.exe" }), "rustyfiles-win-Setup.exe")).toBeNull();
