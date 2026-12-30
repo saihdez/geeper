@@ -14,6 +14,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: explorador-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   probar:
     strategy:
@@ -32,4 +36,6 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: rustyfiles se instala, queda de predeterminado y abre una carpeta
         shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: ${{ runner.os == 'Linux' && 'xvfb-run -a' || '' }} pnpm exec tsx scripts/escritorio/probar-explorador.ts

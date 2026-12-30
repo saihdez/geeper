@@ -16,6 +16,15 @@ const exigir = (bien: boolean, que: string) => {
 const esperar = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const leer = async (cmd: string, args: string[]) => (await correr(cmd, args, { permitirFallo: true, timeout: 30_000, signal: null })).stdout.trim();
 
+// Las máquinas de GitHub comparten el límite de consultas anónimas: la prueba se identifica con el permiso del flujo.
+const pedir = globalThis.fetch;
+globalThis.fetch = (url, op) => {
+  if (!process.env.GITHUB_TOKEN || !String(url).startsWith("https://api.github.com/")) return pedir(url, op);
+  const headers = new Headers(op?.headers);
+  headers.set("authorization", `Bearer ${process.env.GITHUB_TOKEN}`);
+  return pedir(url, { ...op, headers });
+};
+
 async function main() {
   instalarExplorador();
   for (let fase = ""; fase !== "lista"; await esperar(500)) {
