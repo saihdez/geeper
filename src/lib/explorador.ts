@@ -25,10 +25,14 @@ export function datosLocales(): Promise<string> {
   return local;
 }
 
+/** Donde Linux guarda lo que se instala sólo para esta persona. */
+export const datosLinux = () => process.env.XDG_DATA_HOME || path.join(os.homedir(), ".local", "share");
+
 /** Dónde queda rustyfiles según cómo se instaló: con su instalador, con su script o con Scoop (función pura). */
 export function lugaresRustyfiles(lugar: Lugar, datos: string): string[] {
   if (lugar === "mac") return ["/Applications/rustyfiles.app"];
-  if (lugar === "linux") return [];
+  // El que pone Geeper (en la carpeta de datos de la persona) o el de su paquete .deb o .rpm.
+  if (lugar === "linux") return [path.posix.join(datos, "rustyfiles-app", "AppRun"), "/usr/bin/rustyfiles"];
   const p = lugar === "windows" ? path.win32 : path.posix;
   return [
     p.join(datos, "rustyfiles", "current", "rustyfiles.exe"),
@@ -39,8 +43,7 @@ export function lugaresRustyfiles(lugar: Lugar, datos: string): string[] {
 
 /** El rustyfiles instalado, o null. Se mira cada vez: así vale apenas se instala y deja de valer si se quita. */
 export async function rutaRustyfiles(): Promise<string | null> {
-  if (LUGAR === "linux") return null;
-  const datos = LUGAR === "mac" ? "" : await datosLocales().catch(() => null);
+  const datos = LUGAR === "mac" ? "" : LUGAR === "linux" ? datosLinux() : await datosLocales().catch(() => null);
   return datos === null ? null : (lugaresRustyfiles(LUGAR, datos).find((r) => existsSync(r)) ?? null);
 }
 
@@ -51,7 +54,7 @@ export function ordenExplorador(lugar: Lugar, ruta: string, marcar: boolean, rus
     if (rustyfiles) return ["open", ["-a", rustyfiles, marcar ? path.posix.dirname(ruta) : ruta]];
     return ["open", marcar ? ["-R", ruta] : [ruta]];
   }
-  if (lugar === "linux") return ["xdg-open", [marcar ? path.posix.dirname(ruta) : ruta]];
+  if (lugar === "linux" && !rustyfiles) return ["xdg-open", [marcar ? path.posix.dirname(ruta) : ruta]];
   if (rustyfiles) return [rustyfiles, marcar ? ["--select", ruta] : [ruta]];
   return ["explorer.exe", [marcar ? `/select,${ruta}` : ruta]];
 }

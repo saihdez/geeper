@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { lugaresRustyfiles, ordenExplorador } from "@/lib/explorador";
-import { archivoRustyfiles, descargaVerificable } from "@/lib/instalar-explorador";
+import { archivoRustyfiles, descargaVerificable, fichaLinux, ordenesPredeterminado } from "@/lib/instalar-explorador";
 
 const RF = "/mnt/c/Users/ana/AppData/Local/rustyfiles/current/rustyfiles.exe";
 
@@ -23,19 +23,33 @@ describe("explorador de archivos", () => {
     expect(ordenExplorador("mac", "/v/a.mp4", true, "/Applications/rustyfiles.app")).toEqual(["open", ["-a", "/Applications/rustyfiles.app", "/v"]]);
     expect(ordenExplorador("mac", "/v/a.mp4", true, null)).toEqual(["open", ["-R", "/v/a.mp4"]]);
     expect(ordenExplorador("linux", "/v/a.mp4", true, null)).toEqual(["xdg-open", ["/v"]]);
+    expect(ordenExplorador("linux", "/v/a.mp4", true, "/d/rustyfiles/AppRun")).toEqual(["/d/rustyfiles/AppRun", ["--select", "/v/a.mp4"]]);
   });
 
   it("lo busca donde lo dejan su instalador, su script y Scoop", () => {
     expect(lugaresRustyfiles("wsl", "/mnt/c/Users/ana/AppData/Local")).toEqual([RF, "/mnt/c/Users/ana/AppData/Local/Programs/rustyfiles/rustyfiles.exe", "/mnt/c/Users/ana/scoop/apps/rustyfiles/current/rustyfiles.exe"]);
     expect(lugaresRustyfiles("windows", "C:\\Users\\ana\\AppData\\Local")[0]).toBe("C:\\Users\\ana\\AppData\\Local\\rustyfiles\\current\\rustyfiles.exe");
-    expect(lugaresRustyfiles("linux", "")).toEqual([]);
+    expect(lugaresRustyfiles("linux", "/home/ana/.local/share")).toEqual(["/home/ana/.local/share/rustyfiles-app/AppRun", "/usr/bin/rustyfiles"]);
+  });
+
+  it("al instalarlo queda de predeterminado: en Mac solo, en Windows con la pregunta de rustyfiles y sin tocar el registro", () => {
+    const mac = ordenesPredeterminado("mac", "/Applications/rustyfiles.app");
+    expect(mac[0]).toEqual(["defaults", ["write", "-g", "NSFileViewer", "-string", "com.rustyfiles.mac"]]);
+    expect(mac[1]![1].at(-1)).toContain('$("public.folder")');
+    expect(ordenesPredeterminado("linux", "/d/rustyfiles/AppRun")).toEqual([["xdg-mime", ["default", "com.rustyfiles.linux.desktop", "inode/directory"]]]);
+    expect(fichaLinux("/d/rustyfiles/AppRun")).toContain("\nExec=/d/rustyfiles/AppRun %U\nIcon=/d/rustyfiles/rustyfiles.png\n");
+    expect(fichaLinux("/mi casa/AppRun")).toContain('\nExec="/mi casa/AppRun" %U\n');
+    expect(ordenesPredeterminado("windows", RF)).toEqual([[RF, []]]);
+    expect(ordenesPredeterminado("wsl", RF)).toEqual([[RF, []]]);
   });
 
   it("sólo acepta el archivo oficial con su huella", () => {
     const url = "https://github.com/gelenmedya/rustyfiles/releases/download/v1/rustyfiles-win-Setup.exe";
     const con = (x: object) => ({ assets: [{ name: "rustyfiles-win-Setup.exe", digest: `sha256:${"A".repeat(64)}`, browser_download_url: url, ...x }] });
     expect(archivoRustyfiles("wsl", "x64")).toBe("rustyfiles-win-Setup.exe");
-    expect(archivoRustyfiles("linux", "x64")).toBeNull();
+    expect(archivoRustyfiles("linux", "x64")).toBe("rustyfiles-linux-x86_64.AppImage");
+    expect(archivoRustyfiles("linux", "arm64")).toBe("rustyfiles-linux-aarch64.AppImage");
+    expect(archivoRustyfiles("linux", "ia32")).toBeNull();
     expect(descargaVerificable(con({}), "rustyfiles-win-Setup.exe")).toEqual({ url, sha256: "a".repeat(64) });
     expect(descargaVerificable(con({ digest: null }), "rustyfiles-win-Setup.exe")).toBeNull();
     expect(descargaVerificable(con({ browser_download_url: "https://rustyfiles.org/x.exe" }), "rustyfiles-win-Setup.exe")).toBeNull();
