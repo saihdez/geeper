@@ -8,9 +8,12 @@ import { sinLecturasDeCache } from "@/servicios/shady/tokens";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import type { Conector } from "@/servicios/shady/complementos";
+import { BorrarCarpeta, type Borrable } from "./shady-borrar-carpeta";
 import { CategoriaPlugin, ConPista } from "./shady-categoria";
 import { ListaConectores } from "./shady-conectores";
 import { PanelHarness } from "./shady-harness";
+import { PesoSkills } from "./shady-reposo";
+import type { Reposo } from "@/servicios/shady/reposo";
 import { CATEGORIAS } from "@/servicios/shady/categorias";
 import { pedir, postJson } from "./comun";
 import type { Tokens } from "@/servicios/shady/tokens";
@@ -22,7 +25,7 @@ export interface ResumenCharla { id: string; titulo: string; creada: string; act
 export interface Marca { fijada?: boolean; titulo?: string }
 export interface TareaLista { pr?: { numero: number; cerradoEnGithub?: boolean }; urlPr?: string; tokens?: Tokens; id: string; repo: string; estado: "trabajando" | "lista" | "error" | "integrada" | "descartada"; pedido: string; creada?: string; ayudantes?: number }
 /** Las secciones de «Más» (como las de ChatGPT): cada una tiene su vista en src/components/shady-<sección>.tsx. */
-export const SECCIONES = ["imagenes", "sites", "programadas", "proyectos", "mapas", "seguridad", "entregas"] as const;
+export const SECCIONES = ["imagenes", "sites", "programadas", "proyectos", "mapas", "seguridad", "aprendido", "entregas"] as const;
 export type Seccion = (typeof SECCIONES)[number];
 export type Vista = { tipo: "nueva" } | { tipo: "charla"; id: string } | { tipo: "tarea"; id: string } | { tipo: "plugins" } | { tipo: "packs" } | { tipo: Exclude<Seccion, "mapas">; id?: string } | { tipo: "mapas"; id?: string; visor?: import("./shady-visor").VisorMapa };
 
@@ -102,6 +105,7 @@ const D = {
   entregas: "M3 4h18v16H3ZM9 4v16M15 4v16M5 8h2M11 11h2M17 15h2",
   mapas: "M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2ZM9 4v14M15 6v14",
   seguridad: "M12 3 4 6v6c0 4.5 3.2 7.7 8 9 4.8-1.3 8-4.5 8-9V6ZM9 12l2 2 4-4",
+  aprendido: "M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.6 1 1.5 1 2.5h6c0-1 .3-1.9 1-2.5A6 6 0 0 0 12 3Z",
 };
 
 export const FILA = "group flex w-full min-w-0 items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-sm transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-white/[.06] aria-[current=true]:bg-white/[.09]";
@@ -329,13 +333,15 @@ export function cambiosPorRepo(elementos: Elemento[], repos: string[], lista: Pu
   return { publicaciones, porRepo, enlaces };
 }
 
-export function BarraShady({ vista, ir, repos, historial, proyectos = [] }: {
+export function BarraShady({ vista, ir, repos, historial, proyectos = [], porConfirmar = 0 }: {
   vista: Vista;
   ir: (v: Vista) => void;
   repos: string[];
   historial: ReturnType<typeof useHistorial>;
   /** Los proyectos (carpetas de conversaciones con sus instrucciones): src/components/shady-proyectos.tsx. */
   proyectos?: ResumenProyecto[];
+  /** Reglas de «Lo aprendido» que esperan el «sí». */
+  porConfirmar?: number;
 }) {
   const t = useTranslations("shady.historial");
   const [buscando, setBuscando] = useState(false);
@@ -361,14 +367,22 @@ export function BarraShady({ vista, ir, repos, historial, proyectos = [] }: {
     try { await fn(); } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
     await historial.recargar();
   };
-  const actual = (e: Elemento) => vista.tipo === e.tipo && "id" in vista && vista.id === e.id;
+  const borrarUna = async (e: Borrable) => {
+    if (e.tipo === "charla") return pedir(`/api/shady/charlas/${e.id}`, { method: "DELETE" });
+    await postJson(`/api/shady/tareas/${e.id}/borrar`, {});
+    await pedir(`/api/shady/marcas/${e.id}`, { method: "DELETE" });
+  };
+  const alBorrarCarpeta = async (borradas: Borrable[]) => {
+    if (borradas.some(actual)) ir({ tipo: "nueva" });
+    await historial.recargar();
+  };
+  const actual = (e: Borrable) => vista.tipo === e.tipo && "id" in vista && vista.id === e.id;
   const fila = (e: Elemento) => (
     <FilaHistorial key={`${e.tipo}:${e.id}`} e={e} actual={actual(e)} abrir={() => ir({ tipo: e.tipo, id: e.id })}
       fijar={() => accion(() => patch(e.tipo === "charla" ? `/api/shady/charlas/${e.id}` : `/api/shady/marcas/${e.id}`, { fijada: !e.fijada }))}
       renombrar={(titulo) => accion(() => patch(e.tipo === "charla" ? `/api/shady/charlas/${e.id}` : `/api/shady/marcas/${e.id}`, { titulo }))}
       borrar={() => accion(async () => {
-        if (e.tipo === "charla") await pedir(`/api/shady/charlas/${e.id}`, { method: "DELETE" });
-        else { await postJson(`/api/shady/tareas/${e.id}/borrar`, {}); await pedir(`/api/shady/marcas/${e.id}`, { method: "DELETE" }); }
+        await borrarUna(e);
         if (actual(e)) ir({ tipo: "nueva" });
       })} />
   );
@@ -383,6 +397,8 @@ export function BarraShady({ vista, ir, repos, historial, proyectos = [] }: {
     </div>
   );
 
+  const cuenta = porConfirmar > 0 && <span className="ml-auto rounded-full bg-white/10 px-2 text-xs tabular-nums"><span aria-hidden="true">{porConfirmar}</span><span className="sr-only">{t("porConfirmar", { n: porConfirmar })}</span></span>;
+
   function barraBusqueda() {
     return (
       <div className="space-y-0.5">
@@ -395,13 +411,13 @@ export function BarraShady({ vista, ir, repos, historial, proyectos = [] }: {
               onChange={(e) => setBusqueda(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") { setBuscando(false); setBusqueda(""); } }} />
           </div>
         )}
-        <button type="button" className={FILA} aria-expanded={abiertoMas} onClick={() => setMas((m) => !m)}><Icono d={D.mas} />{t("mas")}</button>
+        <button type="button" className={FILA} aria-expanded={abiertoMas} onClick={() => setMas((m) => !m)}><Icono d={D.mas} />{t("mas")}{!abiertoMas && cuenta}</button>
         {abiertoMas && (
           <div className="ml-3 space-y-0.5 border-l border-white/[.08] pl-1.5">
             <button type="button" className={FILA} aria-current={vista.tipo === "plugins"} onClick={() => ir({ tipo: "plugins" })}><Icono d={D.plugins} />{t("plugins")}</button>
             <button type="button" className={FILA} aria-current={vista.tipo === "packs"} onClick={() => ir({ tipo: "packs" })}><Icono d={D.packs} />{t("packs")}</button>
             {SECCIONES.map((x) => (
-              <button key={x} type="button" className={FILA} aria-current={vista.tipo === x} onClick={() => ir({ tipo: x })}><Icono d={D[x]} />{t(`secciones.${x}`)}</button>
+              <button key={x} type="button" className={FILA} aria-current={vista.tipo === x} onClick={() => ir({ tipo: x })}><Icono d={D[x]} />{t(`secciones.${x}`)}{x === "aprendido" && cuenta}</button>
             ))}
           </div>
         )}
@@ -424,9 +440,12 @@ export function BarraShady({ vista, ir, repos, historial, proyectos = [] }: {
               <>
                 {proyectos.map((p) => (
                   <div key={p.id}>
-                    <button type="button" className={FILA} aria-current={vista.tipo === "proyectos" && vista.id === p.id} onClick={() => ir({ tipo: "proyectos", id: p.id })}>
-                      <Icono d={D.carpeta} /><span className="truncate">{p.nombre}</span>{p.charlas.length > 0 && <span className="ml-auto text-xs text-tenue">{p.charlas.length}</span>}
-                    </button>
+                    <div className="flex items-center">
+                      <button type="button" className={`${FILA} flex-1`} aria-current={vista.tipo === "proyectos" && vista.id === p.id} onClick={() => ir({ tipo: "proyectos", id: p.id })}>
+                        <Icono d={D.carpeta} /><span className="truncate">{p.nombre}</span>{p.charlas.length > 0 && <span className="ml-auto text-xs text-tenue">{p.charlas.length}</span>}
+                      </button>
+                      <BorrarCarpeta carpeta={p.nombre} lista={p.charlas.map((c) => ({ id: c.id, tipo: "charla" as const }))} borrarUna={borrarUna} alTerminar={alBorrarCarpeta} />
+                    </div>
                     {p.charlas.length > 0 && (
                       <div className="pl-3">
                         {p.charlas.slice(0, 5).map((c) => (
@@ -458,6 +477,7 @@ export function BarraShady({ vista, ir, repos, historial, proyectos = [] }: {
                         <Icono d={D.publicar} className="size-3.5" />
                       </button>
                     )}
+                    <BorrarCarpeta carpeta={r} lista={lista} borrarUna={borrarUna} alTerminar={alBorrarCarpeta} />
                   </div>
                   {!cerrados[`repo:${r}`] && publicaciones.get(r)?.commit && (
                     <CambiosPendientes repo={r} recargar={historial.recargar} publicar={() => void revisar(r)} />
@@ -558,7 +578,7 @@ type Categoria = (typeof CATEGORIAS)[number];
 interface Skill { nombre: string; descripcion: string; de: string[]; resumen: string | null; categoria: Categoria; manual: boolean }
 interface Grupo { id: string; skills: string[]; mejor: string; sobran: string[] }
 interface Limpieza { fecha: string; nombres: string[] }
-interface Datos { skills: Skill[]; conectores: Conector[]; parecidas: Grupo[]; limpieza: Limpieza | null }
+interface Datos { skills: Skill[]; conectores: Conector[]; parecidas: Grupo[]; limpieza: Limpieza | null; reposo: Reposo }
 
 const inicial = (n: string) => n.replace(/^[^a-z0-9]+/i, "").charAt(0).toUpperCase() || "·";
 const FILA_PLUGIN = "flex items-start gap-3 border-b border-white/[.06] py-2.5";
@@ -656,6 +676,7 @@ export function VistaPlugins() {
       {!datos && !error && <p className="text-sm text-tenue">{t("revisando")}</p>}
       {datos && filtro !== "skills" && <ListaConectores datos={datos.conectores} buscar={buscado}
         alCambiar={conectores => setDatos(d => d && { ...d, conectores })} />}
+      {datos && filtro !== "conectores" && !buscado && <PesoSkills<Datos> reposo={datos.reposo} alCambiar={setDatos} />}
       {datos && filtro !== "conectores" && !buscado && <SeRepiten grupos={datos.parecidas ?? []} alCambiar={setDatos} />}
       {listaSkills()}
       {datos?.limpieza && <AvisoLimpieza limpieza={datos.limpieza} alCambiar={setDatos} />}

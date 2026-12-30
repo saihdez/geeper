@@ -59,7 +59,7 @@ function armar(): Candidata[] {
 }
 
 /** Las apps de Media que ya tienen su propia sección en el menú (PhotoCraft → «Editar una foto»). */
-const APP_CON_SECCION = new Map(DESTINOS.filter((d) => d.ruta.startsWith("/media/")).map((d) => [d.ruta.slice("/media/".length), d.id as IdDestino]));
+const APP_CON_SECCION = new Map<string, IdDestino>([["photocraft", "editarFoto"], ["filmcraft", "editarVideo"], ["avnac", "portada"], ["effectcraft", "animarTextos"]]);
 
 /**
  * Lo que mejor sirve para el pedido, de lo más a lo menos indicado, mezclando secciones, herramientas del video y
@@ -67,7 +67,8 @@ const APP_CON_SECCION = new Map(DESTINOS.filter((d) => d.ruta.startsWith("/media
  */
 export function opcionesPara(pedido: string, max = 3): Opcion[] {
   candidatas ??= armar();
-  const pedidas = [...bolsa(pedido)];
+  // «No funciona» pide arreglar algo, no la sección «Qué funciona».
+  const pedidas = [...bolsa(pedido.replace(/\bno (?:me )?(?:funciona|sirve|anda)n?\b/gi, "problemas"))];
   if (!pedidas.length) return [];
   const out: Opcion[] = [];
   for (const c of candidatas) {

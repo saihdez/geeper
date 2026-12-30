@@ -114,7 +114,7 @@ avatares; importar en vez de regenerar).
 - Nada de `git push`, publicar en redes, npm ni servicios externos con datos de proyectos. Para una
   segunda opinión sobre ganchos o guiones, el MCP `nemotron` (`task: "general"`) sirve con texto
   público; con material de clientes o no publicado, el modelo local (`ask_local`) o nada.
-- Hyperframes fijado: `npx hyperframes@0.9.27`, con `HYPERFRAMES_NO_TELEMETRY=1 DO_NOT_TRACK=1`.
+- Hyperframes fijado: `npx hyperframes@0.10.79`, con `HYPERFRAMES_NO_TELEMETRY=1 DO_NOT_TRACK=1`.
 
 ## Formato de tu respuesta
 

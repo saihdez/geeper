@@ -28,6 +28,7 @@ vi.mock("@/components/shady-sites", () => ({ VistaSites: e.doble("sites"), crear
 vi.mock("@/components/shady-entregas", () => ({ VistaEntregas: e.doble("entregas") }));
 vi.mock("@/components/shady-programadas", () => ({ VistaProgramadas: e.doble("programadas") }));
 vi.mock("@/components/shady-proyectos", () => ({ VistaProyectos: e.doble("proyectos"), useProyectos: () => ({ proyectos: [], recargar: e.recargar }), tomarProyectoNuevo: () => undefined, elegirProyectoNuevo: vi.fn(), contextoProyecto: vi.fn() }));
+vi.mock("@/components/shady-aprendido", () => ({ VistaAprendido: e.doble("aprendido") }));
 vi.mock("@/components/shady-seguridad", () => ({ VistaSeguridad: e.doble("seguridad") }));
 vi.mock("@/components/shady-visor", () => ({ VisorArchify: e.doble("visor") }));
 vi.mock("@/components/shady-mapas", () => ({ VistaMapas: e.doble("mapas"), prepararCambio: e.prepararCambio, useCambioPreparado: () => null }));
@@ -62,7 +63,7 @@ const llamar = (p: Props, nombre: string, ...datos: unknown[]) => (p[nombre] as 
 const ultimaVista = () => JSON.parse(guardar.mock.lastCall![1] as string) as unknown;
 
 beforeEach(() => {
-  vi.stubGlobal("window", new EventTarget());
+  vi.stubGlobal("window", Object.assign(new EventTarget(), { location: { search: "" } }));
   vi.stubGlobal("location", { hostname: "localhost" });
   vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {} });
   guardar.mockReset();
@@ -71,9 +72,9 @@ beforeEach(() => {
 });
 afterEach(() => { vi.unstubAllGlobals(); });
 
-it.each(["packs", "plugins", "imagenes", "sites", "entregas", "programadas", "proyectos", "seguridad", "mapas"])("abre «%s» aunque el servicio no haya respondido", async (tipo) => {
+it.each(["packs", "plugins", "imagenes", "sites", "entregas", "programadas", "proyectos", "seguridad", "aprendido", "mapas"])("abre «%s» aunque el servicio no haya respondido", async (tipo) => {
   expect(await abrir({ tipo, id: "x1" }, false)).toContain(`[${tipo}]`);
-  if (!["packs", "plugins", "entregas"].includes(tipo)) expect(props(tipo).id).toBe("x1");
+  if (!["packs", "plugins", "entregas", "aprendido"].includes(tipo)) expect(props(tipo).id).toBe("x1");
   expect(Object.keys(e.vistas).sort()).toEqual(["barra", tipo].sort());
 });
 
@@ -85,6 +86,30 @@ it("la conversación, el cambio y la nueva esperan a que el servicio responda", 
   expect(await abrir({ tipo: "nueva" })).toContain("[compositor shady-texto]");
   expect(await abrir({ tipo: "tarea", id: "t1" })).toContain("[tarea]");
   expect(props("tarea")).toMatchObject({ id: "t1", estadoMotor: ESTADO });
+});
+
+it.each([
+  [200, { motor: "auto", mensajes: [{ rol: "persona", texto: "Hola de nuevo" }] }, "Hola de nuevo"],
+  [404, { error: "Conversación perdida" }, 'role="alert">Conversación perdida'],
+] as const)("al abrir una charla muestra la respuesta %i y mantiene el compositor", async (status, datos, esperado) => {
+  expect(await abrir({ tipo: "charla", id: "c1" })).toContain("abriendo");
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => url.endsWith("/charlas/c1")
+    ? { ok: status === 200, status, json: async () => datos }
+    : { ok: true, status: 200, json: async () => ESTADO }));
+  for (const f of [...e.efectos]) f();
+  await esperar();
+  const html = pintar();
+  expect(html).not.toContain("abriendo");
+  expect(html).toContain(esperado);
+  expect(html).toContain("[compositor shady-texto]");
+});
+
+it("un enlace a un cambio lo abre en vez de lo último guardado; uno con otra forma no cuenta", async () => {
+  window.location.search = "?tarea=t7";
+  expect(await abrir({ tipo: "mapas" })).toContain("[tarea]");
+  expect(props("tarea").id).toBe("t7");
+  window.location.search = "?tarea=../t7";
+  expect(await abrir({ tipo: "mapas" })).toContain("[mapas]");
 });
 
 it("un cambio abierto lleva al tablero, a su continuación y actualiza el historial", async () => {

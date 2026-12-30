@@ -190,3 +190,11 @@ export async function quitarMedio(token: string): Promise<boolean> {
   if (!m.quitado) await escribirDatos({ ...m, quitado: new Date().toISOString() });
   return true;
 }
+
+/** Vuelve a mostrar lo que se quitó (su archivo nunca se borró). */
+export async function restaurarMedio(token: string): Promise<boolean> {
+  const m = await leerMedio(token);
+  if (!m) return false;
+  if (m.quitado) await escribirDatos({ ...m, quitado: undefined });
+  return true;
+}

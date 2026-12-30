@@ -39,7 +39,7 @@ describe("efectos de las webs", () => {
   });
 
   it("lo que hay que escribir se avisa antes de publicar", () => {
-    for (const id of ["cinta", "palabras", "cifras", "desliza", "pila"]) expect(bloque(id), id).toMatch(RELLENO);
+    for (const id of ["cinta", "palabras", "cifras", "desliza", "funde", "crece", "lupa", "enfoca", "pila"]) expect(bloque(id), id).toMatch(RELLENO);
     expect(bloque("puntos")).toContain("Pan &amp; &lt;Miel&gt;");
   });
 });
@@ -57,7 +57,7 @@ describe.skipIf(!rutaChrome())("en el navegador", () => {
     await page.setContent(documento(w, piezasDiseno(w, { html, css: "" }, () => null), { letrasCss: "" }));
     return { page, errores };
   }
-  const todas = ["puntos", "cinta", "palabras", "cifras", "desliza", "pila"].map(bloque).join("\n").replace("Escribe aquí tu número", "1.250 panes");
+  const todas = ["puntos", "cinta", "palabras", "cifras", "desliza", "funde", "crece", "lupa", "enfoca", "pila"].map(bloque).join("\n").replace("Escribe aquí tu número", "1.250 panes");
 
   it("los números suben y terminan exactos, y las palabras se quedan en la última", async () => {
     const { page, errores } = await abrir(todas);
@@ -76,6 +76,38 @@ describe.skipIf(!rutaChrome())("en el navegador", () => {
     expect(await page.locator(".g-cinta ul").first().evaluate((e) => getComputedStyle(e).animationPlayState)).toBe("paused");
     await page.getByRole("button", { name: "Más fotos" }).click();
     await page.waitForFunction(() => document.querySelector(".g-desliza")!.scrollLeft > 100);
+  });
+
+  it("las fotos se funden de a una, crecen al tocarlas y vuelven con el foco en su lugar", async () => {
+    const { page, errores } = await abrir(todas);
+    expect(await page.locator(".g-funde img.va").count()).toBe(1);
+    await page.getByRole("button", { name: "Foto siguiente" }).click();
+    expect(await page.locator(".g-funde img").evaluateAll((l) => l.findIndex((x) => x.classList.contains("va")))).toBe(1);
+    const chica = page.locator(".g-fotos img").nth(2);
+    await chica.focus();
+    await page.keyboard.press("Enter");
+    await page.waitForSelector(".g-visor[open]");
+    await page.waitForFunction(() => document.getAnimations().every((a) => !(a.effect as KeyframeEffect).pseudoElement?.includes("view-transition")));
+    await page.keyboard.press("Escape");
+    await page.waitForSelector(".g-visor:not([open])", { state: "attached" });
+    expect(await chica.evaluate((e) => e === document.activeElement)).toBe(true);
+    expect(errores).toEqual([]);
+  });
+
+  it("la fila crece cerca del ratón y el título termina entero y nítido", async () => {
+    const { page, errores } = await abrir(todas);
+    const fotos = page.locator(".g-lupa img");
+    await fotos.nth(2).hover();
+    const aumentos = () => fotos.evaluateAll((l) => l.map((x) => Number((x as HTMLElement).style.getPropertyValue("--aumento"))));
+    const [, vecina, centro, , , lejos] = await aumentos();
+    expect(centro).toBeGreaterThan(vecina!);
+    expect(vecina).toBeGreaterThan(lejos!);
+    expect(lejos).toBe(1);
+    await page.locator(".g-enfoca").scrollIntoViewIfNeeded();
+    await page.waitForSelector(".g-enfoca.va");
+    expect(await page.locator(".g-enfoca").textContent()).toBe("Escribe aquí una frase corta que valga la pena leer");
+    expect(await page.locator(".g-enfoca .palabra").count()).toBe(10);
+    expect(errores).toEqual([]);
   });
 
   it.each([["reducir movimiento", { quieto: true }], ["sin JavaScript", { js: false }], ["«Ninguno»", { web: aplicar(web, { accion: "movimiento", movimiento: "ninguno" }) }]])("con %s todo queda quieto y a la vista", async (_, op) => {

@@ -114,6 +114,30 @@ export interface Diagnostico {
   /** Textos suyos, para proponer mejoras. */
   textos: string[];
   ideas?: Ideas;
+  /** Lo hizo la revisión semanal, no la persona. */
+  solo?: boolean;
+}
+
+/** Lo que estaba bien la vez anterior y ahora está mal. */
+export function empeoro(d: Diagnostico, anterior: Diagnostico | undefined): Revision[] {
+  const bien = new Set(anterior?.revisiones.flatMap((r) => (r.veredicto === "bien" ? [r.id] : [])));
+  return d.revisiones.filter((r) => r.veredicto === "mal" && bien.has(r.id));
+}
+
+/** El anterior de la misma página o canal, con la lista del más nuevo al más viejo. */
+export const anteriorDe = (d: Diagnostico, lista: Diagnostico[]): Diagnostico | undefined =>
+  lista.find((x) => x.estado === "listo" && x.tipo === d.tipo && x.creado < d.creado && claveDe(x.enlace) === claveDe(d.enlace));
+
+export const SEMANA_MS = 7 * 86_400_000;
+/** Las páginas de los negocios que toca revisar: las que llevan una semana sin que nadie las mire. Cada una, una vez. */
+export function paginasQueTocan(negocios: { id: string; enlace: string }[], hechos: Pick<Diagnostico, "enlace" | "creado">[], ahora: number): { id: string; enlace: string }[] {
+  const vistas = new Set(hechos.filter((d) => ahora - Date.parse(d.creado) < SEMANA_MS).map((d) => claveDe(d.enlace)));
+  return negocios.filter((n) => {
+    const clave = claveDe(n.enlace);
+    if (tipoDeEnlace(n.enlace)?.tipo !== "web" || /^(wa\.me|api\.whatsapp\.com|linktr\.ee)\b/.test(clave) || vistas.has(clave)) return false;
+    vistas.add(clave);
+    return true;
+  });
 }
 
 /** Quita «https://», «www.», la barra final y lo de seguimiento: la misma página siempre da la misma clave. */

@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { reservarParaCharla } from "./gpu-charla";
+import { SIN_MEMORIA_LMS } from "../../src/servicios/lmstudio-local";
 import { DEEPSEEK_LIBRE, ESPERA_DEEPSEEK, llamaDisponible, preguntarLlama } from "../../src/servicios/llama-local";
 import { recortarCharla } from "../../src/servicios/shady/charla";
 import { claveNvidia, preguntarNemotron } from "../../src/servicios/nemotron";
@@ -55,7 +56,13 @@ async function responderCon(motor: string, d: PedidoCharla, sistema: string, pro
   try {
     signal?.throwIfAborted();
     const extra = contextoLocal(d.mensajes.at(-1)?.texto ?? "");
-    const texto = await preguntarLlama([sistema, extra, prompt].filter(Boolean).join("\n\n"), { timeout: modelo === DEEPSEEK_LIBRE ? ESPERA_DEEPSEEK : 300_000, modelo, json: false, signal });
+    let sinMemoria = false;
+    const log = (linea: string) => {
+      console.log(`[shady] ${linea}`);
+      sinMemoria ||= linea.includes(SIN_MEMORIA_LMS);
+    };
+    const texto = await preguntarLlama([sistema, extra, prompt].filter(Boolean).join("\n\n"), { timeout: modelo === DEEPSEEK_LIBRE ? ESPERA_DEEPSEEK : 300_000, modelo, json: false, signal, log });
+    if (!texto && sinMemoria) throw new ErrorPedido("La IA de esta computadora se quedó sin memoria en la tarjeta de video, también al probar usando menos. Cierra juegos o programas que la usen y prueba otra vez, o elige otro modelo.");
     if (!texto) throw new ErrorPedido("La IA de esta computadora no respondió. Prueba otra vez; si la charla ya es larga, empieza una charla nueva.");
     return { texto, motor: modelo ? motor : "local" };
   } finally {

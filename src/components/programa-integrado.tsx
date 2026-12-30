@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useFraseServidor } from "@/i18n/textos";
-import { dondeAbrir, inicioDe, enEstaComputadora, useVistaLista, type Apertura } from "./abrir-apps";
+import { dondeAbrir, inicioDe, enEstaComputadora, usePantallaCompleta, useVistaLista, type Apertura } from "./abrir-apps";
 import { Aviso, pedir } from "./comun";
 
 type Estado =
@@ -19,24 +19,14 @@ type Estado =
  * pantalla completa. Se abre en su propia ventana sólo si la persona lo eligió en Apps → Ajustes, o con el
  * botón de arriba; si el programa no puede mostrarse dentro, se abre en su ventana y se avisa.
  */
-export function ProgramaIntegrado({ app, nombre, importar, elige }: { app: string; nombre: string; importar?: string; elige?: string }) {
+export function ProgramaIntegrado({ app, nombre, importar, elige, asistente }: { app: string; nombre: string; importar?: string; elige?: string; asistente?: boolean }) {
   const t = useTranslations("shady.integrado");
   const fr = useFraseServidor();
   const router = useRouter();
   const [estado, setEstado] = useState<Estado>({ fase: "abriendo" });
   const vista = useVistaLista(estado.fase === "dentro" ? estado.puerto : null);
 
-  // A pantalla completa: sin la barra de desplazamiento de la página de atrás.
-  useEffect(() => {
-    const html = document.documentElement.style;
-    const { overflow, scrollbarGutter } = html;
-    html.overflow = "hidden";
-    html.scrollbarGutter = "auto";
-    return () => {
-      html.overflow = overflow;
-      html.scrollbarGutter = scrollbarGutter;
-    };
-  }, []);
+  usePantallaCompleta();
 
   async function abrir(donde: "dentro" | "ventana") {
     try {
@@ -76,6 +66,7 @@ export function ProgramaIntegrado({ app, nombre, importar, elige }: { app: strin
         <span className="font-medium">{nombre}</span>
         {estado.fase === "dentro" && (
           <span className="ml-auto flex items-center gap-3">
+            {asistente && <Link href={`/programa-chat?app=${app}`} className="boton py-0.5 text-xs">{t("asistente")}</Link>}
             <button type="button" className="text-xs text-tenue underline" onClick={() => void aSuVentana()}>{t("ventanaPropia")}</button>
             <button type="button" className="text-xs text-tenue underline" onClick={() => void cerrar(true)}>{t("cerrar", { nombre })}</button>
           </span>

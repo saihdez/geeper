@@ -9,6 +9,8 @@ import { ESTILOS, temasPara } from "@/lib/webs/catalogo";
 import { claridadDe } from "@/lib/webs/claridad";
 import { TEMAS } from "@/lib/webs/esquema";
 import { acentos, hojaEstilos } from "@/lib/webs/estilos-css";
+import { mezclar } from "@/lib/webs/aspecto";
+import { tenir, tonosMalla } from "@/lib/webs/malla";
 
 const razon = (a: string, b: string) => contraste(leerColor(a)!, leerColor(b)!);
 
@@ -28,6 +30,14 @@ describe("estilos de las webs", () => {
       expect(razon(a.acento, t.fondo), `botón ${color}`).toBeGreaterThanOrEqual(1.15);
     }
     for (const m of [es, en]) expect(m.catalogoWebs.estilos[id].nombre && m.catalogoWebs.estilos[id].descripcion).toBeTruthy();
+  });
+
+  it.each([undefined, "#c1121f", "#fefae0", "#052e16", "#0a84ff", "#ffe600", "#ffffff", "#000000"])("«Cristal» se lee sobre sus manchas y su vidrio con el color %s", (color) => {
+    const t = tenir(ESTILOS.cristal, color);
+    const { tonos, enlace } = tonosMalla(t, acentos(t, color).acento);
+    for (const tono of [t.fondo, t.superficie, ...tonos, ...tonos.map((x) => mezclar(x, "#ffffff", 0.1))])
+      for (const letra of [t.tinta, t.tenue, enlace]) expect(razon(letra, tono), `${letra} sobre ${tono}`).toBeGreaterThanOrEqual(4.5);
+    expect(hojaEstilos(ESTILOS.cristal, color)).toContain(`--enlace:${enlace}`);
   });
 
   it("recomienda por lo que hace el negocio, siempre lo mismo y sin repetirlo en todo el rubro", () => {

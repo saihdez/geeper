@@ -27,7 +27,7 @@ import { planearPlano, velocidadParaLlenar } from "@/servicios/plano";
 import { camaraDe, CAMARAS, LENTES, MOVIMIENTOS, NOMBRES, promptConCamara } from "@/lib/prompt-camara";
 import {
   ajustesPostproceso, ajustesWan2gp, conValoresDelModelo, correrPostproceso, crearLectorAvance, cuadrosPara, estadoModelos, rutaPeso, faltaEnInstalacion, generarPlano, instalacionWan2gp, Wan2gpColgado,
-  type InstalacionWan2gp, MODELO_POR_DEFECTO, MODELOS_PLANO, modeloPlano, probarWan2gp, resumirCorrida, rutaGuardada, FUERZA_ROSTRO, type Avance,
+  type InstalacionWan2gp, MODELO_POR_DEFECTO, MODELOS_PLANO, modeloPlano, probarWan2gp, ramFijable, resumirCorrida, rutaGuardada, FUERZA_ROSTRO, type Avance,
 } from "@/lib/wan2gp";
 import { conEspera, etapaDePlano } from "../worker/ejecutores";
 import { nombreDueno, tomarGpu } from "@/lib/gpu";
@@ -468,4 +468,21 @@ describe("dónde guarda Wan2GP cada peso", () => {
     expect(rutaPeso("https://x/a.pt|../../fuera")).toBe(path.join("fuera", "a.pt"));
     expect(rutaPeso("https://x/a.pt|%lora_dir")).toBe("a.pt");
   });
+});
+
+it("Wan2GP fija menos RAM cuando el equipo tiene poca libre", () => {
+  const gb = 1024 ** 3;
+  expect(ramFijable(25 * gb, 32 * gb)).toBe("0.46");
+  expect(ramFijable(9 * gb, 32 * gb)).toBe("0.20");
+  expect(ramFijable(60 * gb, 64 * gb)).toBe("0.60");
+  // Un clip largo deja más sin fijar.
+  expect(ramFijable(25 * gb, 32 * gb, 11)).toBe("0.34");
+});
+
+it("si el equipo cierra Wan2GP por falta de RAM, el aviso lo dice", () => {
+  const r = resumirCorrida(241, null, "[1/8] Sliding Window 2/7 - Denoising");
+  expect(r.ok).toBe(false);
+  const { simple, detalle } = explicarError(r.ok ? "" : r.error);
+  expect(simple).toContain("se le acabó la memoria");
+  expect(detalle).toContain("código 241");
 });

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import type { AvatarV } from "./avatares";
-import { Aviso, AvisoTarjeta, Barra, LineaFalta, faltanConGuardar, pedir, postJson, useGuardeAntes, useSondeo } from "./comun";
+import { EnlaceDiagnostico, Aviso, AvisoTarjeta, Barra, LineaFalta, faltanConGuardar, pedir, postJson, useGuardeAntes, useSondeo } from "./comun";
 import { enlaceAvatares } from "@/lib/asistente-avatar";
 
 interface Datos {
@@ -141,7 +141,7 @@ export function PanelAvatarVideo({ proyectoId, ocupado }: { proyectoId: string; 
         <h2 className="text-lg font-semibold">{t("tituloVideo")} <span className="text-sm font-normal text-tenue">{t("protagonista")}</span></h2>
         <p className="text-sm text-tenue">{t.rich("introVideo", { b: (c) => <b>{c}</b> })}</p>
       </div>
-      {!datos.wan2gp.listo && <Aviso tipo="alerta">{t.rich("faltaWan", { a: (c) => <Link className="underline" href="/sistema">{c}</Link> })}</Aviso>}
+      {!datos.wan2gp.listo && <Aviso tipo="alerta">{t.rich("faltaWan", { a: (c) => <EnlaceDiagnostico>{c}</EnlaceDiagnostico> })}</Aviso>}
       {datos.desfasado && !enCurso.length && <Aviso tipo="alerta">{t("desfasado")}</Aviso>}
       {enCurso.map((x) => (
         <div key={x.id} className="space-y-1">

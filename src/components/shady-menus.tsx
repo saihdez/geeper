@@ -279,7 +279,7 @@ function Volver({ texto, volver }: { texto: string; volver: () => void }) {
   );
 }
 
-const PASTILLA_NUEVO = "shrink-0 rounded-full bg-[var(--color-acento)]/20 px-1.5 text-[10px] text-[var(--color-acento)]";
+const PASTILLA_NUEVO = "shrink-0 rounded-full bg-[var(--color-acento)]/20 px-1.5 text-[11px] text-[var(--color-acento)]";
 
 function FilaNuevo({ m, ocupado, hacer, tx, idioma }: { m: ModeloNuevo; ocupado: boolean; hacer: (accion: string) => void; tx: TextoMenu; idioma: string }) {
   const fecha = new Date(m.desde).toLocaleDateString(idioma, { day: "numeric", month: "short" });
@@ -293,8 +293,8 @@ function FilaNuevo({ m, ocupado, hacer, tx, idioma }: { m: ModeloNuevo; ocupado:
           {detalle && <span className="block text-[11px] text-tenue tabular-nums">{detalle}</span>}
         </span>
         {m.nuevo && <span className={PASTILLA_NUEVO}>{tx.nuevo}</span>}
-        {m.accion === "agregar" && <button type="button" disabled={ocupado} onClick={() => hacer("agregar")} className={`${boton} bg-[var(--color-acento)] font-medium text-white`}>{tx.agregar}</button>}
-        {m.accion === "bajar" && <button type="button" disabled={ocupado} onClick={() => hacer("bajar")} className={`${boton} bg-[var(--color-acento)] font-medium text-white`}>{tx.bajar(m.gb)}</button>}
+        {m.accion === "agregar" && <button type="button" disabled={ocupado} onClick={() => hacer("agregar")} className={`${boton} bg-boton font-medium text-white`}>{tx.agregar}</button>}
+        {m.accion === "bajar" && <button type="button" disabled={ocupado} onClick={() => hacer("bajar")} className={`${boton} bg-boton font-medium text-white`}>{tx.bajar(m.gb)}</button>}
         {m.accion === "quitar" && <button type="button" disabled={ocupado} onClick={() => hacer("quitar")} className={`${boton} text-tenue hover:bg-[rgb(var(--tinta)/.08)] hover:text-[var(--color-texto)]`}>{tx.quitar}</button>}
         {m.accion === "bajando" && <button type="button" disabled={ocupado} onClick={() => hacer("cancelar")} className={`${boton} text-tenue hover:bg-[rgb(var(--tinta)/.08)]`}>{tx.cancelar}</button>}
         {(m.accion === "ya" || m.accion === "en-pc" || m.accion === "no-cabe") && (
@@ -495,7 +495,7 @@ function ElegirModelos({ grupos, volver, agregar: puedeAgregar }: { grupos: [str
                 onKeyDown={(e) => { if (e.key === "Enter" && !componiendo(e)) { e.preventDefault(); if (nombre.trim()) agregar(); } }}
                 placeholder={(cuentas.length > 1 ? cuenta : cuentas[0]) === "chatgpt" ? tx.ejemploChatgpt : tx.ejemploClaude}
                 className="h-8 min-w-0 flex-1 rounded-lg bg-[rgb(var(--tinta)/.06)] px-2.5 text-base outline-none placeholder:text-tenue sm:text-sm" />
-              <button type="button" onClick={agregar} disabled={!nombre.trim()} className="h-8 rounded-lg bg-[var(--color-acento)] px-3 text-sm font-medium text-white disabled:opacity-40">{tx.agregar}</button>
+              <button type="button" onClick={agregar} disabled={!nombre.trim()} className="h-8 rounded-lg bg-boton px-3 text-sm font-medium text-white disabled:opacity-40">{tx.agregar}</button>
             </div>
             {error && <p role="alert" className="text-xs text-red-400">{error}</p>}
           </div>
@@ -710,8 +710,8 @@ export function MenuModelo({ valor, grupos, cambiar, ajustes, ultracode: uc, eti
           <Fila elegido={!ajustes.nivel} onClick={() => { ajustes.cambiarNivel(undefined); cerrar(); }}>{tNivel("nivelAuto")}</Fila>
           {ajustes.niveles.map((n) => (
             <Fila key={n} elegido={ajustes.nivel === n} onClick={() => { ajustes.cambiarNivel(n); cerrar(); }}
-              derecha={n === "medium" ? <span className="rounded-full bg-[rgb(var(--tinta)/.1)] px-1.5 text-[10px] text-tenue">{t("recomendado")}</span>
-                : n === "max" ? <span className="rounded-full bg-amber-400/15 px-1.5 text-[10px] text-amber-300">{t("maxAviso")}</span> : null}>
+              derecha={n === "medium" ? <span className="rounded-full bg-[rgb(var(--tinta)/.1)] px-1.5 text-[11px] text-tenue">{t("recomendado")}</span>
+                : n === "max" ? <span className="rounded-full bg-amber-400/15 px-1.5 text-[11px] text-amber-300">{t("maxAviso")}</span> : null}>
               {nombreNivel(n)}
             </Fila>
           ))}

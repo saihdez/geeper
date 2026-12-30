@@ -218,6 +218,7 @@
     "seguirDesdeEsta": "Seguir desde esta"
   },
   "biblioteca": {
+    "hacerAlgo": "Hacer algo con esta foto",
     "todosNegocios": "Todos los negocios",
     "titulo": "Biblioteca",
     "texto": "Todo lo que hiciste con Geeper, por tipo. Elige una categoría para ver lo que hay y crear más.",
@@ -233,7 +234,7 @@
     "nadaConNombre": "No encontré nada con ese nombre.",
     "todaviaNoHay": "Todavía no hay {categoria}.",
     "todaviaNada": "Todavía no hiciste nada.",
-    "ordenarVideos": "Ordenar, buscar y borrar tus videos en Mis videos",
+    "ordenarVideos": "Recuperar un video eliminado en Mis videos",
     "categorias": {
       "videos": {
         "titulo": "Videos",
@@ -277,6 +278,8 @@
       }
     },
     "carpetas": {
+      "guardar": "Guardar",
+      "cancelar": "Cancelar",
       "titulo": "Carpetas",
       "nueva": "Nueva carpeta",
       "sinCarpeta": "Sin carpeta",
@@ -287,6 +290,18 @@
       "confirmar": "¿Borrar la carpeta «{nombre}»? Lo que tiene adentro no se borra: queda sin carpeta.",
       "mover": "Mover a una carpeta",
       "vacia": "Aquí no hay nada todavía. Desde la Biblioteca, elige la carpeta al pie de cada imagen, audio o modelo 3D."
+    },
+    "eliminar": {
+      "todos": "Elegir todos ({n})",
+      "ninguno": "Quitar la selección",
+      "ayuda": "Marca lo que quieras eliminar.",
+      "elegir": "Elegir «{nombre}»",
+      "boton": "Eliminar ({n})",
+      "confirmar": "{n, plural, one {¿Mover «{nombre}» a la papelera?} other {¿Mover # cosas a la papelera?}}\n\nSi te arrepientes, pulsa «Deshacer» antes de salir de esta página.{videos, plural, =0 {} other { Los videos hechos con «Nuevo video» también se recuperan después, desde Mis videos.}} Lo que ya publicaste o subiste a internet sigue ahí.",
+      "avance": "Un momento: {i} de {n}…",
+      "hecho": "{n, plural, one {«{nombre}» está en la papelera.} other {# cosas están en la papelera.}}",
+      "deshacer": "Deshacer",
+      "fallo": "«{nombre}»: {error}"
     }
   },
   "clips": {
@@ -385,6 +400,26 @@
         "nombre": "Video completo",
         "para": "Se ve todo, con fondo desenfocado"
       }
+    },
+    "lote": {
+      "titulo": "Haz varios de una vez",
+      "ayuda": "Geeper toma los mejores momentos y arma un clip con cada uno. Después corriges el que quieras.",
+      "cuantos": "Cuántos",
+      "mejores": "Los {n} mejores",
+      "todos": "Todos ({n})",
+      "permiso": "Tengo permiso para usar este video",
+      "motivo": "Qué permiso tienes",
+      "frase": "Escribir la frase del principio de cada uno",
+      "fraseAyuda": "La escribe la IA antes de crear los clips. Usa la tarjeta, así que tarda un poco más.",
+      "escribiendo": "Escribiendo la frase {i} de {n}…",
+      "sinFrase": "{n, plural, one {1 clip quedó sin frase} other {# clips quedaron sin frase}}: la IA no pudo escribirla. Puedes agregarla en el editor.",
+      "crear": "{n, plural, one {Crear 1 clip} other {Crear # clips}}",
+      "creando": "Creando {i} de {n}…",
+      "parcial": "Se crearon {hechos} de {n}. {error}",
+      "seguir": "Crear los que faltan",
+      "tarda": "Cada uno tarda 1 o 2 minutos y se hacen en fila.",
+      "listos": "{n, plural, one {1 clip en marcha.} other {# clips en marcha.}}",
+      "ver": "Ver cómo van"
     },
     "permisos": {
       "campania": "Es de una campaña de clips del creador",
@@ -675,8 +710,6 @@
     "noSePudoLeer": "No se pudo leer la lista: {error}",
     "deQuienSon": "De quién son",
     "ordenar": "Ordenar",
-    "mostrar": "Mostrar",
-    "porVentana": "por ventana",
     "comoVerlas": "Cómo verlas",
     "enCuadricula": "En cuadrícula",
     "enLista": "En lista",
@@ -888,6 +921,11 @@
     "conTarjeta": "La IA dibuja el fondo y ajusta la luz: usa la tarjeta de video y tarda alrededor de un minuto. Puede cambiar algún detalle de la foto."
   },
   "tablero": {
+    "deIdea": "Arma un tablero de mi idea",
+    "deIdeaEjemplo": "cafetería con plantas y madera clara",
+    "armar": "Armar",
+    "buscandoFotos": "Buscando fotos…",
+    "deIdeaNota": "Trae ocho fotos libres de internet. Lo que escribes se busca en Wikimedia y Openverse: no pongas datos privados.",
     "imagenDelTablero": "Imagen del tablero",
     "notaEtiqueta": "Nota: {texto}",
     "escribeIdea": "Escribe una idea…",
@@ -941,7 +979,12 @@
     "texto": "Ver todo en la Biblioteca"
   },
   "foto3d": {
-    "pestanas": {"foto": "Foto", "crear": "Crear", "resultado": "Resultado", "hechos": "Hechos"},
+    "pestanas": {
+      "foto": "Foto",
+      "crear": "Crear",
+      "resultado": "Resultado",
+      "hechos": "Hechos"
+    },
     "objeto": {
       "titulo": "De foto a 3D",
       "texto": "Convierte la foto de cualquier cosa (un producto, una persona, un animal, un dibujo) en un modelo 3D que puedes girar, descargar o abrir en Blender.",
@@ -1122,5 +1165,48 @@
       }
     },
     "contar": "Contar un problema o una idea"
+  },
+  "editarMedio": {
+    "abrirEn": "Abrir en {programa}",
+    "propio": {
+      "web": "Diseñar a mano",
+      "invitacion": "Cambiar a mano"
+    },
+    "abriendo": "Abriendo…",
+    "blenderAbierto": "Se abrió en Blender, en esta PC.",
+    "verPagina": "Ver sus opciones",
+    "sinNombre": "Sin nombre",
+    "preparando": "Preparando…",
+    "noSeAbre": "Eso ya no está en la biblioteca o no se puede editar aquí.",
+    "pesaMucho": "Pesa demasiado para abrirlo aquí: el máximo es 512 MB.",
+    "abierto": "Listo para editar en {editor}. Cuando lo exportes, se guarda una copia en tu Biblioteca.",
+    "copia": "{nombre} (editado)",
+    "guardando": "Guardando en tu Biblioteca…",
+    "guardado": "Copia guardada en tu Biblioteca. El original sigue igual.",
+    "descargado": "Se descargó {nombre}: es para seguir editando después.",
+    "noSeGuardo": "No se guardó en la Biblioteca: {mensaje}",
+    "noArranco": "{editor} no pudo arrancar. Recarga la página para intentarlo otra vez. {mensaje}",
+    "confirmarSalir": "Si no exportaste tus últimos cambios, se pierden. ¿Salir igual?",
+    "volver": "← Volver a la Biblioteca",
+    "abiertoVideo": "Listo en {editor}: arrastra el video de la izquierda a la línea de tiempo. Cuando lo exportes, se guarda una copia en tu Biblioteca.",
+    "volverAtras": "← Volver",
+    "abiertoEfectos": "Listo en {editor}: tu archivo está en el panel «Project», a la izquierda. Arrástralo a la línea de tiempo. Cuando lo exportes, se guarda una copia en tu Biblioteca."
+  },
+  "editarAMano": {
+    "texto": {
+      "foto": "Elige una imagen de tu Biblioteca o sube una. Se abre en {nombre}, y lo que exportes se guarda como copia.",
+      "video": "Elige un video de tu Biblioteca. Se abre en {nombre}, y lo que exportes se guarda como copia.",
+      "portada": "Arma portadas, pósters y piezas para redes en {nombre}. Para usar una de tus imágenes, descárgala y agrégala desde ahí.",
+      "textos": "Elige un video o una imagen para ponerle textos y gráficos que se mueven. Se abre en {nombre}."
+    },
+    "enBlanco": "Abrir {nombre} en blanco",
+    "subir": "Subir una foto",
+    "subiendo": "Subiendo…",
+    "buscar": "Buscar por nombre",
+    "elige": "Elige qué abrir en {nombre}",
+    "bajar": "Tus imágenes",
+    "vacio": "Todavía no hay nada tuyo para abrir aquí.",
+    "descargar": "Descargar",
+    "seAbreEn": "Se abre en {nombre}"
   }
 }

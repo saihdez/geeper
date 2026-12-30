@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { adivinarPreset, nombreDeRepo, pistasDeHtml, repoDeGithub } from "@/lib/negocio-desde-link";
+import { adivinarPreset, nombreDeRepo, paginasUtiles, pistasDeHtml, repoDeGithub } from "@/lib/negocio-desde-link";
 
 describe("negocio desde un link", () => {
   it("reconoce un repositorio de GitHub y nada más", () => {
@@ -15,6 +15,13 @@ describe("negocio desde un link", () => {
     expect(adivinarPreset("Bienvenidos, tenemos de todo")).toBeUndefined();
     expect(adivinarPreset("una tienda")).toBeUndefined();
     expect(adivinarPreset("", "WebSite Restaurant")).toBe("restaurante");
+  });
+
+  it("busca Contacto y Nosotros dentro del mismo sitio", () => {
+    const html = `<a href="/contacto#mapa">Escríbenos</a> <a class="x" href="https://www.soda.cr/p/7"><b>Quiénes somos</b></a>
+      <a href="/menu">Menú</a> <a href="https://otra.com/contact">Contact</a> <a href="mailto:a@soda.cr">Contacto</a> <a href="/">Contacto</a>
+      <a href="/contacto">Otra vez</a> <a href="/about">About</a> <a href="/sucursales">Locales</a>`;
+    expect(paginasUtiles(html, "https://soda.cr/")).toEqual(["https://soda.cr/contacto", "https://www.soda.cr/p/7", "https://soda.cr/about"]);
   });
 
   it("saca de la página lo que declara y no los botones de compartir", () => {

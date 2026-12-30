@@ -32,6 +32,8 @@ export interface PayloadPublicar extends Payload {
   /** Hora en que se llamó a `publicar` (Instagram), para reconocer lo publicado tras un corte. */
   publicando?: string;
   publicado?: { idExterno: string; url: string | null; borrador: boolean } | null;
+  /** Ya falló por pasarse de su hora: si la persona vuelve a intentar, sale enseguida. */
+  confirmadaTarde?: boolean;
   /** Cortes de red seguidos (se espera y se reintenta sin gastar intentos, hasta un tope). */
   cortes?: number;
   /** Copia congelada de la portada para poner como miniatura (sólo redes con `miniatura`). */
@@ -65,6 +67,31 @@ export async function exigirVpn(): Promise<void> {
 }
 
 const hhmm = (d: Date) => d.toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit", hour12: false });
+
+/** Con qué empieza la etapa de lo que espera su hora. */
+export const PROGRAMADO = "Programado: ";
+/** Lo que se ve en Trabajos mientras espera su hora. */
+export const etapaProgramada = (d: Date) => `${PROGRAMADO}sale el ${d.toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long" })} a las ${hhmm(d)}`;
+/** Con la PC apagada a la hora elegida, hasta cuánto después sale igual (lo mismo que el piloto). */
+const TOLERANCIA_MS = 6 * 3_600_000;
+
+/**
+ * Sólo YouTube programa por su cuenta: en las demás, Geeper espera la hora y recién ahí sube. Se comprueba aquí, y no sólo
+ * con `noAntesDe`, porque pausar y reanudar el trabajo lo borra; y en cada vuelta, porque esperar el VPN, la cuota o la
+ * conexión puede llevarse la hora por delante. Lo que la red ya tiene en sus manos sigue hasta el final.
+ */
+async function esperarSuHora(pub: { id: string; programada: Date | null }, red: Red, p: PayloadPublicar, ctx: CtxPublicar): Promise<void> {
+  const enLaRed = p.publicado || p.publicando || p.cerrada || (p.subido && !red.publicar && !red.cerrarSubida);
+  if (!pub.programada || p.confirmadaTarde || enLaRed) return;
+  const falta = pub.programada.getTime() - Date.now();
+  if (falta > 0 && !red.programar) throw new Espera(pub.programada, etapaProgramada(pub.programada));
+  if (-falta <= TOLERANCIA_MS) return;
+  p.confirmadaTarde = true;
+  await ctx.guardar(p);
+  const error = "Se pasó la hora programada y el video no salió. Vuelve a intentar para que salga ahora.";
+  await db.publicacion.update({ where: { id: pub.id }, data: { estado: "fallida", error } });
+  throw new Error(error);
+}
 
 /** Lo que comparten las etapas de una subida: el payload que se va guardando, la red y la cuenta en uso. */
 interface Subida {
@@ -280,6 +307,7 @@ export async function publicarSubir(trabajoId: string, entrada: Payload, ctx: Ct
   }
   if (pub.estado === "cancelada") throw new Error("La publicación fue cancelada");
   const red = obtenerRed(pub.cuenta.red);
+  await esperarSuHora(pub, red, p, ctx);
   // Mientras no haya archivo ni cuenta, el error se maneja con lo mínimo que ya se sabe.
   const s = { p, ctx, red, guardar: async () => ctx.guardar(p) } as Subida;
 
@@ -298,7 +326,9 @@ export async function publicarSubir(trabajoId: string, entrada: Payload, ctx: Ct
       c = r.cuenta;
       return r.valor;
     };
-    s.meta = { titulo: pub.titulo, descripcion: pub.descripcion, privacidad: pub.privacidad as Privacidad, programada: pub.programada, opciones: p.opciones };
+    // Lo programado en YouTube se guarda «privado» hasta su hora; si al subir ya pasó, sale público en vez de quedar escondido.
+    const programada = red.programar ? pub.programada : null;
+    s.meta = { titulo: pub.titulo, descripcion: pub.descripcion, privacidad: programada ? "publico" : pub.privacidad as Privacidad, programada, opciones: p.opciones };
     await db.publicacion.update({ where: { id: pub.id }, data: { estado: "subiendo", trabajoId, error: null } });
 
     await subirYPublicar(s, pub.id);

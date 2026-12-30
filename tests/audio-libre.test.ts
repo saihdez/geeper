@@ -7,13 +7,9 @@ import {
   agregarEfectoLibre,
   animoDeCarpeta,
   animoSugerido,
-  momentosSonidosSolos,
   musicaLibreActual,
-  PISTA_SONIDOS_SOLOS,
   ponerMusicaLibre,
-  ponerSonidosSolos,
   quitarMusica,
-  quitarSonidosSolos,
   SIN_MUSICA,
   VOLUMEN_MUSICA,
   ANIMOS,
@@ -26,6 +22,9 @@ import {
   sonidoLibre,
   sonidosLibres,
   VOLUMEN_EFECTO,
+  VOLUMEN_FONDO,
+  DIR_AUDIO_LIBRE,
+  LICENCIA_REAL,
 } from "../src/lib/audio-libre";
 import { PISTA_EFECTOS as PISTA_MOSS, VOLUMEN_EFECTO as VOLUMEN_MOSS } from "../src/servicios/efectos-sonido";
 import { usoComercial } from "../src/lib/licencias";
@@ -34,10 +33,18 @@ import { elegirMusica } from "../src/lib/importador";
 import { proyectoDePrueba } from "./fixtures";
 
 describe("biblioteca de audio libre (audio-libre/)", () => {
-  it("trae las 24 pistas y los 88 efectos, con su archivo y su sha256", () => {
+  const sintetizados = () => efectosLibres().filter((s) => s.licencia === LICENCIA_LIBRE);
+  const reales = () => efectosLibres().filter((s) => s.licencia === LICENCIA_REAL);
+
+  it("trae las 24 pistas, los 88 efectos y los sonidos reales, con su archivo y su sha256", () => {
     const todos = sonidosLibres();
     expect(todos.filter((s) => s.tipo === "musica")).toHaveLength(24);
-    expect(efectosLibres()).toHaveLength(88);
+    expect(sintetizados()).toHaveLength(88);
+    expect(new Set(todos.map((s) => s.id)).size).toBe(todos.length);
+    // Los de la lista escrita a mano, ni uno más ni uno menos: si se cambia, hay que correr py/sonidos_reales.py.
+    const lista = fs.readFileSync(path.join(DIR_AUDIO_LIBRE, "reales.tsv"), "utf8").split("\n").filter((l) => l && !l.startsWith("#")).map((l) => l.split("\t"));
+    expect(reales().map((s) => [s.nombre, s.grupo, s.en])).toEqual(lista.map((l) => [l[2], l[1], l[3]]));
+    expect(fs.readdirSync(path.join(DIR_AUDIO_LIBRE, "reales")).filter((f) => f.endsWith(".ogg"))).toHaveLength(lista.length);
     for (const s of todos) {
       const datos = fs.readFileSync(rutaSonidoLibre(s));
       expect(createHash("sha256").update(datos).digest("hex"), s.archivo).toBe(s.sha256);
@@ -45,13 +52,13 @@ describe("biblioteca de audio libre (audio-libre/)", () => {
   });
 
   it("cada efecto tiene nombre en español y un grupo que existe; cada pista, un ánimo conocido", () => {
-    for (const e of efectosLibres()) {
-      expect(NOMBRES_EFECTO[e.id], e.id).toBeDefined();
-      expect(Object.keys(GRUPOS_EFECTO)).toContain(e.grupo);
-    }
+    for (const e of efectosLibres()) expect(Object.keys(GRUPOS_EFECTO), e.id).toContain(e.grupo);
+    for (const g of Object.keys(GRUPOS_EFECTO)) expect(efectosLibres().some((e) => e.grupo === g), g).toBe(true);
+    const nombres = efectosLibres().map((e) => e.nombre);
+    expect(nombres.filter((n, i) => nombres.indexOf(n) !== i)).toEqual([]);
     for (const m of musicaLibre(null)) expect(Object.keys(ANIMOS), m.id).toContain(m.grupo);
     // Ningún nombre de sobra (de un efecto que ya no está).
-    expect(Object.keys(NOMBRES_EFECTO).sort()).toEqual(efectosLibres().map((e) => e.id).sort());
+    expect(Object.keys(NOMBRES_EFECTO).sort()).toEqual(sintetizados().map((e) => e.id).sort());
   });
 
   it("cada ánimo tiene música", () => {
@@ -60,6 +67,7 @@ describe("biblioteca de audio libre (audio-libre/)", () => {
 
   it("la licencia cuenta como uso comercial permitido en el QC", () => {
     expect(usoComercial(LICENCIA_LIBRE)).toBe("si");
+    expect(usoComercial(LICENCIA_REAL)).toBe("si");
   });
 
   it("usa la misma pista y el mismo volumen que los efectos de MOSS", () => {
@@ -98,6 +106,18 @@ describe("agregarEfectoLibre", () => {
     expect(fs.existsSync(path.join(tmp, a.ruta))).toBe(true);
     const clip = nuevo.pistas.find((x) => x.id === PISTA_EFECTOS)!.clips[0]!;
     expect(clip).toMatchObject({ asset: "libre-whoosh-fast", inicio: 2.5, volumen: VOLUMEN_EFECTO });
+  });
+
+  it("un ambiente se repite hasta durar lo pedido, y uno puntual se corta; repetir el pedido usa el mismo archivo", async () => {
+    let p = await agregarEfectoLibre(tmp, proyectoDePrueba(), sonidoLibre("r-rain-street")!, 0, 30);
+    p = await agregarEfectoLibre(tmp, p, sonidoLibre("r-cow-moo")!, 1, 1.5);
+    const [lluvia, vaca] = p.pistas.find((x) => x.id === PISTA_EFECTOS)!.clips;
+    expect(lluvia!.rango.duracion).toBeCloseTo(30, 1);
+    expect(lluvia!.volumen).toBe(VOLUMEN_FONDO);
+    expect(vaca!.rango.duracion).toBeCloseTo(1.5, 1);
+    expect(p.assets["libre-r-rain-street-30000"]!.licencia).toBe(LICENCIA_REAL);
+    const otra = await agregarEfectoLibre(tmp, p, sonidoLibre("r-rain-street")!, 2, 30);
+    expect(Object.keys(otra.assets)).toEqual(Object.keys(p.assets));
   });
 });
 
@@ -166,30 +186,5 @@ describe("cambiar la música del proyecto", () => {
     expect(sin.pistas.some((x) => x.id === "musica")).toBe(false);
     expect(sin.assets.musica).toBeUndefined();
     await expect(ponerMusicaLibre(tmp, base, sonidoLibre("pop-small")!)).rejects.toThrow(/efecto/);
-  });
-});
-
-describe("Poner sonidos solos", () => {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "geeper-sonidos-solos-"));
-  afterAll(() => fs.rmSync(tmp, { recursive: true, force: true }));
-
-  it("un whoosh antes de cada cambio de escena y un pop en cada texto, sin dos a menos de medio segundo", () => {
-    const p = proyectoDePrueba();
-    p.textos.push({ id: "t1", texto: "Hola", inicio: 1, duracion: 2, estilo: "titulo", posicion: "arriba" });
-    p.textos.push({ id: "t2", texto: "Pegado", inicio: 3.2, duracion: 2, estilo: "rotulo", posicion: "arriba" });
-    const m = momentosSonidosSolos(p);
-    // Escenas de 3 s desde 0,3: cambios en 3,3 y 6,3 → whoosh en 3,05 y 6,05; el pop de 3,2 se pisa con el primero.
-    expect(m.map((x) => [x.id, Number(x.inicio.toFixed(2))])).toEqual([["pop-small", 1], ["whoosh-soft", 3.05], ["whoosh-soft", 6.05]]);
-  });
-
-  it("los pone en su propia pista, volver a ponerlos no los duplica y quitarlos no toca los elegidos a mano", async () => {
-    let p = await agregarEfectoLibre(tmp, proyectoDePrueba(), sonidoLibre("boom")!, 1);
-    const r = await ponerSonidosSolos(tmp, p);
-    expect(r.puestos).toBe(2);
-    const otra = await ponerSonidosSolos(tmp, r.p);
-    expect(otra.p.pistas.find((x) => x.id === PISTA_SONIDOS_SOLOS)!.clips).toHaveLength(2);
-    p = quitarSonidosSolos(otra.p);
-    expect(p.pistas.some((x) => x.id === PISTA_SONIDOS_SOLOS)).toBe(false);
-    expect(p.pistas.find((x) => x.id === PISTA_EFECTOS)!.clips).toHaveLength(1);
   });
 });

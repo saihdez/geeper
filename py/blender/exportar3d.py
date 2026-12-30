@@ -10,7 +10,8 @@ import bpy
 
 entrada, salida, paso = map(Path, sys.argv[sys.argv.index("--") + 1:])
 bpy.ops.wm.read_factory_settings(use_empty=True)
-bpy.ops.import_scene.gltf(filepath=str(entrada), import_pack_images=True, merge_vertices=True)
+bpy.ops.import_scene.gltf(filepath=str(entrada), import_pack_images=True, merge_vertices=True,
+                          disable_bone_shape=True)  # Sin la bolita con que dibuja los huesos: saldría en el archivo.
 mallas = [o for o in bpy.context.scene.objects if o.type == "MESH"]
 if not mallas:
     raise ValueError("El modelo no trae ninguna forma")

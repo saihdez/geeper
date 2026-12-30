@@ -6,7 +6,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { EspacioCrear, faltaInstalar } from "@/components/espacio-crear";
 import { CrearEscena3d } from "@/components/escenas-3d";
-import { appCraft } from "@/lib/craft-web";
 import { destinosDe } from "@/lib/destinos";
 import { GRUPOS_HERRAMIENTAS, HERRAMIENTAS, herramientasDe } from "@/lib/herramientas-inicio";
 import { ListaNegocios, SIN_NEGOCIOS } from "@/lib/negocios";
@@ -19,8 +18,6 @@ vi.mock("@/components/use-negocios", () => ({ useNegocios: () => negocios() ?? {
 
 const paginaExiste = (ruta: string) => {
   const limpia = ruta.split("?")[0]!;
-  const media = /^\/media\/([a-z-]+)$/.exec(limpia);
-  if (media) return appCraft(media[1]!) !== undefined;
   return fs.existsSync(path.join(process.cwd(), "src", "app", ...limpia.split("/").filter(Boolean), "page.tsx"));
 };
 
@@ -79,8 +76,7 @@ describe("herramientas de la portada", () => {
     expect(GRUPOS_HERRAMIENTAS).toEqual(["crear", "editar", "publicar"]);
     for (const g of GRUPOS_HERRAMIENTAS) expect(herramientasDe(g).map((h) => h.id), g).toEqual(destinosDe(g).map((d) => d.id));
     for (const h of HERRAMIENTAS) {
-      if (!h.escritorio) expect(paginaExiste(h.ruta), h.ruta).toBe(true);
-      if (h.app ?? h.escritorio) expect(h.ruta).toBe(`/media/${h.app ?? h.escritorio!.app}`);
+      expect(paginaExiste(h.ruta), h.ruta).toBe(true);
     }
   });
 
@@ -93,7 +89,7 @@ describe("herramientas de la portada", () => {
   it("dice qué programa falta instalar sólo cuando falta", () => {
     const portada = HERRAMIENTAS.find((h) => h.id === "portada")!;
     const video = HERRAMIENTAS.find((h) => h.id === "nuevo")!;
-    const media = [{ app: portada.escritorio!.app, nombre: "Avnac", instalada: null }];
+    const media = [{ app: portada.app!, nombre: "Avnac", instalada: null }];
     expect(faltaInstalar(portada, media)).toBe("Avnac");
     expect(faltaInstalar(portada, [{ ...media[0]!, instalada: "1.0.0" }])).toBeNull();
     expect(faltaInstalar(portada, null)).toBeNull();

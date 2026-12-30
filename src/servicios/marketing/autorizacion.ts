@@ -104,11 +104,11 @@ async function validarEnCampanas(tx: Prisma.TransactionClient, proyectoId: strin
 }
 
 /** Se invoca dentro de la transacción de publicación y antes de iniciar una subida. */
-export async function validarPublicacion(tx: Prisma.TransactionClient, proyectoId: string, renderId: string, cuentaId: string, despacho?: Despacho) {
+export async function validarPublicacion(tx: Prisma.TransactionClient, proyectoId: string, renderId: string, cuentaId: string, despacho?: Despacho, versionConfirmada = false) {
   const proyecto = await tx.proyecto.findUniqueOrThrow({ where: { id: proyectoId } });
   const render = await tx.render.findUniqueOrThrow({ where: { id: renderId } });
   if (render.estado !== "aprobado") throw new Error("Sólo se publica un render aprobado por el QC");
-  if (proyecto.estado === "papelera" || render.proyectoId !== proyectoId || render.versionNumero !== proyecto.versionActual) {
+  if (proyecto.estado === "papelera" || render.proyectoId !== proyectoId || (!versionConfirmada && render.versionNumero !== proyecto.versionActual)) {
     throw new Error("Cambió la versión del video. Revisa y confirma la entrega actual.");
   }
   const cuenta = await tx.cuenta.findUniqueOrThrow({ where: { id: cuentaId } });
@@ -134,10 +134,11 @@ export async function validarPublicacion(tx: Prisma.TransactionClient, proyectoI
 
 export async function verificarAntesDeSubir(tx: Prisma.TransactionClient, pub: {
   id: string; proyectoId: string; renderId: string; cuentaId: string; negocioId: string | null;
-  campanaId: string | null; entradaId: string | null;
+  campanaId: string | null; entradaId: string | null; programada?: Date | null;
 }) {
   if (!pub.entradaId || !pub.campanaId) {
-    await validarPublicacion(tx, pub.proyectoId, pub.renderId, pub.cuentaId);
+    // Lo programado sale tal como la persona lo confirmó, aunque después haya seguido editando el video.
+    await validarPublicacion(tx, pub.proyectoId, pub.renderId, pub.cuentaId, undefined, !!pub.programada);
     return;
   }
   const fila = await tx.campana.findUniqueOrThrow({ where: { id: pub.campanaId } });

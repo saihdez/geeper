@@ -35,3 +35,14 @@ describe("registro de acciones (WEB-06)", () => {
     expect(firmaAcciones(base)).not.toBe(firmaAcciones([...base, a("y", "Hacer y")]));
   });
 });
+
+describe("búsqueda de Inicio y Sites", () => {
+  it("combina nombre, grupo y descripción aunque haya espacios o tildes", async () => {
+    const { palabrasBusqueda, coincideBusqueda, relevanciaTitulo } = await import("@/lib/busqueda-interfaz");
+    const palabras = palabrasBusqueda("  FONDO   edición ");
+    expect(coincideBusqueda(palabras, "Edicion", "Cambiar fondo")).toBe(true);
+    expect(coincideBusqueda(palabras, "Fondo")).toBe(false);
+    expect(relevanciaTitulo(palabras, "Cambiar fondo")).toBeGreaterThan(relevanciaTitulo(palabras, "Workflows"));
+    expect(coincideBusqueda(palabrasBusqueda("  "), "Booka")).toBe(true);
+  });
+});

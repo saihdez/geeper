@@ -29,10 +29,16 @@
   },
   "segundaMirada": {
     "titulo": "Second look: does your video make sense?",
-    "explicacion": "The AI looks at it like someone who knows nothing: it only gets what is heard and what is read on screen. It uses the video card for a few seconds.",
+    "explicacion": "The AI looks at it like someone who knows nothing: it only gets what is heard, what is read on screen and a few images from the last video you created. It uses the video card for a few seconds.",
     "mirando": "Looking… (up to 3 min)",
     "otraVez": "Look again",
     "pedir": "Ask for a second look",
+    "miro": "{n, plural, one {It read the words and looked at 1 image from the video.} other {It read the words and looked at # images from the video.}}",
+    "soloPalabras": {
+      "modelo": "It only read the words: the model you chose doesn't get the images. Choose \"Automatic\" so it looks at them too.",
+      "video": "It only read the words: there is no video yet with your latest changes. Create it and ask again.",
+      "fallo": "It only read the words: it couldn't look at the images this time."
+    },
     "trata": "What it's about",
     "paraQuien": "Who it's for",
     "pide": "What it asks you to do",
@@ -47,6 +53,7 @@
     "usaVersion": "It uses the current version (v{version}), even if it isn't rendered.",
     "noLlega": "What doesn't carry over the same to FilmCraft",
     "pie": "What you save or export in FilmCraft stays in the project folder (editor/), but it doesn't change the Geeper project. Do you use DaVinci Resolve? <enlace>Download the package for Resolve</enlace>.",
+    "otio": "Download timeline only (.otio)",
     "paqueteTrae": "The package has the edit (what goes where) and the subtitles, with a step-by-step guide. The videos, the voice and the music stay on this computer: open it right here.",
     "noLlegaLista": {
       "i0": "The entrance animations of the texts and the word-by-word highlight of the subtitles (the text and the timing do carry over).",
@@ -165,12 +172,7 @@
     "noSeGuardo": "Couldn't save {nombre}: {mensaje}",
     "confirmarSalir": "There are unsaved changes in FilmCraft. Leave anyway?",
     "volver": "← Back to the project",
-    "guardadoCarpeta": "Saved in the project folder: {lista}",
-    "revisando": "Checking FilmCraft…",
-    "hacePalta": "To open the project you need FilmCraft, the video editor in Media. It's free and installs once.",
-    "instalando": "Installing FilmCraft…",
-    "reintentar": "Try again",
-    "instalar": "Install FilmCraft"
+    "guardadoCarpeta": "Saved in the project folder: {lista}"
   },
   "vistaEnVivo": {
     "actualizando": "Updating the preview…",
@@ -283,7 +285,9 @@
     "hayAlgo": "(there's something to look at)",
     "anterior": "‹ Previous",
     "siguiente": "Next ›",
-    "posicion": "{i} of {n}"
+    "posicion": "{i} of {n}",
+    "mostrar": "Show",
+    "porVentana": "per page"
   },
   "panelAsistente": {
     "prioridad": {
@@ -315,6 +319,7 @@
     "eligeUna": "Pick one (you can change it before putting it in):",
     "armar": "Build the video",
     "alinear": "Match the beat",
+    "ponerlos": "Add them",
     "hacerlo": "Do it",
     "verDonde": "See where",
     "irAhi": "Go there",
@@ -803,6 +808,14 @@
           "que": "That the picture doesn't freeze.",
           "hacer": "Press \"Fix everything\". If it still fails, look at the scene where it freezes: change its clip or remove it."
         },
+        "negro": {
+          "que": "That the screen doesn't go black.",
+          "hacer": "Look at that second of the video. If it wasn't on purpose, change that scene's clip or trim it."
+        },
+        "silencio": {
+          "que": "That no part is silent.",
+          "hacer": "Listen to that part. If it wasn't on purpose, add background music or cut the silence."
+        },
         "subtitulos": {
           "que": "That the subtitles are readable: short lines and no more than two.",
           "hacer": "Open the marked scenes and shorten the text that's shown (what is heard doesn't change)."
@@ -872,12 +885,14 @@
         "palabras": "the word timing",
         "subtitulos": "the subtitles",
         "musica": "the music rhythm",
+        "musica-nueva": "the missing background music",
         "tecnico": "the video settings",
         "revision": "the picture review"
       }
     },
     "hayQueArreglar": "It has to be fixed: ",
     "paraMirar": "To look at: ",
+    "enQueMomento": "At {lista}",
     "queHacer": "What to do: {hacer}",
     "irEscena": "Go to scene {n}",
     "yaCambio": "(it has changed since this video was made)",
@@ -933,6 +948,7 @@
     "enCola": "Queued: it only builds the video, it doesn't use the video card.",
     "musicaNo": "The music couldn't be matched",
     "musicaAlineada": "Music matched: the beats are marked and the review measures how many cuts land on a beat.",
+    "sonidosPuestos": "Done: I added the sounds. Listen to them in “Live”.",
     "vectorizada": "{donde}: vectorized (sharp SVG). Create the video again to see it in the review; if you don't like it, go back to the previous version in History.",
     "vectorizadaCorto": "Vectorized.",
     "agregadoEn": "\"{nombre}\" added at {s} s.",
@@ -1026,6 +1042,8 @@
     "vSonidosDet": "Hits, transitions and the audio wave",
     "vAnimados": "Animated effects",
     "vAnimadosDet": "Texts and graphics that move",
+    "vFotos": "Real photos",
+    "vFotosDet": "Swap AI images for photos",
     "vPlanos": "Launch shots",
     "vPlanosDet": "Extra shots to present something",
     "vAvatar": "Avatar and presenter",
@@ -1055,5 +1073,12 @@
     "ver": "View",
     "vTrabajos": "Jobs",
     "vTrabajosDet": "What Geeper did or is doing with this video"
+  },
+  "instalarApp": {
+    "revisando": "Checking {nombre}…",
+    "haceFalta": "Opening this needs {nombre}, a Media app. It's free and installs once.",
+    "instalando": "Installing {nombre}…",
+    "reintentar": "Try again",
+    "instalar": "Install {nombre}"
   }
 }

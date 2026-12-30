@@ -5,7 +5,7 @@ import { useFraseServidor } from "@/i18n/textos";
 import { useState } from "react";
 import type { Informe, Novedad } from "@/lib/novedades";
 import { Aviso, fecha, pedir, useSondeo } from "./comun";
-import { useRecordar } from "./media";
+import { useRecordar } from "./use-recordar";
 import { usePaginado } from "./ventanas";
 
 const QUE_HACER = ["web", "binario", "codigo", "servicio"] as const;

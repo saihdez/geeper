@@ -8,6 +8,7 @@
  * en videos de menos de un minuto, ≤ 35 palabras.
  */
 import { guias, enfoqueRed } from "@/lib/marketing/guias";
+import { REGLA_NATURAL, textoNatural } from "@/lib/texto-natural";
 import { z } from "zod";
 import { terminosProhibidos } from "@/lib/clips";
 import { ultimoJson } from "./ganchos";
@@ -67,10 +68,11 @@ export function promptPublicacion(d: DatosTexto): string {
     "",
     'Devuelve SOLO un JSON: {"titulo": texto, "descripcion": texto, "hashtags": [textos]}.',
     `- titulo: de 4 a 10 palabras, que diga de qué trata y dé ganas de verlo; sin comillas, sin emojis al principio, máximo ${LIMITES.youtube.tituloVisible} caracteres.`,
-    `- descripcion: de ${pmin} a ${pmax} palabras, en primera persona del canal («te muestro», «aquí ves»), sin repetir el título; puede cerrar con una pregunta para comentar.`,
+    `- descripcion: de ${pmin} a ${pmax} palabras, en primera persona del canal («te muestro», «aquí ves»), sin repetir el título; puede cerrar con una pregunta que sólo este video podría hacer (nunca «¿qué opinas?»).`,
     `- hashtags: de 3 a ${HASHTAGS_RECOMENDADOS}, sin el signo #, palabras clave reales del tema (nada de #viral, #fyp ni #parati).`,
     "Reglas: describe sólo lo que se dice o se ve; no inventes datos, números ni citas; nada de «oficial», leaks, descargas gratis,",
     "trucos de dinero ni «no lo vas a creer»; como mucho un emoji en todo el texto.",
+    REGLA_NATURAL,
     ...(producto.hechos_del_producto
       ? [
           "",
@@ -110,10 +112,10 @@ export function armarSugerencia(crudo: string, d: DatosTexto): Sugerencia {
   const leido = Respuesta.safeParse(obj);
   if (!leido.success) throw new Error("El modelo devolvió algo que no se entiende: prueba otra vez o escríbela a mano.");
   const r = leido.data;
-  const limpio = (s: string) => s.replace(/[<>]/g, "").replace(/\s+/g, " ").trim();
+  const limpio = (s: string) => textoNatural(s).replace(/[<>]/g, "").replace(/\s+/g, " ").trim();
   let titulo = limpio(r.titulo).replace(/^["“«']+|["”»']+$/g, "");
   if (Array.from(titulo).length > LIMITES.youtube.titulo) titulo = Array.from(titulo).slice(0, LIMITES.youtube.titulo).join("").replace(/\s+\S*$/, "");
-  let descripcion = r.descripcion.replace(/[<>]/g, "").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+  let descripcion = textoNatural(r.descripcion).replace(/[<>]/g, "").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
   // Los hashtags que el modelo haya metido en la descripción se pasan a la lista.
   const enTexto = [...descripcion.matchAll(/(^|\s)#([\p{L}\p{N}_]+)/gu)].map((m) => m[2]!);
   descripcion = descripcion.replace(/(^|\s)#[\p{L}\p{N}_]+/gu, "").replace(/https?:\/\/\S+|\bwww\.\S+/gi, "").replace(/[ \t]+/g, " ").trim();

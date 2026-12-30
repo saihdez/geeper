@@ -13,7 +13,7 @@ import type { FondoNuevo } from "./generar";
 
 export const TIPO_ARTCRAFT = "artcraft.generar" as const;
 export const TIPO_FONDO = "artcraft.fondo";
-/** Una voz de Kokoro: corre en el procesador, así que no espera a la tarjeta. */
+/** Una voz de Kokoro o un sonido ya hecho: van con el procesador, así que no esperan a la tarjeta. */
 export const TIPO_VOZ = "artcraft.voz" as const;
 const TIPOS_PLAN = [TIPO_ARTCRAFT, TIPO_VOZ];
 /** Un modelo 3D desde una foto (foto3d.ts): ComfyUI, con toda la tarjeta. */
@@ -21,11 +21,13 @@ export const TIPO_FOTO3D = "foto3d.crear" as const;
 export const TIPOS_MOTOR = [...TIPOS_PLAN, TIPO_FONDO, TIPO_FOTO3D];
 /** La versión liviana de un modelo 3D (liviano3d.ts): sólo se pide desde Geeper, ArtCraft no la ve. */
 export const TIPO_LIVIANO = "modelo3d.liviano" as const;
-export const TIPOS_ESTUDIO = [...TIPOS_MOTOR, TIPO_LIVIANO];
+/** Varias fotos a la vez (fotos-lote.ts): tampoco la ve ArtCraft. */
+export const TIPO_LOTE = "fotos.lote" as const;
+export const TIPOS_ESTUDIO = [...TIPOS_MOTOR, TIPO_LIVIANO, TIPO_LOTE];
 
-/** En qué fila va un plan: la voz de Kokoro en la del procesador; lo demás espera la tarjeta. */
+/** En qué fila va un plan: la voz de Kokoro, los sonidos y mejorar un audio en la del procesador; lo demás espera la tarjeta. */
 export const tipoDelPlan = (plan: Plan): typeof TIPO_ARTCRAFT | typeof TIPO_VOZ =>
-  plan.clase === "audio" && plan.modo === "voz" && (plan.motorVoz ?? "kokoro") === "kokoro" ? TIPO_VOZ : TIPO_ARTCRAFT;
+  plan.clase === "audio" && (plan.modo === "sonido" || plan.modo === "mejorar" || (plan.modo === "voz" && (plan.motorVoz ?? "kokoro") === "kokoro")) ? TIPO_VOZ : TIPO_ARTCRAFT;
 
 /** Lo que ArtCraft vuelve a ver al abrirse: los de la última semana. Los más viejos ya los cerró. */
 const DIAS_A_LA_VISTA = 7;
@@ -77,10 +79,11 @@ async function yaPedido(tipos: string[], idempotencia: string): Promise<string |
  */
 /**
  * `herramienta`: la página de Geeper que lo pidió («angulos», «tablero»…), para que cada una muestre lo suyo.
- * ArtCraft no la manda. `que`: lo que pidió la persona con sus palabras, cuando no es el prompt del plan.
+ * ArtCraft no la manda. `que`: lo que pidió la persona con sus palabras, cuando no es el prompt del plan. `accion`: cuál
+ * de las acciones listas (acciones-foto.ts).
  */
-export async function encolarPlan(plan: Plan, idempotencia: string, herramienta?: string, que?: string): Promise<string> {
-  return (await yaPedido(TIPOS_PLAN, idempotencia)) ?? (await encolar(null, tipoDelPlan(plan), { plan, idempotencia, ...(herramienta ? { herramienta } : {}), ...(que ? { que } : {}) })).id;
+export async function encolarPlan(plan: Plan, idempotencia: string, herramienta?: string, que?: string, accion?: string): Promise<string> {
+  return (await yaPedido(TIPOS_PLAN, idempotencia)) ?? (await encolar(null, tipoDelPlan(plan), { plan, idempotencia, ...(herramienta ? { herramienta } : {}), ...(que ? { que } : {}), ...(accion ? { accion } : {}) })).id;
 }
 
 /** Quitar el fondo de una imagen (y poner otro, si viene `poner`); la misma clave devuelve el mismo trabajo. */

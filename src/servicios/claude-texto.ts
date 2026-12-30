@@ -89,18 +89,24 @@ export async function haySuscripcionClaude(): Promise<boolean> {
 /** Lo que nunca lee Claude, aunque tenga carpetas para leer (también vale para Grep y Glob). */
 const SECRETOS_CLAUDE = ["Read(**/.env*)", "Read(**/*.key)", "Read(**/*.pem)", "Read(**/secrets*)", "Read(~/.ssh/**)", "Read(~/.config/**)", "Read(**/.vercel/**)"];
 
-type OpcionesPregunta = Contexto & { sistema?: string; json?: boolean; timeout?: number; signal?: AbortSignal; leer?: string[] };
+type OpcionesPregunta = Contexto & { sistema?: string; json?: boolean; timeout?: number; signal?: AbortSignal; leer?: string[];
+  /** Las únicas herramientas de sus conectores que puede usar (geepy-conectores.ts). Con esto no lee archivos. */
+  conectores?: string[] };
 
 /**
  * Los argumentos de `claude -p` para una pregunta. Sin herramientas, conectores, configuración ni memoria de la
  * persona; con `leer`, además puede buscar y leer (sólo leer) en esas carpetas, nunca secretos.
  */
 export function argsPregunta(modelo: string, op: OpcionesPregunta, sistema: string): string[] {
+  const base = ["-p", "--model", modelo, ...opcionesClaude(op), "--output-format", ...(op.imagenes?.length ? ["stream-json", "--verbose"] : ["json"])];
+  const cierre = ["--no-session-persistence", ...(sistema ? ["--system-prompt", sistema] : [])];
+  // Los conectores se cargan de a uno con ToolSearch (todos juntos son 600.000 tokens) y lo que no está en la lista se niega.
+  if (op.conectores) return [...base, "--tools", "ToolSearch", "--permission-mode", "dontAsk", "--disable-slash-commands", "--settings", '{"disableAllHooks":true}',
+    "--allowedTools", "ToolSearch", ...op.conectores, ...cierre];
   const leer = op.leer?.length
     ? ["--tools", "Read,Grep,Glob", "--allowedTools", "Read", "Grep", "Glob", "--disallowedTools", ...SECRETOS_CLAUDE, "--add-dir", ...op.leer]
     : ["--tools", ""];
-  return ["-p", "--model", modelo, ...opcionesClaude(op), "--output-format", ...(op.imagenes?.length ? ["stream-json", "--verbose"] : ["json"]), ...leer,
-    "--safe-mode", "--strict-mcp-config", "--no-session-persistence", ...(sistema ? ["--system-prompt", sistema] : [])];
+  return [...base, ...leer, "--safe-mode", "--strict-mcp-config", ...cierre];
 }
 
 export async function preguntarClaude(

@@ -10,6 +10,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { enlaceWorkflows, leerDestinoWorkflow, type DestinoWorkflow } from "@/lib/destino-workflow";
 import { Aviso, AvisoTarjeta, Barra, LineaFalta, archivo, faltanConGuardar, pedir, postJson, useGuardeAntes, useSondeo } from "./comun";
 import { useMotorVivo } from "./motor";
+import { archivoLibre, BuscarLibre } from "./buscar-libre";
 import { ElegirDeGeeper } from "./elegir-de-geeper";
 import type { TipoEntrada } from "@/servicios/medios-geeper";
 import { coincideBusqueda, completaPedido, entradasSinArchivo, HABLADO, iconoDeTipo, LETRA, LIGERA, MARGEN_DISCO, NEGATIVO, textoGb, tipoMiniatura } from "@/lib/workflows-texto";
@@ -106,7 +107,7 @@ function Objetivos({ elegido, destino, listo }: { elegido?: string; destino: Des
   };
   return (
     <section className="space-y-3">
-      <h2 className="text-lg font-semibold">{tr("queQuieres")}</h2>
+      {(!listo || elegido) && <h2 className="text-lg font-semibold">{tr("queQuieres")}</h2>}
       <div className={elegido ? "-mx-4 flex gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:flex-wrap sm:px-0" : "rejilla-miniaturas gap-2"}>
         {OBJETIVOS.filter((o) => listo || o.enlace).map((o) => (
           <Link key={o.id} href={enlace(o)} scroll={!listo} aria-current={o.id === elegido || undefined}
@@ -154,9 +155,9 @@ function Galeria({ destino, filtros, avanzado, objetivo }: {
   const dic = libre(tr);
   const nombreCategoria = useNombreCategoria();
   const { buscar, setBuscar, categoria, setCategoria, filtro, setFiltro, base, lista, categorias } = filtros;
-  const { pagina, botones } = usePaginado(lista, POR_PAGINA, `${objetivo?.id}|${filtro}|${categoria}|${buscar}`);
+  const { pagina, botones } = usePaginado(lista, POR_PAGINA, `${objetivo?.id}|${filtro}|${categoria}|${buscar}`, undefined, "geeper:por-ventana:recetas");
   const n = (f: Filtro) => base.filter((w) => enFiltro(w, f)).length;
-  const deGeeper = objetivo?.enlace && !buscar.trim() && (filtro === "recomendadas" || filtro === "local") ? objetivo : undefined;
+  const deGeeper = !destino.proyecto && objetivo?.enlace && !buscar.trim() && (filtro === "recomendadas" || filtro === "local") ? objetivo : undefined;
   return (
     <section className="space-y-2">
       <h2 className={`text-lg font-semibold${objetivo ? "" : " sr-only"}`}>{objetivo ? tr("lasMejores", { objetivo: dic(`objetivo.${objetivo.id}.titulo`) }) : tr("masTipos")}</h2>
@@ -185,7 +186,7 @@ function Galeria({ destino, filtros, avanzado, objetivo }: {
           {deGeeper && <FichaGeeper objetivo={deGeeper} />}
           {pagina.map((w, i) => (
             <Link key={w.id} href={abrirReceta(w, destino, objetivo?.id)} prefetch={false} className="opcion-tarjeta overflow-hidden">
-              <FichaReceta w={w} mejor={!!objetivo && !objetivo.enlace && i === 0 && recomendable(w)} />
+              <FichaReceta w={w} mejor={!!objetivo && !deGeeper && i === 0 && recomendable(w)} />
             </Link>
           ))}
         </div>
@@ -260,7 +261,7 @@ export function PaginaWorkflows() {
         ]} />
       ) : (
         <>
-          <Objetivos elegido={objetivo?.id} destino={destino} listo={datos.comfy.listo} />
+          {(datos.comfy.listo || !destino.proyecto) && <Objetivos elegido={objetivo?.id} destino={destino} listo={datos.comfy.listo} />}
           {datos.comfy.listo ? <Galeria destino={destino} filtros={filtros} avanzado={avanzado} objetivo={objetivo} /> : <Instalar comfy={datos.comfy} alTerminar={() => void recargar()} />}
         </>
       )}
@@ -528,6 +529,7 @@ const haceFalta = (d: Detalle, e: Detalle["entradas"][number], objetivo?: string
 function ArchivosReceta({ d, pedido, desde, objetivo }: { d: Detalle; pedido: Pedido; desde?: string; objetivo?: string }) {
   const { previo, archivos, setArchivos } = pedido;
   const tr = useTranslations("escenas.workflows");
+  const tl = useTranslations("mediosLibres");
   const dic = libre(tr);
   return (
     <fieldset className="space-y-3">
@@ -544,6 +546,10 @@ function ArchivosReceta({ d, pedido, desde, objetivo }: { d: Detalle; pedido: Pe
             </label>
             {MEDIOS.includes(e.medio) && (
               <ElegirDeGeeper tipo={e.medio as TipoEntrada} elegir={(f) => setArchivos((x) => ({ ...x, [e.nodo]: f }))} />
+            )}
+            {(e.medio === "image" || e.medio === "audio") && (
+              <BuscarLibre sinCredito tipo={e.medio === "image" ? "imagen" : "audio"} texto={tl("enArchivo")} usar={tl("usarFoto")}
+                elegir={async (m) => { const f = await archivoLibre(m); setArchivos((x) => ({ ...x, [e.nodo]: f })); }} />
             )}
             {nota && <span className="min-w-0 break-all text-xs text-tenue">{nota}</span>}
           </div>
@@ -667,6 +673,7 @@ function CrearReceta({ d, pedido, objetivo }: { d: Detalle; pedido: Pedido; obje
 /** Una receta abierta: pide sólo el archivo y el texto que hacen falta; lo demás ya viene puesto. */
 function Detalle({ id, desde, objetivo, cerrar, creado }: Seleccion & { cerrar?: () => void; creado: () => void }) {
   const tr = useTranslations("escenas.workflows");
+  const destino = useContext(DestinoCtx);
   const pedido = usePedido({ id, desde }, creado);
   const { d, error } = pedido;
   if (error && !d) return <Aviso tipo="error">{error}</Aviso>;
@@ -694,7 +701,7 @@ function Detalle({ id, desde, objetivo, cerrar, creado }: Seleccion & { cerrar?:
           {muyPesada(w) && (
             <Aviso tipo="alerta">
               {tr("pesadaExplica", { gb: gb(w.tamano) })}{" "}
-              <Link className="underline" href={enlaceWorkflows({}, objetivo)}>{tr("verQueCaben")}</Link>
+              <Link className="underline" href={enlaceWorkflows(destino, objetivo)}>{tr("verQueCaben")}</Link>
             </Aviso>
           )}
           {d.entradas.length > 0 && <ArchivosReceta d={d} pedido={pedido} desde={desde} objetivo={objetivo} />}
@@ -775,7 +782,7 @@ function Resultados({ corridas, trabajos, cambio, editar }: { corridas: CorridaV
   const tr = useTranslations("escenas.workflows");
   // Una corrida «preparada» sin trabajo en marcha pero con uno cortado (se apagó la PC…) también se ve: se puede reintentar.
   const historial = corridas.filter((c) => c.estado !== "preparada" || trabajos.some((t) => t.corrida === c.id) || c.trabajo);
-  const { pagina, botones } = usePaginado(historial, 6);
+  const { pagina, botones } = usePaginado(historial, 6, "", undefined, "geeper:por-ventana:hechos");
   if (!historial.length) return null;
   return (
     <section className="space-y-3">

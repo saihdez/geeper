@@ -3,6 +3,7 @@ import { SelectorModelo } from "@/components/selector-modelo";
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useDinamico } from "@/i18n/paneles";
+import { BuscarLibre } from "./buscar-libre";
 import { Aviso, AvisoTarjeta, Barra, LineaFalta, faltanConGuardar, numero, postJson, useGuardeAntes, useSondeo } from "./comun";
 
 interface Datos {
@@ -10,6 +11,8 @@ interface Datos {
   hayMusica?: boolean;
   actual?: { id: string; nombre: string; animo: string } | null;
   licencia?: string | null;
+  /** Un anuncio: sólo música que no pida nombrar al autor. */
+  comercial?: boolean;
   sugerido?: string;
   animos?: Record<string, string>;
   canciones?: { id: string; nombre: string; animo: string; segundos: number; muestra: string }[];
@@ -78,6 +81,7 @@ function SeguirMusica({ proyectoId, ocupado, alCambiar }: { proyectoId: string; 
 export function PanelMusica({ proyectoId, ocupado, alCambiar }: { proyectoId: string; ocupado: boolean; alCambiar: () => void }) {
   const t = useTranslations("paneles.musica");
   const tp = useTranslations("paneles.comun");
+  const tl = useTranslations("mediosLibres");
   const dinamico = useDinamico("musica");
   const nombreAnimo = (id: string, reserva: string) => dinamico(`animos.${id}`, reserva);
   // Mientras se crea una canción, se mira seguido para mostrar el avance y ponerla al terminar.
@@ -173,6 +177,13 @@ export function PanelMusica({ proyectoId, ocupado, alCambiar }: { proyectoId: st
             );
           })}
         </ul>
+        <BuscarLibre tipo="audio" uso="musica" texto={tl("enVideo")} usar={tl("usarMusica")} ocupado={ocupado || enviando} sinCredito={datos.comercial}
+          elegir={async (m) => {
+            await postJson(`/api/proyectos/${proyectoId}/medios-libres`, { busqueda: m.busqueda, medio: m.id, musica: true });
+            setMsg({ tipo: "ok", texto: tl("musicaPuesta", { titulo: m.titulo || tl("sinTitulo") }) });
+            await recargar();
+            alCambiar();
+          }} />
       </div>
     );
   };

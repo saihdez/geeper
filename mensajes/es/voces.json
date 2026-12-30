@@ -1,7 +1,7 @@
 {
   "avatares": {
     "titulo": "Avatares",
-    "descripcion": "Crea un presentador, realista o animado, y ponlo a hablar en tus videos. Lo haces una vez y lo usas cuando quieras, sin pagar nada.",
+    "descripcion": "Crea un presentador, realista o animado, y úsalo en tus videos: que hable, pose o salga en un clip corto. Lo haces una vez y lo usas cuando quieras, sin pagar nada.",
     "volverAtras": "← Volver a tu video",
     "guardado": "Listo: ya está en «Tus avatares», aquí abajo, y en la Biblioteca.",
     "guardadoConVolver": "Ahora vuelve a tu video y elígelo en «Presentador».",
@@ -81,7 +81,30 @@
       "pelo": "Hazle el pelo más corto",
       "nitido": "Que se vea más nítido"
     },
+    "en3d": {
+      "que": "Geeper dibuja a {nombre} de cuerpo entero, lo pasa a 3D con todo el detalle y le pone un esqueleto para que salude, hable con las manos, camine, baile y celebre.",
+      "limites": "Se mueve el cuerpo entero. La boca, los ojos y los dedos no se mueven por separado.",
+      "enFila": "En fila: empieza cuando la tarjeta de video se libere.",
+      "puedesCerrar": "Puedes cerrar: sigue en segundo plano.",
+      "tarda": "Usa la tarjeta de video durante varios minutos. La primera vez también descarga los modelos que falten.",
+      "hacer": "Hacer en 3D",
+      "otraVez": "Hacerlo otra vez",
+      "fallo": "No se pudo hacer en 3D. Puedes volver a intentarlo.",
+      "queHace": "¿Qué hace?",
+      "movimientos": {
+        "quieto": "Quieto",
+        "saludar": "Saludar",
+        "hablar": "Hablar",
+        "caminar": "Caminar",
+        "bailar": "Bailar",
+        "celebrar": "Celebrar"
+      }
+    },
     "tarjeta": {
+      "hacer3d": "Hacer en 3D",
+      "ver3d": "Ver en 3D",
+      "haciendo3d": "Haciéndolo en 3D: {n} %",
+      "en3d": "{nombre} en 3D",
       "retrato": "Retrato de {nombre}",
       "desdeFoto": "desde una foto",
       "retoquesHechos": "{n, plural, one {# retoque} other {# retoques}}",
@@ -116,7 +139,23 @@
       "noSePudoMejorar": "No se pudo mejorar. Puedes volver a intentarlo.",
       "confirmarDeshacer": "¿Volver al retrato anterior? El de ahora se pierde.",
       "vozGuardada": "✓ Guardado: habla con la voz {nombre}",
-      "listo": "Listo"
+      "listo": "Listo",
+      "queVideo": "¿Qué video quieres con {nombre}?",
+      "videos": {
+        "habla": {
+          "titulo": "Nuevo video",
+          "detalle": "Cuenta un tema hablando a cámara."
+        },
+        "posa": {
+          "titulo": "Video de modelo",
+          "detalle": "Posa con ropa de moda en varias tomas, con música."
+        },
+        "clip": {
+          "titulo": "One-shot",
+          "detalle": "Una sola toma sin cortes, de 5 segundos a varios minutos."
+        }
+      },
+      "noPosa": "«Video de modelo» es sólo para personas creadas ahí y sin retoques."
     },
     "retoque": {
       "elige": "Elige el retoque",
@@ -273,6 +312,13 @@
     }
   },
   "crearAudio": {
+    "mejorar": "Mejorar",
+    "mejorarQue": "Sube una grabación tuya: quita el ruido de fondo y empareja el volumen. De un video sale sólo el sonido.",
+    "mejorarArchivo": "Tu grabación (audio o video)",
+    "mejorarTipo": "Qué hay en ella",
+    "mejorarTipos": {"voz": "Alguien hablando", "volumen": "Música o varias cosas"},
+    "mejorarBoton": "Mejorar el audio",
+    "mejorarPedido": "En camino: sale en unos segundos, abajo.",
     "ajustarVoz": "Ajustar la voz",
     "comoLaDice": "Cómo la dice",
     "comoSiempre": "Como siempre",
@@ -338,7 +384,8 @@
     "descargar": "Descargar",
     "quitar": "Quitar",
     "tusVoces": "Tus voces",
-    "tusVocesAyuda": "Las mismas voces de tus avatares. Elige una, edítala, quítala o crea otra."
+    "tusVocesAyuda": "Las mismas voces de tus avatares. Elige una, edítala, quítala o crea otra.",
+    "abrirSoundcraft": "Abrir en SoundCraft"
   },
   "dictado": {
     "listo": "Listo: revisa el texto antes de enviarlo.",

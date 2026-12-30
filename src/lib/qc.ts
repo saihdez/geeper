@@ -28,6 +28,9 @@ export const OBJETIVO = {
   /** Congelado máximo antes de la tarjeta final (s). */
   maxCongelado: 1.0,
   maxDuplicados: 0.1,
+  /** Pantalla en negro y silencio más largos que esto se avisan (s). */
+  maxNegro: 0.3,
+  maxSilencio: 2,
 } as const;
 
 export interface Regla {
@@ -256,6 +259,31 @@ export async function duplicados(archivo: string, hasta: number, fps: number): P
   return { entrada: Math.round(hasta * fps), salida };
 }
 
+export interface Tramo { inicio: number; dur: number }
+
+/** Tramos en negro y tramos sin sonido del video entero, en una sola lectura (en chico: sólo importa la luz). */
+export async function huecos(archivo: string): Promise<{ negros: Tramo[]; silencios: Tramo[] }> {
+  const r = await correr(FFMPEG, [
+    "-hide_banner", "-nostdin", "-i", archivo,
+    "-vf", `scale=180:-2,blackdetect=d=${OBJETIVO.maxNegro}:pic_th=0.98:pix_th=0.08`,
+    "-af", `silencedetect=n=-50dB:d=${OBJETIVO.maxSilencio}`, "-f", "null", "-",
+  ]);
+  const tramos = (re: RegExp) => [...r.stderr.matchAll(re)].map((m) => ({ inicio: Math.max(0, Number(m[1])), dur: Number(m[2]) }));
+  return {
+    negros: tramos(/black_start:([\d.]+) black_end:[\d.]+ black_duration:([\d.]+)/g),
+    silencios: tramos(/silence_start: (-?[\d.]+)[\s\S]*?silence_duration: ([\d.]+)/g),
+  };
+}
+
+/** Avisos, no bloqueos: un negro o una pausa pueden ser a propósito. */
+export function reglasHuecos(h: { negros: Tramo[]; silencios: Tramo[] }): Regla[] {
+  const detalle = (que: string, l: Tramo[]) => l.map((x) => `${que} ${x.dur.toFixed(1)} s desde el segundo ${x.inicio.toFixed(1)}`).join("\n") || undefined;
+  return [
+    { id: "negro", nombre: "Pantalla en negro", ok: !h.negros.length, aviso: true, medido: h.negros, objetivo: `sin negros de ≥ ${OBJETIVO.maxNegro} s`, detalle: detalle("En negro", h.negros) },
+    { id: "silencio", nombre: "Partes sin sonido", ok: !h.silencios.length, aviso: true, medido: h.silencios, objetivo: `sin silencios de ≥ ${OBJETIVO.maxSilencio} s`, detalle: detalle("Sin sonido", h.silencios) },
+  ];
+}
+
 export async function contarFotogramas(archivo: string): Promise<number> {
   const r = await correr(FFPROBE, ["-v", "error", "-count_packets", "-select_streams", "v:0", "-show_entries", "stream=nb_read_packets", "-of", "csv=p=0", archivo]);
   return Number(r.stdout.trim());
@@ -450,7 +478,7 @@ export async function correrQc(archivo: string, esp: Esperado, dirHoja: string, 
   const fps = esp.fps ?? OBJETIVO.fps;
   // Las mediciones leen el mismo archivo y no dependen entre sí: van a la vez, con la hoja de
   // contacto (REN-11). Antes iban en serie: ~5 s por render, casi todo el re-render sin cambios.
-  const [info, s, fotogramas, dups, todosCongelados, hoja] = await Promise.all([
+  const [info, s, fotogramas, dups, todosCongelados, hoja, vacios] = await Promise.all([
     probar(archivo),
     // Sonoridad (segunda medición, sobre el archivo ya corregido).
     medirSonoridad(archivo, log),
@@ -458,6 +486,7 @@ export async function correrQc(archivo: string, esp: Esperado, dirHoja: string, 
     duplicados(archivo, esp.inicioTarjeta, fps),
     congelados(archivo, esp.inicioTarjeta),
     hojaDeContacto(archivo, esp.momentos, dirHoja, log),
+    huecos(archivo),
   ]);
   const reglas: Regla[] = [];
 
@@ -501,7 +530,7 @@ export async function correrQc(archivo: string, esp: Esperado, dirHoja: string, 
   const cong = todosCongelados.filter((c) => c.dur >= OBJETIVO.maxCongelado);
   let esperadoDup = esp.duplicadosEsperados ?? 0;
   if (ratio > OBJETIVO.maxDuplicados + esperadoDup && esp.medirMaterial) esperadoDup = Math.max(esperadoDup, await esp.medirMaterial());
-  reglas.push(...reglasDuplicados(ratio, cong, esperadoDup, esp.duplicadosAviso === true));
+  reglas.push(...reglasDuplicados(ratio, cong, esperadoDup, esp.duplicadosAviso === true), ...reglasHuecos(vacios));
 
   function agregarReglasSubtitulos() {
     // Subtítulos.

@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useNombreEstado } from "@/i18n/textos";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
@@ -8,6 +9,14 @@ import { canalDeLaPagina } from "@/lib/eventos-cliente";
 import { recordar, useRecordado } from "@/lib/recuerdo";
 import { crearSondeo, type Sondeo } from "@/lib/sondeo";
 import { ESTADOS } from "@/lib/textos";
+
+/** Mantiene montado el editor con sus archivos y su texto mientras se revisa el equipo. */
+export function EnlaceDiagnostico({ children }: { children: React.ReactNode }) {
+  const t = useTranslations("comun");
+  return <Link href="/sistema" target="_blank" rel="noopener" className="underline" title={t("abrirDiagnostico")}>
+    {children} <span aria-hidden="true">↗</span><span className="sr-only"> {t("abrirDiagnostico")}</span>
+  </Link>;
+}
 
 /**
  * A11-08: los pasos (Clips, Avatares) se marcan igual que en Anuncios: el actual en negrita con su número en

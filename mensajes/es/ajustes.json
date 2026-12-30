@@ -13,6 +13,22 @@
     "abrir": "Abrir mi carpeta",
     "apagar": "Dejar de copiar"
   },
+  "islote": {
+    "titulo": "Islote, la isla de arriba de tu pantalla",
+    "ayuda": "Una línea en el borde de arriba con tu música, tus trabajos de Geeper, tu calendario y más. Acerca el puntero para abrirla. Sigue ahí aunque cierres Geeper."
+  },
+  "tele": {
+    "canales": "Canales en vivo",
+    "canalesAyuda": "Mira los canales de una lista .m3u desde el navegador.",
+    "abrirCanales": "Abrir",
+    "titulo": "Tele en el navegador",
+    "ayuda": "Un Google TV en una pestaña de tu computadora. Encendida usa bastante memoria; apágala cuando no la uses.",
+    "encendiendo": "Encendiendo la tele… puede tardar un poco.",
+    "apagando": "Apagando la tele…",
+    "ver": "Ver TV",
+    "memoria": "No hay memoria libre para encender la tele. Cierra otros programas e inténtalo de nuevo.",
+    "fallo": "La tele no respondió. Inténtalo de nuevo en un minuto."
+  },
   "explorador": {
     "titulo": "Explorador de archivos",
     "ayuda": "Instala rustyfiles, gratis y más rápido, y deja lista tu carpeta de creaciones. Mientras tanto se usa el explorador de tu computadora.",
@@ -32,6 +48,7 @@
       "ganchos": "Ganchos de los clips",
       "segunda-mirada": "Revisar un video antes de publicarlo",
       "ideas-tema": "Ideas de temas",
+      "ideas-3d": "Ideas y mejoras para escenas 3D",
       "titulos": "Títulos",
       "publicacion": "Texto para publicar",
       "traducir": "Traducir",
@@ -61,7 +78,9 @@
     "general": "General",
     "ia": "Inteligencia artificial",
     "opiniones": "Opiniones",
-    "modelos": "Modelos",
+    "modelos": "Modelos por tarea",
+    "alcanceModelo": "Cada elección se guarda para los próximos pedidos de esa tarea. Elige Automático para volver a la recomendación.",
+    "descargasIa": "Descargas",
     "modo": {
       "titulo": "Modo",
       "ayuda": "Oscuro, claro o automático (sigue lo que use tu computadora). También se cambia con el sol o la luna de arriba.",
@@ -91,9 +110,97 @@
       "ayuda": "Para esto hay un solo modelo instalado, así que no hay nada que elegir."
     }
   },
+  "enLinea": {
+    "titulo": "Tus páginas, vigiladas",
+    "ayuda": "Geeper las visita cada 5 minutos mientras está abierto y te avisa en la campana si una deja de abrir.",
+    "vigilar": "Vigilar mis páginas",
+    "revisar": "Revisar ahora",
+    "revisando": "Revisando…",
+    "sinInternet": "Esta computadora no tiene internet. No se pudo revisar.",
+    "cargando": "Cargando tus páginas…",
+    "vacio": "Todavía no hay páginas. Escribe la de tu negocio y Geeper la cuida.",
+    "sumar": "Sumar",
+    "direccion": "Dirección de la página",
+    "ejemplo": "mitienda.com",
+    "ayudaSumar": "Puedes pegar varias, separadas por espacios.",
+    "quitar": "Dejar de vigilar {nombre}",
+    "pausada": "En pausa: Geeper no las está visitando.",
+    "estado": {
+      "bien": "En línea",
+      "dudosa": "Falló, probando otra vez",
+      "caida": "No abre",
+      "nueva": "Sin revisar todavía"
+    },
+    "todas": "Todas tus páginas abren bien.",
+    "caidas": "{n, plural, one {1 página no abre: {lista}.} other {# páginas no abren: {lista}.}}",
+    "detalle": "Abrió el {porcentaje} % de las veces en 30 días · responde en {tiempo} s",
+    "desde": "Desde {cuando}",
+    "motivo": {
+      "http": "El sitio respondió con un error ({codigo}).",
+      "tiempo": "Tardó demasiado en responder.",
+      "direccion": "No se encuentra esa dirección. Revisa que esté bien escrita y que el dominio siga pagado.",
+      "certificado": "Su certificado de seguridad no es válido: el navegador la muestra como peligrosa.",
+      "conexion": "No se pudo conectar con el sitio."
+    },
+    "certificado": "{dias, plural, =0 {El certificado de seguridad venció.} one {El certificado de seguridad vence mañana.} other {El certificado de seguridad vence en # días.}} Renuévalo con quien aloja tu página.",
+    "historia": "Últimas {n} revisiones: abrió {bien}."
+  },
+  "telefono": {
+    "titulo": "Geeper en tu teléfono",
+    "cargando": "Buscando tu teléfono…",
+    "ayuda": "Convierte un iPhone o un Android en el panel de Geeper: ahí ves lo que se está creando, te avisa cuando termina y contestas lo que necesita tu permiso.",
+    "soloWindows": "Por ahora esto sólo funciona en una PC con Windows.",
+    "porCable": "Reconocí tu teléfono: {nombre}.",
+    "queHace": "Geeper instala PhoneBox, un programa gratis y de código abierto, y lo deja configurado. En el teléfono no se instala nada: se abre en su navegador, por tu Wi-Fi.",
+    "firewall": "Si Windows pregunta, permite el acceso sólo en redes privadas. El teléfono que conectes también podrá usar el volumen, los atajos y otros controles de esta PC.",
+    "instalar": "Instalar y conectar",
+    "paso": {
+      "bajando": "Bajando PhoneBox…",
+      "instalando": "Instalando…",
+      "configurando": "Dejando todo listo. Si Windows pregunta, pulsa «Permitir»…"
+    },
+    "qr": "Código QR para abrir el panel en el teléfono",
+    "paso1": "Con el teléfono en el mismo Wi-Fi, apunta la cámara al código y abre el enlace.",
+    "paso2": "El navegador dirá que la conexión no es privada, porque el certificado lo hizo tu propia PC. En iPhone: «Mostrar detalles» y «visitar este sitio web». La huella del certificado empieza con {comprobacion}.",
+    "paso3": "Escribe este código:",
+    "vence": "Vale hasta las {hora}",
+    "paso4": "En iPhone, toca Compartir y «Agregar a inicio» para verlo a pantalla completa.",
+    "noAbre": "No abre en el teléfono",
+    "noAbreAyuda": "Revisa que el teléfono use el mismo Wi-Fi que esta PC y que Windows permita PhoneBox en redes privadas. También puedes escribir una de estas direcciones:",
+    "conectado": "Listo: tu teléfono quedó conectado.",
+    "sinNombre": "Teléfono",
+    "ahora": "Conectado ahora",
+    "visto": "Visto {cuando}",
+    "quitar": "Desconectar",
+    "conectar": "Conectar un teléfono",
+    "conectarOtro": "Conectar otro",
+    "otroCodigo": "Pedir otro código",
+    "probar": "Probar",
+    "probando": "Contesta en el teléfono…",
+    "avisos": "Avisarme y preguntarme en el teléfono",
+    "prueba": {
+      "si": "Funciona: tu respuesta llegó.",
+      "no": "Tu respuesta llegó: dijiste que no.",
+      "nadie": "Nadie contestó en un minuto. Abre el panel en el teléfono y prueba otra vez."
+    },
+    "abierto": "Los avisos se ven mientras el panel está abierto en el teléfono. Si lo cierras o bloqueas la pantalla, no suena.",
+    "pasoTailscale": "Sólo la primera vez: apunta la cámara a este código chico, instala Tailscale y entra con la misma cuenta que en esta PC.",
+    "paso1Fija": "Ahora apunta la cámara al código grande y abre el enlace.",
+    "fijar": {
+      "titulo": "Que funcione siempre",
+      "ayuda": "Con Tailscale, gratis, el panel abre sin la advertencia de seguridad, también fuera de casa, y el icono del teléfono no pierde la conexión. Sólo lo ven tus equipos. El nombre de esta PC queda en un registro público de certificados.",
+      "boton": "Dejarlo fijo",
+      "permiso": "Falta tu permiso en Tailscale. Acéptalo y luego conecta el teléfono otra vez.",
+      "abrir": "Abrir Tailscale"
+    },
+    "qrTailscale": "Código QR para instalar Tailscale en el teléfono",
+    "pasoIcono": "Antes de escribir nada, toca Compartir y «Agregar a inicio». Cierra el navegador y abre el panel desde ese icono, que se llama PhoneBox."
+  },
   "sistema": {
     "secciones": {
       "revision": "Revisión",
+      "enLinea": "En línea",
+      "telefono": "Teléfono",
       "estudio": "Estudio",
       "ia": "Modelos de IA",
       "espacio": "Espacio",
@@ -593,7 +700,7 @@
       "boton": "Copiar texto",
       "ok": "Copiado: pégalo junto con el video.",
       "error": "No se pudo copiar: selecciona el texto a mano.",
-      "ayuda": "Para LinkedIn, X o tu estado de WhatsApp: descarga el video y pega el texto."
+      "ayuda": "Para X o tu estado de WhatsApp: descarga el video y pega el texto. Para LinkedIn hay uno propio más abajo."
     },
     "campos": {
       "titulo": "Título ({n}/100)",
@@ -601,12 +708,10 @@
       "descripcion": "Descripción y hashtags ({n}/5000)",
       "usarEnDemas": "Usar este texto en las demás",
       "privacidad": "Privacidad",
-      "programar": "Programar (opcional, hora local)",
       "shorts": "En los Shorts, YouTube elige la portada desde su app: la tuya no se sube.",
       "usarPortada": "Usar la portada del video en YouTube",
       "portadaVerificado": "YouTube la acepta si el canal está verificado por teléfono.",
-      "sinPortada": "Sin portada: YouTube elegirá una imagen del video. Puedes crearla arriba, en «Portada del video».",
-      "youtubeProgramar": "YouTube sólo programa videos privados: elige «Privado»."
+      "sinPortada": "Sin portada: YouTube elegirá una imagen del video. Puedes crearla arriba, en «Portada del video»."
     },
     "confirmarLicencia": "La revisión marcó un aviso de licencia en este video. ¿Publicar igual en público?",
     "encoladas": "{n, plural, one {1 publicación en cola} other {# publicaciones en cola}}. El avance se ve abajo y en Trabajos.",
@@ -634,7 +739,35 @@
     "confirmarPublicar": "¿Publicar ahora en {cuenta}? Sale público al terminar la subida.",
     "publicarBorrador": "Publicar",
     "subiendoBorrador": "Se está subiendo. Saldrá público al terminar.",
-    "guardadasBorrador": "{n, plural, one {1 quedó como borrador en Geeper: publícalo cuando quieras, aquí abajo.} other {# quedaron como borrador en Geeper: publícalos cuando quieras, aquí abajo.}}"
+    "guardadasBorrador": "{n, plural, one {1 quedó como borrador en Geeper: publícalo cuando quieras, aquí abajo.} other {# quedaron como borrador en Geeper: publícalos cuando quieras, aquí abajo.}}",
+    "programadas": "{n, plural, one {1 publicación programada} other {# publicaciones programadas}}. La ves aquí abajo y puedes cancelarla hasta que salga.",
+    "programarEn": "Programar en {n, plural, one {1 cuenta} other {# cuentas}}",
+    "cuando": {
+      "titulo": "¿Cuándo sale?",
+      "ahora": {
+        "nombre": "Ahora",
+        "desc": "Se sube apenas pulses el botón."
+      },
+      "buena": {
+        "nombre": "A buena hora",
+        "desc": "Geeper elige cuándo conviene en cada cuenta."
+      },
+      "elijo": {
+        "nombre": "Yo elijo",
+        "desc": "Pones el día y la hora."
+      },
+      "horaDe": "Día y hora para {cuenta}",
+      "porque": {
+        "tuyos": "Según cómo les fue a tus videos",
+        "general": "Cuando más se ven los videos en esta red",
+        "parejo": "Aquí la hora casi no cambia nada"
+      },
+      "buscando": "Buscando la mejor hora…",
+      "borrador": "Queda como borrador en Geeper, sin hora",
+      "youtubePublico": "A esa hora YouTube lo pone público.",
+      "pcEncendida": "Deja la PC encendida y Geeper abierto a esa hora. En YouTube no hace falta después de subir el video. Si pasan más de 6 horas, Geeper te avisa y tú decides si sale.",
+      "fuente": "Horas de referencia: <enlace>The Zernio Social Report</enlace>."
+    }
   },
   "mensajesClientes": {
     "tipos": {
@@ -1046,6 +1179,7 @@
     "yoTambien": "Yo también lo quiero"
   },
   "selectorNegocio": {
+    "textoPendiente": "Hay un pedido en edición. Cambiar de negocio recarga la página y podrías perder cambios. ¿Quieres continuar?",
     "trabajandoCon": "Trabajando con",
     "cambiar": "Cambiar de negocio",
     "error": "No se pudo cambiar de negocio. Inténtalo de nuevo.",
@@ -1459,6 +1593,11 @@
     }
   },
   "estiloMarca": {
+    "hoja": "Hoja de tu marca",
+    "hojaPdf": "Para imprimir (PDF)",
+    "hojaPng": "Como imagen",
+    "hojaHaciendo": "Armando la hoja…",
+    "ayudaHoja": "Tu logo, tus colores y tu letra en una página, para mandársela a quien te haga un diseño.",
     "video": "Todos los detalles del video",
     "portada": "Color y portada",
     "ayuda": "Subtítulos, frase final, voz, música, color de la imagen y diseño de las portadas. Lo que cambies aquí se aplica a lo próximo que crees.",
@@ -1500,5 +1639,20 @@
     "todo": "Todo",
     "vacio": "Todavía no hay nada de {nombre} aquí. Lo que crees ahora será suyo.",
     "asignar": "De qué marca es"
+  },
+  "linkedin": {
+    "titulo": "Texto para LinkedIn",
+    "detalle": "Lo escribe la IA con lo que dice tu video. Tú lo copias y lo publicas.",
+    "pensando": "Pensando…",
+    "escribir": "Escribir el texto",
+    "otraVez": "↻ Escribir otra vez",
+    "ayuda": "Te da tres formas de empezar para que elijas.",
+    "empieza": "Cómo empieza",
+    "sigue": "Cómo sigue ({n} de {max} letras en total)",
+    "leelo": "Léelo y corrígelo antes de publicar: la IA puede equivocarse.",
+    "laPublicacion": "la publicación",
+    "elEnlace": "el enlace",
+    "comentario": "Pon tu enlace en el primer comentario, no en la publicación:",
+    "sinRespaldo": "Revisa estas cifras: no las encontré en tu video ni en los datos de tu negocio ({cifras})."
   }
 }

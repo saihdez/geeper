@@ -6,15 +6,16 @@
 import { useState } from "react";
 import { useFormatter, useNow, useTranslations } from "next-intl";
 import { armarPedidoArreglo } from "@/servicios/shady/mapas";
-import { abiertos, contar, lineaProblema, MOTIVOS, NIVELES, type EstadoSeguridad, type Nivel, type Problema, type RepoSeguridad, type Revision } from "@/servicios/shady/seguridad";
+import { abiertos, contar, lineaProblema, MOTIVOS, NIVELES, type EstadoSeguridad, type EstadoSkills, type Nivel, type Problema, type RepoSeguridad, type Revision } from "@/servicios/shady/seguridad";
 import { Aviso, Cargando, postJson, useSondeo } from "./comun";
 import { usePaginado } from "./ventanas";
 import type { Vista } from "./shady-historial";
 
 const URL = "/api/shady/seguridad";
+const SKILLS = "@skills";
 const FILTROS = [...NIVELES, "descartados", "arreglados"] as const;
 type Filtro = (typeof FILTROS)[number];
-const FALLOS = ["clave", "paquete", "codigo", "base-vieja"] as const;
+const FALLOS = ["clave", "paquete", "codigo", "exposicion", "build", "base-vieja"] as const;
 const COLOR: Record<Nivel, string> = { urgente: "bg-red-900/60 text-red-100", pronto: "bg-amber-900/50 text-amber-100", menor: "bg-white/[.08] text-tenue" };
 /** Lo que sólo queda en la historia de git no se arregla en el código: la clave la cambia la persona. */
 const loArreglaLaIA = (p: Problema) => p.tipo !== "clave" || p.sigue !== false;
@@ -27,9 +28,57 @@ function useFecha() {
   return (iso: string) => { const d = new Date(iso); return f.relativeTime(d, d > ahora ? d : ahora); };
 }
 
+function Encabezado({ id, volver }: { id?: string; volver: () => void }) {
+  const t = useTranslations("shadySeguridad");
+  return (
+    <header className="space-y-1">
+      {id && <button type="button" className="pastilla-sutil mb-2" onClick={volver}>← {t(id === SKILLS ? "titulo" : "volver")}</button>}
+      <h2 className="break-words text-lg font-semibold">{id === SKILLS ? t("skills.titulo") : id ?? t("titulo")}</h2>
+      {id === SKILLS && <p className="text-sm text-tenue">{t("skills.que")}</p>}
+      {!id && <p className="text-sm text-tenue">{t("pronto")}</p>}
+    </header>
+  );
+}
+
+/** Las skills y cada repo, con su estado en una frase. */
+function Repos({ datos, abrir, revisar }: { datos: EstadoSeguridad; abrir: (cual: string) => void; revisar: (cual: string) => void }) {
+  const t = useTranslations("shadySeguridad");
+  return (
+    <>
+      {!datos.repos.length && <p className="text-sm text-tenue">{t("vacio")}</p>}
+      <ul className="grid gap-3 sm:grid-cols-2">
+        {datos.skills && (
+          <li className="tarjeta flex flex-col gap-3 p-3">
+            <div className="space-y-1">
+              <p className="truncate font-medium">{t("skills.titulo")}</p>
+              <ResumenDeSkills s={datos.skills} />
+            </div>
+            <div className="mt-auto flex flex-wrap gap-2">
+              {datos.skills.resumen && <button type="button" className="boton boton-primario" onClick={() => abrir(SKILLS)}>{t("abrir")}</button>}
+              <button type="button" className="boton" disabled={datos.skills.trabajando} onClick={() => revisar(SKILLS)}>{t(datos.skills.trabajando ? "revisando" : "revisar")}</button>
+            </div>
+          </li>
+        )}
+        {datos.repos.map((r) => (
+          <li key={r.repo} className="tarjeta flex flex-col gap-3 p-3">
+            <div className="space-y-1">
+              <p className="truncate font-medium">{r.repo}</p>
+              <Resumen r={r} />
+            </div>
+            <div className="mt-auto flex flex-wrap gap-2">
+              {r.revision && <button type="button" className="boton boton-primario" onClick={() => abrir(r.repo)}>{t("abrir")}</button>}
+              <BotonRevisar r={r} instalado={datos.instalado} revisar={() => revisar(r.repo)} />
+            </div>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
 export function VistaSeguridad({ id, ir, pedirCambio }: { id?: string; ir: (v: Vista) => void; pedirCambio: PedirCambio }) {
   const t = useTranslations("shadySeguridad");
-  const { datos, error, recargar } = useSondeo<EstadoSeguridad>(URL, (d) => (d?.repos.some((r) => r.trabajando) ? 3000 : 30_000));
+  const { datos, error, recargar } = useSondeo<EstadoSeguridad>(URL, (d) => (d?.skills?.trabajando || d?.repos.some((r) => r.trabajando) ? 3000 : 30_000));
   const [fallo, setFallo] = useState<string | null>(null);
   const repo = id ? datos?.repos.find((r) => r.repo === id) : undefined;
 
@@ -38,40 +87,77 @@ export function VistaSeguridad({ id, ir, pedirCambio }: { id?: string; ir: (v: V
     try { await postJson(`${URL}/${ruta}`, cuerpo); } catch (e) { setFallo(e instanceof Error ? e.message : String(e)); }
     await recargar();
   }
-  const revisar = (nombre: string) => void mandar(encodeURIComponent(nombre), {});
+  const revisar = (nombre: string) => void mandar(nombre, {});
 
   return (
     <div className="mx-auto w-full max-w-4xl flex-1 space-y-5">
-      <header className="space-y-1">
-        {id && <button type="button" className="pastilla-sutil mb-2" onClick={() => ir({ tipo: "seguridad" })}>← {t("volver")}</button>}
-        <h2 className="break-words text-lg font-semibold">{id ?? t("titulo")}</h2>
-        {!id && <p className="text-sm text-tenue">{t("pronto")}</p>}
-      </header>
+      <Encabezado id={id} volver={() => ir({ tipo: "seguridad" })} />
       {error && <Aviso tipo="error">{error}</Aviso>}
       {fallo && <Aviso tipo="error">{fallo}</Aviso>}
       {datos && !datos.instalado && <Aviso tipo="alerta">{t("falta")}</Aviso>}
       {!datos && !error && <Cargando>{t("cargando")}</Cargando>}
-      {datos && !id && !datos.repos.length && <p className="text-sm text-tenue">{t("vacio")}</p>}
-      {datos && !id && (
-        <ul className="grid gap-3 sm:grid-cols-2">
-          {datos.repos.map((r) => (
-            <li key={r.repo} className="tarjeta flex flex-col gap-3 p-3">
-              <div className="space-y-1">
-                <p className="truncate font-medium">{r.repo}</p>
-                <Resumen r={r} />
-              </div>
-              <div className="mt-auto flex flex-wrap gap-2">
-                {r.revision && <button type="button" className="boton boton-primario" onClick={() => ir({ tipo: "seguridad", id: r.repo })}>{t("abrir")}</button>}
-                <BotonRevisar r={r} instalado={datos.instalado} revisar={() => revisar(r.repo)} />
-              </div>
-            </li>
-          ))}
-        </ul>
+      {datos && !id && <Repos datos={datos} abrir={(cual) => ir({ tipo: "seguridad", id: cual })} revisar={revisar} />}
+      {datos?.skills && id === SKILLS && (
+        <Skills s={datos.skills} revisar={() => revisar(SKILLS)} visto={(skill) => mandar(`${SKILLS}/visto`, { skill })} verPlugins={() => ir({ tipo: "plugins" })} />
       )}
       {datos && repo && (
         <Detalle r={repo} instalado={datos.instalado} revisar={() => revisar(repo.repo)} pedirCambio={pedirCambio}
           decidir={(p, motivo) => mandar(`${encodeURIComponent(repo.repo)}/decision`, { id: p.id, motivo })} />
       )}
+    </div>
+  );
+}
+
+function ResumenDeSkills({ s }: { s: EstadoSkills }) {
+  const t = useTranslations("shadySeguridad");
+  const fecha = useFecha();
+  const n = s.resumen?.pendientes.length ?? 0;
+  const faltan = s.resumen?.sinRevisar.length ?? 0;
+  return (
+    <>
+      {s.resumen && <p className={`text-sm ${n ? "text-amber-300" : faltan ? "" : "text-emerald-300"}`}>{n ? t("skills.pendientes", { n }) : faltan ? t("estado.aMedias") : t("skills.bien", { n: s.resumen.total })}</p>}
+      <p className="text-xs text-tenue" aria-live="polite">
+        {s.trabajando ? t("revisando") : s.resumen ? <time dateTime={s.resumen.fecha}>{t("hecha", { fecha: fecha(s.resumen.fecha) })}</time> : t("sinRevisar")}
+      </p>
+      {s.error && !s.trabajando && <p className="break-words text-xs text-red-300">{s.error}</p>}
+    </>
+  );
+}
+
+function Skills({ s, revisar, visto, verPlugins }: { s: EstadoSkills; revisar: () => void; visto: (skill: string) => Promise<void>; verPlugins: () => void }) {
+  const t = useTranslations("shadySeguridad");
+  const [guardando, setGuardando] = useState("");
+  const { pagina, botones } = usePaginado(s.resumen?.pendientes ?? [], [4, 3]);
+  const marcar = async (skill: string) => { setGuardando(skill); await visto(skill); setGuardando(""); };
+  return (
+    <div className="space-y-4">
+      <div className="tarjeta flex flex-wrap items-center justify-between gap-3 p-3">
+        <div className="min-w-0 space-y-1"><ResumenDeSkills s={s} /></div>
+        <button type="button" className="boton" disabled={s.trabajando} onClick={revisar}>{t(s.trabajando ? "revisando" : "revisar")}</button>
+      </div>
+      {!!s.resumen?.sinRevisar.length && <Aviso tipo="alerta">{t("skills.fallo", { lista: s.resumen.sinRevisar.join(", ") })}</Aviso>}
+      {!!s.resumen?.pendientes.length && <p className="text-xs text-tenue">{t("skills.senales")}</p>}
+      <ul className="space-y-2">
+        {pagina.map(({ skill, senales }) => (
+          <li key={skill} className="tarjeta flex flex-col gap-3 p-3 sm:flex-row sm:items-start sm:justify-between">
+            <div className="min-w-0 space-y-1">
+              <p className="break-words text-sm font-medium">{skill}</p>
+              {[...new Set(senales.map((x) => x.clase))].map((c) => <p key={c} className="text-sm text-tenue">{t(`skills.clase.${c}`)}</p>)}
+              <details className="text-xs text-tenue">
+                <summary className="cursor-pointer py-1">{t("donde", { n: senales.length })}</summary>
+                <ul className="mt-1 max-h-48 space-y-1 overflow-y-auto overscroll-contain">
+                  {senales.map((x) => <li key={x.id} className="break-all font-mono">{x.archivo}{x.linea ? `:${x.linea}` : ""} · {x.texto}</li>)}
+                </ul>
+              </details>
+            </div>
+            <div className="flex shrink-0 flex-wrap items-center gap-2 sm:flex-col sm:items-end">
+              <button type="button" className="boton text-sm" disabled={!!guardando || s.trabajando} onClick={() => void marcar(skill)}>{t("skills.visto")}</button>
+              <button type="button" className="boton text-sm" onClick={verPlugins}>{t("skills.quitar")}</button>
+            </div>
+          </li>
+        ))}
+      </ul>
+      {botones}
     </div>
   );
 }
@@ -104,6 +190,7 @@ function Detalle({ r, instalado, revisar, pedirCambio, decidir }: {
   r: RepoSeguridad; instalado: boolean; revisar: () => void; pedirCambio: PedirCambio; decidir: (p: Problema, motivo: string | null) => Promise<void>;
 }) {
   const t = useTranslations("shadySeguridad");
+  const fecha = useFecha();
   const n = contar(r.revision);
   const [elegido, setElegido] = useState<Filtro | null>(null);
   const filtro = elegido ?? NIVELES.find((x) => n[x] > 0) ?? "urgente";
@@ -122,7 +209,10 @@ function Detalle({ r, instalado, revisar, pedirCambio, decidir }: {
   return (
     <div className="space-y-4">
       <div className="tarjeta flex flex-wrap items-center justify-between gap-3 p-3">
-        <div className="min-w-0 space-y-1"><Resumen r={r} /></div>
+        <div className="min-w-0 space-y-1">
+          <Resumen r={r} />
+          {r.revision?.publicado !== undefined && <p className="text-xs text-tenue">{r.revision.publicado ? t("publicado", { fecha: fecha(r.revision.publicado) }) : t("sinBuild")}</p>}
+        </div>
         <div className="flex flex-wrap gap-2">
           {importantes.length > 0 && <button type="button" className="boton boton-primario" disabled={r.trabajando} onClick={() => pedir(importantes)}>{t("arreglar", { n: importantes.length })}</button>}
           <BotonRevisar r={r} instalado={instalado} revisar={revisar} />

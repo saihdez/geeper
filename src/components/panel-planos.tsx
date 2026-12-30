@@ -20,7 +20,7 @@ function Miniatura({ tipo }: { tipo: TipoPlano }) {
   return (
     <span className="relative flex h-[96px] w-[56px] flex-col items-center justify-center gap-1.5 rounded bg-black" aria-hidden>
       {dibujo}
-      <span className="absolute bottom-0.5 text-[9px] text-tenue">{t("ejemplo")}</span>
+      <span className="absolute bottom-0.5 text-[11px] text-tenue">{t("ejemplo")}</span>
     </span>
   );
 }

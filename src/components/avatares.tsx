@@ -10,10 +10,12 @@ import { Vacio } from "./vacio";
 import { valoresPara } from "@/lib/presets";
 import { usePerfil } from "./use-perfil";
 import { SoloAvanzado } from "./solo-avanzado";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Avatar3d, type Modelo3dAvatar } from "./avatar-3d";
 import { Ventana } from "./ventana";
 import { cancelarAlSalir, escribirEstadoAsistente, leerEstadoAsistente, pedidoAvatar, puedeCrearAvatar, volverSeguro, type EstadoAsistente, type TextosAvatar } from "@/lib/asistente-avatar";
 import { Aviso, AvisoTarjeta, Barra, CIRCULO_PASO, CLASE_PASO, LineaFalta, faltanConGuardar, pedir, postJson, useGuardeAntes, useSondeo } from "./comun";
+import { crecer } from "./crecer";
 import { MenuOpciones } from "./menu-opciones";
 import { ElegirVozAvatar, type VozElegida } from "./elegir-voz-avatar";
 import { ruta } from "@/lib/web";
@@ -33,7 +35,10 @@ export interface AvatarV {
   /** Retoque hecho que espera la elección de la persona. */
   retoque: { nota: string; opciones: string[] } | null;
   voz?: VozElegida;
+  /** Puede salir en «Video de modelo» (personaDe, video-modelo.ts). */
+  posa: boolean;
   versiones: { nota: string; fecha: string }[];
+  modelo3d?: Modelo3dAvatar;
 }
 interface Opcion { id: string; nombre: string; detalle?: string }
 interface TrabajoV { id: string; tipo: string; estado: string; etapa: string; progreso: number; error: string | null; avatar: string | null; propuesta: string | null }
@@ -67,8 +72,8 @@ function guardarEnUrl(e: EstadoAsistente | null) {
   }
 }
 
-/** «Nuevo video» con este avatar ya elegido. */
-const videoCon = (id: string) => `/nuevo?avatar=${encodeURIComponent(id)}`;
+/** La página para hacer un video, con este avatar ya elegido. */
+const videoCon = (id: string, pagina = "/nuevo") => `${pagina}?avatar=${encodeURIComponent(id)}`;
 
 /** Avatares: crear (describirlo o desde una foto), elegir entre varias tomas, nombrarlo y retocarlo. */
 export function PaginaAvatares() {
@@ -77,7 +82,7 @@ export function PaginaAvatares() {
   const { datos, error, recargar } = useSondeo<Datos>("/api/avatares", 5000, ["trabajos"]);
   useIrAlAncla(!!datos?.avatares.length);
   const { visibles, barra, vacio, abierto } = useDeNegocio(datos?.avatares, { siVacio: "todo" });
-  const { pagina, botones } = usePaginado(visibles ?? [], [12, 2], "", (a) => `avatar-${a.id}`);
+  const { pagina, botones } = usePaginado(visibles ?? [], [12, 2], "", (a) => `avatar-${a.id}`, "geeper:por-ventana:avatares");
   const [creando, setCreando] = useState(false);
   const [inicial, setInicial] = useState<EstadoAsistente | null>(null);
   // Al llegar los datos: retomar lo que dice la URL o, si no, las opciones que se están dibujando (UX-13).
@@ -135,7 +140,7 @@ export function PaginaAvatares() {
           {vacio}
           <div className="grid grid-cols-2 gap-3 sm:[grid-template-columns:repeat(auto-fill,minmax(12.5rem,1fr))]">
             {pagina.map((a) => (
-              <Tarjeta key={a.id} avatar={a} conMarca={abierto} listo={datos.wan2gp.listo} trabajo={datos.trabajos.find((x) => (x.tipo === "avatar.retocar" || x.tipo === "avatar.mejorar") && x.avatar === a.id) ?? null} cambio={() => void recargar()} />
+              <Tarjeta key={a.id} avatar={a} conMarca={abierto} listo={datos.wan2gp.listo} trabajo={datos.trabajos.find((x) => (x.tipo === "avatar.retocar" || x.tipo === "avatar.mejorar") && x.avatar === a.id) ?? null} trabajo3d={datos.trabajos.find((x) => x.tipo === "avatar.3d" && x.avatar === a.id) ?? null} cambio={() => void recargar()} />
             ))}
           </div>
           {botones}
@@ -527,12 +532,12 @@ function Crear({ datos, inicial, cerrar, alGuardar }: { datos: Datos; inicial: E
   );
 }
 
-function Tarjeta({ avatar: a, conMarca, listo, trabajo, cambio }: { avatar: AvatarV; conMarca: boolean; listo: boolean; trabajo: TrabajoV | null; cambio: () => void }) {
+function Tarjeta({ avatar: a, conMarca, listo, trabajo, trabajo3d, cambio }: { avatar: AvatarV; conMarca: boolean; listo: boolean; trabajo: TrabajoV | null; trabajo3d: TrabajoV | null; cambio: () => void }) {
   const t = useTranslations("voces.avatares.tarjeta");
   const tr = useTranslations("voces.avatares.retoque");
   const fr = useFraseServidor();
   const tRet = useTranslations("voces.avatares.retoques");
-  const [ventana, setVentana] = useState<"ver" | "retocar" | "mejorar" | "voz" | "retoque" | null>(null);
+  const [ventana, setVentana] = useState<"ver" | "retocar" | "mejorar" | "voz" | "retoque" | "video" | "3d" | null>(null);
   const [vozGuardada, setVozGuardada] = useState(false);
   const [ampliar, setAmpliar] = useState<number>(AMPLIAR_POR[1]);
   const [renombrando, setRenombrando] = useState(false);
@@ -562,6 +567,11 @@ function Tarjeta({ avatar: a, conMarca, listo, trabajo, cambio }: { avatar: Avat
   const retocando = trabajo && enCurso(trabajo.estado);
   const mejorando = trabajo?.tipo === "avatar.mejorar";
   const abrir = (v: typeof ventana) => { setError(null); setVozGuardada(false); setVentana(v); };
+  // El retrato de la tarjeta crece hasta ser el de la ventana, y al cerrar vuelve a su lugar.
+  const chico = useRef<HTMLImageElement>(null);
+  const grande = useRef<HTMLImageElement>(null);
+  const verGrande = () => crecer(chico.current, () => abrir("ver"), () => grande.current);
+  const cerrarGrande = () => crecer(grande.current, () => setVentana(null), () => chico.current);
   const renombrar = async () => {
     const n = nuevoNombre.trim();
     if (!n || n === a.nombre) return setRenombrando(false);
@@ -653,9 +663,9 @@ function Tarjeta({ avatar: a, conMarca, listo, trabajo, cambio }: { avatar: Avat
   function retratoAvatar() {
     return (
       <div className="relative">
-        <button type="button" className="block w-full cursor-zoom-in" aria-label={t("verGrande", { nombre: a.nombre })} onClick={() => abrir("ver")}>
+        <button type="button" className="block w-full cursor-zoom-in" aria-label={t("verGrande", { nombre: a.nombre })} onClick={verGrande}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={a.retrato} alt="" className={`aspect-[832/1216] w-full object-cover ${retocando ? "opacity-60" : ""}`} />
+          <img ref={chico} src={a.retrato} alt="" className={`aspect-[832/1216] w-full object-cover ${retocando ? "opacity-60" : ""}`} />
         </button>
         {retocando && (
           <div className="pointer-events-none absolute inset-x-0 bottom-0 space-y-1 bg-black/60 p-2 text-white">
@@ -670,7 +680,12 @@ function Tarjeta({ avatar: a, conMarca, listo, trabajo, cambio }: { avatar: Avat
   function accionesAvatar() {
     return (
       <div className="mt-auto space-y-1.5">
-        {!a.retoque && <Link className="boton boton-primario w-full" href={videoCon(a.id)}>{t("crearVideo")}</Link>}
+        {!a.retoque && (a.origen === "foto"
+          ? <Link className="boton boton-primario w-full" href={videoCon(a.id)}>{t("crearVideo")}</Link>
+          : <button type="button" className="boton boton-primario w-full" onClick={() => abrir("video")}>{t("crearVideo")}</button>)}
+        <button type="button" className="boton w-full" onClick={() => abrir("3d")}>
+          {enCurso(trabajo3d?.estado) ? t("haciendo3d", { n: Math.round(trabajo3d!.progreso * 100) }) : t(a.modelo3d ? "ver3d" : "hacer3d")}
+        </button>
         {a.retoque && !retocando ? (
           <button type="button" className="boton boton-primario w-full" onClick={() => abrir("retoque")}>{t("elegirRetoque")}</button>
         ) : (
@@ -705,9 +720,9 @@ function Tarjeta({ avatar: a, conMarca, listo, trabajo, cambio }: { avatar: Avat
       </div>
       {conMarca && <AsignarNegocio clave={`avatares:${a.id}`} negocioId={a.negocioId} alCambiar={async () => cambio()} />}
 
-      <Ventana abierta={ventana === "ver"} cerrar={() => setVentana(null)} titulo={a.nombre} ancho="34rem">
+      <Ventana abierta={ventana === "ver"} cerrar={cerrarGrande} titulo={a.nombre} ancho="34rem">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={a.retrato} alt={t("retrato", { nombre: a.nombre })} className="mx-auto max-h-[70dvh] rounded-lg object-contain" />
+        <img ref={grande} src={a.retrato} alt={t("retrato", { nombre: a.nombre })} className="mx-auto max-h-[70dvh] rounded-lg object-contain" />
       </Ventana>
 
       <Ventana abierta={ventana === "voz"} cerrar={() => setVentana(null)} titulo={t("vozDe", { nombre: a.nombre })}>
@@ -717,6 +732,24 @@ function Tarjeta({ avatar: a, conMarca, listo, trabajo, cambio }: { avatar: Avat
           <p role="status" className="min-w-0 text-sm text-verde">{vozGuardada && a.voz ? t("vozGuardada", { nombre: a.voz.nombre }) : ""}</p>
           <button type="button" className="boton boton-primario shrink-0" onClick={() => setVentana(null)}>{t("listo")}</button>
         </div>
+      </Ventana>
+
+      <Ventana abierta={ventana === "video"} cerrar={() => setVentana(null)} titulo={t("queVideo", { nombre: a.nombre })}>
+        <ul className="space-y-2">
+          {([["/nuevo", "habla"], ["/video-modelo", "posa"], ["/one-shot", "clip"]] as const).filter(([, tipo]) => tipo !== "posa" || a.posa).map(([pagina, tipo]) => (
+            <li key={tipo}>
+              <Link href={videoCon(a.id, pagina)} className="opcion-tarjeta p-3">
+                <span className="block font-medium">{t(`videos.${tipo}.titulo`)}</span>
+                <span className="block text-sm text-tenue">{t(`videos.${tipo}.detalle`)}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        {!a.posa && <p className="text-xs text-tenue">{t("noPosa")}</p>}
+      </Ventana>
+
+      <Ventana abierta={ventana === "3d"} cerrar={() => setVentana(null)} titulo={t("en3d", { nombre: a.nombre })} ancho={a.modelo3d ? "60rem" : "40rem"}>
+        <Avatar3d nombre={a.nombre} retrato={a.retrato} modelo={a.modelo3d} trabajo={trabajo3d} listo={listo} ocupado={ocupado} error={error} pedir={() => void hacer(() => postJson(`/api/avatares/${a.id}`, { en3d: true }))} />
       </Ventana>
 
       {ventanaRetocar()}

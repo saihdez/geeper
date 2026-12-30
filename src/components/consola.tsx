@@ -116,7 +116,7 @@ export function JuegosConsola() {
         <h2 id="titulo-subir" className="font-medium">{tr("abrirJuego")}</h2>
         <p className="text-sm">{tr("elegirArchivo")}</p>
         <p className="text-xs text-tenue">{tr("avisoPropio")}</p>
-        <input ref={entrada} type="file" accept=".iso,.bin,.img" className="sr-only" id="disco-consola"
+        <input ref={entrada} type="file" accept=".iso,.bin,.img" className="sr-only" id="disco-consola" tabIndex={-1} aria-label={tr("elegirDisco")}
           onChange={(e) => {
             const f = e.target.files?.[0];
             e.target.value = "";

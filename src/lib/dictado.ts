@@ -2,6 +2,9 @@ import { existsSync } from "node:fs";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import { oirRapido } from "./oido-rapido";
+import { correr } from "./proceso";
+import { FFMPEG } from "./rutas";
 import { rutaModeloWhisper, transcribirWhisper, whisperDirectoDisponible, type PalabraOidaP } from "./whisper";
 
 /**
@@ -57,6 +60,10 @@ export async function dictar(
       const ext = /^\.[a-z0-9]{2,5}$/.test(o.extension ?? "") ? o.extension : ".webm";
       const archivo = path.join(tmp, `voz${ext}`);
       await fs.writeFile(archivo, audio);
+      const wav = path.join(tmp, "voz-16k.wav");
+      await correr(FFMPEG, ["-hide_banner", "-nostdin", "-loglevel", "error", "-y", "-i", archivo, "-vn", "-ar", "16000", "-ac", "1", "-c:a", "pcm_s16le", wav], { signal: o.signal });
+      const rapido = await oirRapido(wav, { modelo, idioma: o.idioma ?? "es", glosario: o.glosario, signal: o.signal });
+      if (rapido !== null) return unirPalabras([{ text: rapido }]);
       const palabras = await transcribirWhisper(archivo, { modelo, idioma: o.idioma ?? "es", glosario: o.glosario, signal: o.signal });
       return unirPalabras(palabras);
     } finally {

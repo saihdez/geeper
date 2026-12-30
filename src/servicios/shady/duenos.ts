@@ -134,6 +134,7 @@ const REDUNDANTES: { quita: RegExp; si: RegExp }[] = [
   // Mientras no esté Qwen4, del Qwen3.8 27B se deja sólo el IQ3, que cabe entero en la tarjeta.
   { quita: /^(lms:qwen3\.8-27b@q4|gguf:qwen3\.8-27b\.gguf$)/i, si: /^(lms:qwen3\.8-27b@iq3|gguf:qwen3\.8-27b-ud-iq3)/i },
   { quita: /^lms:qwen4-35b-a3b$/i, si: /^basalt:qwen4$/ },
+  { quita: /^gguf:qwen4-35b-a3b-ud-/i, si: QWEN4 },
   { quita: /^gguf:gemma4-26b/i, si: QWEN4 },
   { quita: /huihui-qwen3\.8.*abliterated/i, si: QWEN4_LIBRE },
   { quita: /gemma-4-26b.*(uncensored|heretic)/i, si: QWEN4_LIBRE },

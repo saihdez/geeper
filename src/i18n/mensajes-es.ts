@@ -17,13 +17,22 @@ import shadyProgramadas from "../../mensajes/es/shady-programadas.json";
 import shadyProyectos from "../../mensajes/es/shady-proyectos.json";
 import shadyMapas from "../../mensajes/es/shady-mapas.json";
 import shadySeguridad from "../../mensajes/es/shady-seguridad.json";
+import shadyAprendido from "../../mensajes/es/shady-aprendido.json";
 import servidor from "../../mensajes/es/servidor.json";
 import voces from "../../mensajes/es/voces.json";
+import clientes from "../../mensajes/es/clientes.json";
+import conversacion from "../../mensajes/es/conversacion.json";
 import diagnostico from "../../mensajes/es/diagnostico.json";
+import ensayo from "../../mensajes/es/ensayo.json";
+import grabar from "../../mensajes/es/grabar.json";
+import tv from "../../mensajes/es/tv.json";
+import queFunciona from "../../mensajes/es/que-funciona.json";
+import mediosLibres from "../../mensajes/es/medios-libres.json";
+import acciones from "../../mensajes/es/acciones.json";
 import { FRASES_ES } from "../lib/frases-es";
 
 /** Frases del servidor y de los datos (src/lib/frases-servidor.ts): las de servidor.json y las de mensajes/es/frases/. */
 const frases = FRASES_ES;
 
-const mensajes = { ...nucleo, editor, paneles, ajustes, anuncios, media, invitaciones, escenas, shady, shadyImagenes, shadySites, shadyProgramadas, shadyProyectos, shadyMapas, shadySeguridad, servidor: { ...servidor, frases }, voces, diagnostico };
+const mensajes = { ...nucleo, editor, paneles, ajustes, anuncios, media, invitaciones, escenas, shady, shadyImagenes, shadySites, shadyProgramadas, shadyProyectos, shadyMapas, shadySeguridad, shadyAprendido, servidor: { ...servidor, frases }, voces, diagnostico, clientes, conversacion, ensayo, grabar, tv, queFunciona, mediosLibres, acciones };
 export default mensajes;

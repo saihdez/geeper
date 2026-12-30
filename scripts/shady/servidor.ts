@@ -34,8 +34,10 @@ import { estadoHarness } from "../../src/servicios/deepseek-harness";
 import { configurarHarness } from "../../src/servicios/harness-config";
 import { cambiarPacks, estadoPacks, prepararPack } from "../../src/servicios/shady/packs-disco";
 import { leerSkill } from "../../src/servicios/shady/complementos";
+import { avisarTelefono, preguntarTelefono } from "../../src/servicios/telefono";
 import { mediana, MUESTRAS } from "../../src/servicios/shady/tiempos";
 import { atenderProgramadas, iniciarProgramadas } from "./programadas";
+import { fallosEnLinea, type Prueba, pruebasDe } from "../../src/servicios/shady/evidencia";
 import { CARPETAS_PC, instruccionesPc, REPO_PC } from "../../src/servicios/shady/pc";
 import { atenderPublicacion } from "./rutas-publicar";
 import { confirmarCopia, diff, git, integrarEncimaConReintento } from "./copia";
@@ -47,6 +49,7 @@ import { PedidoAccionPr, PedidoPr, pedidoAjustePlan, pedidoPlan, SIN_GIT_ADD, ty
 import { conReposPropios, elegidoParaMapas, impedimentoGit, impedimentoTarea, reposParaMapas } from "./repos";
 import { iniciarArreglo, siguienteLote, type ArregloMapa } from "./arreglo-mapa";
 import { comprobarCopia, actualizarMapaTrasIntegrar, atenderMapas, servirPaginaMapa, servirVisorArchify, vigilarMapas } from "./mapas";
+import { atenderAprendido, porConfirmar, proponerAprendido, reglasDe } from "./aprendido";
 import { atenderSeguridad, revisarSeguridad, vigilarSeguridad } from "./seguridad";
 import { versionesClaude } from "../../src/servicios/claude-version";
 import { modelosChatgpt, modelosClaude, modelosLocales } from "../../src/servicios/modelos-ia";
@@ -115,6 +118,8 @@ interface Tarea {
   tokens?: Tokens;
   /** Total anterior al hilo actual, por si se cambia de modelo o cuenta. */
   tokensAnteriores?: Tokens;
+  /** Lo pedido y si quedó probado, de la última vuelta (evidencia.ts). */
+  pruebas?: Prueba[];
   pedidos: string[];
   estado: "trabajando" | "lista" | "error" | "integrada" | "descartada";
   eventos: EventoShady[];
@@ -217,6 +222,7 @@ const SEGUIR = "Te interrumpieron a mitad del trabajo (se cerró el programa). S
 
 function vuelta(t: Tarea, pedido: string, nueva: boolean, imagenes: Contexto["imagenes"], seguir = false, anotado = false, probadas = new Set<string>()) {
   t.estado = "trabajando";
+  t.pruebas = undefined;
   t.preparando = undefined;
   if (anotado) {
     // El pedido ya quedó anotado al crear la tarea (mientras se instalaban las dependencias).
@@ -296,6 +302,10 @@ function correrAgente(t: Tarea, pedido: string, nueva: boolean, imagenes: Contex
         t.ayudantes = [...(t.ayudantes ?? []).filter((id) => !a.terminan.includes(id)), ...a.empiezan];
         t.ayudantesTotal = (t.ayudantesTotal ?? 0) + a.empiezan.length;
       }
+      for (const id of fallosEnLinea(l)) {
+        const e = t.eventos.findLast((x) => x.id === id);
+        if (e) e.fallo = true;
+      }
       return leerEventoClaude(l);
     }
     const r = leerEventoCodex(l);
@@ -347,7 +357,9 @@ function correrAgente(t: Tarea, pedido: string, nueva: boolean, imagenes: Contex
       return;
     }
     const paraCodex = pack ? tarea : pedidoCodexConSkill(tarea, leerSkill(comando?.nombre ?? "")?.archivo ?? null);
-    p.stdin?.end(nueva || !t.hilo ? `${t.pc ? instruccionesPc(carpetasPc()) : instruccionesCodex(t.rama)}\n\nPedido: ${paraCodex}` : paraCodex);
+    if (!nueva && t.hilo) return void p.stdin?.end(paraCodex);
+    if (t.pc) return void p.stdin?.end(`${instruccionesPc(carpetasPc())}\n\nPedido: ${paraCodex}`);
+    void reglasDe(t.repo).then((reglas) => p.stdin?.end(`${instruccionesCodex(t.rama)}${reglas}\n\nPedido: ${paraCodex}`));
   }
 
   let p: ReturnType<typeof iniciar>;
@@ -395,6 +407,8 @@ function correrAgente(t: Tarea, pedido: string, nueva: boolean, imagenes: Contex
     const fallo = codigo !== 0 || terminoConError;
     if (codigo !== 0 && !terminoConError) t.eventos.push({ tipo: "error", texto: `${quien} terminó con código ${codigo}. ${errores.trim().split("\n").slice(-3).join(" ")}` });
     t.estado = fallo ? "error" : "lista";
+    t.pruebas = (!fallo && t.permisos !== "plan" && pruebasDe(t.eventos)) || undefined;
+    if (!fallo && !t.pc) void proponerAprendido(t.repo, ultimoTexto(t));
     if (avisoSinUso) t.eventos.push({ tipo: "aviso", texto: avisoSinUso });
     const medido = Number.isFinite(inicio);
     // Sólo las vueltas que terminaron bien sirven para estimar las próximas.
@@ -445,6 +459,26 @@ function correrAgente(t: Tarea, pedido: string, nueva: boolean, imagenes: Contex
     if (!fallo && t.cola?.length) return seguirCola(t.cola);
     if (!fallo && t.pr && esDePr(t)) return prs.alTerminar(t, ultimoTexto(t));
     guardar(t);
+    if (t.integrarAlTerminar) return integrarSiToca();
+    if (!t.pc && !t.pr && t.permisos !== "plan") void preguntarIntegrar().catch((e: unknown) => console.error("No se pudo preguntar en el teléfono:", e));
+  }
+
+  /** El «sí» para integrar, también desde el teléfono. La pregunta se retira si la tarea cambia en la PC. */
+  async function preguntarIntegrar() {
+    if (t.estado === "error") return avisarTelefono(`ShadyAI no pudo terminar: ${t.pedidos[0] ?? ""}`, "error");
+    if (!(await diff(t)).trim()) return;
+    const pedidos = t.pedidos.length;
+    const vigente = () => tareas.get(t.id) === t && t.estado === "lista" && t.pedidos.length === pedidos;
+    const mal = t.pruebas?.filter((p) => p.estado !== "comprobado").length ?? 0;
+    const corte = new AbortController();
+    const vigilar = setInterval(() => { if (!vigente()) corte.abort(); }, 3000);
+    const si = await preguntarTelefono(
+      `ShadyAI terminó en ${t.repo}: ${(t.pedidos[0] ?? "").slice(0, 200)}\n\n${ultimoTexto(t).slice(0, 500)}${mal ? `\n\nSin comprobar: ${mal}.` : ""}\n\n¿Lo integro?`,
+      { si: "Sí, intégralo", no: "Lo reviso en la PC", segundos: 3500, signal: corte.signal },
+    );
+    clearInterval(vigilar);
+    if (!si || !vigente()) return;
+    t.integrarAlTerminar = true;
     integrarSiToca();
   }
 
@@ -1060,6 +1094,7 @@ const resumen = (t: Tarea) => ({ id: t.id, repo: t.repo, pc: !!t.pc, rama: t.ram
   ...(t.publicacion ? { urlPr: t.publicacion.url } : {}),
   ...(t.pr ? { pr: { ...t.pr, plan: t.pr.plan?.split("\n", 1)[0], resumen: undefined } } : {}),
   ...(t.tokens ? { tokens: t.tokens } : {}),
+  ...(t.pruebas ? { pruebas: t.pruebas } : {}),
   ...(t.contexto ? { contexto: t.contexto } : {}) });
 
 async function leerCuerpo(req: http.IncomingMessage): Promise<unknown> {
@@ -1090,6 +1125,7 @@ async function atenderEstado(): Promise<Respuesta> {
     repos: Object.keys(await reposParaCambios()), nube: !!claveNvidia(), local: llamaDisponible(),
     modelos: [...claude, ...chatgpt, ...locales, ...opcionesCatalogo().filter((o) => !o.id.startsWith("claude:") || claude.length > 0)],
     nuevosModelos: nuevosCatalogo(),
+    porConfirmar: await porConfirmar(),
     claude: await hayClaudeCode(),
     codex: conCodex,
     codigo: rutaCodex() ? [...(claveNvidia() ? ["nemotron-ultra", "nemotron-lightning", ...opcionesCatalogo().map(m => m.id).filter(id => id.startsWith("nvidia:"))] : []), ...locales.map((m) => m.id).filter(sirveParaCodigo)] : [],
@@ -1330,6 +1366,7 @@ async function atender(req: http.IncomingMessage, res: http.ServerResponse): Pro
     return atenderMapas(metodo, pedido.partes, elegidos, pedido.cuerpo);
   }
   if (pedido.partes[0] === "seguridad") return atenderSeguridad(metodo, pedido.partes, await reposParaCambios(), pedido.cuerpo);
+  if (pedido.partes[0] === "aprendido") return atenderAprendido(metodo, pedido.partes, Object.keys(await reposParaCambios()), pedido.cuerpo);
   const programadas = await atenderProgramadas(metodo, pedido.partes, pedido.cuerpo);
   if (programadas) return programadas;
   return (await atenderPrs(pedido)) ?? atenderTareas(pedido);

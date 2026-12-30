@@ -10,7 +10,7 @@ import { DIBUJOS } from "./dibujos";
 export const VERSION = 1;
 export const SLUG = /^[a-z0-9][a-z0-9-]{0,80}$/;
 
-export const TEMAS = ["limpio", "nocturno", "calido", "huerta", "velada", "bosque", "galeria", "agua", "vitrina", "cancha", "fruta", "consulta"] as const;
+export const TEMAS = ["limpio", "nocturno", "calido", "huerta", "velada", "bosque", "galeria", "agua", "vitrina", "cancha", "fruta", "consulta", "cristal", "relieve"] as const;
 export const IdTema = z.enum(TEMAS);
 export type IdTema = z.infer<typeof IdTema>;
 
@@ -22,13 +22,13 @@ export const OBJETIVOS = ["escriban", "vender", "mostrar", "lanzamiento", "event
 export const IdObjetivo = z.enum(OBJETIVOS);
 export type IdObjetivo = z.infer<typeof IdObjetivo>;
 
-export const TIPOS_SECCION = ["menu", "portada", "objeto", "beneficios", "pasos", "muestra", "detalle", "precios", "preguntas", "llamado", "pie"] as const;
+export const TIPOS_SECCION = ["menu", "portada", "objeto", "beneficios", "pasos", "muestra", "detalle", "precios", "opiniones", "equipo", "galeria", "aliados", "preguntas", "lugar", "llamado", "pie"] as const;
 export const IdTipo = z.enum(TIPOS_SECCION);
 export type IdTipo = z.infer<typeof IdTipo>;
 
 const corto = (max: number) => z.string().trim().max(max);
 
-const Imagen = z.string().regex(/^[\w-]+\.(webp|png|jpg|jpeg|svg)$/);
+export const Imagen = z.string().regex(/^[\w-]+\.(webp|png|jpg|jpeg|svg)$/);
 
 export const Item = z.object({
   titulo: corto(160),
@@ -108,6 +108,8 @@ export const Web = z.object({
   elegido: z.boolean().optional(),
   /** Se diseña a mano en el editor visual: el sitio sale de `diseno.json` (diseno.ts). */
   libre: z.boolean().optional(),
+  /** Procedencia inicial, independiente de las ediciones posteriores. */
+  partida: z.enum(["copia", "repositorio"]).optional(),
   /**
    * Salió de otra web, capturada con el replicador de Craft Anything (webs/replica.ts). Sus fotos quedan
    * en `referencia/`. `propia`: la persona dijo que esa web es suya y se copiaron sus textos.

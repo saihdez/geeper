@@ -124,6 +124,52 @@ export interface Publicacion {
   /** Vistas o «me gusta», según la red. */
   valor: number | null;
   texto: string;
+  /** Segundos; sin él, la red no lo da en la lista. */
+  duracion?: number | null;
+}
+
+const MILES: Record<string, number> = { thousand: 1e3, million: 1e6, billion: 1e9 };
+
+/**
+ * Los Shorts de la página pública de un canal, pedida en inglés. yt-dlp los lista sin vistas (2026-12: 0 de 50), y
+ * sin vistas no se sabe cuál se disparó.
+ */
+export function leerShorts(html: string): Publicacion[] {
+  return [...html.matchAll(/"shortsLockupViewModel":\{"entityId":"shorts-shelf-item-([\w-]{11})","accessibilityText":("(?:[^"\\]|\\.)*")/g)].flatMap((m) => {
+    const t = /^([\s\S]*), (No|[\d.,]+)(?: (thousand|million|billion))? views? - play Short$/.exec(JSON.parse(m[2]!) as string);
+    if (!t) return [];
+    const valor = t[2] === "No" ? 0 : Math.round(Number(t[2]!.replaceAll(",", "")) * (t[3] ? MILES[t[3]]! : 1));
+    return [{ url: `https://www.youtube.com/shorts/${m[1]}`, fecha: null, video: true, valor, texto: t[1]!.slice(0, 600) }];
+  });
+}
+
+/** El título de cada Short en la misma página pedida en español, por id del video. */
+export function titulosEnEspanol(html: string): Map<string, string> {
+  return new Map([...html.matchAll(/"shortsLockupViewModel":\{"entityId":"shorts-shelf-item-([\w-]{11})","accessibilityText":("(?:[^"\\]|\\.)*")/g)].flatMap((m) => {
+    const t = /^([\s\S]*), (?:\p{L}+|[\d.,]+(?: (?:mil|millón|millones|M))*(?: de)?) (?:vistas?|visualizaci(?:ón|ones)) - reproducir Short$/u.exec(JSON.parse(m[2]!) as string);
+    return t ? [[m[1]!, t[1]!.slice(0, 600)] as const] : [];
+  }));
+}
+
+/**
+ * YouTube traduce los títulos al idioma en que se pide la página. Los de las noticias del canal (`xml`, los últimos 15) son los
+ * que escribió la cuenta: con ellos se sabe cuál de las dos listas está sin traducir. Sin ninguno en común, la española.
+ */
+export function conTitulosOriginales(pubs: Publicacion[], enEspanol: Map<string, string>, xml: string): Publicacion[] {
+  const letras = (s: string) => s.replace(/&(?:#\d+|\w+);/g, "").replace(/[^\p{L}\p{N}]/gu, "").toLowerCase();
+  const originales = new Map([...xml.matchAll(/<yt:videoId>([\w-]{11})<\/yt:videoId>[\s\S]*?<title>([^<]*)</g)].map((m) => [m[1]!, letras(m[2]!)]));
+  const idDe = (p: Publicacion) => p.url.slice(-11);
+  const iguales = (textoDe: (p: Publicacion) => string | undefined) => pubs.filter((p) => originales.has(idDe(p)) && letras(textoDe(p) ?? "") === originales.get(idDe(p))).length;
+  if (iguales((p) => p.texto) > iguales((p) => enEspanol.get(idDe(p)))) return pubs;
+  return pubs.map((p) => ({ ...p, texto: enEspanol.get(idDe(p)) ?? p.texto }));
+}
+
+/** Cuándo salió cada uno de los últimos 15 videos (segundos Unix), del canal de noticias (RSS) de YouTube. */
+export function fechasDeCanal(xml: string): Map<string, number> {
+  return new Map([...xml.matchAll(/<yt:videoId>([\w-]{11})<\/yt:videoId>[\s\S]*?<published>([^<]+)</g)].flatMap((m) => {
+    const t = Date.parse(m[2]!);
+    return Number.isFinite(t) ? [[m[1]!, t / 1000] as const] : [];
+  }));
 }
 
 export interface Candidato extends Publicacion {

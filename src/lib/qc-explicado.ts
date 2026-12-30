@@ -21,6 +21,8 @@ const MAPA: Record<string, Explicacion> = {
   fotogramas: { que: "Que no falten ni sobren cuadros.", hacer: "Vuelve a renderizar; si sigue, avisa.", tecnico: true },
   ampliacion: { que: "Que ninguna imagen se vea borrosa por estar estirada.", hacer: "Cámbiala por una más grande o por un SVG; si es un logo, abre el detalle y usa «Vectorizar»." },
   duplicados: { que: "Que la imagen no se quede congelada.", hacer: "Pulsa «Arreglar todo». Si sigue, mira la escena donde se congela: cambia su clip o quítala." },
+  negro: { que: "Que la pantalla no se quede en negro.", hacer: "Mira ese segundo del video. Si no fue a propósito, cambia el clip de esa escena o recórtalo." },
+  silencio: { que: "Que no haya partes mudas.", hacer: "Escucha ese tramo. Si no fue a propósito, agrega música de fondo o recorta el silencio." },
   subtitulos: { que: "Que los subtítulos se puedan leer: líneas cortas y no más de dos.", hacer: "Abre las escenas marcadas y acorta el texto que se muestra (no cambia lo que se oye)." },
   "subtitulos-ritmo": { que: "Que los subtítulos no pasen demasiado rápido.", hacer: "Es un aviso: la persona habla rápido. Si quieres, recorta palabras de relleno." },
   "zonas-seguras": { que: "Que ningún texto quede tapado por los botones de la red social.", hacer: "Acorta el texto en pantalla o cambia su posición." },
@@ -144,10 +146,10 @@ export function avisoSubtitulosRapidos(sr: SubtitulosRapidos | null | undefined)
 }
 
 /** Qué corrige «Arreglar todo» (arreglar-todo.ts). */
-export type Arreglo = "imagen" | "palabras" | "subtitulos" | "musica" | "tecnico" | "revision";
+export type Arreglo = "imagen" | "palabras" | "subtitulos" | "musica" | "musica-nueva" | "tecnico" | "revision";
 
 /** Reglas que fallan y Geeper sabe corregir. */
-const ARREGLOS: Record<string, Arreglo> = { duplicados: "imagen", alineacion: "palabras", subtitulos: "subtitulos", ritmo: "musica" };
+const ARREGLOS: Record<string, Arreglo> = { duplicados: "imagen", alineacion: "palabras", subtitulos: "subtitulos", ritmo: "musica", silencio: "musica-nueva" };
 
 export function arregloDe(regla: string): Arreglo | null {
   return ARREGLOS[regla] ?? (regla !== "clip" && explicar(regla).tecnico ? "tecnico" : null);

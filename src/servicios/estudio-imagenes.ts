@@ -13,14 +13,16 @@ import { db } from "@/lib/db";
 import { PYTHON_CARAS } from "@/lib/caras";
 import { disponibles, IDS_ANGULOS, MAX_REFERENCIAS, Plan, planDeImagen, PedidoInvalido } from "./artcraft-motor/catalogo";
 import { ES_TOKEN, leerMedio, type Medio } from "./artcraft-motor/medios";
-import { encolarFondo, encolarFoto3d, encolarLiviano, encolarPlan, TIPO_FONDO, TIPO_FOTO3D, TIPO_LIVIANO, TIPOS_ESTUDIO } from "./artcraft-motor/trabajos";
+import { encolarFondo, encolarFoto3d, encolarLiviano, encolarPlan, TIPO_FONDO, TIPO_FOTO3D, TIPO_LIVIANO, TIPO_LOTE, TIPOS_ESTUDIO } from "./artcraft-motor/trabajos";
+import { sePuedeAgrandar } from "./agrandar-foto";
 import { listoFoto3d } from "@/servicios/foto3d";
 import { MODOS_DE_PAGINA, NIVELES_LIVIANO, PedidoFoto3d, type ModoFoto3d } from "@/lib/foto3d-catalogo";
 import { revisarWan2gp } from "@/lib/instalar-wan2gp";
 import { versionBlender } from "@/lib/blender";
 import { hayModeloFondo } from "@/lib/quitar-fondo";
+import { accionFoto, faltaAccion, fraseLimpia, IDS_ACCION, instruccionAccion, MAX_TEXTO_ACCION, type FormaAmpliar } from "@/lib/acciones-foto";
 
-export const HERRAMIENTAS_IMAGEN = ["fondo", "angulos", "tablero", "foto3d", "lugar3d", "liviano"] as const;
+export const HERRAMIENTAS_IMAGEN = ["fondo", "angulos", "tablero", "foto3d", "lugar3d", "liviano", "acciones", "lote"] as const;
 export type HerramientaImagen = (typeof HERRAMIENTAS_IMAGEN)[number];
 
 const token = z.string().regex(ES_TOKEN, "Esa imagen ya no está.");
@@ -61,6 +63,19 @@ export const PedidoEstudio = z.discriminatedUnion("herramienta", [
     prompt: z.string().trim().min(1, "Escribe qué quieres crear con esas imágenes.").max(1000),
     formato: z.enum(["cuadrada", "horizontal", "vertical"]).default("cuadrada"),
     cantidad: z.number().int().min(1).max(4).default(1),
+    clave: z.string().uuid(),
+  }),
+  z.object({
+    herramienta: z.literal("acciones"),
+    accion: z.enum(IDS_ACCION),
+    fotos: z.array(token).min(1, "Elige una foto.").max(MAX_REFERENCIAS),
+    texto: z.string().trim().max(MAX_TEXTO_ACCION).default(""),
+    opcion: z.string().max(20).optional(),
+    /** Lo pintado sobre la foto (acciones de zona). */
+    mascara: token.optional(),
+    cantidad: z.union([z.literal(1), z.literal(2)]).default(1),
+    /** Su nombre en el idioma de la pantalla: es lo que se lee en «Tus imágenes». */
+    que: z.string().trim().min(1).max(200),
     clave: z.string().uuid(),
   }),
 ]);
@@ -127,6 +142,31 @@ export async function planDeEstudio(p: PedidoPlan, wan2gp = !revisarWan2gp().fal
 export const promptFondo = (texto: string) =>
   `Replace only the background of this image. New background: ${texto}. Keep the main subject exactly the same: same face, pose, clothes, shape, colors, size and position. Match the light and shadows to the new background.`;
 
+const FALTA_ACCION = { foto: "Elige una foto.", fotos: "Elige al menos dos fotos.", texto: "Escribe la frase que pide esta acción.", zona: "Pinta la parte de la foto que quieres cambiar." };
+
+/** El plan de una acción lista: la instrucción sale del catálogo, nunca de la pantalla. */
+export async function planDeAccion(p: Extract<PedidoEstudio, { herramienta: "acciones" }>, wan2gp?: boolean, agrandar = sePuedeAgrandar()): Promise<Plan> {
+  const a = accionFoto(p.accion)!;
+  const falta = faltaAccion(a, { fotos: p.fotos.length, texto: p.texto, zona: !!p.mascara });
+  if (falta) throw new Error(FALTA_ACCION[falta]);
+  const fotos = p.fotos.slice(0, a.fotos[1]);
+  if (a.modo === "agrandar" && agrandar) {
+    await medidasDe(fotos);
+    return { clase: "image", modelo: "seedvr2", prompt: p.que, referencias: fotos, resolucion: "1024x1024", cantidad: 1, agrandar: true };
+  }
+  const base = await planDeEstudio({ herramienta: "tablero", referencias: fotos, prompt: instruccionAccion(a, { opcion: p.opcion, texto: p.texto, fotos: fotos.length }), formato: a.forma ?? null, cantidad: p.cantidad, clave: p.clave }, wan2gp);
+  if (base.clase !== "image") return base;
+  const frase = fraseLimpia(p.texto);
+  const plan = a.rotulo && frase ? { ...base, rotulo: { texto: frase, lugar: a.rotulo } } : base;
+  if (!a.modo || a.modo === "agrandar") return plan;
+  if (!existsSync(PYTHON_CARAS)) throw new Error("Falta preparar el estudio de esta PC: abre «Sistema» y sigue los pasos.");
+  if (a.modo === "zona") {
+    await medidasDe([p.mascara!]);
+    return { ...plan, zona: { mascara: p.mascara! } };
+  }
+  return { ...plan, zona: { forma: (p.opcion && a.opciones![p.opcion] ? p.opcion : Object.keys(a.opciones!)[0]) as FormaAmpliar } };
+}
+
 /** Pone el pedido en la cola; con la misma clave devuelve el mismo trabajo. */
 export async function pedirAlEstudio(p: PedidoEstudio): Promise<string> {
   if (p.herramienta === "fondo") {
@@ -151,6 +191,7 @@ export async function pedirAlEstudio(p: PedidoEstudio): Promise<string> {
     if (!(await versionBlender())) throw new Error("Falta Blender: instálalo con un clic en Sistema.");
     return encolarLiviano(p.modelo, p.nivel, p.clave);
   }
+  if (p.herramienta === "acciones") return encolarPlan(await planDeAccion(p), p.clave, "acciones", p.que, p.accion);
   return encolarPlan(await planDeEstudio(p), p.clave, p.herramienta);
 }
 
@@ -183,8 +224,8 @@ export async function trabajosDe(herramienta: HerramientaImagen, limite = 60): P
   });
   const out: TrabajoEstudio[] = [];
   for (const f of filas) {
-    const payload = (f.payload ?? {}) as { herramienta?: unknown; plan?: unknown; que?: unknown; fondo?: { imagen?: unknown; poner?: unknown }; foto3d?: unknown; liviano?: { modelo?: unknown } };
-    if (payload.herramienta !== herramienta) continue;
+    const payload = (f.payload ?? {}) as { herramienta?: unknown; plan?: unknown; que?: unknown; fondo?: { imagen?: unknown; poner?: unknown }; foto3d?: unknown; liviano?: { modelo?: unknown }; lote?: { fotos?: string[] } };
+    if ((f.tipo === TIPO_LOTE ? "lote" : payload.herramienta) !== herramienta) continue;
     const r = (f.resultado ?? {}) as { medios?: unknown };
     const medios = Array.isArray(r.medios) ? r.medios.filter((m): m is string => typeof m === "string") : [];
     let origen: string[] = [];
@@ -203,6 +244,8 @@ export async function trabajosDe(herramienta: HerramientaImagen, limite = 60): P
     } else if (f.tipo === TIPO_LIVIANO) {
       origen = typeof payload.liviano?.modelo === "string" ? [payload.liviano.modelo] : [];
       que = "Versión liviana";
+    } else if (f.tipo === TIPO_LOTE) {
+      origen = payload.lote?.fotos ?? [];
     } else {
       const plan = Plan.safeParse(payload.plan);
       if (plan.success && plan.data.clase === "image") {

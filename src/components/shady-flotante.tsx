@@ -7,8 +7,8 @@
  */
 import { useContextoShady } from "./shady-contexto";
 import { EtiquetaRed } from "./shady-red";
-import { consultaImagenes, alLiberarGpu, type EstadoImagenes } from "@/lib/estado-imagenes-chat";
-import { usePlan, EVENTO_SHADY_PEDIR, proponerPlan, TarjetaPlan, tomarPedidoShady, verPedidoShady } from "@/components/plan-asistente";
+import { consultaImagenes, type EstadoImagenes } from "@/lib/estado-imagenes-chat";
+import { aprobarHablando, pararPlan, cancelarPlan, planPropuesto, usePlan, EVENTO_SHADY_PEDIR, proponerPlan, TarjetaPlan, tomarPedidoShady, verPedidoShady } from "@/components/plan-asistente";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocale, useTranslations } from "next-intl";
@@ -18,6 +18,12 @@ import { sinRedundancias } from "@/servicios/shady/duenos";
 import { pedidoMejora } from "@/servicios/shady/mejorar";
 import { MODELOS_CLAUDE, MOTORES_CHARLA, NOMBRE_MOTOR, type MotorCharla } from "@/servicios/shady/texto";
 import { Aviso, Cargando, pedir, postJson } from "./comun";
+import { useEnEstaPc } from "./islote";
+import { ConversarPorVoz } from "./shady-voz";
+import { RecuerdoAsistente } from "./recuerdo-asistente";
+import { notaDe } from "@/lib/programa-ordenes";
+import { guiaGeepy, respuestaDudosa, respuestaHablada, separarConsulta } from "@/lib/geepy";
+import { EsperaTarjeta, useEsperaTarjeta } from "./espera-tarjeta";
 import { elementosHistorial, FILA, grupoFecha, PUNTO, type Marca, type ResumenCharla, type TareaLista } from "./shady-historial";
 import { MenuModelo, MenuPermisos, modelosApagados, nombreCorto } from "./shady-menus";
 import { gruposCambio, useEsperaModelo } from "./shady-motor";
@@ -132,8 +138,11 @@ export function ShadyFlotante({ ruta, pagina, visible, lugarBotones }: { ruta: s
   }, []);
   const [pensando, setPensando] = useState(false);
   const planActual = usePlan();
-  const [esperaGpu, setEsperaGpu] = useState("");
+  const esperaGpu = useEsperaTarjeta();
   const esperaActiva = useRef<AbortController | null>(null);
+  /** Lo que la persona pidió recordar en Geeper. */
+  const [notas, setNotas] = useState<string[]>([]);
+  useEffect(() => { pedir<{ notas: string[] }>("/api/geepy/notas").then((r) => setNotas(r.notas), () => {}); }, []);
   useEffect(() => () => esperaActiva.current?.abort(), []);
   const [respondiendo, setRespondiendo] = useState(false);
   const cola = useColaCharla();
@@ -144,6 +153,9 @@ export function ShadyFlotante({ ruta, pagina, visible, lugarBotones }: { ruta: s
   const [adjunto, setAdjunto] = useState<AdjuntoCharla | null>(null);
   const [fallo, setFallo] = useState<string | null>(null);
   const idTexto = useId();
+  const enEstaPc = useEnEstaPc();
+  /** Lo último que Geepy leyó de las cuentas de la persona: sólo se le vuelve a pasar a esa misma consulta. */
+  const ultimaConsulta = useRef<string | undefined>(undefined);
   /** El video abierto: con él trabajan los pasos que lo necesitan. */
   const proyecto = /^\/proyectos\/([^/]+)/.exec(ruta)?.[1] ?? null;
   /** En Inicio no hay nada a lo que «esto» se pueda referir. */
@@ -312,10 +324,31 @@ export function ShadyFlotante({ ruta, pagina, visible, lugarBotones }: { ruta: s
     void turno(() => responder([], nuevo, paraEjecutar.slice("hablar:".length), "", false));
   }
 
-  async function turno(ejecutar: () => Promise<string | null>) {
+  /** Un turno hablado con Geepy: el «sí» o el «no» a un plan, o un pedido nuevo. Devuelve lo que se lee en voz alta. */
+  async function decirPorVoz(dicho: string): Promise<string | null> {
+    if (ocupadaCharla || !valor.startsWith("hablar:")) return null;
+    const nuevo: Mensaje = { rol: "persona", texto: dicho };
+    const antes = planPropuesto();
+    const preguntado = antes && mensajes.findLast((m) => m.plan)?.plan === antes.id;
+    const decision = preguntado ? respuestaHablada(dicho) : null;
+    if (preguntado && !decision && respuestaDudosa(dicho)) return t("geepyRepite");
+    if (antes && decision) {
+      if (decision === "no") cancelarPlan(antes.id);
+      const texto = t(decision === "no" ? "geepyCancelado" : aprobarHablando(antes.id, proyecto) ? "geepyEmpece" : "geepyEnPantalla");
+      return await turno(() => cerrarTurno([...mensajes, nuevo, { rol: "ia", texto }], modelo)) ?? null;
+    }
+    setFallo(null);
+    if (abierta) abrirTarea(null);
+    const respuesta = await turno(() => responder(mensajes, nuevo, modelo, `${contexto}\n\n${guiaGeepy({ conectores: enEstaPc && !!estado?.claude })}`, true));
+    const plan = planPropuesto();
+    return respuesta && plan && plan.id !== antes?.id ? `${respuesta} ${plan.pasos.map((p) => p.resumen).join(". ")}. ${t("geepyPregunta")}` : respuesta ?? null;
+  }
+
+  /** Lo que devuelve `ejecutar`, o undefined si falló (el error ya se mostró). */
+  async function turno(ejecutar: () => Promise<string | null>): Promise<string | null | undefined> {
     setRespondiendo(true);
     try {
-      await ejecutar();
+      return await ejecutar();
     } catch (err) {
       const pendientes = cola.cancelar();
       const cancelado = err instanceof DOMException && err.name === "AbortError";
@@ -339,7 +372,8 @@ export function ShadyFlotante({ ruta, pagina, visible, lugarBotones }: { ruta: s
     setMensajes(todos);
     await guardar(todos, motor);
     const siguiente = cola.siguiente();
-    return siguiente ? siguiente.ejecutar(todos) : todos.at(-1)!.texto;
+    const ultimo = todos.at(-1)!;
+    return siguiente ? siguiente.ejecutar(todos) : ultimo.visible ?? ultimo.texto;
   }
 
   /** Qué decir de las imágenes pedidas: las del plan de esta charla o, si no hay, las últimas. */
@@ -363,6 +397,12 @@ export function ShadyFlotante({ ruta, pagina, visible, lugarBotones }: { ruta: s
     setPensando(true);
     if (sinIa) {
       setMensajes([...mensajes, nuevo]);
+      const nota = notaDe(nuevo.texto);
+      if (nota) {
+        const r = await postJson<{ notas: string[] }>("/api/geepy/notas", { accion: "anotar", nota });
+        setNotas(r.notas);
+        return cerrarTurno([...mensajes, nuevo, { rol: "ia", texto: t("anotado") }], motor);
+      }
       if (consultaImagenes(nuevo.texto, mensajes.slice(-2).map(m => m.texto).join(" "))) {
         return cerrarTurno([...mensajes, nuevo, { rol: "ia", texto: await comoVanImagenes(mensajes), sinIa: true }], motor);
       }
@@ -385,22 +425,9 @@ export function ShadyFlotante({ ruta, pagina, visible, lugarBotones }: { ruta: s
     setOlvidados(paraEnviar.olvidados);
     const control = new AbortController();
     esperaActiva.current = control;
-    const cuerpo = JSON.stringify({ modo: "charlar", motor, evitar: modelosApagados(), mensajes: paraEnviar.mensajes, ...(!hace && motor === modelo ? contextoIA.datos : {}) });
-    const solicitar = () => pedir<{ texto: string; motor: string }>("/api/shady/charla", {
-      method: "POST", headers: { "content-type": "application/json" }, body: cuerpo, signal: control.signal,
-    });
-    const r = await alLiberarGpu(solicitar, aviso => new Promise<void>((resolve, reject) => {
-      control.signal.throwIfAborted();
-      setEsperaGpu(aviso.startsWith("La tarea de código") ? aviso : t("esperaTarjeta"));
-      const cancelar = () => {
-        clearTimeout(reloj);
-        reject(control.signal.reason);
-      };
-      const reloj = setTimeout(() => {
-        control.signal.removeEventListener("abort", cancelar);
-        resolve();
-      }, 5000);
-      control.signal.addEventListener("abort", cancelar, { once: true });
+    const r = await esperaGpu.atender(motor, control.signal, (motor) => pedir<{ texto: string; motor: string }>("/api/shady/charla", {
+      method: "POST", headers: { "content-type": "application/json" }, signal: control.signal,
+      body: JSON.stringify({ modo: "charlar", motor, evitar: modelosApagados(), mensajes: paraEnviar.mensajes, ...(!hace && motor === modelo ? contextoIA.datos : {}) }),
     })).catch(error => {
       if (control.signal.aborted) {
         setMensajes(mensajes);
@@ -409,13 +436,30 @@ export function ShadyFlotante({ ruta, pagina, visible, lugarBotones }: { ruta: s
       throw error;
     }).finally(() => {
       esperaActiva.current = null;
-      setEsperaGpu("");
     });
     const leida = await postJson<{ texto: string; pasos: Paso[] }>("/api/asistente/manos", { accion: "leer", texto: r.texto }).catch(() => ({ texto: r.texto, pasos: [] as Paso[] }));
+    const { texto, consulta } = separarConsulta(leida.texto);
+    if (consulta && enEstaPc) return consultarCuentas([...previos, nuevo, { rol: "ia", texto: texto || t("geepyMiro"), motor: r.motor }], consulta, motor);
     return cerrarTurno([...previos, nuevo, {
-      rol: "ia", texto: leida.texto || t("planIntro"), motor: r.motor, segundos: Math.round((ahora() - inicio) / 1000),
+      rol: "ia", texto: texto || t("planIntro"), motor: r.motor, segundos: Math.round((ahora() - inicio) / 1000),
       ...(leida.pasos.length ? { plan: proponerPlan(leida.pasos, proyecto) } : {}),
     }], motor);
+  }
+
+  /**
+   * Mira en el correo, el calendario o los archivos de la persona (sólo lectura, con su Claude). Lo que encuentra va en
+   * `visible`: la persona lo ve y lo oye, pero no viaja con la charla al modelo elegido, que puede ser de otra empresa.
+   */
+  async function consultarCuentas(todos: Mensaje[], consulta: string, motor: string): Promise<string | null> {
+    setMensajes(todos);
+    const control = new AbortController();
+    esperaActiva.current = control;
+    const { texto } = await pedir<{ texto: string }>("/api/geepy/conectores", {
+      method: "POST", headers: { "content-type": "application/json" }, signal: control.signal,
+      body: JSON.stringify({ consulta, antes: ultimaConsulta.current }),
+    }).finally(() => { esperaActiva.current = null; });
+    ultimaConsulta.current = `${consulta}\n${texto}`.slice(0, 4000);
+    return cerrarTurno([...todos, { rol: "ia", texto: t("geepyPrivado"), visible: texto, motor: "claude:haiku" }], motor);
   }
 
   /** La deja en el historial, el mismo de la página de ShadyAI (la primera vez la crea). */
@@ -480,7 +524,7 @@ export function ShadyFlotante({ ruta, pagina, visible, lugarBotones }: { ruta: s
         <div key={i} className={m.rol === "persona" ? "flex justify-end" : ""}>
           <div className={`max-w-[92%] rounded-lg px-3 py-2 text-sm ${m.rol === "persona" ? "bg-sky-800 text-white" : "bg-white/5"}`}>
             {m.rol === "ia" && <p className="mb-1 text-xs text-tenue">{nombreMotor(m.motor)}</p>}
-            {m.rol === "ia" ? <div className="wrap-break-word"><RespuestaIa texto={m.texto} segundos={m.segundos} /></div> : <p className="wrap-break-word"><MensajePersona m={m} /></p>}
+            {m.rol === "ia" ? <div className="wrap-break-word"><RespuestaIa texto={m.visible ?? m.texto} segundos={m.segundos} /></div> : <p className="wrap-break-word"><MensajePersona m={m} /></p>}
             {m.plan && <TarjetaPlan id={m.plan} proyectoAbierto={proyecto} />}
             {m.sinIa && i === mensajes.length - 1 && !ocupadaCharla && !hace && (
               <button type="button" className="mt-2 block text-xs text-enlace" onClick={preguntarAlModelo}>{t("noEraEso")}</button>
@@ -536,17 +580,32 @@ export function ShadyFlotante({ ruta, pagina, visible, lugarBotones }: { ruta: s
           <>
             {estado && !mensajes.length && bienvenida()}
             {charla()}
-            {esperaGpu && <div role="status" className="space-y-2 text-sm">
-              <p>{esperaGpu}</p>
-              <button type="button" className="boton" onClick={() => esperaActiva.current?.abort()}>{tCharla("cancelarEspera")}</button>
-            </div>}
-            {pensando && !esperaGpu && <EsperandoRespuesta local={esMotorLocal(modelo, !!estado?.nube)} />}
+            {esperaGpu.aviso && <EsperaTarjeta espera={esperaGpu} nube={!!estado?.nube && !contextoIA.datos.imagenes?.length} cancelar={() => esperaActiva.current?.abort()} />}
+            {pensando && !esperaGpu.aviso && <EsperandoRespuesta local={esMotorLocal(modelo, !!estado?.nube)} />}
             <AvisoOlvido olvidados={olvidados} nueva={charlaNueva} />
             {fallo && <Aviso tipo="error">{fallo}</Aviso>}
             <div ref={final} />
           </>
         )}
       </div>
+    );
+  }
+
+  /** A la izquierda de la barra: adjuntar, hablar o cambiar Geeper, y los permisos o cuánto queda de la charla. */
+  function izquierdaBarra() {
+    return (
+      <>
+        <AdjuntarArchivo redondo adjunto={adjunto} cambiar={setAdjunto} fallo={setFallo} />
+        {!!ops?.hacer.length && !!ops.hablar.length && (
+          <select className="pastilla" aria-label={t("modo")} title={t(hace ? "modoCambiar" : "modoHacer")} disabled={ocupadaCharla}
+            value={hace ? "cambiar" : "charlar"} onChange={(e) => cambiarModo(e.target.value as "charlar" | "cambiar")}>
+            <option value="charlar">{t("enGeeper")}</option>
+            <option value="cambiar">{t("cambiarGeeper")}</option>
+          </select>
+        )}
+        {hace ? <span className={SOLO_ICONO}><MenuPermisos valor={permisos} cambiar={setPermisos} /></span>
+          : mensajes.length > 0 && <MedidorContexto uso={usoContexto(mensajes)} disabled={pensando || desdeUltimoResumen(mensajes).length < MINIMO_PARA_RESUMIR} resumir={() => void resumirAhora()} />}
+      </>
     );
   }
 
@@ -560,6 +619,8 @@ export function ShadyFlotante({ ruta, pagina, visible, lugarBotones }: { ruta: s
           {!ops?.hacer.length && <p className="text-xs text-tenue">{t("sinMotor")}</p>}
           {espera}
         </div>
+        {notas.length > 0 && !hace && <RecuerdoAsistente nombre="Geeper" notas={notas}
+          olvidar={(nota) => void postJson<{ notas: string[] }>("/api/geepy/notas", { accion: "olvidar", nota }).then((r) => setNotas(r.notas), (e: unknown) => setFallo(e instanceof Error ? e.message : String(e)))} />}
         <Compositor
           enPanel
           contextoIA={contextoIA}
@@ -572,24 +633,12 @@ export function ShadyFlotante({ ruta, pagina, visible, lugarBotones }: { ruta: s
           ocupado={ocupado}
           enCola={cola.enCola}
           local
+          voz={!hace && !!valor && <ConversarPorVoz nombre="Geepy" disabled={ocupadaCharla} decir={decirPorVoz} parar={() => { esperaActiva.current?.abort(); pararPlan(); }} />}
           placeholder={hace ? t("placeholderHacer") : t("placeholderHablar")}
           nota={hace && esCambio ? t("notaCambio") : <EtiquetaRed motor={modelo} conectados={estado} />}
           fallo={setFallo}
           mejorar={async (b) => (await postJson<{ texto: string }>("/api/shady/charla", { modo: "charlar", evitar: modelosApagados(), motor: motorMejora, mensajes: [{ rol: "persona", texto: pedidoMejora(b, hace ? "cambiar" : "charlar", hace ? REPO : undefined) }] })).texto}
-          izquierda={
-            <>
-              <AdjuntarArchivo redondo adjunto={adjunto} cambiar={setAdjunto} fallo={setFallo} />
-              {!!ops?.hacer.length && !!ops.hablar.length && (
-                <select className="pastilla" aria-label={t("modo")} title={t(hace ? "modoCambiar" : "modoHacer")} disabled={ocupadaCharla}
-                  value={hace ? "cambiar" : "charlar"} onChange={(e) => cambiarModo(e.target.value as "charlar" | "cambiar")}>
-                  <option value="charlar">{t("enGeeper")}</option>
-                  <option value="cambiar">{t("cambiarGeeper")}</option>
-                </select>
-              )}
-              {hace ? <span className={SOLO_ICONO}><MenuPermisos valor={permisos} cambiar={setPermisos} /></span>
-                : mensajes.length > 0 && <MedidorContexto uso={usoContexto(mensajes)} disabled={pensando || desdeUltimoResumen(mensajes).length < MINIMO_PARA_RESUMIR} resumir={() => void resumirAhora()} />}
-            </>
-          }
+          izquierda={izquierdaBarra()}
           derecha={
             // Al cambiar Geeper hay un control más: el esfuerzo se ve sólo al abrir el menú.
             <span className={hace ? "[&_.pastilla>.text-tenue]:hidden" : undefined}><MenuModelo etiqueta={t("modelo")} valor={modelo} cambiar={(id) => elegir(`${hace ? "hacer" : "hablar"}:${id}`)} ajustes={contextoIA.ajustes} repo={hace} grupos={grupos} /></span>

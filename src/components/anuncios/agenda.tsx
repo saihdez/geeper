@@ -253,7 +253,7 @@ function CeldaDia({ d, lista, vista, hoy, diaLargo, delMes, abrir, ir }: { d: st
   const tope = vista === "mes" && lista.length > POR_DIA_EN_EL_MES + 1 ? POR_DIA_EN_EL_MES : lista.length;
   return (
     <div className={`min-w-0 border-r border-borde p-1 last:border-r-0 ${vista === "mes" ? "min-h-[5.5rem]" : "min-h-72"} ${delMes ? "" : "opacity-45"}`}>
-      <p className={`mb-1 inline-flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-xs tabular-nums ${d === hoy ? "bg-[var(--color-acento)] font-semibold text-white" : ""}`}>
+      <p className={`mb-1 inline-flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-xs tabular-nums ${d === hoy ? "bg-boton font-semibold text-white" : ""}`}>
         <span className="sr-only">{diaLargo.format(utc(d))}</span>
         <span aria-hidden>{Number(d.slice(8))}</span>
       </p>
@@ -283,7 +283,7 @@ function AgendaTelefono({ dias, porDia, hoy, diaLargo, conFiltros, abrir }: { di
             <li key={d} className="tarjeta p-3">
               <p className="mb-2 text-sm font-medium first-letter:uppercase">
                 {diaLargo.format(utc(d))}
-                {d === hoy && <span className="ml-2 rounded-full bg-[var(--color-acento)] px-2 py-0.5 text-xs text-white">{t("hoy")}</span>}
+                {d === hoy && <span className="ml-2 rounded-full bg-boton px-2 py-0.5 text-xs text-white">{t("hoy")}</span>}
               </p>
               <ul className="space-y-1">
                 {porDia.get(d)!.map(({ item, hora }) => <li key={item.id}><Ficha item={item} hora={hora} abrir={abrir} grande /></li>)}

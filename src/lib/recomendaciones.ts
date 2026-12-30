@@ -12,6 +12,8 @@ import { aplicarPasos } from "./encadenar";
 import type { Edicion } from "./ediciones";
 import { pista, type Proyecto } from "./esquema";
 import { duracionEscenas, ENTRADA, escenasEnLinea, todosLosGrupos, type EscenaEnLinea } from "./linea";
+import { hechoDe } from "./director";
+import { detectarTomas, palabrasEnLinea, quitarTomas } from "./tomas";
 import { usoComercial } from "./licencias";
 import { explicar } from "./qc-explicado";
 import { revisarSubtitulos } from "./qc";
@@ -30,7 +32,7 @@ export interface Recomendacion {
   /** Se aplica con un clic (ya validadas contra este proyecto). */
   ediciones?: Edicion[];
   /** Acción del editor que no es una edición. */
-  accion?: "renderizar" | "alinearMusica";
+  accion?: "renderizar" | "alinearMusica" | "sonidosSolos";
   /** Ancla de la página donde se decide (p. ej. `#escena-e02`). */
   ir?: string;
   /** Usa la GPU (va por la cola y pide confirmar). */
@@ -123,6 +125,8 @@ export function recomendar(e: EntradaRecomendar): Recomendacion[] {
   recomendarArchivos(p, out);
   const peorCps = recomendarSubtitulos(p, duracion, out);
   const ahorroSil = recomendarRitmo(p, duracion, out);
+  if (esClip) recomendarTomas(p, out);
+  recomendarDirector(p, escenas, out);
   recomendarAlineacion(escenas, out);
   recomendarGancho(contexto, ahorroSil, out);
   recomendarDuracion(vertical, total, out);
@@ -225,6 +229,44 @@ function recomendarRitmo(p: Proyecto, duracion: number, out: Recomendacion[]): n
   return ahorroSil;
 }
 
+/** Las tomas que se decide una por una, a la vez: con más, el panel no deja ver lo demás. */
+const TOMAS_DUDOSAS = 3;
+
+/** Lo que se dijo dos veces en una grabación: lo seguro se quita de una vez; lo parecido se decide leyéndolo. */
+function recomendarTomas(p: Proyecto, out: Recomendacion[]) {
+  const palabras = palabrasEnLinea(p);
+  const tomas = detectarTomas(palabras);
+  const seguras = tomas.filter((t) => t.segura);
+  const quitar = quitarTomas(p, palabras, seguras);
+  if (seguras.length && probar(p, quitar)) {
+    out.push({ id: "tomas", prioridad: "mejora", area: "ritmo", titulo: seguras.length === 1 ? "Quita una frase que repetiste" : `Quita ${seguras.length} frases que repetiste`,
+      porque: "Empezaste la frase, te detuviste y la dijiste otra vez. Queda la última.", tecnico: seguras.slice(0, 5).map((t) => t.texto).join(" · "), ediciones: quitar });
+  }
+  for (const t of tomas.filter((x) => !x.segura).slice(0, TOMAS_DUDOSAS)) {
+    const ediciones = quitarTomas(p, palabras, [t]);
+    const w = palabras[t.desde]!;
+    if (probar(p, ediciones)) {
+      out.push({ id: `toma-${w.escena}-${w.i}`, prioridad: "mejora", area: "ritmo", titulo: "¿Dijiste esto dos veces? Quita la primera",
+        porque: `Primero: «${t.texto}» Después: «${t.queda}»`, ediciones, ir: `#escena-${w.escena}` });
+    }
+  }
+}
+
+/** Lo que hizo «Tu grabación, editada sola» y lo que dejó sin tocar. */
+function recomendarDirector(p: Proyecto, escenas: EscenaEnLinea[], out: Recomendacion[]) {
+  const h = hechoDe(p);
+  if (!h) return;
+  const donde = escenas.find((e) => h.sinEntender.some((s) => s >= e.voz.rango.inicio - 1 && s <= e.voz.rango.inicio + e.voz.rango.duracion));
+  if (donde) {
+    out.push({ id: "sin-entender", prioridad: "mejora", area: "sonido", titulo: "Escucha una parte donde suena algo que no entendí",
+      porque: "Puede ser una risa, un ruido o algo que dijiste bajito. No la corté: si sobra, quítala tú.", ir: `#escena-${donde.escena.id}` });
+  }
+  // Primero: es lo que se quiere saber al abrir el video.
+  out.unshift({ id: "director", prioridad: "mejora", area: "ritmo", titulo: `Tu grabación quedó ${seg(h.segundos)} más corta`,
+    porque: h.sinEjemplo ? "Quité repeticiones, muletillas y pausas. No pude ver el video de ejemplo, así que usé el ritmo que tenías elegido. Tu grabación entera está en el historial."
+      : "Quité repeticiones, muletillas y pausas. Tu grabación entera está en el historial, por si quieres volver a ella.", ir: "#historial" });
+}
+
 function recomendarAlineacion(escenas: EscenaEnLinea[], out: Recomendacion[]) {
   const conf = resumirConfianza(escenas.map((x) => ({ id: x.escena.id, palabras: x.escena.palabras })));
   // Si el QC del render al día ya lo marca («alineacion»), no se repite con otra prioridad.
@@ -301,6 +343,11 @@ function recomendarSonido({ p, escenas, esClip }: ContextoVideo, peorCps: number
   } else if (musica && !p.marcadores.some((m) => m.tipo === "pulso") && escenas.length > 2) {
     out.push({ id: "ritmo-musica", prioridad: "idea", area: "sonido", titulo: "Haz que los cortes caigan al ritmo de la música",
       porque: "Geeper busca los pulsos y mueve la música para que los cambios de escena coincidan. Se nota aunque no se sepa por qué.", accion: "alinearMusica" });
+  }
+  // Con `origen.sonidos` y sin pista, la persona los quitó: no se insiste.
+  if (!esClip && escenas.length > 2 && !p.origen.sonidos && !p.pistas.some((x) => /^efectos/.test(x.id) && x.clips.length)) {
+    out.push({ id: "sonidos", prioridad: "idea", area: "sonido", titulo: "El video no tiene efectos de sonido",
+      porque: "Un barrido suave en algún cambio de escena, un toque en los textos y las cosas que nombra la voz (lluvia, una puerta, un perro) hacen que se sienta terminado. Entran al instante y los puedes quitar.", accion: "sonidosSolos" });
   }
   if (peorCps > 17 && !esClip && p.voz.velocidad > 0.85 && pista(p, "voz").clips.every((c) => p.assets[c.asset]?.source !== "archivo")) {
     out.push({ id: "voz-rapida", prioridad: "idea", area: "subtitulos", titulo: "Los subtítulos pasan muy rápido",

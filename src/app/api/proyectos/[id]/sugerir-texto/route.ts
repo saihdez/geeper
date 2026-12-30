@@ -11,6 +11,7 @@ import { capitulos, textoCapitulos } from "@/lib/capitulos";
 import { contextoDeVideo } from "@/lib/contexto-pedido";
 import { sinLoQueNoDice } from "@/lib/memoria";
 import { enlaceUsable } from "@/lib/texto-redes";
+import { armarLinkedIn, promptLinkedIn } from "@/servicios/texto-linkedin";
 import { armarSugerencia, promptPublicacion } from "@/servicios/texto-publicacion";
 
 export const dynamic = "force-dynamic";
@@ -25,7 +26,7 @@ function creditoDe(origen: Record<string, unknown>): string | undefined {
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
   return manejar(async () => {
     const { id } = await ctx.params;
-    const { red, usarDatos } = z.object({ red: z.enum(["youtube", "tiktok", "instagram"]), usarDatos: z.boolean().default(true) }).parse(await req.json());
+    const { red, usarDatos } = z.object({ red: z.enum(["youtube", "tiktok", "instagram", "linkedin"]), usarDatos: z.boolean().default(true) }).parse(await req.json());
     const fila = await db.proyecto.findUniqueOrThrow({ where: { id } });
     if (fila.versionActual < 1) throw new Error("El proyecto todavía no tiene contenido");
     const { p } = await versionDeProyecto(id);
@@ -37,12 +38,21 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     // Ciudad, enlace y datos salen del negocio del video, no del que esté en uso.
     const { negocio, contexto } = await contextoDeVideo(id, "publicacion");
     const datos = {
-      red, guion, nombre: p.nombre, duracion: duracionEscenas(p), credito: creditoDe(p.origen), ficha,
+      guion, nombre: p.nombre, duracion: duracionEscenas(p), credito: creditoDe(p.origen), ficha,
       contexto: usarDatos ? contexto : null, ciudad: negocio?.ciudad, enlace: enlaceUsable(negocio?.enlace), capitulos: textoCapitulos(capitulos(p)),
     };
+    if (red === "linkedin") {
+      const { resultado, aviso } = await sinLoQueNoDice(
+        datos.contexto?.nunca ?? [],
+        async () => armarLinkedIn(await preguntarModeloLocal(promptLinkedIn(datos), "escribir el texto para LinkedIn", "escríbelo a mano"), datos),
+        (s) => [...s.ganchos, s.cuerpo].join(" "),
+      );
+      return json({ ...resultado, aviso });
+    }
+    const paraRed = { ...datos, red };
     const { resultado, aviso } = await sinLoQueNoDice(
       datos.contexto?.nunca ?? [],
-      async () => armarSugerencia(await preguntarModeloLocal(promptPublicacion(datos), "sugerir texto de publicación", "escríbelo a mano"), datos),
+      async () => armarSugerencia(await preguntarModeloLocal(promptPublicacion(paraRed), "sugerir texto de publicación", "escríbelo a mano"), paraRed),
       (s) => `${s.titulo} ${s.descripcion}`,
     );
     return json({ ...resultado, aviso });

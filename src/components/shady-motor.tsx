@@ -16,6 +16,8 @@ export interface Estado { version?: number; trabajando?: boolean; repos: string[
   codigo?: string[];
   /** Modelos nuevos (Claude, ChatGPT, NVIDIA, Hugging Face) que la persona todavía no vio. */
   nuevosModelos?: number;
+  /** Reglas de «Lo aprendido» que esperan el «sí» de la persona. */
+  porConfirmar?: number;
   /** Cómo ha rendido cada modelo (src/servicios/shady/rendimiento.ts). */
   rendimiento?: Record<string, ResumenModelo> }
 

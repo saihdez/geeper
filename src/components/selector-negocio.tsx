@@ -29,6 +29,8 @@ export function CambiarNegocio({ lista, enPortada = false }: { lista: ListaNegoc
 
   async function activar(id: string) {
     if (pendiente || activo?.id === id) return;
+    if (ruta !== "/" && !window.dispatchEvent(new Event("geeper:antes-de-cambiar-negocio", { cancelable: true }))
+      && !window.confirm(t("textoPendiente"))) return;
     setFallo(false);
     setPendiente(id);
     try {

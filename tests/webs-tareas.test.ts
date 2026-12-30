@@ -5,6 +5,13 @@ import { crearWebDesdeOtra, crearWeb, crearDesdeBase } from "@/servicios/webs/di
 import type { TareaWeb } from "@/servicios/webs/tareas";
 import type { Web } from "@/lib/webs/esquema";
 
+vi.hoisted(async () => {
+  const fs = await import("node:fs");
+  const os = await import("node:os");
+  const path = await import("node:path");
+  process.env.GEEPER_DATA = fs.mkdtempSync(path.join(os.tmpdir(), "geeper-tareas-web-"));
+});
+
 const activo = vi.hoisted(() => ({ id: "uno" }));
 vi.mock("@/lib/perfil-disco", () => ({ leerNegocios: () => ({}) }));
 vi.mock("@/lib/negocios", () => ({ negocioActivo: () => activo }));
@@ -35,6 +42,7 @@ it("sigue sin la conexión de origen, conserva el negocio y permite volver a ver
   const consulta = url + "?tarea=" + tarea;
   await DELETE(new Request(consulta));
   expect(await listar()).toContainEqual(expect.objectContaining({ tarea, nombre: "example.org", leidas: 2, omitidas: 1 }));
+  expect((await listar()).find(t => t.tarea === tarea)?.negocioId).toBe("uno");
   expect(vi.mocked(crearWebDesdeOtra).mock.calls[0]?.[2]).toBe("uno");
   terminar(resultado);
   await vi.waitFor(async () => expect((await (await GET(new Request(consulta))).json()).id).toBe(resultado.id));
@@ -59,4 +67,38 @@ it("recupera las creaciones y las copias junto con los fallos de importación", 
   for (const t of await listar()) await DELETE(new Request(url + "?tarea=" + t.tarea));
   vi.mocked(crearWeb).mockResolvedValueOnce(resultado);
   expect((await nueva(solicitud(datos))).status).toBe(201);
+});
+
+it("al reiniciar conserva el avance sin relanzar y deja ocultar el aviso", async () => {
+  const { iniciarWeb, tareasWeb, ocultarTareaWeb } = await import("@/servicios/webs/tareas");
+  const crear = vi.fn(async (_negocio, avance) => {
+    avance({ etapa: "redactar" });
+    return new Promise<Web>(() => {});
+  });
+  const { tarea } = iniciarWeb("Prueba", "editor", crear);
+  await Promise.resolve();
+  const reloj = vi.spyOn(Date, "now").mockReturnValue(Date.now() + 7200000);
+  try {
+    delete (globalThis as typeof globalThis & { geeperTareasWeb?: unknown }).geeperTareasWeb;
+    expect(tareasWeb().find(t => t.tarea === tarea)).toMatchObject({ interrumpida: true, etapa: "redactar" });
+  } finally { reloj.mockRestore(); }
+  expect(crear).toHaveBeenCalledTimes(1);
+  ocultarTareaWeb(tarea);
+  expect(tareasWeb().some(t => t.tarea === tarea)).toBe(false);
+});
+
+it("un doble clic envía una sola solicitud y permite un nuevo encargo al terminar", async () => {
+  const { encargarWeb } = await import("@/components/tareas-web");
+  const enviar = vi.fn(async () => Response.json({ tarea: "prueba" }));
+  vi.stubGlobal("fetch", enviar);
+  vi.stubGlobal("window", new EventTarget());
+  try {
+    const crear = () => encargarWeb(url, { nombre: "Prueba" });
+    await Promise.all([crear(), crear()]);
+    expect(enviar).toHaveBeenCalledTimes(1);
+    await crear();
+    expect(enviar).toHaveBeenCalledTimes(2);
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

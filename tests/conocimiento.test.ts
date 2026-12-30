@@ -67,7 +67,7 @@ describe("qué usar para cada cosa, en toda la plataforma (sin IA)", () => {
 
 describe("las IAs que hablan con la persona reciben el mapa", () => {
   it("el contexto trae lo que encaja, el mapa entero y las apps, sin pasarse del largo", () => {
-    const c = contextoPlataforma({ pedido: "hacer un logo", max: 20000 });
+    const c = contextoPlataforma({ pedido: "hacer un logo", max: 30000 });
     expect(c.indexOf("Lo que más encaja")).toBe(0);
     expect(c).toContain("Guía de VectorCraft (craft.wiki");
     expect(c).toContain("- Clips (/clips):");

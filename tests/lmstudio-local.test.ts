@@ -12,12 +12,12 @@ const programa = (nombre: string, cuerpo: string) => {
 };
 // lms y curl de mentira: anotan las órdenes y contestan como LM Studio.
 const anota = `fs.appendFileSync(${JSON.stringify(registro)}, a.join(" ") + "\\n");`;
-process.env.GEEPER_LMS = programa("lms", `${anota}\nif (a[0] === "load" && a[1] === "falla") { console.error("sin memoria"); process.exit(1); }`);
+process.env.GEEPER_LMS = programa("lms", `${anota}\nif (a[0] === "load" && a[1] === "falla") { console.error("sin memoria"); process.exit(1); }\nif (a[0] === "load") fs.writeFileSync(${JSON.stringify(path.join(dir, "carga"))}, a.join(" "));`);
 process.env.GEEPER_LMS_CURL = programa(
   "curl",
-  `if (a.includes("@-")) { const c = fs.readFileSync(0, "utf8"); ${anota.replace('a.join(" ")', "c")} console.log(JSON.stringify({ choices: [{ message: { content: '{"ok":true}' } }] })); }`,
+  `if (a.includes("@-")) { const c = fs.readFileSync(0, "utf8"); ${anota.replace('a.join(" ")', "c")} const carga = fs.readFileSync(${JSON.stringify(path.join(dir, "carga"))}, "utf8"); if (carga.includes("load pesadisimo") || (carga.includes("load pesado") && !carga.includes("--gpu"))) { console.log(JSON.stringify({ error: { message: "Channel Error" } })); process.exit(0); } console.log(JSON.stringify({ choices: [{ message: { content: '{"ok":true}' } }] })); }`,
 );
-const { abrirLmStudio, preguntarLmStudio } = await import("@/servicios/lmstudio-local");
+const { abrirLmStudio, preguntarLmStudio, SIN_MEMORIA_LMS } = await import("@/servicios/lmstudio-local");
 const { nombreGguf, nombreLms, ordenar, rutaDe, soloDeLms } = await import("@/servicios/modelos-ia");
 const ordenes = () => fs.readFileSync(registro, "utf8");
 
@@ -33,6 +33,17 @@ describe.skipIf(process.platform === "win32")("modelos de LM Studio", () => {
   it("si no carga, devuelve null y deja la tarjeta libre", async () => {
     fs.rmSync(registro, { force: true });
     expect(await preguntarLmStudio("falla", "hola", { timeout: 1000 })).toBeNull();
+    expect(ordenes().trim().split("\n").at(-1)).toBe("unload --all");
+  });
+
+  it("si el modelo se cae por memoria, lo carga otra vez con menos en la tarjeta; si tampoco, dice por qué", async () => {
+    fs.rmSync(registro, { force: true });
+    expect(await preguntarLmStudio("pesado", "hola", { timeout: 1000 })).toBe('{"ok":true}');
+    expect(ordenes().match(/^load .*$/gm)).toEqual([expect.not.stringContaining("--gpu"), expect.stringContaining("--gpu 0.25")]);
+    expect(ordenes().trim().split("\n").at(-1)).toBe("unload --all");
+    const avisos: string[] = [];
+    expect(await preguntarLmStudio("pesadisimo", "hola", { timeout: 1000, log: (l) => avisos.push(l) })).toBeNull();
+    expect(avisos.at(-1)).toContain(SIN_MEMORIA_LMS);
     expect(ordenes().trim().split("\n").at(-1)).toBe("unload --all");
   });
 

@@ -5,6 +5,8 @@ export interface OpcionesImagen {
   formato?: FormatoImagen;
   /** 1, 2 o 4 imágenes por pedido. */
   cantidad?: 1 | 2 | 4;
+  elementos?: string[];
+  comparar?: [string, string];
 }
 
 /** Dirección de una imagen de la biblioteca; `miniatura` para las listas, `descargar` para guardarla. */
@@ -18,7 +20,7 @@ export async function pedirImagen(pedido: string, opciones: OpcionesImagen = {},
   const r = await fetch("/api/shady/imagenes", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ pedido, formato: opciones.formato ?? "cuadrada", cantidad: opciones.cantidad ?? 1, clave }),
+    body: JSON.stringify({ pedido, formato: opciones.formato ?? "cuadrada", cantidad: opciones.cantidad ?? 1, elementos: opciones.elementos ?? [], comparar: opciones.comparar, clave }),
   });
   const d = (await r.json().catch(() => ({}))) as { trabajo?: string; error?: string };
   if (!r.ok || !d.trabajo) throw new Error(d.error || "No se pudo pedir la imagen.");

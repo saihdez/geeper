@@ -7,7 +7,10 @@
     }
   },
   "comun": {
+    "recuperarIdea": "Restore last text",
+    "descartarIdea": "Discard draft",
     "irAlInicio": "Go home",
+    "abrirDiagnostico": "Opens in a new tab. Return here to continue your request.",
     "volverAIntentar": "Try again",
     "cargando": "Loading…",
     "avance": "Progress",
@@ -56,6 +59,18 @@
       "titulo": "New video",
       "palabras": "create make generate topic batch project web page video"
     },
+    "videoModelo": {
+      "titulo": "Model video",
+      "palabras": "model video models fashion runway poses sexy clothes posing woman man"
+    },
+    "fotoVideo": {
+      "titulo": "Your photo as a video",
+      "palabras": "photo to video product animate photo before and after transition first last frame foto producto"
+    },
+    "oneShot": {
+      "titulo": "One-shot",
+      "palabras": "one shot continuous take no cuts clip image to video animate photo camera"
+    },
     "crearImagen": {
       "titulo": "Create an image",
       "palabras": "create image generate picture photo drawing illustration poster ai text to image"
@@ -71,6 +86,10 @@
     "clips": {
       "titulo": "Clips",
       "palabras": "clips highlights moments live vod stream long video cut"
+    },
+    "grabar": {
+      "titulo": "Record your screen",
+      "palabras": "record screen recording capture screencast demo tutorial explain loom cap microphone window"
     },
     "avatares": {
       "titulo": "Avatars",
@@ -96,6 +115,14 @@
       "titulo": "Angles",
       "palabras": "angle camera rotate profile from behind from above another view photo product shot"
     },
+    "elementos": {
+      "titulo": "Elements",
+      "palabras": "elements character product place person save reuse same consistent reference"
+    },
+    "variasFotos": {
+      "titulo": "Several photos",
+      "palabras": "several photos batch many fix all catalog sizes networks white background color instagram resize varias fotos"
+    },
     "fotosDeVideo": {
       "titulo": "Photos from a video",
       "palabras": "photos from a video grab frames stills screenshot frame extractor"
@@ -120,6 +147,10 @@
       "titulo": "Games",
       "palabras": "game video game create play match record gameplay phaser opengame itch arcade platformer console playstation ps2 disc iso textures sounds mod"
     },
+    "tv": {
+      "titulo": "Live channels",
+      "palabras": "tv television iptv m3u channel list"
+    },
     "anuncios": {
       "titulo": "Ads",
       "palabras": "campaigns ads advertising calendar marketing"
@@ -131,6 +162,10 @@
     "cuentas": {
       "titulo": "Accounts",
       "palabras": "social networks youtube tiktok instagram facebook connect vpn publish post accounts"
+    },
+    "queFunciona": {
+      "titulo": "What works",
+      "palabras": "what works viral competitors other accounts hooks openings benchmark learn field comments questions"
     },
     "resultados": {
       "titulo": "Results",
@@ -185,6 +220,10 @@
     "ocultarPanel": "Hide the panel",
     "secciones": "Sections",
     "tresD": "3D",
+    "video": "Video",
+    "imagen": "Images",
+    "websInvitaciones": "Websites and invitations",
+    "redes": "Social media",
     "enEstaSeccion": "In this section"
   },
   "cabecera": {
@@ -205,6 +244,32 @@
     "haceD": "{n} d ago"
   },
   "paleta": {
+    "websGuardadas": "My websites",
+    "websGuardadasPalabras": "sites saved pages drafts",
+    "invitacionesGuardadas": "My invitations",
+    "invitacionesGuardadasPalabras": "saved events cards",
+    "agenda": "Publishing calendar",
+    "agendaPalabras": "ads campaigns schedule",
+    "semana": "Approve this week",
+    "semanaPalabras": "approve pending posts ads",
+    "plantillasAnuncio": "Campaign templates",
+    "plantillasAnuncioPalabras": "create ads advertising",
+    "campana": "New campaign",
+    "campanaPalabras": "advertising wizard",
+    "marketing": "Business marketing",
+    "marketingPalabras": "products services promotion",
+    "reporte": "Business report",
+    "reportePalabras": "monthly performance",
+    "gente": "What people ask",
+    "gentePalabras": "trends topics questions searches comments video ideas trending",
+    "opinion": "My feedback",
+    "opinionPalabras": "requests suggestions messages comments",
+    "consola": "Console games",
+    "consolaPalabras": "emulators",
+    "pc": "PC games",
+    "pcPalabras": "computer",
+    "conectar": "Connect Geeper web",
+    "conectarPalabras": "browser connection setup",
     "catalogo": "Get a catalog from a website",
     "catalogoPalabras": "extract bring products services prices store shop page farol booka excel import",
     "buscar": "Search actions",
@@ -219,23 +284,24 @@
     "titulo": "What will you create today?",
     "subtitulo": "Start with an idea. Pick a tool and Geeper does the rest.",
     "grupos": "Groups",
+    "verTodas": "Show all",
+    "coincidencias": "{n, plural, one {One tool} other {# tools}}",
     "buscarHerramienta": "Find a tool",
     "negocioNoDisponible": "Unavailable",
     "sinHerramientas": "No tools match.",
     "nuevo": "New",
     "beta": "Beta",
-    "seInstala": "Installs once ({nombre})",
-    "seAbreEn": "Opens in {programa}",
-    "seAbreEnElige": "Opens in {programa}: choose “{donde}”",
-    "abriendo": "{programa} is opening in another window.",
-    "abriendoElige": "{programa} is opening in another window. In its left menu, choose “{donde}”.",
-    "noSePudoAbrir": "Couldn't open it: {error}"
+    "seInstala": "Installs once ({nombre})"
   },
   "herramientas": {
     "nuevo": "From an idea to a video with voice, music and subtitles.",
+    "videoModelo": "An AI-made model poses in a short video with music.",
+    "fotoVideo": "Your product in motion, or what happens between two photos.",
+    "oneShot": "An AI-made image moves in a single clip, with no cuts.",
     "crearImagen": "Write what you want to see and get the image.",
     "audio": "A song, or a voice that reads your text.",
     "clips": "Pull the best moments from a live stream or a recording.",
+    "grabar": "Show something on your screen and turn it into a video.",
     "avatares": "A face that talks with your voice or a Geeper voice.",
     "escenas3d": "Create titles, objects and characters or turn photos into 3D scenes.",
     "modelos3d": "Rotate, download or open your models in Blender.",
@@ -243,6 +309,8 @@
     "editarVideo": "Cut and join your videos on a timeline.",
     "quitarFondo": "Keep only the person or object, or give it another background.",
     "angulos": "The same photo seen from another side.",
+    "elementos": "Save a product, a place or a person and use it everywhere.",
+    "variasFotos": "Fix many photos at once, or get one in every size.",
     "fotosDeVideo": "Pull images from the best moments of a video.",
     "portada": "Covers, posters and social media pieces, by hand.",
     "animarTextos": "Moving text and graphics to put on top.",
@@ -250,10 +318,12 @@
     "invitaciones": "For a wedding, a birthday or your event, ready to send.",
     "webs": "Your business page, ready to share.",
     "juegos": "A simple game you can play and record.",
+    "tv": "Live channels from your list, to watch right here.",
     "anuncios": "Campaigns and their calendar, with ideas to get started.",
     "diagnostico": "What's failing on your site, store, channel or profile, and how to fix it.",
     "cuentas": "YouTube, TikTok, Instagram and Facebook.",
     "resultados": "Views, likes and your best videos.",
+    "queFunciona": "What the videos that stand out in your field have in common.",
     "imagenes": "Ready-made AI recipes for images, video, sound and 3D."
   },
   "errores": {
@@ -274,6 +344,8 @@
     "cerrar": "Close the assistant",
     "ayudaBoton": "Assistant and ShadyAI: ask me for anything. Drag me wherever you like.",
     "panel": "Geeper assistant",
+    "dondeHacer": "Where to do it",
+    "enDonde": "In {nombre}",
     "conQuien": "Who to talk to",
     "pestana": "Assistant",
     "volverLugar": "Back to its place",
@@ -317,6 +389,15 @@
     "programaSirve": "For that, {nombre} is the right program; it's like {comoA}. {que} If you want, I can ask your PC's AI how to do it there.",
     "abrirPrograma": "Open {nombre}",
     "instalarPrograma": "Install {nombre} from Media",
+    "habilidades": {
+      "ver": "See everything I can do",
+      "volver": "Back",
+      "titulo": "What I can do",
+      "cargando": "Loading…",
+      "tarjeta": "Uses the graphics card.",
+      "conVideo": "Open a video and you'll also see here what I can change in it.",
+      "grupos": { "videos": "Videos", "imagenes": "Images and 3D", "audio": "Voice and music", "negocio": "Your business", "programas": "Programs and games" }
+    },
     "enSeccion": "That's done in “{nombre}”. {que} If you want, I can ask your PC's AI how to go on.",
     "enEsteVideo": "That's done in this video, in “{nombre}”. {que}",
     "enUnVideo": "That's done inside a video, in “{nombre}”. {que} Open the video and look for it there.",
@@ -340,6 +421,7 @@
     "hacerlo": "Do it",
     "armar": "Create the video",
     "alinear": "Match the beat",
+    "ponerlos": "Add them",
     "escribir": "Write it",
     "llevame": "Take me there",
     "usaTarjeta": "uses the graphics card",
@@ -386,6 +468,9 @@
     "avisarFallo": "Report this failure to Geeper"
   },
   "modeloIa": {
+    "sustituido": "The saved model is unavailable. The automatic option is shown. Select another model to change your preference.",
+    "sinLista": "Unavailable",
+    "falloLectura": "Could not load the models.",
     "etiqueta": "AI model",
     "noGuardo": "Couldn't save the model."
   },
@@ -440,6 +525,7 @@
     "tocaUna": "Tap one to use it.",
     "usoDatos": "Use {nombre}'s details",
     "noSeQue": "I don't know what to talk about",
+    "verGente": "See what people search for and ask",
     "buscoYoutube": "I'll search YouTube for these words and suggest 3 topics",
     "ejemploPalabras": "For example: artisan bakery",
     "buscando": "Searching… (1 or 2 min)",
@@ -516,13 +602,53 @@
     "suave (respeta la cámara del 3D) + RIFE": "gentle (keeps the 3D camera) + RIFE",
     "fuerte (más movimiento propio) + RIFE": "strong (more of its own motion) + RIFE"
   },
+  "firefly": {
+    "resumen": "Create this scene with your Firefly account",
+    "resumenAyuda": "(for difficult shots; it's done on Adobe's page)",
+    "que": "What do you want to create?",
+    "tipos": {
+      "video": "Video",
+      "image": "Image",
+      "audio": "Sound"
+    },
+    "paso1": "1. Copy the request (you can change it)",
+    "copiar": "Copy the request",
+    "copiado": "Copied",
+    "noCopia": "Couldn't copy: select the text and copy it by hand.",
+    "abrir": "Open Firefly",
+    "bajarImagen": "Download the scene's image",
+    "usarImagen": "If you want it to look like the current one, upload the scene's image too.",
+    "paso2": "2. In Firefly, paste the request, choose the model and the video shape, and download the result. Check how many credits it uses before creating.",
+    "paso3": "3. What you download appears here",
+    "esperando": "Waiting for your download…",
+    "sinCarpeta": "I couldn't find your Downloads folder. Use “Replace clip” to upload the file.",
+    "poner": "Put in scene {numero}",
+    "ponerSonido": "Add the sound to scene {numero}",
+    "poniendo": "Adding…",
+    "puesta": "Done: it's in scene {numero}.",
+    "cuenta": "Geeper doesn't sign in to your account or create anything for you: Adobe doesn't allow it. Use your own account."
+  },
+  "revisarDibujos": {
+    "titulo": "Your drawings are ready",
+    "texto": "Tap one to change it. When you like them, Geeper finishes the video.",
+    "cambiar": "Change scene {n}",
+    "aprobar": "I like them: make the video",
+    "sigue": "Done: the video is in the queue."
+  },
   "nuevo": {
+    "elementosNota": "They appear in every scene. Up to three; they look closer to the original with one or two.",
+    "revisar": "See the drawings before making the video",
+    "revisarNota": "Geeper draws each scene and waits for you. Change what you don't like, then it animates them.",
     "titulo": "New video",
     "deDonde": "Where does the video come from?",
     "modos": {
       "tema": {
         "titulo": "From an idea",
         "desc": "You write what it's about and Geeper makes the script, voice and images."
+      },
+      "grabacion": {
+        "titulo": "From my recording",
+        "desc": "Upload a video of you talking and get it edited for you."
       },
       "accion": {
         "titulo": "Silent clip",
@@ -561,6 +687,10 @@
     "sinMarca": "No logo or branded ending",
     "porLinea": "Create one video per line",
     "crearClip": "Create clip",
+    "sinVoz": "Without narration",
+    "confirmarDuracion": "You requested {segundos} s. I agree to generate a {real} s clip.",
+    "decidirVoz": "You asked for both narration and silence. Which do you prefer?",
+    "intercambiar": "Swap idea and clip text",
     "planClip": "Silent clip · {n} s",
     "planVideo": "Narrated video · {estilo}",
     "narrar": "Add narration",
@@ -608,6 +738,247 @@
     "presenta": "Presented by {nombre}",
     "quitarAvatar": "Remove"
   },
+  "elementos": {
+    "titulo": "Elements",
+    "texto": "Save a person, a product or a place and use it in your images and videos.",
+    "nuevo": "Save an element",
+    "queEs": "What is it?",
+    "tipos": {
+      "todos": "All",
+      "producto": "Product",
+      "lugar": "Place",
+      "persona": "Person"
+    },
+    "nombre": "Name",
+    "ejemplo": {
+      "producto": "Blue mug",
+      "lugar": "My coffee shop",
+      "persona": "Ana"
+    },
+    "detalle": "What is it like? (optional)",
+    "detalleEjemplo": {
+      "producto": "Blue ceramic with a round handle",
+      "lugar": "Brick walls and lots of plants",
+      "persona": "Short hair and round glasses"
+    },
+    "fotos": "Its photos (up to {n}, from different sides)",
+    "permiso": "It's me, or I have permission to use their photo.",
+    "guardar": "Save",
+    "guardando": "Saving…",
+    "cancelar": "Cancel",
+    "faltaFoto": "choose a photo",
+    "faltaNombre": "give it a name",
+    "faltaPermiso": "tick the permission box",
+    "usar": "Include (optional)",
+    "usarNota": "Up to three at once. They look closer to the original with one or two.",
+    "guardarNuevo": "+ Save a new one",
+    "verTodos": "See all {n}",
+    "tusElementos": "Your elements",
+    "ver": "Show",
+    "cargando": "Loading…",
+    "sinElementos": "You haven't saved any yet.",
+    "borrar": "Delete",
+    "esAvatar": "It's an avatar",
+    "confirmar": "Delete “{nombre}”? What you already made with it won't change."
+  },
+  "fotoVideo": {
+    "conElemento": "Or choose one you already saved: its photos are filled in.",
+    "titulo": "Your photo as a video",
+    "texto": "Choose a photo and Geeper sets it in motion.",
+    "que": "What do you want to do?",
+    "modos": {
+      "producto": "Your product as a video",
+      "persona": "Someone shows it",
+      "giro": "The camera goes around",
+      "transicion": "From one photo to another"
+    },
+    "elige": {
+      "producto": "Your product (one to three photos, from different sides)",
+      "persona": "Your product (one or two photos)",
+      "giro": "A photo where it can be seen whole",
+      "transicion": "Tap the first photo, then the last one"
+    },
+    "principio": "Start",
+    "final": "End",
+    "invertir": "Swap them",
+    "tuFoto": "Your photo {n}",
+    "lugar": "Where do we show it?",
+    "lugares": {
+      "estudio": "Studio",
+      "mesa": "Table in morning light",
+      "naturaleza": "Nature",
+      "ciudad": "City terrace",
+      "oscuro": "Dark and elegant"
+    },
+    "texto_producto": "What is it? (optional)",
+    "ejemplo_producto": "A handmade blue ceramic mug",
+    "texto_persona": "What is it? (optional)",
+    "ejemplo_persona": "A lavender hand cream",
+    "texto_giro": "What is it? (optional)",
+    "ejemplo_giro": "White sneakers on a table",
+    "quien": "Who shows it?",
+    "quienes": { "mujer": "A woman", "hombre": "A man" },
+    "conPresentador": "Or choose an invented person you already saved",
+    "avisoPersona": "The person is made with AI. Say so when you publish: several networks ask for it.",
+    "avisoGiro": "The AI imagines the sides your photo doesn't show: they may differ from the real ones.",
+    "texto_transicion": "What happens between them? (optional)",
+    "ejemplo_transicion": "The empty lot turns into the finished house",
+    "pasosTitulo": "What it will do · about {min} minutes",
+    "pasos": {
+      "fotos": "{modo, select, persona {Three photos of the person with your product} giro {Imagine the other three sides} other {Three new photos of your product in that place}}",
+      "animar": "{n, plural, one {Set it in motion} other {Set them in motion, one by one}}",
+      "unir": "Save the video",
+      "musica": "Add music"
+    },
+    "crear": "Create the video",
+    "creando": "Creating…",
+    "faltaFoto": "a photo",
+    "faltaFinal": "the last photo",
+    "permiso": "Use photos that are yours or that you may use. The video goes to “My videos” and you can keep using Geeper meanwhile."
+  },
+  "oneShot": {
+    "intro": "Describe an image and how it moves. Geeper draws it and animates it in a single clip, with no cuts.",
+    "imagen": "What do we see?",
+    "imagenEjemplo": "A lighthouse on a cliff at sunset, waves breaking below",
+    "movimiento": "What moves, and how does the camera go?",
+    "movimientoEjemplo": "The camera moves slowly toward the lighthouse while waves hit the rocks",
+    "forma": "Video shape",
+    "dura": "Length",
+    "segundos": "{n} seconds",
+    "minutos": "{n, plural, one {# minute} other {# minutes}}",
+    "otra": "Other length",
+    "otraMinutos": "Minutes",
+    "otraSegundos": "Seconds",
+    "otraNota": "From 5 seconds to 60 minutes.",
+    "faltaDura": "a length from 5 seconds to 60 minutes",
+    "porTramos": "It is made in parts of up to a minute. If it stops, trying again continues from the last finished part.",
+    "largo": "Clips over 5 seconds download 2.5 GB the first time.",
+    "muyLargo": "The longer the clip, the more the image can drift from how it started.",
+    "musica": "Music (optional)",
+    "sinMusica": "No music",
+    "crear": "Create the clip",
+    "creando": "Creating…",
+    "faltaImagen": "what we see",
+    "faltaMovimiento": "how it moves",
+    "tarda": "Estimate: {horas, plural, =0 {about {min} minutes} other {about # hours}} with the graphics card. You can keep using Geeper; the video goes to “My videos”.",
+    "animos": {
+      "upbeat": "Upbeat",
+      "calm": "Calm",
+      "lofi": "Relaxed lo-fi",
+      "cinematic": "Epic",
+      "dramatic": "Tense",
+      "corporate": "Professional",
+      "playful": "Playful",
+      "romantic": "Romantic"
+    },
+    "quien": "Who appears? (optional)",
+    "nadie": "No one in particular",
+    "quienNota": "Someone from your “Avatars” can appear. The ones you made from a photo are not shown here.",
+    "conPersona": "{nombre}'s face stays the same.",
+    "crearPersona": "Create someone",
+    "escena": "Where is {nombre} and what are they wearing?",
+    "escenaEjemplo": "In a café with morning light, wearing a blue coat and holding a cup",
+    "movimientoPersona": "They raise the cup and smile while the camera slowly moves closer"
+  },
+  "videoModelo": {
+    "intro": "Say what the person should look like, see options and pick your favorite. Or press “Create the video” and Geeper picks for you. It takes photos in several poses, animates the best {n} and joins them with music. It is an invented adult, always dressed.",
+    "crear": "Create the video",
+    "creando": "Creating…",
+    "tarda": "Estimate: about {min} minutes using the graphics card. You can keep using Geeper; the video goes to “My videos”.",
+    "ajustes": "Settings",
+    "genero": "Who poses?",
+    "generos": {
+      "mujer": "Woman",
+      "hombre": "Man"
+    },
+    "tema": "Theme",
+    "temas": {
+      "sexy": "Sexy and fashion",
+      "elegante": "Elegant",
+      "urbana": "Streetwear",
+      "deportiva": "Sporty",
+      "verano": "Summer"
+    },
+    "estilo": "Look",
+    "imagenes": "Photos to choose from",
+    "forma": "Video shape",
+    "modelo": "How it is animated",
+    "recomendado": "{nombre} (recommended)",
+    "persona": "What does the person look like?",
+    "cualquiera": "Any",
+    "rasgos": {
+      "edad": {
+        "titulo": "Age",
+        "veintes": "About 25",
+        "treintas": "About 35",
+        "cuarentas": "About 45",
+        "sesentas": "Over 60"
+      },
+      "origen": {
+        "titulo": "Features",
+        "latino": "Latin American",
+        "europeo": "European",
+        "africano": "African",
+        "asiatico": "East Asian",
+        "indio": "South Asian",
+        "arabe": "Middle Eastern"
+      },
+      "piel": {
+        "titulo": "Skin",
+        "clara": "Fair",
+        "triguena": "Olive",
+        "morena": "Brown",
+        "oscura": "Dark"
+      },
+      "colorPelo": {
+        "titulo": "Hair color",
+        "negro": "Black",
+        "castano": "Brown",
+        "rubio": "Blonde",
+        "pelirrojo": "Red",
+        "canoso": "Gray"
+      },
+      "peinado": {
+        "titulo": "Hairstyle",
+        "corto": "Short",
+        "medio": "Shoulder length",
+        "largo": "Long and straight",
+        "ondulado": "Long and wavy",
+        "rizado": "Curly",
+        "recogido": "Tied back"
+      },
+      "ojos": {
+        "titulo": "Eyes",
+        "marrones": "Brown",
+        "verdes": "Green",
+        "azules": "Blue",
+        "miel": "Hazel"
+      },
+      "cuerpo": {
+        "titulo": "Body",
+        "delgado": "Slim",
+        "atletico": "Athletic",
+        "curvas": "Curvy",
+        "grande": "Plus size"
+      }
+    },
+    "verOpciones": "See 4 options",
+    "verOtras": "See 4 more",
+    "pidiendo": "Requesting…",
+    "opcionesNota": "These are face portraits and take a few minutes. The body shows in the video.",
+    "cambiaste": "You changed what the person looks like. Ask for new options to see it.",
+    "enFila": "In line: it starts when the graphics card is free.",
+    "dibujando": "Making the portraits…",
+    "sinOpciones": "The portraits did not come out. Ask for 4 more.",
+    "toca": "Tap your favorite",
+    "opcion": "Option {n}",
+    "conElegida": "The video will use option {n}.",
+    "sinElegida": "If you don't pick an option, Geeper creates the person for you.",
+    "tusPersonas": "Someone who already posed, or a new person?",
+    "personaNueva": "A new person",
+    "conPersona": "The video is made with {nombre}.",
+    "conPersonaNota": "Their face, hair and age stay the same. The clothes and the place come from the theme."
+  },
   "accion": {
     "que": "What should happen?",
     "placeholder": "A tabby cat runs across the roof of a house and jumps into the pool",
@@ -621,6 +992,7 @@
     "creando": "Creating…"
   },
   "tablaVideos": {
+    "falloLectura": "Could not read the file. Select it again or paste the rows.",
     "excel": "That's an Excel file. In Excel: File → Save as → “CSV”. Or easier: select the rows, copy them and paste them in the box below.",
     "explica": "One row per video. Columns: <b>Topic</b> (the only required one), <b>Title</b>, <b>Script</b> (what's said, word for word; leave it empty and it's written for you) and <b>Ending</b> (the closing line, e.g. “Follow for more”). Up to {max} videos per batch.",
     "ejemplo": "Download an example to fill in",
@@ -790,14 +1162,15 @@
     "comoMostrar": "How do we show it?",
     "fuenteLink": "Geeper records it on its own",
     "fuenteLinkDesc": "Paste the link and that's it.",
-    "fuenteGrab": "I'll upload a recording of my screen",
+    "fuenteGrab": "I'll record my screen or upload a video",
     "fuenteGrabDesc": "For pages that ask you to sign in or don't let Geeper in.",
     "tuGrabacion": "Your recording (a screen video showing the page)",
     "elegirOtra": "Choose another recording",
     "elegir": "Choose the recording",
     "ninguna": "You haven't chosen one yet.",
     "sinSonido": "The recording's sound isn't used: your voice is heard.",
-    "comoGrabo": "How do I record my screen?",
+    "grabDesc": "Show it slowly; it records right here. Or choose a video you already have.",
+    "comoGrabo": "Other ways to record it",
     "grabWindows": "Windows 11: open “Snipping Tool”, choose the video button, mark the part of the screen and record.",
     "grabMac": "Mac: press Command + Shift + 5 and choose “Record Entire Screen”.",
     "grabTelefono": "Phone: use “Screen recording” in the quick menu, then move the video to this computer.",
@@ -906,12 +1279,15 @@
         "retocar": "Touching up your avatar",
         "actuar": "Your avatar in a scene",
         "streamer": "Your avatar as a streamer",
-        "escenas": "Your avatar in the new video"
+        "escenas": "Your avatar in the new video",
+        "mejorar": "Enhancing your avatar",
+        "3d": "Making your avatar in 3D"
       },
       "presentador": {
         "generar": "Your avatar talking"
       },
       "escenas": {
+        "dibujar": "Drawing the scenes",
         "animar": "Animating the scenes"
       },
       "escena": {
@@ -935,6 +1311,13 @@
         "fondo": "Drawing the invitation background",
         "efecto": "Drawing the envelope effect",
         "qr": "Drawing the invitation QR code"
+      },
+      "fotos": {
+        "lote": "Fixing several photos",
+        "libres": "Finding real photos"
+      },
+      "grabacion": {
+        "editar": "Editing your recording"
       },
       "demo": {
         "crear": "Recording a web page demo"
@@ -962,7 +1345,7 @@
       "artcraft": {
         "generar": "Creating what you asked for in ArtCraft",
         "fondo": "Removing the background of an ArtCraft image",
-        "voz": "Reading a text out loud"
+        "voz": "Creating or improving an audio"
       },
       "efectos": {
         "preparar": "Preparing the ready-made sounds"
@@ -996,8 +1379,20 @@
       "modelo3d": {
         "liviano": "Lightening a 3D model"
       },
+      "modelo": {
+        "crear": "Creating your model video"
+      },
       "accion": {
         "crear": "Filming your action scene"
+      },
+      "grabacion": {
+        "editar": "Editing your recording"
+      },
+      "foto": {
+        "video": "Turning your photo into a video"
+      },
+      "oneshot": {
+        "crear": "Creating your one-shot"
       }
     },
     "tipoOtro": "Geeper job",
@@ -1020,9 +1415,7 @@
       "trabajando": "Working…"
     },
     "grupos": {
-      "curso": "In progress",
-      "turno": "Queued",
-      "pausa": "Paused",
+      "ahora": "Now",
       "atencion": "Attention",
       "terminados": "Done"
     },
@@ -1041,12 +1434,14 @@
     "avance": "Progress: {tipo}",
     "pausaAnimar": "Paused. When resumed it continues with the remaining scenes, from the last frame drawn.",
     "pausa": "Paused: it won't start until you resume it. Whatever comes next waits for it to finish.",
-    "vacio": "Nothing here yet: you'll see everything Geeper does for you here.",
+    "vacio": "Your media jobs will appear here.",
     "secciones": "Task groups",
     "vacioAccion": "Create a video",
     "vacioEjemplo": "When you create a video, “Putting your video together” shows up with a progress bar, and when it's done it moves to “Done” with a button to watch it.",
     "cambiarLink": "Change the link",
-    "usarGrabacion": "Use my own recording"
+    "usarGrabacion": "Use my own recording",
+    "detener": "Stop",
+    "quitarDeFila": "Remove from line"
   },
   "reporte": {
     "titulo": "Your week in numbers",
@@ -1106,7 +1501,18 @@
     "pocos": "not much data yet",
     "anotar": "Enter numbers",
     "mejor": "“{titulo}” is the one that worked best here: repeat that message in your next video.",
-    "repetir": "Repeat what worked"
+    "repetir": "Repeat what worked",
+    "comparar": {
+      "nivel": {
+        "alto": "You're above normal on {red}.",
+        "normal": "You're in line with most accounts on {red}.",
+        "bajo": "You're below normal on {red}."
+      },
+      "frase": "Out of every 100 people who watch your videos, {tuyo} react; {normal} is typical.",
+      "zona": "Half of all accounts are between {bajo} and {alto}.",
+      "ritmo": "You post {tuyo} a week; {normal} is typical.",
+      "fuente": "Source: The Zernio Social Report"
+    }
   },
   "flotantes": {
     "enFila": "In line, waiting its turn",
@@ -1114,13 +1520,28 @@
     "terminado": "Done",
     "cancelado": "Canceled",
     "trabajando": "Working…",
-    "titulo": "{n, plural, one {1 active task} other {# active tasks}}",
     "terminadas": "Finished tasks",
     "aria": "Tasks in progress",
     "achicar": "▾ shrink",
     "ver": "▴ show",
     "noResponde": "The task processor isn't responding: if nothing moves in a minute, close Geeper and open it again.",
-    "verTodas": "See all jobs"
+    "verTodas": "See all jobs",
+    "ocultar": "Hide",
+    "enPausa": "Paused: press “Resume” to continue",
+    "faltaPoco": "less than 1 min left",
+    "faltaMin": "about {n} min left",
+    "faltaHoras": "about {h} h {m} min left",
+    "esperaA": "In line: starts after “{nombre}”",
+    "resumen": "{n} running{espera, plural, =0 {} other { · # in line}}",
+    "pausadas": "{n, plural, one {1 paused task} other {# paused tasks}}",
+    "porReintentar": "Tasks that stopped",
+    "terminaronVarias": "{n} tasks finished. See them in Tasks.",
+    "avisarPregunta": "Want a notification when it's done, even if you're in another window?",
+    "avisarSi": "Yes, notify me",
+    "avisarNo": "No",
+    "avisarTitulo": "Notify me when something finishes",
+    "avisarAyuda": "You get a notification on your computer if you're in another window. While you record the screen it stays quiet and waits in the bell.",
+    "avisarBloqueado": "Your browser is blocking Geeper's notifications. Allow them from the icon next to the address, then turn this on again."
   },
   "motor": {
     "pausa": "<b>Geeper is paused: nothing moves forward.</b> Close it and open it again. What you had in line is still saved.",

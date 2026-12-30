@@ -7,7 +7,7 @@
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Aviso, pedir, useSondeo } from "./comun";
+import { Aviso, pedir, postJson, useSondeo } from "./comun";
 import { useDeNegocio } from "./de-negocio";
 import { AvisoModelos, CabeceraEstudio, ElegirImagen, pedirEstudio, ResultadosEstudio, urlImagen, useEstudio } from "./estudio-comun";
 import { haceCuanto } from "@/lib/formato";
@@ -261,6 +261,7 @@ export function TableroIdeas() {
   const { datos, error, recargar } = useSondeo<{ tableros: (Resumen & { negocioId?: string | null })[] }>("/api/tableros", 60_000, undefined, { recordar: true });
   const [abierto, setAbierto] = useState<string | null>(null);
   const [creando, setCreando] = useState(false);
+  const [idea, setIdea] = useState("");
   const [fallo, setFallo] = useState<string | null>(null);
   const tableros = datos?.tableros ?? [];
   const { visibles = [], barra, vacio } = useDeNegocio(datos?.tableros);
@@ -268,13 +269,15 @@ export function TableroIdeas() {
   const pedido = useSearchParams().get("t");
   const actual = abierto ?? (pedido && tableros.some((t) => t.id === pedido) ? pedido : null) ?? visibles[0]?.id ?? null;
 
-  async function nuevo() {
+  /** Vacío, o con fotos libres de la idea que se escribió. */
+  async function nuevo(deIdea = "") {
     setCreando(true);
     setFallo(null);
     try {
-      const r = await pedir<{ tablero: { id: string } }>("/api/tableros", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ nombre: tr("nombreNuevo", { n: tableros.length + 1 }) }) });
+      const r = await postJson<{ tablero: { id: string } }>(deIdea ? "/api/tableros/idea" : "/api/tableros", deIdea ? { idea: deIdea } : { nombre: tr("nombreNuevo", { n: tableros.length + 1 }) });
       await recargar();
       setAbierto(r.tablero.id);
+      setIdea("");
     } catch (e) {
       setFallo((e as Error).message);
     } finally {
@@ -290,7 +293,7 @@ export function TableroIdeas() {
       <div className="flex flex-wrap items-center gap-2">
         {visibles.map((t) => (
           <button key={t.id} type="button" aria-pressed={t.id === actual} onClick={() => setAbierto(t.id)}
-            className={`flex items-center gap-2 rounded-[10px] border px-2 py-1.5 text-left text-sm ${t.id === actual ? "border-transparent bg-[#0a84ff] text-white" : "border-transparent bg-white/[.06] text-texto-2 hover:text-white"}`}>
+            className={`flex items-center gap-2 rounded-[10px] border px-2 py-1.5 text-left text-sm ${t.id === actual ? "border-transparent bg-boton text-white" : "border-transparent bg-white/[.06] text-texto-2 hover:text-white"}`}>
             <span className="flex -space-x-2">
               {t.portada.slice(0, 3).map((p) => (
                 // eslint-disable-next-line @next/next/no-img-element -- miniatura local
@@ -303,6 +306,14 @@ export function TableroIdeas() {
         ))}
         <button type="button" className="boton" disabled={creando} onClick={() => void nuevo()}>{creando ? tr("creando") : tr("nuevoTablero")}</button>
       </div>
+      <form className="space-y-1" onSubmit={(e) => { e.preventDefault(); void nuevo(idea.trim()); }}>
+        <label className="etiqueta" htmlFor="tablero-idea">{tr("deIdea")}</label>
+        <div className="flex gap-2">
+          <input id="tablero-idea" className="campo" maxLength={200} value={idea} placeholder={tr("deIdeaEjemplo")} onChange={(e) => setIdea(e.target.value)} />
+          <button className="boton shrink-0" disabled={creando || idea.trim().length < 3}>{creando && idea ? tr("buscandoFotos") : tr("armar")}</button>
+        </div>
+        <p className="text-xs text-tenue">{tr("deIdeaNota")}</p>
+      </form>
       {fallo && <Aviso tipo="error">{fallo}</Aviso>}
       {error && <Aviso tipo="error">{tr("noSePudieronLeer", { error })}</Aviso>}
       {!datos && !error && <p className="text-sm text-tenue" role="status">{tr("cargando")}</p>}

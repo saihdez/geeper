@@ -3,8 +3,9 @@
  * Último recurso: falló hasta la barra (layout). Sin estilos de la app, por eso lleva los suyos; y sin el
  * proveedor de idiomas (vive en el layout), por eso lleva sus pocos textos y lee el idioma de la cookie.
  */
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { COOKIE_IDIOMA, esIdioma, IDIOMA_BASE, type Idioma } from "@/i18n/idiomas";
+import { olvidarTodo } from "@/lib/recuerdo";
 
 const TEXTOS: Record<Idioma, { pestana: string; titulo: string; texto: string; reintentar: string; inicio: string }> = {
   es: { pestana: "Algo falló · Geeper", titulo: "Algo falló al abrir Geeper.", texto: "Tus videos están a salvo. Prueba otra vez; si sigue pasando, cierra Geeper y ábrelo de nuevo.", reintentar: "Volver a intentar", inicio: "Ir al inicio" },
@@ -20,6 +21,7 @@ const sinCambios = () => () => {};
 export default function ErrorGlobal({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
   const idioma = useSyncExternalStore(sinCambios, idiomaGuardado, () => IDIOMA_BASE);
   const t = TEXTOS[idioma];
+  useEffect(olvidarTodo, []);
   return (
     <html lang={idioma}>
       <head><title>{t.pestana}</title></head>

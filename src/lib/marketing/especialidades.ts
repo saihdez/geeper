@@ -144,6 +144,19 @@ export const especialidades = {
     patron: /\b(?:(?:mensaje|campana|marketing|texto)s? (?:por |de |para |en )?(?:sms|whatsapp)|sms promocional)\b/,
     guia: "Prepara un mensaje breve. Identifica al remitente con datos disponibles, anticipa el beneficio y pide una sola acción. No asumas consentimiento ni inicies envíos.",
   },
+  // Las tres que siguen salen de Jakeschincariol/linkedin-agent-skill (MIT).
+  "linkedin": {
+    patron: /\b(?:linked ?in)\b/,
+    guia: "En LinkedIn la primera línea va sola y se entiende antes de «ver más». Una idea, párrafos de 1 a 3 líneas, hasta 3 hashtags y el enlace en el primer comentario. En un perfil, el titular dice qué haces, para quién y una prueba; el «Acerca de» abre con el problema del cliente. Un mensaje privado da un motivo concreto y pide una sola cosa pequeña. Entrega el texto listo para copiar: no ofrezcas publicarlo ni automatizar la cuenta.",
+  },
+  "comentarios": {
+    patron: /\b(?:(?:responde\w*|contesta\w*|respuestas?) (?:a )?(?:los |las |mis |estos |este |un |el )?comentarios?)\b/,
+    guia: "Ordena los comentarios: primero quien podría comprar, luego quien aporta o discrepa, después los saludos. Contesta la duda ahí mismo y con un largo parecido al suyo. Ante una crítica, reconoce primero lo que es cierto. No respondas a la publicidad ajena. Entrega cada respuesta lista para copiar.",
+  },
+  "reutilizar": {
+    patron: /\b(?:(?:reutiliza\w*|recicla\w*|aprovecha\w*) (?:el |la |este |esta |un |una |mi )?(?:video|articulo|contenido|entrevista|podcast|newsletter|transcripcion)|(?:saca\w*|convierte\w*) .{0,40}\ben (?:varios |varias )?(?:posts?|publicaciones))\b/,
+    guia: "No resumas: saca las afirmaciones discutibles, cifras, historias, explicaciones y errores que se sostienen solos. Cada uno es una publicación que se entiende sin ver el original, con un comienzo distinto. Si el material da para menos de cuatro, dilo. Propón la lista primero y redacta una a la vez.",
+  },
 } satisfies Record<string, { patron: RegExp; guia: string; web?: boolean }>;
 
 

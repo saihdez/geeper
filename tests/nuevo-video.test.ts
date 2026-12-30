@@ -37,15 +37,15 @@ describe("Nuevo video simple (F2)", () => {
 });
 
 describe("Nuevo video", () => {
-  it("los tres formularios quedan montados y sólo se oculta el que no se usa (UX-42)", () => {
-    // Envolturas en orden: «Desde un tema», «Una escena de acción» y «Desde una página web».
+  it("los formularios quedan montados y sólo se oculta el que no se usa (UX-42)", () => {
+    // Envolturas en orden: «Desde un tema», «Desde mi grabación», «Una escena de acción» y «Desde una página web».
     const envolturas = (html: string) => [...html.matchAll(/<div( hidden="")?><form/g)].map((m) => (m[1] ? "oculto" : "visible"));
     const tema = pintar();
     expect(tema).toContain('id="temas"');
     expect(tema).toContain('id="demo-url"');
-    expect(envolturas(tema)).toEqual(["visible", "oculto", "oculto"]);
+    expect(envolturas(tema)).toEqual(["visible", "oculto", "oculto", "oculto"]);
     params = new URLSearchParams("modo=web");
-    expect(envolturas(pintar())).toEqual(["oculto", "oculto", "visible"]);
+    expect(envolturas(pintar())).toEqual(["oculto", "oculto", "oculto", "visible"]);
   });
 });
 
@@ -61,7 +61,7 @@ describe("semántica de Nuevo (A11-09)", () => {
   it("sólo la opción elegida entra con Tab (las otras, con las flechas)", () => {
     const grupo = pintar().match(/<div[^>]*role="radiogroup"[^>]*>([\s\S]*?)<\/div><a /)?.[1] ?? "";
     const radios = [...grupo.matchAll(/<button[^>]*role="radio"[^>]*>/g)].map((m) => m[0]);
-    expect(radios).toHaveLength(4);
+    expect(radios).toHaveLength(5);
     expect(radios[0]).toMatch(/aria-checked="true"[^>]*tabindex="0"/);
     expect(radios[1]).toMatch(/aria-checked="false"[^>]*tabindex="-1"/);
   });
@@ -202,4 +202,19 @@ it("ofrece la mejora sin enviar el formulario desde idea y clip", () => {
   params.set("negocio", "1");
   params.set("tema", "Primera idea\nSegunda idea");
   expect(pintar().match(/Mejorar con ShadyAI/g)).toHaveLength(1);
+});
+
+it("sólo intercambia dos borradores distintos y válidos tras confirmarlo", async () => {
+  const { transferirIdea } = await import("@/components/mejorar-video");
+  const a = { texto: "Idea", recibir: vi.fn() };
+  const b = { texto: "Escena", recibir: vi.fn() };
+  expect(transferirIdea(a, b)).toBe(true);
+  expect(transferirIdea(a, { ...b, texto: " " })).toBe(false);
+  expect(transferirIdea(a, { ...b, texto: "x".repeat(601) }, true)).toBe(false);
+  expect(transferirIdea(a, null, true)).toBe(false);
+  expect(a.recibir).not.toHaveBeenCalled();
+  expect(b.recibir).not.toHaveBeenCalled();
+  transferirIdea(a, b, true);
+  expect(a.recibir).toHaveBeenCalledWith("Escena");
+  expect(b.recibir).toHaveBeenCalledWith("Idea");
 });

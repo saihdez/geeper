@@ -1,0 +1,45 @@
+{
+  "titulo": "Lo aprendido",
+  "que": "Lo que corriges una vez queda como regla para Claude Code, Codex y los modelos de esta computadora. Si lo dijiste tú, vale enseguida en ese repo; si lo propone la IA o es para todos los repos, espera tu sí.",
+  "cargando": "Leyendo las reglas…",
+  "falta": "En este equipo no está el comando «aprende», que guarda las reglas.",
+  "todos": "Todos los repos",
+  "filtro": "Qué ver",
+  "editar": "Corregir",
+  "guardar": "Guardar",
+  "cancelar": "Cancelar",
+  "detalle": "De dónde sale",
+  "dijiste": "Dijiste: «{cita}»",
+  "citaDudosa": "La IA dice que lo pediste así, pero no se pudo comprobar: «{cita}»",
+  "senal": "Se recuerda cuando aparece: {lista}",
+  "usos": "{n, plural, one {recordada # vez} other {recordada # veces}}",
+  "origen": {
+    "persona": "lo dijiste tú",
+    "ia": "lo propone la IA"
+  },
+  "nueva": {
+    "titulo": "Enseñar una regla",
+    "ejemplo": "Los precios van siempre con impuestos incluidos",
+    "donde": "Dónde vale",
+    "guardar": "Enseñar"
+  },
+  "filtros": {
+    "confirmar": "Por confirmar",
+    "repasar": "Para repasar",
+    "valen": "En uso",
+    "retiradas": "Retiradas"
+  },
+  "nada": {
+    "confirmar": "No hay nada esperando tu sí.",
+    "repasar": "Nada para repasar. Una regla vuelve aquí si pasan tres meses sin confirmarla.",
+    "valen": "Todavía no hay reglas en uso.",
+    "retiradas": "No retiraste ninguna."
+  },
+  "acciones": {
+    "aceptar": "Sí, recordar",
+    "rechazar": "No",
+    "sigue": "Sigue valiendo",
+    "retirar": "Retirar",
+    "volver": "Volver a usar"
+  }
+}

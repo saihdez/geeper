@@ -1,0 +1,93 @@
+{
+  "titulo": "Record your screen",
+  "texto": "Show your product or explain something on your computer, and use it in a video right away.",
+  "nombreArchivo": "Screen",
+  "conVoz": "With my voice",
+  "conVozAyuda": "Your browser will ask for permission to use the microphone.",
+  "conSonido": "With the sound of what I show",
+  "conSonidoAyuda": "When choosing, also check “Share audio”.",
+  "empezar": "Start recording",
+  "eligiendo": "Choose what to show…",
+  "empiezaEn": "Starting in {n}…",
+  "grabando": "Recording. Go to the window you want to show, and come back here to finish.",
+  "enPausa": "Paused: what you do now isn't recorded.",
+  "cerrando": "Saving the recording…",
+  "terminar": "Finish",
+  "pausar": "Pause",
+  "seguir": "Keep recording",
+  "sinVoz": "I couldn't use the microphone: this is recording without your voice. If you need it, finish, allow it and record again.",
+  "enEscritorio": "The screen is recorded from your browser (Chrome or Edge). Open it and continue there: whatever you make stays in this same Geeper.",
+  "abrirNavegador": "Open in my browser",
+  "yaAbri": "Done: continue in your browser window.",
+  "sinSoporte": "This browser can't record the screen. On a computer, use Chrome or Edge; on a phone, use its “Screen recording” button and then upload the video in “New video”.",
+  "fallas": {
+    "sinPermiso": "Nothing was chosen to record. If you didn't see the window to choose, check that your browser is allowed to record the screen.",
+    "sinCaptura": "I couldn't see the screen. Close other programs that are recording it and try again.",
+    "vacia": "The recording came out empty. Record at least a couple of seconds.",
+    "recibir": "I couldn't receive the recording. Try again.",
+    "corte": "The upload stopped. Check that Geeper is still open and try again."
+  },
+  "queHacer": "What do we do with it?",
+  "demo": "A demo video",
+  "demoAyuda": "You write what to say and it comes out with motion, voice and subtitles.",
+  "clips": "Short clips with what I said",
+  "clipsAyuda": "Finds the best moments and adds subtitles with your voice.",
+  "subiendo": "Uploading the recording",
+  "descargar": "Download",
+  "otra": "Record another",
+  "siBorrar": "Delete this one and record another",
+  "sePierde": "This one isn't saved: download it first if you want it.",
+  "sola": "Edit it for me",
+  "solaAyuda": "Removes mistakes and pauses, and adds captions from your voice.",
+  "editar": {
+    "intro": "Upload a video where you talk to the camera or explain something. Geeper removes what you repeated, the “ums” and the pauses, and adds captions.",
+    "paso1": "1. Your video",
+    "elegir": "Choose a video or drop it here",
+    "elegirAyuda": "Up to 20 minutes",
+    "cambiar": "Tap to choose another",
+    "grabarAhora": "Don't have one? Record your screen",
+    "paso2": "2. How fast?",
+    "ritmos": {
+      "tranquilo": {
+        "titulo": "Calm",
+        "desc": "Room to breathe. For explaining or telling a story."
+      },
+      "agil": {
+        "titulo": "Brisk",
+        "desc": "Recommended. No gaps, still natural."
+      },
+      "rapido": {
+        "titulo": "Very fast",
+        "desc": "Almost no pauses. For TikTok and Reels."
+      },
+      "ejemplo": {
+        "titulo": "Like another video",
+        "desc": "Copies the pace of one you like."
+      }
+    },
+    "enlace": "Link to the video you like",
+    "enlaceAyuda": "It only measures how often the picture changes and how many pauses there are. Nothing from that video is used.",
+    "vertical": "Vertical (phone)",
+    "horizontal": "Horizontal",
+    "idioma": "What language do you speak in it?",
+    "idiomas": {
+      "es": "Spanish",
+      "en": "English"
+    },
+    "tituloVideo": "Opening title (optional)",
+    "tituloEjemplo": "3 sales mistakes",
+    "agregar": "Add",
+    "partes": {
+      "destacados": "Big key phrases",
+      "acercamientos": "Zooms",
+      "sonidos": "Short sounds"
+    },
+    "aprendido": "These start turned off because you removed them from your latest videos: {partes}. You can turn them on in the settings.",
+    "falta": {
+      "video": "choose your video",
+      "enlace": "the full link to the video you like"
+    },
+    "crear": "Edit my video",
+    "despues": "Your full recording is kept: you can go back to it any time from “History”."
+  }
+}

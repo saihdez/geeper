@@ -54,7 +54,7 @@ export function limpiarWeb(web: Web): { web: Web; cambios: CambioTexto[] } {
 // ── Lo que propone la IA del diseñador ───────────────────────────────────────────────────────────
 
 const PIDE_EMOJI = /emoji|emotic[oó]n|carita/i;
-const PIDE_BRILLO = /brill|ne[oó]n|resplandor|degradad|gradient|glow|morad|violeta|purple/i;
+const PIDE_BRILLO = /brill|ne[oó]n|resplandor|degradad|gradient|mesh|malla|glow|morad|violeta|purple/i;
 
 /** Lo que la persona pidió o ya tenía en su página no se le quita. */
 export function permisosDe(pedido: string, textos: (string | undefined)[]): { emojis: boolean; brillos: boolean } {

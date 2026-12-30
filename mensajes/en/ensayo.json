@@ -1,0 +1,66 @@
+{
+  "titulo": "Scene rehearsal",
+  "ver": "See a rehearsal",
+  "armando": "Building the rehearsal…",
+  "otra": "Try another version",
+  "quitar": "Remove the rehearsal",
+  "explica": "Watch the scene with simple shapes and choose the camera before filming. Nothing is filmed yet.",
+  "espera": "The AI is planning the shots. If the graphics card is busy, it may ask you to try again later.",
+  "listo": "Colors and shapes are placeholders. It is filmed with these movements and this camera.",
+  "filmar": "Film this rehearsal",
+  "seguir": "Copy this camera movement (experimental)",
+  "seguirExplica": "The video copies the camera path. If your scene does not allow it, filming stops and completed shots are kept.",
+  "filmando": "This is how the scene and the camera move. Your video, with its real look, replaces this rehearsal when it is done.",
+  "dibujo": "Animated rehearsal with simple shapes, in {n, plural, one {1 shot} other {# shots}}",
+  "tomas": "Rehearsal shots",
+  "pausar": "Pause",
+  "reproducir": "Play",
+  "toma": "Shot {n}",
+  "tocaToma": "Tap a shot to repeat it and change its camera.",
+  "tocaVer": "Tap a shot to repeat it.",
+  "partes": {
+    "mueve": "Camera",
+    "plano": "How close",
+    "altura": "From where"
+  },
+  "mueve": {
+    "sigue": "Moves alongside",
+    "fija": "Turns in place",
+    "acerca": "Moves closer",
+    "aleja": "Moves away",
+    "rodea": "Circles around",
+    "sube": "Rises",
+    "orbita": "Half orbit",
+    "persigue": "Chase from behind",
+    "baja": "Dive"
+  },
+  "plano": {
+    "general": "Far, showing the place",
+    "medio": "Medium distance",
+    "cerca": "Very close"
+  },
+  "altura": {
+    "suelo": "From the ground",
+    "ojos": "At its height",
+    "alta": "From above"
+  },
+  "secuencia": "Camera sequence",
+  "libre": "Free",
+  "descargar": "Download Blender rehearsal and MP4",
+  "exportando": "Building the files… This can take several minutes.",
+  "preparar": "Prepare the rehearsal before filming this sequence.",
+  "cine": {
+    "orbita": "Orbit and hidden cuts",
+    "flecha": "Arrow chase",
+    "vuelo": "Fantasy flight",
+    "concierto": "Concert loop",
+    "calle": "Phone to street",
+    "nieve": "Snow globe flight",
+    "portales": "Portal journey"
+  },
+  "anterior": "Previous frame",
+  "siguiente": "Next frame",
+  "editar": "Edit appearance without moving the camera",
+  "sujeto": "Subject",
+  "lugar": "Setting and lighting"
+}

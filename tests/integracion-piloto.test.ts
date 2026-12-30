@@ -145,6 +145,7 @@ it("el asistente pregunta entre dos canales y sólo acepta la versión confirmad
   expect(entenderPedido("publícalo en YouTube", c, { hayVideo: true })[0]?.faltan).toContain("red");
   const p = "asistente";
   await db.proyecto.create({ data: { id: p, slug: p, nombre: "Final", tema: "t", formato: "9:16", plantilla: "a", versionActual: 2 } });
+  await db.version.create({ data: { proyectoId: p, numero: 2, nota: "", hash: "h", json: JSON.stringify(proyectoDePrueba()) } });
   const crear = (versionNumero: number) => db.render.create({ data: { proyectoId: p, versionNumero, perfil: "shorts-9x16", estado: "aprobado", ruta: "prueba.mp4" } });
   await crear(1);
   const datos = { red: "otro", privacidad: "privado" };

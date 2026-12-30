@@ -4,6 +4,7 @@ import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { crearWeb, recursosIa, subirMedio } from "@/servicios/webs/disco";
 import { limpiarHtmlIa, mapaTexto, PedidoIa, promptIa, RespuestaIa, revisarCambios, type Nodo, type Recursos } from "@/lib/webs/disenador-ia";
+import { estilosNombrados } from "@/lib/webs/estilos-nombrados";
 import { esDeshacer, nombrePieza } from "@/lib/webs/disenador-ia-nombres";
 
 const MEDIO = "/api/webs/w1/medios/foto.webp";
@@ -125,6 +126,25 @@ describe("lo que suele equivocar un modelo chico", () => {
     const r = RespuestaIa.parse({ respuesta: "ok", cambios: [{ tipo: "estiloWeb", tema: "calido" }] });
     expect(revisarCambios(r, { ...pedido, pedido: "pon el fondo de la portada en mi color" }, REC).cambios).toEqual([]);
     expect(revisarCambios(r, { ...pedido, pedido: "quiero un estilo más cálido" }, REC).cambios).toHaveLength(1);
+  });
+
+  it("aplica los estilos nombrados aunque la IA no lo haga", () => {
+    const nada = RespuestaIa.parse({ respuesta: "ok", cambios: [{ tipo: "estiloWeb", movimiento: "vivo" }, { tipo: "agregar", bloque: "geeper-whatsapp" }] });
+    const con = (texto: string, nodos = NODOS) => revisarCambios(nada, { ...pedido, nodos, pedido: texto }, REC).cambios;
+    const lista: Nodo[] = [...NODOS, { id: "u", padre: "c1", tipo: "default", tag: "ul", clases: "lista" }, ...["a", "b", "c"].map((id) => ({ id, padre: "u", tipo: "default", tag: "li" }))];
+    expect(con("Bento Grid + Glassmorphism + Gradient Mesh", lista)).toMatchObject([{ tipo: "estiloWeb", tema: "cristal" }, { tipo: "mosaico", id: "u" }]);
+    expect(con("Hazla con estilo neumorfismo")).toMatchObject([{ tipo: "estiloWeb", tema: "relieve" }]);
+    expect(con("neumorphism y agrega mi WhatsApp")).toMatchObject([{ tipo: "estiloWeb", tema: "relieve" }, { tipo: "estiloWeb", movimiento: "vivo" }, { tipo: "agregar" }]);
+    for (const t of ["quita el glassmorphism", "pon la portada en neumorphism", "vende mosaicos de cerámica", "un vidrio roto"]) expect(estilosNombrados(t), t).toBeNull();
+    expect(estilosNombrados("pon esta web en glasmorfismo")).toMatchObject({ tema: "cristal", soloEso: true });
+  });
+
+  it("entiende los estilos por su nombre de diseño", () => {
+    const rec = { ...REC, bloques: [...REC.bloques, { id: "geeper-beneficios-mosaico", nombre: "Beneficios (mosaico)", categoria: "Secciones de tu web" }] };
+    for (const [nombre, tema] of [["glassmorphism", "cristal"], ["Gradient Mesh", "cristal"], ["vidrio", "cristal"], ["neumorphism", "relieve"], ["Neumorfismo", "relieve"]] as const) {
+      const r = RespuestaIa.parse({ respuesta: "ok", cambios: [{ tipo: "estiloWeb", tema: nombre }, { tipo: "agregar", bloque: "geeper-beneficios-mosaico" }] });
+      expect(revisarCambios(r, { ...pedido, pedido: `Bento Grid + estilo ${nombre}` }, rec).cambios, nombre).toMatchObject([{ tipo: "estiloWeb", tema }, { tipo: "agregar", bloque: "geeper-beneficios-mosaico" }]);
+    }
   });
 });
 

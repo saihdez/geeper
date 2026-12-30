@@ -184,6 +184,12 @@ const MANEJADORES: { [T in Cambio["tipo"]]: Manejador<T> } = {
     comp.parent()!.components().add(copia, { at: comp.index() + 1 });
     return [copia];
   },
+  mosaico: (_c, { comp }) => {
+    comp.removeClass("lista");
+    if (!comp.getClasses().includes("g-tarjetas")) comp.addClass("tarjetas");
+    comp.addClass("mosaico");
+    return [comp];
+  },
   mover: (c, { comp, cx }) => {
     const l = lugar(cx.porId.get(c.destino)!, c.donde, comp);
     if (!l) throw new Error("sin lugar");

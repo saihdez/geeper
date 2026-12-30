@@ -4,8 +4,8 @@
  * Es también la página «Crear una imagen» del menú (/imagen).
  * También exporta `pedirImagen` y `<ImagenDeTrabajo>` para usarlos desde la conversación.
  */
-import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useExplicarError } from "@/i18n/textos";
 import { FORMATOS, CANTIDADES, MAX_PEDIDO, type ListaImagenes, type TrabajoImagen } from "@/servicios/shady/imagenes-tipos";
@@ -14,7 +14,10 @@ import { ideasValidas, segundosDesde, segundosEstimados, TEMAS_IDEAS, textoSegun
 import { galeriaImagenes } from "./galeria-imagenes";
 import { useDeNegocio } from "./de-negocio";
 import { DestinoCtx, Eliminar, TarjetaCorrida, UsarEnVideo, useRecetasSeccion } from "./workflows";
-import { archivo, useSondeo } from "./comun";
+import { EnlaceDiagnostico, archivo, useSondeo } from "./comun";
+import { accionFoto, type IdAccion } from "@/lib/acciones-foto";
+import { FormAccionFoto, GaleriaAcciones } from "./acciones-foto";
+import { ElegirElementos } from "./elementos";
 import { CabeceraEstudio } from "./estudio-comun";
 import { useAngosta, usePaginado } from "./ventanas";
 
@@ -71,6 +74,7 @@ export function ImagenDeTrabajo({ trabajoId, alTerminar, alPedirDeNuevo }: { tra
               <img src={urlDeImagen(token)} alt={t("trabajo.imagenAlt", { n: i + 1, total: trabajo.medios.length, pedido: trabajo.pedido })} loading="lazy" className="mx-auto max-h-96 w-auto max-w-full object-contain" />
             </a>
             <figcaption className="flex flex-wrap items-center gap-3 px-3 py-2 text-sm">
+              {trabajo.modelos?.[i] && <span className="w-full font-medium">{trabajo.modelos[i]}</span>}
               <a className="text-acento underline" href={urlDeImagen(token)} target="_blank" rel="noreferrer">{t("abrir")}</a>
               <a className="text-acento underline" href={urlDeImagen(token, "descargar")} download>{t("descargar")}</a>
             </figcaption>
@@ -114,18 +118,65 @@ export function ImagenDeTrabajo({ trabajoId, alTerminar, alPedirDeNuevo }: { tra
   );
 }
 
+/** La foto y la acción que trae el enlace, si son válidas. */
+function delEnlace(params: Pick<URLSearchParams, "get">) {
+  const foto = params.get("foto");
+  return { foto: foto && /^m_[a-f0-9]{32}$/.test(foto) ? foto : null, accion: accionFoto(params.get("accion") ?? "")?.id ?? null };
+}
+
+/** El formulario al lado de la galería; en el teléfono, uno por vez. Con una receta abierta es grande: va a todo lo ancho. */
+function Disposicion({ pagina, receta, creando, formulario, pestanas, children }: {
+  pagina: boolean; receta: boolean; creando: boolean; formulario: React.ReactNode; pestanas: React.ReactNode; children: React.ReactNode;
+}) {
+  const t = useTranslations("shadyImagenes");
+  return (
+    <div className="mx-auto w-full min-w-0 max-w-6xl flex-1 space-y-3 lg:space-y-5">
+      {!receta && (
+        <div className={creando ? undefined : "max-lg:sr-only"}>
+          {pagina ? <CabeceraEstudio titulo={t("tituloPagina")} texto={t("intro")} /> : (
+            <header>
+              <h2 className="text-lg font-semibold">{t("titulo")}</h2>
+              <p className="text-sm text-tenue">{t("intro")}</p>
+            </header>
+          )}
+        </div>
+      )}
+
+      <div className={`flex flex-col gap-3 ${receta ? "" : "lg:grid lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-5"}`}>
+        <div className={`order-2 min-w-0 ${receta ? "" : "lg:col-start-1 lg:row-span-2 lg:row-start-1"}${creando ? "" : " max-lg:hidden"}`}>
+          {formulario}
+        </div>
+
+        {pestanas}
+
+        <div className={`order-3 min-w-0${creando ? " hidden" : ""}`}>
+          {children}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /** `pagina`: la sección «Crear una imagen» del menú, con el encabezado de las demás páginas. */
 export function VistaImagenes({ id, pagina = false }: { id?: string; pagina?: boolean }) {
   const t = useTranslations("shadyImagenes");
   const [pedido, setPedido] = useState("");
   const [formato, setFormato] = useState<FormatoImagen>("cuadrada");
   const [cantidad, setCantidad] = useState<1 | 2 | 4>(1);
+  const [elementos, setElementos] = useState<string[]>([]);
+  const [comparar, setComparar] = useState<[string, string] | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [fallo, setFallo] = useState<string | null>(null);
   const [mios, setMios] = useState<string[]>(id ? [id] : []);
   // «Crear» es pestaña sólo en el teléfono: en la PC el formulario está siempre al lado.
   const angosta = useAngosta();
-  const [pestana, setPestana] = useState<"crear" | "tus" | "descubrir">(id ? "tus" : "crear");
+  // «Hacer algo con esta foto» llega con `?foto=m_…`; un enlace directo, con `?accion=quitar`.
+  const pedida = delEnlace(useSearchParams());
+  const [foto, setFoto] = useState(pedida.foto);
+  const [accion, setAccion] = useState<IdAccion | null>(pedida.accion);
+  const [conFoto, setConFoto] = useState(true);
+  const [pestana, setPestana] = useState<"crear" | "tus" | "descubrir">(id ? "tus" : foto && !accion ? "descubrir" : "crear");
+  const ta = useTranslations("acciones");
   const actual = !angosta && pestana === "crear" ? "tus" : pestana;
   const [tema, setTema] = useState<TemaIdea>(TEMAS_IDEAS[0]);
   const campo = useRef<HTMLTextAreaElement>(null);
@@ -136,14 +187,14 @@ export function VistaImagenes({ id, pagina = false }: { id?: string; pagina?: bo
   const entradas = useMemo(() => galeriaImagenes(datos, mios, recetas.datos), [datos, mios, recetas.datos]);
   const { barra, visibles, vacio } = useDeNegocio(entradas, { inicial: "todo" });
   const tr = useTranslations("escenas.workflows");
-  const paginas = usePaginado(visibles ?? [], [6, 4]);
+  const paginas = usePaginado(visibles ?? [], [6, 4], "", undefined, "geeper:por-ventana:imagenes");
 
   const crear = useCallback(async () => {
     if (enviando || pedido.trim().length < 3) return;
     setEnviando(true);
     setFallo(null);
     try {
-      const trabajo = await pedirImagen(pedido.trim(), { formato, cantidad });
+      const trabajo = await pedirImagen(pedido.trim(), { formato, cantidad, ...(comparar ? { comparar } : { elementos }) });
       setPestana("tus");
       setMios((m) => (m.includes(trabajo) ? m : [trabajo, ...m]));
       setPedido("");
@@ -153,10 +204,18 @@ export function VistaImagenes({ id, pagina = false }: { id?: string; pagina?: bo
     } finally {
       setEnviando(false);
     }
-  }, [enviando, pedido, formato, cantidad, recargar]);
+  }, [enviando, pedido, formato, cantidad, comparar, elementos, recargar]);
 
+  const abrirAccion = (cual: IdAccion, con = foto) => {
+    setNormal(true);
+    recetas.editar(null);
+    setFoto(con);
+    setAccion(cual);
+    setPestana("crear");
+  };
   const usar = (texto: string) => {
     setNormal(true);
+    setAccion(null);
     setPestana("crear");
     recetas.editar(null);
     setPedido(texto.slice(0, MAX_PEDIDO));
@@ -165,6 +224,26 @@ export function VistaImagenes({ id, pagina = false }: { id?: string; pagina?: bo
   };
 
   const sinWan = datos ? !datos.listo : false;
+
+  function comparadores() {
+    const modelos = datos?.modelos ?? [];
+    if (modelos.length < 2) return null;
+    return (
+      <div className="w-full space-y-2 text-sm">
+        <label className="flex items-center gap-2"><input type="checkbox" checked={!!comparar} onChange={(e) => setComparar(e.target.checked ? [modelos[0]!.id, modelos[1]!.id] : null)} />{t("comparar")}</label>
+        {comparar && (
+          <div className="flex flex-wrap gap-2">
+            {([0, 1] as const).map((i) => (
+              <select key={i} aria-label={t("compararModelo", { n: i + 1 })} className="campo w-auto min-w-0 flex-1 py-1" value={comparar[i]} onChange={(e) => setComparar(i ? [comparar[0], e.target.value] : [e.target.value, comparar[1]])}>
+                {modelos.map((m) => <option key={m.id} value={m.id} disabled={m.id === comparar[1 - i]}>{m.nombre}</option>)}
+              </select>
+            ))}
+            <p className="text-xs text-tenue">{t("compararNota")}</p>
+          </div>
+        )}
+      </div>
+    );
+  }
 
   function formularioImagen() {
     return (
@@ -190,17 +269,19 @@ export function VistaImagenes({ id, pagina = false }: { id?: string; pagina?: bo
           </fieldset>
           <label className="flex items-center gap-2 text-sm text-tenue">
             <span>{t("cantidadEtiqueta")}</span>
-            <select className="campo w-auto py-1" value={cantidad} onChange={(e) => setCantidad(Number(e.target.value) as 1 | 2 | 4)}>
+            <select className="campo w-auto py-1" disabled={!!comparar} value={comparar ? 2 : cantidad} onChange={(e) => setCantidad(Number(e.target.value) as 1 | 2 | 4)}>
               {CANTIDADES.map((n) => <option key={n} value={n}>{t(`cantidad.${n}`)}</option>)}
             </select>
           </label>
+          {!comparar && <ElegirElementos valor={elementos} cambiar={setElementos} />}
+          {comparadores()}
           <span className="ml-auto text-xs text-tenue" aria-hidden="true">{t("letras", { n: pedido.length, max: MAX_PEDIDO })}</span>
           <button type="submit" className="boton boton-primario" disabled={enviando || pedido.trim().length < 3 || sinWan}>{enviando ? t("creando") : t("crear")}</button>
         </div>
         {fallo !== null && <p role="alert" className="text-sm text-red-300">{fallo || t("trabajo.fallido")}</p>}
         {sinWan && (
           <p className="text-sm text-amber-200">
-            {t("falta")} <Link className="underline" href="/sistema">{t("abrirSistema")}</Link>
+            {t("falta")} <EnlaceDiagnostico>{t("abrirSistema")}</EnlaceDiagnostico>
           </p>
         )}
         <p className="text-xs text-tenue">{t("aviso")}</p>
@@ -209,8 +290,8 @@ export function VistaImagenes({ id, pagina = false }: { id?: string; pagina?: bo
   }
 
   const editar = (c: Parameters<typeof recetas.editar>[0]) => { setPestana("crear"); recetas.editar(c); };
-  // Con una receta abierta el formulario es grande: va a todo lo ancho.
   const receta = !!recetas.formulario;
+  const abierta = accion && accionFoto(accion);
 
   function pestanas() {
     return (
@@ -251,8 +332,10 @@ export function VistaImagenes({ id, pagina = false }: { id?: string; pagina?: bo
     }
     const img = item.imagen;
     return (
-      <TarjetaImagen key={item.clave} titulo={img.pedido} url={urlDeImagen(img.token)} miniatura={urlDeImagen(img.token, "miniatura")} descarga={urlDeImagen(img.token, "descargar")}>
-        <button type="button" className="boton text-xs" onClick={() => usar(img.pedido)}>{t("repetir")}</button>
+      <TarjetaImagen key={item.clave} titulo={img.modelo ? `${img.modelo}: ${img.pedido}` : img.pedido} url={urlDeImagen(img.token)} miniatura={urlDeImagen(img.token, "miniatura")} descarga={urlDeImagen(img.token, "descargar")}>
+        {img.accion && img.origen && <a className="text-acento underline" href={urlDeImagen(img.origen)} target="_blank" rel="noreferrer">{ta("antes")}</a>}
+        <button type="button" className="boton text-xs" onClick={() => { const a = accionFoto(img.accion ?? ""); if (a) abrirAccion(a.id, img.origen ?? null); else usar(img.pedido); }}>{t("repetir")}</button>
+        <button type="button" className="boton text-xs" onClick={() => { setFoto(img.token); setConFoto(true); setPestana("descubrir"); }}>{ta("otraAccion")}</button>
         <button type="button" className="boton text-xs" aria-label={t("quitarEtiqueta")} onClick={async () => {
           try {
             await pedirJson(`/api/shady/imagenes/${encodeURIComponent(img.token)}`, { method: "DELETE" });
@@ -289,42 +372,27 @@ export function VistaImagenes({ id, pagina = false }: { id?: string; pagina?: bo
   function descubrir() {
     return (
       <section role="tabpanel" id="shady-img-panel-descubrir" aria-labelledby="shady-img-tab-descubrir" className="space-y-3">
+        <div role="group" aria-label={ta("queHacer")} className="flex gap-1.5">
+          {[true, false].map((x) => <button key={String(x)} type="button" aria-pressed={conFoto === x} onClick={() => setConFoto(x)} className={`pastilla-sutil ${conFoto === x ? "bg-white/15 text-white" : ""}`}>{x ? ta("conTuFoto") : ta("desdeCero")}</button>)}
+        </div>
+        {conFoto ? <GaleriaAcciones foto={foto} soltarFoto={() => setFoto(null)} hechas={datos?.imagenes ?? []} abrir={abrirAccion} /> : <>
         <div role="group" aria-label={t("temasEtiqueta")} className="flex flex-wrap gap-1.5">
           {TEMAS_IDEAS.map((x) => (
             <button key={x} type="button" aria-pressed={tema === x} onClick={() => setTema(x)} className={`pastilla-sutil ${tema === x ? "bg-white/15 text-white" : ""}`}>{t(`temas.${x}`)}</button>
           ))}
         </div>
         <IdeasDelTema tema={tema} usar={(p) => usar(p)} />
+        </>}
       </section>
     );
   }
 
   return (
     <DestinoCtx.Provider value={recetas.destino}>
-      <div className="mx-auto w-full min-w-0 max-w-6xl flex-1 space-y-3 lg:space-y-5">
-        {!receta && (
-          <div className={actual === "crear" ? undefined : "max-lg:sr-only"}>
-            {pagina ? <CabeceraEstudio titulo={t("tituloPagina")} texto={t("intro")} /> : (
-              <header>
-                <h2 className="text-lg font-semibold">{t("titulo")}</h2>
-                <p className="text-sm text-tenue">{t("intro")}</p>
-              </header>
-            )}
-          </div>
-        )}
-
-        <div className={`flex flex-col gap-3 ${receta ? "" : "lg:grid lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-5"}`}>
-          <div className={`order-2 min-w-0 ${receta ? "" : "lg:col-start-1 lg:row-span-2 lg:row-start-1"}${actual === "crear" ? "" : " max-lg:hidden"}`}>
-            {recetas.formulario ?? formularioImagen()}
-          </div>
-
-          {pestanas()}
-
-          <div className={`order-3 min-w-0${actual === "crear" ? " hidden" : ""}`}>
-            {actual !== "descubrir" ? tusImagenes() : descubrir()}
-          </div>
-        </div>
-      </div>
+      <Disposicion pagina={pagina} receta={receta} creando={actual === "crear"} pestanas={pestanas()}
+        formulario={recetas.formulario ?? (abierta ? <FormAccionFoto key={`${abierta.id}-${foto}`} accion={abierta} foto={foto} cerrar={() => { setAccion(null); setPestana("descubrir"); }} alPedir={(trabajo) => { setAccion(null); setFoto(null); setMios((m) => [trabajo, ...m]); setPestana("tus"); void recargar(); }} /> : formularioImagen())}>
+        {actual !== "descubrir" ? tusImagenes() : descubrir()}
+      </Disposicion>
     </DestinoCtx.Provider>
   );
 }

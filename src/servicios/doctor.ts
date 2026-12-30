@@ -17,6 +17,7 @@ import { PYTHON_CLIPS } from "@/lib/fuentes";
 import { db } from "@/lib/db";
 import { existeClave, rutaClave } from "./redes/cifrado";
 import { ErrorArchivoPrivado } from "./redes/archivo-privado";
+import { chequearSkills } from "./skills-al-dia";
 import { leerConfig, rutaRedes, type ConfigRedes } from "./redes/config";
 import { revisarPrivados } from "./redes/privados";
 import { cargarAppsPuente } from "./redes/puente";
@@ -41,7 +42,7 @@ export interface Chequeo {
   reparo?: Reparo;
 }
 
-export type Reparo = "docker" | "contenedores-mpt" | "api-mpt" | "hyperframes" | "carpeta-datos" | "photocraft" | "vectorcraft" | "estudio";
+export type Reparo = "docker" | "contenedores-mpt" | "api-mpt" | "hyperframes" | "carpeta-datos" | "photocraft" | "vectorcraft" | "estudio" | "skills";
 
 /** En la app de escritorio casi todo se arregla con un botón (estudio.ts), no con comandos de Linux. */
 const PREPARAR = "Pulsa «Preparar» en «Preparar el estudio», arriba en esta página.";
@@ -72,6 +73,8 @@ export async function diagnosticar(): Promise<Chequeo[]> {
     await chequearAlineacion(),
     ...await diagnosticarRedes(),
   ];
+  const skills = chequearSkills();
+  if (skills) c.push(skills);
   // En la app de escritorio, lo que se arregla con «Preparar el estudio» también entra en «Arreglar todo».
   for (const x of c) if (!x.reparo && x.arreglo === PREPARAR && (!x.ok || x.aviso)) x.reparo = "estudio";
   return c;
@@ -223,7 +226,7 @@ async function chequearClips(): Promise<Chequeo> {
   const yuOk = Boolean(yuNet && /"ok": true/.test(yuNet.stdout));
   return {
     nombre: "Clips: OpenCV, yt-dlp y YuNet", ok: ping.codigo === 0 && yuOk, aviso: true,
-    detalle: ping.codigo !== 0 ? `falta el venv ${PYTHON_CLIPS}` : yuOk ? `yt-dlp ${ping.stdout.trim()} (actualízalo cada semana), modelo YuNet verificado` : (yuNet?.stdout || "falta el modelo YuNet").slice(0, 200),
+    detalle: ping.codigo !== 0 ? `falta el venv ${PYTHON_CLIPS}` : yuOk ? `yt-dlp ${ping.stdout.trim()} (se actualiza solo cada semana), modelo YuNet verificado` : (yuNet?.stdout || "falta el modelo YuNet").slice(0, 200),
     arreglo: ESCRITORIO && (ping.codigo !== 0 || !yuOk) ? PREPARAR
       : ping.codigo !== 0
       ? 'uv venv ~/dev/video-tools/venvs/geeper-clips && uv pip install --python ~/dev/video-tools/venvs/geeper-clips/bin/python "numpy>=1.26,<3" "opencv-python-headless>=4.9,<5" "yt-dlp[default]>=2026.10" curl_cffi instaloader'

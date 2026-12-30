@@ -1,4 +1,7 @@
 "use client";
+import { TareasWeb } from "./tareas-web";
+import type { TareaLista } from "./shady-historial";
+import { ES_WEB } from "@/lib/web";
 import { Vacio } from "./vacio";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -116,13 +119,29 @@ export function ErrorTrabajo({ error }: { error: string }) {
 
 /** Un grupo de a páginas, para que no haya que bajar. */
 function FilasPaginadas({ trabajos, fila }: { trabajos: Trabajo[]; fila: (t: Trabajo) => React.ReactNode }) {
-  const { pagina, botones } = usePaginado(trabajos, [5, 3]);
+  const { pagina, botones } = usePaginado(trabajos, [5, 3], "", undefined, "geeper:por-ventana:trabajos");
   return (
     <>
       <ul className="space-y-2">{pagina.map(fila)}</ul>
       {botones}
     </>
   );
+}
+
+function TareasCodigo() {
+  const t = useTranslations("shady.historial");
+  const { datos } = useSondeo<{ tareas: TareaLista[] }>("/api/shady/tareas", 15000);
+  const abiertas = datos?.tareas.filter(x => !x.pr?.cerradoEnGithub && ["trabajando", "lista", "error"].includes(x.estado)) ?? [];
+  const { pagina, botones } = usePaginado(abiertas, [6, 3]);
+  if (!abiertas.length) return null;
+  return <section className="tarjeta space-y-2 p-4">
+    <h2 className="font-semibold">ShadyAI · {abiertas.length}</h2>
+    {pagina.map(x => <Link className="flex min-h-10 items-center gap-3 text-sm" key={x.id} href={"/shady?tarea=" + encodeURIComponent(x.id)}>
+      <span className="min-w-0 flex-1 truncate">{x.repo} · {x.pedido}</span>
+      <span className="text-enlace">{t(`estado.${x.estado}`)}</span>
+    </Link>)}
+    {botones}
+  </section>;
 }
 
 export function ListaTrabajos({ proyectoId }: { proyectoId?: string }) {
@@ -132,7 +151,6 @@ export function ListaTrabajos({ proyectoId }: { proyectoId?: string }) {
     [proyectoId ? `trabajos:${proyectoId}` : "trabajos", "motor"],
   );
   const tr = useTranslations("trabajos");
-  const tc = useTranslations("comun");
   const nombreTipo = useNombreTipo();
   const etapaSimple = useEtapaSimple();
   const textoIntentos = useTextoIntentos();
@@ -168,7 +186,7 @@ export function ListaTrabajos({ proyectoId }: { proyectoId?: string }) {
               onClick={() => void accion(t.id, "pausar")}>{tr("pausar")}</button>
           )}
           {t.estado === "pausado" && <BotonReintentar usaGpu={t.usaGpu} texto={tr("reanudar")} className="boton boton-primario" onClick={() => void accion(t.id, "reanudar")} />}
-          {(vivo || t.estado === "pausado") && <button type="button" className="boton boton-peligro" onClick={() => void accion(t.id, "cancelar")}>{tc("cancelar")}</button>}
+          {(vivo || t.estado === "pausado") && <button type="button" className="boton boton-peligro" onClick={() => void accion(t.id, "cancelar")}>{tr(t.estado === "corriendo" ? "detener" : "quitarDeFila")}</button>}
           {/* Un «interrumpido» (lo cortó un reinicio) se cierra sin relanzarlo: queda cancelado. */}
           {t.estado === "interrumpido" && <button type="button" className="boton" title={tr("cerrarAyuda")} onClick={() => void accion(t.id, "cancelar")}>{tr("cerrar")}</button>}
           {avanzado && (
@@ -226,7 +244,13 @@ export function ListaTrabajos({ proyectoId }: { proyectoId?: string }) {
     }
   }
 
-  const conTrabajos = grupos.filter((g) => g.trabajos.length);
+  // Lo de ahora va junto, con lo que está en marcha arriba: así no hay que buscarlo entre pestañas.
+  const de = (id: IdGrupo) => grupos.find((g) => g.id === id)!.trabajos;
+  const conTrabajos = [
+    { id: "ahora" as const, trabajos: [...de("curso"), ...de("pausa"), ...de("turno")] },
+    { id: "atencion" as const, trabajos: de("atencion") },
+    { id: "terminados" as const, trabajos: de("terminados") },
+  ].filter((g) => g.trabajos.length);
   const items = conTrabajos.map((g) => {
     const titulo = <>{tr(`grupos.${g.id}`)} <span className="font-normal text-tenue">({g.trabajos.length})</span></>;
     return { id: g.id, titulo, contenido: (
@@ -240,6 +264,7 @@ export function ListaTrabajos({ proyectoId }: { proyectoId?: string }) {
 
   return (
     <div className="space-y-3">
+      {!proyectoId && <><TareasWeb />{!ES_WEB && <TareasCodigo />}</>}
       {datos && <AvanceCola trabajos={datos.trabajos} />}
       {datos && !workerVivo && <MotorApagado escritorio={datos.escritorio} />}
       {error && <Aviso tipo="error">{error}</Aviso>}

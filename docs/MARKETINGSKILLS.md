@@ -32,6 +32,8 @@ Geeper. No se incorporaron herramientas externas, credenciales ni rutinas de pro
 
 ## Especialidades en los asistentes
 
+Además de las de esa colección hay tres de otra fuente (`docs/DECISIONES.md` §118): LinkedIn, responder comentarios y reutilizar contenido.
+
 Estas expresiones son ejemplos, no comandos. Las coincidencias específicas tienen prioridad sobre las
 generales. La última columna indica si el diseñador web también recibe la orientación en sus pedidos.
 Las recomendaciones de medición no instalan rastreadores ni importan ventas. Los resultados de compra

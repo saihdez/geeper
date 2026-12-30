@@ -7,6 +7,7 @@ import path from "node:path";
 import { escribirAtomico, existe } from "./archivos";
 import type { Palabra } from "./esquema";
 import { dirFuentes, esUrl, traerFuente, type InfoFuente } from "./fuentes";
+import { emocionPorSegundo } from "./habla-fuente";
 import { dirDatos } from "./rutas";
 import { ffmpeg } from "./media";
 import {
@@ -80,8 +81,9 @@ export async function buscarMomentos(
   let chat: number[] | undefined;
   if (pe.chat) chat = chatTwitch(JSON.parse(await fs.readFile(pe.chat, "utf8")), n);
   else if (f.chat) chat = chatYoutube(await fs.readFile(f.chat, "utf8"), n);
-  const cands = elegirVentanas(puntuar({ db, heatmap: f.info.heatmap ?? undefined, chat }), n, o);
-  log(`Señales: sonoridad${f.info.heatmap ? ", lo más visto" : ""}${chat ? ", chat" : ""}. ${cands.length} candidatos.`);
+  const habla = f.subtitulos ? emocionPorSegundo(await fs.readFile(f.subtitulos, "utf8"), n) : undefined;
+  const cands = elegirVentanas(puntuar({ db, heatmap: f.info.heatmap ?? undefined, chat, habla }), n, o);
+  log(`Señales: sonoridad${f.info.heatmap ? ", lo más visto" : ""}${chat ? ", chat" : ""}${habla ? ", lo que dicen" : ""}. ${cands.length} candidatos.`);
 
   if (pe.transcribir !== false) {
     const dir = path.join(f.dir, "candidatos");

@@ -16,7 +16,7 @@ export const dibujoDePartida = (preset: IdPreset, objetivo: IdObjetivo): IdDibuj
 /** La portada de una web nueva con su dibujo, si no tiene foto. `lateral`: al lado del texto. */
 export const conDibujo = (secciones: Seccion[], dibujo: IdDibujo | undefined, lateral: boolean): Seccion[] =>
   secciones.map((s) =>
-    s.tipo === "portada" && dibujo && !s.datos.imagenes?.length && !s.datos.telon ? { ...s, ...(lateral ? { variante: "lateral" } : {}), datos: { ...s.datos, dibujo } } : s,
+    s.tipo === "portada" && dibujo && !s.datos.imagenes?.length && !s.datos.telon ? { ...s, ...(lateral && s.variante !== "luz" ? { variante: "lateral" } : {}), datos: { ...s.datos, dibujo } } : s,
   );
 
 /** Los dibujos que usa una página, sin repetir. */

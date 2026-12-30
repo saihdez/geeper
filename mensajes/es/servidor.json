@@ -152,6 +152,7 @@
   "faltaUnaPiezaDelEstudioPara": "Falta una pieza del estudio para quitar fondos: Sistema → «Preparar el estudio».",
   "elEsquemaTieneRefOllamaNo": "El esquema tiene $ref: Ollama no lo convierte bien en gramática; simplifícalo.",
   "soloSeRelanzanTrabajosFallidosInterrumpidos": "Sólo se relanzan trabajos fallidos, interrumpidos o cancelados",
+  "eseVideoEstaEnLaPapelera": "Ese video está en la papelera. Restáuralo desde Mis videos y vuelve a intentar.",
   "esteVideoNoSePuedePausar": "Este video no se puede pausar; si quieres, cancélalo.",
   "soloSePausanTrabajosEnCola": "Sólo se pausan trabajos en cola o en curso",
   "elTrabajoCambioMientrasTantoVuelve": "El trabajo cambió mientras tanto; vuelve a intentarlo",
@@ -680,6 +681,8 @@
   "rHaysubtitulosdificilesdeleer": "Hay subtítulos difíciles de leer",
   "rHayunerroralarmarel": "Hay un error al armar el video",
   "rHazqueloscortescaiganal": "Haz que los cortes caigan al ritmo de la música",
+  "rSinEfectosTitulo": "El video no tiene efectos de sonido",
+  "rSinEfectosPorque": "Un barrido suave en algún cambio de escena, un toque en los textos y las cosas que nombra la voz (lluvia, una puerta, un perro) hacen que se sienta terminado. Entran al instante y los puedes quitar.",
   "rLaimagensequedacongelada": "La imagen se queda congelada",
   "rLaimagenyelsonidono": "La imagen y el sonido no duran lo mismo",
   "rLamusicadeestevideono": "La música de este video no tiene una licencia clara. Para publicarlo tranquilo, usa una con permiso (por ejemplo, de la Biblioteca de audio de YouTube).",
@@ -715,8 +718,14 @@
   "falloDe": "No se pudo: {nombre} de «{proyecto}».{detalle}",
   "interrumpido": "Quedó interrumpido: {nombre}. Lo puedes volver a lanzar desde En marcha.",
   "interrumpidoDe": "Quedó interrumpido: {nombre} de «{proyecto}». Lo puedes volver a lanzar desde En marcha.",
+  "temaNuevo": "La gente busca {n, plural, one {# cosa nueva} other {# cosas nuevas}} sobre «{tema}».",
+  "cambioQueFunciona": "Cambió lo que funciona para «{nombre}».",
+  "empeoroWeb": "{n, plural, one {# cosa dejó} other {# cosas dejaron}} de estar bien en la página de «{nombre}».",
   "enMarcha": "{n, plural, one {Hay # trabajo en marcha.} other {Hay # trabajos en marcha.}}",
   "versionNueva": "Hay una versión nueva de {app}: la {version}.",
+  "paginaCaida": "No abre la página de {nombre}.",
+  "paginaVolvio": "Volvió a abrir la página de {nombre}. Estuvo caída {minutos, plural, one {# minuto} other {# minutos}}.",
+  "paginaCertificado": "{dias, plural, =0 {Venció el certificado de seguridad de la página de {nombre}.} one {Mañana vence el certificado de seguridad de la página de {nombre}.} other {En # días vence el certificado de seguridad de la página de {nombre}.}}",
   "trabajoGenerico": "Trabajo de Geeper"
  }
 }

@@ -185,7 +185,7 @@ async function main() {
     "@prisma/client": versionDe(real("@prisma/client")),
     "@prisma/adapter-better-sqlite3": versionDe(adaptador),
     "better-sqlite3": versionDe(path.join(adaptador, "..", "..", "better-sqlite3")),
-    hyperframes: process.env.GEEPER_HYPERFRAMES_VERSION ?? "0.9.27",
+    hyperframes: process.env.GEEPER_HYPERFRAMES_VERSION ?? "0.10.79",
     // REN-10: el render copia node_modules/gsap/dist/gsap.min.js al proyecto en vez de bajarlo del CDN.
     gsap: versionDe(real("gsap")),
     "playwright-core": versionDe(real("playwright-core")),
@@ -262,7 +262,7 @@ async function main() {
   fs.writeFileSync(path.join(APP, "esquema.sql"), esquema.slice(esquema.indexOf("--")));
   copiar(path.join(REPO, "py"), path.join(APP, "py"));
   fs.rmSync(path.join(APP, "py", "__pycache__"), { recursive: true, force: true });
-  // Música y efectos libres (CC0, src/lib/audio-libre.ts): unos 7 MB.
+  // Música y efectos libres (CC0, src/lib/audio-libre.ts): unos 17 MB.
   copiar(path.join(REPO, "audio-libre"), path.join(APP, "audio-libre"));
   // Efectos animados en pixel art (MIT, src/lib/efectos-animados.ts): unos 8 MB.
   copiar(path.join(REPO, "efectos-animados"), path.join(APP, "efectos-animados"));

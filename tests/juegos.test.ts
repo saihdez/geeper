@@ -145,7 +145,7 @@ describe("juegos guardados", () => {
     expect(await j.archivoDeJuego(meta.id, "", "dist")).toMatch(/dist[\\/]index\.html$/);
     await expect(j.archivoDeJuego(meta.id, "../../juego.json", "dist")).rejects.toThrow();
     await expect(j.borrarGrabacion(meta.id, "../juego.json")).rejects.toThrow();
-    await j.borrarJuego(meta.id);
+    fs.rmSync(path.join(dir, "juegos", meta.id), { recursive: true });
     await expect(j.leerJuego(meta.id)).rejects.toThrow(/ya no existe/);
   });
 
@@ -169,7 +169,7 @@ describe("juegos guardados", () => {
     expect((await pedir(["assets", "a.js"])).headers.get("content-type")).toMatch(/javascript/);
     expect((await pedir(["__geeper", "grabador.js"])).status).toBe(200);
     expect((await pedir(["..", "..", "juego.json"])).status).toBe(404);
-    await j.borrarJuego(meta.id);
+    fs.rmSync(path.join(dir, "juegos", meta.id), { recursive: true });
   });
 });
 

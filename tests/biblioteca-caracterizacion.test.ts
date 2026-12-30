@@ -7,16 +7,19 @@ import type { ElementoBiblioteca } from "@/servicios/biblioteca";
 import { pintados, pulsar } from "./ayudas/elementos";
 
 const e = vi.hoisted(() => ({
-  params: "", busqueda: "", fallo: null as string | null,
+  params: "", nombreCarpeta: undefined as string | undefined, busqueda: "", fallo: null as string | null,
   todo: null as unknown, error: null as string | null, carpetas: null as unknown,
   negocios: null as unknown,
+  marcados: [] as string[], listas: 0,
   push: vi.fn(), postJson: vi.fn(), recargar: vi.fn(async () => {}),
 }));
 vi.mock("react/jsx-runtime", async (original) => (await import("./ayudas/elementos")).anotarJsx(await original<object>()));
 vi.mock("react/jsx-dev-runtime", async (original) => (await import("./ayudas/elementos")).anotarJsx(await original<object>()));
 vi.mock("react", async (original) => {
   const react = await original<typeof import("react")>();
-  return { ...react, useState: (inicial: unknown) => react.useState(inicial === "" ? e.busqueda : inicial === null ? e.fallo : inicial) };
+  // La primera lista vacía que se guarda al pintar es la de videos marcados.
+  const primeraLista = () => e.listas++ === 0;
+  return { ...react, useState: (inicial: unknown) => react.useState(inicial === undefined ? e.nombreCarpeta : inicial === "" ? e.busqueda : inicial === null ? e.fallo : Array.isArray(inicial) && primeraLista() ? e.marcados : inicial) };
 });
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: e.push }), useSearchParams: () => new URLSearchParams(e.params) }));
 vi.mock("@/components/use-negocios", () => ({ useNegocios: () => ({ lista: e.negocios, error: null }) }));
@@ -42,11 +45,12 @@ const CARPETAS = { carpetas: [{ token: "f1", nombre: "Verano", medios: ["a", "ya
 const pintar = (cambios: Partial<typeof e> = {}) => {
   Object.assign(e, cambios);
   pintados.length = 0;
+  e.listas = 0;
   return renderToStaticMarkup(createElement(Biblioteca));
 };
 
 beforeEach(() => {
-  Object.assign(e, { params: "", busqueda: "", fallo: null, todo: datos(), error: null, carpetas: CARPETAS, negocios: { activo: "uno", negocios: [{ id: "uno", nombre: "Uno" }] } });
+  Object.assign(e, { params: "", nombreCarpeta: undefined, busqueda: "", marcados: [], fallo: null, todo: datos(), error: null, carpetas: CARPETAS, negocios: { activo: "uno", negocios: [{ id: "uno", nombre: "Uno" }] } });
   vi.clearAllMocks();
   e.postJson.mockResolvedValue({ carpetas: [] });
 });
@@ -124,20 +128,26 @@ describe("Biblioteca: lo que hace", () => {
   });
 
   it("crear y renombrar piden el nombre; vacío o cancelado no hace nada", async () => {
-    const prompt = vi.fn().mockReturnValueOnce("  Nueva  ").mockReturnValueOnce("  ").mockReturnValueOnce("Otoño").mockReturnValueOnce(null);
-    vi.stubGlobal("window", { prompt });
+    vi.stubGlobal("requestAnimationFrame", vi.fn());
+    async function enviar(nombreCarpeta: string) {
+      pintar({ nombreCarpeta });
+      const form = pintados.find(p => p.tipo === "form")!;
+      await (form.props.onSubmit as (e: { preventDefault: () => void }) => Promise<void>)({ preventDefault: vi.fn() });
+    }
     pintar();
     pulsar("+ ");
-    pulsar("+ ");
-    pintar({ params: "carpeta=f1" });
+    await enviar("  Nueva  ");
+    await enviar("  ");
+    pintar({ params: "carpeta=f1", nombreCarpeta: undefined });
     pulsar("Cambiar el nombre");
-    pulsar("Cambiar el nombre");
-    await espera();
+    await enviar("Verano");
+    await enviar("Otoño");
+    pintar({ nombreCarpeta: "Cancelada" });
+    pulsar("Cancelar");
     expect(e.postJson.mock.calls).toEqual([
       ["/api/biblioteca/carpetas", { accion: "crear", nombre: "Nueva" }],
       ["/api/biblioteca/carpetas", { accion: "renombrar", carpeta: "f1", nombre: "Otoño" }],
     ]);
-    expect(prompt.mock.calls[2]![1]).toBe("Verano");
     expect(e.recargar).toHaveBeenCalledTimes(2);
   });
 
@@ -156,6 +166,22 @@ describe("Biblioteca: lo que hace", () => {
     await espera();
     expect(e.postJson).toHaveBeenLastCalledWith("/api/biblioteca/carpetas", { accion: "borrar", carpeta: "f1" });
     expect(e.push).toHaveBeenCalledWith("/biblioteca", { scroll: false });
+  });
+
+  it("elimina lo marcado, de cualquier tipo: sigue si uno falla y nada sin confirmar", async () => {
+    const confirm = vi.fn().mockReturnValueOnce(false).mockReturnValue(true);
+    vi.stubGlobal("window", { confirm });
+    e.postJson.mockRejectedValueOnce(new Error("ocupado")).mockResolvedValue({});
+    const todo = datos([elemento("videos:p1", "videos", "Uno", 1), elemento("medio:m1", "videos", "Dos", 2), elemento("medio:a", "imagenes", "Foto", 3)]);
+    pintar({ params: "c=videos", todo, marcados: ["videos:p1", "medio:m1", "medio:a"] });
+    expect(pintados.filter((p) => p.props.type === "checkbox").map((p) => p.props.checked)).toEqual([true, true]);
+    pulsar("Eliminar (2)");
+    await espera();
+    expect(e.postJson).not.toHaveBeenCalled();
+    pulsar("Eliminar (2)");
+    await espera();
+    expect(e.postJson.mock.calls).toEqual(["videos:p1", "medio:m1"].map((clave) => ["/api/biblioteca/papelera", { accion: "eliminar", clave }]));
+    expect(e.recargar).toHaveBeenCalledTimes(1);
   });
 
   it("mover a una carpeta o sacarlo de ella", async () => {

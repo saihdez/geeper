@@ -8,6 +8,8 @@
 import { z } from "zod";
 import { ANIMOS } from "@/lib/animos-musica";
 import { ID_MUSICA, ID_VOZ, type Plan } from "./artcraft-motor/catalogo";
+import { guardarMedio } from "./artcraft-motor/medios";
+import { encolarPlan } from "./artcraft-motor/trabajos";
 import { MAX_LETRA, MAX_TEXTO_VOZ, SEGUNDOS_MUSICA, type OpcionVoz } from "@/lib/audio-opciones";
 import { ESTILOS_MUSICA } from "./musica-ia";
 import { idiomaDeZonos, leerVozEstudio, VOCES_ZONOS, vocesDeEstudio } from "@/lib/voces-estudio";
@@ -87,4 +89,12 @@ export function planDeAudio(p: PedidoAudio, voces: OpcionVoz[]): Extract<Plan, {
     ...(p.descripcion ? { descripcion: p.descripcion } : {}),
     nombre: p.descripcion ? `${animo}: ${nombreCorto(p.descripcion, 60)}` : `Música ${animo.toLowerCase()}`,
   };
+}
+
+/** Guarda la grabación como archivo de paso y encola su mejora. De un video sale sólo el sonido. */
+export async function pedirMejora(bytes: Buffer, nombre: string, mejora: "voz" | "volumen"): Promise<string> {
+  const titulo = nombreCorto(nombre.replace(/\.[a-z0-9]{2,4}$/i, "") || "Grabación");
+  const m = await guardarMedio({ bytes }, { origen: "subido", nombre: titulo, interno: true }).catch(() => null);
+  if (!m || (m.clase !== "audio" && m.clase !== "video") || !m.milisegundos) throw new Error("Ese archivo no se puede abrir como audio. Prueba con MP3, WAV, MP4, MOV o WebM.");
+  return encolarPlan({ clase: "audio", modelo: ID_VOZ, prompt: titulo, modo: "mejorar", grabacion: m.token, mejora, nombre: `${titulo} (mejorado)` }, crypto.randomUUID());
 }

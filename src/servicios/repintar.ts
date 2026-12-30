@@ -13,7 +13,11 @@ import { sha256Archivo } from "@/lib/archivos";
 import { reemplazarVisual } from "@/lib/ediciones";
 import type { Proyecto } from "@/lib/esquema";
 import { escenasEnLinea } from "@/lib/linea";
+import { ajustesEdicion, LICENCIA_RETOQUE, MODELO_RETOQUE } from "@/lib/avatares";
+import { promptConElementos, type GrupoElemento } from "@/lib/elementos";
 import { ajustesImagen, modeloImagen } from "@/lib/modelos-imagen";
+import { RESOLUCION_CUADRO } from "./actuar";
+import { rutasCopiadas } from "./elementos";
 import type { ContextoPlano } from "./plano";
 import { correr } from "@/lib/proceso";
 import { versionDeProyecto } from "@/lib/render";
@@ -32,13 +36,17 @@ export function pedidosRepintar(p: Proyecto): { escena: string; numero: number; 
 }
 
 /** Dibuja de nuevo las escenas de MPT con `modelo` (usa la GPU). Devuelve los números de escena rehechos. */
-export async function repintarEscenas(ctx: ContextoPlano, proyectoId: string, modelo: string): Promise<number[]> {
-  const m = modeloImagen(modelo);
+export async function repintarEscenas(ctx: ContextoPlano, proyectoId: string, modelo: string | null, elementos: GrupoElemento[] = []): Promise<number[]> {
+  // Con elementos dibuja Qwen Edit, que es el que copia lo que hay en las fotos.
+  const m = elementos.length || !modelo ? { nombre: "tus elementos", licencia: LICENCIA_RETOQUE, modelType: MODELO_RETOQUE, nube: undefined } : modeloImagen(modelo);
   const { p } = await versionDeProyecto(proyectoId);
   const pedidos = pedidosRepintar(p);
   if (!pedidos.length) return [];
   const semilla = randomInt(1_000_000_000);
-  const ajustes = pedidos.map((x, i) => ajustesImagen(modelo, x.prompt, p.formato, semilla + i));
+  const fotos = rutasCopiadas(path.join(ctx.dir, "build", "elementos"), elementos);
+  const ajustes = pedidos.map((x, i) => elementos.length || !modelo
+    ? { ...ajustesEdicion(promptConElementos(x.prompt, elementos), fotos, semilla + i), resolution: RESOLUCION_CUADRO[p.formato] }
+    : ajustesImagen(modelo, x.prompt, p.formato, semilla + i));
   const corrida = path.join(ctx.dir, "build", "repintar", new Date().toISOString().replace(/[:.]/g, "-"));
   ctx.log(`Imágenes con ${m.nombre}: ${pedidos.length} escenas en una sola carga del modelo.`);
   let rutas: (string | null)[];

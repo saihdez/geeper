@@ -26,7 +26,7 @@ describe("asistente: recomendaciones", () => {
   it("mantiene el orden entre sugerencias de igual prioridad y sólo ofrece publicar una vez", () => {
     const render = { versionNumero: 1, estado: "aprobado" };
     const e = entrada(conPausa(), { render, tarjeta: 60 });
-    expect(ids(e)).toEqual(["silencios", "gancho-texto", "plataformas", "largo", "musica", "publicar"]);
+    expect(ids(e)).toEqual(["silencios", "gancho-texto", "plataformas", "largo", "musica", "sonidos", "publicar"]);
     expect(ids({ ...e, publicaciones: 1 })).not.toContain("publicar");
   });
 

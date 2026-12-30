@@ -11,6 +11,8 @@
  * Pura y sin Node: la usa el panel de publicar en el navegador.
  */
 
+import { frasesHechas, pideReacciones, sinInvisibles } from "@/lib/texto-natural";
+
 export type Gravedad = "error" | "aviso" | "info";
 
 export interface Problema {
@@ -141,6 +143,18 @@ export function revisarTexto(p: TextoPublicacion): Problema[] {
     }
   }
 
+  const texto = `${titulo}\n${desc}`;
+  if (sinInvisibles(texto) !== texto) {
+    out.push({ id: "invisibles", gravedad: "aviso", que: "El texto trae espacios o caracteres que no se ven, de los que quedan al copiar de una IA.", hacer: "Quítalos: no cambia lo que dice.", arreglo: "Limpiar el texto" });
+  }
+  const hechas = frasesHechas(texto);
+  if (hechas.length) {
+    out.push({ id: "frases-hechas", gravedad: "info", que: `Suena a escrito por una IA: «${hechas.slice(0, 3).join("», «")}».`, hacer: "Dilo con tus palabras o cámbialo por un dato concreto." });
+  }
+  if (p.red === "facebook" && pideReacciones(texto)) {
+    out.push({ id: "fb-pide-reacciones", gravedad: "aviso", que: "Pide «me gusta», etiquetas o comentarios: Facebook muestra menos esas publicaciones.", hacer: "Cámbialo por una pregunta sobre el video." });
+  }
+
   return out;
 }
 
@@ -182,6 +196,8 @@ export function arreglar(p: TextoPublicacion, id: string): { titulo: string; des
       return { titulo: (p.tituloSugerido ?? "").trim().slice(0, LIMITES.youtube.titulo), descripcion: p.descripcion };
     case "yt-sin-descripcion":
       return { titulo: p.titulo, descripcion: (p.descripcionSugerida ?? "").trim() };
+    case "invisibles":
+      return { titulo: sinInvisibles(p.titulo), descripcion: sinInvisibles(p.descripcion) };
     case "yt-angulos":
       return { titulo: p.titulo.replace(/[<>]/g, ""), descripcion: p.descripcion.replace(/[<>]/g, "") };
     case "yt-hashtags":

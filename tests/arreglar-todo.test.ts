@@ -14,7 +14,7 @@ const conConfianza = (cs: number[]) => {
 
 describe("arreglar todo", () => {
   it("sabe qué reglas corrige y cuáles decide la persona", () => {
-    expect(["duplicados", "alineacion", "subtitulos", "ritmo", "sonoridad"].map(arregloDe)).toEqual(["imagen", "palabras", "subtitulos", "musica", "tecnico"]);
+    expect(["duplicados", "alineacion", "subtitulos", "ritmo", "silencio", "sonoridad"].map(arregloDe)).toEqual(["imagen", "palabras", "subtitulos", "musica", "musica-nueva", "tecnico"]);
     expect(["licencias", "clip", "ampliacion", "zonas-seguras"].map(arregloDe)).toEqual([null, null, null, null]);
     expect(hayArreglo([{ id: "licencias", ok: false }, { id: "ritmo", ok: true }])).toBe(false);
     expect(hayArreglo([{ id: "ritmo", ok: false, aviso: true }])).toBe(true);

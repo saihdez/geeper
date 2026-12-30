@@ -7,11 +7,13 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { Categoria, ElementoBiblioteca } from "@/servicios/biblioteca";
 import { Aviso, postJson, useSondeo } from "./comun";
+import { AbrirEditor } from "./abrir-editor";
 import { AsignarNegocio, useDeNegocio } from "./de-negocio";
 import { CabeceraEstudio } from "./estudio-comun";
+import { useEliminarVarios } from "./eliminar-varios";
 import { usePaginado } from "./ventanas";
 import { Icono } from "./iconos-secciones";
 import { BotonMiCarpeta } from "./mi-carpeta";
@@ -21,7 +23,7 @@ interface CategoriaV {
   titulo: string;
   crear: { texto: string; ruta: string };
 }
-interface Datos {
+export interface Datos {
   categorias: CategoriaV[];
   elementos: ElementoBiblioteca[];
   fallaron: string[];
@@ -35,7 +37,7 @@ const fecha = (iso: string, idioma: string) => {
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) || d.getTime() === 0 ? "" : d.toLocaleDateString(idioma, { day: "numeric", month: "short", year: d.getFullYear() === new Date().getFullYear() ? undefined : "numeric" });
 };
-const sinAcentos = (t: string) => t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+export const sinAcentos = (t: string) => t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 
 interface Carpeta { token: string; nombre: string; medios: string[] }
 /** Sólo lo que está guardado como archivo suelto (imágenes, audios, modelos 3D…) puede ir a una carpeta. */
@@ -52,11 +54,11 @@ function MoverA({ medio, carpetas, mover }: { medio: string; carpetas: Carpeta[]
   );
 }
 
-function Tarjeta({ e, categoria, pie }: { e: ElementoBiblioteca; categoria?: string; pie?: React.ReactNode }) {
+export function Tarjeta({ e, categoria, pie, casilla, marcada }: { e: ElementoBiblioteca; categoria?: string; pie?: React.ReactNode; casilla?: React.ReactNode; marcada?: boolean }) {
   const idioma = useLocale();
   const externo = e.abrir.startsWith("/api/");
   return (
-    <li className="tarjeta flex flex-col overflow-hidden">
+    <li className={`tarjeta relative flex flex-col overflow-hidden${marcada ? " ring-2 ring-acento" : ""}`}>
       <a href={e.abrir} {...(externo ? { target: "_blank", rel: "noopener" } : {})} className="group block">
         <div className="grid aspect-video place-items-center overflow-hidden bg-black/30">
           {e.miniatura
@@ -71,6 +73,7 @@ function Tarjeta({ e, categoria, pie }: { e: ElementoBiblioteca; categoria?: str
       </a>
       {e.reproducir?.tipo === "audio" && <audio src={e.reproducir.url} controls preload="none" className="w-full px-3 pb-3" />}
       {pie}
+      {casilla}
     </li>
   );
 }
@@ -125,21 +128,54 @@ function elementosVisibles(elementos: ElementoBiblioteca[], { categoria, enCarpe
   return elementos.filter((e) => (categoria === "menu" || e.categoria === categoria) && coincide(e));
 }
 
+function NombreCarpeta({ carpeta, organizar }: { carpeta?: Carpeta; organizar: Organizar }) {
+  const t = useTranslations("media.biblioteca.carpetas");
+  const [nombre, escribir] = useState<string>();
+  const [guardando, guardar] = useState(false);
+  const boton = useRef<HTMLButtonElement>(null);
+  function cerrar() {
+    escribir(undefined);
+    requestAnimationFrame(() => boton.current?.focus());
+  }
+  if (nombre === undefined) return (
+    <button ref={boton} type="button" className="boton" onClick={() => escribir(carpeta?.nombre ?? "")}>
+      {carpeta ? t("renombrar") : "+ " + t("nueva")}
+    </button>
+  );
+  const valor = nombre.trim();
+  const valido = valor && valor !== carpeta?.nombre && !guardando;
+  return (
+    <form className="flex flex-wrap items-center gap-2" aria-busy={guardando}
+      onKeyDown={e => { if (e.key === "Escape" && !guardando) { e.stopPropagation(); cerrar(); } }}
+      onSubmit={async e => {
+        e.preventDefault();
+        if (!valido) return;
+        guardar(true);
+        const resultado = await organizar(carpeta
+          ? { accion: "renombrar", carpeta: carpeta.token, nombre: valor }
+          : { accion: "crear", nombre: valor });
+        guardar(false);
+        if (resultado) cerrar();
+      }}>
+      <input autoFocus className="campo min-w-0 flex-1" aria-label={t("nombre")} placeholder={t("nombre")}
+        value={nombre} disabled={guardando} onChange={e => escribir(e.target.value)} />
+      <button type="submit" className="boton boton-primario" disabled={!valido}>{t("guardar")}</button>
+      <button type="button" className="boton" disabled={guardando} onClick={cerrar}>{t("cancelar")}</button>
+    </form>
+  );
+}
+
 function BarraCarpetas({ elementos, carpetas, abrir, organizar }: { elementos: ElementoBiblioteca[]; carpetas: Carpeta[]; abrir: (token: string) => void; organizar: Organizar }) {
   const tc = useTranslations("media.biblioteca.carpetas");
   const vivos = new Set(elementos.map(medioDe));
   const cuantasSin = elementosVisibles(elementos, { categoria: "menu", enCarpeta: "ninguna", busqueda: "" }, carpetas).length;
-  async function nuevaCarpeta() {
-    const nombre = window.prompt(tc("nombre"))?.trim();
-    if (nombre) await organizar({ accion: "crear", nombre });
-  }
   return (
     <div className="space-y-2">
       <h2 className="titulo-grupo">{tc("titulo")}</h2>
       <ul className="flex flex-wrap gap-2">
         {carpetas.map((c) => <li key={c.token}><button type="button" className="boton max-w-64" onClick={() => abrir(c.token)}><Icono ruta="carpeta" className="size-4" /> <span className="truncate">{c.nombre}</span> <span className="tabular-nums text-tenue">{c.medios.filter((m) => vivos.has(m)).length}</span></button></li>)}
         <li><button type="button" className="boton" onClick={() => abrir("ninguna")}>{tc("sinCarpeta")} <span className="tabular-nums text-tenue">{cuantasSin}</span></button></li>
-        <li><button type="button" className="boton" onClick={() => void nuevaCarpeta()}>+ {tc("nueva")}</button></li>
+        <li><NombreCarpeta organizar={organizar} /></li>
       </ul>
     </div>
   );
@@ -147,10 +183,6 @@ function BarraCarpetas({ elementos, carpetas, abrir, organizar }: { elementos: E
 
 function CabeceraCarpeta({ carpeta, cuantas, volver, organizar }: { carpeta: Carpeta | undefined; cuantas: number; volver: () => void; organizar: Organizar }) {
   const tc = useTranslations("media.biblioteca.carpetas");
-  function renombrar(c: Carpeta) {
-    const nombre = window.prompt(tc("nombre"), c.nombre)?.trim();
-    if (nombre) void organizar({ accion: "renombrar", carpeta: c.token, nombre });
-  }
   function borrar(c: Carpeta) {
     if (window.confirm(tc("confirmar", { nombre: c.nombre }))) void organizar({ accion: "borrar", carpeta: c.token }).then((r) => r && volver());
   }
@@ -161,7 +193,7 @@ function CabeceraCarpeta({ carpeta, cuantas, volver, organizar }: { carpeta: Car
       <span className="text-sm tabular-nums text-tenue">{cuantas}</span>
       {carpeta && (
         <>
-          <button type="button" className="boton" onClick={() => renombrar(carpeta)}>{tc("renombrar")}</button>
+          <NombreCarpeta key={carpeta.token} carpeta={carpeta} organizar={organizar} />
           <button type="button" className="boton boton-peligro" onClick={() => borrar(carpeta)}>{tc("borrar")}</button>
         </>
       )}
@@ -238,7 +270,7 @@ function SinResultados({ vista, actual }: { vista: Vista; actual: CategoriaV | u
   );
 }
 
-function ListaElementos({ visibles, filtro, nombreDe, carpetas, mover, alAsignar }: {
+function ListaElementos({ visibles, filtro, nombreDe, carpetas, mover, alAsignar, seleccion }: {
   visibles: ElementoBiblioteca[];
   /** Al cambiar, se vuelve a la primera página. */
   filtro: string;
@@ -248,12 +280,16 @@ function ListaElementos({ visibles, filtro, nombreDe, carpetas, mover, alAsignar
   mover: (medio: string, carpeta: string | null) => void;
   /** Con esto, cada tarjeta deja decir de qué marca es. */
   alAsignar?: () => Promise<unknown>;
+  seleccion: ReturnType<typeof useEliminarVarios>;
 }) {
-  const { pagina, botones } = usePaginado(visibles, POR_PAGINA, filtro);
+  const t = useTranslations("media.biblioteca");
+  const { pagina, botones } = usePaginado(visibles, POR_PAGINA, filtro, undefined, "geeper:por-ventana:biblioteca");
   const pie = (e: ElementoBiblioteca) => {
     const medio = medioDe(e);
     return (
       <>
+        <AbrirEditor e={e} />
+        {medio && e.categoria === "imagenes" && <Link href={`/imagen?foto=${medio}`} className="px-3 pb-3 text-xs text-acento underline max-sm:px-2">{t("hacerAlgo")}</Link>}
         {carpetas.length > 0 && medio && <MoverA medio={medio} carpetas={carpetas} mover={mover} />}
         {alAsignar && <AsignarNegocio clave={e.clave} negocioId={e.negocioId} alCambiar={alAsignar} />}
       </>
@@ -262,7 +298,7 @@ function ListaElementos({ visibles, filtro, nombreDe, carpetas, mover, alAsignar
   return (
     <>
       <ul className="rejilla-tarjetas gap-3 [--min-tarjeta:12.5rem] max-sm:gap-2 max-sm:[--min-tarjeta:9.5rem]">
-        {pagina.map((e) => <Tarjeta key={e.clave} e={e} categoria={nombreDe(e.categoria)} pie={pie(e)} />)}
+        {pagina.map((e) => <Tarjeta key={e.clave} e={e} categoria={nombreDe(e.categoria)} pie={pie(e)} casilla={seleccion.casilla(e)} marcada={seleccion.marcado(e)} />)}
       </ul>
       {botones}
     </>
@@ -287,7 +323,8 @@ export function Biblioteca() {
   const { carpetas, fallo, organizar } = useCarpetas();
 
   const vista = useMemo<Vista>(() => ({ categoria, enCarpeta, busqueda }), [categoria, enCarpeta, busqueda]);
-  const { visibles: suyos, barra, vacio, abierto } = useDeNegocio(datos?.elementos);
+  const seleccion = useEliminarVarios(recargar);
+  const { visibles: suyos, barra, vacio, abierto } = useDeNegocio(seleccion.quedan(datos?.elementos));
   const elementos = suyos ?? [];
   const visibles = elementosVisibles(elementos, vista, carpetas);
   const resumenes = resumirCategorias(elementos);
@@ -319,7 +356,7 @@ export function Biblioteca() {
     }
     if (visibles.length === 0) return <SinResultados vista={vista} actual={actual} />;
     return (
-      <ListaElementos visibles={visibles} filtro={`${categoria}|${enCarpeta}|${busqueda}|${visibles.length}`} carpetas={carpetas} alAsignar={abierto ? recargar : undefined}
+      <ListaElementos visibles={visibles} filtro={`${categoria}|${enCarpeta}|${busqueda}|${visibles.length}`} carpetas={carpetas} seleccion={seleccion} alAsignar={abierto ? recargar : undefined}
         nombreDe={(id) => (categoria === "menu" ? categorias.find((c) => c.id === id)?.titulo : undefined)}
         mover={(medio, carpeta) => void organizar({ accion: "mover", medio, carpeta })} />
     );
@@ -342,6 +379,7 @@ export function Biblioteca() {
       {error && <Aviso tipo="error">{t("noPudeLeer", { error })}</Aviso>}
       {datos && datos.fallaron.length > 0 && <Aviso tipo="alerta">{t("parteNoLeida")}</Aviso>}
 
+      {!esMenu(vista) && seleccion.barra(visibles)}
       {resultados()}
       {esMenu(vista) && datos && <BarraCarpetas elementos={elementos} carpetas={carpetas} abrir={(token) => ir(`/biblioteca?carpeta=${token}`)} organizar={organizar} />}
       {categoria === "videos" && <p className="text-sm"><Link href="/videos" className="underline">{t("ordenarVideos")}</Link></p>}

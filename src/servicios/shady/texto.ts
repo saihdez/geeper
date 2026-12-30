@@ -1,3 +1,4 @@
+import { NombreRepo } from "@/lib/nombre-repo";
 /**
  * ShadyAI (docs/DECISIONES.md §39): un chat que conversa con Nemotron o con la IA local y que, con
  * Claude Code o Codex (ChatGPT), cambia un repo en una rama aparte que sólo se integra con el «sí» de la persona.
@@ -6,6 +7,8 @@
 import { guiaDelPedido } from "@/lib/marketing/guias";
 import { mapaParaCharla } from "./ahorro";
 import { esSinCensura } from "./enrutador";
+import { APRENDER } from "./aprendido";
+import { COMPROBAR } from "./evidencia";
 import { Contexto, INICIO_RESUMEN, MAX_MENSAJE, opcionesClaude } from "./contexto";
 import { z } from "zod";
 
@@ -16,7 +19,7 @@ export const PUERTO_SHADY_APP = 3323;
  * Sube cada vez que el servicio aprende algo que la página usa (rutas o campos nuevos). Si Geeper encuentra
  * corriendo uno más viejo, lo reinicia solo (cliente.ts), siempre que no haya un cambio trabajando (15: Mapas de código; 17: la charla con Claude lee los repos y las tareas instalan antes de empezar).
  */
-export const VERSION_SHADY = 70;
+export const VERSION_SHADY = 83;
 
 /** Motores para conversar. «auto» = Nemotron Ultra si hay clave; si no, la IA local. */
 export const MOTORES_CHARLA = ["auto", "nemotron-ultra", "nemotron-lightning", "local"] as const;
@@ -32,7 +35,7 @@ export const esModeloCodex = (m: string) => MODELO_CODEX.test(m);
 /** Nemotron o un modelo de esta PC: Codex hace de agente y habla con ellos por un puente (puente-codigo.ts). */
 const MODELO_LIBRE = /^(nvidia:[\w.-]+\/[\w.-]+|nemotron-(ultra|lightning)|basalt:qwen4|lms:[\w.@/][\w.@/-]{0,120}|magnitude:[\w.@/][\w.@/:-]{0,120})$/;
 export type ModeloLibre = `nvidia:${string}` | `gguf:${string}.gguf` | `nemotron-${string}` | `basalt:${string}` | `lms:${string}` | `magnitude:${string}`;
-export const esModeloLibre = (m: string): m is ModeloLibre => MODELO_LIBRE.test(m) || (/^gguf:[\w.-]{1,160}\.gguf$/.test(m) && esSinCensura(m));
+export const esModeloLibre = (m: string): m is ModeloLibre => MODELO_LIBRE.test(m) || (/^gguf:[\w.-]{1,160}\.gguf$/.test(m) && (esSinCensura(m) || /coding|coder/i.test(m)));
 /** Usa la tarjeta de video de esta computadora (y nada sale de ella). */
 export const esModeloDeEstaPc = (m: string) => /^(basalt|lms|gguf|magnitude):/.test(m);
 /** También se pueden elegir las variantes sin censura para programar. */
@@ -66,7 +69,7 @@ export const PERMISOS = ["edits", "auto", "manual", "plan"] as const;
 export type Permisos = (typeof PERMISOS)[number];
 const MODO_CLAUDE: Record<Permisos, string> = { edits: "acceptEdits", auto: "auto", manual: "manual", plan: "plan" };
 
-export const NombreRepo = z.string().regex(/^[a-z][a-z0-9-]{0,40}$/);
+export { NombreRepo };
 
 /** Un modelo concreto: los de `modelosLocales`, `modelosClaude` y `modelosChatgpt` (modelos-ia.ts). */
 const MODELO_LOCAL = /^(claude:(fable|opus|sonnet|haiku|claude-[a-z0-9][a-z0-9.-]{1,60})|chatgpt:[a-z0-9][\w.-]{0,60}|basalt:qwen4|lms:[\w.@/][\w.@/-]*|gguf:[\w.-]+\.gguf|magnitude:[\w.@/][\w.@/:-]{0,120}|nvidia:[\w.-]+\/[\w.-]+)$/;
@@ -122,11 +125,17 @@ export const PERMITIDO_CLAUDE = [
   "Bash(astryx search:*)", "Bash(astryx component:*)", "Bash(astryx docs:*)", "Bash(astryx build:*)", "Bash(astryx template:*)",
   // Componentes de React Bits del catálogo de esta PC: busca y copia al repo, sin red ni paquetes nuevos.
   "Bash(bits:*)",
+  // Documentación de la versión instalada de una librería (Context7): sólo salen el nombre del paquete y la pregunta.
+  "Bash(docs-al-dia:*)",
+  // Quién usa una función y qué se afecta de rebote: sólo lee el repo, sin red.
+  "Bash(quien-usa:*)",
+  "Bash(calidad-codigo:*)",
 ];
 
 const AHORRO = "Busca primero, lee por rangos y filtra salidas largas. Agrupa consultas y pruebas. Si falta contexto, pide sólo el fragmento omitido. Evita releer archivos y repetir planes.";
-/** Escribir poco código y sin rodeos: lo esencial de la skill nano-coding de nanolize (NVIDIA, Apache-2.0). */
-export const NANO = "Escribe el código mínimo que cumple lo pedido: reusa lo que ya hay en el repo, la biblioteca estándar y las dependencias instaladas antes de escribir algo nuevo; sin opciones, capas, envoltorios ni archivos para un solo uso. Respeta las convenciones del repo y conserva tipos, validaciones, mensajes de error y comportamiento.";
+/** Escribir poco código y sin rodeos: lo esencial de la skill nano-coding de nanolize (NVIDIA, Apache-2.0), y cómo arreglar, de Superpowers y Ponytail (MIT). */
+export const NANO = "Escribe el código mínimo que cumple lo pedido: reusa lo que ya hay en el repo, la biblioteca estándar y las dependencias instaladas antes de escribir algo nuevo; sin opciones, capas, envoltorios ni archivos para un solo uso. Respeta las convenciones del repo y conserva tipos, validaciones, mensajes de error y comportamiento. Antes de cambiar una función mira quién la usa (`quien-usa <nombre>`, si existe), y no toques código que el pedido no necesita. Un fallo se arregla en su causa, una sola vez, y deja una prueba que falle sin el arreglo; si tres intentos no lo resuelven, para y cuenta qué descartaste. Nunca lo pongas en verde saltando o borrando pruebas, callando errores (ts-ignore, eslint-disable, catch vacío) ni bajando límites. La lógica nueva que pueda romperse lleva una prueba corta. Antes de cerrar un cambio de código corre `calidad-codigo --cambios` (si existe): dice si copiaste algo que ya había o dejaste una función más enredada; son señales, corrige sólo lo tuyo. Si el pedido admite dos lecturas, di cuál tomaste.";
+const DOCS = "Antes de usar una API de una librería que no veas ya usada en el repo, o de subirla de versión, mira la documentación de la versión instalada: `docs-al-dia <paquete> \"pregunta en inglés\"` o `docs-al-dia subir <paquete> [versión]`; sin datos privados ni código en la pregunta.";
 /** Interfaz: lo esencial de las skills de Emil Kowalski (MIT) y, al final, tres reglas de Astryx (Meta, MIT). `tests/movimiento.test.ts` lo exige en Geeper. */
 export const INTERFAZ = "Si tocas interfaz: no animes lo que se usa cien veces al día ni lo que se hace con el teclado; ease-out con curva marcada y menos de 300 ms; sólo transform y opacity, nunca «transition: all», ease-in ni scale(0); respuesta al apretar (:active), :hover que mueve sólo con ratón, prefers-reduced-motion, 100dvh en vez de 100vh, y que aguante textos largos, vacíos y 390 px de ancho. Texto con contraste de 4,5:1 en claro y oscuro, el foco con :focus-visible, y Enter no manda mientras se compone una letra (isComposing).";
 /** Diseño y textos: lo esencial de Taste Skill (Leonxlnx, MIT) y Hallmark (Together AI, MIT), para que nada parezca hecho por IA. */
@@ -138,9 +147,9 @@ export function instruccionesClaude(ultracode = false): string {
     // Igual en todas las tareas (sin la rama ni la carpeta): así el comienzo de la conversación se reusa del caché.
     "Trabajas desde ShadyAI, en una copia aparte del repo, en su propia rama. La persona revisa tus cambios y decide si se integran.",
     "Sigue el CLAUDE.md/AGENTS.md del repo. Las dependencias ya están instaladas; si aun así falta node_modules, `pnpm install --frozen-lockfile --prefer-offline --reporter=silent`.",
-    AHORRO, NANO, INTERFAZ, DISENO, ...(ultracode ? [] : [SOLO]),
+    AHORRO, NANO, DOCS, INTERFAZ, DISENO, ...(ultracode ? [] : [SOLO]),
     "No subas nada, no toques datos reales ni la GPU, no leas secretos. Al terminar, haz commit en esta rama (Conventional Commits en español)",
-    "y resume en español simple qué cambiaste, qué probaste y qué falta probar.",
+    "y resume en español simple qué cambiaste, qué probaste y qué falta probar.", APRENDER, COMPROBAR,
   ].join(" ");
 }
 
@@ -172,7 +181,7 @@ export function instruccionesCodex(rama: string): string {
     `ShadyAI, copia aislada (rama ${rama}). La persona decide si integra tus cambios.`,
     "Sigue AGENTS.md/CLAUDE.md. Sin red ni instalaciones que la requieran.", AHORRO, NANO, INTERFAZ, DISENO, SOLO,
     "No subas nada, no toques datos reales ni la GPU, no leas secretos (.env*, claves, ~/.ssh, ~/.config). No hagas commit: ShadyAI guarda tus cambios.",
-    "Al terminar, resume en español simple qué cambiaste, qué probaste y qué falta probar.",
+    "Al terminar, resume en español simple qué cambiaste, qué probaste y qué falta probar.", APRENDER, COMPROBAR,
   ].join(" ");
 }
 
@@ -210,6 +219,10 @@ export function argsClaude(o: Contexto & { pedido: string; rama: string; modelo:
 export interface EventoShady {
   tipo: "texto" | "herramienta" | "fin" | "error" | "aviso";
   texto: string;
+  /** De un comando: entero, el id de su herramienta y si falló (evidencia.ts). */
+  comando?: string;
+  id?: string;
+  fallo?: boolean;
 }
 
 /**
@@ -238,9 +251,9 @@ export function leerEventoClaude(linea: string): EventoShady[] {
   }
   if (e.type === "assistant" && Array.isArray(e.message?.content)) {
     const out: EventoShady[] = [];
-    for (const b of e.message.content as { type?: string; text?: string; name?: string; input?: Record<string, unknown> }[]) {
+    for (const b of e.message.content as { type?: string; id?: string; text?: string; name?: string; input?: Record<string, unknown> }[]) {
       if (b.type === "text" && b.text?.trim()) out.push({ tipo: "texto", texto: b.text.trim() });
-      if (b.type === "tool_use" && b.name) out.push({ tipo: "herramienta", texto: resumenHerramienta(b.name, b.input ?? {}) });
+      if (b.type === "tool_use" && b.name) out.push({ tipo: "herramienta", texto: resumenHerramienta(b.name, b.input ?? {}), ...(b.name === "Bash" && typeof b.input?.command === "string" ? { comando: b.input.command.slice(0, 2000), id: b.id } : {}) });
     }
     return out;
   }

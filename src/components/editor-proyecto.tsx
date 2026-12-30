@@ -6,6 +6,7 @@ import { Plegado, SoloAvanzado } from "./solo-avanzado";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Aviso, Barra, BotonReintentar, Estado, archivo, fecha, haceCuanto, numero, pedir, postJson, segundos, useSondeo } from "./comun";
+import { EnsayoProyecto } from "./ensayo-escena";
 import { ACCEPT_IMAGEN, esVector } from "@/lib/formatos-vector";
 import { useExplicarError, useFraseServidor } from "@/i18n/textos";
 import { useFraseDatos } from "@/i18n/datos";
@@ -15,6 +16,8 @@ import { VistaEnVivo, type IrA } from "./vista-en-vivo";
 import { ListaTrabajos } from "./lista-trabajos";
 import { ListaPublicaciones, PanelPublicar, type PublicacionV } from "./panel-publicar";
 import { PanelAnimar, type OpcionesAnimar } from "./panel-animar";
+import { RevisarDibujos } from "./revisar-dibujos";
+import { PanelFirefly } from "./panel-firefly";
 import { PanelImagenEscena } from "./panel-imagen-escena";
 import { PanelPortada } from "./panel-portada";
 import { InformeTraduccion, PanelTraducir, type InformeTraduccionV } from "./panel-traducir";
@@ -22,6 +25,8 @@ import { ElegirVoz, type MotorVoz } from "./elegir-voz";
 import { PanelEfectosSonido } from "./panel-efectos-sonido";
 import { PanelCreditos } from "./panel-creditos";
 import { PanelMusica } from "./panel-musica";
+import { BuscarLibre } from "./buscar-libre";
+import { PanelFotosReales } from "./panel-fotos-reales";
 import { PanelAnimados } from "./panel-animados";
 import { PanelOnda } from "./panel-onda";
 import { PanelPlanos } from "./panel-planos";
@@ -99,7 +104,7 @@ interface Vista {
     lote: { nombre: string } | null;
     publicaciones: PublicacionV[];
   };
-  p: { voz: { motor: string; voz: string; velocidad: number; idioma: string; acento?: "latino" }; origen?: { traduccion?: InformeTraduccionV }; mostrar: { de: string; a: string }[]; formato: string; plantilla: string; onda?: { posicion: "arriba" | "centro" | "abajo" } } | null;
+  p: { voz: { motor: string; voz: string; velocidad: number; idioma: string; acento?: "latino" }; origen?: { traduccion?: InformeTraduccionV }; mostrar: { de: string; a: string }[]; formato: string; plantilla: string; comercial: boolean; onda?: { posicion: "arriba" | "centro" | "abajo" } } | null;
   escenas: EscenaV[];
   total: number;
   extras: ExtrasV | null;
@@ -170,6 +175,10 @@ export function escenaDeFrase(f: Pick<FraseQc, "texto"> & { t?: number }, escena
   return mejor?.e ?? null;
 }
 
+/** Los momentos en negro o mudos que midió la revisión, para saber dónde mirar. */
+const tramosDe = (g?: Regla) => (g && ["negro", "silencio"].includes(g.id) && Array.isArray(g.medido) ? (g.medido as { inicio: number; dur: number }[]) : []);
+const minutos = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+
 export function InformeQc({ r, slug, vectorizar, escenas = [] }: { r: Render; slug: string; vectorizar?: Vectorizar; escenas?: EscenaFrases[] }) {
   const te = useTranslations("editor.editorProyecto");
   const fr = useFraseServidor();
@@ -182,9 +191,11 @@ export function InformeQc({ r, slug, vectorizar, escenas = [] }: { r: Render; sl
       <p className={`text-base font-medium ${color}`}>{res.estado === "listo" ? "✓ " : res.estado === "con-avisos" ? "! " : "✗ "}{res.titulo}</p>
       {[...res.bloquean.map((x) => ({ ...x, bloquea: true })), ...res.avisos.map((x) => ({ ...x, bloquea: false }))].map((x) => {
         const e = explicarReglaT(te, x);
+        const tramos = tramosDe(inf.reglas.find((g) => g.id === x.id));
         return (
           <div key={x.id} className={`rounded-lg border p-3 text-sm ${x.bloquea ? "border-red-900 bg-red-950/30" : "border-amber-900 bg-amber-950/20"}`}>
             <p className="font-medium">{x.bloquea ? te("hayQueArreglar") : te("paraMirar")}{e.que}</p>
+            {tramos.length > 0 && <p className="mt-1 tabular-nums">{te("enQueMomento", { lista: tramos.map((t) => `${minutos(t.inicio)} (${numero(t.dur, 1)} s)`).join(" · ") })}</p>}
             <p className="mt-1 text-tenue">{te("queHacer", { hacer: e.hacer })}</p>
             {e.frases.length > 0 && (
               <ul className="mt-2 space-y-1">
@@ -320,7 +331,27 @@ export function EditorGrupo({ g, onGuardar, onQuitar, corregido, repartido = fal
   );
 }
 
-function TarjetaEscena({ e, anterior, slug, proyectoId, total, formato, estilo, editar, editarOk, subirClip, regenerarVoz, reencuadrar, animar, ocupado, vozReal, preguntaVoz }: {
+/** Lo que se usa menos, plegado: otra imagen, animarla, 3D, avatar… */
+function MasDeEscena({ e, slug, proyectoId, ocupado, formato, animar }: {
+  e: EscenaV; slug: string; proyectoId: string; ocupado: boolean; formato: string; animar: (escena: string, opciones: OpcionesAnimar) => Promise<void>;
+}) {
+  const te = useTranslations("editor.editorProyecto");
+  return (
+    <Plegado titulo={te("masEscena")}>
+      <PanelImagenEscena proyectoId={proyectoId} escena={e.id} numero={e.indice + 1} ocupado={ocupado} />
+      <PanelFirefly proyectoId={proyectoId} escena={e.id} numero={e.indice + 1} ocupado={ocupado} descripcion={e.visual.prompt} texto={e.texto} segundos={e.duracion} formato={formato}
+        imagen={e.visual.tipo === "imagen" ? archivo(`${slug}/${e.visual.ruta}`, true) : null} />
+      <PanelAnimar proyectoId={proyectoId} escena={e.id} numero={e.indice + 1} ocupado={ocupado} animar={animar} />
+      {(e.visual.tipo === "imagen" || e.visual.source === "mpt") && <PanelCamara3d proyectoId={proyectoId} escena={e.id} numero={e.indice + 1} ocupado={ocupado} />}
+      <PanelAvatarEscena proyectoId={proyectoId} escena={e.id} numero={e.indice + 1} ocupado={ocupado} />
+      <PanelEscena3d proyectoId={proyectoId} escena={e.id} numero={e.indice + 1} ocupado={ocupado} formato={formato} duracion={e.duracion} />
+      {e.visual.tipo === "video" && e.visual.source === "archivo" && <SoloAvanzado><EditarEnBlender proyectoId={proyectoId} escena={e.id} numero={e.indice + 1} ocupado={ocupado} /></SoloAvanzado>}
+      {e.visual.tipo === "video" && <PanelRehacer proyectoId={proyectoId} escena={e.id} numero={e.indice + 1} ocupado={ocupado} miniatura={miniatura(slug, e)} />}
+    </Plegado>
+  );
+}
+
+function TarjetaEscena({ e, anterior, slug, proyectoId, total, formato, estilo, editar, editarOk, subirClip, ponerFoto, comercial, regenerarVoz, reencuadrar, animar, ocupado, vozReal, preguntaVoz }: {
   e: EscenaV; anterior?: EscenaV;
   /** UX-12: si regenerar sólo esta escena deja el video con dos voces, qué preguntar antes. */
   preguntaVoz: string | null; slug: string; proyectoId: string; total: number; ocupado: boolean; formato: string; estilo: EstiloV | null;
@@ -330,11 +361,16 @@ function TarjetaEscena({ e, anterior, slug, proyectoId, total, formato, estilo, 
   /** Como `editar`, pero dice si se guardó (el campo del subtítulo sólo se limpia si salió bien). */
   editarOk: (ed: object) => Promise<boolean>;
   subirClip: (escena: string, f: File) => Promise<void>;
+  /** Una foto libre de internet; si falla, lo dice la ventana donde se eligió. */
+  ponerFoto: (escena: string, m: { busqueda: string; id: string }) => Promise<void>;
+  /** Un anuncio: sólo fotos que no pidan nombrar al autor. */
+  comercial: boolean;
   regenerarVoz: (escena: string | null) => Promise<void>;
   reencuadrar: (escena: string, layout: string) => Promise<void>;
   animar: (escena: string, opciones: OpcionesAnimar) => Promise<void>;
 }) {
   const te = useTranslations("editor.editorProyecto");
+  const tl = useTranslations("mediosLibres");
   const fr = useFraseServidor();
   const [preguntando, setPreguntando] = useState(false);
   const reparto = repartoDeGrupos(e.grupos, e.correcciones);
@@ -376,6 +412,8 @@ function TarjetaEscena({ e, anterior, slug, proyectoId, total, formato, estilo, 
             <input type="file" accept={`video/*,${ACCEPT_IMAGEN}`} className="sr-only" disabled={ocupado}
               onChange={(ev) => { const f = ev.target.files?.[0]; if (f) void subirClip(e.id, f); ev.target.value = ""; }} />
           </label>
+          <BuscarLibre tipo="imagen" texto={tl("enEscena")} usar={tl("usarFoto")} ocupado={ocupado} sinCredito={comercial} sugerida={e.visual.source === "mpt" && typeof e.visual.prompt === "string" ? e.visual.prompt : ""}
+            elegir={(m) => ponerFoto(e.id, m)} />
           {e.visual.tipo === "video" && (
             // A11-09: dos botones (antes, un menú que ya encolaba el trabajo al moverse con las flechas).
             <span role="group" aria-label={te("pantallaDividida")} className="flex flex-wrap gap-2">
@@ -401,15 +439,7 @@ function TarjetaEscena({ e, anterior, slug, proyectoId, total, formato, estilo, 
         )}
         <EfectosEscena escena={e.id} indice={e.indice} efectos={e.efectos} estilo={estilo} formato={formato}
           imgA={anterior ? miniatura(slug, anterior) : undefined} imgB={miniatura(slug, e)} editar={editar} ocupado={ocupado} />
-        <Plegado titulo={te("masEscena")}>
-        <PanelImagenEscena proyectoId={proyectoId} escena={e.id} numero={e.indice + 1} ocupado={ocupado} />
-        <PanelAnimar proyectoId={proyectoId} escena={e.id} numero={e.indice + 1} ocupado={ocupado} animar={animar} />
-        {(e.visual.tipo === "imagen" || e.visual.source === "mpt") && <PanelCamara3d proyectoId={proyectoId} escena={e.id} numero={e.indice + 1} ocupado={ocupado} />}
-        <PanelAvatarEscena proyectoId={proyectoId} escena={e.id} numero={e.indice + 1} ocupado={ocupado} />
-        <PanelEscena3d proyectoId={proyectoId} escena={e.id} numero={e.indice + 1} ocupado={ocupado} formato={formato} duracion={e.duracion} />
-        {e.visual.tipo === "video" && e.visual.source === "archivo" && <SoloAvanzado><EditarEnBlender proyectoId={proyectoId} escena={e.id} numero={e.indice + 1} ocupado={ocupado} /></SoloAvanzado>}
-        {e.visual.tipo === "video" && <PanelRehacer proyectoId={proyectoId} escena={e.id} numero={e.indice + 1} ocupado={ocupado} miniatura={miniatura(slug, e)} />}
-        </Plegado>
+        <MasDeEscena e={e} slug={slug} proyectoId={proyectoId} ocupado={ocupado} formato={formato} animar={animar} />
       </div>
     </li>
   );
@@ -472,10 +502,12 @@ interface CtxEditor {
   regenerarVoz: (escena: string | null) => Promise<void>;
   rehacerVoces: (ids: string[], numeros: number[]) => Promise<void>;
   alinearMusica: () => Promise<void>;
+  ponerSonidos: () => Promise<void>;
   arreglarTodo: () => Promise<void>;
   vectorizarImagen: (asset: string, donde: string) => Promise<void>;
   subirLibre: (f: File, pista: string, inicio: number, licencia: string) => Promise<void>;
   subirClip: (escena: string, f: File) => Promise<void>;
+  ponerFoto: (escena: string, m: { busqueda: string; id: string }) => Promise<void>;
   reencuadrar: (escena: string, layout: string) => Promise<void>;
   animar: (escena: string, opciones: OpcionesAnimar) => Promise<void>;
   alDia: (numero: number) => boolean;
@@ -564,6 +596,11 @@ function EditorVentanas({ id }: { id: string }) {
   };
   const editar = async (ed: object) => { await editarOk(ed); };
   const editarVarias = (eds: object[]) => hacer(() => guardar(eds), guardado());
+  const ponerFoto = async (escena: string, m: { busqueda: string; id: string }) => {
+    await postJson(`/api/proyectos/${id}/medios-libres`, { busqueda: m.busqueda, medio: m.id, escena });
+    await hacer(() => Promise.resolve(), guardado());
+    setSalto((s) => ({ escena, vez: (s?.vez ?? 0) + 1 }));
+  };
   const subirClip = (escena: string, f: File) => hacer(async () => {
     const fd = new FormData();
     fd.set("escena", escena);
@@ -600,6 +637,7 @@ function EditorVentanas({ id }: { id: string }) {
     const r = await postJson<{ cambio: boolean; motivo?: string }>(`/api/proyectos/${id}/musica`, {});
     if (!r.cambio) throw new Error(r.motivo ?? te("musicaNo"));
   }, te("musicaAlineada"));
+  const ponerSonidos = () => hacer(() => postJson(`/api/proyectos/${id}/sonidos-solos`, {}), te("sonidosPuestos"));
   /** Corrige de una vez lo que marcó la revisión y vuelve a crear el video. */
   const arreglarTodo = () => hacer(async () => {
     const { hecho, quedan } = await postJson<{ hecho: Arreglo[]; quedan: string[] }>(`/api/proyectos/${id}/arreglar`, {});
@@ -682,7 +720,7 @@ function EditorVentanas({ id }: { id: string }) {
     id, te, tf, idioma, fr, frd, explicarError, v, pl, ocupado, caras, setCaras, dejarComoEstaba, mostrarTxt, setMostrarTxt, setPestana,
     pasoActivo, irPaso, paso, modo, irA, fila, p, escenas, render, renderAlDia, enCurso, fallo, otroActivo, activos, deshacer, notaActual,
     volverA, qc, avisoRapidos, otraVoz, textoMostrar, asistente, recargar, hacer, editar, editarOk, editarVarias, renderizar, usarVoz,
-    regenerarVoz, rehacerVoces, alinearMusica, arreglarTodo, vectorizarImagen, subirLibre, subirClip, reencuadrar, animar, alDia,
+    regenerarVoz, rehacerVoces, alinearMusica, ponerSonidos, arreglarTodo, vectorizarImagen, subirLibre, subirClip, ponerFoto, reencuadrar, animar, alDia,
   };
 
   return (
@@ -699,6 +737,7 @@ function EditorVentanas({ id }: { id: string }) {
       <AvisoCaras c={c} />
       <AvisoOtroTrabajo c={c} />
       <AvisoCreacion c={c} />
+      <RevisarDibujos id={id} escenas={escenas.map((e) => ({ id: e.id, indice: e.indice, texto: e.texto, imagen: miniatura(c.fila.slug, e) }))} ocupado={ocupado} hacer={hacer} />
       <NavPasos c={c} />
       <PasoVistaPrevia c={c} />
       <PasoEscenas c={c} />
@@ -861,9 +900,12 @@ function AvisoCreacion({ c }: { c: CtxEditor }) {
         if (c.fase === "pausa") return <Aviso tipo="info">{te("pausaCreacion")}</Aviso>;
         if (activos.some((t) => t.tipo === "proyecto.traducir")) return <Aviso tipo="info">{te("traduciendo")}</Aviso>;
         return (
-          <Aviso tipo="info">
-            {te("haciendoTu", { ahora: c.trabajo?.etapa && c.fase === "en-curso" ? te("ahoraEtapa", { etapa: c.trabajo.etapa }) : "" })}
-          </Aviso>
+          <>
+            <Aviso tipo="info">
+              {te("haciendoTu", { ahora: c.trabajo?.etapa && c.fase === "en-curso" ? te("ahoraEtapa", { etapa: c.trabajo.etapa }) : "" })}
+            </Aviso>
+            {activos.some((x) => x.tipo === "accion.crear") && <EnsayoProyecto id={fila.id} />}
+          </>
         );
       })()}
     </>
@@ -899,7 +941,7 @@ function NavPasos({ c }: { c: CtxEditor }) {
 }
 
 function PasoVistaPrevia({ c }: { c: CtxEditor }) {
-  const { id, te, tf, v, ocupado, setPestana, pasoActivo, modo, irA, fila, p, escenas, render, renderAlDia, enCurso, asistente, recargar, hacer, editarVarias, renderizar, alinearMusica, vectorizarImagen } = c;
+  const { id, te, tf, v, ocupado, setPestana, pasoActivo, modo, irA, fila, p, escenas, render, renderAlDia, enCurso, asistente, recargar, hacer, editarVarias, renderizar, alinearMusica, ponerSonidos, vectorizarImagen } = c;
 
   /** El último video creado, con cómo salió y lo que se puede descargar. */
   function ultimoVideo(render: NonNullable<CtxEditor["render"]>) {
@@ -973,7 +1015,7 @@ function PasoVistaPrevia({ c }: { c: CtxEditor }) {
             )}
           </div>
           <PanelTodo3d proyectoId={id} alCambiar={() => void recargar()} />
-          <PanelAsistente proyectoId={id} datos={asistente.datos} version={fila.versionActual} ocupado={ocupado} editarVarias={editarVarias} renderizar={renderizar} alinearMusica={alinearMusica}
+          <PanelAsistente proyectoId={id} datos={asistente.datos} version={fila.versionActual} ocupado={ocupado} editarVarias={editarVarias} renderizar={renderizar} alinearMusica={alinearMusica} ponerSonidos={ponerSonidos}
             volverA={(numero) => hacer(() => postJson(`/api/proyectos/${id}/version`, { numero }), te("volvisteAntes", { n: numero }))} />
           {p?.origen?.traduccion && <InformeTraduccion informe={p.origen.traduccion} escenas={escenas.map((e) => ({ id: e.id, numero: e.indice + 1 }))} />}
         </section>
@@ -983,7 +1025,7 @@ function PasoVistaPrevia({ c }: { c: CtxEditor }) {
 }
 
 function PasoEscenas({ c }: { c: CtxEditor }) {
-  const { id, te, v, ocupado, pasoActivo, fila, p, escenas, editar, editarOk, regenerarVoz, subirClip, reencuadrar, animar } = c;
+  const { id, te, v, ocupado, pasoActivo, fila, p, escenas, editar, editarOk, regenerarVoz, subirClip, ponerFoto, reencuadrar, animar } = c;
   return (
     <>
       {escenas.length > 0 && (
@@ -1000,7 +1042,7 @@ function PasoEscenas({ c }: { c: CtxEditor }) {
                 contenido: (
                   <ul className="list-none" aria-label={te("escena", { n: e.indice + 1 })}>
                     <TarjetaEscena e={e} anterior={escenas[i - 1]} slug={fila.slug} total={escenas.length} formato={p?.formato ?? fila.formato}
-                      estilo={v.extras?.estilo ?? null} editar={editar} editarOk={editarOk} subirClip={subirClip} regenerarVoz={regenerarVoz} reencuadrar={reencuadrar} animar={animar} proyectoId={id} ocupado={ocupado}
+                      estilo={v.extras?.estilo ?? null} editar={editar} editarOk={editarOk} subirClip={subirClip} ponerFoto={ponerFoto} comercial={p?.comercial ?? false} regenerarVoz={regenerarVoz} reencuadrar={reencuadrar} animar={animar} proyectoId={id} ocupado={ocupado}
                       vozReal={Boolean(v.extras?.clip)} preguntaVoz={preguntaVozEscena(te, e.id, escenas, v.voces ?? null)} />
                   </ul>
                 ),
@@ -1101,10 +1143,11 @@ function PasoAjustes({ c }: { c: CtxEditor }) {
               <PanelEstilo estilo={v.extras.estilo} escenas={escenas} formato={p.formato} imgs={escenas.slice(0, 2).map((e) => miniatura(fila.slug, e))}
                 editar={editar} editarVarias={editarVarias} ocupado={ocupado} />
             ) },
+            (escenas.some((e) => e.visual.source === "mpt" || (e.visual.source === "wan" && e.visual.tipo === "imagen") || e.visual.asset.startsWith("libre-"))) && { id: "fotos", titulo: te("vFotos"), detalle: te("vFotosDet"), contenido: <PanelFotosReales proyectoId={id} ocupado={ocupado} /> },
             v.extras && { id: "musica", titulo: te("vMusica"), detalle: te("vMusicaDet"), contenido: <PanelMusica proyectoId={id} ocupado={ocupado} alCambiar={() => void recargar()} /> },
             v.extras && { id: "sonidos", titulo: te("vSonidos"), detalle: te("vSonidosDet"), contenido: (
               <>
-                <PanelEfectosSonido proyectoId={id} escenas={escenas.map((e) => ({ numero: e.indice + 1, inicio: e.inicio }))} total={v.total} ocupado={ocupado} alCambiar={() => void recargar()} />
+                <PanelEfectosSonido proyectoId={id} escenas={escenas.map((e) => ({ numero: e.indice + 1, inicio: e.inicio }))} total={v.total} comercial={p.comercial} ocupado={ocupado} alCambiar={() => void recargar()} />
                 <PanelOnda proyectoId={id} posicion={p.onda?.posicion ?? null} ocupado={ocupado} alCambiar={() => void recargar()} />
               </>
             ) },
@@ -1166,7 +1209,7 @@ function PasoFinal({ c }: { c: CtxEditor }) {
             <div className="tarjeta p-4"><PanelTraducir proyectoId={id} idiomaActual={p.voz.idioma} ocupado={ocupado} /></div>
           ) },
           p && { id: "otro-editor", titulo: te("vOtroEditor"), detalle: te("vOtroEditorDet"), perezoso: true, contenido: (
-            <div className="tarjeta p-4"><PanelOtroEditor proyectoId={id} version={fila.versionActual} /></div>
+            <PanelOtroEditor proyectoId={id} version={fila.versionActual} />
           ) },
           { id: "historial", titulo: te("vHistorial"), detalle: te("vHistorialDet"), ancla: "historial", contenido: (
             <div className="tarjeta p-4">

@@ -1,9 +1,11 @@
 "use client";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { leerBorradorDemo, MAX_CARACTERES_DEMO, segundosEstimados } from "@/lib/demo-web";
+import { dejarGrabacion, grabacionLista } from "@/lib/grabacion-lista";
 import { Aviso, postJson, useSondeo, LineaFalta } from "./comun";
+import { Grabador } from "./grabador";
 
 interface Plantilla {
   slug: string;
@@ -58,7 +60,9 @@ export function FormDemo() {
   const [plantilla, setPlantilla] = useState(borrador.plantilla ?? "");
   const [propio, setPropio] = useState(borrador.propio ?? false);
   const [fuente, setFuente] = useState<"link" | "grabacion">(borrador.fuente ?? "link");
-  const [archivo, setArchivo] = useState<File | null>(null);
+  // Puede venir recién hecha de «Grabar la pantalla»; se usa una vez.
+  const [archivo, setArchivo] = useState<File | null>(grabacionLista);
+  useEffect(() => dejarGrabacion(null), []);
   const [subida, setSubida] = useState<number | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -128,6 +132,7 @@ export function FormDemo() {
         {conGrabacion && (
           <div className="mb-3 space-y-2">
             <p className="etiqueta">{t("tuGrabacion")}</p>
+            {!archivo && <><p className="text-xs text-tenue">{t("grabDesc")}</p><Grabador sinSonido alTerminar={setArchivo} /></>}
             {/* El control del navegador dice «Choose File» en inglés: va oculto y se usa este botón. */}
             <div className="flex flex-wrap items-center gap-3">
               <label className="boton cursor-pointer focus-within:ring-2 focus-within:ring-sky-400">

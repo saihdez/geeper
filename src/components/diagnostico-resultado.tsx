@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { bandaDe, costoAMano, cuentasTienda, porArreglar, type Diagnostico, type Revision, type VideoCanal } from "@/lib/diagnostico/tipos";
+import { bandaDe, costoAMano, cuentasTienda, empeoro, porArreglar, type Diagnostico, type Revision, type VideoCanal } from "@/lib/diagnostico/tipos";
 import { Campo, Seccion } from "./anuncios/ui";
 import { archivo, Aviso, haceCuanto, numero, postJson, segundos } from "./comun";
 import { SelectorModelo } from "./selector-modelo";
@@ -129,7 +129,9 @@ function Cuentas({ tienda }: { tienda: boolean }) {
 /** El nombre, la nota y cuánto cambió desde la revisión anterior. */
 function LaNota({ d, anterior }: { d: Diagnostico; anterior?: Diagnostico }) {
   const t = useTranslations("diagnostico");
+  const texto = useTextos();
   const { nota } = d.resultado;
+  const danado = empeoro(d, anterior);
   const cambio = nota !== null && anterior?.resultado.nota != null ? nota - anterior.resultado.nota : null;
   return (
     <div>
@@ -141,6 +143,7 @@ function LaNota({ d, anterior }: { d: Diagnostico; anterior?: Diagnostico }) {
         </p>
       )}
       {cambio !== null && <p className="mt-1 text-sm text-tenue">{t(`cambio.${cambio > 0 ? "sube" : cambio < 0 ? "baja" : "igual"}`, { n: Math.abs(cambio), cuando: haceCuanto(anterior!.creado) })}</p>}
+      {danado.length > 0 && <p className="mt-1 text-sm text-amber-300">{t("empeoro", { lista: danado.map((r) => texto(r, "que")).join(", ") })}</p>}
     </div>
   );
 }

@@ -56,13 +56,17 @@ export function ordenExplorador(lugar: Lugar, ruta: string, marcar: boolean, rus
   return ["explorer.exe", [marcar ? `/select,${ruta}` : ruta]];
 }
 
-function lanzar([cmd, args]: [string, string[]]): Promise<void> {
+/** Abre un programa y lo deja andando por su cuenta. */
+export function lanzar([cmd, args]: [string, string[]]): Promise<void> {
   return new Promise((ok, mal) => {
     const h = spawn(cmd, args, { detached: true, stdio: "ignore", windowsHide: false });
     h.once("error", mal);
     h.once("spawn", () => (h.unref(), ok()));
   });
 }
+
+/** Abre un programa de Windows como si la persona le hiciera doble clic: sigue abierto aunque Geeper se cierre. */
+export const abrirPrograma = (rutaWindows: string): Promise<void> => lanzar(["explorer.exe", [rutaWindows]]);
 
 async function abrir(ruta: string, marcar: boolean): Promise<void> {
   try {
@@ -75,6 +79,14 @@ async function abrir(ruta: string, marcar: boolean): Promise<void> {
     throw new Error("No se pudo abrir el explorador de archivos en esta computadora.");
   }
 }
+
+/** La orden que abre una dirección en el navegador de la persona; desde WSL, el de Windows (función pura). */
+export function ordenNavegador(lugar: Lugar, url: string): [string, string[]] {
+  return [{ mac: "open", linux: "xdg-open", windows: "explorer.exe", wsl: "explorer.exe" }[lugar], [url]];
+}
+
+export const abrirEnNavegador = (url: string): Promise<void> =>
+  lanzar(ordenNavegador(LUGAR, url)).catch(() => { throw new Error("No pude abrir el navegador. Ábrelo tú y entra a Geeper desde ahí."); });
 
 export const abrirCarpeta = (dir: string) => abrir(dir, false);
 /** Abre la carpeta de `archivo` con el archivo señalado. */

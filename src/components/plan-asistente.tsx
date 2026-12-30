@@ -7,6 +7,7 @@
  * que termine antes del siguiente («crea un video, tradúcelo y publícalo»). Lo que ya empezó sigue en «En marcha»
  * aunque la persona pare el plan.
  */
+import { pasarVoz } from "./voz-relevo";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useSyncExternalStore } from "react";
@@ -69,6 +70,35 @@ export function proponerPlan(pasos: Paso[], proyecto: string | null): string {
   const id = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
   guardarPlan({ id, pasos: pasos.map((p) => ({ ...p, estado: "pendiente" })), proyecto, estado: "propuesto" });
   return id;
+}
+
+/** El plan que espera un «sí» (para quien lo aprueba hablando). */
+export const planPropuesto = (): Plan | null => { const p = leer(); return p?.estado === "propuesto" ? p : null; };
+
+/**
+ * El «sí» dicho en voz alta. Empieza sólo si no falta ningún dato y ningún paso pide un permiso aparte ni publica: ésos
+ * se aprueban en la pantalla, viendo qué va a pasar. Devuelve si empezó.
+ */
+export function aprobarHablando(id: string, proyectoAbierto: string | null): boolean {
+  const p = planPropuesto();
+  const proyecto = p?.proyecto ?? proyectoAbierto;
+  if (!p || p.id !== id || p.pasos.some((x) => x.mano === "video.publicar" || x.aparte || x.faltan.length)) return false;
+  if (!proyecto && p.pasos.some((x, i) => x.usaProyecto && !p.pasos.slice(0, i).some((y) => y.mano === "video.crear"))) return false;
+  guardarPlan({ ...p, proyecto, estado: "corriendo" });
+  return true;
+}
+
+export function cancelarPlan(id: string) {
+  const p = planPropuesto();
+  if (p?.id === id) guardarPlan({ ...p, estado: "cancelado" });
+}
+
+/** Detiene el plan que está en marcha; el paso que ya empezó puede terminar. Dice si había uno. */
+export function pararPlan(): boolean {
+  const p = leer();
+  if (p?.estado !== "corriendo") return false;
+  guardarPlan({ ...p, estado: "cancelado" });
+  return true;
 }
 
 const cambiarPaso = (p: Plan, i: number, cambio: Partial<PasoPlan>): Plan => ({ ...p, pasos: p.pasos.map((x, j) => (j === i ? { ...x, ...cambio } : x)) });
@@ -164,6 +194,8 @@ async function pedirConPermiso(p: Plan, i: number, paso: PasoPlan): Promise<Resu
 /** Lleva a la persona a donde sigue el paso, si no se hace aquí. */
 function irADonde(r: ResultadoMano, ir: (ruta: string) => void, alDelegar: (a: "shady") => void) {
   if (r.delegar?.a === "shady") { pedirleAShady(r.delegar.pedido); alDelegar("shady"); }
+  // Si se pidió hablando, la voz sigue en el programa.
+  if (r.delegar?.a === "app") pasarVoz();
   if (r.delegar?.a === "app") ir(`/programa-chat?app=${encodeURIComponent(r.delegar.app ?? "")}&pedido=${encodeURIComponent(r.delegar.pedido)}`);
   if (r.delegar?.a === "programas") ir(`/programas?pedido=${encodeURIComponent(r.delegar.pedido)}`);
   // Dar permiso en una red social sale de Geeper: la red vuelve a «Cuentas» al terminar.

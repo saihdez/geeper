@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 import { IdiomaFormato } from "@/i18n/formato-cliente";
+import { AvisarAfuera } from "@/components/avisar-afuera";
 import { AvisoVersion } from "@/components/aviso-version";
 import { Barra } from "@/components/barra";
 import { ChatAsistente } from "@/components/chat-asistente";
@@ -16,6 +17,7 @@ import { BASE_WEB, ES_WEB } from "@/lib/web";
 import { dondeCorre, nombreDondeCorre } from "@/lib/donde-corre";
 import "./globals.css";
 import "./tema-claro.css";
+import "./movimiento.css";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations();
@@ -81,6 +83,7 @@ function interfaz(children: React.ReactNode, donde: string | null) {
       </main>
       <AvisoVersion />
       <TrabajosFlotantes />
+      <AvisarAfuera />
       <ChatAsistente />
       <DialogoOpinion />
       <FranjaLoPediste />

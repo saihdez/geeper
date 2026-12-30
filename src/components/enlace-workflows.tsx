@@ -15,7 +15,7 @@ export function EnlaceWorkflows({ texto, className = "", aparte = false, ...dest
 }) {
   const t = useTranslations("escenas.enlaceWorkflows");
   return (
-    <Link href={enlaceWorkflows(destino)} className={`inline-block text-xs text-acento underline ${className}`}
+    <Link href={enlaceWorkflows(destino)} className={`zona-toque inline-block text-xs text-acento underline ${className}`}
       {...(aparte ? { target: "_blank", rel: "noopener" } : {})}>
       {texto ?? t("texto")}
     </Link>

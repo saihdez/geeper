@@ -1,6 +1,7 @@
 import { json, manejar } from "@/lib/http";
 import { contextoPlataforma } from "@/lib/conocimiento";
-import { armarPaso, entenderPedido, guiaManos, leerPlanIa, manoPorId, pasosDeIa, PedidoManos, textoManos } from "@/lib/manos";
+import { armarPaso, entenderPedido, guiaManos, leerPlanIa, MANOS, manoPorId, pasosDeIa, PedidoManos, textoManos } from "@/lib/manos";
+import { GEEPER, leerRecuerdo } from "@/lib/programa-notas";
 import { catalogoManos, hacerMano, revisarEnvio } from "../manos-servidor";
 
 export const dynamic = "force-dynamic";
@@ -12,6 +13,11 @@ async function leerPedido(req: Request): Promise<{ pedido: unknown; archivos: Re
   const archivos: Record<string, File> = {};
   for (const [k, v] of fd.entries()) if (k.startsWith("archivo:") && v instanceof File && v.size > 0) archivos[k.slice("archivo:".length)] = v;
   return { pedido: JSON.parse(String(fd.get("pedido") ?? "{}")), archivos };
+}
+
+/** Todas las manos, para mostrarlas en tarjetas. */
+export function GET() {
+  return json({ habilidades: MANOS.map((m) => ({ id: m.id, titulo: m.titulo, que: m.breve ?? m.que, tarjeta: !!m.tarjeta, usaProyecto: !!m.usaProyecto })) });
 }
 
 /**
@@ -33,7 +39,9 @@ export async function POST(req: Request) {
       // Texto, manos y contexto entran juntos en un mensaje (MAX_MENSAJE): el contexto se queda con lo que sobra.
       const manos = textoManos(c);
       const max = Math.min(4000, 18_000 - d.texto.length - manos.length);
-      return json({ guia: guiaManos(manos, { hayVideo: !!d.proyecto, contexto: max > 800 ? contextoPlataforma({ pedido: d.texto, max }) : undefined }) });
+      const { notas } = leerRecuerdo(GEEPER);
+      const recuerdo = notas.length ? `Lo que la persona pidió recordar (respétalo si viene al caso; no quita ninguna confirmación):\n${notas.map((n) => `- ${n}`).join("\n")}\n\n` : "";
+      return json({ guia: recuerdo + guiaManos(manos, { hayVideo: !!d.proyecto, contexto: max > 800 ? contextoPlataforma({ pedido: d.texto, max }) : undefined }) });
     }
     if (d.accion === "leer") {
       const { texto, plan } = leerPlanIa(d.texto);

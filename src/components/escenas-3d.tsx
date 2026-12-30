@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { ModeloLigero } from "./modelo-ligero";
 import { EnlaceWorkflows } from "@/components/enlace-workflows";
 import { SelectorModelo } from "@/components/selector-modelo";
@@ -16,7 +17,9 @@ import { EditarEnBlender } from "./editar-en-blender";
 import { ElegirFoto } from "./elegir-foto";
 import { ElegirLugar } from "./elegir-lugar";
 import { miniaturaCuadrada, type Adornos3d, type Superficie3d } from "@/lib/polyhaven-catalogo";
-import { Escuchar } from "./elegir-voz";
+import type { OpcionVoz } from "@/lib/audio-opciones";
+import { Ideas3d } from "./ideas-3d";
+import { SelectorVoz, useGruposDeVoces } from "./selector-voz";
 import {
   APARATOS_3D, PILAS_3D, CON_AMBIENTE_3D, COLORES_CAPAS_3D, COLORES_LOGO, MAX_CAPAS_3D, DURACION_3D, ESTILOS_3D, FONDOS_3D, INFO_PLANTILLAS, MAX_DATOS_3D, MAX_DIALOGO, MAX_PUNTOS_3D, MOVIMIENTOS_3D, OBJETOS_3D, PALETAS_3D,
   PLANTILLAS_3D, minutosEstimados,
@@ -250,7 +253,7 @@ const inicial = (destino?: Destino3d, plantilla: Plantilla3d | null = null): Est
   escenario: "liso",
   puntos: [],
   dialogo: "",
-  voz: "ef_dora",
+  voz: "kokoro:ef_dora",
   modoVoz: "escribir",
   objeto: "taza",
   capas: COLORES_CAPAS_3D.slice(0, 3).map((color) => ({ nombre: "", color })),
@@ -312,8 +315,8 @@ function ElegirObjeto({ e, poner }: { e: Estado3d; poner: (x: Partial<Estado3d>)
 type Descrita3d = Omit<Estado3d, "paleta" | "formato" | "duracion" | "calidad" | "colores_logo" | "datos" | "salida" | "fondo_salida" | "lugar" | "modoFoto" | "foto_lugar" | "superficie" | "adornos" | "acabado" | "ambiente" | "escenario" | "puntos" | "capas" | "corte"> & { datos: { etiqueta: string; valor: number }[]; explicacion: string; origen: string };
 
 /** Lo que armó la descripción, como ajustes del formulario. Sin cifras no toca las filas que ya hay (función pura). */
-export function ajustesDescritos({ datos, ...resto }: Descrita3d): Partial<Estado3d> & { explicacion: string } {
-  return { ...resto, ...(datos.length ? { datos: datos.map((d) => ({ etiqueta: d.etiqueta, valor: String(d.valor) })) } : {}), paleta: null };
+export function ajustesDescritos({ datos, personaje, dialogo, ...resto }: Descrita3d): Partial<Estado3d> & { explicacion: string } {
+  return { ...resto, ...(resto.plantilla === "personaje" ? { personaje, ...(dialogo ? { dialogo, modoVoz: "escribir" as const } : {}) } : {}), ...(datos.length ? { datos: datos.map((d) => ({ etiqueta: d.etiqueta, valor: String(d.valor) })) } : {}), paleta: null };
 }
 
 /** «Descríbelo y lo armo»: el modelo local elige la plantilla y los ajustes; la persona los revisa abajo. */
@@ -344,14 +347,13 @@ function Describir({ conIa, aplicar }: { conIa: boolean; aplicar: (s: Partial<Es
       <div className="flex flex-wrap gap-1" hidden={!escribiendo && !texto}>
         {ejemplos.map((x) => <button key={x} type="button" className="rounded-full border border-borde px-2 py-0.5 text-xs text-tenue hover:text-white" onClick={() => setTexto(x)}>{x}</button>)}
       </div>
+      <Ideas3d para="escena" texto={texto} poner={setTexto} />
       <button type="button" className="boton" disabled={pensando || texto.trim().length < 3} onClick={() => void armar()}>{pensando ? tr("describir.pensando") : tr("describir.armar")}</button>
       {pensando && conIa && <p className="text-xs text-tenue" aria-live="polite">{tr("describir.leyendo")}</p>}
       {error && <Aviso tipo="error">{error}</Aviso>}
     </details>
   );
 }
-
-interface VozKokoro { voz: string; nombre: string; detalle: string }
 
 /** El personaje: cuál, qué dice y con qué voz (escuchándolas), o una grabación propia. */
 function EditarPersonaje({ e, poner }: { e: Estado3d; poner: (x: Partial<Estado3d>) => void }) {
@@ -387,7 +389,9 @@ function EditarPersonaje({ e, poner }: { e: Estado3d; poner: (x: Partial<Estado3
 /** Qué dice el personaje y con qué voz (o una grabación propia), y los puntos del cartel. */
 function EditarVoz({ e, poner, vozSubida, setVozSubida }: { e: Estado3d; poner: (x: Partial<Estado3d>) => void; vozSubida: File | null; setVozSubida: (f: File | null) => void }) {
   const tr = useTranslations("escenas.escenas3d");
-  const { datos } = useSondeo<{ kokoro: VozKokoro[] }>("/api/voces?idioma=es", 300_000);
+  const { datos, recargar } = useSondeo<{ voces: OpcionVoz[] }>("/api/audio", 300_000);
+  const grupos = useGruposDeVoces(datos?.voces);
+  const elegida = datos?.voces.find((v) => v.id === e.voz);
   return (
     <div className="space-y-4 max-sm:space-y-2">
       <div className="space-y-2">
@@ -405,18 +409,13 @@ function EditarVoz({ e, poner, vozSubida, setVozSubida }: { e: Estado3d; poner: 
                 placeholder={tr("personaje.dialogoEjemplo")} aria-label={tr("personaje.dialogoEtiqueta")} />
               <span className="block text-xs text-tenue">{tr("personaje.letras", { n: e.dialogo.length, max: MAX_DIALOGO, conSeg: e.dialogo.trim() ? "si" : "no", seg: segundosDe(e.dialogo) })}</span>
             </label>
+            <Ideas3d para="dialogo" texto={e.dialogo} poner={(dialogo) => poner({ dialogo })} />
             <p className="text-sm">{tr("personaje.eligeVoz")}</p>
-            <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-              {(datos?.kokoro ?? []).map((k) => (
-                <li key={k.voz} className={`space-y-2 rounded-lg border p-2 ${e.voz === k.voz ? "border-acento bg-acento/10" : "border-borde"}`}>
-                  <button type="button" className="block w-full text-left" aria-pressed={e.voz === k.voz} onClick={() => poner({ voz: k.voz })}>
-                    <span className="block text-sm font-medium">{k.nombre}{e.voz === k.voz ? " ✓" : ""}</span>
-                    <span className="block text-xs text-tenue max-sm:hidden">{k.detalle}</span>
-                  </button>
-                  <Escuchar kokoro={k.voz} latina />
-                </li>
-              ))}
-            </ul>
+            <div className="flex flex-wrap items-center gap-2">
+              <SelectorVoz etiqueta={tr("personaje.eligeVoz")} grupos={grupos} elegida={elegida} elegir={(voz) => poner({ voz })} alCrearMuestras={() => void recargar()} />
+              <Link className="text-xs text-enlace underline" href="/audio">{tr("personaje.masVoces")}</Link>
+            </div>
+            {elegida?.tarjeta && <p className="text-xs text-tenue">{tr("personaje.vozTarjeta")}</p>}
           </>
         ) : (
           <div className="flex flex-wrap items-center gap-3">
@@ -1078,54 +1077,77 @@ export function EnCurso({ trabajos, corridas, recargar }: { trabajos: TrabajoV[]
   );
 }
 
-function TusEscenas({ corridas, ocupadas, recargar }: { corridas: CorridaV[]; ocupadas: Set<string>; recargar: () => void }) {
+/** Lo que quedó de una escena: la imagen, el video, por qué no salió o que está a medias. */
+function MuestraEscena({ c }: { c: CorridaV }) {
+  const tr = useTranslations("escenas.escenas3d");
+  const tituloDe = useTituloEscena3d();
+  const fr = useFraseServidor();
+  if (c.estado === "fallida") return <Aviso tipo="error">{tr("noSalio", { error: c.error ? fr(c.error, true) : tr("errorDesconocido") })}</Aviso>;
+  if (c.estado === "hecha" && c.imagen) {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img className={`max-h-44 w-full rounded object-contain ${c.pedido.fondo_salida === "transparente" ? "fondo-cuadros" : "bg-black"}`} src={archivo(c.imagen)} alt={tituloDe(c)} />;
+  }
+  if (c.estado === "hecha" && c.video) {
+    return c.transparente
+      ? <video className="fondo-cuadros max-h-44 w-full rounded" src={archivo(c.transparente)} controls loop playsInline preload="none" />
+      : <video className="max-h-44 w-full rounded bg-black" src={archivo(c.video)} poster={c.portada ? archivo(c.portada) : undefined} controls loop playsInline preload="none" />;
+  }
+  return <p className="text-xs text-tenue">{tr("aMedias")}</p>;
+}
+
+function EscenaGuardada({ c, borrando, borrar }: { c: CorridaV; borrando: boolean; borrar: () => void }) {
   const tr = useTranslations("escenas.escenas3d");
   const cat = useCatalogo3d();
   const tituloDe = useTituloEscena3d();
-  const fr = useFraseServidor();
   const formato = useFormatter();
+  return (
+    <li id={`escena-${c.id}`} className="tarjeta space-y-2 p-3 text-sm">
+      <MuestraEscena c={c} />
+      <p className="font-medium">{tituloDe(c)}</p>
+      <p className="text-xs text-tenue">{cat.formatos.find((f) => f.id === c.pedido.formato)?.titulo} · {c.imagen ? tr("imagen") : tr("segundos", { n: c.pedido.duracion })}{c.pedido.fondo_salida === "transparente" ? ` · ${tr("sinFondo")}` : ""} · {formato.dateTime(new Date(c.creada), { dateStyle: "medium", timeStyle: "short" })}</p>
+      <div className="flex flex-wrap gap-2">
+        {c.estado === "hecha" && (c.video || c.imagen) && <UsarEnVideo corrida={c.id} />}
+        {c.estado === "hecha" && c.imagen && <a className="boton text-xs" href={archivo(c.imagen, true)}>{tr("descargarImagen")}</a>}
+        {c.estado === "hecha" && c.video && <a className="boton text-xs" href={archivo(c.video, true)}>{c.transparente ? tr("descargarConFondo") : tr("descargar")}</a>}
+        {c.estado === "hecha" && c.transparente && <a className="boton text-xs" href={archivo(c.transparente, true)}>{tr("descargarSinFondo")}</a>}
+        <button type="button" className="boton text-xs" disabled={borrando} onClick={borrar}>{tr("borrar")}</button>
+        {c.estado === "hecha" && <SoloAvanzado><EditarEnBlender corrida={c.id} compacto /></SoloAvanzado>}
+      </div>
+    </li>
+  );
+}
+
+function TusEscenas({ corridas, ocupadas, recargar }: { corridas: CorridaV[]; ocupadas: Set<string>; recargar: () => void }) {
+  const tr = useTranslations("escenas.escenas3d");
+  const fr = useFraseServidor();
+  const [falloBorrado, setFalloBorrado] = useState<string>();
+  const [borrando, setBorrando] = useState(false);
   const listas = corridas.filter((c) => !ocupadas.has(c.id));
   const { visibles = [], barra, vacio } = useDeNegocio(listas);
-  const { pagina, botones } = usePaginado(visibles, [3, 1], "", (c) => `escena-${c.id}`);
+  const { pagina, botones } = usePaginado(visibles, [3, 1], "", (c) => `escena-${c.id}`, "geeper:por-ventana:escenas-3d");
   useIrAlAncla(visibles.length > 0);
   if (!listas.length) return <p className="text-sm text-tenue">{tr("ninguna")}</p>;
   async function borrar(id: string) {
     if (!confirm(tr("confirmarBorrar"))) return;
-    await pedir(`/api/escenas-3d/${id}`, { method: "DELETE" }).catch((e: Error) => alert(e.message));
-    recargar();
+    setFalloBorrado(undefined);
+    setBorrando(true);
+    try {
+      await pedir(`/api/escenas-3d/${id}`, { method: "DELETE" });
+      recargar();
+    } catch (e) {
+      setFalloBorrado(e instanceof Error ? fr(e.message, true) : tr("errorDesconocido"));
+    } finally {
+      setBorrando(false);
+    }
   }
   return (
     <div className="space-y-3">
     {barra}
+    {falloBorrado && <Aviso tipo="error">{falloBorrado}</Aviso>}
     {vacio}
     <ul className="rejilla-tarjetas gap-3">
       {pagina.map((c) => (
-        <li key={c.id} id={`escena-${c.id}`} className="tarjeta space-y-2 p-3 text-sm">
-          {c.estado === "hecha" && c.imagen ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img className={`max-h-44 w-full rounded object-contain ${c.pedido.fondo_salida === "transparente" ? "fondo-cuadros" : "bg-black"}`} src={archivo(c.imagen)} alt={tituloDe(c)} />
-          ) : c.estado === "hecha" && c.video ? (
-            c.transparente ? (
-              <video className="fondo-cuadros max-h-44 w-full rounded" src={archivo(c.transparente)} controls loop playsInline preload="none" />
-            ) : (
-              <video className="max-h-44 w-full rounded bg-black" src={archivo(c.video)} poster={c.portada ? archivo(c.portada) : undefined} controls loop playsInline preload="none" />
-            )
-          ) : c.estado === "fallida" ? (
-            <Aviso tipo="error">{tr("noSalio", { error: c.error ? fr(c.error, true) : tr("errorDesconocido") })}</Aviso>
-          ) : (
-            <p className="text-xs text-tenue">{tr("aMedias")}</p>
-          )}
-          <p className="font-medium">{tituloDe(c)}</p>
-          <p className="text-xs text-tenue">{cat.formatos.find((f) => f.id === c.pedido.formato)?.titulo} · {c.imagen ? tr("imagen") : tr("segundos", { n: c.pedido.duracion })}{c.pedido.fondo_salida === "transparente" ? ` · ${tr("sinFondo")}` : ""} · {formato.dateTime(new Date(c.creada), { dateStyle: "medium", timeStyle: "short" })}</p>
-          <div className="flex flex-wrap gap-2">
-            {c.estado === "hecha" && (c.video || c.imagen) && <UsarEnVideo corrida={c.id} />}
-            {c.estado === "hecha" && c.imagen && <a className="boton text-xs" href={archivo(c.imagen, true)}>{tr("descargarImagen")}</a>}
-            {c.estado === "hecha" && c.video && <a className="boton text-xs" href={archivo(c.video, true)}>{c.transparente ? tr("descargarConFondo") : tr("descargar")}</a>}
-            {c.estado === "hecha" && c.transparente && <a className="boton text-xs" href={archivo(c.transparente, true)}>{tr("descargarSinFondo")}</a>}
-            <button type="button" className="boton text-xs" onClick={() => void borrar(c.id)}>{tr("borrar")}</button>
-            {c.estado === "hecha" && <SoloAvanzado><EditarEnBlender corrida={c.id} compacto /></SoloAvanzado>}
-          </div>
-        </li>
+        <EscenaGuardada key={c.id} c={c} borrando={borrando} borrar={() => void borrar(c.id)} />
       ))}
     </ul>
     {botones}

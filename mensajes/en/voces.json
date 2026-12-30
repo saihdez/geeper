@@ -1,7 +1,7 @@
 {
   "avatares": {
     "titulo": "Avatars",
-    "descripcion": "Create a presenter, realistic or animated, and have them speak in your videos. Make it once and use it whenever you like, at no cost.",
+    "descripcion": "Create a presenter, realistic or animated, and use them in your videos: speaking, posing or appearing in a short clip. Make it once and use it whenever you like, at no cost.",
     "volverAtras": "← Back to your video",
     "guardado": "Done: it's now in \"Your avatars\", right below, and in the Library.",
     "guardadoConVolver": "Now go back to your video and pick it under \"Presenter\".",
@@ -81,7 +81,30 @@
       "pelo": "Make their hair shorter",
       "nitido": "Make it look sharper"
     },
+    "en3d": {
+      "que": "Geeper draws {nombre} full body, turns it into a detailed 3D model and adds a skeleton so it can wave, talk with its hands, walk, dance and celebrate.",
+      "limites": "The whole body moves. The mouth, eyes and fingers don't move separately.",
+      "enFila": "In line: it starts when the graphics card is free.",
+      "puedesCerrar": "You can close this: it keeps going in the background.",
+      "tarda": "It uses the graphics card for several minutes. The first time it also downloads any missing models.",
+      "hacer": "Make in 3D",
+      "otraVez": "Make it again",
+      "fallo": "Couldn't make it in 3D. You can try again.",
+      "queHace": "What does it do?",
+      "movimientos": {
+        "quieto": "Idle",
+        "saludar": "Wave",
+        "hablar": "Talk",
+        "caminar": "Walk",
+        "bailar": "Dance",
+        "celebrar": "Celebrate"
+      }
+    },
     "tarjeta": {
+      "hacer3d": "Make in 3D",
+      "ver3d": "See in 3D",
+      "haciendo3d": "Making it in 3D: {n}%",
+      "en3d": "{nombre} in 3D",
       "retrato": "Portrait of {nombre}",
       "desdeFoto": "from a photo",
       "retoquesHechos": "{n, plural, one {# touch-up} other {# touch-ups}}",
@@ -116,7 +139,23 @@
       "noSePudoMejorar": "It couldn't be enhanced. You can try again.",
       "confirmarDeshacer": "Go back to the previous portrait? The current one will be lost.",
       "vozGuardada": "✓ Saved: speaks with the voice {nombre}",
-      "listo": "Done"
+      "listo": "Done",
+      "queVideo": "What video do you want with {nombre}?",
+      "videos": {
+        "habla": {
+          "titulo": "New video",
+          "detalle": "Explains a topic, talking to the camera."
+        },
+        "posa": {
+          "titulo": "Model video",
+          "detalle": "Poses in fashion outfits across several shots, with music."
+        },
+        "clip": {
+          "titulo": "One-shot",
+          "detalle": "A single shot with no cuts, from 5 seconds to several minutes."
+        }
+      },
+      "noPosa": "“Model video” is only for people created there and not retouched."
     },
     "retoque": {
       "elige": "Pick the touch-up",
@@ -273,6 +312,13 @@
     }
   },
   "crearAudio": {
+    "mejorar": "Improve",
+    "mejorarQue": "Upload a recording of yours: it removes background noise and evens out the volume. From a video you get only the sound.",
+    "mejorarArchivo": "Your recording (audio or video)",
+    "mejorarTipo": "What is in it",
+    "mejorarTipos": {"voz": "Someone talking", "volumen": "Music or a mix"},
+    "mejorarBoton": "Improve the audio",
+    "mejorarPedido": "On its way: it comes out in a few seconds, below.",
     "ajustarVoz": "Adjust the voice",
     "comoLaDice": "How it's spoken",
     "comoSiempre": "As usual",
@@ -338,7 +384,8 @@
     "descargar": "Download",
     "quitar": "Remove",
     "tusVoces": "Your voices",
-    "tusVocesAyuda": "The same voices your avatars use. Pick one, edit it, remove it or create another."
+    "tusVocesAyuda": "The same voices your avatars use. Pick one, edit it, remove it or create another.",
+    "abrirSoundcraft": "Open in SoundCraft"
   },
   "dictado": {
     "listo": "Done: check the text before sending it.",

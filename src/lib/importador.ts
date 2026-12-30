@@ -26,6 +26,7 @@ import { conFocos, marcarAuto } from "./caras";
 import { proponerMusica } from "./pulsos";
 import { huellaPesos } from "./modelos";
 import { conAcentoLatino, sintetizarAsset } from "./regenerar";
+import { conSonidosDeInicio } from "./sonidos-auto";
 import { alinearVozNueva, MODELO_WHISPER } from "./voz";
 
 interface ScriptMpt {
@@ -337,6 +338,7 @@ export async function importarMpt(ctx: Contexto, d: DatosImport): Promise<{ vers
   let final = (await conFocos(ctx, proyecto)).p;
   await marcarAuto(ctx.dir); // nace analizado: abrirlo no vuelve a cambiar el encuadre
   if (musica) final = await alinearMusica(ctx, final);
+  if (d.plantilla.datos.musica.carpeta !== SIN_MUSICA) final = await conSonidosDeInicio(ctx.dir, final, d.plantilla.datos.tarjetaFinal.duracion, ctx.log);
   const version = await guardarProyecto(d.proyectoId, final, `Importado de MPT (${d.taskId.slice(0, 8)})`);
   await registrarAssetsEnDb(d.proyectoId, final);
   ctx.log(`Importado: ${tramos.length} escenas, ${palabras.length} palabras, voz ${durVoz.toFixed(1)} s, versión ${version}`);

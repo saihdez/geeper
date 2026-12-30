@@ -124,13 +124,12 @@ function recargarCssInstaladas() {
 const BOTON = "inline-flex h-9 shrink-0 items-center justify-center rounded-[10px] border px-3 text-sm font-medium transition-colors duration-150 disabled:opacity-50";
 
 /** Media → Fuentes: el catálogo de Google Fonts, como en el ArtCraft Launcher. */
-export function PestanaFuentes({ buscar, ajustes, cambiar, vista, porVentana, pie, previas = true, avisar }: {
+export function PestanaFuentes({ buscar, ajustes, cambiar, vista, pie, previas = true, avisar }: {
   buscar: string;
   ajustes: AjustesFuentes;
   cambiar: (a: Partial<AjustesFuentes>) => void;
   vista: "cuadricula" | "lista";
-  porVentana: number;
-  /** Los botones de página, con cuántas ver por ventana al lado. */
+  /** Envuelve los botones de página. */
   pie: (paginas: React.ReactNode) => React.ReactNode;
   /** Pedir a Google la vista previa de las que no están instaladas. */
   previas?: boolean;
@@ -147,8 +146,8 @@ export function PestanaFuentes({ buscar, ajustes, cambiar, vista, porVentana, pi
   const idTamano = useId();
 
   const filas = useMemo(() => (datos ? filtrarFuentes(datos, ajustes, buscar, (c) => t(`categorias.${c}`)) : []), [datos, ajustes, buscar, t]);
-  const claveFiltro = `${ajustes.sub}|${ajustes.categoria}|${ajustes.orden}|${ajustes.soloVariables}|${ajustes.variosEstilos}|${buscar}|${porVentana}`;
-  const { pagina: visibles, botones } = usePaginado(filas, porVentana, claveFiltro);
+  const claveFiltro = `${ajustes.sub}|${ajustes.categoria}|${ajustes.orden}|${ajustes.soloVariables}|${ajustes.variosEstilos}|${buscar}`;
+  const { pagina: visibles, botones } = usePaginado(filas, 10, claveFiltro, undefined, "geeper:media:por-ventana");
   const enGeeper = useMemo(() => new Set((datos?.enGeeper ?? []).map((f) => f.toLowerCase())), [datos]);
   const instaladas = useMemo(() => new Set((datos?.instaladas ?? []).map((f) => f.familia.toLowerCase())), [datos]);
   const favoritas = useMemo(() => new Set((datos?.favoritas ?? []).map((f) => f.toLowerCase())), [datos]);
@@ -196,7 +195,7 @@ export function PestanaFuentes({ buscar, ajustes, cambiar, vista, porVentana, pi
       <div className="flex flex-wrap items-center gap-2 max-sm:hidden" role="group" aria-label={t("categoriasEtiqueta")}>
         {(["todas", ...CATEGORIAS.map((c) => c.valor)] as const).map((c) => (
           <button key={c} type="button" aria-pressed={ajustes.categoria === c} onClick={() => cambiar({ categoria: c })}
-            className={`h-9 rounded-full border px-3 text-sm transition-colors ${ajustes.categoria === c ? "border-transparent bg-[#0a84ff] text-white" : "border-transparent bg-white/[.06] text-texto-2 [@media(hover:hover)_and_(pointer:fine)]:hover:text-white"}`}>
+            className={`h-9 rounded-full border px-3 text-sm transition-colors ${ajustes.categoria === c ? "border-transparent bg-boton text-white" : "border-transparent bg-white/[.06] text-texto-2 [@media(hover:hover)_and_(pointer:fine)]:hover:text-white"}`}>
             {c === "todas" ? t("todas") : t(`categorias.${c}`)}
           </button>
         ))}
@@ -249,7 +248,7 @@ export function PestanaFuentes({ buscar, ajustes, cambiar, vista, porVentana, pi
               {ocupada ? t("quitando") : t("quitar")}
             </button>
           ) : (
-            <button type="button" disabled={ocupada} onClick={() => void accion(familia, "instalar")} className={`${BOTON} border-transparent bg-[#0a84ff] text-white [@media(hover:hover)_and_(pointer:fine)]:hover:bg-white/85`}>
+            <button type="button" disabled={ocupada} onClick={() => void accion(familia, "instalar")} className={`${BOTON} border-transparent bg-boton text-white [@media(hover:hover)_and_(pointer:fine)]:hover:bg-white/85`}>
               {ocupada ? t("instalando") : t("instalar")}
             </button>
           );

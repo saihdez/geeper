@@ -1095,3 +1095,48 @@ guidance, shift, cuadros), el negativo por defecto y el manejo de memoria para 1
 | `wan/distributed/` (FSDP, Ulysses) | Repartir el modelo entre varias tarjetas | **No aplica**: una sola tarjeta |
 
 Las reglas del original que reemplazan un pedido por otro distinto no se trajeron.
+
+## matriz-viralidad (soyenriquerocha/matriz-viralidad, MIT, © 2026 Enrique Rocha) — revisión 2026-12-28 (commit `559ee4d`)
+
+Sólo el método, escrito de nuevo: comparar cada video con lo normal de su cuenta, separar oportunidad de costumbre y avisar si se copia una frase. Está en «Qué
+funciona» (`docs/DECISIONES.md` §143). No se copió código ni se usan Apify o Gemini.
+
+## cyber-neo (soyenriquerocha/cyber-neo, MIT, © 2026 Enrique Rocha) — revisión 2026-12-28 (commit `499b62e`)
+
+Sólo la idea, escrita de nuevo en `revisar-seguridad`: detectar direcciones de base con contraseña, avisos de Discord, secretos de webhooks y contraseñas
+literales, y avisar si faltan las versiones fijas de las dependencias (`docs/DECISIONES.md` §145). Ni su escáner ni sus agentes se usan.
+
+## Video Editor Architect (soyenriquerocha/video-editor-architect, MIT, © Enrique Rocha) — revisión 2026-12-28 (commit `ac8e7d8`)
+
+Edita videos de alguien hablando con Remotion. Detalle de la decisión: `docs/DECISIONES.md` §146.
+
+| Pieza | Estado en Geeper |
+|---|---|
+| `herramientas/lib/tomas.ts` (tomas repetidas y arranques en falso) | **Traído** a `src/lib/tomas.ts`, más estricto: aquí se corta sin preguntar |
+| `lib/director/` (palabras clave en pantalla) | **Traída la idea** a `src/lib/destacados.ts` |
+| `estilo/referencia.ts` (medir el ritmo de un video) | **Traída la idea** a `src/lib/ritmo-grabacion.ts` |
+| Aprender de las correcciones; original siempre recuperable | **Traída la idea** (`partesQueSobran`, versión 1) |
+| Remotion, Gemini, Apify, stickers, texto a la vista en la pantalla | **No** |
+
+## earshot (Leonxlnx/earshot, MIT) — revisión 2026-12-28 (commit `613c867`)
+
+Hace, busca y mide sonidos sin tarjeta. Detalle de la decisión: `docs/DECISIONES.md` §147.
+
+| Pieza | Estado en Geeper |
+|---|---|
+| Catálogo de 922 diseños | **Traídos 307 sonidos ya hechos** a `audio-libre/reales/` (`py/sonidos_reales.py`); créditos en `reales/CREDITOS.md` |
+| Estudio de sonido en movimiento (pocos, y el pico en el corte) | **Traída** a `src/lib/diseno-sonido.ts` y `src/lib/sonidos-auto.ts` (§148); fuera de Geeper, skill `real-sound` y comando `sonorizar` |
+| `make`, `find`, `match`, `measure` | **Fuera de Geeper**: comando y skill `earshot` para los agentes |
+| `llm` (Gemini), MCP y plugin | **No** |
+
+## Openverse (WordPress/openverse, MIT) — revisión 2026-12-28 (commit `a361cd4`)
+
+Buscador de obras con licencia abierta. Detalle de la decisión: `docs/DECISIONES.md` §149.
+
+| Pieza | Estado en Geeper |
+|---|---|
+| API pública de fotos y sonidos | **En uso** desde `src/servicios/medios-libres.ts` |
+| Cómo se escribe un crédito (obra, autor, licencia y enlace) | **Traída la idea** a `creditoLibre` |
+| Contenido delicado escondido de entrada | **Traída la idea**: no se muestra |
+| Correr su servidor aquí (Postgres, Elasticsearch, Airflow) | **No**: cientos de GB para lo que la API ya da |
+| Colecciones, denunciar una obra, extensión del navegador | **No** |

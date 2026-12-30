@@ -53,7 +53,7 @@ it.each([
   ["cuenta que no existe", [destino("nadie")], "r", "No existe la cuenta nadie"],
   ["cuenta vencida", [destino("rota")], "r", "La cuenta rota está «vencida»: reconéctala en Cuentas"],
   ["privacidad ajena a la red", [destino("ig")], "r", "Instagram no admite la privacidad «privado» (Fotos)"],
-  ["programar donde no se puede", [destino("ig", { privacidad: "publico", programada: manana() })], "r", "Instagram no permite programar la publicación (Fotos)"],
+  ["programar un borrador", [destino("ig", { privacidad: "borrador", programada: manana() })], "r", "Un borrador no sale solo: elige «público» para programarlo en Fotos"],
   ["programar algo público", [destino("yt", { privacidad: "publico", programada: manana() })], "r", "YouTube sólo programa videos privados: elige «privado» para canal"],
   ["hora pasada", [destino("yt", { programada: "2020-01-01T00:00:00Z" })], "r", "La hora programada para canal ya pasó o es demasiado cercana"],
   ["versión anterior", [destino("yt")], "viejo", "Cambió la versión del video. Revisa y confirma la entrega actual."],
@@ -70,6 +70,14 @@ it("encola una subida por cuenta, con la hora programada, y el borrador de Insta
   const trabajos = await db.trabajo.findMany();
   expect(trabajos).toMatchObject([{ id: yt!.trabajoId, tipo: "publicar.subir", payload: { publicacionId: yt!.id } }]);
   expect(await db.sistema.count({ where: { clave: `publicacion.opciones.${ig!.id}` } })).toBe(1);
+});
+
+it("donde la red no programa, el trabajo espera la hora en la fila; en YouTube se sube ya", async () => {
+  const programada = manana();
+  const [yt, ig] = await enviar([destino("yt", { programada }), destino("ig", { privacidad: "publico", programada })]);
+  expect(await db.trabajo.findUnique({ where: { id: ig!.trabajoId! } })).toMatchObject({ estado: "pendiente", noAntesDe: new Date(programada), etapa: expect.stringMatching(/^Programado: sale el /) });
+  expect(await db.trabajo.findUnique({ where: { id: yt!.trabajoId! } })).toMatchObject({ noAntesDe: null });
+  expect(ig!.programada).toEqual(new Date(programada));
 });
 
 it("suma el texto fijo de la cuenta, salvo que el video traiga sus opciones", async () => {

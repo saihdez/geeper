@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { puedeEntrar, revisarBuscadores, textoSinDibujar, type HechosBuscadores } from "@/lib/diagnostico/buscadores";
 import { conVeces, leerCurva, normalDelCanal, revisarCanal, type VideoCrudo } from "@/lib/diagnostico/canal";
 import { cadenaDe, revisarPerfil } from "@/lib/diagnostico/perfil";
 import { AREAS, calificar, claveDe, costoAMano, cuentasTienda, porArreglar, tipoDeEnlace, type Revision } from "@/lib/diagnostico/tipos";
@@ -55,7 +56,8 @@ const PAGINA: HechosWeb = {
   h1: ["Tu pastel listo mañana"], texto: "Tu pastel, tus sabores, te lo llevamos. Desde US$ 20. Lo que dicen nuestros clientes. © 2026", primeraPantalla: "Tu pastel listo mañana",
   viewport: true, desborde: 0, imagenCompartir: true, datos: ["Bakery"],
   enlaces: [{ href: "https://wa.me/1", texto: "Escríbenos", arriba: true }, { href: "https://ejemplo.com/nosotros", texto: "Nosotros", arriba: false }, { href: "https://ejemplo.com/privacidad", texto: "Privacidad", arriba: false }],
-  botones: [], formulario: false, buscador: false, fotos: [{ src: "https://ejemplo.com/a.jpg", ancho: 300, rota: false }],
+  botones: [], formulario: false, pideClave: false, buscador: false, fotos: [{ src: "https://ejemplo.com/a.jpg", ancho: 300, rota: false }],
+  ordenes: "", canonica: "", subtitulos: [], sinTexto: { total: 1, sinTexto: 0 },
 };
 const EXTRAS = { html: '<script src="https://www.googletagmanager.com/gtag/js"></script>', pesos: [{ src: "https://ejemplo.com/a.jpg", bytes: 90_000 }], producto: null, ahora: new Date(AHORA) };
 
@@ -73,6 +75,35 @@ describe("una web", () => {
     expect(mala.find((r) => r.id === "fotosRotas")!.pruebas).toEqual(["foto rota.jpg"]);
   });
 
+  it("una página de casos, de precios o «Acerca de» cuenta aunque la portada no lo repita", () => {
+    const enlace = (href: string, texto = "") => ({ href, texto, arriba: false });
+    const sin = { ...PAGINA, texto: "Tu negocio, tus ventas.", enlaces: [] };
+    const con = { ...sin, enlaces: [enlace("https://ejemplo.com/casos/ana"), enlace("https://ejemplo.com/es/precios"), enlace("https://ejemplo.com/acerca-de", "Acerca de")] };
+    const ajenos = { ...sin, enlaces: [enlace("https://otra.com/casos/ana"), enlace("https://otra.com/precios"), enlace("https://otra.com/", "Conoce el producto")] };
+    for (const id of ["opiniones", "precios", "quienes"]) {
+      expect(ver(revisarWeb(con, EXTRAS), id), id).toBe("bien");
+      expect(ver(revisarWeb(sin, EXTRAS), id), id).toBe("mal");
+      expect(ver(revisarWeb(ajenos, EXTRAS), id), id).toBe("mal");
+    }
+  });
+
+  it("la pantalla de entrar de una aplicación no se juzga como página de ventas", () => {
+    const r = revisarWeb({ ...PAGINA, pideClave: true, texto: "Entra a tu cuenta", enlaces: [] }, EXTRAS);
+    for (const id of ["opiniones", "precios", "contactoArriba", "medicion"]) expect(ver(r, id), id).toBe("sinDatos");
+    expect(ver(r, "paginaPublica")).toBe("regular");
+    expect(ver(r, "privacidad")).toBe("mal");
+  });
+
+  it("con píxeles de anuncios mira si pide permiso; sin ellos no opina", () => {
+    const con = (html: string, botones = PAGINA.botones) => ver(revisarWeb({ ...PAGINA, botones }, { ...EXTRAS, html }), "permisoAnuncios");
+    const pixel = '<script src="https://connect.facebook.net/en_US/fbevents.js"></script>';
+    expect(con(EXTRAS.html)).toBeUndefined();
+    expect(con(pixel)).toBe("regular");
+    expect(con(pixel, [...PAGINA.botones, { texto: "Aceptar todas las cookies", arriba: false }])).toBe("bien");
+    expect(con(`${pixel}<script>gtag('consent', 'default', {})</script>`)).toBe("bien");
+    expect(huellaDe('<script src="https://www.googletagmanager.com/gtag/js?id=AW-123"></script>', PAGINA).medicion).toContain("Google Ads");
+  });
+
   it("cuenta «tú» con tilde", () => {
     const r = revisarWeb({ ...PAGINA, texto: "Tú eliges, tú decides, tú mandas. Somos rápidos. Nosotros cumplimos." }, EXTRAS);
     expect(r.find((x) => x.id === "hablaDelCliente")).toMatchObject({ veredicto: "bien", valores: { ti: 3, nosotros: 2 } });
@@ -87,6 +118,41 @@ describe("una web", () => {
     const producto = { ...PAGINA, texto: "US$ 30. Envíos a todo el país.", datos: ["Product"], botones: [{ texto: "Agregar al carrito", arriba: true }] };
     const r = revisarWeb(PAGINA, { ...EXTRAS, html, producto });
     expect([ver(r, "fichaPrecio"), ver(r, "fichaBoton"), ver(r, "fichaEnvio"), ver(r, "fichaDevolucion"), ver(r, "fichaFotos")]).toEqual(["bien", "bien", "bien", "mal", "mal"]);
+  });
+});
+
+const TEXTO = "Preparamos pasteles artesanales para bodas cumpleaños aniversarios bautizos graduaciones reuniones familiares oficinas escuelas restaurantes hoteles cafeterías panaderías eventos corporativos entregas domicilio sabores chocolate vainilla fresa limón zanahoria nueces caramelo";
+const BUSCADA: HechosBuscadores = {
+  url: "https://ejemplo.com/", texto: TEXTO, crudo: `<html><body><p>${TEXTO.replace("cumpleaños", "cumplea&ntilde;os")}</p></body></html>`, robots: "", mapa: true, ordenes: "index, follow",
+  canonica: "https://www.ejemplo.com/", subtitulos: ["¿Cuánto cuesta?", "¿Hacen entregas?"], fotos: { total: 4, sinTexto: 0 }, paginas: 8,
+};
+
+describe("Google y los asistentes de IA", () => {
+  it("robots.txt: manda el grupo con su nombre y, dentro, la regla más larga", () => {
+    const robots = "User-agent: *\nDisallow: /privado\nAllow: /privado/foto\n\nUser-agent: GPTBot\nUser-agent: PerplexityBot\nDisallow: / # nada\n\nUser-agent: Bingbot\nDisallow:";
+    expect(puedeEntrar(robots, "Googlebot", "/")).toBe(true);
+    expect(puedeEntrar(robots, "Googlebot", "/privado/x")).toBe(false);
+    expect(puedeEntrar(robots, "Googlebot", "/privado/foto.jpg")).toBe(true);
+    expect(puedeEntrar(robots, "PerplexityBot", "/")).toBe(false);
+    expect(puedeEntrar(robots, "Bingbot", "/privado")).toBe(true);
+    expect(puedeEntrar("User-agent: *\nDisallow: /*.pdf$", "Googlebot", "/a/b.pdf")).toBe(false);
+    expect(puedeEntrar("User-agent: *\nDisallow: /*.pdf$", "Googlebot", "/a/b.pdf?x")).toBe(true);
+    expect(puedeEntrar("User-agent: *\nDisallow: /$", "Googlebot", "/a")).toBe(true);
+    expect(puedeEntrar("", "Googlebot", "/")).toBe(true);
+  });
+
+  it("bien hecha, nada que arreglar; bloquear a los que sólo entrenan no resta", () => {
+    expect(revisarBuscadores(BUSCADA).filter((r) => r.veredicto !== "bien")).toEqual([]);
+    expect(ver(revisarBuscadores({ ...BUSCADA, robots: "User-agent: GPTBot\nUser-agent: ClaudeBot\nDisallow: /" }), "iaEntra")).toBe("bien");
+  });
+
+  it("encuentra lo que la esconde y no adivina lo que no pudo leer", () => {
+    const mala = revisarBuscadores({ ...BUSCADA, robots: "User-agent: *\nDisallow: /", canonica: "https://plantilla.com/", crudo: '<div id="root"></div><script>pasteles</script>', mapa: false, subtitulos: [], fotos: { total: 4, sinTexto: 4 } });
+    for (const id of ["googleEntra", "iaEntra", "direccionPropia", "textoDirecto", "mapaSitio", "fotosConTexto"]) expect(ver(mala, id), id).toBe("mal");
+    expect(ver(revisarBuscadores({ ...BUSCADA, ordenes: "noindex" }), "googleEntra")).toBe("mal");
+    const nada = revisarBuscadores({ ...BUSCADA, robots: null, crudo: null, mapa: null });
+    for (const id of ["googleEntra", "iaEntra", "textoDirecto", "mapaSitio"]) expect(ver(nada, id), id).toBe("sinDatos");
+    expect(textoSinDibujar("<p>hola</p>", "hola")).toBeNull();
   });
 });
 
@@ -146,6 +212,16 @@ describe("un perfil", () => {
     for (const id of ["nombreBuscable", "bioDice", "ganchosSaludan", "infoPrivado", "enlaceBio", "bioPaso"]) expect(ver(r, id), id).toBe("mal");
   });
 
+  it("en LinkedIn mira el titular y cómo abre el «Acerca de»", () => {
+    const de = (o: object) => revisarPerfil({ ...base, ...o }, true, "LinkedIn");
+    expect(de({ nombre: "Repostera para bodas | 200 pasteles entregados" }).filter((r) => r.veredicto !== "bien")).toEqual([]);
+    expect(ver(de({ nombre: "Repostera" }), "titular")).toBe("regular");
+    expect(ver(de({ nombre: "CEO" }), "titular")).toBe("mal");
+    expect(ver(de({ bio: "Soy una profesional apasionada.\nPasteles para bodas" }), "acercaAbre")).toBe("mal");
+    expect(ver(de({ ganchos: ["Me complace anunciar mi nuevo puesto"] }), "ganchosSaludan")).toBe("mal");
+    expect(revisarPerfil(base, true).some((r) => r.id === "titular" || r.id === "acercaAbre")).toBe(false);
+  });
+
   it("los tres números sólo si cuadran", () => {
     expect(cadenaDe({ ...base, alcance: 1000, visitas: 50, clics: 0 })).toEqual({ alcance: 1000, visitas: 50, clics: 0 });
     expect(cadenaDe({ ...base, alcance: 10, visitas: 50, clics: 1 })).toBeUndefined();
@@ -175,9 +251,12 @@ it("una idea mal formada no tira las demás, y las promesas con palabras tampoco
 it("cada revisión y cada área tienen su explicación, en los dos idiomas", () => {
   const crudo: VideoCrudo[] = [video(1)];
   const revisiones = [
-    ...revisarWeb(PAGINA, { ...EXTRAS, html: "cdn.shopify.com" }),
+    ...revisarBuscadores(BUSCADA),
+    ...revisarWeb(PAGINA, { ...EXTRAS, html: "cdn.shopify.com connect.facebook.net" }),
+    ...revisarWeb({ ...PAGINA, pideClave: true }, EXTRAS),
     ...revisarCanal({ descripcion: "", suscriptores: null, listas: null, videos: crudo }, AHORA),
     ...revisarPerfil({ nombre: "", bio: "", oficio: "x", enlaceBio: "", ganchos: [] }, null),
+    ...revisarPerfil({ nombre: "", bio: "", oficio: "x", enlaceBio: "", ganchos: [] }, null, "LinkedIn"),
   ];
   for (const textos of [es, en]) {
     expect(Object.keys(textos.revisiones).sort()).toEqual([...new Set(revisiones.map((r) => r.id))].sort());

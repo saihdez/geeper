@@ -1,15 +1,15 @@
 "use client";
 /**
  * La portada muestra los accesos de Inicio y todas las herramientas de Crear, Editar y Publicar.
- * Las tarjetas que abren un programa aparte lo abren desde aquí y dicen qué elegir dentro.
  */
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { useRouter } from "next/navigation";
+import { palabrasBusqueda, coincideBusqueda, relevanciaTitulo } from "@/lib/busqueda-interfaz";
+import { componiendo } from "@/lib/teclado";
 import { useState } from "react";
-import { dondeAbrir } from "./abrir-apps";
 import { AvisoEstudio, useEstudio } from "./aviso-estudio";
-import { pedir, useSondeo } from "./comun";
+import { useSondeo } from "./comun";
 import { Icono as IconoSeccion } from "./iconos-secciones";
 import { AvisoMiCarpeta } from "./mi-carpeta";
 import { CambiarNegocio } from "./selector-negocio";
@@ -22,7 +22,6 @@ import { negocioActivo } from "@/lib/negocios";
 
 interface FilaMedia { app: string; nombre: string; instalada: string | null }
 
-const NOMBRE_PROGRAMA: Record<string, string> = { artcraft: "ArtCraft", avnac: "Avnac Studio" };
 const ACCESOS = destinosDe("inicio").filter((d) => d.id !== "inicio");
 
 function AccesoNegocio() {
@@ -61,9 +60,8 @@ function AccesoNegocio() {
 
 /** El programa que falta instalar para usar la herramienta: `null` si está lista (o si todavía no se sabe). */
 export function faltaInstalar(h: Herramienta, media: FilaMedia[] | null): string | null {
-  const app = h.escritorio?.app ?? h.app;
-  if (!app || !media) return null;
-  const fila = media.find((m) => m.app === app);
+  if (!h.app || !media) return null;
+  const fila = media.find((m) => m.app === h.app);
   if (!fila || fila.instalada) return null;
   return fila.nombre;
 }
@@ -80,7 +78,6 @@ function Contenido({ h, falta }: { h: Herramienta; falta: string | null }) {
   const t = useTranslations("inicio");
   const th = useTranslations("herramientas");
   const nombre = useNombreEnMenu();
-  const e = h.escritorio;
   return (
     <>
       <span className="grid size-9 shrink-0 place-items-center max-sm:size-8 rounded-[10px] text-white shadow-[inset_0_1px_0_rgb(255_255_255/.18)] @xs:size-10" style={{ background: `linear-gradient(180deg, ${h.color}, color-mix(in srgb, ${h.color} 72%, black))` }}>
@@ -96,13 +93,7 @@ function Contenido({ h, falta }: { h: Herramienta; falta: string | null }) {
           )}
         </span>
         <span className="block text-[13px] leading-snug text-tenue max-sm:hidden @xs:text-sm">{th(h.id)}</span>
-        {(falta || e) && (
-          <span className={`block text-xs text-tenue${falta ? "" : " max-sm:hidden"}`}>
-            {falta ? t("seInstala", { nombre: falta })
-              : e!.donde ? t("seAbreEnElige", { programa: NOMBRE_PROGRAMA[e!.app]!, donde: e!.donde })
-              : t("seAbreEn", { programa: NOMBRE_PROGRAMA[e!.app]! })}
-          </span>
-        )}
+        {falta && <span className="block text-xs text-tenue">{t("seInstala", { nombre: falta })}</span>}
       </span>
       <span className="hidden self-center text-tenue/60 transition-colors group-hover:text-tenue @xs:block" aria-hidden="true">
         <Icono d="m9 6 6 6-6 6" className="size-4" />
@@ -115,40 +106,21 @@ const TARJETA = "group flex h-full w-full items-start gap-2.5 rounded-[var(--rad
 
 export function EspacioCrear() {
   const { datos: media } = useSondeo<FilaMedia[]>("/api/media", 60_000, undefined, { recordar: true });
-  const [abriendo, setAbriendo] = useState<string | null>(null);
   const estudio = useEstudio();
-  const [aviso, setAviso] = useState<{ tipo: "ok" | "error"; texto: string } | null>(null);
-  const router = useRouter();
   const t = useTranslations("inicio");
   const tGrupo = useTranslations("grupos");
   const [busqueda, buscar] = useState("");
   const nombre = useNombreEnMenu();
   const texto = useTextoDestino();
-  const normalizar = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
-  const q = normalizar(busqueda);
+  const router = useRouter();
+  const descripcion = useTranslations("herramientas");
+  const palabras = palabrasBusqueda(busqueda);
+  const q = palabras.length > 0;
   const grupos = GRUPOS_HERRAMIENTAS.map((id) => ({
-    id, titulo: tGrupo(id), herramientas: herramientasDe(id).filter((h) => !q || normalizar(Object.values(texto(h)).join(" ")).includes(q)),
+    id, titulo: tGrupo(id), herramientas: herramientasDe(id).filter(h =>
+      !q || coincideBusqueda(palabras, nombre(h), texto(h).palabras, texto(h).titulo, descripcion(h.id), tGrupo(id))).sort((a,b) => q ? relevanciaTitulo(palabras, nombre(b)) - relevanciaTitulo(palabras, nombre(a)) : 0),
   })).filter((g) => g.herramientas.length);
-
-  async function abrir(h: Herramienta) {
-    const e = h.escritorio!;
-    // Dentro de Geeper: a la pantalla del programa, que lo abre ahí mismo.
-    if (dondeAbrir() === "dentro") {
-      router.push(`/media/${e.app}${e.donde ? `?elige=${encodeURIComponent(e.donde)}` : ""}`);
-      return;
-    }
-    setAbriendo(h.id);
-    setAviso(null);
-    try {
-      await pedir(`/api/media/${e.app}/escritorio`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ accion: "abrir", donde: "ventana" }) });
-      const programa = NOMBRE_PROGRAMA[e.app]!;
-      setAviso({ tipo: "ok", texto: e.donde ? t("abriendoElige", { programa, donde: e.donde }) : t("abriendo", { programa }) });
-    } catch (err) {
-      setAviso({ tipo: "error", texto: t("noSePudoAbrir", { error: (err as Error).message }) });
-    } finally {
-      setAbriendo(null);
-    }
-  }
+  const resultados = grupos.flatMap(g => g.herramientas);
 
   function seccion(g: (typeof grupos)[number]) {
     return (
@@ -159,15 +131,9 @@ export function EspacioCrear() {
             const falta = faltaInstalar(h, media);
             return (
               <li key={h.id} className="@container">
-                {h.escritorio && !falta ? (
-                  <button type="button" className={TARJETA} disabled={abriendo !== null} aria-busy={abriendo === h.id || undefined} onClick={() => void abrir(h)}>
-                    <Contenido h={h} falta={falta} />
-                  </button>
-                ) : (
-                  <Link href={falta && h.escritorio ? "/media" : h.ruta} className={TARJETA}>
-                    <Contenido h={h} falta={falta} />
-                  </Link>
-                )}
+                <Link href={h.ruta} className={TARJETA}>
+                  <Contenido h={h} falta={falta} />
+                </Link>
               </li>
             );
           })}
@@ -185,12 +151,6 @@ export function EspacioCrear() {
           <p>{t("subtitulo")}</p>
         </header>
       </AvisoMiCarpeta>
-      {aviso && (
-        <p role={aviso.tipo === "error" ? "alert" : "status"}
-          className={`mt-6 rounded-[var(--radius-control)] border px-3 py-2 text-sm ${aviso.tipo === "ok" ? "border-emerald-800 bg-emerald-950/50" : "border-red-800 bg-red-950/50"}`}>
-          {aviso.texto}
-        </p>
-      )}
       <div className="mt-4 flex flex-wrap items-center gap-2 lg:mt-3">
         <AccesoNegocio />
         <div className="flex w-full gap-2 sm:w-auto">
@@ -201,9 +161,17 @@ export function EspacioCrear() {
             </Link>
           ))}
         </div>
-        <input className="campo min-w-0 max-w-lg flex-[1_1_16rem]" type="search" aria-label={t("buscarHerramienta")} placeholder={t("buscarHerramienta")} value={busqueda} onChange={(e) => buscar(e.target.value)} />
+        <input className="campo min-w-0 max-w-lg flex-[1_1_16rem]" type="search" aria-label={t("buscarHerramienta")} placeholder={t("buscarHerramienta")} value={busqueda}
+          onKeyDown={e => {
+            if (componiendo(e)) return;
+            if (e.key === "Escape") buscar("");
+            if (e.key === "Enter" && q && resultados.length === 1) router.push(resultados[0]!.ruta);
+          }} onChange={(e) => buscar(e.target.value)} />
       </div>
-      {!grupos.length && <p className="mt-4 text-tenue" role="status">{t("sinHerramientas")}</p>}
+      {q && <div className="mt-2 flex items-center gap-3 text-sm text-tenue">
+        <span role="status">{resultados.length ? t("coincidencias", { n: resultados.length }) : t("sinHerramientas")}</span>
+        <button type="button" className="boton" onClick={() => buscar("")}>{t("verTodas")}</button>
+      </div>}
       {/* En el teléfono, un grupo a la vez; mientras se busca, todo junto. */}
       {q ? grupos.map(seccion) : (
         <div className="max-lg:mt-3">

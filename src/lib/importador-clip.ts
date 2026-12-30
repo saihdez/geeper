@@ -18,7 +18,7 @@ import { mascaraInsultos, type Campania, type OrigenClip } from "./clips";
 import { detectarSilencios, puntuarPalabras, resumirConfianza } from "./confianza";
 import { SCHEMA_VERSION, validarProyecto, type Asset, type Escena, type Palabra, type Proyecto, type Texto } from "./esquema";
 import { credito, leerFuente } from "./fuentes";
-import { ffmpeg, huellaFfmpeg, probar } from "./media";
+import { ffmpeg, huellaFfmpeg, probar, tieneFiltro } from "./media";
 import { etiquetaPesos, huellaPesos } from "./modelos";
 import { paso, type Contexto } from "./pasos";
 import type { DatosPlantilla } from "./plantillas";
@@ -29,6 +29,8 @@ import { FILTRO_VOZ, limpiarVoz, VERSION_FILTRO_VOZ } from "./voz-limpia";
 
 export const ENCUADRES = ["cubrir", "contener", "react", "cara"] as const;
 export type EncuadreClip = (typeof ENCUADRES)[number];
+
+const HDR_A_SDR = "zscale=t=linear:npl=203,format=gbrpf32le,tonemap=mobius:desat=0,zscale=p=bt709:t=bt709:m=bt709:r=tv,format=yuv420p";
 
 /** Margen del tramo a cada lado: deja aire para correr los bordes y para la entrada en silencio. */
 export const MARGEN = 1;
@@ -58,6 +60,10 @@ export interface DatosClip {
   campania?: Campania;
   /** «Mejorar la voz» (voz-limpia.ts): quita ruido de fondo y empareja el volumen. Por defecto, sí. */
   mejorarVoz?: boolean;
+  /** Es una grabación de la propia persona, no material de otro. */
+  propio?: boolean;
+  /** Lo que dura cada escena, más o menos (s). Por defecto, ESCENA_CLIP. */
+  segundosEscena?: number;
 }
 
 /** Palabras del tramo (tiempo del asset de voz) con su confianza; paso con manifiesto. */
@@ -77,6 +83,53 @@ async function palabrasDelTramo(ctx: Contexto, voz: string, idioma: string, glos
   return JSON.parse(await fs.readFile(salida, "utf8")) as Palabra[];
 }
 
+/** La imagen del clip con su encuadre. Si el pedido no se puede aplicar, cae a otro y `resumen` lo dice. */
+async function reencuadrarTramo(ctx: Contexto, tramo: string, d: DatosClip): Promise<{ visual: string; encuadre: string; params: Record<string, unknown> | null; resumen?: string }> {
+  if (d.encuadre !== "react" && d.encuadre !== "cara") return { visual: tramo, encuadre: d.encuadre, params: null };
+  if (d.formato !== "9:16") return { visual: tramo, encuadre: "cubrir", params: null, resumen: `${d.encuadre} es sólo para 9:16` };
+  const r = await detectar(tramo, d.encuadre);
+  if (r.ok && r.filtro) {
+    const salida = path.join(ctx.dir, "assets", `tramo-${d.encuadre}.mp4`);
+    await hornear(ctx, tramo, r.filtro, salida);
+    ctx.log(`Reencuadre ${d.encuadre}: ${r.resumen}`);
+    return { visual: salida, encuadre: d.encuadre, params: r.params ?? null, resumen: r.resumen };
+  }
+  const resumen = `${d.encuadre} no aplicó: ${r.motivo}; se usa fondo desenfocado`;
+  ctx.log(`Aviso: ${resumen}`);
+  return { visual: tramo, encuadre: "contener", params: null, resumen };
+}
+
+/** Una escena por tramo, con su voz y su imagen. `off`: dónde empieza el clip dentro del archivo cortado (s). */
+function escenasDelClip(tramos: ReturnType<typeof segmentar>, off: number, asset: { voz: string; visual: string }, encuadre: string) {
+  const escenas: Record<string, Escena> = {};
+  const clipsVoz = [];
+  const clipsVisual = [];
+  for (const [i, t] of tramos.entries()) {
+    const id = `e${String(i + 1).padStart(2, "0")}`;
+    const ps = t.palabras.map((w) => ({ ...w, inicio: w.inicio + off, fin: w.fin + off }));
+    escenas[id] = { id, texto: ps.map((w) => w.texto).join(" "), palabras: ps, correcciones: [], recortes: [] };
+    const rango = { inicio: t.inicio + off, duracion: t.fin - t.inicio };
+    clipsVoz.push({ id: `voz-${id}`, asset: asset.voz, escena: id, rango });
+    clipsVisual.push({
+      id: `vis-${id}`,
+      asset: asset.visual,
+      escena: id,
+      rango: { ...rango },
+      sincro: "voz" as const,
+      ...(encuadre === "contener" ? { ajuste: "contener" as const } : {}),
+    });
+  }
+  return { escenas, clipsVoz, clipsVisual };
+}
+
+function textosDelClip(d: DatosClip, total: number, encuadre: string): Texto[] {
+  const textos: Texto[] = [];
+  if (d.titulo) textos.push({ id: "titulo", texto: d.titulo, inicio: 0, duracion: Math.min(60, total), estilo: "titulo", posicion: encuadre === "react" ? "centro" : "arriba" });
+  // En react la mitad de arriba es la cara: el gancho va abajo, sobre el juego.
+  if (d.gancho) textos.push({ id: "gancho", texto: d.gancho, inicio: 0, duracion: Math.min(2.6, total), estilo: "titulo", posicion: encuadre === "react" ? "abajo" : "arriba" });
+  return textos;
+}
+
 export async function importarClip(ctx: Contexto, d: DatosClip): Promise<{ version: number; escenas: number; encuadre: string }> {
   if (!(d.fin > d.inicio)) throw new Error("El tramo está vacío: fin debe ser mayor que inicio");
   await crearCarpetas(d.slug);
@@ -87,6 +140,8 @@ export async function importarClip(ctx: Contexto, d: DatosClip): Promise<{ versi
   const a1 = Math.min(durFuente, d.fin + MARGEN);
   if (a1 - a0 < 1) throw new Error(`El tramo ${d.inicio}–${d.fin} s cae fuera de la fuente (${durFuente.toFixed(0)} s)`);
   const ff = await huellaFfmpeg();
+  // Los teléfonos graban en HDR (HLG o PQ): sin convertirlo, los colores salen lavados. Si a ffmpeg le falta el filtro, va sin convertir.
+  const hdr = /arib-std-b67|smpte2084/.test((await probar(fuente.video)).video?.color_transfer ?? "") && (await tieneFiltro("zscale"));
 
   // 1. Tramo: video (sin audio) y voz. El VOD puede pesar GB: su huella es tamaño + fecha, no sha256.
   const rutaTramo = path.join(ctx.dir, "assets", "tramo.mp4");
@@ -94,12 +149,12 @@ export async function importarClip(ctx: Contexto, d: DatosClip): Promise<{ versi
   await paso(
     ctx,
     "clip.tramo",
-    { archivos: [], params: { fuente: fuente.id, tamano: st.size, mtime: st.mtimeMs, a0, a1 }, motor: `clip-tramo-v1+${ff}` },
+    { archivos: [], params: { fuente: fuente.id, tamano: st.size, mtime: st.mtimeMs, a0, a1, ...(hdr ? { hdr } : {}) }, motor: `clip-tramo-v1+${ff}` },
     [rutaTramo, rutaVoz],
     async ([tv, ta]) => {
       await ffmpeg(
         ["-ss", a0.toFixed(3), "-t", (a1 - a0).toFixed(3), "-i", fuente.video,
-          "-map", "0:v:0", "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-g", "30", "-keyint_min", "30", "-pix_fmt", "yuv420p", "-an", tv!,
+          "-map", "0:v:0", ...(hdr ? ["-vf", HDR_A_SDR] : []), "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-g", "30", "-keyint_min", "30", "-pix_fmt", "yuv420p", "-an", tv!,
           "-map", "0:a:0", "-ac", "2", "-ar", "48000", "-c:a", "pcm_s16le", ta!],
         ctx.log,
       );
@@ -108,28 +163,7 @@ export async function importarClip(ctx: Contexto, d: DatosClip): Promise<{ versi
   );
 
   // 2. Reencuadre (sólo 9:16; en 16:9 o 1:1 se usa el tramo tal cual).
-  let visual = rutaTramo;
-  let encuadre: string = d.encuadre;
-  let paramsReencuadre: Record<string, unknown> | null = null;
-  let resumen: string | undefined;
-  if ((d.encuadre === "react" || d.encuadre === "cara") && d.formato === "9:16") {
-    const r = await detectar(rutaTramo, d.encuadre);
-    if (r.ok && r.filtro) {
-      const salida = path.join(ctx.dir, "assets", `tramo-${d.encuadre}.mp4`);
-      await hornear(ctx, rutaTramo, r.filtro, salida);
-      visual = salida;
-      paramsReencuadre = r.params ?? null;
-      resumen = r.resumen;
-      ctx.log(`Reencuadre ${d.encuadre}: ${r.resumen}`);
-    } else {
-      encuadre = "contener";
-      resumen = `${d.encuadre} no aplicó: ${r.motivo}; se usa fondo desenfocado`;
-      ctx.log(`Aviso: ${resumen}`);
-    }
-  } else if (d.encuadre === "react" || d.encuadre === "cara") {
-    encuadre = "cubrir";
-    resumen = `${d.encuadre} es sólo para 9:16`;
-  }
+  const { visual, encuadre, params: paramsReencuadre, resumen } = await reencuadrarTramo(ctx, rutaTramo, d);
 
   // 3. Palabras del tramo (whisper oye el audio original: la limpieza no cambia los subtítulos).
   const palabras = await palabrasDelTramo(ctx, rutaVoz, d.idioma, d.glosario);
@@ -184,31 +218,10 @@ export async function importarClip(ctx: Contexto, d: DatosClip): Promise<{ versi
   const enVentana = palabras
     .filter((w) => (w.inicio + w.fin) / 2 >= off && (w.inicio + w.fin) / 2 <= off + largo)
     .map((w) => ({ ...w, inicio: Math.max(0, w.inicio - off), fin: Math.min(largo, w.fin - off) }));
-  const tramos = segmentar(enVentana, largo, ESCENA_CLIP);
-  const escenas: Record<string, Escena> = {};
-  const clipsVoz = [];
-  const clipsVisual = [];
-  for (const [i, t] of tramos.entries()) {
-    const id = `e${String(i + 1).padStart(2, "0")}`;
-    const ps = t.palabras.map((w) => ({ ...w, inicio: w.inicio + off, fin: w.fin + off }));
-    escenas[id] = { id, texto: ps.map((w) => w.texto).join(" "), palabras: ps, correcciones: [], recortes: [] };
-    const rango = { inicio: t.inicio + off, duracion: t.fin - t.inicio };
-    clipsVoz.push({ id: `voz-${id}`, asset: aVoz.id, escena: id, rango });
-    clipsVisual.push({
-      id: `vis-${id}`,
-      asset: aVisual.id,
-      escena: id,
-      rango: { ...rango },
-      sincro: "voz" as const,
-      ...(encuadre === "contener" ? { ajuste: "contener" as const } : {}),
-    });
-  }
-
+  const tramos = segmentar(enVentana, largo, d.segundosEscena ?? ESCENA_CLIP);
+  const { escenas, clipsVoz, clipsVisual } = escenasDelClip(tramos, off, { voz: aVoz.id, visual: aVisual.id }, encuadre);
   const total = largo;
-  const textos: Texto[] = [];
-  if (d.titulo) textos.push({ id: "titulo", texto: d.titulo, inicio: 0, duracion: Math.min(60, total), estilo: "titulo", posicion: encuadre === "react" ? "centro" : "arriba" });
-  // En react la mitad de arriba es la cara: el gancho va abajo, sobre el juego.
-  if (d.gancho) textos.push({ id: "gancho", texto: d.gancho, inicio: 0, duracion: Math.min(2.6, total), estilo: "titulo", posicion: encuadre === "react" ? "abajo" : "arriba" });
+  const textos = textosDelClip(d, total, encuadre);
 
   const origen: OrigenClip = {
     fuente: fuente.id,
@@ -222,6 +235,7 @@ export async function importarClip(ctx: Contexto, d: DatosClip): Promise<{ versi
     reencuadre: resumen,
     credito: credito(fuente.info),
     campania: d.campania,
+    ...(d.propio ? { propio: true } : {}),
   };
   const proyecto = validarProyecto({
     schemaVersion: SCHEMA_VERSION,
@@ -247,7 +261,7 @@ export async function importarClip(ctx: Contexto, d: DatosClip): Promise<{ versi
     marca: encuadre !== "react",
   });
   await escribirAtomico(path.join(ctx.dir, "assets", "origen-clip.json"), JSON.stringify(origen, null, 1));
-  const version = await guardarProyecto(d.proyectoId, proyecto, `Clip de ${fuente.info.canal ?? fuente.info.titulo} (${d.inicio.toFixed(0)}–${d.fin.toFixed(0)} s)`);
+  const version = await guardarProyecto(d.proyectoId, proyecto, d.propio ? "Tu grabación entera, sin editar" : `Clip de ${fuente.info.canal ?? fuente.info.titulo} (${d.inicio.toFixed(0)}–${d.fin.toFixed(0)} s)`);
   await registrarAssetsEnDb(d.proyectoId, proyecto);
   ctx.log(`Importado: ${tramos.length} escenas, ${enVentana.length} palabras, ${total.toFixed(1)} s, encuadre ${encuadre}, versión ${version}`);
   return { version, escenas: tramos.length, encuadre };

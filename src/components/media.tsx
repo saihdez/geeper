@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { AppCraft } from "@/lib/craft-web";
 import { Aviso, AvisoTarjeta, Barra, Cargando, LineaFalta, faltanConGuardar, pedir, useGuardeAntes, useSondeo } from "./comun";
 import { ruta } from "@/lib/web";
@@ -12,6 +12,7 @@ import { ElegirVersion, HojaApp, type PestanaFicha } from "./media-ficha";
 import { CLAVE_INICIO, enEstaComputadora, type Apertura, type OpcionesInicio } from "./abrir-apps";
 import { useFraseServidor } from "@/i18n/textos";
 import { InstalarPieza } from "./instalar-pieza";
+import { useRecordar } from "./use-recordar";
 import { usePaginado } from "./ventanas";
 
 interface EstadoInstalacion {
@@ -80,7 +81,6 @@ export function estadoDeApp(a: Pick<FilaApp, "soloEscritorio" | "escritorio" | "
 
 export type Orden = "nombre" | "nombre-desc" | "recientes" | "instaladas" | "tarea";
 /** Cuántas apps o letras se ven por ventana. */
-const POR_VENTANA = [10, 25, 50, 100];
 /** El nombre de cada orden es «media.apps.ordenes.<clave>». */
 const ORDENES: { valor: Orden; clave: "nombre" | "nombreDesc" | "recientes" | "instaladas" | "tarea" }[] = [
   { valor: "nombre", clave: "nombre" },
@@ -125,46 +125,6 @@ export function haceCuanto(iso: string | null | undefined, ahora: number, t: Tra
 
 const ahoraMs = () => Date.now();
 const fechaCorta = (iso: string, idioma: string) => new Date(iso).toLocaleDateString(idioma, { day: "numeric", month: "short", year: "numeric" });
-
-/** Lo que se recuerda en este navegador: la vista, el orden y las apps fijadas arriba. */
-export const AVISO_RECORDADO = "geeper-media-recordado";
-function suscribirRecordado(avisar: () => void) {
-  window.addEventListener(AVISO_RECORDADO, avisar);
-  window.addEventListener("storage", avisar);
-  return () => {
-    window.removeEventListener(AVISO_RECORDADO, avisar);
-    window.removeEventListener("storage", avisar);
-  };
-}
-export function useRecordar<T>(clave: string, inicial: T): [T, (v: T) => void] {
-  // El texto guardado (estable entre lecturas); se interpreta aparte.
-  const crudo = useSyncExternalStore(suscribirRecordado, () => {
-    try {
-      return localStorage.getItem(clave);
-    } catch {
-      return null;
-    }
-  }, () => null);
-  const valor = useMemo(() => {
-    if (crudo === null) return inicial;
-    try {
-      return JSON.parse(crudo) as T;
-    } catch {
-      return inicial;
-    }
-    // `inicial` es un valor fijo de quien llama.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [crudo]);
-  const poner = (nuevo: T) => {
-    try {
-      localStorage.setItem(clave, JSON.stringify(nuevo));
-    } catch {
-      /* sin almacenamiento: vale para esta visita */
-    }
-    window.dispatchEvent(new Event(AVISO_RECORDADO));
-  };
-  return [valor, poner];
-}
 
 // ---- Íconos (trazos simples, del tamaño del texto) ----
 const Icono = ({ d, className = "size-4" }: { d: string; className?: string }) => (
@@ -223,7 +183,7 @@ function Insignia({ e }: { e: { id: IdEstado; tono: Tono } }) {
 }
 
 /** El botón principal de la tarjeta: azul, redondeado, en minúsculas normales. */
-const GRANDE = "inline-flex min-h-10 flex-1 items-center justify-center rounded-full bg-[#0a84ff] px-4 text-sm font-semibold text-white transition-[transform,background-color] duration-150 [transition-timing-function:var(--ease-out)] active:scale-[.97] active:bg-[#0071e3] disabled:cursor-not-allowed disabled:opacity-45 motion-reduce:transition-none motion-reduce:active:scale-100 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[#1a8cff]";
+const GRANDE = "inline-flex min-h-10 flex-1 items-center justify-center rounded-full bg-boton px-4 text-sm font-semibold text-white transition-[transform,background-color] duration-150 [transition-timing-function:var(--ease-out)] active:scale-[.97] active:bg-[#0071e3] disabled:cursor-not-allowed disabled:opacity-45 motion-reduce:transition-none motion-reduce:active:scale-100 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-boton-encima";
 const CHICO = "grid size-10 shrink-0 place-items-center rounded-full bg-white/[.06] text-tenue transition-colors duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-white/10 [@media(hover:hover)_and_(pointer:fine)]:hover:text-white aria-pressed:text-[#0a84ff]";
 
 /** Un menú chico («…»): se cierra al tocar afuera o con Escape. */
@@ -297,9 +257,7 @@ function MenuAbrir({ a, x }: { a: FilaApp; x: Acciones }) {
   const anteriores = a.versiones.filter((v) => v !== a.instalada).slice(0, 2);
   return (
     <>
-      {a.asistente && (x.abrirApps === "ventana"
-        ? <button type="button" role="menuitem" onClick={() => window.open(ruta(`/programa-chat?app=${a.app}`), `chat-${a.app}`, "width=480,height=760")}>{t("abrirConAsistente")}</button>
-        : <Link role="menuitem" href={`/programa-chat?app=${a.app}`}>{t("abrirConAsistente")}</Link>)}
+      {a.asistente && <Link role="menuitem" href={`/programa-chat?app=${a.app}`}>{t("abrirConAsistente")}</Link>}
       {a.soloEscritorio && a.instalada && !a.soloVentana && x.abrirApps === "dentro" && <button type="button" role="menuitem" onClick={() => void x.escritorio(a, "abrir", "ventana")}>{t("abrirVentana")}</button>}
       {!a.soloEscritorio && a.instalada && <a role="menuitem" href={ruta(`/craft/${a.app}/index.html`)} target="_blank" rel="noreferrer">{t("abrirPestana")}</a>}
       {a.ultima && a.instalada && !a.soloEscritorio && masNueva(a.ultima.version, a.instalada) && <a role="menuitem" href={a.ultima.url} target="_blank" rel="noreferrer">{t("queCambio", { version: a.ultima.version })}</a>}
@@ -579,8 +537,6 @@ export function Media() {
   const [grupo, setGrupo] = useRecordar<string>("geeper:media:grupo", "todas");
   const [orden, setOrden] = useRecordar<Orden>("geeper:media:orden", "nombre");
   const [vista, setVista] = useRecordar<"cuadricula" | "lista">("geeper:media:vista", "cuadricula");
-  const [porVentanaGuardado, setPorVentana] = useRecordar<number>("geeper:media:por-ventana", 10);
-  const porVentana = POR_VENTANA.includes(porVentanaGuardado) ? porVentanaGuardado : 10;
   const [fijadasLista, setFijadas] = useRecordar<string[]>("geeper:media:fijadas", []);
   const [revisando, setRevisando] = useState(false);
   const [ficha, setFicha] = useState<{ app: string; pestana?: PestanaFicha } | null>(null);
@@ -691,7 +647,7 @@ export function Media() {
   const visibles = ordenarApps(porOrigen.filter((a) => grupo === "todas" || a.grupo === grupo), orden, buscar, fijadas);
   const grupos = GRUPOS.filter((g) => porOrigen.some((a) => a.grupo === g));
   const porTarea = orden === "tarea" && grupo === "todas";
-  const { pagina, botones } = usePaginado(porTarea ? grupos.flatMap((g) => visibles.filter((a) => a.grupo === g)) : visibles, porVentana, [grupo, origen, orden, buscar, porVentana].join("|"));
+  const { pagina, botones } = usePaginado(porTarea ? grupos.flatMap((g) => visibles.filter((a) => a.grupo === g)) : visibles, 10, [grupo, origen, orden, buscar].join("|"), undefined, "geeper:media:por-ventana");
   const comprobado = datos?.find((a) => a.comprobado)?.comprobado ?? null;
   const acciones = (a: FilaApp): Acciones => ({
     enviar, escritorio, recargar: async () => void (await recargar()), guarde, faltan, abrirApps: inicio[a.app]?.donde ?? ajustes.abrirApps, accion,
@@ -778,7 +734,7 @@ export function Media() {
         <div className="flex flex-wrap gap-2 max-sm:hidden" role="group" aria-label={t("categorias")}>
           {["todas", ...grupos].map((g) => (
             <button key={g} type="button" aria-pressed={grupo === g} onClick={() => setGrupo(g)}
-              className={`h-9 rounded-full border px-3 text-sm transition-colors ${grupo === g ? "border-transparent bg-[#0a84ff] text-white" : "border-transparent bg-white/[.06] text-texto-2 [@media(hover:hover)_and_(pointer:fine)]:hover:text-white"}`}>
+              className={`h-9 rounded-full border px-3 text-sm transition-colors ${grupo === g ? "border-transparent bg-boton text-white" : "border-transparent bg-white/[.06] text-texto-2 [@media(hover:hover)_and_(pointer:fine)]:hover:text-white"}`}>
               {g === "todas" ? t("todas") : nombreGrupo(g)}
             </button>
           ))}
@@ -787,21 +743,8 @@ export function Media() {
     );
   }
 
-  /** Los botones de página (al pasar de una a otra se vuelve arriba) y cuántas se ven en cada una. */
-  function pie(paginas: React.ReactNode) {
-    return (
-      <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
-        <div className="contents" onClickCapture={() => window.scrollTo({ top: 0 })}>{paginas}</div>
-        <label className="flex items-center gap-2 text-xs font-medium text-tenue">
-          {t("mostrar")}
-          <select value={porVentana} onChange={(e) => setPorVentana(Number(e.target.value))} className="h-10 rounded-[10px] border border-borde bg-panel px-2 text-base text-texto tabular-nums sm:text-sm">
-            {POR_VENTANA.map((n) => <option key={n} value={n}>{n}</option>)}
-          </select>
-          {t("porVentana")}
-        </label>
-      </div>
-    );
-  }
+  /** Al pasar de página se vuelve arriba. */
+  const pie = (paginas: React.ReactNode) => <div onClickCapture={(e) => { if ((e.target as Element).closest("button")) window.scrollTo({ top: 0 }); }}>{paginas}</div>;
 
   function listaApps() {
     if (visibles.length === 0) {
@@ -852,7 +795,7 @@ export function Media() {
           )}
 
           {pestana === "fuentes" && (
-            <PestanaFuentes buscar={buscar} ajustes={ajustesFuentes} cambiar={cambiarFuentes} vista={vista} porVentana={porVentana} pie={pie} previas={ajustes.previas}
+            <PestanaFuentes buscar={buscar} ajustes={ajustesFuentes} cambiar={cambiarFuentes} vista={vista} pie={pie} previas={ajustes.previas}
               avisar={(texto, tipo) => publicarAviso({ texto, tipo })} />
           )}
 

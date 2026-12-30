@@ -203,6 +203,9 @@ export async function preguntarChatgpt(
 export interface EventoCodex {
   tipo: "texto" | "herramienta" | "fin" | "error" | "aviso";
   texto: string;
+  /** De un comando: entero y si falló (shady/evidencia.ts). */
+  comando?: string;
+  fallo?: boolean;
 }
 
 /** Una línea de `codex exec --json` en pasos para la persona, y el id de la conversación si llega (pura). */
@@ -225,7 +228,7 @@ export function leerEventoCodex(linea: string): { eventos: EventoCodex[]; hilo?:
     case "agent_message":
       return { eventos: s("text").trim() ? [{ tipo: "texto", texto: s("text").trim() }] : [] };
     case "command_execution":
-      return { eventos: [{ tipo: "herramienta", texto: `Corre: ${corto(s("command"))}` }] };
+      return { eventos: [{ tipo: "herramienta", texto: `Corre: ${corto(s("command"))}`, comando: s("command").slice(0, 2000), ...(typeof it.exit_code === "number" && it.exit_code !== 0 ? { fallo: true } : {}) }] };
     case "file_change": {
       const cambios = Array.isArray(it.changes) ? (it.changes as { path?: string }[]).map((c) => c.path).filter(Boolean) : [];
       return { eventos: [{ tipo: "herramienta", texto: `Cambia ${cambios.join(", ") || "archivos"}` }] };

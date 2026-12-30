@@ -42,7 +42,7 @@ export function Juegos() {
   const etapaSimple = useEtapaSimple();
   const { datos, error, recargar } = useSondeo<Datos>("/api/juegos", (d) => (d?.trabajos.some(enMarcha) ? 3000 : 20_000), ["trabajos"]);
   const { visibles, barra, vacio } = useDeNegocio(datos?.juegos);
-  const { pagina, botones } = usePaginado(visibles ?? [], [6, 2]);
+  const { pagina, botones } = usePaginado(visibles ?? [], [6, 2], "", undefined, "geeper:por-ventana:juegos");
   const [msg, setMsg] = useState<string | null>(null);
   // Lo que se va a crear: lo escribe la persona o llega de una idea sacada de un juego instalado.
   const [descripcion, setDescripcion] = useState("");

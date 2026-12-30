@@ -1,8 +1,10 @@
 "use client";
 import { relevoPorCuota } from "@/servicios/shady/continuar-cuota";
+import { AtajosTarea } from "./shady-atajos";
+import { atajosDe, type Atajo } from "@/servicios/shady/atajos";
 /** Una tarea de código de ShadyAI: lo que va haciendo, la barra para pedirle más y cómo se cierra. */
 import { useContextoShady } from "./shady-contexto";
-import { AccionesTarea, BotonBorrar, CierreTarea, fasesTarea, ListaEventos, puedeSeguirLightning, ResumenTarea, RetomarLightning, type Borrando, type Evento, type Tarea } from "./shady-detalle";
+import { AccionesTarea, BotonBorrar, CierreTarea, fasesTarea, ListaEventos, PruebasTarea, puedeSeguirLightning, ResumenTarea, RetomarLightning, type Borrando, type Evento, type Tarea } from "./shady-detalle";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocale, useTranslations } from "next-intl";
@@ -36,17 +38,28 @@ function planDe(tarea: Tarea | null, eventos: Evento[]) {
   return loUltimoQueConto(eventos);
 }
 
-/** En el panel se sabe de entrada si la tarea cambió algo: un plan se ejecuta, no se integra. */
-function useSinCambios(tarea: Tarea | null, { id, enPanel, vuelta }: { id: string; enPanel: boolean; vuelta: number }) {
-  const [sinCambios, setSinCambios] = useState(false);
-  const mirar = enPanel && !tarea?.pr && !tarea?.pc && tarea?.estado === "lista";
+const SIN_MIRAR: { vacio: boolean; atajos: Atajo[] } = { vacio: false, atajos: [] };
+
+/** De una tarea terminada se sabe de entrada si cambió algo (un plan se ejecuta, no se integra) y si tomó atajos. */
+function useCambios(tarea: Tarea | null, { id, vuelta }: { id: string; vuelta: number }) {
+  const [cambios, setCambios] = useState<{ vacio: boolean; atajos: Atajo[] }>(SIN_MIRAR);
+  const mirar = !tarea?.pr && !tarea?.pc && tarea?.estado === "lista";
   useEffect(() => {
     if (!mirar) return;
     let vivo = true;
-    void pedir<{ diff: string }>(`/api/shady/tareas/${id}/diff`).then((r) => { if (vivo) setSinCambios(!r.diff.trim()); }, () => undefined);
+    void pedir<{ diff: string }>(`/api/shady/tareas/${id}/diff`).then((r) => { if (vivo) setCambios({ vacio: !r.diff.trim(), atajos: atajosDe(r.diff) }); }, () => undefined);
     return () => { vivo = false; };
   }, [mirar, id, vuelta]);
-  return mirar && sinCambios;
+  return mirar ? cambios : SIN_MIRAR;
+}
+
+/** Como en el chat: al abrirla y con lo nuevo, se ve el final (salvo que la persona esté leyendo arriba). */
+function useVerElFinal(raiz: React.RefObject<HTMLDivElement | null>, { enPagina, enPanel, activo, n, seguirAbajo }: { enPagina: boolean; enPanel: boolean; activo: boolean; n: number; seguirAbajo: React.RefObject<boolean> }) {
+  useEffect(() => {
+    if (!activo || !n || !seguirAbajo.current) return;
+    const caja = enPagina ? document.documentElement : enPanel ? raiz.current?.parentElement : null;
+    caja?.scrollTo({ top: caja.scrollHeight });
+  }, [raiz, enPagina, enPanel, activo, n, seguirAbajo]);
 }
 
 /**
@@ -57,6 +70,7 @@ function useSinCambios(tarea: Tarea | null, { id, enPanel, vuelta }: { id: strin
 export function DetalleTarea({ lugarBarra, ejecutar, id, alCambiar, cuentas, alContinuar, estadoMotor, irTablero }: { lugarBarra?: HTMLElement | null; ejecutar?: { con: string; disabled: boolean; hacer: (plan: string) => void }; irTablero?: () => void; estadoMotor: Estado | null; alContinuar: (nueva: Tarea) => void; id: string; alCambiar: () => void; cuentas?: React.ReactNode }) {
   const enPagina = cuentas !== undefined;
   const enPanel = lugarBarra !== undefined;
+  const amplio = enPagina || enPanel;
   /** En el panel se desplaza la caja que la contiene; en la página, la ventana. */
   const raiz = useRef<HTMLDivElement>(null);
   const t = useTranslations("shady.detalle");
@@ -145,14 +159,13 @@ export function DetalleTarea({ lugarBarra, ejecutar, id, alCambiar, cuentas, alC
   }, [id, alCambiar, vuelta, enPanel]);
 
   const esPr = !!tarea?.pr;
-  const sinCambios = useSinCambios(tarea, { id, enPanel, vuelta });
+  const cambios = useCambios(tarea, { id, vuelta });
+  const sinCambios = enPanel && cambios.vacio;
   const plan = ejecutar && planDe(tarea, eventos);
-  // Como en el chat: al abrirla y con lo nuevo, se ve el final.
-  useEffect(() => {
-    if (esPr || !eventos.length || !seguirAbajo.current) return;
-    const caja = enPagina ? document.documentElement : enPanel ? raiz.current?.parentElement : null;
-    caja?.scrollTo({ top: caja.scrollHeight });
-  }, [enPagina, enPanel, esPr, eventos.length]);
+  useVerElFinal(raiz, { enPagina, enPanel, activo: !esPr, n: eventos.length, seguirAbajo });
+
+  /** Con algo escrito o enviándose, los botones que mandan otro pedido esperan. */
+  const barraOcupada = enviando || !!adjunto || !!otra.trim();
 
   async function accion(que: "integrar" | "descartar" | "detener") {
     setAviso(null);
@@ -342,13 +355,13 @@ export function DetalleTarea({ lugarBarra, ejecutar, id, alCambiar, cuentas, alC
           </div>
         )}
         {relevo && (
-          <button type="button" className="boton boton-primario" disabled={enviando || !!adjunto || !!otra.trim()}
+          <button type="button" className="boton boton-primario" disabled={barraOcupada}
             onClick={() => void seguir({ pedido: t("retomarPedido") }, relevo.modelo)}>
             {t("continuarCon", { modelo: relevo.nombre })}
           </button>
         )}
         {tarea && puedeSeguirLightning(tarea, eventos, estadoMotor?.codigo) && (
-          <RetomarLightning disabled={enviando || !!adjunto || !!otra.trim()} retomar={() => void seguir({ pedido: t("retomarPedido") }, "nemotron-lightning")} />
+          <RetomarLightning disabled={barraOcupada} retomar={() => void seguir({ pedido: t("retomarPedido") }, "nemotron-lightning")} />
         )}
       </>
     );
@@ -373,9 +386,11 @@ export function DetalleTarea({ lugarBarra, ejecutar, id, alCambiar, cuentas, alC
   }
 
   return (
-    <div ref={raiz} className={enPagina || enPanel ? "flex flex-1 flex-col gap-2" : "mt-2 space-y-2"}>
+    <div ref={raiz} className={amplio ? "flex flex-1 flex-col gap-2" : "mt-2 space-y-2"}>
       {tarea && !enPanel && <ResumenTarea tarea={tarea} trabaja={trabaja} modelos={estadoMotor?.modelos} />}
-      <ListaEventos eventos={eventos} enPagina={enPagina || enPanel} />
+      <ListaEventos eventos={eventos} enPagina={amplio} />
+      {tarea?.pruebas && !trabaja && <PruebasTarea pruebas={tarea.pruebas} disabled={barraOcupada} pedir={(que) => void seguir(que)} />}
+      <AtajosTarea atajos={cambios.atajos} disabled={barraOcupada} pedir={(que) => void seguir(que)} />
       {esperaModelo}
       {avance()}
       {cierre()}

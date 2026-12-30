@@ -11,16 +11,20 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { pedir, useSondeo } from "./comun";
 import { AjustesOpiniones, abrirCuentanos } from "./dialogo-opinion";
+import { FilaAvisarAfuera } from "./avisar-afuera";
+import { FilaIslote } from "./islote";
+import { FilaCanales, FilaTele } from "./ver-tv";
 import { AvisoPrivados } from "./aviso-privados";
 import { PanelCuentas } from "./cuentas-ia";
 import { ModelosIaBajar } from "./modelos-ia-bajar";
-import { AVISO_RECORDADO, sinCraft, useRecordar, type FilaApp } from "./media";
+import { sinCraft, type FilaApp } from "./media";
+import { AVISO_RECORDADO, useRecordar } from "./use-recordar";
 import { AJUSTES_INICIALES, BOTON, Caja, ConfiguracionMedia, Dato, Fila, Lateral, type AjustesMedia } from "./media-ajustes";
 import { TEXTO_PRUEBA, type AjustesFuentes } from "./media-fuentes";
 import { ExploradorArchivos } from "./explorador-archivos";
 import { FilaMiCarpeta } from "./mi-carpeta";
 import { SelectorIdioma } from "./selector-idioma";
-import { SelectorModelo } from "./selector-modelo";
+import { GrupoSelectores, SelectorModelo } from "./selector-modelo";
 import { TAREAS_IA, type TareaIa } from "@/lib/modelos-ia-tareas";
 import { ES_WEB } from "@/lib/web";
 import { useTema } from "./tema";
@@ -41,6 +45,7 @@ const CON_NOMBRE: ReadonlySet<TareaIa> = new Set<TareaIa>([
   "anuncios",
   "lanzamiento",
   "escenas",
+  "ideas-3d",
   "imagen-escena",
   "programas",
   "webs",
@@ -86,6 +91,30 @@ export function ConfiguracionGeeper({ inicial }: { inicial?: string }) {
     setRevisando(false);
   }
 
+  const modelos = (
+    <div className="space-y-3">
+      <p className="text-sm text-tenue">{t("alcanceModelo")}</p>
+      <GrupoSelectores>
+        <Caja titulo={t("queModelo")}>
+          {pagina.map(([tarea]) => (
+            <Fila key={tarea} titulo={queHace(tarea)}>
+              <SelectorModelo tarea={tarea} etiqueta={t("modelo")} pastilla className="max-w-full" />
+            </Fila>
+          ))}
+        </Caja>
+      </GrupoSelectores>
+      {botones}
+      <Lateral titulo={t("mismoModelo.titulo")}>
+        <p className="text-sm text-tenue">{t("mismoModelo.ayuda")}</p>
+        <ul className="space-y-2 text-sm">
+          {fijas.map(([tarea, d]) => (
+            <li key={tarea}><span className="font-medium">{queHace(tarea)}</span><br /><span className="text-tenue">{"nombre" in d ? d.nombre : ""}</span></li>
+          ))}
+        </ul>
+      </Lateral>
+    </div>
+  );
+
   const extras = [
     {
       valor: "general",
@@ -103,6 +132,10 @@ export function ConfiguracionGeeper({ inicial }: { inicial?: string }) {
                 ))}
               </div>
             </Fila>
+            <FilaAvisarAfuera />
+            {!ES_WEB && <FilaIslote />}
+            {!ES_WEB && <FilaTele />}
+            <FilaCanales />
             {!ES_WEB && <ExploradorArchivos />}
             {!ES_WEB && <FilaMiCarpeta />}
           </Caja>
@@ -134,40 +167,16 @@ export function ConfiguracionGeeper({ inicial }: { inicial?: string }) {
         </>
       ),
     },
-    ...(ES_WEB ? [] : [{
-      valor: "ia",
-      texto: t("ia"),
-      centro: (
-        <GrupoVentanas grupo="ajustes-ia" etiqueta={t("ia")} arriba items={[
-          { id: "cuentas", titulo: t("tusCuentas"), contenido: <Caja><div className="px-4 py-3.5"><PanelCuentas /></div></Caja> },
-          { id: "bajar", titulo: t("modelos"), contenido: <ModelosIaBajar /> },
-        ]} />
-      ),
-    }]),
     {
-      valor: "modelos",
-      texto: t("modelos"),
-      centro: (
-        <>
-          <Caja titulo={t("queModelo")}>
-            {pagina.map(([tarea]) => (
-              <Fila key={tarea} titulo={queHace(tarea)}>
-                <SelectorModelo tarea={tarea} etiqueta={t("modelo")} pastilla className="max-w-full" />
-              </Fila>
-            ))}
-          </Caja>
-          {botones}
-        </>
-      ),
-      lateral: (
-        <Lateral titulo={t("mismoModelo.titulo")}>
-          <p className="text-sm text-tenue">{t("mismoModelo.ayuda")}</p>
-          <ul className="space-y-2 text-sm">
-            {fijas.map(([tarea, d]) => (
-              <li key={tarea}><span className="font-medium">{queHace(tarea)}</span><br /><span className="text-tenue">{"nombre" in d ? d.nombre : ""}</span></li>
-            ))}
-          </ul>
-        </Lateral>
+      valor: ES_WEB ? "modelos" : "ia",
+      texto: ES_WEB ? t("modelos") : t("ia"),
+      centro: ES_WEB ? modelos : (
+        <GrupoVentanas grupo="ajustes-ia" etiqueta={t("ia")} arriba
+          porDefecto={inicial === "modelos" ? "modelos" : inicial === "bajar" ? "bajar" : "cuentas"} items={[
+          { id: "cuentas", titulo: t("tusCuentas"), contenido: <Caja><div className="px-4 py-3.5"><PanelCuentas /></div></Caja> },
+          { id: "bajar", titulo: t("descargasIa"), contenido: <ModelosIaBajar /> },
+          { id: "modelos", titulo: t("modelos"), contenido: modelos },
+        ]} />
       ),
     },
   ];
@@ -182,7 +191,7 @@ export function ConfiguracionGeeper({ inicial }: { inicial?: string }) {
       </div>
       <ConfiguracionMedia ajustes={ajustes} cambiar={(a) => setAjustes({ ...ajustesGuardados, ...a })} fuentes={ajustesFuentes} cambiarFuentes={(a) => setFuentes({ ...fuentesGuardadas, ...a })}
         vista={vista} cambiarVista={setVista} apps={apps} comprobado={comprobado} revisarAhora={() => void revisarAhora()} revisando={revisando}
-        extras={extras} inicial={inicial}
+        extras={extras} inicial={!ES_WEB && (inicial === "modelos" || inicial === "bajar") ? "ia" : inicial}
         restablecer={() => {
           for (const k of ["ajustes", "letras", "origen", "grupo", "orden", "vista", "fijadas", "vistos"]) {
             try { localStorage.removeItem(`geeper:media:${k}`); } catch { /* sin almacenamiento */ }

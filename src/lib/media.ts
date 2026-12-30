@@ -42,6 +42,11 @@ export async function huellaFfmpeg(): Promise<string> {
   return versionFfmpeg;
 }
 
+/** ¿Este ffmpeg trae ese filtro? No todos se compilan con los mismos. */
+export async function tieneFiltro(nombre: string): Promise<boolean> {
+  return (await correr(FFMPEG, ["-hide_banner", "-filters"])).stdout.includes(` ${nombre} `);
+}
+
 /** Fotograma JPEG de un video en el instante t (miniaturas y hojas de contacto). */
 export async function fotograma(video: string, t: number, salida: string, ancho = 360): Promise<void> {
   await ffmpeg(["-v", "error", "-ss", t.toFixed(3), "-i", video, "-frames:v", "1", "-vf", `scale=${ancho}:-2`, "-q:v", "4", salida]);

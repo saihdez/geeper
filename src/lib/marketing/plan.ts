@@ -7,6 +7,8 @@
  *   sólo junta lo que la persona escribió del producto: no inventa beneficios ni cifras. «Propónme ideas»
  *   los mejora con la IA si la persona lo pide.
  */
+import { ubicacion } from "../anuncios/catalogo";
+import { horaDelDia } from "../mejor-hora";
 import { Concepto, DatosCampana, EntradaCalendario, type Brief, type ProductoDimerso } from "../anuncios/esquema";
 import type { Negocio } from "../negocios";
 import { construirCampana, lunesDesde, recomendado, sumarDias } from "../paquetes/aplicar";
@@ -73,8 +75,9 @@ function calendarioDelMes(m: MarketingNegocio, ubic: string[], conceptos: Concep
     for (const [red, u] of ubic.entries()) {
       // Reparte los puntos de partida para cubrir más catálogo cuando hay pocas fechas.
       const inicio = Math.floor(red * conceptos.length / ubic.length);
-      const hora = m.plan.hora || PERFILES.find((p) => p.ubicacion === u)?.hora || "12:00";
+      const siempre = PERFILES.find((p) => p.ubicacion === u)?.hora || "12:00";
       for (const [turno, dia] of dias.entries()) {
+        const hora = m.plan.hora || horaDelDia(ubicacion(u)?.red, dia, siempre);
         // Cada red recorre todos los temas aunque coincidan el número de redes y el de temas.
         const c = conceptos[(inicio + semana * dias.length + turno) % conceptos.length]!;
         n++;

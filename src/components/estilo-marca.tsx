@@ -1,10 +1,11 @@
 "use client";
 /** La imagen de una marca, entera: lo básico y, en el mismo sitio, todos los detalles de sus videos y portadas. */
 import { useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import type { Negocio } from "@/lib/negocios";
 import { AL_CAMBIAR_NEGOCIOS } from "@/lib/perfil-cliente";
 import { tieneNombrePropio } from "@/lib/presets";
+import { ruta } from "@/lib/web";
 import { AparienciaPlantilla } from "./apariencia-plantilla";
 import { Aviso, Cargando, useSondeo } from "./comun";
 import { EditorPlantilla, type FilaPlantilla } from "./editor-plantilla";
@@ -32,6 +33,38 @@ function Detalles({ negocio, que, alCerrar }: { negocio: string; que: "video" | 
   );
 }
 
+/** Descarga la hoja de la marca. Tarda unos segundos: la arma el navegador sin ventana del servidor. */
+function HojaMarca({ negocio }: { negocio: Negocio }) {
+  const t = useTranslations("ajustes.estiloMarca");
+  const idioma = useLocale();
+  const [haciendo, setHaciendo] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  async function bajar(formato: "pdf" | "png") {
+    setHaciendo(true);
+    setError(null);
+    try {
+      const r = await fetch(ruta(`/api/negocios/hoja?${new URLSearchParams({ id: negocio.id, formato, idioma })}`));
+      if (!r.ok) throw new Error(((await r.json()) as { error?: string }).error);
+      const url = URL.createObjectURL(await r.blob());
+      Object.assign(document.createElement("a"), { href: url, download: `${negocio.nombre} - marca.${formato}` }).click();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setHaciendo(false);
+    }
+  }
+  return (
+    <div className="flex flex-wrap items-center gap-2 border-t border-borde pt-3">
+      <span className="text-sm font-medium">{t("hoja")}</span>
+      <button type="button" className="boton" disabled={haciendo} onClick={() => void bajar("pdf")}>{t("hojaPdf")}</button>
+      <button type="button" className="boton" disabled={haciendo} onClick={() => void bajar("png")}>{t("hojaPng")}</button>
+      <p className="w-full text-xs text-tenue" role="status">{haciendo ? t("hojaHaciendo") : t("ayudaHoja")}</p>
+      {error && <Aviso tipo="error">{error}</Aviso>}
+    </div>
+  );
+}
+
 export function EstiloMarca({ negocio }: { negocio: Negocio }) {
   const t = useTranslations("ajustes.estiloMarca");
   // Uno a la vez: cada parte guarda desde su propia copia.
@@ -48,6 +81,7 @@ export function EstiloMarca({ negocio }: { negocio: Negocio }) {
           <p className="w-full text-xs text-tenue">{t(negocio.identidad ? "ayudaCompartida" : "ayuda")}</p>
         </div>
       )}
+      {tieneNombrePropio(negocio) && <HojaMarca negocio={negocio} />}
     </>
   );
 }

@@ -155,12 +155,12 @@ descartado está en `docs/HEREDADO.md`.
 El editor tiene dos pestañas: «En vivo» y «Último render». «En vivo» compila la versión actual sin
 renderizar (`src/lib/vista-previa.ts`: mezcla + compilación, ~0,8 s la primera vez y ~30 ms después,
 cacheado por versión, compilador y plantilla en `build/vista-<formato>/`) y la reproduce con
-`@hyperframes/player` 0.9.27, de la misma versión que el render. Al guardar una edición se ve al
+`@hyperframes/player` 0.10.79, de la misma versión que el render. Al guardar una edición se ve al
 instante; el QC y la descarga siguen siendo del render.
 
 **Choque encontrado:** si la composición expone `window.__timelines`, el player la maneja «en directo»
 (sólo GSAP) y no inyecta el runtime de Hyperframes, que es quien muestra y oculta cada clip: se veía
-siempre el último clip. La vista previa enlaza una copia local de `@hyperframes/core` 0.9.27
+siempre el último clip. La vista previa enlaza una copia local de `@hyperframes/core` 0.10.79
 (`hyperframe.runtime.iife.js`, sin CDN); el HTML del render no cambia. Verificado en Chrome headless:
 listo en ~0,5 s, duración 57,44 s igual al render y saltos exactos con el mismo clip y subtítulo que el
 render (`scripts/ui/vista-en-vivo.ts`).
@@ -1859,8 +1859,14 @@ son los pasos de §91 (`src/servicios/shady/flujo-prs.ts`) y todo entra en una s
 
 - **Por qué:** al pedir «un gato saltando de un techo a una piscina», «Desde un tema» escribió un anuncio de la marca y «Rápido» movió la
   cámara sobre fotos, con un gato distinto en cada una. Animar esas fotos no lo arreglaba: ninguna mostraba el salto.
-- **Cómo:** la IA reparte la acción en 1 a 3 tomas de 5 s, se dibuja sólo el primer cuadro y Wan 2.2 I2V 14B lo anima; cada toma sigue desde
-  el último cuadro de la anterior. Si el 14B falla, esa toma sale con el 5B.
+- **Cómo (cambiado 2026-12-25):** la IA reparte la acción en 1 a 3 tomas de 5 s y cada una empieza en su propio cuadro, nítido y ya en
+  movimiento. El primero lo dibuja el modelo de imagen y los demás Qwen Edit a partir de ése (mismo sujeto y lugar). Wan 2.2 I2V 14B los anima;
+  si falla, esa toma sale con el 5B.
+- **Por qué no se encadenan las tomas:** antes cada una seguía desde el último cuadro de la anterior. En los videos reales ese cuadro era la
+  salpicadura o el gato en el aire: la toma siguiente salió deforme, y en un caso «salpicó» sobre el piso. Ahora hay un corte entre tomas.
+- **Sin cámara lenta ni tirones:** perfil de 8 pasos y 3 fases de Wan2GP (el primer tramo sin acelerador), 544×960 en vez de 480×832, e
+  interpolación ×4 antes de pasar a 30 cuadros por segundo (de 32 a 30 se perdía un cuadro cada 16).
+- **«Nuevo video» y el asistente lo eligen solos** si el texto cuenta algo que se ve pasar (`sugerirVideo`); se puede cambiar a narrado.
 - **Sin marca, voz ni sonido.** Cada toma es una escena del proyecto: se puede rehacer sola en el editor.
 - **Al volver a intentar** no se repite lo que ya está en `build/accion/`.
 - Sin medir con la tarjeta: el tiempo que se muestra es una estimación. «Desde un tema» sigue en «Rápido», que ahora dice que son fotos.
@@ -2111,3 +2117,782 @@ Apache-2.0) y está hecho para atacar sistemas en línea.
 
 **Lo que no se usa:** la plataforma (Docker con acceso al sistema, PostgreSQL y mucho gasto de IA), los escáneres contra sitios en línea ni sus guías
 de ataque. Los PR de copias ajenas y el texto de fuera ya estaban frenados y delimitados en el tablero (§91).
+
+## 118. Textos que no suenan a IA y publicación para LinkedIn (2026-12-25, linkedin-agent-skill de Jake Schincariol)
+
+**Decisión:** de [linkedin-agent-skill](https://github.com/Jakeschincariol/linkedin-agent-skill) (MIT) se usa el método, reescrito en español y
+dentro de lo que Geeper ya tenía. Sus once skills y sus dos scripts de Python no entran.
+
+- **Lo que escribe la IA para publicar** (títulos, descripciones, ganchos y mensajes a clientes) sale sin caracteres invisibles y con comas en vez de
+  rayas (`src/lib/texto-natural.ts`), y el pedido lleva `REGLA_NATURAL`. Los emojis unidos y las banderas se respetan: el original los rompe.
+- **Lo que escribió la persona no se toca solo.** Antes de publicar se avisa de caracteres invisibles (con «Limpiar el texto»), frases hechas y, en
+  Facebook, de pedir «me gusta» o etiquetas. Ninguno impide publicar.
+- **Ganchos:** diez de sus 21 formas (`src/lib/marketing/ganchos.ts`), cada una con lo que la arruina. Quedaron fuera las que piden vivencias que el
+  video quizá no cuenta: llevarían a la IA a inventarlas.
+- **«Texto para LinkedIn»** en Publicar: tres comienzos para elegir, el resto para corregir y el enlace aparte, para el primer comentario. Avisa de
+  las cifras que no están en el video ni en los datos del negocio.
+- **Diagnóstico** de un perfil de LinkedIn: titular y las dos primeras líneas del «Acerca de».
+- **Asistente y ShadyAI:** guías para LinkedIn, responder comentarios y sacar varias publicaciones de un video.
+
+**Lo que no se usa:** la nota de «qué tan humano» es un texto: son reglas pensadas para el inglés y no predicen lo que dice un detector. Tampoco se
+publica en LinkedIn ni se leen sus comentarios: automatizar una cuenta personal va contra sus condiciones. El carrusel en PDF y el calendario
+semanal no se sumaron: el primero no es video y el segundo ya está en Anuncios.
+
+## 119. Lo que queda a la vista al publicar (2026-12-25, idea de BLA)
+
+**Decisión:** de [BLA](https://github.com/qybaihe/bla) (MIT) se usa sólo la idea de mirar lo que se publica, escrita de nuevo en `revisar-seguridad`.
+BLA ofusca programas para que una IA gaste de más al leerlos; aquí no se ofusca nada.
+
+- **Qué busca:** mapas de código con el código original, claves privadas que llegan al navegador y archivos privados (`.env`, llaves, bases de datos)
+  en `public/` o en un paquete. Sale en ShadyAI → Seguridad, en todos los repos.
+- **Dos miradas.** En el código, siempre (`exposicion:…`). En el build de producción, sólo si hay uno en esta PC (`build:…`): el de Farol, Booka y
+  Delfín lo hace Vercel, así que la pantalla dice cuándo no hubo build. Si el build se borra, lo hallado se conserva.
+- **Lo que es público a propósito no avisa:** la clave «anon» de Supabase, las de Google para el navegador y los mapas de `.next/server`.
+- **En una app instalable se mira el paquete final** y no `.next*/standalone`: ese paso intermedio trae `.env.local`, y el empaquetador lo deja fuera.
+- **El `tipo` sigue siendo «codigo»:** la app instalada lee el mismo archivo con el esquema de antes, y un tipo nuevo le vaciaría la pantalla.
+
+**Lo que no se usa:** la ofuscación. El código de Geeper es público y la parte valiosa de los otros productos corre en el servidor. Además agranda
+los archivos y vuelve ilegibles los errores. Tendría sentido en un programa cerrado que se entregue a clientes.
+
+## 120. «Video de modelo»: un clic, tres trabajos encadenados (2026-12-25)
+
+**Decisión:** `/video-modelo` (`src/servicios/video-modelo.ts`) usa las piezas que ya había: avatares, Qwen Edit, las tomas de «Una escena de
+acción», `musica.generar` y `render.entregar`. No hay un camino nuevo para la tarjeta.
+
+- **Tres trabajos en la cola:** `modelo.crear` (avatar, fotos, elección y tomas), la música y el video final. Si uno se corta queda
+  «interrumpido» y se relanza ese; `modelo.crear` no repite lo que ya está en `build/modelo/`.
+- **«Las mejores» son las de cara más clara** (YuNet, en CPU). No revisa manos ni cuerpo; una foto mala con buena cara puede pasar.
+- **Cada foto es una toma de 5 s sin cortes** con Wan 2.2 I2V 14B. Entre una toma y otra sí hay un corte: parten de fotos distintas.
+- **Temas y rasgos en listas cerradas, sin texto libre:** la persona siempre es adulta, inventada y va vestida.
+- **Elegir a la persona es opcional:** los retratos son una propuesta de «Avatares» (`avatar.proponer`). El elegido se copia a
+  `build/modelo/retrato.png` al pedir el video, y sólo vale si salió de los mismos rasgos, tema y estilo.
+- Sin medir con la tarjeta: el tiempo que se muestra es una estimación.
+
+## 121. «One-shot»: una imagen y un clip continuo del largo que se pida (2026-12-26)
+
+**Decisión:** `/one-shot` (`src/servicios/one-shot.ts`) usa las piezas de «Una escena de acción»: `filmarToma`, `guardarAccion`,
+`musica.generar` y `render.entregar`. Un trabajo (`oneshot.crear`) hace la imagen y el clip; con música, siguen la canción y el video final.
+
+- **Más de 5 s con SVI 2 Pro** (LoRA con licencia MIT sobre Wan 2.2 I2V 14B, ya incluido en Wan2GP): la segunda pasada sigue desde el
+  movimiento de la primera en la misma corrida. Seguir desde el último cuadro perdería la velocidad y se notaría un tirón. Baja 2,5 GB la primera vez.
+- **`duracion` acepta de 5 s a 60 min.** Hasta 60 s es una corrida (13 pasadas, a unos 6 min cada una, sin medir). Lo que pasa de ahí va por tramos
+  parejos de hasta 60 s, porque los cuadros esperan en la memoria: 10 min son 10 tramos y unas 14 horas. Cada tramo sigue desde los 17 últimos
+  cuadros sin interpolar del anterior (`video_source`), con la imagen del principio de guía (`image_refs`). Los tramos terminados
+  quedan en `build/one-shot/toma-<n>.mp4` y no se repiten. Con tantas pasadas la imagen puede irse alejando de la inicial.
+- **«10 segundos» son 9,75 s** (157 cuadros): es lo que entra en dos pasadas. Un cuadro más pediría una tercera.
+- **La imagen sale con FLUX 3** si está en el equipo y no se eligió otro modelo para los videos. Su licencia no permite uso comercial: queda
+  anotada en la toma, y en un proyecto comercial el control de calidad la bloquea.
+- **Sin modelo de reserva:** si Wan 2.2 14B no puede, el trabajo falla y lo dice; el 5B no llega a 10 s.
+- Sin medir con la tarjeta: ni el tiempo ni cómo queda la unión de las dos pasadas. `wgp.py --dry-run` acepta los ajustes.
+
+## 122. Las mismas personas en «Avatares», «Video de modelo» y «One-shot» (2026-12-26)
+
+**Decisión:** «Avatares» es la única lista de personas. Las otras dos páginas eligen de ahí (`ElegirPersona`, `?avatar=`), y la tarjeta de
+cada avatar pregunta qué video se quiere con él. No hay otra biblioteca ni datos nuevos guardados.
+
+- **En «Video de modelo» sólo posa quien se creó ahí y no tiene retoques con texto libre** (`personaDe`; «Ampliar» sí vale). Se reconoce porque
+  su descripción es exactamente una de las que arman las listas cerradas. De los demás no se sabe si son adultos e inventados, y ahí hay temas
+  como «Sexy y moda». Si se cambian esos textos en inglés, los avatares anteriores dejan de reconocerse.
+- **En «One-shot» sale cualquiera que no venga de una foto:** no se pone a una persona real en escenas de texto libre.
+- **La imagen con un avatar sale con Qwen Edit** desde su retrato, no con el modelo de imagen elegido. La licencia del retrato queda en la toma.
+- **El retrato se copia al pedir el video:** retocar o borrar el avatar después no cambia lo que está en la fila.
+- **La misma opción elegida dos veces no repite el avatar.**
+
+## 123. El avatar en 3D con esqueleto y movimientos (2026-12-26)
+
+**Decisión:** «Hacer en 3D», en la tarjeta de cada avatar, son tres pasos en un solo trabajo (`avatar.3d`, `src/servicios/avatar3d.ts`):
+su foto de cuerpo entero con Qwen Edit, la foto a 3D en detalle alto (§86) y el esqueleto con Blender (`py/blender/avatar_vivo.py`).
+
+- **El cuerpo se dibuja con los brazos y las piernas separados y con ropa ceñida.** Con los brazos pegados o una falda larga no se
+  distingue dónde empieza cada parte y el esqueleto deforma la ropa.
+- **El esqueleto es propio y no usa la tarjeta:** 19 huesos puestos según la forma del cuerpo. No se sumó otro modelo de IA para eso.
+  Si no distingue los brazos o las piernas, deja fuera los movimientos que los necesitan; si no reconoce a una persona, lo dice.
+- **Seis movimientos dentro del mismo archivo:** quieto, saludar, hablar, caminar, bailar y celebrar. Salen también en FBX.
+- **Límite conocido:** la boca, los ojos y los dedos no se mueven por separado; para que hable de verdad está el avatar en video.
+- **«Volver a intentar» no repite la tarjeta:** lo hecho de cada pedido se anota en `avatares/<id>/3d/`. «Hacerlo otra vez» empieza de cero.
+- **No se ofrece la «versión liviana»:** perdería los huesos.
+
+## 124. Mosaico, vidrio, malla de color y relieve (2026-12-27)
+
+**Decisión:** los cuatro estilos que más se nombran al pedir un diseño («bento grid», «glassmorphism», «gradient mesh» y «neumorphism»)
+entran como dos estilos de web y una forma de acomodar los puntos. La interfaz de Geeper no cambia: sigue mandando `DESIGN.md`.
+
+- **«Cristal»** es vidrio sobre malla. Las manchas y el fondo salen del color del negocio (`src/lib/webs/malla.ts`) y se oscurecen hasta que el
+  texto llega a 4,5:1, también dentro de una tarjeta. Sólo el menú desenfoca lo que pasa por detrás; en las tarjetas no se nota y gasta.
+- **«Relieve»** es neumorphism con lo que le falta: los botones llevan color o borde, porque sólo con sombra no se distinguen.
+- **«Mosaico»** es otra versión de «Beneficios», sirve en todos los estilos y es una columna en el teléfono. Sale sola cuando la marca
+  trae cuatro cosas o más en su catálogo.
+- **Automático:** `temasPara` los recomienda por lo que hace el negocio, y «Pídeselo a la IA» los entiende por su nombre de diseño.
+- **Por su nombre, sin depender de la IA** (`src/lib/webs/estilos-nombrados.ts`): el estilo y el mosaico se aplican aunque el modelo no los
+  devuelva, y si el pedido es sólo el nombre no se llama a ninguno. Una copia fiel de otra web conserva su diseño, y el chat lo dice.
+- **En los demás repos:** skill propia `estilos-visuales` (`~/.claude/fuentes-propias/`), que ShadyAI también ve. Booka, Delfín y Rumbo
+  conservan su identidad y sólo toman el mosaico, en una pantalla cada uno. Farol no cambia: su guía prohíbe vidrio y degradados.
+
+## 125. Skills en reposo, y qué se tomó de las 30 skills de moda (2026-12-27)
+
+**Decisión:** no se instala ninguna de las que faltaban. Claude Code recibe en cada conversación la descripción de todas las skills
+instaladas; en esta PC eran 185 y unos 13.400 tokens, y en 530 sesiones se usaron 14 veces. Sumar más empeora justo eso.
+
+- **Reposo** (`src/servicios/shady/reposo.ts`, ShadyAI → Plugins → «Peso de tus skills»): los paquetes de Blender, consola, bolsa y negocio
+  van sólo con su nombre (`skillOverrides: "name-only"` en `~/.claude/settings.json`). Se siguen usando solos o con «/». Baja a unos 7.900.
+- **Una de cada paquete conserva su descripción** (`entrada`), para que el pedido llegue al paquete correcto.
+- **No mueve archivos ni pisa lo ajustado a mano**, y si el archivo de ajustes no se entiende, no lo escribe.
+- **Lo nuevo entra en reposo solo** (`mantenerReposo`): si la mayoría de un paquete ya lo está, sus skills nuevas también, al abrir Plugins.
+- **Sólo cuenta para Claude Code.** Codex no tiene este ajuste. Las skills de plugins tampoco lo admiten.
+
+| Ya estaban, o su función ya está cubierta | Con qué |
+|---|---|
+| Matt Pocock, Taste, Archify, Humanizer, HyperFrames, REA, Anthropic Skills, OpenMontage, ECC (curada) | Instaladas |
+| Ponytail, Karpathy | `nano-coding` |
+| Superpowers, Agent Skills, gstack, GSD, BMAD | Skills de Matt, `verification-loop`, `revision-seguridad` |
+| Graphify, Understand Anything, Diagram Design | `archify-mapa` y `archify` |
+| Claude-Mem | La memoria propia de Claude Code |
+| Caveman, Headroom | `ahorro.ts` y `compactar.ts`; Headroom además se pone en medio de todo lo que se envía a la IA |
+| UI UX Pro Max, Impeccable | `design-taste-frontend`, `hallmark`, `unslop`, `revisar-ui`, `mirar-web` |
+| PPT Master | Skill `pptx` |
+| Marketing Skills | Marketing por negocio, `founder-*`, `seo` |
+
+**Quedan fuera:** Agent Reach (`docs/PLAN-REPOS.md`) y Last 30 Days, que para leer X pide las cookies del navegador; Career Ops (buscar
+empleo) e I Have ADHD (estilo de respuesta), porque no aportan a estos productos.
+
+**Ideas tomadas, reescritas aquí:**
+
+- **De Impeccable** (Apache-2.0): cinco reglas en `revisar-ui`, para todos los repos (letra de 10 px o menos, rebote, texto justificado,
+  letras pegadas y `:hover` que empuja). Se midieron antes en los cinco productos para que no hagan ruido. En Geeper nada mide menos de
+  11 px y lo cuida `tests/legible.test.ts`.
+- **De Marketing Skills** (MIT): antes de publicar una web, avisa si la portada no tiene botón, si vende y no dice cuánto cuesta, o si nadie
+  responde las dudas (`decidirse` en `src/lib/webs/revisar.ts`). Son sugerencias; en una web diseñada a mano no se adivina.
+- **De Last 30 Days,** nada: «No sé de qué hablar» y el radar de clips ya miran lo reciente de YouTube sin cuenta ni cookies.
+
+## 126. Qwen4 con un adaptador para programar (2026-12-27)
+
+**Decisión:** «Juegos → Mejor resultado» abre Qwen4 35B con el adaptador «Fable 5 Coding», y ShadyAI ofrece «Qwen4 35B Coding» para cambiar
+repos y conversar. En el resto de Geeper no aparece: ahí las tareas son de escribir.
+
+- **Por qué:** en 276 tareas de agente medidas por un usuario (discusión 6 del repo en Hugging Face), acertó 261–266 contra 251–254 del Qwen4
+  normal, un 6 % más lento. Es una medición ajena, en inglés y a 8 bits; el autor avisa que no se espere mucho. Aquí no se midió.
+- **Sólo el adaptador, no el modelo entero:** 100 MB sobre el GGUF que ya está. Los de 14 a 40 GB de su autor no abren sin la tabla n-gram aparte.
+- **La conversión es propia** (`~/dev/video-tools/modelos/adaptadores/convertir-qwen4-fable.py`): el GGUF de Qwen4 une dos capas y el conversor de
+  llama.cpp no une dos adaptadores. Comparada en siete capas con el modelo ya fusionado del autor: escala 1,000 y 0,02 % de diferencia.
+- **En el «Automático» de ShadyAI va detrás de basalt y sólo para código.** basalt es más rápido y se usa sin el adaptador; el orden lo sigue
+  moviendo lo que rinde cada uno (`rendimiento.ts`), que cada tanto prueba al menos conocido. Al cambiar un repo se elige a mano.
+- **Los GGUF de Qwen4 van en el disco de Linux:** desde `/mnt/e` se leen a ~70 MB/s (6 min sólo en cargar). Los copia y comprueba
+  `~/dev/video-tools/modelos/adaptadores/copiar-qwen4-a-linux.sh`; los de E: siguen para LM Studio.
+- **Los demás proyectos:** `ask_local` con `codigo: true` (MCP `local`) o `llama servidor codigo`.
+- `GEEPER_ADAPTADOR_CODIGO=0` lo apaga. Sin el archivo, todo funciona como antes.
+
+## 127. Grabar la pantalla, y qué se tomó de nueve programas abiertos (2026-12-27)
+
+**Decisión:** «Grabar la pantalla» (`/grabar`, `src/components/grabador.tsx`) graba con el navegador y lleva lo grabado a un video de
+demostración o a «Clips». El mismo grabador está dentro de «Nuevo video → Desde mi página». Sin dependencias nuevas; es una idea de Cap,
+no su código.
+
+- **En la app de escritorio se abre en el navegador.** La carcasa niega a propósito el micrófono y la captura (SEG-07) y eso no cambia.
+  Además, desde WSL sólo vería las ventanas de Linux; el navegador de Windows ve toda la pantalla.
+- **Sin cámara en una esquina.** Habría que dibujar cada cuadro en la página, y el navegador frena las pestañas que no se ven: justo lo
+  que pasa mientras se muestra otra ventana.
+- **La duración se anota al recibirla** (`anotarDuracion`): el navegador no la escribe y sin ella «Clips» leía 0 s. Se copia sin recodificar.
+- **Tope de una hora:** lo grabado espera en la memoria de la pestaña hasta que la persona elige qué hacer.
+
+De los otros ocho no se instala ninguno:
+
+| Programa | Por qué |
+|---|---|
+| Open Generative AI | Lo local ya está (§35); el resto pasa por un servicio de pago |
+| VoiceStudio | Geeper ya clona, diseña y traduce voces; es AGPL y sus voces de fábrica no permiten uso comercial |
+| OpenSEO | Sus datos salen de DataForSEO, de pago. La revisión gratis de buscadores va en «Diagnóstico» |
+| OpenWhispr | El dictado ya está en los chats (whisper en el procesador). Dictar en cualquier programa es una app aparte |
+| AppFlowy, OpenProject | Notas, tablero y PR ya están en NoteCraft y ShadyAI; serían otro servidor que mantener |
+| Cal.diy | Booka ya tiene márgenes entre citas, lista de espera, calendario y reprogramar; el proyecto no se recomienda para producción |
+| Chatwoot | Delfín ya junta WhatsApp, Messenger e Instagram y se pausa cuando contesta una persona |
+
+## 128. Cuatro movimientos con nombre: fundido, elemento compartido, magnificación y desenfoque (2026-12-27)
+
+**Decisión:** viven en un solo archivo (`src/app/movimiento.css`) sobre lo que toda la app ya usa (`role="tabpanel"`, `.segmentado`, `#contenido`),
+así que una pantalla nueva los tiene sin hacer nada. Sin bibliotecas: `<ViewTransition>` de React no hizo falta.
+
+- **Fundido** (0,16 s) al cambiar de pestaña, de página o de captura. Se anima sólo lo que entra: un fundido entre páginas con la API del navegador
+  dibuja una copia por encima del panel y del encabezado, y se nota al bajar.
+- **Elemento compartido:** la pastilla de `.segmentado` se desliza con anclas de CSS. Anima `left` y `width`, excepción anotada en
+  `tests/movimiento.test.ts`. El retrato de un avatar crece hasta su ventana y vuelve (`src/components/crecer.ts`).
+- **Magnificación:** sólo los iconos del panel cerrado, con ratón. En el resto de Geeper estorba.
+- **Desenfoque:** sólo en textos cortos que cambian (`.enfoca`), nunca en una pantalla entera.
+- **En las webs que crea Geeper** hay cuatro piezas nuevas en «Con movimiento», y «Pídeselo a la IA» las entiende por su nombre técnico. Las fotos
+  de las galerías listas se agrandan al tocarlas y el título de «Con vida» entra enfocándose.
+- **En los demás repos:** skill propia `movimientos-clave` (`~/.claude/fuentes-propias/`). Farol, Booka y Rumbo llevan el fundido, la marca
+  que se desliza (una copia que viaja sólo con `transform` y respeta el color de cada pantalla) y el desenfoque en textos cortos; Farol y Booka, los
+  iconos que crecen en la barra contraída; Farol, la foto que crece en la galería. En dinero y fiscal la
+  marca queda quieta.
+
+## 129. Menú, llamado, pie y 404 que se eligen solos, y ocho galerías como referencia (2026-12-27)
+
+**Decisión:** de las ocho galerías que ya cita `docs/PLAN-WEBS.md` se toma qué versiones existen y cuándo conviene cada una. Los diseños son
+propios: no se guardan capturas ni se recorren esos sitios en lote (motionsites, unsection y 60fps lo prohíben).
+
+- **Fallo corregido:** en el teléfono, el menú de partida escondía los enlaces y no había cómo llegar a ellos. Ahora todos se abren con un botón, se
+  cierran con Escape y lo de atrás queda inactivo. Las webs ya creadas lo reciben al cambiarlas o descargarlas; las diseñadas a mano, no.
+- **Versiones nuevas** (`src/lib/webs/variantes.ts`): menú flotante y con el nombre al centro (tres enlaces como mucho), llamado con todas las formas de
+  escribir, y pie con el nombre gigante. Su tamaño se calcula por el ancho de cada letra, sin JavaScript.
+- **Automático:** `varianteInicial` elige con los datos del negocio: el llamado con contactos sólo si hay dos o más, y el nombre gigante sólo si es corto. El mismo
+  negocio recibe siempre lo mismo; «Otra versión» lo cambia.
+- **`404.html`** en cada web, con su estilo y sus letras adentro del archivo, porque puede salir en cualquier carpeta. No va en las copiadas de otra web:
+  desentonaría.
+- **Cinco partes nuevas**, dos versiones cada una salvo «lugar»: opiniones, equipo, fotos, con quién trabajas, y dónde estás y horario. La dirección agrega sola la
+  última (enlace a Google Maps, sin incrustar nada de fuera) y «mostrar mi trabajo» agrega la de fotos. Lo que nadie escribió queda como pendiente: no se inventan
+  opiniones ni personas, y una parte vacía no se publica.
+- **Fotos desde la pantalla:** portada, equipo, logos y galería. El navegador las achica a 1600 px antes de subirlas, y eso les quita el lugar donde se tomaron.
+- **Portada «Luz»** (la primera opción en un lanzamiento) y **franja de aviso** sobre el menú. El tono de la luz se calcula para que la letra pase 4,5:1 con cualquier color de marca.
+- **Fuera:** los prompts de motionsites y el MCP de 60fps, que son de pago; ventanas emergentes y boletín, que estorban o piden un servidor.
+- **En los demás repos:** skill propia `referencias-ui` (`~/.claude/fuentes-propias/`): qué versión elegir, dónde mirar y qué no puede faltar.
+
+## 130. Páginas vigiladas, turnos de voz y clips en lote (2026-12-27, ideas de seis repos)
+
+El dueño pidió aprovechar Pipecat, Firecrawl, OpenShorts, Uptime Kuma, Invoice Ninja y n8n. Ninguno se instala: cada uno es un servicio
+aparte que ocuparía memoria todo el día, y lo que faltaba cabía en código propio sin dependencias.
+
+| Repo (licencia) | Qué se tomó | Dónde |
+|---|---|---|
+| Uptime Kuma (MIT) | Reintentar antes de avisar, avisar sólo al cambiar de estado y mirar el certificado | `src/lib/vigia.ts`, `vigia-disco.ts`; Sistema → «En línea» |
+| Pipecat (BSD-2) | Confirmar la voz, no cerrar una frase a medias y callarse si la persona habla encima | `src/lib/turno-voz.ts`; dictado y voz de ShadyAI |
+| OpenShorts (MIT) | Varios clips por video en vez de uno | `clips-de-una-vez.tsx`; Clips, paso 2 |
+| | La frase del principio de cada clip, opcional. Se escriben todas antes de crear los clips: la IA no espera si la tarjeta está ocupada. Su acercamiento automático no se copió: la plantilla ya da un golpe de zoom en cada corte | `clips-de-una-vez.tsx` |
+| Firecrawl (AGPL-3.0) | Sólo la idea de leer más de una página del sitio. Su código no se copia: la licencia obligaría a la de Geeper | `paginasUtiles` en `negocio-desde-link.ts` |
+| n8n (Sustainable Use) | Nada: Programadas, el piloto y Workflows ya hacen ese trabajo, y «Programas» lo maneja si alguien lo instala | — |
+| Invoice Ninja (Elastic) | Nada: la facturación vive en Farol y Booka, con las reglas de Costa Rica | — |
+
+- **La vigilancia va encendida** con las páginas de «Mi negocio»: una petición cada 5 minutos, sin bajar el contenido. A la tercera falla
+  seguida avisa en la campana. Si ninguna abre, primero comprueba que la PC tenga internet. Pedir entrada (401, 403) cuenta como en línea.
+- **Sólo vigila mientras Geeper está abierto.** Vigilar con la PC apagada pide un servicio en la nube.
+- **El umbral de voz sale del ruido del lugar** (lo más bajo que se oyó en 3 s), no de un número fijo: con un ventilador no se daba cuenta
+  de que la persona había callado. Para interrumpir hay que hablar bastante más fuerte que la voz de Geeper en los parlantes.
+- **El lote de clips no inventa ganchos**: pedirlos a la IA usa la tarjeta; se agregan después en el editor.
+
+## 131. Que te encuentren Google y la IA, y clientes posibles (2026-12-27, ideas de claude-seo, geo-seo-claude y Sellbird)
+
+**Decisión:** de cinco colecciones de marketing se suma lo que Geeper no tenía, dentro de «Diagnóstico». Ninguna se instala.
+
+- **Google y los asistentes** (`src/lib/diagnostico/buscadores.ts`, método de claude-seo y geo-seo-claude, MIT): siete revisiones nuevas, sin IA. Las dos
+  colecciones se contradicen y se sigue a claude-seo, que cita la documentación de cada empresa: quien decide si apareces es OAI-SearchBot,
+  Claude-SearchBot y PerplexityBot. Bloquear GPTBot, ClaudeBot o Google-Extended no resta: sólo sirven para entrenar.
+- **No se pide `llms.txt` ni se pone nota de «qué tan citable»:** Google dice que lo primero no influye y lo segundo es una regla sin comprobar.
+- **Las webs que crea Geeper** dicen qué negocio son (nombre, descripción, ciudad y enlace) y llevan título y texto para compartir. El teléfono y el
+  correo no van en esos datos, como ya estaba decidido. Sin mapa del sitio: al armarla no se sabe en qué dirección quedará.
+- **Cada semana, solo:** el worker revisa la página de cada negocio si nadie la miró en siete días, una a la vez y sin trabajos en marcha. Avisa en la
+  campana sólo si algo que estaba bien ahora está mal. Se apaga en la misma pantalla. «En línea» mira si la página abre; esto, si está bien.
+- **Clientes posibles** (`src/lib/clientes.ts`): la idea es de Sellbird (AGPL-3.0: ningún código). Busca en OpenStreetMap, gratis y sin cuenta; al mapa van el
+  lugar y el tipo de negocio, nada de la persona. Sin cadenas. «Sin página en el mapa» no es «sin página», y el mensaje lo dice así.
+- **Geeper no le escribe a nadie:** abre WhatsApp con el texto y la persona lo manda. No se busca el nombre ni el correo de quien decide, no hay
+  secuencias ni seguimiento solo. A quien se descarta no se le vuelve a proponer.
+- **Lo que no se sumó:** de claude-ads 3.0 (diagnóstico de cuentas con pauta), porque no hay cuentas pagadas de las que leer; de LinkedIn, porque §118 ya
+  cubre lo mismo; posiciones, enlaces entrantes y volumen de búsqueda, porque piden servicios de pago.
+- **Para los demás proyectos:** `pnpm diagnostico <enlace…>` hace la misma revisión desde la terminal.
+- **Lo que no es una falta** (se vio al revisar Farol, Dimerso, Delfín y Rumbo): un caso contado en su propia página vale como opinión, una página de
+  precios como precio y «Acerca de» como quién está detrás. La puerta de una aplicación (pide contraseña) no se juzga como página de ventas: sólo se le
+  pide que diga qué es.
+
+## 132. El ensayo de una escena de acción (2026-12-27, idea de cpp-motion-guide)
+
+**Decisión:** «Una escena de acción» puede verse antes con formas simples («Ver un ensayo»), y lo que se ve es lo que se filma.
+
+- **Por qué:** cada toma cuesta unos 6 minutos de tarjeta, y hasta verla no se sabía si la cámara y los cortes funcionaban.
+- **Un solo plan:** la IA que reparte las tomas escribe también la maqueta, el recorrido y la cámara (`src/lib/ensayo.ts`). La cámara va en
+  opciones cerradas y de ahí sale la frase para la imagen y el video (`fraseCamara`). Con ensayo, el trabajo usa ese plan y no lo piensa otra vez.
+- **Lo dibuja el procesador en el navegador** (`src/lib/ensayo-dibujo.ts`), portado de cpp-motion-guide (Chase AI, MIT). Su motor en C++ pediría un
+  compilador en cada PC. No usa WebGL ni dependencias.
+- **La IA se equivoca con las coordenadas y se corrige sola:** un dato malo no descarta el resto, se pone el techo que falta debajo del sujeto, se
+  aparta lo que lo tapa y dos tomas seguidas no repiten encuadre. Si una toma cambia de lado en pantalla, se pide el plan una vez más.
+- **Hasta tres en movimiento:** el sujeto (naranja) y dos más (violeta), por si uno persigue o compite. Nunca tapan al sujeto ni se esconden detrás,
+  y de lejos la cámara los incluye. Si la figura que elige la IA contradice su propia descripción, manda la descripción (`figuraDe`).
+- **Límites:** no hay salpicaduras ni gestos.
+- **«Copiar el movimiento de esta cámara» (en prueba, apagado de fábrica):** Wan recibe, además de la frase, un video guía (`src/lib/guia-camara.ts`,
+  `py/guia_camara.py`). No es la maqueta, que copiaría las cajas: es la foto real de la toma movida según su profundidad con la cámara del ensayo, y el
+  sujeto libre. Usa «Time to Move» de Wan2GP con el Wan 2.2 I2V ya instalado; VACE pedía bajar unos 37 GB. La guía manda en 2 de 8 pasos. Se hace
+  con el procesador y, si la foto no da para eso, la toma se filma como siempre. Sin medir con la tarjeta: hasta comparar, no se prende sola.
+- **Mientras se filma**, la página del proyecto muestra el ensayo, también si se pidió desde el chat.
+- **En los demás repos:** comando y skill `ensayo-camara` (el motor en C++, sólo por procesador); los pone al día `skills-ensayo`.
+
+## 133. Atajos a la vista y documentación al día, y qué se tomó de otros cinco repos (2026-12-27)
+
+**Decisión:** al terminar una tarea, ShadyAI avisa si la IA saltó o borró pruebas, calló errores o apagó reglas. Y antes de usar una librería,
+Claude Code puede leer la documentación de la versión que el repo tiene instalada. No se suman skills ni servicios (§125).
+
+- **Atajos** (`src/servicios/shady/atajos.ts`, `shady-atajos.tsx`): se leen del diff, sin IA. Lo que sólo se movió no cuenta, y con el diff recortado
+  no se afirma que se borraron pruebas. No impide integrar: a veces hay un buen motivo. «Pídele que lo arregle» manda el pedido armado.
+- **Documentación** (`~/.local/bin/docs-al-dia`, con Context7): gratis y sin cuenta. Toma la versión de `node_modules` y el repo que declara el paquete.
+  Sólo salen el nombre, la versión y la pregunta; rechaza preguntas largas o con forma de clave o correo. Codex trabaja sin red y no la usa.
+
+| Repo | Qué se hizo | Por qué |
+|---|---|---|
+| Agent Skills (Addy Osmani) | La idea de no bajar la vara, hecha comprobación | Sus 26 skills repiten las que hay |
+| Context7 | `docs-al-dia` | No había nada que lo hiciera |
+| Graphify | `quien-usa` | Solo no alcanza: no vio 45 de 147 archivos que nombran la función, y varios eran usos reales (`await import`). Por eso los usos directos salen de `git grep` y del grafo sólo lo que se afecta de rebote |
+| 21st | Fuera | Buscar pide cuenta, y gratis son dos copias al día. Ya están `astryx` y `bits` |
+| Strix | Fuera | Pide Docker y mandar el código a un modelo; ataca una app encendida. Ya está `revisar-seguridad` |
+
+- **Tablas sin RLS:** se probó buscarlas en las migraciones de Farol y Booka y no se agregó. Daba 183 avisos y en Farol esas tablas se cierran por
+  falta de permisos (`docs/database/TENANT_ISOLATION.md` de ese repo).
+
+## 134. Skills revisadas antes de obedecerlas (2026-12-27, SkillSpector de NVIDIA)
+
+**Decisión:** ShadyAI → Seguridad suma «Skills de tus agentes». Casi todas las skills de esta PC se actualizan solas desde repos ajenos, y nadie
+miraba si una traía algo malo. [SkillSpector](https://github.com/NVIDIA/SkillSpector) (Apache-2.0) corre sin IA y con la base de avisos ya bajada.
+
+- **Sólo avisa de lo nuevo.** Tal cual, SkillSpector daba 18 skills de 170 como «no instalar», y ninguna de las señales graves resultó
+  un problema al leerlas: eran guías que nombran el peligro para evitarlo. `~/.local/bin/revisar-skills` guarda lo ya mirado.
+- **Una señal se reconoce por la línea que marca**, no por su número ni por las de al lado: editar otro párrafo no la repite.
+- **Cada hora, sólo las que cambiaron.** Lo que no se pudo revisar se dice y nunca cuenta como sano. Nada se quita solo.
+- **Llega después de actualizarse la skill**, no antes: avisa, no impide. Tampoco lee archivos de más de 200 KB ni entiende lo que hace el código.
+- **Antes de instalar una ajena:** `revisar-skills <carpeta o https://…>`.
+
+**De la misma lista:** claude-mem no se instala (engancha cada acción, gasta un modelo en resumirla y trae telemetría encendida); la idea de buscar en
+sesiones pasadas quedó en el comando `recordar`, sin IA. Ponytail y Agent Reach siguen fuera (§125). FreeLLMAPI ya estaba: `freellmapi-al-dia`
+lo actualiza con respaldo y vuelta atrás.
+
+## 135. Las cinco skills «imprescindibles» de GitHub (2026-12-27: frontend-design, playwright, hyperframes, skill-creator, cloudflare)
+
+**Decisión:** no se instala ninguna nueva. Cuatro ya estaban o estaban cubiertas; de cada una se tomó sólo lo que faltaba.
+
+- **frontend-design (Anthropic):** la cubren `design-taste-frontend` y `hallmark`. `revisar-ui` suma tres señales suyas: etiqueta en mayúsculas
+  con letras separadas, flecha «→» pegada al texto de un botón o enlace, y crema con terracota.
+- **playwright (`playwright-cli`, Microsoft):** estaba sin actualizador. `skills-playwright` (timer diario) pone el comando y su skill desde el
+  mismo paquete y vuelve a la versión anterior si la nueva no abre una página de prueba. No deja que Playwright borre los Chromium de otros.
+- **skill-creator (Anthropic):** ya viene con Claude. Su validador halló una skill con el encabezado mal escrito, que Codex ignora: se corrigió, y
+  Sistema → «Skills de los agentes» ahora avisa de ese fallo.
+- **cloudflare:** son 25 skills para programar sobre su nube, que aquí no se usa. Lo único nuestro es Turnstile (Booka) y el túnel de Rumbo.
+  Cuando Farol abra el alta con Turnstile (`ALTA-PUBLICA.md`), conviene leer `turnstile-spin` de `cloudflare/skills`.
+- **hyperframes:** pasa de 0.9.27 a **0.10.79** (`HYPERFRAMES_VERSION`), con sus seis skills del mismo tag. Comparadas con dos proyectos ya hechos, por CPU:
+  - Video entero de 42 s: audio idéntico muestra por muestra; imagen con SSIM 0,979 (mínimo 0,921). La diferencia es el remuestreo del zoom, de
+    alrededor de 0,1 px y con la misma nitidez; no crece a lo largo del video ni se ve.
+  - Otro de 40 s: `check` sin errores en las dos (la nueva suma avisos `duplicate_media_discovery_risk`, que no frenan), y el reproductor de «En vivo»
+    da la misma duración, los mismos saltos y la misma imagen. No se probó dentro de la pantalla de Geeper ni con la tarjeta.
+  - Cambia la huella de los renders y de los tiempos por palabra: cada proyecto se vuelve a calcular una vez. Para volver atrás, `git revert` del commit
+    y `pnpm install`.
+
+## 136. Seis repos de video de moda: qué ya estaba y qué se sumó (2026-12-27)
+
+**Decisión:** HyperFrames, Whisper y yt-dlp ya son parte de Geeper. De los otros tres se tomó el método, no el código.
+
+| Repo | Qué se hizo |
+|---|---|
+| yt-dlp | Se pone al día solo (`src/lib/ytdlp-al-dia.ts`): cada semana y, si un enlace falla por algo que arregla una versión nueva, en ese momento y se reintenta una vez. Si la nueva no arranca, vuelve la anterior. Tenía dos meses de atraso |
+| video-use | «Medir el archivo terminado»: el QC avisa de pantalla en negro (≥ 0,3 s) y de partes mudas (≥ 2 s), sin bloquear. En 7 videos ya hechos no dio falsas alarmas y encontró uno con 3 s mudos al final |
+| claude-video | «Primero los subtítulos que ya trae el video»: al buscar momentos se puntúa todo el material por lo que se dice y por las risas anotadas (`src/lib/habla-fuente.ts`), sin transcribirlo. Whisper sigue afinando los bordes |
+| ffmpeg-skill | Herramienta de los agentes en todos los repos, no de la app: Geeper ya hace lo mismo por su cuenta |
+| HyperFrames | Se subió de 0.9.27 a 0.10.79 después de comparar un video entero: ver §135. Publica varias versiones por día y algunas corrigen cuadros negros de la anterior: se cambia sólo con prueba |
+| Whisper | Sin cambios: el repo de OpenAI no publica desde junio de 2025 y whisper.cpp con `medium` da los mejores tiempos medidos (`MODELOS.md`) |
+
+- **Fuera de la app:** `skills-video` (timer diario) mantiene `ffmpeg-skill` y `mirar-video`, que le da a cualquier agente los fotogramas y el texto de un video con el
+  Whisper de esta PC. No se usan Gemini, Groq ni OpenAI, que esos repos proponen por defecto.
+- **No se instaló video-use:** pide ElevenLabs, que es de pago, y su trabajo lo cubren la skill `geeper` y las dos de arriba.
+- **Los fundidos en los cortes no cambian:** ya son de 15 ms.
+- **«Segunda mirada» también ve el video:** hasta seis imágenes de la revisión del último video, si es de la versión actual. Sólo las recibe la IA de esta
+  PC («Automático» u Ollama); con un modelo de internet o de llama.cpp van únicamente las palabras, y la pantalla lo dice. Si el modelo no puede con ellas,
+  se repite sin imágenes.
+- **«Arreglar todo» corrige un final mudo** poniendo una canción libre acorde al tema (`musicaQueFalta`), como en los videos nuevos. No lo hace si ya hay
+  música, si es un clip de una grabación o si el estilo va sin música: ahí decide la persona.
+
+## 137. La IA ve y usa los programas, y «terminado» pide pruebas (2026-12-27, ideas de NOCA de NVIDIA)
+
+**Qué es NOCA** (github.com/NVIDIA/NOCA, Apache-2.0, revisado en `0807956`): un agente de investigación que maneja escritorios enteros desde
+una máquina virtual y un contenedor aparte. No se instala: pide otra máquina encendida y Geeper ya tiene una pantalla propia por programa (§85).
+Se tomaron sus reglas; el código es propio y no suma dependencias.
+
+**Decisión 1: el asistente de los programas ve la pantalla y usa el ratón y el teclado** (`src/lib/pantalla-control.ts`, `src/lib/pantalla-rfb.ts`).
+Antes sólo servían los programas con canal de control. Ahora también LoopCraft, StencilCraft, FontCraft y NoteCraft, y los demás pueden
+comprobar a la vista lo que hicieron. Si hay canal de control, se prefiere: es exacto y gasta menos.
+
+- **Cada tanda va atada a la captura que la IA vio.** Si donde va a tocar ya cambió algo, no lo hace y vuelve a mirar.
+- **Lo delicado espera el «sí»**, con esas acciones exactas. Lo marca la IA, y además Geeper lo reconoce solo (`riesgoDe`, §152): por lo que dice el paso
+  (borrar, sobrescribir, descartar, enviar, publicar, pagar) y por las teclas (cerrar un documento, Supr sin escribir encima). Límite: si la IA describe
+  mal un clic y también declara mal su efecto (§152), no se nota. Alt+F4 y Ctrl+Q están bloqueados siempre.
+- **Si la persona toca el programa, la IA suelta el control** y sigue cuando pasan tres segundos sin tocarlo.
+- **Tope de 80 tandas por pedido.** Fuera de un pedido, las herramientas no hacen nada. Sólo escuchan en 127.0.0.1 y con clave.
+- **La captura se pide por franjas:** TigerVNC corta la conexión si junta más de 32 MB sin enviar, y la pantalla inicial pesa 44.
+- **Un programa que ya estaba abierto no se cierra** para ponerle el asistente: se usa mirándolo, y no se pierde lo que tenía sin guardar.
+- **ArtCraft, Avnac y Craft Anything** también, mirando su pantalla. Fuera quedan los programas abiertos en su propia ventana: ahí Geeper no ve nada.
+- **Con un modelo de esta PC que ve imágenes** (Qwen4, Gemma 4), Codex hace de agente por el puente de ShadyAI y nada sale de la computadora. El modelo
+  recibe las dos últimas capturas y ocupa la tarjeta sólo durante el pedido. Nemotron no se ofrece: mandaría capturas de lo que la persona tiene abierto.
+- **Su conversación va en el panel de ShadyAI, no en una columna propia** (2026-12-28). La app ocupa el resto de la pantalla (`chat-programa.tsx`) y dibuja
+  su chat en el panel (`panel-app.ts`), que se abre solo y al salir vuelve a como estaba. «En la app / En Geeper» elige dónde se hace lo pedido.
+- **Un cierre sin explicación** se vio una vez. No fue el reloj: con saltos de −5 s a +27 h, Xvnc siguió vivo y su temporizador sonó a su hora. Desde ahora
+  el registro dice si se cerró primero el programa o su pantalla.
+
+**Decisión 2: en ShadyAI, «terminado» se comprueba sin IA** (`src/servicios/shady/evidencia.ts`), en todos los repos y en «Esta PC». El agente cierra con
+una línea por cada cosa pedida y el comando que la prueba; ShadyAI mira si ese comando corrió, después del último cambio, sin error y sin
+una tubería que esconda el fallo. No impide integrar: lo muestra antes de decidir.
+
+- **Lo que falta se pide con un botón** («Pídele que lo compruebe»). Un cambio hecho con un comando (`sed -i`, un parche, un formateador) cuenta como cambio;
+  uno hecho desde otro programa no se ve.
+
+**Se descartó:** su planificador con varios agentes (Claude Code y Codex ya planifican), su registro en SQLite (los pasos ya quedan en el chat) y su
+bloqueo de escritura con Landlock (Codex ya trae el suyo).
+
+## 138. Avisar cuando la persona está en otra ventana, y no dormirse a mitad de un trabajo (2026-12-27, ideas de Veylit)
+
+[Veylit](https://github.com/code-savan/veylit) (MIT) es una «isla dinámica» para Mac, en Swift. No se instala ni se copia código: se tomaron sus reglas.
+
+**Qué faltaba.** El recuadro de tareas y la campana sólo sirven mirando Geeper. En otra ventana no había forma de saber que un video terminó, y si la PC
+se suspendía sola el trabajo quedaba «interrumpido».
+
+- **En otra ventana** (`src/components/avisar-afuera.tsx`, reglas puras en `src/lib/avisar-afuera.ts`): el título dice «43 % · …» y, al terminar, sale un
+  aviso del sistema que lleva al resultado. Cada noticia una vez y al final: los pasos de un video, o una tanda de tareas iguales, cuentan como una. Un
+  fallo se dice enseguida; lo que la persona detuvo, no.
+- **Se calla** si la persona usa otra ventana de Geeper o graba la pantalla (`navigator.locks`, que el navegador suelta solo si la ventana se cierra).
+- **El permiso se pide con algo en marcha**, desde el recuadro, y no al abrir Geeper. Se cambia en Configuración → General. La app de escritorio ya lo
+  concede a sus páginas (`PERMISOS_GEEPER`). En el teléfono no hay aviso: Android y iPhone no dejan darlo desde una página.
+- **La PC no se suspende sola con un trabajo en marcha** (`worker/despierta.ts`): la pantalla sí se apaga, y suspenderla a mano sigue funcionando. En WSL se le
+  pide a Windows. Si el motor muere, el pedido se suelta solo. `GEEPER_DESPIERTA=0` lo apaga.
+
+**Se descartó:** mandar un video al teléfono con un QR (en WSL la red de la casa no llega a Geeper sin abrir un puerto de Windows, y eso lo decide el
+dueño), la isla siempre a la vista (el recuadro ya cumple y la barra de arriba es del encabezado), las mascotas y el historial de lo copiado.
+
+## 139. Código repetido, funciones enredadas y pruebas que no avisan (2026-12-28, ideas de ub-mode de Robert C. Martin)
+
+[ub-mode](https://github.com/unclebob/ub-mode) (MIT) es una skill de reglas que se apoya en tres herramientas del mismo autor (0BSD): `dryer`, `crapper` y
+`mutator`. La skill no se instala: casi todo ya estaba (§90 y las reglas de Superpowers) y manda subir a la rama principal al terminar. Se usan
+las herramientas, desde un comando propio que sirve en cualquier repo: `calidad-codigo` (`~/.local/bin`, sin IA, sin tarjeta y sin conexión).
+
+- **`calidad-codigo`** mide todo el repo con cada `archify-mapa`. En Geeper se ve en ShadyAI → Mapas de código → «Código repetido»; «Juntar lo repetido»
+  deja preparado el pedido, no lo empieza.
+- **`--cambios`** dice qué copió o enredó un cambio. En Claude Code sale solo tras cada commit (nunca lo bloquea) y ShadyAI lo pide en `NANO`.
+- **`--pruebas <archivo>`** cambia el archivo a propósito, de a un detalle, y dice qué cambios no notó ninguna prueba. Sólo a pedido: tarda minutos.
+
+**Qué se hizo distinto y por qué**
+- **La comparación es propia.** `dryer` compara todas las funciones con todas y no terminaba en un minuto en Geeper, Farol ni Booka. Con un índice da los mismos pares
+  (comprobado contra el original) en 3 a 15 segundos.
+- **Las pruebas con código alterado corren en una caja** (`bwrap`): copia del repo, sin red, sin `~/geeper-data`, claves, Docker ni tarjeta. Un «borra
+  si…» invertido no puede tocar datos reales. Antes de medir se rompe el archivo entero: si las pruebas pasan igual, no lo cargan y se avisa.
+- **No se mide el CRAP completo** (complejidad con cobertura): Geeper y Rumbo no tienen medidor de cobertura, y `crapper` lo instala con npm dentro de
+  un `node_modules` de pnpm. Queda la complejidad, y se avisa sólo de lo que un cambio empeora: exigir menos de 10 en todo marcaría 1.235 funciones.
+- **`tree-sitter-language-pack` va fijo en 1.x:** la 2 quitó una función que las tres usan.
+
+**Se descartó:** `uml-viewer` (pide Clojure y Java, abre un agente de Grok sin permisos y no tiene licencia; Archify ya da los mapas), el registro de cada
+acción y los topes obligatorios.
+
+## 140. Geeper en el teléfono, con PhoneBox (2026-12-28)
+
+Sistema → «Teléfono» convierte un iPhone o un Android en el panel de Geeper: se ve si está creando algo, llegan los avisos y se contesta lo que
+necesita permiso. Usa [PhoneBox](https://github.com/ersinkoc/phonebox) (MIT, gratis, sin nube) en Windows. El teléfono no instala nada: abre
+el panel en su navegador, por el Wi-Fi. Código en `src/servicios/telefono.ts`.
+
+- **Un botón:** baja la versión fijada de PhoneBox (0.13.5), comprueba su huella antes de abrirla, la instala sin preguntas y la configura. Al subir de versión se
+  cambian `VERSION` y `SHA256` juntos y se repite la prueba con un teléfono. El instalador no está firmado: por eso la huella va en el código.
+- **Se conserva lo que la persona ya tenía en PhoneBox:** Geeper sólo prende la red local, el panel en el navegador y las preguntas, y suma una página.
+- **Lo que se pregunta:** los permisos del asistente que usa programas y «¿Lo integro?» de ShadyAI. Vale la primera respuesta, en la PC o en el teléfono. Sin
+  respuesta, o con una que no es ninguno de los dos botones, no se hace nada.
+- **Las preguntas van como las de Claude Code** (`/api/hooks/claude/permission`): es la única tarjeta con respuesta que PhoneBox muestra en un navegador.
+  Por eso arriba dice «Claude Code».
+- **Los avisos llevan `wake`:** de 00:30 a 07:30 PhoneBox muestra sólo un reloj y, sin eso, el aviso no se ve.
+
+- **«Dejarlo fijo» usa Tailscale** (gratis): certificado válido, sin advertencia, también fuera de casa y sin depender de la IP. Se publica en el 443,
+  porque el QR de PhoneBox pone los nombres sin puerto; si Tailscale ya publica otra cosa ahí, no se toca. Pide una vez permiso en la cuenta del dueño y el teléfono necesita la app de Tailscale.
+
+**Límites:** el panel tiene que estar abierto en el teléfono (un navegador no recibe avisos cerrado), el primer ingreso muestra la advertencia del certificado
+propio y el teléfono conectado también puede usar los controles de la PC. Sólo Windows. **Se descartó** la app de iPhone de PhoneBox (hay que
+compilarla en una Mac) y CarPlay (pide un chip o un certificado de Apple).
+
+## 141. Lo que la persona corrige una vez queda como regla para todos los agentes (2026-12-28, ideas de aprende-skill)
+
+[aprende-skill](https://github.com/soyenriquerocha/aprende-skill) (MIT) es una skill que revisa la conversación y guarda lo aprendido con el «sí» de la persona.
+No se instala; se usan sus ideas desde un comando propio, `aprende` (`~/.local/bin`, sin IA y sin conexión), que sirve en cualquier repo. En Geeper se
+ve en ShadyAI → «Lo aprendido».
+
+- **De ahí salen:** una regla equivocada cuesta más que repetir una corrección, cada regla lleva su motivo y la señal de cuándo aplica, nada se borra (se
+  retira) y las viejas se repasan. Aquí, a los tres meses sin confirmarla.
+- **Vale enseguida sólo lo que dijo la persona:** el comando busca la frase citada en sus mensajes de los últimos dos días en ese repo, sin contar
+  lo pegado. Lo que deduce una IA y lo que vale para todos los repos espera el «sí». En las copias de ShadyAI todo espera: un PR ajeno puede traer texto que
+  parezca una orden.
+- **Cómo llega a cada agente:** Claude Code, por ganchos; Codex y los modelos de esta PC, en el pedido que arma ShadyAI. Los agentes de ShadyAI proponen con
+  una línea «Aprendido:» al cerrar.
+- **La señal se usa de verdad:** si aparece en un comando, una ruta o un error, la regla se da en ese momento y una vez por sesión. Las demás van al empezar.
+
+**Qué se hizo distinto y por qué**
+- **Quién decide si algo es una regla:** el modelo que está en la conversación. En 1.613 mensajes reales, buscar frases («siempre», «no…») marcaba 82 y casi todos eran
+  pedidos. El filtro que quedó sólo despierta la pregunta, y casi nunca.
+- **No se anota cada error ni cada archivo editado tres veces:** de 857 comandos con error, los que se repetían eran sobre todo ruido.
+- **Un solo almacén**, no una copia en `CLAUDE.md`, `AGENTS.md` y la memoria: así corregir o retirar una regla vale para todos.
+
+**Se descartó:** su aviso al cerrar cada sesión, el alias `/learn`, el espejo `.aprende/` dentro del repo y crear skills a medio llenar.
+
+## 142. Publicar a buena hora en las cuatro redes, y qué se usó de Zernio (2026-12-28)
+
+[Zernio](https://github.com/zernio-dev) vende una API para publicar en redes. Se revisaron sus 14 repos públicos.
+
+**Se usa**
+- `social-media-benchmarks` (CC BY 4.0, con cita): las horas en que rinde más cada red y lo normal de interacción y de ritmo. Están copiadas como tabla en el código:
+  Geeper no llama a Zernio. Son promedios de sus clientes, así que lo propio de la cuenta pesa en cuanto hay 8 videos medidos.
+- `social-media-api-best-practices` (sin licencia, sólo la idea): el error 2207051 de Instagram y los píxeles que mira el Diagnóstico.
+- `ad-conversion-tracking` (MIT): skill para todos los repos de la PC, con `skills-conversiones`, sin las partes que llevan a su servicio.
+
+**Se descartó**
+- Su API, SDK, CLI, MCP, plugin, `latewiz`, `unified-inbox`, `zernflow` y `ads-dashboard`: necesitan su servicio de pago, y Geeper ya publica directo en las redes.
+- `is-bleeding`: publica en una página abierta el informe de cada sitio que revisa. El Diagnóstico avisa en local si hay píxeles de anuncios sin aviso de permiso a la vista.
+- `madison` (Apache-2.0): sus reglas para leer pruebas de anuncios ya están en `src/lib/anuncios/lectura.ts`.
+
+**Decisiones**
+- Donde la red no programa, espera Geeper y no se busca un servicio en la nube: cuesta US$0 a cambio de tener la PC encendida.
+- Con más de 6 h de atraso no se publica solo: una promoción vencida hace más daño que un aviso. Es el mismo margen de «Aprueba la semana».
+
+## 143. «Qué funciona»: aprender de otras cuentas sin tener videos propios (2026-12-28, ideas de matriz-viralidad)
+
+[matriz-viralidad](https://github.com/soyenriquerocha/matriz-viralidad) (MIT, © 2026 Enrique Rocha, commit `559ee4d`) son agentes que analizan cuentas con Apify y
+Gemini, los dos de pago. Se usa el método y ningún archivo: `src/lib/referentes.ts` (puro), `src/servicios/referentes.ts` y `/que-funciona`, una pestaña de Redes.
+
+**Qué hace.** Cada marca sigue hasta 8 cuentas. El worker las lee cada semana, sin IA, tarjeta ni bajar videos, y dice qué comienzos, duraciones y pedidos
+destacan, cuáles ya usan todos y cuáles evitar. Eso entra en los pedidos a la IA de esa marca (`contextoNegocio`): sólo la forma, nunca un título ajeno.
+
+**Decisiones**
+- **Un video «destaca» si tuvo 1,5 veces la mediana de su cuenta**, y una forma se recomienda por la proporción que destaca frente a lo normal (intervalo de Wilson), con 5
+  videos o más de 2 cuentas o más. La mediana del grupo, que usa el original, no encontró nada en 196 videos reales.
+- **Sin dato no es cero**, y los videos de menos de 7 días no cuentan. Si nada marca una diferencia, la pantalla lo dice.
+- **El comienzo sale del título.** YouTube traduce los títulos al idioma en que se pide la página; los originales vienen en el RSS del canal (15 últimos), y con ellos
+  se elige entre la página en inglés y la española. En un canal de otro idioma pueden salir traducidos.
+- **YouTube Shorts se lee de la página pública:** yt-dlp 2026.12.12 devuelve los Shorts sin vistas. Vale también para «Mira qué le funciona a otros».
+- **Sin promesas:** comprobar un comienzo dice a qué se parece; no da probabilidades ni vistas. Avisa si repite 5 palabras seguidas de otro video.
+
+**Se descartó:** Apify, Gemini, sus agentes y su plugin; deducir la emoción (no se puede sin IA) y la hora de publicación (§142). Medir el acierto de lo
+recomendado queda para cuando haya videos publicados.
+
+Los demás proyectos usan el comando `que-funciona` y la skill del mismo nombre, que corren este mismo código.
+
+## 144. «Qué pregunta la gente»: temas con lo que se busca, se pregunta y se ve (2026-12-28, ideas de last30days)
+
+[last30days](https://github.com/mvanhorn/last30days-skill) (MIT, v5.1.2) investiga un tema en redes y foros de los últimos 30 días. Se usa la idea, sin su código:
+`src/lib/conversacion.ts` (puro), `src/servicios/conversacion.ts` y la tercera parte de Diagnóstico (`/diagnostico?ver=hablan`).
+
+**Qué hace.** Con un tema de una o dos palabras trae lo que sugiere el buscador de Google, las dudas de los comentarios de YouTube y los videos con más vistas al
+día. Cada cosa abre «Crear video». Los temas seguidos se miran solos cada semana desde el worker, y hay aviso si aparece una búsqueda nueva. La IA sólo entra al
+pulsar «Dame ideas», y cada idea tiene que decir qué búsqueda o pregunta contesta.
+
+**Decisiones**
+- **Por tema, no por cuenta:** lo que destaca en otras cuentas es «Qué funciona» (§143).
+- **Sale de la PC sólo el tema**, sin cuenta ni sesión. Si una fuente no responde, la pantalla lo dice y se conserva lo demás.
+- **«Nueva» se compara con todo lo visto antes**, no con la última lista: las sugerencias cambian de orden cada día.
+- **La fecha de un comentario se muestra con mes y año:** YouTube la da aproximada.
+- **Un tema largo trae poco.** En la prueba real, «barbería» dio 7 preguntas y «pasteles por encargo», 1.
+
+**Se descartó**
+- Reddit (contesta 403 y no se salta el bloqueo), X, TikTok e Instagram (piden cuenta, cookies o un servicio de pago), Google Noticias (su RSS es de uso personal),
+  GDELT (vacío o lento) y Bluesky (casi todo publicidad en español).
+- Su plugin y su asistente: leen las cookies del navegador, ofrecen servicios de pago y bajan un programa ya compilado.
+
+Los demás proyectos usan el comando `ultimos-30` y su skill: el motor original con Hacker News, GitHub, YouTube y Polymarket, dentro de una caja que no ve claves,
+sesiones ni los discos.
+
+## 145. Más claves a la vista y dependencias sin versión fija (2026-12-28, ideas de cyber-neo)
+
+[cyber-neo](https://github.com/soyenriquerocha/cyber-neo) (MIT, © 2026 Enrique Rocha) es una skill de revisión de seguridad. De sus 81 patrones de claves, se probó con
+gitleaks cuáles faltaban de verdad. Se suman a §117, sin pantalla nueva: salen en ShadyAI → Seguridad.
+
+- **13 reglas propias** en `~/.local/lib/revisar-seguridad.gitleaks.toml`, sumadas a las de gitleaks: direcciones de base con contraseña, Discord, secretos de webhooks,
+  Firebase, Azure y contraseñas literales, más Supabase, Resend, OpenRouter, NVIDIA, Groq y Vercel, que cyber-neo tampoco trae. Valen para el código, la historia de git,
+  lo que se publica y el aviso al commitear.
+- **Una contraseña literal sola no es «urgente»** (acierta por la forma del texto). No cuentan esta PC, los dominios de ejemplo, el relleno ni los datos de demostración.
+- **«Dependencias sin versión fija»** (`sin-lock`): un `package.json` sin lockfile en su carpeta ni más arriba. Sin él, osv-scanner no revisa nada y no lo decía.
+- **`revisar-seguridad --probar-claves`** comprueba cada regla con una clave inventada. Una versión nueva de gitleaks que no pase no reemplaza a la que hay.
+
+**Se descartó** su escáner (se salta toda línea con `${` o `todo`), su informe y sus agentes: repiten lo que ya hay y gastan IA.
+
+## 146. Tu grabación, editada sola (2026-12-28, ideas de Video Editor Architect)
+
+[Video Editor Architect](https://github.com/soyenriquerocha/video-editor-architect) (Enrique Rocha, MIT, commit `ac8e7d8`) edita videos de alguien
+hablando con Remotion y un agente de IA. A Geeper le faltaba justo eso: sacaba clips de algo largo y narraba ideas, pero no editaba una grabación propia.
+Se trajeron las reglas, no el programa.
+
+**Qué hace** (`/nuevo?modo=grabacion`, «Editarla sola» en Grabar la pantalla y `editar-grabacion <video>` en la terminal): importa la grabación entera
+como versión 1 y guarda encima la «Edición automática». Todo en procesador, sin IA que invente nada. Código: `src/lib/director.ts` (puro) y
+`src/servicios/grabacion.ts` (trabajo `grabacion.editar`).
+
+- **Tomas repetidas** (`src/lib/tomas.ts`): se cortan solas únicamente si quitarlas no pierde nada (la siguiente frase la repite entera, o quedó a medias).
+  Lo parecido pero distinto («el primer plan cuesta diez… el segundo cuesta veinte») se ofrece en el asistente y lo decide la persona. Vale para todo video
+  con voz grabada, también los clips.
+- **Una pausa donde suena algo** casi tan fuerte como la voz no se corta: puede ser algo que whisper no entendió. El asistente dice dónde escuchar.
+- **Frases en grande** (`src/lib/destacados.ts`): cifras, preguntas, nombres y «la clave es…», tal como se dijeron. Sólo en español.
+- **Ritmo** (`src/lib/ritmo-grabacion.ts`): tres opciones o «Como otro video», que mide cada cuánto cambia la imagen de un enlace. No usa nada de él.
+- **Aprende:** si en dos de las tres últimas grabaciones se quitó todo un tipo de agregado, la próxima viene apagado y lo dice.
+- **Hasta 20 minutos.** Lo más largo va a Clips.
+
+**Dos fallos de antes que salieron al probarlo, y también arreglan los clips:**
+
+- Con el detector de voz, whisper.cpp devuelve al tiempo real las frases pero no las palabras: tras una pausa de 2,5 s, los subtítulos iban 1,5 s adelantados y el
+  corte de pausas no encontraba nada. `deshacerVad` (`src/lib/whisper.ts`) usa la tabla que whisper deja en su registro. Los proyectos ya hechos no cambian
+  hasta que se transcriban otra vez.
+- Los videos HDR del teléfono salían con los colores lavados: el importador los convierte (`HDR_A_SDR`) si ffmpeg trae `zscale`.
+
+**Se descartó:** Remotion (el destino es Hyperframes), Gemini y Apify (de pago), stickers y memes, acelerar la voz, y buscar claves a la vista en grabaciones de
+pantalla (pide un lector de texto en imágenes, una dependencia nueva).
+
+## 147. Sonidos reales que se ponen solos (2026-12-28, con earshot)
+
+[earshot](https://github.com/Leonxlnx/earshot) (MIT, commit `613c867`) hace sonidos en el procesador, muchos aprendidos de grabaciones de dominio público. Los 88 efectos
+de Doory eran sintetizados y faltaban las cosas de todos los días: una puerta, un perro, lluvia, una sartén.
+
+- **Geeper no instala earshot.** Lleva 307 sonidos ya hechos en `audio-libre/reales/` (9,5 MB, CC0), así funcionan también en Windows y macOS. La lista se escribe a
+  mano en `audio-libre/reales.tsv` y `py/sonidos_reales.py` la rehace entera en medio minuto; ninguno entra si earshot le encuentra un defecto.
+- **Solos, en una pulsación** (qué suena y a qué volumen lo cambió §148): un barrido cuyo punto más fuerte cae en el corte, un pop en cada texto y lo que
+  nombra la voz («perro», «lluvia», «aplausos»). Van bajos. Si dos caen a menos de medio segundo queda uno: primero lo nombrado, después el corte y al final el texto.
+- **Lo nombrado** (`src/lib/sonidos-palabras.ts`): cada sonido una vez, separados 5 s, hasta 8 por video y sólo con voz en español. La persona los oye y desmarca antes.
+- **Buscar escribiendo**, en español o inglés. Los ambientes se repiten sin corte y duran lo que se elija. Crear con la tarjeta queda para lo que no existe.
+- **También** en el asistente («ponle efectos de sonido», «agrega un sonido de lluvia en el segundo 12»), en los juegos nuevos (`public/assets/sfx/`) y en ArtCraft.
+- **En «Tu grabación, editada sola»** sólo suena el pop de los textos: ahí manda lo que ya se oye en la grabación.
+- **Para otros proyectos:** el comando y la skill `earshot`; el timer `skills-earshot` los actualiza cada día y vuelve atrás si la versión nueva no pasa la prueba.
+
+**Se descartó** su modo con Gemini, su MCP y su plugin (de pago o repetidos), y su mezclador dentro de Geeper: el render ya nivela.
+**Sin comprobar:** nadie los ha escuchado uno por uno; earshot mide defectos, no gusto.
+
+## 148. Pocos sonidos, en su sitio y por debajo de la voz (2026-12-28, con la skill real-sound)
+
+La skill `real-sound` (dentro de [earshot](https://github.com/Leonxlnx/earshot), MIT) mide cómo suenan los videos de lanzamiento profesionales. Cambia lo que §147 ponía
+en cada corte. Reglas en `src/lib/diseno-sonido.ts` (puro) y armado en `src/lib/sonidos-auto.ts`:
+
+- **Casi ningún corte suena.** Uno cada 15 s como mucho y separados 8 s: los que tienen una transición elegida o cierran una idea. Los textos suenan todos, turnando.
+- **Una familia de sonidos por video**, según el tema: cálida, nítida, alegre o de cine.
+- **El volumen sale de medir la voz**, no de un número fijo: 6 o 7 dB por debajo, y los ambientes 18.
+- **Una nota de piano en la tarjeta final**, en la nota que más suena en la canción (`audio-libre/notas/`, `py/notas_cierre.py`). Con otra música no hay nota: mejor
+  callar que desafinar.
+- **Siguen a lo que los causó.** `origen.sonidos` ata cada uno a su escena, texto o palabra; al guardar se mueven con él y se van si ya no está. Lo que la persona quita no
+  vuelve. Los videos de antes no cambian hasta volver a pulsar el botón.
+- **Los videos nuevos nacen con ellos**, salvo si el estilo va sin música o si se quitaron en dos de los últimos tres. Lo que nombra la voz se ofrece, no se pone solo.
+- **Fuera de Geeper:** la skill `real-sound` y el comando `sonorizar video.mp4 momentos.json`, para videos hechos con código en cualquier repo.
+
+**Se descartó:** sus cinco críticos por mezcla (muchos tokens), su masterización (el render ya nivela) y elegir la familia en el panel.
+**Sin comprobar:** el gusto. Medido en cuatro videos reales: de 1 a 3 sonidos por video, a la altura de lo que suena en ese momento o hasta 9 dB por debajo.
+
+## 149. Fotos y sonidos libres de internet (2026-12-28, con Openverse y Wikimedia Commons)
+
+[Openverse](https://github.com/WordPress/openverse) (WordPress, MIT, commit `a361cd4`) es el buscador de obras de licencia abierta. Se usa su API, no su código.
+Código: `src/lib/medios-libres.ts` (puro) y `src/servicios/medios-libres.ts`; trabajo `fotos.libres`, sin tarjeta ni IA.
+
+**Qué hace**
+
+- **«Fotos reales»** cambia de una vez las escenas hechas con IA. Busca con las palabras que cada escena ya tenía guardadas; si no hay una buena, deja la que estaba y dice cuál.
+- **«Foto de internet»** en cada escena y en las webs; **«Buscar más en internet»** en música y efectos; también en los archivos de los workflows.
+- **Comando y skill `medios-libres`** para cualquier repo (`scripts/medios-libres.ts`): baja y anota el origen en `CREDITOS-MEDIOS.md`.
+
+**Decisiones**
+
+- **Sólo CC0, dominio público y CC BY.** Ni NC ni ND, y tampoco SA: podría obligar a publicar el video entero con esa licencia. Donde no hay lugar para el crédito (webs,
+  workflows, anuncios), sólo lo que no lo pide.
+- **El crédito viaja con la obra** (`regenerar.credito`) y llega a la descripción. El asistente publicaba con la descripción vacía: ahora también lo escribe.
+- **Wikimedia va directo y primero en las fotos**, porque las da en grande; Openverse suma otras colecciones y manda en los sonidos (Freesound).
+- **Los límites se respetan.** Openverse da 10 búsquedas al día sin cuenta. Su código muestra cómo hacerse pasar por su propia web o por el editor de WordPress para
+  saltárselo: no se hace. Se guarda cada búsqueda una semana y la persona puede crear la cuenta gratis con su correo.
+- **Wikimedia, 9 pedidos por minuto** sin decir quién llama (150 si se pone una dirección propia en `GEEPER_CONTACTO`). Geeper no manda datos de nadie por su cuenta.
+  Las fotos se bajan en su versión reducida y los sonidos en mp3: los originales los frena por diez minutos.
+- **La pantalla nunca manda una dirección**, sólo el id de un resultado ya buscado. Lo bajado se vuelve a escribir con ffmpeg y sólo se aceptan formatos de foto o sonido.
+- **Elegir sin que nadie mire es más estricto:** el título tiene que nombrar lo buscado, y no entran láminas, mapas ni fotos de archivo. Aun así puede fallar.
+
+**Sin hacer:** crear un video directo con fotos reales (hoy primero nacen las imágenes con IA) y poner fotos solas en las webs: una foto de otro local en la página de un
+negocio engaña a sus clientes.
+
+## 150. Lo que se tomó de Adobe Firefly, sin conectarse a Adobe (2026-12-28)
+
+Se comparó Geeper con Firefly pantalla por pantalla (`docs/PLAN-FIREFLY.md`). Los motores ya estaban; faltaba llevar de la mano. No hay modelos ni dependencias nuevas.
+
+**Qué hay**
+
+- **Acciones listas** en «Crear una imagen»: parten de una foto. Cada una es un dato (qué pide, instrucción, motor), no una pantalla. Con pincel y bordes que se agrandan.
+- **Arregla muchas fotos** y **mejora una grabación**, sin tarjeta.
+- **Tu foto en video**, **de una foto a otra** (Wan 2.2 acepta el cuadro final) y **un tablero armado desde una idea**.
+- **Elementos** (`src/servicios/elementos.ts`): una persona, un producto o un lugar con hasta tres fotos, el máximo que admite Qwen Image Edit. Viven en un JSON, sin tocar la base.
+- **Comparar** el mismo pedido con dos modelos.
+- **Ver los dibujos antes** (`src/servicios/dibujos.ts`): la cadena del video se detiene tras dibujar las escenas y sigue con el sí. «Crear el video», arriba, vale como ese sí:
+  si no, saldría sin animar.
+- **Puente con Firefly** (`src/lib/firefly.ts`, `src/servicios/firefly.ts`): copia el pedido, abre la página y pone en la escena lo descargado.
+
+**Decisiones**
+
+- **Geeper no entra a la cuenta de Adobe.** No hay una vía oficial para generar con una cuenta personal; la API se contrata aparte. Un robot que use la página se descartó: sus
+  condiciones no lo permiten y la persona perdería la cuenta. Si Adobe lo abre, cambia sólo el puente.
+- **De Descargas se ve lo mínimo:** nombres de fotos, videos y sonidos que llegaron desde que se abrió el panel, y sólo mientras está abierto. El nombre que manda la pantalla tiene
+  que estar en esa lista; nunca se usa como ruta. Se copia, no se mueve.
+- **La licencia queda anotada en cada archivo**, porque depende del modelo que la persona eligió en Firefly.
+- **Sin entrenar modelos ni otro editor de nodos.** Elementos debería resolver la mayoría de los casos, y ComfyUI ya está.
+
+**Lo que se completó después**
+
+- **El texto de portadas, anuncios y tarjetas lo escribe Geeper** (`src/servicios/rotulo.ts`), con el navegador sin ventana y letras propias. El modelo escribe con errores: se le
+  pide la imagen sin letras y con espacio libre.
+- **«Más nítida y más grande» usa SeedVR2** en ComfyUI (`src/servicios/agrandar-foto.ts`): el doble, hasta 3072 px de lado; una foto que ya es mayor vuelve a su tamaño. Baja unos
+  4 GB la primera vez. Sin ComfyUI sigue con Qwen, como antes.
+- **La cámara gira alrededor:** Qwen imagina los otros tres lados y Wan une cada par de fotos. Los lados que no se ven son inventados y la pantalla lo dice.
+- **Alguien muestra tu producto:** la primera foto crea a la persona y las otras dos la usan de referencia, para que sea la misma. Sólo personas inventadas y adultas; de
+  «Elementos» no se ofrecen las reales, y el servidor también las rechaza.
+- **Hoja de tu marca** (`src/servicios/hoja-marca.ts`): logo, colores y letras en una página, PDF o imagen, desde «Mi negocio» → «Tu imagen».
+- **Habilidades del asistente en tarjetas:** salen de `src/lib/manos.ts`; tocar una arma su paso y pregunta lo que falte. Una mano nueva aparece sola si su prefijo está en `GRUPOS`.
+
+**Sin comprobar:** la calidad de todo lo que usa la tarjeta, y el puente con una descarga real de Firefly (probado con archivos propios).
+
+## 151. Secuencias de cámara de cine, ensayadas antes de filmar (2026-12-28, de un tutorial de Higgsfield con Blender)
+
+El tutorial arma la cámara en Blender y después un servicio de pago hace el acabado. Geeper hace lo mismo sin ese servicio, dentro de «Una escena de acción».
+
+- **Siete secuencias ya armadas** (`src/lib/cine.ts`): órbita, persecución, vuelo, concierto, calle, bola de nieve y portales, de una a ocho tomas de hasta 5 s. Son datos: la IA
+  escribe qué se ve en cada toma y la secuencia manda la cámara y la duración.
+- **Con una secuencia hay que ver el ensayo antes de filmar**, y se copia su cámara. Si la guía no se puede aplicar, el trabajo se detiene en vez de filmar otra cosa sin avisar;
+  las tomas hechas quedan.
+- **El ensayo se descarga** como archivo de Blender, MP4 y plan (`src/servicios/ensayo-blender.ts`, `py/blender/ensayo.py`). Sólo procesador; el programa recibe números, nunca código.
+- **La descripción sola no alcanza:** en una toma de prueba con la tarjeta, sin la guía, el auto salió de frente aunque se pidió seguirlo desde atrás. Por eso el primer cuadro
+  también dice desde dónde se mira.
+
+**Sin comprobar:** una secuencia entera con la tarjeta y con la guía puesta.
+
+## 152. El asistente de los programas enseña, recuerda y pregunta mejor (2026-12-28, ideas de Freefall y Opensky)
+
+**Qué son:** Freefall (github.com/walidboulanouar/freefall, MIT, revisado en `9c899c0`) y Opensky (github.com/saadkamal/opensky, MIT, `84ee4f2`), dos agentes que ven
+la pantalla y la usan. **No se instala ninguno:** manejan el escritorio entero, Freefall fuera de Mac es una vista previa sin firmar y varios modos piden claves de pago.
+Geeper ya tenía su asistente (§137). Se tomaron ideas; el código es propio y no suma dependencias.
+
+- **«¿Dónde está…?» se enseña.** La IA señala el botón encima del programa y no toca nada: en ese modo el servidor rechaza las acciones, no sólo se lo pide a la IA. La marca se
+  quita al tocar ahí. «Hazlo tú» le devuelve el control.
+- **Cada tanda declara su efecto** (`src/lib/pantalla-riesgo.ts`): nada, borra, envía, paga o instala. Sin eso no se ejecuta. Lo declarado sólo suma una pregunta; lo que Geeper
+  reconoce por su cuenta pregunta igual. La tarjeta muestra el texto exacto que se va a escribir.
+- **Freno a lo repetido:** la misma tanda sin efecto, a la tercera se niega.
+- **Lo trivial no pasa por la IA** (`src/lib/programa-ordenes.ts`): «deshaz», «guarda», «selecciona todo», «otra vez»… sólo si la frase entera es la orden.
+- **«Recuerda que…»** guarda hasta cinco notas por programa, a la vista y fáciles de quitar (`src/lib/programa-notas.ts`). No acepta claves ni tarjetas, y una nota no da permisos.
+- **Si ChatGPT o Claude se queda sin uso, sigue el otro** y se avisa. Un modelo de esta PC nunca pasa a la nube.
+
+**Descartado:** repetir rutinas por posición en la pantalla (fallan si algo se movió; queda «Lo último que pediste»), su modo de voz en vivo (de pago) y «sube» o «baja» a secas (ambiguos).
+
+**En los otros proyectos:** las mismas reglas son la skill `ia-que-actua`. Farol (tarjeta con clave única y revisión sin IA) y Booka (plan firmado, con vencimiento y comparado con la
+agenda) ya cumplían en su código, revisado por lectura; no se cambiaron.
+
+**Sin comprobar:** un modelo de esta PC con el efecto obligatorio, y el paso de Claude a ChatGPT.
+
+## 153. Geepy: hablar con el asistente (2026-12-28, a partir de Hitodama)
+
+**Qué es:** en el panel de ShadyAI, el botón de las ondas abre una conversación por voz. Oye, contesta con una voz de Geeper, propone pasos y vuelve a escuchar.
+
+**Qué se miró de Hitodama:** es un programa comercial cerrado y su licencia (§1) prohíbe la ingeniería inversa. No se descompiló ni se copió nada: sólo se leyeron su
+guía de inicio, su política de privacidad y su licencia. Según ellas, es una app de Windows en Python que manda la conversación a Gemini con una clave de la persona; se habla con
+Win+Alt; guarda memorias, recordatorios, portapapeles y calendarios en la PC. Cómo está hecho por dentro no se sabe ni se supone.
+
+**Cómo va un turno:** micrófono → fin de frase (`turno-voz.ts`) → whisper en el procesador (`/api/dictado`) → el modelo elegido en el panel, con las manos de siempre y la guía de
+`geepy.ts` → frases → Kokoro (`voz-hablada.ts`). Mientras suena una frase se prepara la siguiente. Si la persona habla encima, se calla.
+
+- **La voz queda abierta mientras se conversa** y se cierra a los 3 minutos: abrir Kokoro en cada frase tardaba 2,7 s; abierto, de 0,4 a 0,8 s. Si no está lista, habla la del sistema.
+- **El «sí» hablado** aprueba sólo si es la frase entera («bueno» solo, no) y el plan está completo. Publicar, o un paso con permiso aparte, se aprueba en la pantalla.
+- **Whisper oye mal un «sí» suelto** («Se iba»). Geepy pide «sí, hazlo» o «no, gracias», y ante algo de cinco letras o menos vuelve a preguntar. No se le da «sí» como pista a whisper:
+  podría escribirlo al oír un ruido, y eso aprobaría un plan. El nombre «Geepy» sí va de pista.
+- **«¿Para qué sirve Clips?» no es una orden** (`PREGUNTA` en `manos.ts`): la contesta el modelo en vez de proponer un plan. Vale también al escribir.
+- **Si el navegador pierde el sonido,** el micrófono da silencio sin avisar: a los 5 s Geepy lo dice y termina, en vez de seguir «escuchando».
+- **Las cuentas (correo, calendario, archivos, notas)** se consultan con los conectores del Claude Code de la persona, sólo desde la PC y sólo para leer: Claude recibe una lista
+  cerrada de herramientas de lectura, sin terminal ni archivos, y lo demás se niega (`dontAsk`). Cargar todos los conectores costaba unos 616.000 tokens por pregunta; con ToolSearch se cargan los que hacen falta.
+- **Lo que sale de esas cuentas no viaja al modelo del panel**, que puede ser de otra empresa: se ve y se oye, y al modelo le llega sólo un aviso de que se consultó.
+
+**Descartado:** Gemini Live y otras voces en vivo por internet (clave propia, y el audio sale de la PC); mandar estas consultas a una tarea de «Esta PC» (tiene terminal: un correo con
+instrucciones escondidas podría hacer daño).
+
+**También dentro de los programas** (2026-12-28): el mismo botón en «En WordCraft» y las demás apps. «¿Dónde está la negrita?» lo señala y dice un paso por turno; «deshaz» o «guarda» siguen
+sin pasar por la IA. Lo delicado se avisa hablando, pero se aprueba en la pantalla: un «sí» mal oído no borra ni envía nada.
+
+**Un solo Geepy, con lo de Freefall y Opensky** (2026-12-28, §152):
+
+- **Oye más rápido** (`src/lib/oido-rapido.ts`): whisper queda abierto mientras se conversa. En esta PC, de 5–7 s a 1,2–1,9 s por frase, sólo con el procesador; se cierra a los 3 minutos. Lo usan todos
+  los dictados. Los instaladores no traen `whisper-server`: ahí sigue como antes.
+- **La voz pasa de Geeper al programa** (`src/components/voz-relevo.ts`): «en WordCraft escribe…», «sí», y la conversación sigue allá, con el pedido ya enviado. Nunca hay dos micrófonos.
+- **«Para» vale mientras trabaja**, y «eso es todo» termina (`src/lib/geepy-mando.ts`). Sólo si es la frase entera; lo demás que se oiga mientras trabaja se ignora.
+- **«Recuerda que…» también en Geeper**, con las mismas reglas que en los programas (§152) y a la vista encima de la caja.
+- **`Ctrl+Alt+H`** empieza a hablar. Desde otro programa lo hace Islote: abre `/?geepy=1` con el botón elegido y falta un Enter. Un enlace nunca enciende el micrófono solo: cualquier web podría abrirlo.
+
+**Sin hacer:** hablarle con Geeper cerrado, los recordatorios y el portapapeles.

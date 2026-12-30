@@ -21,7 +21,7 @@ beforeAll(async () => {
 describe("escena de acción", () => {
   it("pide el proyecto, une las tomas y deja el video listo para mirar", async () => {
     const { db } = await import("@/lib/db");
-    const { guardarAccion, normalizar, pedirAccion, ultimoCuadro } = await import("@/servicios/accion");
+    const { guardarAccion, normalizar, pedirAccion } = await import("@/servicios/accion");
     const { leerProyecto } = await import("@/lib/almacen");
     const { probar } = await import("@/lib/media");
     const pedido = { que: "Un gato corre por el techo y salta a la piscina", formato: "9:16" as const, tomas: 2 };
@@ -36,9 +36,7 @@ describe("escena de acción", () => {
       return { crudo, ruta: path.join(dir, `toma-${i}.mp4`), prompt: "The cat runs" };
     });
     for (const t of tomas) await normalizar(t.crudo, t.ruta, "9:16");
-    const png = path.join(dir, "ultimo.png");
-    await ultimoCuadro(tomas[0]!.ruta, png);
-    expect(await probar(png)).toMatchObject({ ancho: 1080, alto: 1920 });
+    expect(await probar(tomas[0]!.ruta)).toMatchObject({ ancho: 1080, alto: 1920 });
 
     const carpeta = path.join(dir, p.slug);
     await guardarAccion({ dir: carpeta }, p.id, pedido, tomas);
@@ -50,6 +48,28 @@ describe("escena de acción", () => {
     expect(final).toMatchObject({ ancho: 1080, alto: 1920 });
     expect(final.duracion).toBeCloseTo(2, 0);
   }, 60_000);
+});
+
+it("cada toma empieza en su propio cuadro, con el mismo sujeto y lugar", async () => {
+  const { PlanAccion } = await import("@/lib/accion");
+  const { promptCuadro, promptMovimiento, promptPlanAccion } = await import("@/servicios/accion");
+  const plan = PlanAccion.parse({
+    sujeto: "A ginger tabby cat with white paws.", lugar: "A tiled roof directly above a turquoise pool, afternoon sun.",
+    tomas: [
+      { cuadro: "The cat mid-stride, running along the roof.", movimiento: "The cat runs along the ridge toward the edge." },
+      { cuadro: "The cat in the air above the water.", movimiento: "The cat falls into the pool with a big splash." },
+    ],
+  });
+  for (const i of [0, 1]) {
+    expect(promptCuadro(plan, i)).toContain("directly above a turquoise pool");
+    for (const p of [promptCuadro(plan, i), promptMovimiento(plan, i)]) expect(p).toContain("ginger tabby cat with white paws");
+  }
+  expect(promptCuadro(plan, 0)).not.toContain("same subject from the picture");
+  expect(promptCuadro(plan, 1)).toContain("same subject from the picture");
+  const pedido = promptPlanAccion("un niño en bicicleta", 3);
+  expect(pedido).toContain("exactly 3 shot(s)");
+  // Un ejemplo del techo y la piscina se colaba en otras escenas: el niño terminaba saltando al agua.
+  expect(pedido).not.toMatch(/pool|roof|water|splash/i);
 });
 
 it("encola videos narrados y recortes libres sin asignarlos a ninguna identidad", async () => {

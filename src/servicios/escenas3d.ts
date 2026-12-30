@@ -28,7 +28,10 @@ import { tomarGpu } from "@/lib/gpu";
 import { formasDeBoca, type FormaBoca } from "@/lib/rhubarb";
 import { armarObjeto, LICENCIA_SCULTA } from "@/lib/sculta";
 import { probar } from "@/lib/media";
+import { listarGuardadas, vozInstalada } from "@/lib/voces";
 import { sintetizarLatina } from "@/lib/voz-latina";
+import { decirVoz } from "./artcraft-motor/generar";
+import { opcionesDeVoz, planDeAudio } from "./audio-estudio";
 import { erroresDeFormato } from "./deepseek-harness";
 import { llamaDisponible, preguntarLlama } from "./llama-local";
 import { ggufElegido } from "./modelos-ia";
@@ -82,10 +85,11 @@ export const Pedido3d = z.object({
   adornos: z.enum(ids(ADORNOS_3D)).default("ninguno"),
   /** Con `fondo_salida: "lugar"`: el id del HDRI de Poly Haven (se ve detrás y da la luz). */
   lugar: z.string().regex(ID_POLYHAVEN).nullable().default(null),
-  /** Personaje que habla: cuál, qué dice y con qué voz de Kokoro (o una grabación subida, `archivo_voz`). */
+  /** Personaje que habla: cuál, qué dice y con qué voz (o una grabación subida, `archivo_voz`). */
   personaje: z.enum(ids(PERSONAJES_3D)).default("bolita"),
   dialogo: z.string().max(MAX_DIALOGO).default(""),
-  voz: z.string().regex(/^[a-z]{2}_[a-z]+$/).default("ef_dora"),
+  /** Cualquiera de «Música y voz», con el id de OpcionVoz; sin motor («ef_dora») es una rápida, como se guardaba antes. */
+  voz: z.string().max(140).regex(/^([a-z]{2}_[a-z]+|(kokoro|wan2gp|voxcpm):[\w:.~-]+)$/).default("ef_dora"),
   archivo_voz: z.string().regex(/^[\w.-]+$/).nullable().default(null),
   /** Dónde está el personaje (el patio sólo con fondo de color). */
   escenario: z.enum(ids(ESCENARIOS_3D)).default("liso"),
@@ -271,10 +275,14 @@ export async function prepararCorrida3d(pedido: Pedido3d, archivo?: { nombre: st
   if (archivo) p = { ...p, archivo: await guardar(archivo, "entrada") };
   if (fondo && p.fondo_salida === "foto") p = { ...p, archivo_fondo: await guardar(fondo, "fondo") };
   if (voz && p.plantilla === "personaje") p = { ...p, archivo_voz: await guardar(voz, "voz-subida") };
-  const falta = faltaEnPedido(p);
-  if (falta) {
+  try {
+    const falta = faltaEnPedido(p);
+    if (falta) throw new Error(falta);
+    // Una voz que ya se borró se dice ahora, no al rato en la fila.
+    if (p.plantilla === "personaje" && !p.archivo_voz) await planDeVoz3d(p);
+  } catch (e) {
     await fs.rm(dir, { recursive: true, force: true });
-    throw new Error(falta);
+    throw e;
   }
   const c: Corrida3d = { id, titulo: tituloDe(p), creada: new Date().toISOString(), estado: "preparada", pedido: p, ...(op.deVideo ? { deVideo: op.deVideo } : {}), ...(op.deEscena ? { deEscena: op.deEscena } : {}) };
   await escribirCorrida3d(c);
@@ -493,7 +501,7 @@ export async function crearEscena3d(ctx: Contexto3d, id: string, op: { desdeBlen
 }
 
 /**
- * La voz del personaje: la grabación subida o Kokoro diciendo el diálogo (en el procesador), pasada a WAV
+ * La voz del personaje: la grabación subida o la voz elegida diciendo el diálogo, pasada a WAV
  * mono de 16 kHz, y sus formas de boca con Rhubarb.
  */
 /** La voz con la que se hizo un personaje (para volver a ponerla al redibujarlo), o undefined. */
@@ -501,6 +509,12 @@ function vozOriginal(p: Pedido3d, dir: string): string | undefined {
   if (p.plantilla !== "personaje") return undefined;
   const ruta = path.join(dir, "entradas", p.archivo_voz ?? "voz-kokoro.wav");
   return existsSync(ruta) ? ruta : undefined;
+}
+
+/** El plan de «Música y voz» para lo que dice el personaje, con la voz elegida. Lanza si esa voz ya no está. */
+export async function planDeVoz3d(p: Pick<Pedido3d, "dialogo" | "voz">) {
+  const voz = p.voz.includes(":") ? p.voz : `kokoro:${p.voz}`;
+  return planDeAudio({ modo: "voz", texto: p.dialogo.trim(), voz, velocidad: 1, clave: "" }, opcionesDeVoz(await listarGuardadas(), { voxcpm: vozInstalada() }));
 }
 
 async function prepararVoz3d(p: Pedido3d, dir: string, ctx: { log: Registro; signal?: AbortSignal; avanzar: (etapa: string, avance: number) => void }): Promise<{ wav: string; original: string; boca: FormaBoca[]; segundos: number; frases: Frase3d[] }> {
@@ -514,8 +528,10 @@ async function prepararVoz3d(p: Pedido3d, dir: string, ctx: { log: Registro; sig
   else {
     ctx.avanzar("Poniéndole voz al personaje", 0.01);
     origen = path.join(entradas, "voz-kokoro.wav");
-    if (textos.length > 1) tiempos = await vozPorFrases(textos, p.voz, origen, ctx);
-    else await sintetizarLatina(p.dialogo.trim(), p.voz, 1, origen, ctx.log);
+    const plan = await planDeVoz3d(p);
+    // Las que usan la tarjeta dicen todo de una vez (cargan su modelo una sola vez); los puntos salen de los silencios.
+    if (textos.length > 1 && plan.motorVoz === "kokoro") tiempos = await vozPorFrases(textos, plan.voz!, origen, ctx);
+    else await decirVoz({ dir, log: ctx.log, signal: ctx.signal, alAvanzar: (a) => { if (a.fase === "esperando") ctx.avanzar(`Esperando la tarjeta de video${a.quien ? ` (la usa ${a.quien})` : ""}`, 0.01); } }, plan, origen);
   }
   const wav = path.join(dir, "voz.wav");
   await correr(FFMPEG, ["-hide_banner", "-loglevel", "error", "-y", "-i", origen, "-t", String(MAX_SEGUNDOS_PERSONAJE), "-ac", "1", "-ar", "16000", wav], { log: ctx.log, signal: ctx.signal, timeout: 120_000 });
@@ -681,6 +697,9 @@ export interface Sugerencia3d {
   aparato: Pedido3d["aparato"];
   porcentaje: Pedido3d["porcentaje"];
   pila: Pedido3d["pila"];
+  /** «Personaje que habla»: cuál y qué dice (vacío en las demás). */
+  personaje: Pedido3d["personaje"];
+  dialogo: string;
   explicacion: string;
   /** Quién la armó: el modelo local o las palabras clave. */
   origen: "ia" | "palabras";
@@ -744,6 +763,7 @@ type TienePalabra = (...palabras: string[]) => boolean;
 function plantillaPorPalabras(tiene: TienePalabra, pistas: {
   pantalla: boolean; pilas: boolean; cifras: number; objeto: Objeto3d | null;
 }): Plantilla3d {
+  if (tiene("personaje", "robot", "mapache")) return "personaje";
   if (tiene("domino")) return "domino";
   if (tiene("torre", "derrumb")) return "torre";
   if (tiene("frasco", "jarra", "bolitas")) return "frasco";
@@ -808,7 +828,8 @@ export function adivinarEscena(descripcion: string): Sugerencia3d {
   const estilo = tiene("metal", "cromad", "dorad", "platead", "oro") ? "metal" : tiene("mate", "suave") ? "mate" : "brillante";
   const movimiento = tiene("rebot", "cae", "salta") ? "rebota" : tiene("balance", "suave", "tranquil", "flota") ? "gira" : "entra";
   const estilo_fondo = tiene("atardecer", "retrowave", "synthwave", "ochent") ? "atardecer" : tiene("particula", "luces", "brillo", "estrella", "polvo") ? "particulas" : "burbujas";
-  const texto = textoCitado(descripcion);
+  const dialogo = plantilla === "personaje" ? (/[«"“]([^»"”]+)[»"”]/.exec(descripcion)?.[1]?.trim() ?? textoCitado(descripcion)).slice(0, MAX_DIALOGO) : "";
+  const texto = plantilla === "personaje" ? "" : textoCitado(descripcion);
   const nombre = plantilla === "objeto" && objeto ? `${OBJETOS_3D.find((o) => o.id === objeto)!.titulo} en 3D` : INFO_PLANTILLAS[plantilla].nombre;
   const material = ESTILOS_3D.find((x) => x.id === estilo)!.titulo.toLowerCase();
   const tipo_datos = tipoDeDatosPorPalabras(tiene, pilas, cifras.datos.length);
@@ -817,6 +838,7 @@ export function adivinarEscena(descripcion: string): Sugerencia3d {
     tipo_datos, datos: plantilla === "datos" ? cifras.datos : [], unidad: plantilla === "datos" ? cifras.unidad : "",
     porcentaje: dicho ? Math.min(100, Number(dicho)) : 50,
     aparato, pila: tiene("moneda") ? "monedas" : "billetes",
+    personaje: tiene("robot") ? "robot" : tiene("mapache") ? "mapache" : "bolita", dialogo,
     explicacion: `Entendí: «${nombre}»${texto ? ` que dice «${texto}»` : ""}, ${material}.`,
   };
 }
@@ -834,6 +856,7 @@ export function promptEscena(descripcion: string): string {
     ` "estilo_fondo": una de [${FONDOS_3D.map((e) => e.id).join(", ")}],`,
     ` "objeto": una de [${OBJETOS_3D.map((o) => o.id).join(", ")}] (sólo para objeto),`,
     ` "aparato": una de [${APARATOS_3D.map((e) => e.id).join(", ")}] (sólo para pantalla), "pila": una de [${PILAS_3D.map((e) => e.id).join(", ")}] (sólo para datos con pilas),`,
+    ` "personaje": una de [${PERSONAJES_3D.map((e) => e.id).join(", ")}] y "dialogo": lo que dice en voz alta, hasta ${MAX_DIALOGO} letras (sólo para personaje),`,
     ' "colores": {"fondo": "#RRGGBB", "fondo2": "#RRGGBB" o null, "principal": "#RRGGBB", "acento": "#RRGGBB"},',
     ` "tipo_datos": una de [${TIPOS_DATOS_3D.map((e) => e.id).join(", ")}] (sólo para datos),`,
     ' "datos": [{"etiqueta": hasta 18 letras, "valor": número}] hasta 6 (sólo para datos, y sólo cifras que la persona escribió), "unidad": "%", "$", "kg" o vacío,',
@@ -876,6 +899,8 @@ export function normalizarSugerencia(crudo: string, base: Sugerencia3d): Sugeren
     porcentaje: base.porcentaje,
     aparato: de(j.aparato, APARATOS_3D.map((e) => e.id), base.aparato),
     pila: de(j.pila, PILAS_3D.map((e) => e.id), base.pila),
+    personaje: de(j.personaje, PERSONAJES_3D.map((e) => e.id), base.personaje),
+    dialogo: base.dialogo || (j.plantilla === "personaje" && typeof j.dialogo === "string" ? j.dialogo.trim().slice(0, MAX_DIALOGO) : ""),
     colores: {
       fondo: hex(c.fondo, base.colores.fondo),
       fondo2: c.fondo2 === null ? null : hex(c.fondo2, base.colores.fondo2 ?? base.colores.fondo),

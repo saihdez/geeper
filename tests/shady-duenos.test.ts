@@ -94,6 +94,8 @@ describe("sin los que otro supera en todo", () => {
   it("Qwen4 35B deja fuera a los Qwen3.8 y Gemma 26B, también sin censura", () => {
     expect(ids(sinRedundancias(locales))).toEqual(["lms:qwen4-35b-a3b", "lms:gemma-4-e4b-it", "lms:openai/gpt-oss-20b", "lms:qwen4-35b-a3b-abliterated-ud"]);
     expect(ids(sinRedundancias([...locales, { id: "basalt:qwen4" }]))).not.toContain("lms:qwen4-35b-a3b");
+    expect(ids(sinRedundancias([{ id: "basalt:qwen4" }, { id: "gguf:Qwen4-35B-A3B-Fable-5-Coding.gguf" }, { id: "gguf:Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf" }])))
+      .toEqual(["basalt:qwen4", "gguf:Qwen4-35B-A3B-Fable-5-Coding.gguf"]);
   });
 
   it("sin Qwen4, del Qwen3.8 queda sólo el rápido", () => {

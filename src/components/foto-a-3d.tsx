@@ -63,7 +63,7 @@ function Escenario({ trabajo, liviano, recargar, reintentar, enviando }: {
           <div className="relative w-full max-w-sm space-y-3 rounded-[var(--radius-tarjeta)] border border-white/[.06] bg-panel p-4 text-center text-sm">
             {enCurso(trabajo) ? (
               <>
-                <p role="status">{trabajo.estado === "pendiente" ? tx("enFila") : trabajo.etapa}</p>
+                <p role="status"><span key={trabajo.etapa} className="enfoca">{trabajo.estado === "pendiente" ? tx("enFila") : trabajo.etapa}</span></p>
                 <Barra valor={trabajo.progreso} etiqueta={tx("avanceDe", { que: trabajo.que })} />
                 <button type="button" className="boton" onClick={() => void cancelarEstudio(trabajo.id).then(recargar).catch((e: Error) => setFallo(e.message))}>{tx("cancelar")}</button>
               </>
@@ -84,7 +84,7 @@ function Escenario({ trabajo, liviano, recargar, reintentar, enviando }: {
 /** Todo lo pedido, en miniaturas: tocar una la pone en grande. */
 function Pedidos({ trabajos, elegido, elegir }: { trabajos: TrabajoEstudio[]; elegido?: string; elegir: (id: string) => void }) {
   const t = useTranslations("media.foto3d");
-  const { pagina, botones } = usePaginado(trabajos, [12, 4]);
+  const { pagina, botones } = usePaginado(trabajos, [12, 4], "", undefined, "geeper:por-ventana:foto-a-3d");
   return (
     <>
     <ul className="rejilla-miniaturas gap-3 max-sm:gap-2">

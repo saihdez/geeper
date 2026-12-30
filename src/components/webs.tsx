@@ -1,9 +1,9 @@
 "use client";
 /** «Webs»: un paso a la vez, de «¿para qué es?» al sitio descargado (docs/PLAN-WEBS.md). */
 import { encargarWeb, TareasWeb } from "./tareas-web";
-import { BaseWeb, PuntoDePartida } from "./base-web";
+import { PuntoDePartida } from "./base-web";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useCatalogoWebs } from "@/i18n/invitaciones";
@@ -19,6 +19,7 @@ import { pendientes } from "@/lib/webs/revisar";
 import { useDeNegocio } from "./de-negocio";
 import { Aviso, CIRCULO_PASO, CLASE_PASO, pedir, postJson, useSondeo } from "./comun";
 import { PartirDeOtraWeb, ReferenciaWeb } from "./partir-de-web";
+import { archivoLibre, BuscarLibre } from "./buscar-libre";
 import { Dibujo } from "./dibujo";
 import { useNegocios } from "./use-negocios";
 import { Vacio } from "./vacio";
@@ -42,10 +43,12 @@ interface Resumen {
 
 export function PaginaWebs() {
   const t = useTranslations("invitaciones.webLista");
+  const sites = useTranslations("shadySites");
   const cw = useCatalogoWebs();
   const formato = useFormatter();
   const { datos, error, recargar } = useSondeo<{ webs: Resumen[] }>("/api/webs", 30_000);
   const { visibles, barra, vacio } = useDeNegocio(datos?.webs);
+  const { pagina, botones } = usePaginado(visibles ?? [], [10, 6], "", undefined, "geeper:por-ventana:webs");
   const [borrando, setBorrando] = useState<string | null>(null);
   const [falla, setFalla] = useState<string | null>(null);
 
@@ -79,7 +82,7 @@ export function PaginaWebs() {
       {barra}
       {vacio}
       <ul className="grid gap-3 sm:grid-cols-2">
-        {visibles?.map((w) => (
+        {pagina.map((w) => (
           <li key={w.id} className="tarjeta flex flex-wrap items-center gap-2 p-2 pr-3">
             <Link href={`/webs/${w.id}`} className="flex min-w-0 flex-[1_1_12rem] items-center gap-3 rounded-[10px] p-1 hover:bg-white/5">
               <span className="h-12 w-12 shrink-0 rounded-lg border border-borde" style={{ background: `linear-gradient(135deg, ${(w.marca ?? ESTILOS[w.tema]).fondo} 55%, ${(w.marca ?? ESTILOS[w.tema]).acento} 55%)` }} aria-hidden />
@@ -90,11 +93,12 @@ export function PaginaWebs() {
               </span>
             </Link>
             <Link href={`/webs/${w.id}/disenar${w.libre ? "" : "?plantillas=1"}`} className="boton shrink-0">{w.libre ? t("abrirDisenador") : t("disenarAMano")}</Link>
-            <BaseWeb web={w} />
+            <Link className="boton" href={`/webs/nueva?base=${encodeURIComponent(w.id)}`}>{sites("usarBase")}</Link>
             <button type="button" className="boton shrink-0" disabled={borrando === w.id} aria-label={t("borrarNombre", { nombre: w.nombre })} onClick={() => void borrar(w)}>{t("borrar")}</button>
           </li>
         ))}
       </ul>
+      {botones}
     </div>
   );
 }
@@ -112,7 +116,7 @@ function Pasos({ actual, ir }: { actual: number; ir?: (n: number) => void }) {
         const puede = !!ir && i >= 1 && i !== actual;
         return (
           <li key={p}>
-            <button type="button" disabled={!puede} aria-current={i === actual ? "step" : undefined} className={`flex items-center gap-1.5 ${CLASE_PASO[estado]}`} onClick={() => ir?.(i)}>
+            <button type="button" disabled={!puede} aria-current={i === actual ? "step" : undefined} className={`zona-toque flex items-center gap-1.5 ${CLASE_PASO[estado]}`} onClick={() => ir?.(i)}>
               <span className={`grid h-5 w-5 place-items-center rounded-full text-xs font-bold ${CIRCULO_PASO[estado]}`}>{estado === "hecho" ? "✓" : i + 1}</span>
               {t(p)}
             </button>
@@ -167,6 +171,9 @@ function CamposContacto({ d, cambiar }: { d: Borrador; cambiar: (c: Partial<Borr
 }
 
 export function NuevaWeb() {
+  const inicial = useSearchParams().get("base") ?? "";
+  const [base, elegirBase] = useState(inicial);
+  const listaWebs = useTranslations("invitaciones.webLista");
   const { datos: guardadas, recargar: recargarBases } = useSondeo<{ webs: Resumen[] }>("/api/webs", 30_000);
   const t = useTranslations("invitaciones.webNueva");
   const cw = useCatalogoWebs();
@@ -215,17 +222,18 @@ export function NuevaWeb() {
     }
   }
 
+  const desdeBase = guardadas?.webs.some(w => w.id === base);
   if (!lista && origen === null) return <p className="text-sm text-tenue">{t("cargando")}</p>;
   return (
     <div className="space-y-3 max-lg:space-y-2">
       <div className="space-y-2 lg:flex lg:items-center lg:gap-6 lg:space-y-0">
-        <Link href="/webs" className="block text-xs text-tenue hover:text-white">{t("volver")}</Link>
-        <Pasos actual={0} />
+        <Link href="/webs" className="zona-toque block w-fit text-xs text-tenue hover:text-white">{t("volver")}</Link>
+        {!desdeBase && <Pasos actual={0} />}
       </div>
-      <h1 className="titulo-pagina">{t("titulo")}</h1>
+      <h1 className="titulo-pagina">{desdeBase ? listaWebs("nueva") : t("titulo")}</h1>
 
       <TareasWeb alTerminar={recargarBases} />
-      <PuntoDePartida webs={guardadas?.webs} ocupado={ocupado !== null}>
+      <PuntoDePartida seleccion={[base, elegirBase]} webs={guardadas?.webs} ocupado={ocupado !== null}>
         {/* En el teléfono, el negocio y cómo contactarlo van en dos pestañas. */}
         <PartesAngosta grupo="webNueva" etiqueta={t("titulo")} items={[
           { id: "negocio", titulo: t("pestanaNegocio"), contenido: (
@@ -395,7 +403,7 @@ export function VistaWeb({ id }: { id: string }) {
               </div>
             </div>
             <GrupoVentanas grupo={`web-${id}`} etiqueta={t("partes")} arriba items={web.secciones.map((s, i) => ({ id: s.id, titulo: cw.seccion(s.tipo), aviso: !!s.borrador, contenido: (
-              <TarjetaSeccion s={s} ocupado={ocupado} hacer={hacer}
+              <TarjetaSeccion webId={id} s={s} ocupado={ocupado} hacer={hacer}
                 sube={!CATALOGO[web.secciones[i - 1]?.tipo ?? "menu"].fija} baja={!CATALOGO[web.secciones[i + 1]?.tipo ?? "pie"].fija} />
             ) }))} />
             <Agregar web={web} ocupado={ocupado} hacer={hacer} />
@@ -418,7 +426,7 @@ export function VistaWeb({ id }: { id: string }) {
 
   return (
     <div className="space-y-5">
-      <Link href="/webs" className="text-xs text-tenue hover:text-white">{t("volver")}</Link>
+      <Link href="/webs" className="zona-toque text-xs text-tenue hover:text-white">{t("volver")}</Link>
       <Pasos actual={actual} ir={setPaso} />
       <h1 className="titulo-pagina">{web.negocio.nombre}</h1>
       {falla && <Aviso tipo="error">{falla}</Aviso>}
@@ -467,32 +475,151 @@ export function VistaWeb({ id }: { id: string }) {
 
 type Hacer = (cambio: object, seccion?: string) => Promise<boolean>;
 
-function TarjetaSeccion({ s, sube, baja, ocupado, hacer }: { s: Seccion; sube: boolean; baja: boolean; ocupado: boolean; hacer: Hacer }) {
+const CON_FOTO: readonly string[] = ["equipo", "galeria", "aliados"];
+const CON_ETIQUETA: readonly string[] = ["precios", "muestra", "opiniones", "equipo"];
+/** Partes con nombres propios para sus campos: «Nombre» y «Puesto» en vez de «Título del punto». */
+const CON_NOMBRES = ["opiniones", "equipo", "galeria", "aliados", "lugar"] as const;
+type ConNombres = (typeof CON_NOMBRES)[number];
+
+type UsarFotos = (nombres: string[]) => void | Promise<unknown>;
+type SubirFotos = (archivos: FileList | null, usar: UsarFotos) => Promise<void>;
+
+/** Una foto libre que no pide nombrar al autor: en la página no hay dónde ponerlo. */
+function FotoDeInternet({ webId, sugerida = "", ocupado, usar }: { webId: string; sugerida?: string; ocupado: boolean; usar: UsarFotos }) {
+  const tl = useTranslations("mediosLibres");
+  return (
+    <BuscarLibre tipo="imagen" sinCredito texto={tl("enEscena")} usar={tl("usarFoto")} sugerida={sugerida} ocupado={ocupado}
+      elegir={async (m) => usar(await subirFotos(webId, [await archivoLibre(m)]))} />
+  );
+}
+
+function FotoItem({ webId, tipo, x, ocupado, subir, poner }: { webId: string; tipo: Seccion["tipo"]; x: Item; ocupado: boolean; subir: SubirFotos; poner: (c: Partial<Item>) => void }) {
+  const t = useTranslations("invitaciones.webSeccion");
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      {/* eslint-disable-next-line @next/next/no-img-element -- archivo local de la web, ya achicado */}
+      {x.imagen && <img src={`/api/webs/${webId}/medios/${x.imagen}`} alt="" className="h-14 w-14 rounded-lg border border-borde object-cover" />}
+      <BotonFoto texto={t(x.imagen ? "cambiarFoto" : tipo === "aliados" ? "ponerLogo" : "ponerFoto")} ocupado={ocupado} elegir={(a) => void subir(a, ([imagen]) => poner({ imagen }))} />
+      {tipo !== "aliados" && tipo !== "equipo" && tipo !== "opiniones" && <FotoDeInternet webId={webId} sugerida={x.titulo} ocupado={ocupado} usar={([imagen]) => poner({ imagen })} />}
+      {x.imagen && tipo !== "galeria" && <button type="button" className="boton" onClick={() => poner({ imagen: undefined })}>{t("quitarFoto")}</button>}
+    </div>
+  );
+}
+
+/** Los campos de un punto de la sección (un precio, una persona, una foto…). */
+function CampoItem({ webId, s: { tipo }, x, i, ocupado, subir, poner, quitar }: { webId: string; s: Seccion; x: Item; i: number; ocupado: boolean; subir: SubirFotos; poner: (c: Partial<Item>) => void; quitar: () => void }) {
+  const t = useTranslations("invitaciones.webSeccion");
+  const propios = CON_NOMBRES.find((x): x is ConNombres => x === tipo);
+  // Una foto o un aliado llevan sólo su nombre.
+  const conTexto = propios === "galeria" || propios === "aliados" ? undefined : propios;
+  return (
+    <fieldset className="space-y-1 rounded-lg border border-borde p-2">
+      <legend className="etiqueta">{t("punto", { n: i + 1 })}</legend>
+      <input aria-label={propios ? `${t(`campos.${propios}.titulo`)} (${i + 1})` : t("tituloPunto", { n: i + 1 })} placeholder={propios && t(`campos.${propios}.titulo`)} className="campo" maxLength={160} value={x.titulo} onChange={(e) => poner({ titulo: e.target.value })} />
+      {tipo !== "galeria" && tipo !== "aliados" && <textarea aria-label={conTexto ? `${t(`campos.${conTexto}.texto`)} (${i + 1})` : t("textoPunto", { n: i + 1 })} placeholder={conTexto && t(`campos.${conTexto}.texto`)} className="campo" rows={2} maxLength={600} value={x.texto} onChange={(e) => poner({ texto: e.target.value })} />}
+      {CON_ETIQUETA.includes(tipo) && <Campo etiqueta={t(tipo === "precios" ? "precio" : tipo === "opiniones" ? "quienEs" : tipo === "equipo" ? "puesto" : "textoArriba")} valor={x.etiqueta} poner={(etiqueta) => poner({ etiqueta })} maxLength={60} />}
+      {(tipo === "precios" || tipo === "muestra" || tipo === "detalle") && <Campo etiqueta={t("incluye")} valor={x.puntos?.join("\n")} poner={(v) => poner({ puntos: v.split("\n") })} largo />}
+      {CON_FOTO.includes(tipo) && <FotoItem webId={webId} tipo={tipo} x={x} ocupado={ocupado} subir={subir} poner={poner} />}
+      <button type="button" className="boton" onClick={quitar}>{t(tipo === "galeria" ? "quitarFoto" : "quitarPunto")}</button>
+    </fieldset>
+  );
+}
+
+function FotoPortada({ webId, s, ocupado, subiendo, subir, hacer }: { webId: string; s: Seccion; ocupado: boolean; subiendo: boolean; subir: SubirFotos; hacer: Hacer }) {
+  const t = useTranslations("invitaciones.webSeccion");
+  return (
+      <>
+        <BotonFoto texto={t(s.datos.imagenes?.length ? "cambiarFoto" : "ponerFoto")} ocupado={ocupado || subiendo} elegir={(a) => void subir(a, ([imagen]) => hacer({ accion: "foto", seccion: s.id, imagen }, s.id))} />
+        <FotoDeInternet webId={webId} ocupado={ocupado || subiendo} usar={([imagen]) => hacer({ accion: "foto", seccion: s.id, imagen }, s.id)} />
+        {!!s.datos.imagenes?.length && <button type="button" className="boton" disabled={ocupado} onClick={() => void hacer({ accion: "foto", seccion: s.id, imagen: null }, s.id)}>{t("quitarFoto")}</button>}
+      </>
+  );
+}
+
+function MoverSeccion({ s, sube, baja, ocupado, hacer }: { s: Seccion; sube: boolean; baja: boolean; ocupado: boolean; hacer: Hacer }) {
+  const t = useTranslations("invitaciones.webSeccion");
+  return (
+    <>
+      <button type="button" className="boton" disabled={ocupado || !sube} onClick={() => void hacer({ accion: "mover", seccion: s.id, hacia: "arriba" }, s.id)}>{t("subir")}</button>
+      <button type="button" className="boton" disabled={ocupado || !baja} onClick={() => void hacer({ accion: "mover", seccion: s.id, hacia: "abajo" }, s.id)}>{t("bajar")}</button>
+      <button type="button" className="boton" disabled={ocupado} onClick={() => void hacer({ accion: "quitar", seccion: s.id })}>{t("quitar")}</button>
+    </>
+  );
+}
+
+function ElegirDibujo({ s, ocupado, hacer }: { s: Seccion; ocupado: boolean; hacer: Hacer }) {
+  const t = useTranslations("invitaciones.webSeccion");
+  const cw = useCatalogoWebs();
+  return (
+    <div className="space-y-2 border-t border-borde pt-3">
+      <p className="text-xs text-tenue">{t("dibujoAyuda")}</p>
+      <div className="grid grid-cols-3 gap-2 sm:grid-cols-4" role="group" aria-label={t("dibujo")}>
+        {DIBUJOS.map((d) => (
+          <button key={d} type="button" className="opcion-tarjeta min-w-0 px-1 pb-2 pt-1 text-xs" disabled={ocupado} aria-pressed={s.datos.dibujo === d}
+            onClick={() => void hacer({ accion: "dibujo", seccion: s.id, dibujo: d }, s.id)}>
+            <Dibujo nombre={d} />
+            <span className="block text-center">{cw.dibujo(d)}</span>
+          </button>
+        ))}
+      </div>
+      {s.datos.dibujo && <button type="button" className="boton" disabled={ocupado} onClick={() => void hacer({ accion: "dibujo", seccion: s.id, dibujo: null }, s.id)}>{t("sinDibujo")}</button>}
+    </div>
+  );
+}
+
+/** `children`: los puntos de la sección, que van donde los pide su catálogo. */
+function EditarTextos({ s, editando, cambiar, ocupado, guardar, children }: { s: Seccion; editando: Seccion["datos"]; cambiar: (d: Seccion["datos"]) => void; ocupado: boolean; guardar: () => void; children: React.ReactNode }) {
+  const t = useTranslations("invitaciones.webSeccion");
+  const cw = useCatalogoWebs();
+  const items: Item[] = editando.items ?? [];
+  return (
+    <form className="space-y-2 border-t border-borde pt-3" onSubmit={(e) => { e.preventDefault(); guardar(); }}>
+      {CATALOGO[s.tipo].campos.map((c) =>
+        c === "items" ? (
+          <div key={c} className="space-y-2">
+            {children}
+            {s.tipo !== "galeria" && <button type="button" className="boton" disabled={items.length >= 12} onClick={() => cambiar({ ...editando, items: [...items, { titulo: "", texto: "" }] })}>{t(s.tipo === "lugar" ? "agregarHorario" : "agregarPunto")}</button>}
+          </div>
+        ) : (
+          <Campo key={c} etiqueta={s.tipo === "menu" && c === "sobretitulo" ? t("franja") : cw.campo(c)} valor={editando[c]} poner={(v) => cambiar({ ...editando, [c]: v })} largo={c === "texto"}
+            maxLength={c === "texto" ? 600 : c === "titulo" ? 160 : c === "sobretitulo" ? 80 : 30} />
+        ),
+      )}
+      <button type="submit" className="boton boton-primario" disabled={ocupado}>{t("guardarTextos")}</button>
+    </form>
+  );
+}
+
+function TarjetaSeccion({ webId, s, sube, baja, ocupado, hacer }: { webId: string; s: Seccion; sube: boolean; baja: boolean; ocupado: boolean; hacer: Hacer }) {
   const t = useTranslations("invitaciones.webSeccion");
   const cw = useCatalogoWebs();
   const info = CATALOGO[s.tipo];
   const [editando, setEditando] = useState<Seccion["datos"] | null>(null);
   const [eligiendo, setEligiendo] = useState(false);
+  const [subiendo, setSubiendo] = useState(false);
+  const [fallaFoto, setFallaFoto] = useState<string | null>(null);
   const items: Item[] = editando?.items ?? [];
   const ponerItem = (i: number, c: Partial<Item>) => setEditando({ ...editando, items: items.map((x, j) => (j === i ? { ...x, ...c } : x)) });
 
+  async function subir(archivos: FileList | null, usar: UsarFotos) {
+    if (!archivos?.length) return;
+    setSubiendo(true);
+    setFallaFoto(null);
+    try {
+      await usar(await subirFotos(webId, [...archivos].slice(0, 12)));
+    } catch (e) {
+      setFallaFoto(mensaje(e));
+    } finally {
+      setSubiendo(false);
+    }
+  }
+
+  const sumarAGaleria = (nombres: string[]) =>
+    hacer({ accion: "textos", seccion: s.id, datos: { items: [...(s.datos.items ?? []), ...nombres.map((imagen) => ({ titulo: "", texto: "", imagen }))].slice(0, 12) } }, s.id);
   async function guardar({ imagenes: _imagenes, ...textos }: Seccion["datos"]) {
     const items = textos.items?.map((x) => ({ ...x, puntos: x.puntos?.filter((p) => p.trim()) })).filter((x) => x.titulo.trim() || x.imagen || x.puntos?.length);
     const limpio = items ? { ...textos, items } : textos;
     if (await hacer({ accion: "textos", seccion: s.id, datos: limpio }, s.id)) setEditando(null);
-  }
-
-  function campoItem(x: Item, i: number) {
-    return (
-      <fieldset key={i} className="space-y-1 rounded-lg border border-borde p-2">
-        <legend className="etiqueta">{t("punto", { n: i + 1 })}</legend>
-        <input aria-label={t("tituloPunto", { n: i + 1 })} className="campo" maxLength={160} value={x.titulo} onChange={(e) => ponerItem(i, { titulo: e.target.value })} />
-        <textarea aria-label={t("textoPunto", { n: i + 1 })} className="campo" rows={2} maxLength={600} value={x.texto} onChange={(e) => ponerItem(i, { texto: e.target.value })} />
-        {(s.tipo === "precios" || s.tipo === "muestra") && <Campo etiqueta={t(s.tipo === "precios" ? "precio" : "textoArriba")} valor={x.etiqueta} poner={(etiqueta) => ponerItem(i, { etiqueta })} maxLength={60} />}
-        {(s.tipo === "precios" || s.tipo === "muestra" || s.tipo === "detalle") && <Campo etiqueta={t("incluye")} valor={x.puntos?.join("\n")} poner={(v) => ponerItem(i, { puntos: v.split("\n") })} largo />}
-        <button type="button" className="boton" onClick={() => setEditando({ ...editando, items: items.filter((_, j) => j !== i) })}>{t("quitarPunto")}</button>
-      </fieldset>
-    );
   }
 
   return (
@@ -505,50 +632,63 @@ function TarjetaSeccion({ s, sube, baja, ocupado, hacer }: { s: Seccion; sube: b
       <div className="flex flex-wrap gap-2">
         {info.variantes.length > 1 && <button type="button" className="boton" disabled={ocupado} onClick={() => void hacer({ accion: "variante", seccion: s.id }, s.id)}>{t("otraVersion")}</button>}
         <button type="button" className="boton" aria-expanded={!!editando} onClick={() => setEditando(editando ? null : s.datos)}>{t("cambiarTexto")}</button>
+        {s.tipo === "portada" && !s.datos.telon && <FotoPortada webId={webId} s={s} ocupado={ocupado} subiendo={subiendo} subir={subir} hacer={hacer} />}
+        {s.tipo === "galeria" && !editando && (s.datos.items?.length ?? 0) < 12 && (
+          <>
+            <BotonFoto varias texto={t("subirFotos")} ocupado={ocupado || subiendo} elegir={(a) => void subir(a, sumarAGaleria)} />
+            <FotoDeInternet webId={webId} ocupado={ocupado || subiendo} usar={sumarAGaleria} />
+          </>
+        )}
         {/* Con foto, la portada muestra la foto. */}
         {s.tipo === "portada" && !s.datos.imagenes?.length && !s.datos.telon && (
           <button type="button" className="boton" aria-expanded={eligiendo} onClick={() => setEligiendo(!eligiendo)}>{t(s.datos.dibujo ? "cambiarDibujo" : "ponerDibujo")}</button>
         )}
-        {!info.fija && (
-          <>
-            <button type="button" className="boton" disabled={ocupado || !sube} onClick={() => void hacer({ accion: "mover", seccion: s.id, hacia: "arriba" }, s.id)}>{t("subir")}</button>
-            <button type="button" className="boton" disabled={ocupado || !baja} onClick={() => void hacer({ accion: "mover", seccion: s.id, hacia: "abajo" }, s.id)}>{t("bajar")}</button>
-            <button type="button" className="boton" disabled={ocupado} onClick={() => void hacer({ accion: "quitar", seccion: s.id })}>{t("quitar")}</button>
-          </>
-        )}
+        {!info.fija && <MoverSeccion s={s} sube={sube} baja={baja} ocupado={ocupado} hacer={hacer} />}
       </div>
-      {eligiendo && (
-        <div className="space-y-2 border-t border-borde pt-3">
-          <p className="text-xs text-tenue">{t("dibujoAyuda")}</p>
-          <div className="grid grid-cols-3 gap-2 sm:grid-cols-4" role="group" aria-label={t("dibujo")}>
-            {DIBUJOS.map((d) => (
-              <button key={d} type="button" className="opcion-tarjeta min-w-0 px-1 pb-2 pt-1 text-xs" disabled={ocupado} aria-pressed={s.datos.dibujo === d}
-                onClick={() => void hacer({ accion: "dibujo", seccion: s.id, dibujo: d }, s.id)}>
-                <Dibujo nombre={d} />
-                <span className="block text-center">{cw.dibujo(d)}</span>
-              </button>
-            ))}
-          </div>
-          {s.datos.dibujo && <button type="button" className="boton" disabled={ocupado} onClick={() => void hacer({ accion: "dibujo", seccion: s.id, dibujo: null }, s.id)}>{t("sinDibujo")}</button>}
-        </div>
-      )}
+      {subiendo && <p role="status" className="text-sm text-tenue">{t("subiendoFoto")}</p>}
+      {fallaFoto && <Aviso tipo="error">{fallaFoto}</Aviso>}
+      {eligiendo && <ElegirDibujo s={s} ocupado={ocupado} hacer={hacer} />}
       {editando && (
-        <form className="space-y-2 border-t border-borde pt-3" onSubmit={(e) => { e.preventDefault(); void guardar(editando); }}>
-          {info.campos.map((c) =>
-            c === "items" ? (
-              <div key={c} className="space-y-2">
-                {items.map(campoItem)}
-                <button type="button" className="boton" disabled={items.length >= 12} onClick={() => setEditando({ ...editando, items: [...items, { titulo: "", texto: "" }] })}>{t("agregarPunto")}</button>
-              </div>
-            ) : (
-              <Campo key={c} etiqueta={cw.campo(c)} valor={editando[c]} poner={(v) => setEditando({ ...editando, [c]: v })} largo={c === "texto"}
-                maxLength={c === "texto" ? 600 : c === "titulo" ? 160 : c === "sobretitulo" ? 80 : 30} />
-            ),
-          )}
-          <button type="submit" className="boton boton-primario" disabled={ocupado}>{t("guardarTextos")}</button>
-        </form>
+        <EditarTextos s={s} editando={editando} cambiar={setEditando} ocupado={ocupado} guardar={() => void guardar(editando)}>
+          {items.map((x, i) => (
+            <CampoItem key={i} webId={webId} s={s} x={x} i={i} ocupado={ocupado || subiendo} subir={subir} poner={(c) => ponerItem(i, c)}
+              quitar={() => setEditando({ ...editando, items: items.filter((_, j) => j !== i) })} />
+          ))}
+        </EditarTextos>
       )}
     </div>
+  );
+}
+
+/** Las fotos del teléfono pesan varios megas: se achican aquí, y de paso se quita de ellas el lugar donde se tomaron. */
+async function achicar(a: File): Promise<File> {
+  if (a.type === "image/svg+xml") return a;
+  const mapa = await createImageBitmap(a);
+  const escala = Math.min(1, 1600 / Math.max(mapa.width, mapa.height));
+  const lienzo = document.createElement("canvas");
+  lienzo.width = Math.max(1, Math.round(mapa.width * escala));
+  lienzo.height = Math.max(1, Math.round(mapa.height * escala));
+  lienzo.getContext("2d")!.drawImage(mapa, 0, 0, lienzo.width, lienzo.height);
+  mapa.close();
+  const blob = await new Promise<Blob | null>((si) => lienzo.toBlob(si, "image/webp", 0.82));
+  if (!blob) return a;
+  // Un navegador que no escribe WebP entrega PNG: el nombre va con lo que de verdad es.
+  return new File([blob], a.name.replace(/\.[^.]+$/, "") + (blob.type === "image/webp" ? ".webp" : ".png"), { type: blob.type });
+}
+
+async function subirFotos(webId: string, archivos: File[]): Promise<string[]> {
+  const cuerpo = new FormData();
+  for (const a of archivos) cuerpo.append("archivos", await achicar(a));
+  return (await pedir<{ data: { name: string }[] }>(`/api/webs/${webId}/medios`, { method: "POST", body: cuerpo })).data.map((x) => x.name);
+}
+
+function BotonFoto({ texto, ocupado, varias, elegir }: { texto: string; ocupado: boolean; varias?: boolean; elegir: (a: FileList | null) => void }) {
+  const entrada = useRef<HTMLInputElement>(null);
+  return (
+    <>
+      <button type="button" className="boton" disabled={ocupado} onClick={() => entrada.current?.click()}>{texto}</button>
+      <input ref={entrada} type="file" hidden multiple={varias} accept="image/webp,image/png,image/jpeg,image/svg+xml" onChange={(e) => { elegir(e.target.files); e.target.value = ""; }} />
+    </>
   );
 }
 
@@ -601,14 +741,57 @@ function Limpieza({ web, ocupado, hacer }: { web: Web; ocupado: boolean; hacer: 
   );
 }
 
+type RevisionSitio = Awaited<ReturnType<typeof import("@/servicios/webs/disco").revisarSitio>>;
+
+function FilaRevision({ web, p }: { web: Web; p: RevisionSitio["paginas"][number] }) {
+  const t = useTranslations("shadySites");
+  return <li className="space-y-1 break-words py-2">
+    <a className="text-enlace underline" href={ruta(urlVista(web, "&pagina=" + p.archivo))} target="_blank" rel="noopener">{p.archivo}</a>
+    {p.precios && <span> · {t("conPrecios")}</span>}
+    {!!p.contactos.length && <p>{t("verContactos")} · {p.contactos.join(", ")}</p>}
+    {!!p.externos.length && <p>{t("verEnlaces")} · {p.externos.join(", ")}</p>}
+    {!!p.faltan.length && <p className="font-medium">{t("verFaltantes")} · {p.faltan.join(", ")}</p>}
+  </li>;
+}
+
+function RevisionPaginas({ web }: { web: Web }) {
+  const t = useTranslations("shadySites");
+  const comun = useTranslations("comun");
+  const { datos, error, recargar } = useSondeo<RevisionSitio>(`/api/webs/${web.id}?revision=1`, 600_000);
+  if (error) return <Aviso tipo="error">{error} <button type="button" className="boton" onClick={() => void recargar()}>{comun("volverAIntentar")}</button></Aviso>;
+  if (!datos) return <p role="status">{comun("cargando")}</p>;
+  const faltan = datos.paginas.filter(p => p.faltan.length).length;
+  return <div className="space-y-2 text-sm">
+    {web.partida && <p>{t(web.partida === "copia" ? "heredada" : "adaptada")}</p>}
+    {datos.faltaInicio && <Aviso tipo="error">{t("sinInicio")}</Aviso>}
+    {!!faltan && <Aviso tipo="error">{t("faltantes", { n: faltan })}</Aviso>}
+    {!!datos.omitidas && <p>{t("omitidasRevision", { n: datos.omitidas })}</p>}
+    <details open={!!faltan}>
+      <summary className="cursor-pointer">{t("comprobar", { n: datos.paginas.length })}</summary>
+      <ul className="max-h-72 divide-y divide-borde overflow-auto">
+        {datos.paginas.map(p => <FilaRevision key={p.archivo} web={web} p={p} />)}
+      </ul>
+    </details>
+  </div>;
+}
+
 function Publicar({ web, revision, ocupado, hacer, irA, borrar }: { web: Web; revision: { relleno?: boolean; adornos?: boolean }; ocupado: boolean; hacer: Hacer; irA: () => void; borrar: () => void }) {
   const t = useTranslations("invitaciones.webPublicar");
   const cw = useCatalogoWebs();
   const { logo: _logo, ...inicial } = web.negocio;
   const [d, setD] = useState<Borrador>(inicial);
   const falta = pendientes(web, revision);
+  const sites = useTranslations("shadySites");
   return (
     <div className="space-y-5">
+      <section className="tarjeta space-y-2 p-4">
+        <h2 className="font-medium">{web.negocio.nombre} · {web.negocio.idioma.toUpperCase()}</h2>
+        <p className="text-sm text-tenue">{sites("revision")}</p>
+        <RevisionPaginas key={web.actualizada} web={web} />
+        {web.origen && <p className="break-all text-sm">{sites("origenWeb", { nombre: web.origen.titulo || web.origen.url })}</p>}
+        <p className="break-words text-sm">{[web.negocio.correo, web.negocio.whatsapp].filter(Boolean).join(" · ")}</p>
+        <a className="boton" target="_blank" rel="noopener" href={ruta('/api/webs/' + web.id + '/vista')}>{sites("verla")}</a>
+      </section>
       {falta.length ? (
         <section className="tarjeta space-y-2 p-4">
           <h2 className="font-medium">{t("antes")}</h2>

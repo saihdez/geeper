@@ -12,6 +12,7 @@
  */
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { useTranslations } from "next-intl";
+import { crearTurno } from "@/lib/turno-voz";
 import { pedir } from "./comun";
 
 type Estado = "listo" | "pidiendo" | "escuchando" | "escribiendo";
@@ -19,8 +20,6 @@ type Estado = "listo" | "pidiendo" | "escuchando" | "escribiendo";
 const MAX_SEGUNDOS = 120;
 /** Silencio tras haber hablado que da el dictado por terminado. */
 const SILENCIO_MS = 2200;
-/** Nivel (RMS 0..1) a partir del cual se considera voz. */
-const UMBRAL_VOZ = 0.02;
 
 /** Suma lo dictado a lo que ya estaba escrito, sin pasarse del largo del campo. */
 export function sumarDictado(actual: string, dicho: string, max?: number): string {
@@ -160,7 +159,7 @@ export function BotonDictar({ onTexto, onAviso, disabled, glosario, idioma = "es
     fuente.connect(analizador);
     const muestras = new Float32Array(analizador.fftSize);
     const inicio = performance.now();
-    let ultimaVoz = 0;
+    const turno = crearTurno({ silencioMs: SILENCIO_MS });
     let hablo = false;
     let segundo = -1;
     let cuadro = 0;
@@ -170,17 +169,15 @@ export function BotonDictar({ onTexto, onAviso, disabled, glosario, idioma = "es
       for (const v of muestras) suma += v * v;
       const nivel = Math.sqrt(suma / muestras.length);
       const ahora = performance.now();
-      if (nivel > UMBRAL_VOZ) {
-        hablo = true;
-        ultimaVoz = ahora;
-      }
+      const oido = turno.medir(nivel, ahora);
+      hablo = oido.hablo;
       if (anillo.current) anillo.current.style.transform = `scale(${1 + Math.min(nivel * 8, 0.6)})`;
       const s = Math.floor((ahora - inicio) / 1000);
       if (s !== segundo) {
         segundo = s;
         avisar.current(t("escuchando", { tiempo: reloj(s), hablo: hablo ? "si" : "no" }));
       }
-      if ((hablo && ahora - ultimaVoz > SILENCIO_MS) || s >= MAX_SEGUNDOS) {
+      if (oido.termino || s >= MAX_SEGUNDOS) {
         if (g.state === "recording") g.stop();
         return;
       }

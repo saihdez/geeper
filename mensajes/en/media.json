@@ -218,6 +218,7 @@
     "seguirDesdeEsta": "Continue from this one"
   },
   "biblioteca": {
+    "hacerAlgo": "Do something with this photo",
     "todosNegocios": "All businesses",
     "titulo": "Library",
     "texto": "Everything you made with Geeper, by type. Choose a category to see what is there and make more.",
@@ -233,7 +234,7 @@
     "nadaConNombre": "I didn't find anything with that name.",
     "todaviaNoHay": "There are no {categoria} yet.",
     "todaviaNada": "You haven't made anything yet.",
-    "ordenarVideos": "Sort, search and delete your videos in My videos",
+    "ordenarVideos": "Recover a deleted video in My videos",
     "categorias": {
       "videos": {
         "titulo": "Videos",
@@ -277,6 +278,8 @@
       }
     },
     "carpetas": {
+      "guardar": "Save",
+      "cancelar": "Cancel",
       "titulo": "Folders",
       "nueva": "New folder",
       "sinCarpeta": "No folder",
@@ -287,6 +290,18 @@
       "confirmar": "Delete the folder \"{nombre}\"? What is inside is not deleted: it is left without a folder.",
       "mover": "Move to a folder",
       "vacia": "Nothing here yet. In the Library, choose the folder at the bottom of each image, audio or 3D model."
+    },
+    "eliminar": {
+      "todos": "Select all ({n})",
+      "ninguno": "Clear selection",
+      "ayuda": "Tick what you want to delete.",
+      "elegir": "Select \"{nombre}\"",
+      "boton": "Delete ({n})",
+      "confirmar": "{n, plural, one {Move \"{nombre}\" to the trash?} other {Move # items to the trash?}}\n\nIf you change your mind, press \"Undo\" before leaving this page.{videos, plural, =0 {} other { Videos made with \"New video\" can also be recovered later, from My videos.}} Anything already posted or uploaded online stays there.",
+      "avance": "One moment: {i} of {n}…",
+      "hecho": "{n, plural, one {\"{nombre}\" is in the trash.} other {# items are in the trash.}}",
+      "deshacer": "Undo",
+      "fallo": "\"{nombre}\": {error}"
     }
   },
   "clips": {
@@ -385,6 +400,26 @@
         "nombre": "Whole video",
         "para": "Everything shows, with a blurred background"
       }
+    },
+    "lote": {
+      "titulo": "Make several at once",
+      "ayuda": "Geeper takes the best moments and makes a clip from each one. You can fix any of them later.",
+      "cuantos": "How many",
+      "mejores": "The best {n}",
+      "todos": "All ({n})",
+      "permiso": "I have permission to use this video",
+      "motivo": "What permission you have",
+      "frase": "Write the opening line for each one",
+      "fraseAyuda": "The AI writes them before creating the clips. It uses the graphics card, so it takes a little longer.",
+      "escribiendo": "Writing line {i} of {n}…",
+      "sinFrase": "{n, plural, one {1 clip has no opening line} other {# clips have no opening line}}: the AI couldn't write it. You can add it in the editor.",
+      "crear": "{n, plural, one {Create 1 clip} other {Create # clips}}",
+      "creando": "Creating {i} of {n}…",
+      "parcial": "Created {hechos} of {n}. {error}",
+      "seguir": "Create the rest",
+      "tarda": "Each one takes 1 or 2 minutes, one after another.",
+      "listos": "{n, plural, one {1 clip in progress.} other {# clips in progress.}}",
+      "ver": "See progress"
     },
     "permisos": {
       "campania": "It is from the creator's clip campaign",
@@ -675,8 +710,6 @@
     "noSePudoLeer": "Could not read the list: {error}",
     "deQuienSon": "Whose they are",
     "ordenar": "Sort",
-    "mostrar": "Show",
-    "porVentana": "per page",
     "comoVerlas": "How to view them",
     "enCuadricula": "As a grid",
     "enLista": "As a list",
@@ -888,6 +921,11 @@
     "conTarjeta": "The AI draws the background and matches the light: it uses the video card and takes about a minute. It may change a detail of the photo."
   },
   "tablero": {
+    "deIdea": "Build a board from my idea",
+    "deIdeaEjemplo": "coffee shop with plants and light wood",
+    "armar": "Build",
+    "buscandoFotos": "Finding photos…",
+    "deIdeaNota": "It brings eight free photos from the internet. What you write is searched on Wikimedia and Openverse: leave out private details.",
     "imagenDelTablero": "Board image",
     "notaEtiqueta": "Note: {texto}",
     "escribeIdea": "Write an idea…",
@@ -941,7 +979,12 @@
     "texto": "See everything in the Library"
   },
   "foto3d": {
-    "pestanas": {"foto": "Photo", "crear": "Create", "resultado": "Result", "hechos": "History"},
+    "pestanas": {
+      "foto": "Photo",
+      "crear": "Create",
+      "resultado": "Result",
+      "hechos": "History"
+    },
     "objeto": {
       "titulo": "Photo to 3D",
       "texto": "Turn a photo of anything (a product, a person, an animal, a drawing) into a 3D model you can rotate, download or open in Blender.",
@@ -1122,5 +1165,48 @@
       }
     },
     "contar": "Report a problem or an idea"
+  },
+  "editarMedio": {
+    "abrirEn": "Open in {programa}",
+    "propio": {
+      "web": "Design by hand",
+      "invitacion": "Edit by hand"
+    },
+    "abriendo": "Opening…",
+    "blenderAbierto": "Opened in Blender, on this PC.",
+    "verPagina": "See its options",
+    "sinNombre": "Untitled",
+    "preparando": "Getting ready…",
+    "noSeAbre": "That is no longer in the library or can't be edited here.",
+    "pesaMucho": "It's too big to open here: the limit is 512 MB.",
+    "abierto": "Ready to edit in {editor}. When you export it, a copy is saved to your Library.",
+    "copia": "{nombre} (edited)",
+    "guardando": "Saving to your Library…",
+    "guardado": "Copy saved to your Library. The original is unchanged.",
+    "descargado": "{nombre} was downloaded: use it to keep editing later.",
+    "noSeGuardo": "It wasn't saved to the Library: {mensaje}",
+    "noArranco": "{editor} couldn't start. Reload the page to try again. {mensaje}",
+    "confirmarSalir": "If you didn't export your latest changes, they'll be lost. Leave anyway?",
+    "volver": "← Back to the Library",
+    "abiertoVideo": "Ready in {editor}: drag the video on the left to the timeline. When you export it, a copy is saved to your Library.",
+    "volverAtras": "← Back",
+    "abiertoEfectos": "Ready in {editor}: your file is in the “Project” panel on the left. Drag it to the timeline. When you export it, a copy is saved to your Library."
+  },
+  "editarAMano": {
+    "texto": {
+      "foto": "Pick an image from your Library or upload one. It opens in {nombre}, and whatever you export is saved as a copy.",
+      "video": "Pick a video from your Library. It opens in {nombre}, and whatever you export is saved as a copy.",
+      "portada": "Build covers, posters and social posts in {nombre}. To use one of your images, download it and add it from there.",
+      "textos": "Pick a video or an image to add moving text and graphics. It opens in {nombre}."
+    },
+    "enBlanco": "Open a blank {nombre}",
+    "subir": "Upload a photo",
+    "subiendo": "Uploading…",
+    "buscar": "Search by name",
+    "elige": "Pick what to open in {nombre}",
+    "bajar": "Your images",
+    "vacio": "Nothing of yours to open here yet.",
+    "descargar": "Download",
+    "seAbreEn": "Opens in {nombre}"
   }
 }

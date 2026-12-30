@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { strFromU8, unzipSync } from "fflate";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { abrirDiseno, cambiarWeb, crearDesdeBase, crearWeb, deshacerWeb, dirWeb, guardarDiseno, hojaEditor, leerWeb, listarMedios, subirMedio, vistaPrevia, volverAlGuiado } from "@/servicios/webs/disco";
+import { revisarSitio, abrirDiseno, cambiarWeb, crearDesdeBase, crearWeb, deshacerWeb, dirWeb, guardarDiseno, hojaEditor, leerWeb, listarMedios, subirMedio, vistaPrevia, volverAlGuiado } from "@/servicios/webs/disco";
 import { bloquesCatalogo, conMedios, familiasUsadas, limpiarDiseno, prefijoMedios } from "@/lib/webs/diseno";
 import { pendientes } from "@/lib/webs/revisar";
 
@@ -222,6 +222,14 @@ describe("web independiente a partir de una base", () => {
     const copia = await crearDesdeBase({ baseId: base.id, nombre: " Booka " });
     expect(copia.negocio.nombre).toBe("Booka");
     expect(copia.id).not.toBe(base.id);
+    expect(copia.partida).toBe("copia");
+    const sitio = path.join(dirWeb(copia.id), "sitio");
+    await fs.appendFile(path.join(sitio, "pagina-1.html"), '<a href="mailto:otra@example.com">Contacto</a><p>₡9.900</p><a href="pagina-3.html#faq">FAQ</a><img src="medios/falta.png"><a href="https://example.com">Externo</a><script src="animacion.js"></script><p>ventas@example.com</p>');
+    await fs.appendFile(path.join(sitio, "estilos.css"), ".fondo{background:url(medios/fondo-perdido.webp)}");
+    const revision = await revisarSitio(copia);
+    expect(revision.paginas).toHaveLength(2);
+    expect(revision.paginas[0]?.faltan).toEqual(["medios/fondo-perdido.webp"]);
+    expect(revision.paginas[1]).toMatchObject({ archivo: "pagina-1.html", contactos: ["otra@example.com", "ventas@example.com"], precios: true, externos: ["example.com"], faltan: ["pagina-3.html", "medios/falta.png", "animacion.js"] });
     expect((await abrirDiseno(copia.id)).proyecto).toEqual({ foto: prefijoMedios(copia.id) + "foto.png" });
     const zip = await zipDe(copia.id);
     expect(strFromU8(zip["pagina-1.html"]!)).toContain("Servicios");

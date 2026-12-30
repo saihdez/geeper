@@ -17,6 +17,8 @@ const PERMITIDO = [
   "transition-[left,top,width,height]",
   // El panel lateral empuja el contenido al plegarse.
   "transition: padding-left .18s var(--ease-out), padding-right .18s var(--ease-out), width .18s var(--ease-out)",
+  // La pastilla del control segmentado: es chica, está fuera del flujo y sólo se mueve al elegir. Escalarla deformaría sus esquinas.
+  "transition: left .22s var(--ease-out), top .22s var(--ease-out), width .22s var(--ease-out), height .22s var(--ease-out)",
   // El sobre de una invitación se abre una sola vez y hace lugar a la carta.
   "transition:margin-top .6s ease .3s",
 ];

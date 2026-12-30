@@ -21,6 +21,8 @@ export const TIPOS = {
   "proyecto.importar": { motor: "voz", usaGpu: false, nombre: "Importar y alinear" },
   "clip.momentos": { motor: "voz", usaGpu: false, nombre: "Buscar momentos de una fuente" },
   "clip.importar": { motor: "voz", usaGpu: false, nombre: "Importar clip de material largo" },
+  "fotos.libres": { motor: "voz", usaGpu: false, nombre: "Fotos reales en las escenas" },
+  "grabacion.editar": { motor: "voz", usaGpu: false, nombre: "Editar una grabación" },
   "visual.reencuadrar": { motor: "voz", usaGpu: false, nombre: "Reencuadrar siguiendo la cara" },
   "demo.crear": { motor: "voz", usaGpu: false, nombre: "Demo de una página web" },
   // Anuncios → «Mira qué le funciona a otros»: bajar y escuchar los videos (CPU) y, en la fila de la
@@ -53,6 +55,8 @@ export const TIPOS = {
   "avatar.proponer": { motor: "mpt", usaGpu: true, nombre: "Crear avatar" },
   "avatar.retocar": { motor: "mpt", usaGpu: true, nombre: "Retocar avatar" },
   // Mejorar el retrato (post-proceso de Wan2GP): ampliar en CPU, no espera a la tarjeta.
+  // Su modelo 3D con esqueleto y movimientos (avatar3d.ts).
+  "avatar.3d": { motor: "mpt", usaGpu: true, nombre: "Avatar en 3D" },
   "avatar.mejorar": { motor: "voz", usaGpu: false, nombre: "Mejorar avatar" },
   "presentador.generar": { motor: "mpt", usaGpu: true, nombre: "Presentador (avatar que habla)" },
   "avatar.actuar": { motor: "mpt", usaGpu: true, nombre: "Tu avatar en una escena" },
@@ -61,8 +65,16 @@ export const TIPOS = {
   "avatar.escenas": { motor: "mpt", usaGpu: true, nombre: "Tu avatar en el video nuevo" },
   // Video nuevo «Equilibrado» o «Lo más real posible»: anima cada escena con Wan (animar-escenas.ts).
   "escenas.animar": { motor: "mpt", usaGpu: true, nombre: "Animando las escenas" },
-  // «Nuevo → Una escena de acción» (accion.ts): el primer cuadro y las tomas encadenadas, con Wan2GP.
+  // «Ver los dibujos antes» o con elementos: las imágenes de cada escena, y la pausa para aprobarlas (dibujos.ts).
+  "escenas.dibujar": { motor: "mpt", usaGpu: true, nombre: "Dibujando las escenas" },
+  // «Nuevo → Una escena de acción» (accion.ts): un cuadro por toma y su video, con Wan2GP.
   "accion.crear": { motor: "mpt", usaGpu: true, nombre: "Escena de acción" },
+  // «Video de modelo» (video-modelo.ts): avatar, fotos en poses y tomas animadas; siguen la música y el render.
+  "modelo.crear": { motor: "mpt", usaGpu: true, nombre: "Video de modelo" },
+  // «One-shot» (one-shot.ts): una imagen y su clip continuo; con música, siguen la canción y el render.
+  "oneshot.crear": { motor: "mpt", usaGpu: true, nombre: "One-shot" },
+  // «Tu foto en video» (foto-video.ts): tu producto en tres tomas, o lo que pasa entre dos fotos.
+  "foto.video": { motor: "mpt", usaGpu: true, nombre: "Tu foto en video" },
   "escena.rehacer": { motor: "mpt", usaGpu: true, nombre: "Rehacer la toma" },
   // Imagen de una escena con IA (imagen-escena.ts): Z-Image o Qwen Edit en Wan2GP, toda la GPU.
   "escena.imagen": { motor: "mpt", usaGpu: true, nombre: "Imagen de una escena con IA" },
@@ -74,6 +86,8 @@ export const TIPOS = {
   "foto3d.crear": { motor: "mpt", usaGpu: true, nombre: "De foto a 3D" },
   // La versión liviana de un modelo 3D (liviano3d.ts): Blender con el procesador.
   "modelo3d.liviano": { motor: "voz", usaGpu: false, nombre: "Versión liviana de un modelo 3D" },
+  // Varias fotos a la vez (fotos-lote.ts): fondo, color y medidas, con el procesador.
+  "fotos.lote": { motor: "voz", usaGpu: false, nombre: "Arreglar varias fotos" },
   // Una voz de Kokoro pedida desde ArtCraft o desde «Música y voz»: CPU, unos segundos.
   "artcraft.voz": { motor: "voz", usaGpu: false, nombre: "Crear una voz" },
   // ComfyUI (sección Workflows): toda la GPU, en la misma fila.
@@ -113,7 +127,7 @@ export const MOTORES = ["mpt", "voz", "render", "red", "tarjeta", "brag", "desca
 export type Motor = (typeof MOTORES)[number];
 
 const PIDELO_DE_NUEVO = "Para volver a hacerlo, pídelo otra vez en «Nuevo video → Desde una carpeta».";
-const soloAMano = (tipo: string) => "soloAMano" in (TIPOS[tipo as TipoTrabajo] ?? {});
+export const soloAMano = (tipo: string) => "soloAMano" in (TIPOS[tipo as TipoTrabajo] ?? {});
 
 export type Payload = Record<string, unknown> & { cadena?: TipoTrabajo[] };
 
@@ -291,7 +305,8 @@ export function conIntentoAnterior(
  */
 export async function relanzar(id: string) {
   const RELANZABLES = ["fallido", "interrumpido", "cancelado"];
-  const t = await db.trabajo.findUnique({ where: { id }, select: { tipo: true, estado: true, error: true, etapa: true, log: true, iniciado: true, terminado: true, anteriores: true } });
+  const t = await db.trabajo.findUnique({ where: { id }, select: { tipo: true, estado: true, error: true, etapa: true, log: true, iniciado: true, terminado: true, anteriores: true, proyecto: { select: { estado: true } } } });
+  if (t?.proyecto?.estado === "papelera") throw new Error("Ese video está en la papelera. Restáuralo desde Mis videos y vuelve a intentar.");
   if (t && soloAMano(t.tipo)) throw new Error(PIDELO_DE_NUEVO);
   if (!t || !RELANZABLES.includes(t.estado)) throw new Error("Sólo se relanzan trabajos fallidos, interrumpidos o cancelados");
   const r = await db.trabajo.updateMany({

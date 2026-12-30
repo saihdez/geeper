@@ -68,9 +68,20 @@ export const TamanoCodigo = z.object({
 });
 export type TamanoCodigo = z.infer<typeof TamanoCodigo>;
 
+const Lugar = z.object({ archivo: z.string(), desde: z.number(), hasta: z.number() });
+/** Lo que mide `calidad-codigo` (ultimo.json): grupos de funciones casi iguales, primero el que más líneas repite. */
+export const CodigoRepetido = z.object({
+  fecha: z.string(),
+  grupos: z.number().nonnegative(),
+  lineas: z.number().nonnegative(),
+  repetidos: z.array(z.object({ sobran: z.number(), lugares: z.array(Lugar).min(2) })),
+});
+export type CodigoRepetido = z.infer<typeof CodigoRepetido>;
+
 export interface RepoMapa {
   repo: string;
   tamano?: TamanoCodigo;
+  repetido?: CodigoRepetido;
   mapa: ResumenMapa | null;
   pagina: boolean;
   trabajando: boolean;

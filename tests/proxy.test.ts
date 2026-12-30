@@ -70,12 +70,14 @@ describe("matcher del proxy: las subidas no pasan por la copia de 10 MB", () => 
     "/api/escenas-3d/modelo-ligero",
     "/api/invitaciones/p1/avnac",
     "/api/demos/grabacion",
+    "/api/grabacion",
     "/api/juegos/p1/grabacion",
     "/api/consola/subir",
     "/api/consola/mi-juego-a1b2c3/pieza/t12",
     "/api/webs/w1/medios",
     "/api/dictado",
     "/api/modelos-3d",
+    "/api/audio/mejorar",
   ];
 
   it("el matcher general deja fuera las subidas y cubre lo demás", () => {

@@ -1,6 +1,11 @@
 /** El permiso que la persona declaró para un canal, recordado en este navegador (sólo para precargar el formulario). */
 export interface PermisoCanal { tipo: string; detalle: string }
 
+/** El texto de cada permiso: «media.clips.permisos.<id>». */
+export const PERMISOS = ["campania", "escrito", "propio"] as const;
+/** El nombre y para quién es cada estilo de clip: «media.clips.estilos.<id>». */
+export const ESTILOS_CLIP = ["react", "cara", "contener"] as const;
+
 const clave = (canal: string) => `geeper.permiso.${canal.trim().toLocaleLowerCase("es")}`;
 
 export function leerPermiso(canal: string | null | undefined): PermisoCanal | null {

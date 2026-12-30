@@ -176,6 +176,18 @@ export const ramEquipoGb = () => Math.round(os.totalmem() / 1024 ** 3);
 /** ¿Cabe en la memoria de este equipo? */
 export const cabeEnRam = (m: Pick<ModeloPlano, "ramMinGb">, ram = ramEquipoGb()) => !m.ramMinGb || ram >= m.ramMinGb;
 
+/**
+ * Parte de la RAM que Wan2GP puede fijar para sus pesos (`perc_reserved_mem_max` de mmgp; por defecto, 0,6 en Linux).
+ * Con Qwen Edit eso son 18 GB fijos y 22 en total: en una PC de 32 GB con otras cosas abiertas, earlyoom lo cerraba
+ * a mitad del lote. Se deja fuera el 10 % que vigila earlyoom y 7 GB para lo que Wan2GP usa aparte. Con menos RAM
+ * fija va algo más lento, con el mismo resultado. Los clips largos (por ventanas) usan más aparte: con 7 GB, earlyoom
+ * los cerraba en la segunda ventana.
+ */
+export function ramFijable(libre = os.freemem(), total = os.totalmem(), aparteGb = 7): string {
+  return Math.min(0.6, Math.max(0.2, (libre - aparteGb * 1024 ** 3) / total - 0.1)).toFixed(2);
+}
+const APARTE_LARGO_GB = 11;
+
 export const MODELO_POR_DEFECTO = "rapido";
 
 export function modeloPlano(id: string): ModeloPlano {
@@ -490,12 +502,18 @@ function explicarFallo(salida: string): string | null {
 
 export type ResultadoCorrida = { ok: true; ruta: string | null } | { ok: false; error: string };
 
+const SIN_RAM = "A la computadora se le acabó la memoria y hubo que parar. Cierra lo que no uses, espera a que terminen otras tareas y pulsa «Volver a intentar», o elige un video más corto.";
+
 /** ¿La corrida dejó el video? Éxito = código 0 y «Queue completed: N/N». */
 export function resumirCorrida(codigo: number | null, senal: string | null, salida: string): ResultadoCorrida {
   const r = sinAnsi(salida).match(/Queue completed:\s*(\d+)\/(\d+) tasks/);
   const hechas = r ? Number(r[1]) : 0;
   const total = r ? Number(r[2]) : 0;
   if (!senal && codigo === 0 && total > 0 && hechas === total) return { ok: true, ruta: rutaGuardada(salida) };
+  // SIGTERM que wgp.py traduce a su código de salida: aquí lo manda earlyoom al quedar menos del 10 % de la RAM.
+  if (!senal && (codigo === 241 || codigo === 143)) {
+    return { ok: false, error: `${SIN_RAM}${SEPARADOR_DETALLE}Wan2GP salió con código ${codigo}.\n\n${colaLog(salida)}` };
+  }
   const motivo = senal
     ? `Wan2GP se detuvo (${senal}).`
     : explicarFallo(salida) ?? (r ? `Wan2GP terminó ${hechas} de ${total} tareas.` : `Wan2GP salió con código ${codigo}.`);
@@ -683,7 +701,7 @@ function matarWan2gp(hijo: ChildProcess, i: InstalacionWan2gp, conGpuSolo: boole
 
 const TOPE_SALIDA = 2 * 1024 * 1024;
 
-function lanzar(i: InstalacionWan2gp, argsPedidos: string[], conGpuSolo: boolean) {
+function lanzar(i: InstalacionWan2gp, argsPedidos: string[], conGpuSolo: boolean, aparteGb?: number) {
   // La mejor atención instalada en su venv (sage > flash > sdpa); ver atencion.ts.
   const args = [...argsAtencionWan2gp(elegirAtencion(atencionInstalada(i.python))), ...argsPedidos];
   const c = conGpuSolo ? comandoGpuSolo(i.python, [i.wgp, ...args]) : { cmd: i.python, args: [i.wgp, ...args] };
@@ -698,6 +716,7 @@ function lanzar(i: InstalacionWan2gp, argsPedidos: string[], conGpuSolo: boolean
       // wgp.py importa GitPython (sólo lo usa su gestor de plugins); sin Git en el PATH, el import
       // revienta. La app no instala Git, así que se silencia: Geeper no usa los plugins.
       GIT_PYTHON_REFRESH: "quiet",
+      ...(process.platform === "linux" && !process.env.perc_reserved_mem_max && { perc_reserved_mem_max: ramFijable(undefined, undefined, aparteGb) }),
       PYTORCH_CUDA_ALLOC_CONF: process.env.PYTORCH_CUDA_ALLOC_CONF ?? "expandable_segments:True",
     },
     // Grupo propio en POSIX: cancelar llega a todo el árbol.
@@ -1007,7 +1026,7 @@ async function correrWan2gp(op: OpcionesGenerar, tipo: TipoCorrida, lote?: Ajust
   if (!conGpuSolo && !propio) await pausarParaWan(op.log).catch(() => []);
   try {
     if (signal?.aborted) throw new Error("Cancelado");
-    const hijo = lanzar(i, ["--process", archivo, "--output-dir", out], conGpuSolo);
+    const hijo = lanzar(i, ["--process", archivo, "--output-dir", out], conGpuSolo, op.ajustes.sliding_window_size ? APARTE_LARGO_GB : undefined);
     anotarProceso(hijo, "Wan2GP");
     const lector = crearLectorAvance();
     let modeloCargado = false;

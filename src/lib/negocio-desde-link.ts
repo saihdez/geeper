@@ -125,10 +125,50 @@ export function pistasDeHtml(html: string) {
   };
 }
 
+const UTILES = /contact|cont[aá]ct|nosotros|qui[eé]nes|sobre-|about|ubicaci|visit|d[oó]nde|encu[eé]ntranos|sucursal|location/i;
+
+/** Las páginas del mismo sitio donde suelen estar el WhatsApp, la ciudad y las redes (función pura). Hasta tres. */
+export function paginasUtiles(html: string, base: string): string[] {
+  const origen = new URL(base);
+  const sitio = (u: URL) => u.host.replace(/^www\./, "");
+  const vistas = new Set<string>();
+  for (const m of html.matchAll(/<a\b[^>]*?\shref=["']([^"'#]+)[^"']*["'][^>]*>([\s\S]{0,300}?)<\/a>/gi)) {
+    const href = m[1]!.replaceAll("&amp;", "&");
+    if (!URL.canParse(href, base)) continue;
+    const u = new URL(href, base);
+    if (!/^https?:$/.test(u.protocol) || sitio(u) !== sitio(origen) || u.pathname === origen.pathname) continue;
+    if (UTILES.test(decodificar(u.pathname)) || UTILES.test(m[2]!.replace(/<[^>]*>/g, " "))) vistas.add(u.href);
+  }
+  return [...vistas].slice(0, 3);
+}
+
+function decodificar(ruta: string): string {
+  try {
+    return decodeURIComponent(ruta);
+  } catch {
+    return ruta;
+  }
+}
+
+/** Las pistas de la portada y, si falta algo, las de Contacto o Nosotros. Manda lo que dice la portada. */
+async function pistasDelSitio(url: string) {
+  const html = await traer(url, 2_000_000).then((p) => p.texto, () => "");
+  const portada = pistasDeHtml(html);
+  if (portada.whatsapp && portada.ciudad && portada.redes.length) return portada;
+  const otras = await Promise.all(paginasUtiles(html, url).map((u) => traer(u, 2_000_000).then((p) => pistasDeHtml(p.texto), () => null)));
+  return otras.reduce<typeof portada>((suma, p) => (p ? {
+    ...suma,
+    nombre: suma.nombre ?? p.nombre,
+    ciudad: suma.ciudad ?? p.ciudad,
+    whatsapp: suma.whatsapp ?? p.whatsapp,
+    redes: suma.redes.length ? suma.redes : p.redes,
+  } : suma), portada);
+}
+
 async function leerPagina(url: string, signal?: AbortSignal): Promise<NegocioDesdeLink> {
   const { lectura, logo } = await leerYGuardarMarca(url, signal);
   // El HTML aparte: redes, WhatsApp y ciudad no salen de la lectura de marca.
-  const pistas = pistasDeHtml(await traer(lectura.url, 2_000_000).then((p) => p.texto, () => ""));
+  const pistas = await pistasDelSitio(lectura.url);
   return {
     nombre: pistas.nombre ?? (lectura.marca.nombre || undefined),
     preset: adivinarPreset([lectura.titulo, lectura.descripcion, lectura.h1, pistas.texto].join(" "), pistas.tipos),

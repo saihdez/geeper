@@ -7,8 +7,8 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
-import { DESTINOS } from "@/lib/destinos";
-import { useTextoDestino } from "@/i18n/destinos";
+import { useNavegacion } from "@/i18n/destinos";
+import { relevanciaTitulo, palabrasBusqueda, coincideBusqueda } from "@/lib/busqueda-interfaz";
 import { componiendo } from "@/lib/teclado";
 
 export interface AccionPaleta {
@@ -69,18 +69,14 @@ export function useAccionesRegistradas(): AccionPaleta[] {
   return useSyncExternalStore(suscribir, () => instantanea, () => VACIO);
 }
 
-const normalizar = (t: string) => t.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
-
 /** Todas las palabras buscadas tienen que aparecer (en cualquier orden); el título pesa más. */
 export function filtrar(acciones: AccionPaleta[], consulta: string): AccionPaleta[] {
-  const partes = normalizar(consulta).split(/\s+/).filter(Boolean);
+  const partes = palabrasBusqueda(consulta);
   if (partes.length === 0) return acciones;
   return acciones
     .map((a) => {
-      const titulo = normalizar(a.titulo);
-      const todo = `${titulo} ${normalizar(a.palabras ?? "")} ${normalizar(a.grupo)}`;
-      if (!partes.every((p) => todo.includes(p))) return null;
-      const puntos = partes.reduce((n, p) => n + (titulo.startsWith(p) ? 3 : titulo.includes(p) ? 2 : 0), 0);
+      if (!coincideBusqueda(partes, a.titulo, a.palabras ?? "", a.grupo)) return null;
+      const puntos = relevanciaTitulo(partes, a.titulo);
       return { a, puntos };
     })
     .filter((x): x is { a: AccionPaleta; puntos: number } => x !== null)
@@ -93,7 +89,7 @@ export function filtrar(acciones: AccionPaleta[], consulta: string): AccionPalet
 export function Paleta({ claseBoton = "ml-auto", campo = false }: { claseBoton?: string; campo?: boolean } = {}) {
   const router = useRouter();
   const t = useTranslations("paleta");
-  const texto = useTextoDestino();
+  const destinos = useNavegacion();
   const propias = useSyncExternalStore(suscribir, () => instantanea, () => VACIO);
   const [abierta, setAbierta] = useState(false);
   const [consulta, setConsulta] = useState("");
@@ -107,9 +103,8 @@ export function Paleta({ claseBoton = "ml-auto", campo = false }: { claseBoton?:
 
   const todas = useMemo<AccionPaleta[]>(() => [
     ...propias,
-    ...DESTINOS.map((r) => ({ id: `ir:${r.ruta}`, ...texto(r), grupo: t("irA"), hacer: () => router.push(r.ruta) })),
-    { id: "catalogo-web", titulo: t("catalogo"), palabras: t("catalogoPalabras"), grupo: t("irA"), hacer: () => router.push("/negocios/marketing?traer=1") },
-  ], [propias, router, texto, t]);
+    ...destinos.map(d => ({ ...d, hacer: () => router.push(d.ruta) })),
+  ], [propias, router, destinos]);
   const lista = useMemo(() => filtrar(todas, consulta), [todas, consulta]);
 
   const abrir = useCallback(() => {
@@ -127,7 +122,7 @@ export function Paleta({ claseBoton = "ml-auto", campo = false }: { claseBoton?:
 
   useEffect(() => {
     const tecla = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+      if (!e.repeat && !e.isComposing && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         if (abierta) cerrar();
         else abrir();
@@ -163,7 +158,7 @@ export function Paleta({ claseBoton = "ml-auto", campo = false }: { claseBoton?:
   }
 
   function teclas(e: React.KeyboardEvent) {
-    if (componiendo(e)) return;
+    if (componiendo(e) || !lista.length) return;
     if (e.key === "ArrowDown") {
       e.preventDefault();
       setActiva((i) => Math.min(lista.length - 1, i + 1));
@@ -184,7 +179,7 @@ export function Paleta({ claseBoton = "ml-auto", campo = false }: { claseBoton?:
           const titulo = i === 0 || lista[i - 1]!.grupo !== a.grupo ? a.grupo : null;
           return (
             <li key={a.id} role="presentation">
-              {titulo && <p className="px-2.5 pb-1 pt-2.5 text-[11px] font-semibold uppercase tracking-wide text-tenue" aria-hidden>{titulo}</p>}
+              {titulo && <p className="px-2.5 pb-1 pt-2.5 text-[11px] font-semibold text-tenue" aria-hidden>{titulo}</p>}
               <div id={`${idLista}-${i}`} role="option" aria-selected={i === activa} aria-disabled={a.deshabilitada || undefined}
                 onMouseMove={() => setActiva(i)} onClick={() => void ejecutar(a)}
                 className={`cursor-pointer rounded-lg px-2.5 py-2 ${i === activa ? "bg-[rgb(var(--tinta)/.08)]" : ""} ${a.deshabilitada ? "cursor-not-allowed opacity-50" : ""}`}>
@@ -223,13 +218,13 @@ export function Paleta({ claseBoton = "ml-auto", campo = false }: { claseBoton?:
         style={ancla ? { position: "fixed", margin: 0, top: ancla.top, left: ancla.left, width: ancla.ancho } : undefined}
         className="ventana ventana-arriba mt-[12vh] w-[min(40rem,calc(100vw-2rem))] overflow-hidden">
         {abierta && (
-          <div className="flex max-h-[min(70vh,34rem)] flex-col">
+          <div className="flex max-h-[min(70dvh,34rem)] flex-col">
             <div className="flex items-center gap-2.5 border-b border-[rgb(var(--tinta)/.08)] px-4">
               <svg viewBox="0 0 24 24" aria-hidden="true" className="h-[18px] w-[18px] shrink-0 fill-none stroke-current text-tenue" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
                 <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
               </svg>
             <input autoFocus className="h-12 w-full bg-transparent text-base outline-none placeholder:text-tenue"
-              placeholder={t("placeholder")}
+              aria-label={t("buscar")} placeholder={t("placeholder")}
               value={consulta} onKeyDown={teclas}
               onChange={(e) => { setConsulta(e.target.value); setActiva(0); }}
               role="combobox" aria-expanded aria-controls={idLista} aria-autocomplete="list"

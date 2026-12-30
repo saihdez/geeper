@@ -1,3 +1,5 @@
+import { portadaRepo } from "@/lib/webs/desde-repo";
+import type { ContenidoRepo, PedidoRepo } from "@/lib/webs/contenido-repo";
 import { conFauna, leerFauna, esServicios, leerSubmarino, esContacto, leerCielo, esOceanoInterior, incluirOceano, leerHallazgos, leerOceanoInterior, pieDimerso } from "./oceano";
 /**
  * Disco de las webs: `<GEEPER_DATA>/webs/<id>/` con `web.json`, `historial/`, `medios/`, `sitio/`
@@ -21,6 +23,7 @@ import { conDibujo, dibujoDePartida, dibujosDe } from "@/lib/webs/dibujos";
 import { hojaEstilos } from "@/lib/webs/estilos-css";
 import { conEstilo, IdObjetivo, NegocioWeb, SLUG, VERSION, Web, type IdEstiloWeb, type Seccion } from "@/lib/webs/esquema";
 import { migrar } from "@/lib/webs/migrar";
+import { familias404, noEncontrada } from "@/lib/webs/no-encontrada";
 import { armarPlantilla, IDS_PLANTILLA, listaPlantillas, RELLENO, type IdPlantilla } from "@/lib/webs/plantillas";
 import { conMarca, seccionesIniciales, type PartidaMarca } from "@/lib/webs/textos";
 import { seccionesDeContenido } from "@/lib/webs/contenido";
@@ -225,6 +228,11 @@ export async function construirSitio(web: Web): Promise<void> {
   for (const [destino, origen] of Object.entries(letras.archivos)) {
     if (!destino.includes("italic")) archivos[destino.replace(`${FUENTES_EN_PROYECTO}/`, "fuentes/")] = await fs.readFile(origen);
   }
+  // Una copia de otra web no se parece a ningún estilo de Geeper: ahí esta página desentonaría.
+  if (!web.origen) {
+    const l = fuentesParaProyecto(familias404(web));
+    archivos["404.html"] = Buffer.from(noEncontrada(web, await letrasIncrustadas(l.css, l.archivos)));
+  }
   if (web.libre) await sumarPaginas(web, archivos, medio, usados);
   for (const n of usados) archivos[`medios/${n}`] = await fs.readFile(path.join(medios, n));
 
@@ -358,7 +366,7 @@ export function crearDesdeBase(entrada: z.input<typeof DesdeBase>, propietario?:
         }
       }
       if (original.libre && !await leerDiseno(id)) throw new Error("Falta el diseño de la base.");
-      const copia = Web.parse({ ...original, id, negocio: { ...original.negocio, nombre }, actualizada: new Date().toISOString() });
+      const copia = Web.parse({ ...original, id, partida: "copia", negocio: { ...original.negocio, nombre }, actualizada: new Date().toISOString() });
       await construirSitio(copia);
       anotarNegocio(`webs:${id}`, propietario);
       await escribirAtomico(path.join(dir, "web.json"), JSON.stringify(copia, null, 2));
@@ -617,6 +625,51 @@ export async function vistaPlantilla(id: string, plantilla: string): Promise<str
   return documento(web, piezas, { letrasCss: await letrasIncrustadas(css, archivos) });
 }
 
+// Sólo se inspeccionan los archivos de salida. Nunca se solicita una dirección del HTML.
+function referencias(contenido: string, css: string) {
+  const enlaces = contenido.matchAll(/\s(?:href|src|poster)\s*=\s*["']([^"']+)["']/gi);
+  const recursos = (css + contenido).matchAll(/url\(\s*["']?([^"')\s]+)["']?\s*\)/gi);
+  return new Set([...enlaces, ...recursos].map(m => m[1]!));
+}
+
+function revisarPagina(archivo: string, html: string, archivos: Set<string>, css: string) {
+  const faltan = new Set<string>();
+  const externos = new Set<string>();
+  const contactos = new Set<string>();
+  const contenido = html.replace(/(<script\b[^>]*>)[\s\S]*?<\/script>/gi, "$1");
+  for (const valor of referencias(contenido, css)) {
+    if (/^(?:mailto|tel):/i.test(valor)) contactos.add(valor.split("?")[0]!.replace(/^\w+:/, ""));
+    else if (/^(?:https?:)?\/\//i.test(valor)) {
+      const url = URL.parse(valor, "https://local.invalid");
+      if (!url) continue;
+      if (url.hostname === "wa.me") contactos.add(url.pathname.slice(1));
+      else externos.add(url.hostname);
+    } else if (!/^\w+:/.test(valor)) {
+      const ruta = valor.split(/[?#]/)[0]!.replace(/^\.?\//, "");
+      if (ruta && !archivos.has(ruta)) faltan.add(ruta.slice(0, 160));
+    }
+  }
+  const texto = contenido.replace(/<style\b[^>]*>[\s\S]*?<\/style>|<[^>]*>/gi, " ");
+  for (const [correo] of texto.matchAll(/[\w.+-]+@[\w.-]+\.[a-z]{2,}/gi)) contactos.add(correo);
+  const precios = /(?:[₡$€]|\b(?:USD|CRC|EUR))\s*\d|\d\s*(?:€|USD|CRC|EUR)\b/i.test(texto);
+  return { archivo, precios, contactos: [...contactos], externos: [...externos], faltan: [...faltan] };
+}
+
+export async function revisarSitio(web: Web) {
+  const dir = path.join(dirWeb(web.id), "sitio");
+  const archivos = new Set<string>();
+  for (const f of await fs.readdir(dir, { recursive: true, withFileTypes: true })) {
+    if (f.isFile()) archivos.add(path.relative(dir, path.join(f.parentPath, f.name)).split(path.sep).join("/"));
+  }
+  const css = archivos.has("estilos.css") ? await fs.readFile(path.join(dir, "estilos.css"), "utf8") : "";
+  const paginas = [];
+  for (const archivo of [...archivos].sort()) {
+    if (!paginaValida.test(archivo)) continue;
+    paginas.push(revisarPagina(archivo, await fs.readFile(path.join(dir, archivo), "utf8"), archivos, archivo === "index.html" ? css : ""));
+  }
+  return { paginas, omitidas: (await coberturaDe(web.id))?.omitidas, faltaInicio: !archivos.has("index.html") };
+}
+
 /** Qué queda por mirar en el diseño a mano: textos o fotos de ejemplo, y emojis o «!!» (en una copia de su propia web, no). */
 export async function revisarDiseno(web: Web): Promise<{ relleno: boolean; adornos: boolean }> {
   const html = web.libre ? (await leerDiseno(web.id))?.html ?? "" : "";
@@ -706,4 +759,41 @@ export async function compararConReferencia(id: string): Promise<Parecido[]> {
   } finally {
     await fs.rm(tmp, { recursive: true, force: true });
   }
+}
+
+/** La referencia aporta dirección visual. Ninguna página, contacto ni publicación se hereda. */
+export function adaptarDesdeRepo(pedido: PedidoRepo, contenido: ContenidoRepo, propietario: string | null) {
+  return enFila(pedido.baseId, async () => {
+    const base = await leerWeb(pedido.baseId);
+    const id = idNuevo(pedido.nombre);
+    const dir = dirWeb(id);
+    const modelo = base.libre ? await leerDiseno(base.id) : null;
+    const { fuentes, diseno } = portadaRepo(base, modelo, pedido, contenido);
+    const negocio = NegocioWeb.parse({ nombre: pedido.nombre, descripcion: contenido.descripcion,
+      color: base.negocio.color, correo: pedido.correo });
+    const web = Web.parse({ id, negocio, partida: "repositorio", version: VERSION, objetivo: "escriban",
+      estilo: { tema: base.estilo.tema, movimiento: "suave" }, libre: true, elegido: true,
+      secciones: seccionesIniciales(negocio, "escriban"), actualizada: new Date().toISOString() });
+    await fs.mkdir(dir);
+    try {
+      const medios = path.join(dirWeb(base.id), "medios");
+      if (fuentes.size) {
+        if (!(await fs.lstat(medios)).isDirectory()) throw new Error("Faltan las fuentes de la base.");
+        await fs.mkdir(path.join(dir, "medios"));
+        for (const archivo of fuentes) {
+          const origen = path.join(medios, archivo);
+          if (!(await fs.lstat(origen)).isFile()) throw new Error("Fuente de diseño no válida.");
+          await fs.copyFile(origen, path.join(dir, "medios", archivo));
+        }
+      }
+      await escribirAtomico(archivoDiseno(id), JSON.stringify(Diseno.parse(diseno)));
+      await construirSitio(web);
+      anotarNegocio(`webs:${id}`, propietario);
+      await escribirAtomico(path.join(dir, "web.json"), JSON.stringify(web, null, 2));
+      return web;
+    } catch (error) {
+      await fs.rm(dir, { recursive: true, force: true });
+      throw error;
+    }
+  });
 }

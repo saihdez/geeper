@@ -9,13 +9,15 @@ import path from "node:path";
 import { z } from "zod";
 import { asegurarPublica, traer } from "@/lib/anuncios/marca";
 import { escribirAtomico } from "@/lib/archivos";
+import { revisarBuscadores } from "@/lib/diagnostico/buscadores";
 import { conVeces, normalDelCanal, revisarCanal, type VideoCrudo } from "@/lib/diagnostico/canal";
 import { cadenaDe, revisarPerfil, type DatosPerfil } from "@/lib/diagnostico/perfil";
-import { calificar, claveDe, porArreglar, tipoDeEnlace, type Diagnostico, type Fallo, type Ideas } from "@/lib/diagnostico/tipos";
+import { anteriorDe, calificar, claveDe, empeoro, paginasQueTocan, porArreglar, SEMANA_MS, tipoDeEnlace, type Diagnostico, type Fallo, type Ideas, type Revision } from "@/lib/diagnostico/tipos";
 import { enlaceDeProducto, huellaDe, LEER_HECHOS, revisarWeb, type HechosWeb } from "@/lib/diagnostico/web";
 import { ytdlp } from "@/lib/fuentes";
 import { abrirPagina, normalizarUrl } from "@/lib/marca-web";
 import { lineasNegocio, type ContextoNegocio } from "@/lib/memoria";
+import { leerNegocios } from "@/lib/perfil-disco";
 import { anotarNegocio, conNegocio } from "@/lib/pertenencia";
 import { dirDatos } from "@/lib/rutas";
 import { MODELO_GANCHOS } from "./ganchos";
@@ -62,7 +64,7 @@ const numero = z.number().int().min(0).max(1e12).optional();
 export const PedidoDiagnostico = z.object({
   enlace: z.string().trim().min(3, "Pega el enlace.").max(500),
   perfil: z.object({
-    nombre: z.string().trim().max(120), bio: z.string().trim().max(1000), oficio: z.string().trim().min(3, "Cuéntame qué vendes o qué haces.").max(200),
+    nombre: z.string().trim().max(220), bio: z.string().trim().max(2600), oficio: z.string().trim().min(3, "Cuéntame qué vendes o qué haces.").max(200),
     enlaceBio: z.string().trim().max(500), ganchos: z.array(z.string().trim().min(1).max(300)).max(12),
     alcance: numero, visitas: numero, clics: numero,
   }).optional(),
@@ -73,18 +75,69 @@ class NoSalio extends Error {
 }
 type Hallado = Partial<Diagnostico> & Pick<Diagnostico, "tipo" | "nombre" | "revisiones" | "textos">;
 
-export async function crearDiagnostico(pedido: z.infer<typeof PedidoDiagnostico>): Promise<Diagnostico> {
+async function empezar(pedido: z.infer<typeof PedidoDiagnostico>, solo?: { negocioId: string }): Promise<{ d: Diagnostico; fin: Promise<void> }> {
   const que = tipoDeEnlace(pedido.enlace);
   if (!que) throw new Error("Eso no parece un enlace. Cópialo completo desde el navegador.");
   if (que.tipo === "perfil" && !pedido.perfil) throw new Error("Las redes no dejan leer un perfil desde afuera: copia aquí lo que dice el tuyo.");
   const d: Diagnostico = {
     id: `dia_${randomBytes(8).toString("hex")}`, tipo: que.tipo, enlace: pedido.enlace, negocioId: null, creado: new Date().toISOString(), estado: "corriendo",
-    nombre: claveDe(pedido.enlace), revisiones: [], resultado: { nota: null, areas: [], primero: null }, textos: [],
+    nombre: claveDe(pedido.enlace), revisiones: [], resultado: { nota: null, areas: [], primero: null }, textos: [], ...(solo && { solo: true }),
   };
   await guardar(d);
-  anotarNegocio(`diagnosticos:${d.id}`);
-  void correr(d, () => (que.tipo === "canal" ? deCanal(d) : que.tipo === "perfil" ? dePerfil(pedido.perfil!, que.red!) : deWeb(d)));
+  anotarNegocio(`diagnosticos:${d.id}`, solo?.negocioId);
+  const fin = correr(d, () => (que.tipo === "canal" ? deCanal(d) : que.tipo === "perfil" ? dePerfil(pedido.perfil!, que.red!) : revisarPagina(d.enlace, `diagnosticos/${d.id}/telefono.jpg`)));
+  return { d, fin };
+}
+
+/** Lo deja corriendo y devuelve la ficha: la pantalla la va mirando. */
+export async function crearDiagnostico(pedido: z.infer<typeof PedidoDiagnostico>): Promise<Diagnostico> {
+  const { d, fin } = await empezar(pedido);
+  void fin;
   return d;
+}
+
+// ---------- cada semana ----------
+
+const rutaVigila = () => path.join(raiz(), "vigila.json");
+/** Los que guarda la revisión semanal de cada página. */
+const SOLOS_GUARDADOS = 8;
+
+/** Encendida mientras la persona no la apague. */
+export async function vigilaPaginas(): Promise<boolean> {
+  return fs.readFile(rutaVigila(), "utf8").then((t) => (JSON.parse(t) as { activa?: boolean }).activa !== false, () => true);
+}
+
+export async function ponerVigila(activa: boolean): Promise<void> {
+  await fs.mkdir(raiz(), { recursive: true });
+  await escribirAtomico(rutaVigila(), JSON.stringify({ activa }));
+}
+
+/** Revisa la primera página que toque (una por llamada, para no cargar la PC). Devuelve cuál, o null si no tocaba ninguna. */
+export async function revisarSiToca(ahora = Date.now()): Promise<{ nombre: string; empeoro: number } | null> {
+  if (!(await vigilaPaginas())) return null;
+  const lista = await listarDiagnosticos();
+  if (lista.some((d) => d.estado === "corriendo")) return null;
+  const [toca] = paginasQueTocan(leerNegocios().negocios, lista, ahora);
+  if (!toca) return null;
+  const { d, fin } = await empezar({ enlace: toca.enlace }, { negocioId: toca.id });
+  await fin;
+  const viejos = lista.filter((x) => x.solo && claveDe(x.enlace) === claveDe(toca.enlace)).slice(SOLOS_GUARDADOS - 1);
+  await Promise.all(viejos.map((x) => borrarDiagnostico(x.id)));
+  const listo = await leerDiagnostico(d.id);
+  return { nombre: listo.nombre, empeoro: empeoro(listo, anteriorDe(listo, lista)).length };
+}
+
+/** Para la campana: lo que la revisión semanal encontró dañado en los últimos días. */
+export async function empeoradas(ahora = Date.now()): Promise<{ id: string; nombre: string; n: number; fecha: string }[]> {
+  const lista = await listarDiagnosticos();
+  const vistas = new Set<string>();
+  return lista.flatMap((d) => {
+    const clave = claveDe(d.enlace);
+    if (d.estado !== "listo" || vistas.has(clave)) return [];
+    vistas.add(clave);
+    const n = d.solo && ahora - Date.parse(d.creado) < SEMANA_MS ? empeoro(d, anteriorDe(d, lista)).length : 0;
+    return n ? [{ id: d.id, nombre: d.nombre, n, fecha: d.creado }] : [];
+  });
 }
 
 async function correr(d: Diagnostico, revisar: () => Promise<Hallado>): Promise<void> {
@@ -109,12 +162,18 @@ async function correr(d: Diagnostico, revisar: () => Promise<Hallado>): Promise<
 /** Baja la página entera (para que carguen las fotos que esperan) y vuelve arriba. */
 const RECORRER = `(async () => { for (let y = 0; y < Math.min(document.documentElement.scrollHeight, 15000); y += 700) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 90)); } scrollTo(0, 0); await new Promise((r) => setTimeout(r, 500)); })()`;
 
-const mirar = (url: string, foto?: string) =>
-  abrirPagina(url, { viewport: TELEFONO, deviceScaleFactor: 2, letras: !!foto }, async (page) => {
+const mirar = (url: string, foto?: string) => {
+  /** Lo que su servidor les dice a los buscadores, que no se ve en la página. */
+  let cabecera = "";
+  const alResponder = (r: import("playwright-core").Response) => {
+    if (r.request().isNavigationRequest() && !r.frame().parentFrame()) cabecera = r.headers()["x-robots-tag"] ?? "";
+  };
+  return abrirPagina(url, { viewport: TELEFONO, deviceScaleFactor: 2, letras: !!foto, alResponder }, async (page) => {
     if (foto) await page.screenshot({ path: foto, type: "jpeg", quality: 82 });
     await page.evaluate(RECORRER);
-    return { hechos: (await page.evaluate(LEER_HECHOS)) as HechosWeb, html: await page.content() };
+    return { hechos: (await page.evaluate(LEER_HECHOS)) as HechosWeb, html: await page.content(), cabecera };
   });
+};
 
 async function pesoDe(src: string): Promise<{ src: string; bytes: number } | null> {
   try {
@@ -127,22 +186,40 @@ async function pesoDe(src: string): Promise<{ src: string; bytes: number } | nul
   }
 }
 
-async function deWeb(d: Diagnostico): Promise<Hallado> {
-  const rel = `diagnosticos/${d.id}/telefono.jpg`;
-  const { hechos, html } = await mirar(normalizarUrl(d.enlace), path.join(dirDatos(), rel));
+/** Un archivo de texto del sitio: "" si no existe, null si no se pudo saber. Una página de «no encontrado» no cuenta. */
+const archivoDe = (url: string) => traer(url, 500_000).then((r) => (/^\s*<(!doctype|html)/i.test(r.texto) ? "" : r.texto), (e: unknown) => (/respondió 4\d\d/.test(String(e)) ? "" : null));
+
+/** Si Google y los asistentes de IA pueden entrar y leerla. */
+async function buscadoresDe(h: HechosWeb, cabecera: string): Promise<Revision[]> {
+  const [robots, sitemap, crudo] = await Promise.all([
+    archivoDe(new URL("/robots.txt", h.url).href), archivoDe(new URL("/sitemap.xml", h.url).href), traer(h.url, 3_000_000).then((r) => r.texto, () => null),
+  ]);
+  const aqui = new URL(h.url).host;
+  return revisarBuscadores({
+    url: h.url, texto: h.texto, crudo, robots, canonica: h.canonica, subtitulos: h.subtitulos, fotos: h.sinTexto,
+    mapa: /^\s*sitemap\s*:/im.test(robots ?? "") || (sitemap === null ? null : /<(urlset|sitemapindex)\b/.test(sitemap)),
+    ordenes: [h.ordenes, cabecera].filter(Boolean).join(", "),
+    paginas: new Set(h.enlaces.flatMap((e) => (URL.canParse(e.href) && new URL(e.href).host === aqui ? [new URL(e.href).pathname] : []))).size,
+  });
+}
+
+/** Revisa una página o una tienda; con `rel`, deja ahí la foto de cómo se ve en un teléfono. */
+export async function revisarPagina(enlace: string, rel?: string): Promise<Hallado> {
+  const { hechos, html, cabecera } = await mirar(normalizarUrl(enlace), rel && path.join(dirDatos(), rel));
   const huella = huellaDe(html, hechos);
   const ficha = huella.tienda ? enlaceDeProducto(hechos) : null;
   const grandes = [...new Set([...hechos.fotos].sort((a, b) => b.ancho - a.ancho).map((f) => f.src))].slice(0, 12);
-  const [pesos, producto] = await Promise.all([
+  const [pesos, producto, buscadores] = await Promise.all([
     Promise.all(grandes.map(pesoDe)),
     ficha ? mirar(ficha).then((r) => r.hechos, () => null) : null,
+    buscadoresDe(hechos, cabecera),
   ]);
   return {
     tipo: huella.tienda ? "tienda" : "web",
-    nombre: hechos.titulo || d.nombre,
+    nombre: hechos.titulo || claveDe(enlace),
     foto: rel,
     hecha: [huella.plataforma, ...huella.medicion].filter((x) => x !== null),
-    revisiones: revisarWeb(hechos, { html, pesos: pesos.filter((p) => p !== null), producto, ahora: new Date() }, huella),
+    revisiones: [...buscadores, ...revisarWeb(hechos, { html, pesos: pesos.filter((p) => p !== null), producto, ahora: new Date() }, huella)],
     textos: [hechos.h1[0], hechos.titulo, hechos.descripcion, hechos.primeraPantalla.slice(0, 600)].filter((t): t is string => !!t),
   };
 }
@@ -257,7 +334,7 @@ async function dePerfil(p: DatosPerfil, red: string): Promise<Hallado> {
   return {
     tipo: "perfil",
     nombre: `${p.nombre || red} · ${red}`,
-    revisiones: revisarPerfil(p, abre),
+    revisiones: revisarPerfil(p, abre, red),
     cadena: cadenaDe(p),
     textos: [p.nombre, p.bio, ...p.ganchos].filter(Boolean),
   };

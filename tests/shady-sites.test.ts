@@ -64,3 +64,11 @@ it("Sites distingue un enlace independiente de una idea con una referencia", () 
   for (const texto of ["", "Mi negocio", "Crea una web como https://farol.cr", "correo@ejemplo.com", "javascript:alert(1)"])
     expect(enlaceSite(texto)).toBeNull();
 });
+
+it("separa una sola referencia pública sin perder las instrucciones ni admitir credenciales", async () => {
+  const { separarReferencia } = await import("@/servicios/shady/sites");
+  expect(separarReferencia("https://farol.cr/\nCrear para Booka")).toEqual({ enlace: "https://farol.cr/", instrucciones: "Crear para Booka" });
+  expect(separarReferencia("Usa https://a:b@example.org/")).toBeNull();
+  expect(separarReferencia("https://example.org/ https://farol.cr/")).toBeNull();
+  expect(separarReferencia("https://farol.cr/")).toBeNull();
+});
