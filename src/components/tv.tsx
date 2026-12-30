@@ -12,6 +12,7 @@ import { filtrarCanales, gruposDe, leerLista } from "@/lib/tv";
 import { Aviso } from "./comun";
 import { useRecordar } from "./use-recordar";
 import { Vacio } from "./vacio";
+import { FilaTele } from "./ver-tv";
 
 /** El tipo que el navegador espera según la dirección del canal, para decidir si puede abrirlo sin probarlo. */
 function tipoDe(url: string) {
@@ -81,6 +82,7 @@ export function Tv() {
     <div className="space-y-3">
       <h1 className="titulo-pagina">{t("titulo")}</h1>
       <p className="bajada-pagina">{t("intro")}</p>
+      <div className="tarjeta empty:hidden"><FilaTele /></div>
 
       <section aria-labelledby="lista" className="tarjeta space-y-2 p-4">
         <h2 id="lista" className="font-medium">{t("pegarLink")}</h2>

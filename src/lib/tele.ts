@@ -20,7 +20,7 @@ export function hayTele(): boolean {
 export type Encendido = { ok: true; url: string | null } | { ok: false; motivo: "memoria" | "virtualizacion" | "fallo" };
 
 /** La enciende si está apagada y espera a que su página responda (Android sigue arrancando detrás). */
-export async function encenderTele(responde = paginaResponde, espera = 15_000): Promise<Encendido> {
+export async function encenderTele(responde = paginaResponde, espera = 45_000): Promise<Encendido> {
   if (laPoneGeeper()) {
     const motivo = teleInstalada() ? await abrirTele() : "fallo";
     return motivo ? { ok: false, motivo } : { ok: true, url: null };

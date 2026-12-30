@@ -1,5 +1,5 @@
 "use client";
-/** La tele virtual de esta PC (src/lib/tele.ts), en Configuración → General: encenderla, apagarla y abrirla. Donde la pone Geeper, también instalarla. */
+/** La tele virtual de esta PC (src/lib/tele.ts), en el encabezado, en «Televisor» y en Configuración → General: encenderla, apagarla y abrirla. Donde la pone Geeper, también instalarla. */
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
@@ -42,6 +42,8 @@ function Encender() {
     setError(null);
     const r = await postJson<Encendido>(URL, { accion }).catch((): Encendido => ({ ok: false, motivo: "fallo" }));
     if (!r.ok) setError(r.motivo);
+    // Si el navegador no deja abrir la pestaña, queda el botón «Ver TV».
+    else if (accion === "encender" && r.url) window.open(r.url, "geeper-tv");
     await recargar();
     setPedido(null);
   }

@@ -27,7 +27,7 @@
     "apagando": "Turning off the TV…",
     "ver": "Watch TV",
     "memoria": "There isn’t enough free memory to turn on the TV. Close other programs and try again.",
-    "fallo": "The TV didn’t respond. Try again in a minute.",
+    "fallo": "The TV didn’t turn on. Try again; if it still won’t, restart your computer.",
     "ayudaInstalar": "A Google TV in a window, free. It downloads 1.3 GB and needs 20 GB free. By installing it you accept Google’s Android terms.",
     "condiciones": "Read the terms",
     "instalar": "Install",

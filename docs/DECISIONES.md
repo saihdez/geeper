@@ -2910,6 +2910,9 @@ sin pasar por la IA. Lo delicado se avisa hablando, pero se aprueba en la pantal
 
 - **En su propia ventana, no en el navegador:** el visor de navegador no tiene versión de Mac, y el emulador ya usa la tarjeta y el sonido de cada computadora. En Linux, si está el comando
   `~/.local/bin/tele` (la PC del dueño), manda ese y se ve en el navegador, como antes.
+- **Siempre a un clic** (lo pidió el dueño): un botón en el encabezado de todas las secciones, arriba en «Canales en vivo» y en Configuración. Al encenderla se abre sola. El botón no sale desde otro
+  equipo, porque la tele sólo se ve en esta computadora. Las apps a pantalla completa tapan el encabezado.
+- **En la PC del dueño no depende de los servicios de usuario de Linux:** tras un reinicio de WSL pueden no arrancar y la tele «no respondía». Entonces el comando `tele` la corre suelta.
 - **Sin Java, administrador ni Android Studio:** se bajan los tres archivos oficiales de Google con versión y SHA-256 fijadas, y el aparato virtual se escribe a mano (`ajustesTele`). Las
   condiciones de Google se aceptan al pulsar «Instalar», con el enlace al lado.
 - **Pesa:** 1,3 GB de descarga y 20 GB libres. Si se corta, no repite los archivos que ya quedaron completos. «Desinstalar» borra todo.
