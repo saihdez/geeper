@@ -2913,5 +2913,5 @@ sin pasar por la IA. Lo delicado se avisa hablando, pero se aprueba en la pantal
 **La isla** (Islote) vive ahora en `islote/` y va dentro del instalador de cada sistema (`scripts/escritorio/armar-islote.ts`, unos 50 MB). Encenderla la pone en su lugar, sin administrador, y si Geeper
 trae una más nueva la reemplaza (`src/lib/islote.ts`). Se trajo aquí porque sólo estaba en la PC del dueño: nadie más podía tenerla. El código de `products/islote` queda como historia; se cambia aquí.
 
-**Se prueba de verdad** en los tres sistemas con `scripts/escritorio/probar-equipo.ts` (flujo «Isla y tele», sólo cuando cambia algo de eso). Las máquinas de GitHub con Windows y Mac no dejan
-virtualizar: ahí la tele se instala y el emulador responde, pero no enciende. En Windows encendió en la PC del dueño. **Falta encenderla en una Mac real.**
+**Se prueba de verdad** en los tres sistemas con `scripts/escritorio/probar-equipo.ts` (flujo «Isla y tele», sólo cuando cambia algo de eso). En Linux enciende siempre. La máquina de Windows de
+GitHub unas veces la enciende y otras no, porque es virtual (en la PC del dueño sí enciende), y la de Mac nunca puede: ahí la prueba instala, dice «SIN COMPROBAR» y borra. **Falta encenderla en una Mac real.**
