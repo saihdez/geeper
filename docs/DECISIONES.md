@@ -2070,7 +2070,11 @@ o si no arranca, el explorador del sistema. No hay ajuste que cambiar: al desins
 - **Un botón hace todo:** «Instalar y dejar todo listo» en Inicio (hasta que se usa o se dice «Ahora no») o en Configuración → General.
 - **Cómo se instala** (`src/lib/instalar-explorador.ts`): instalador oficial de la última versión, comprobado con la
   huella SHA-256 que publica GitHub. Windows (también desde WSL) y Mac; en Linux es experimental y no se ofrece.
-- **No se cambia el explorador de todo Windows.** Eso toca el registro: lo pregunta rustyfiles la primera vez que se abre.
+- **Instalado desde Geeper, queda de predeterminado** (2026-12-29, lo pidió el dueño; antes no se tocaba). En Mac, solo: «Mostrar en Finder»
+  de cualquier app pasa a rustyfiles. Abrir carpetas también se pide, pero macOS 27 lo rechaza para cualquier app y siguen en Finder.
+  En Windows, Geeper abre rustyfiles al terminar y su primera ventana lo pregunta: un «Sí». **Geeper no escribe esas claves del registro**:
+  rustyfiles dejó de hacerlo sin preguntar porque Defender lo tomaba por un troyano, y le pasaría a Geeper.
+- **Para deshacerlo**, en los ajustes de rustyfiles y antes de borrarlo.
 - **El instalador todavía no lleva firma** y Defender puede marcarlo (issue 1200 de su repo). Si lo bloquea, Geeper lo dice y no lo esquiva.
 - **Para sumar algo que abra carpetas:** `abrirCarpeta(dir)` o `mostrarArchivo(archivo)`, nunca `explorer.exe`, `open` o `xdg-open` a mano.
 
