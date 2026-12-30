@@ -136,7 +136,8 @@ const PY_ZIP = "import sys,zipfile,os\nz=zipfile.ZipFile(sys.argv[1])\nfor i in 
 export async function descomprimir(zip: string, destino: string, sistema: Sistema = SISTEMA): Promise<void> {
   await fs.mkdir(destino, { recursive: true });
   const op = { timeout: 1_800_000, signal: null };
-  if (sistema === "mac") return void (await correr("/usr/bin/ditto", ["-x", "-k", zip, destino], op));
+  // El tar de Mac y el de Windows también abren zip. En Mac, ditto no puede con archivos de más de 4 GB.
+  if (sistema === "mac") return void (await correr("/usr/bin/tar", ["-xf", zip, "-C", destino], op));
   if (sistema === "windows") return void (await correr(path.join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe"), ["-xf", zip, "-C", destino], op));
   // No todo Linux trae unzip; Python sí.
   await correr("unzip", ["-q", "-o", zip, "-d", destino], op).catch((e: NodeJS.ErrnoException) => {

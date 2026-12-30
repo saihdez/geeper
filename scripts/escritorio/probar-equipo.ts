@@ -5,7 +5,8 @@
  *
  *   GEEPER_HERRAMIENTAS=<carpeta vacía> pnpm tsx scripts/escritorio/probar-equipo.ts isla|tele
  */
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { estadoIslote, pedirIslote } from "@/lib/islote";
 import { correr } from "@/lib/proceso";
@@ -43,7 +44,9 @@ async function tele() {
   // Las máquinas de GitHub con Windows o Mac no dejan virtualizar: ahí se comprueba que el emulador arranque y lo diga.
   const casa = { ...CASA, extra: ["-no-window", "-gpu", "swiftshader"] };
   if (acelera) {
-    exigir((await abrirTele(casa, 240_000)) === null, "la tele enciende");
+    const motivo = await abrirTele(casa, 240_000);
+    if (motivo) console.log(`${motivo}; memoria libre ${Math.round(os.freemem() / 1e9)} GB\n${readFileSync(path.join(CASA.dir, "tele.log"), "utf8").slice(-5000)}`);
+    exigir(motivo === null, "la tele enciende");
     for (let n = 0; n < 240 && !existsSync(path.join(CASA.dir, "free-my-tv")); n++) await esperar(1000);
     exigir(existsSync(path.join(CASA.dir, "free-my-tv")), "Android termina de arrancar y Free My TV queda instalada");
     exigir(await teleAbierta(), "la tele sigue encendida");

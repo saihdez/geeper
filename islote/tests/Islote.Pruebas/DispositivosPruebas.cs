@@ -57,11 +57,12 @@ public class DispositivosPruebas
     {
         var s = new SistemaFalso { Ocupados = [(' ', false), ('G', false), ('G', true)] };
         s.PonerAtajos(1, _ => { });
-        Assert.Equal("Ctrl + Alt + Mayús + Espacio", s.AtajosPuestos[Atajo.Mostrar]);
-        Assert.Equal("Ctrl + Alt + V", s.AtajosPuestos[Atajo.Copiados]);
+        Assert.Equal(Atajos.Escrito(' ', true, OperatingSystem.IsMacOS()), s.AtajosPuestos[Atajo.Mostrar]);
+        Assert.Equal(Atajos.Escrito('V', false, OperatingSystem.IsMacOS()), s.AtajosPuestos[Atajo.Copiados]);
         Assert.False(s.AtajosPuestos.ContainsKey(Atajo.Geeper));
         s.QuitarAtajos();
         Assert.Empty(s.AtajosPuestos);
+        Assert.Equal("Ctrl + Alt + Mayús + Espacio", Atajos.Escrito(' ', true, mac: false));
         Assert.Equal("⌃⌥P", Atajos.Escrito('P', false, mac: true));
     }
 }
