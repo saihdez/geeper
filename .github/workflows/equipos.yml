@@ -5,7 +5,7 @@ name: Isla y tele
 on:
   workflow_dispatch:
   push:
-    branches: ["integracion/**"]
+    branches: ["integracion/**", "pruebas/**"]
     paths:
       - "islote/**"
       - "src/lib/islote.ts"
