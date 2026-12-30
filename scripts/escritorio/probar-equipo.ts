@@ -42,8 +42,8 @@ async function encender(casa: CasaTele) {
     console.log(`${motivo}; memoria libre ${Math.round(os.freemem() / 1e9)} GB\n${registro.slice(-5000)}`);
   }
   exigir(motivo === null, "la tele enciende");
-  for (let n = 0; n < 240 && !existsSync(path.join(CASA.dir, "free-my-tv")); n++) await esperar(1000);
-  exigir(existsSync(path.join(CASA.dir, "free-my-tv")), "Android termina de arrancar y Free My TV queda instalada");
+  for (let n = 0; n < 240 && !existsSync(path.join(CASA.dir, "inicio-listo")); n++) await esperar(1000);
+  exigir(existsSync(path.join(CASA.dir, "inicio-listo")), "Android termina de arrancar y Free My TV queda de inicio");
   exigir(await teleAbierta(), "la tele sigue encendida");
 }
 

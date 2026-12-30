@@ -180,7 +180,8 @@ export async function copiarDeDmg(dmg: string, destino: string, montaje: string)
 export async function carpetaRaiz(extraido: string, esperada: string): Promise<string> {
   if (esperada && (await fs.stat(path.join(extraido, esperada)).then((s) => s.isDirectory(), () => false))) return esperada;
   const entradas = await fs.readdir(extraido, { withFileTypes: true });
-  return entradas.length === 1 && entradas[0]!.isDirectory() ? entradas[0]!.name : "";
+  // Una app de Mac es el programa, no una envoltura: su ejecutable se busca con «Blender.app» delante.
+  return entradas.length === 1 && entradas[0]!.isDirectory() && !entradas[0]!.name.endsWith(".app") ? entradas[0]!.name : "";
 }
 
 export function crearInstalador(c: AppCraft) {

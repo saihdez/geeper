@@ -18,9 +18,6 @@
     "ayuda": "Una línea en el borde de arriba con tu música, tus trabajos de Geeper, tu calendario y más. Acerca el puntero para abrirla. Sigue ahí aunque cierres Geeper."
   },
   "tele": {
-    "canales": "Canales en vivo",
-    "canalesAyuda": "Mira los canales de una lista .m3u desde el navegador.",
-    "abrirCanales": "Abrir",
     "titulo": "Tele en el navegador",
     "ayuda": "Un Google TV en una pestaña de tu computadora. Encendida usa bastante memoria; apágala cuando no la uses.",
     "encendiendo": "Encendiendo la tele… puede tardar un poco.",
@@ -28,7 +25,7 @@
     "ver": "Ver TV",
     "memoria": "No hay memoria libre para encender la tele. Cierra otros programas e inténtalo de nuevo.",
     "fallo": "La tele no encendió. Inténtalo otra vez; si sigue igual, reinicia la computadora.",
-    "ayudaInstalar": "Un Google TV en una ventana, gratis. Baja 1,3 GB y necesita 20 GB libres. Al instalarla aceptas las condiciones de Android, de Google.",
+    "ayudaInstalar": "Un Google TV en tu navegador, gratis. Baja 1,3 GB y necesita 20 GB libres. Al instalarla aceptas las condiciones de Android, de Google.",
     "condiciones": "Leer las condiciones",
     "instalar": "Instalar",
     "descargando": "Descargando… {n}%",
@@ -42,11 +39,32 @@
       "archivo": "El archivo que llegó no es el oficial de Google y no se instaló. Inténtalo de nuevo.",
       "fallo": "La tele no se pudo instalar. Inténtalo de nuevo."
     },
-    "ayudaVentana": "Se abre en su propia ventana. Muévete con las flechas, elige con Enter y vuelve con Esc. Usa bastante memoria: apágala cuando no la uses.",
-    "tituloVentana": "Google TV en tu computadora",
     "virtualizacion": {
       "windows": "Falta activar la virtualización. En el menú Inicio busca «Activar o desactivar las características de Windows», marca «Plataforma del hipervisor de Windows», acepta y reinicia la computadora. Después enciende la tele otra vez.",
       "linux": "La tele necesita la virtualización del procesador (KVM) y tu usuario no puede usarla. Actívala en la BIOS si está apagada, agrega tu usuario al grupo «kvm» y vuelve a entrar a tu sesión."
+    },
+    "tituloPropia": "Google TV en tu computadora",
+    "ayudaPropia": "Se abre en tu navegador. Muévete con las flechas, elige con Enter y vuelve con Esc. Usa bastante memoria: apágala cuando no la uses.",
+    "pagina": {
+      "encendiendo": "Encendiendo la tele… la primera vez puede tardar un par de minutos.",
+      "ayuda": "Flechas para moverte, Enter para elegir y Esc para volver. También puedes escribir y hacer clic.",
+      "apagada": "La tele está apagada.",
+      "encender": "Encender",
+      "cortada": "Se cortó la imagen de la tele.",
+      "otra": "La tele se está viendo en otra pestaña.",
+      "aqui": "Ver aquí",
+      "reintentar": "Volver a intentar",
+      "sinSoporte": "Este navegador no puede mostrar la tele. Abre esta página con Chrome o Edge.",
+      "sinSonido": "Toca la pantalla para oír la tele",
+      "atras": "Atrás",
+      "inicio": "Inicio",
+      "silenciar": "Quitar el sonido",
+      "sonido": "Poner el sonido",
+      "completa": "Pantalla completa",
+      "salirCompleta": "Salir de pantalla completa",
+      "apagar": "Apagar la tele",
+      "controles": "Botones de la tele",
+      "pantalla": "Pantalla de la tele"
     }
   },
   "explorador": {

@@ -1,6 +1,6 @@
 /**
  * La tele virtual que instala Geeper en Windows, Linux y Mac con Apple Silicon: el emulador oficial de Android con la
- * imagen de Google TV, en su propia ventana (usa la tarjeta y el sonido de la computadora). Se baja de Google con un
+ * imagen de Google TV. Corre oculto y se ve en el navegador (`tele-ver.ts`). Se baja de Google con un
  * clic, sin administrador, Java ni Android Studio, y todo queda en una sola carpeta. En Linux, si está el comando
  * `tele`, manda ese (`tele.ts`).
  */
@@ -57,16 +57,20 @@ const PUERTO_ADB = "5238";
 /** La imagen ocupa 8,6 GB ya abierta, y la tele guarda aparte las apps que instala la persona. */
 const LIBRES = 20e9;
 
-/** Dónde vive la tele y con qué se abre: las pruebas la arman en otra carpeta y sin ventana. */
+/** Dónde vive la tele y con qué se abre: las pruebas la arman en otra carpeta. */
 export interface CasaTele { dir: string; abi: string; extra: string[] }
-export const CASA: CasaTele = { dir: path.join(ESTUDIO, "tele"), abi: ESTE_EQUIPO?.abi ?? "x86", extra: ["-gpu", SISTEMA === "mac" ? "host" : "auto"] };
+// Sin ventana ni sonido propios: se ve y se oye en el navegador. Sin ventana, «auto» dibujaría con el procesador: se pide la tarjeta.
+export const CASA: CasaTele = { dir: path.join(ESTUDIO, "tele"), abi: ESTE_EQUIPO?.abi ?? "x86", extra: ["-no-window", "-no-audio", "-gpu", "host"] };
 
 const sdk = (c: CasaTele) => path.join(c.dir, "sdk");
 const avd = (c: CasaTele) => path.join(c.dir, "avd");
 const entorno = (c: CasaTele) => ({ ANDROID_HOME: sdk(c), ANDROID_SDK_ROOT: sdk(c), ANDROID_AVD_HOME: avd(c), ANDROID_ADB_SERVER_PORT: PUERTO_ADB });
 const emulador = (c: CasaTele) => path.join(sdk(c), "emulator", exe("emulator"));
 const adbSolo = (c: CasaTele, args: string[], timeout = 10_000) => correr(path.join(sdk(c), "platform-tools", exe("adb")), args, { timeout, signal: null, permitirFallo: true, env: entorno(c) });
+/** El adb de esta tele, para lo que sigue vivo mientras se la mira. */
+export const lanzarAdb = (c: CasaTele, args: string[]) => spawn(path.join(sdk(c), "platform-tools", exe("adb")), ["-s", SERIE, ...args], { stdio: "ignore", windowsHide: true, env: { ...process.env, ...entorno(c) } });
 const adb = (c: CasaTele, args: string[], timeout?: number) => adbSolo(c, ["-s", SERIE, ...args], timeout);
+export const adbTele = adb;
 const esperar = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export const teleInstalada = (c = CASA) => existsSync(path.join(avd(c), `${NOMBRE}.ini`));
@@ -188,7 +192,7 @@ export function instalarTele(c = CASA): void {
     .finally(() => { i.enCurso = false; });
 }
 
-/** ¿Está abierta? El emulador atiende en su puerto mientras vive; la persona también lo cierra desde su ventana. */
+/** ¿Está abierta? El emulador atiende en su puerto mientras vive; también puede cerrarse solo. */
 export const teleAbierta = () => new Promise<boolean>((listo) => {
   const s = net.connect({ port: PUERTO, host: "127.0.0.1", timeout: 2000 });
   const fin = (si: boolean) => { s.destroy(); listo(si); };
@@ -198,9 +202,17 @@ export const teleAbierta = () => new Promise<boolean>((listo) => {
 export type NoAbrio = "virtualizacion" | "fallo";
 let abriendo: Promise<NoAbrio | null> | null = null;
 
-/** Abre la ventana y vuelve cuando Android empieza a responder (null), o dice por qué no. En una computadora lenta tarda más de tres minutos. Sigue abierta aunque Geeper se cierre. */
+/** La enciende y vuelve cuando Android empieza a responder (null), o dice por qué no. En una computadora lenta tarda más de tres minutos. Sigue abierta aunque Geeper se cierre. */
 export function abrirTele(c = CASA, espera = 240_000): Promise<NoAbrio | null> {
-  return (abriendo ??= abrir(c, espera).finally(() => { abriendo = null; }));
+  return (abriendo ??= abrirConTarjeta(c, espera).finally(() => { abriendo = null; }));
+}
+
+/** Con la tarjeta de video; si el emulador se cierra enseguida porque no puede con ella, con lo que él elija. */
+async function abrirConTarjeta(c: CasaTele, espera: number): Promise<NoAbrio | null> {
+  const antes = Date.now();
+  const motivo = await abrir(c, espera);
+  if (motivo !== "fallo" || !c.extra.includes("host") || Date.now() - antes > 60_000) return motivo;
+  return abrir({ ...c, extra: c.extra.map((x) => (x === "host" ? "auto" : x)) }, espera);
 }
 
 async function abrir(c: CasaTele, espera: number): Promise<NoAbrio | null> {
@@ -232,20 +244,44 @@ async function abrir(c: CasaTele, espera: number): Promise<NoAbrio | null> {
   return /failed to initialize (WHPX|KVM)/i.test(await fs.readFile(path.join(c.dir, "tele.log"), "utf8").catch(() => "")) ? "virtualizacion" : "fallo";
 }
 
-/** La primera vez deja instalado Free My TV (un inicio sin anuncios). Si falla, la tele sirve igual y se intenta al volver a encenderla. */
-export async function ponerFreeMyTv(c: CasaTele, espera = 240_000): Promise<void> {
-  const marca = path.join(c.dir, "free-my-tv");
-  if (existsSync(marca)) return;
+/** Vuelve cuando Android terminó de arrancar; `sigue` la corta antes. */
+export async function esperarAndroid(c: CasaTele, espera: number, sigue: () => boolean = () => true): Promise<void> {
   const limite = Date.now() + espera;
-  while ((await adb(c, ["shell", "getprop", "sys.boot_completed"])).stdout.trim() !== "1") {
+  while (sigue() && (await adb(c, ["shell", "getprop", "sys.boot_completed"])).stdout.trim() !== "1") {
     if (Date.now() > limite) throw new Error("Android no terminó de arrancar");
-    await esperar(2000);
+    await esperar(1000);
   }
-  const apk = path.join(c.dir, "FreeMyTV.apk");
-  await bajarComprobado(FREE_MY_TV, apk);
-  const r = await adb(c, ["install", "-r", apk], 120_000);
-  await fs.rm(apk, { force: true });
-  if (r.codigo !== 0) throw new Error(r.stderr || r.stdout);
+}
+
+const APP_INICIO = "io.freemytv";
+const INICIO_GOOGLE = "com.google.android.apps.tv.launcherx";
+
+/**
+ * La primera vez deja Free My TV como pantalla de inicio: sin anuncios y sin pedir una cuenta. El inicio de Google se
+ * apaga, no se borra (Free My TV lo devuelve con un botón). Si falla, la tele sirve igual y se intenta al volver a encenderla.
+ */
+export async function ponerFreeMyTv(c: CasaTele, espera = 240_000): Promise<void> {
+  // No «free-my-tv»: esa la dejaban las versiones que no lo ponían de inicio, y a veces con la app perdida.
+  const marca = path.join(c.dir, "inicio-listo");
+  if (existsSync(marca)) return;
+  await esperarAndroid(c, espera);
+  const puesta = async () => (await adb(c, ["shell", "pm", "path", APP_INICIO])).stdout.startsWith("package:");
+  if (!(await puesta())) {
+    const apk = path.join(c.dir, "FreeMyTV.apk");
+    await bajarComprobado(FREE_MY_TV, apk);
+    // Play Protect puede preguntar en la pantalla de la tele: lo responde la persona, Geeper no lo salta.
+    const r = await adb(c, ["install", "-r", apk], 600_000);
+    await fs.rm(apk, { force: true });
+    if (r.codigo !== 0) throw new Error(r.stderr || r.stdout);
+  }
+  // Sin su propio inicio puesto no se apaga el de Google: la tele se quedaría sin ninguno.
+  if (!(await puesta())) throw new Error("Free My TV no quedó instalada");
+  const r = await adb(c, ["shell", "cmd", "package", "set-home-activity", "--user", "0", `${APP_INICIO}/.HomeActivity`]);
+  if (!/success/i.test(r.stdout)) throw new Error(r.stderr || r.stdout);
+  await adb(c, ["shell", "pm", "disable-user", "--user", "0", INICIO_GOOGLE]);
+  await adb(c, ["shell", "input", "keyevent", "HOME"]);
+  // Android guarda en el disco cuando quiere: si la tele se corta antes, la app se pierde.
+  if ((await adb(c, ["shell", "sync"], 60_000)).codigo !== 0) throw new Error("No se pudo guardar en el disco de la tele");
   await fs.writeFile(marca, "");
 }
 

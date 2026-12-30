@@ -13,7 +13,7 @@
  */
 import { anotarUso, tokensDeChat } from "./uso-modelos";
 import { spawn, type ChildProcess } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync, statSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { preguntarLmStudio } from "./lmstudio-local";
@@ -60,8 +60,24 @@ export const qwen4CodigoDisponible = () => existsSync(LLAMA_SERVER) && existsSyn
  * Gemma 4 26B sacado del Ollama de MPT (`llama traer-de-ollama gemma4:26b`).
  */
 const QWEN_MTP = path.join(ESTUDIO, "modelos", "gguf", "Qwen3.8-27B-UD-IQ3_S.gguf");
-export const LLAMA_MODELO =
-  process.env.GEEPER_LLAMA_MODELO ?? (existsSync(QWEN_MTP) ? QWEN_MTP : path.join(ESTUDIO, "modelos", "gguf", "gemma4-26b.gguf"));
+const GEMMA_26 = path.join(ESTUDIO, "modelos", "gguf", "gemma4-26b.gguf");
+
+/**
+ * El primero de los `preferidos` que esté; si no hay ninguno, el modelo más liviano de la carpeta: en una computadora
+ * de 16 GB los de siempre no caben, y sin esto la IA local decía que faltaba Docker teniendo otro modelo bajado.
+ */
+export function modeloEnDisco(preferidos: readonly string[]): string {
+  const hay = preferidos.find((p) => existsSync(p));
+  if (hay) return hay;
+  const dir = path.dirname(preferidos[0]!);
+  const otros = (existsSync(dir) ? readdirSync(dir) : [])
+    .filter((f) => f.endsWith(".gguf") && !/-borrador\.gguf$|mmproj|-\d{5}-of-\d{5}\.gguf$/i.test(f))
+    .map((f) => ({ f: path.join(dir, f), bytes: statSync(path.join(dir, f), { throwIfNoEntry: false })?.size ?? 0 }))
+    .filter((m) => m.bytes > 0)
+    .sort((a, b) => a.bytes - b.bytes);
+  return otros[0]?.f ?? preferidos.at(-1)!;
+}
+export const LLAMA_MODELO = process.env.GEEPER_LLAMA_MODELO ?? modeloEnDisco([QWEN_MTP, GEMMA_26]);
 /**
  * Borrador de Gemma 4 (la capa «draft» del mismo modelo de Ollama): decodificación especulativa, misma
  * respuesta y más rápida. Si no está, se usa sin él. `GEEPER_LLAMA_BORRADOR=0` lo apaga.

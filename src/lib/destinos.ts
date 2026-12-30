@@ -50,7 +50,6 @@ export const DESTINOS: Destino[] = [
   { id: "invitaciones", ruta: "/invitaciones/nueva", seccion: "/invitaciones", grupo: "crear", dentroDe: "webs" },
   { id: "webs", ruta: "/webs/nueva", seccion: "/webs", grupo: "crear", enMenu: "websInvitaciones" },
   { id: "juegos", ruta: "/juegos", grupo: "crear" },
-  { id: "tv", ruta: "/tv", grupo: "crear" },
   { id: "tablero", ruta: "/tablero", grupo: "crear", dentroDe: "crearImagen" },
   { id: "imagenes", ruta: "/workflows", grupo: "crear" },
   { id: "editarFoto", ruta: "/editar/foto", grupo: "editar", dentroDe: "crearImagen" },
@@ -78,6 +77,8 @@ export const DESTINOS: Destino[] = [
   { id: "configuracion", ruta: "/configuracion", grupo: "aparte" },
   { id: "sistema", ruta: "/sistema", grupo: "aparte", dentroDe: "configuracion" },
   { id: "trabajos", ruta: "/trabajos", grupo: "aparte" },
+  // Fuera del menú a pedido del dueño: la tele tiene su botón. Las listas guardadas siguen en su página (se llega con el buscador).
+  { id: "tv", ruta: "/tv", grupo: "aparte" },
 ];
 
 /** Acciones directas compartidas por Ctrl+K y el asistente, sin duplicar el menú lateral. */

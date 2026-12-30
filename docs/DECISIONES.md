@@ -2910,9 +2910,12 @@ sin pasar por la IA. Lo delicado se avisa hablando, pero se aprueba en la pantal
 
 **La tele** la instala Geeper con un clic, en Configuración → General (`src/lib/tele-emulador.ts`): el emulador oficial de Android con la imagen de Google TV.
 
-- **En su propia ventana, no en el navegador:** el visor de navegador no tiene versión de Mac, y el emulador ya usa la tarjeta y el sonido de cada computadora. En Linux, si está el comando
-  `~/.local/bin/tele` (la PC del dueño), manda ese y se ve en el navegador, como antes.
-- **Siempre a un clic** (lo pidió el dueño): un botón en el encabezado de todas las secciones, arriba en «Canales en vivo» y en Configuración. Al encenderla se abre sola. El botón no sale desde otro
+- **Se ve en el navegador, igual en los tres sistemas** (lo pidió el dueño): el emulador corre oculto y la página `/tv/tele` muestra su imagen y su sonido y le pasa el teclado y el mouse. Los saca de Android el
+  servidor de scrcpy 5.2 (Apache 2.0, SHA-256 fijada, 735 KB que se bajan la primera vez); Geeper los reenvía (`src/lib/tele-ver.ts`) y el navegador los descifra con WebCodecs, sin dependencias nuevas.
+  Medido en un Mac M4: ~55 cuadros por segundo a 1080p y ~16 ms entre la tecla y el cuadro. Una sola pestaña a la vez. Cerrar la pestaña no apaga la tele: se apaga en la página o en Geeper.
+  Oculto, el emulador dibujaría con el procesador: se le pide la tarjeta (`-gpu host`) y, si se cierra al arrancar, se deja que elija.
+  En Linux, si está el comando `~/.local/bin/tele` (la PC del dueño), manda ese con su propia página, como antes.
+- **Siempre a un clic** (lo pidió el dueño): un botón en el encabezado de todas las secciones, y en Configuración, con «Ver TV» siempre visible: si está apagada, la página la enciende. «Canales en vivo» salió del menú y de Configuración (2026-12-29, lo pidió el dueño). El botón no sale desde otro
   equipo, porque la tele sólo se ve en esta computadora. Las apps a pantalla completa tapan el encabezado.
 - **En la PC del dueño no depende de los servicios de usuario de Linux:** tras un reinicio de WSL pueden no arrancar y la tele «no respondía». Entonces el comando `tele` la corre suelta.
 - **Sin Java, administrador ni Android Studio:** se bajan los tres archivos oficiales de Google con versión y SHA-256 fijadas, y el aparato virtual se escribe a mano (`ajustesTele`). Las
@@ -2920,7 +2923,8 @@ sin pasar por la IA. Lo delicado se avisa hablando, pero se aprueba en la pantal
 - **Pesa:** 1,3 GB de descarga y 20 GB libres. Si se corta, no repite los archivos que ya quedaron completos. «Desinstalar» borra todo.
 - **Pide virtualización** (en Windows, «Plataforma del hipervisor de Windows»; en Linux, KVM). Se mira antes de abrir y, si falta, se explica cómo activarla: Geeper no puede hacerlo sin administrador.
 - **adb y puerto propios** (5238 y 5584), para no cortar el teléfono que alguien tenga conectado.
-- En Mac, sólo chip Apple y apps de 64 bits. Free My TV se instala sola; el inicio sigue siendo el de Google.
+- En Mac, sólo chip Apple y apps de 64 bits. Free My TV se instala sola y **es la pantalla de inicio** (2026-12-29, lo pidió el dueño): el de Google insiste en
+  entrar con una cuenta. El de Google queda apagado, no borrado. Si Play Protect pregunta, responde la persona. No se incluyen apps de canales sin licencia (XuperTV, Magis TV).
 
 **La isla** (Islote) vive ahora en `islote/` y va dentro del instalador de cada sistema (`scripts/escritorio/armar-islote.ts`, unos 50 MB). Encenderla la pone en su lugar, sin administrador, y si Geeper
 trae una más nueva la reemplaza (`src/lib/islote.ts`). Se trajo aquí porque sólo estaba en la PC del dueño: nadie más podía tenerla. El código de `products/islote` queda como historia; se cambia aquí.
