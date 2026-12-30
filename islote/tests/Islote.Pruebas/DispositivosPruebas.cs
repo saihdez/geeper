@@ -65,4 +65,8 @@ public class DispositivosPruebas
         Assert.Equal("Ctrl + Alt + Mayús + Espacio", Atajos.Escrito(' ', true, mac: false));
         Assert.Equal("⌃⌥P", Atajos.Escrito('P', false, mac: true));
     }
+
+    [Fact]
+    public void Cada_atajo_tiene_su_tecla_en_Mac() =>
+        Assert.Equal(Atajos.Todos.Length, Atajos.Todos.Select(a => Mac.Codigo(a.Tecla)).Distinct().Count());
 }

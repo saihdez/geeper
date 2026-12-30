@@ -118,6 +118,11 @@ exec "${process.execPath}" -e 'const fs=require("fs"),v=process.env.ANDROID_AVD_
     expect(fs.readFileSync(path.join(c.dir, "tele.log"), "utf8")).toContain("sin memoria");
   }, 30_000);
 
+  it("si el sistema decía que podía virtualizar y al arrancar no pudo, lo explica igual", async () => {
+    const c = await conGuiones("a-medias", '[ "$1" = -accel-check ] && exit 0\necho "qemu: failed to initialize WHPX: Invalid argument"; exit 1');
+    expect(await abrirTele(c, 20_000)).toBe("virtualizacion");
+  }, 30_000);
+
   it.skipIf(process.platform === "darwin")("sin virtualización lo dice antes de intentar abrirla", async () => {
     const c = await conGuiones("sin-kvm", "exit 8");
     expect(await abrirTele(c, 20_000)).toBe("virtualizacion");

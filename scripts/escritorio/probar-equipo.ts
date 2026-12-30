@@ -11,7 +11,7 @@ import path from "node:path";
 import { estadoIslote, pedirIslote } from "@/lib/islote";
 import { correr } from "@/lib/proceso";
 import { ESTUDIO } from "@/lib/rutas";
-import { abrirTele, borrarTele, CASA, cerrarTele, estadoInstalacion, instalarTele, teleAbierta, teleInstalada } from "@/lib/tele-emulador";
+import { abrirTele, borrarTele, CASA, type CasaTele, cerrarTele, estadoInstalacion, instalarTele, teleAbierta, teleInstalada } from "@/lib/tele-emulador";
 
 if (!process.env.GEEPER_HERRAMIENTAS) throw new Error("Falta GEEPER_HERRAMIENTAS: la prueba borra lo que instala, no puede ir en la carpeta de siempre.");
 const inicio = Date.now();
@@ -30,6 +30,23 @@ async function isla() {
   exigir(!(await pedirIslote("apagar", 30_000)).abierto, "la isla se cierra");
 }
 
+async function encender(casa: CasaTele) {
+  const motivo = await abrirTele(casa, 240_000);
+  if (motivo) {
+    const registro = readFileSync(path.join(CASA.dir, "tele.log"), "utf8");
+    // Las máquinas de GitHub son virtuales: a veces dicen que pueden y al arrancar no. Fuera de ahí, es un fallo.
+    if (process.env.GITHUB_ACTIONS && /HV_UNSUPPORTED|failed to initialize WHPX/.test(registro)) {
+      if (process.platform === "win32") exigir(motivo === "virtualizacion", "Geeper explica que falta la virtualización");
+      return decir("SIN COMPROBAR: esta máquina virtual carga Google TV, pero no la puede encender");
+    }
+    console.log(`${motivo}; memoria libre ${Math.round(os.freemem() / 1e9)} GB\n${registro.slice(-5000)}`);
+  }
+  exigir(motivo === null, "la tele enciende");
+  for (let n = 0; n < 240 && !existsSync(path.join(CASA.dir, "free-my-tv")); n++) await esperar(1000);
+  exigir(existsSync(path.join(CASA.dir, "free-my-tv")), "Android termina de arrancar y Free My TV queda instalada");
+  exigir(await teleAbierta(), "la tele sigue encendida");
+}
+
 async function tele() {
   instalarTele();
   for (let dicho = ""; !teleInstalada(); await esperar(1000)) {
@@ -44,18 +61,7 @@ async function tele() {
   // Las máquinas de GitHub con Windows o Mac no dejan virtualizar: ahí se comprueba que el emulador arranque y lo diga.
   const casa = { ...CASA, extra: ["-no-window", "-gpu", "swiftshader"] };
   if (acelera) {
-    const motivo = await abrirTele(casa, 240_000);
-    const registro = readFileSync(path.join(CASA.dir, "tele.log"), "utf8");
-    // La Mac de GitHub es virtual y dice que sí puede, pero al arrancar no: hasta ahí llega la prueba.
-    if (motivo && registro.includes("HV_UNSUPPORTED")) decir("esta Mac es virtual: el emulador carga Google TV, pero no la puede encender");
-    else if (motivo) console.log(`${motivo}; memoria libre ${Math.round(os.freemem() / 1e9)} GB\n${registro.slice(-5000)}`);
-    else decir("bien: la tele enciende");
-    if (motivo && !registro.includes("HV_UNSUPPORTED")) throw new Error("FALLÓ: la tele enciende");
-    if (!motivo) {
-    for (let n = 0; n < 240 && !existsSync(path.join(CASA.dir, "free-my-tv")); n++) await esperar(1000);
-    exigir(existsSync(path.join(CASA.dir, "free-my-tv")), "Android termina de arrancar y Free My TV queda instalada");
-    exigir(await teleAbierta(), "la tele sigue encendida");
-    }
+    await encender(casa);
   } else {
     decir("este equipo no tiene virtualización: la tele no se puede encender aquí");
     const version = await correr(emulador, ["-version"], { permitirFallo: true, timeout: 60_000 });

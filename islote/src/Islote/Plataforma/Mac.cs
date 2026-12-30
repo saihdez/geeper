@@ -156,10 +156,12 @@ public sealed partial class Mac : Sistema
         return s_oyente != 0 || InstallEventHandler(GetApplicationEventTarget(), (nint)(delegate* unmanaged<nint, nint, nint, int>)&Tocado, 1, apretar, 0, out s_oyente) == 0;
     }
 
+    /// <summary>El número que Mac le da a cada tecla. Toda tecla de `Atajos.Todos` necesita el suyo.</summary>
+    public static uint Codigo(char tecla) => tecla switch { ' ' => 49, 'V' => 9, 'F' => 3, 'G' => 5, 'H' => 4, 'P' => 35, _ => throw new ArgumentOutOfRangeException(nameof(tecla)) };
+
     protected override bool PonerAtajo(int id, char tecla, bool mayus)
     {
-        uint codigo = tecla switch { ' ' => 49, 'V' => 9, 'F' => 3, 'G' => 5, 'P' => 35, _ => throw new ArgumentOutOfRangeException(nameof(tecla)) };
-        if (RegisterEventHotKey(codigo, 0x1800u | (mayus ? 0x200u : 0), new() { Firma = 0x49534C54, Numero = (uint)id }, GetApplicationEventTarget(), 0, out var puesto) != 0) return false;
+        if (RegisterEventHotKey(Codigo(tecla), 0x1800u | (mayus ? 0x200u : 0), new() { Firma = 0x49534C54, Numero = (uint)id }, GetApplicationEventTarget(), 0, out var puesto) != 0) return false;
         _atajos.Add(puesto);
         return true;
     }

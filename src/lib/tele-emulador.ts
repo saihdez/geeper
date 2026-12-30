@@ -227,7 +227,8 @@ async function abrir(c: CasaTele, espera: number): Promise<NoAbrio | null> {
     }
   }
   if (!cerrada) matarArbol(p);
-  return "fallo";
+  // A veces el sistema dice que puede virtualizar y al arrancar no: tiene el mismo arreglo.
+  return /failed to initialize (WHPX|KVM)/i.test(await fs.readFile(path.join(c.dir, "tele.log"), "utf8").catch(() => "")) ? "virtualizacion" : "fallo";
 }
 
 /** La primera vez deja instalado Free My TV (un inicio sin anuncios). Si falla, la tele sirve igual y se intenta al volver a encenderla. */
