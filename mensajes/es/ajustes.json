@@ -27,7 +27,23 @@
     "apagando": "Apagando la tele…",
     "ver": "Ver TV",
     "memoria": "No hay memoria libre para encender la tele. Cierra otros programas e inténtalo de nuevo.",
-    "fallo": "La tele no respondió. Inténtalo de nuevo en un minuto."
+    "fallo": "La tele no respondió. Inténtalo de nuevo en un minuto.",
+    "tituloMac": "Google TV en tu Mac",
+    "ayudaInstalar": "Un Google TV en una ventana de tu Mac, gratis. Baja 1,3 GB y necesita 20 GB libres. Al instalarla aceptas las condiciones de Android, de Google.",
+    "condiciones": "Leer las condiciones",
+    "instalar": "Instalar",
+    "descargando": "Descargando… {n}%",
+    "preparando": "Preparando…",
+    "ayudaMac": "Se abre en su propia ventana. Muévete con las flechas, elige con Enter y vuelve con Esc. Usa bastante memoria: apágala cuando no la uses.",
+    "quitar": "Desinstalar",
+    "quitando": "Desinstalando la tele…",
+    "confirmarQuitar": "¿Desinstalar la tele? Se borran también las apps y las cuentas que pusiste en ella.",
+    "error": {
+      "espacio": "No hay espacio: la tele necesita 20 GB libres. Borra algo e inténtalo de nuevo.",
+      "red": "Se cortó la descarga. Revisa tu internet e inténtalo de nuevo: lo que ya bajó completo no se repite.",
+      "archivo": "El archivo que llegó no es el oficial de Google y no se instaló. Inténtalo de nuevo.",
+      "fallo": "La tele no se pudo instalar. Inténtalo de nuevo."
+    }
   },
   "explorador": {
     "titulo": "Explorador de archivos",

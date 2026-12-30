@@ -2896,3 +2896,17 @@ sin pasar por la IA. Lo delicado se avisa hablando, pero se aprueba en la pantal
 - **`Ctrl+Alt+H`** empieza a hablar. Desde otro programa lo hace Islote: abre `/?geepy=1` con el botón elegido y falta un Enter. Un enlace nunca enciende el micrófono solo: cualquier web podría abrirlo.
 
 **Sin hacer:** hablarle con Geeper cerrado, los recordatorios y el portapapeles.
+
+## 154. La tele también en Mac, en su propia ventana (2026-12-29)
+
+En Linux la tele es un comando de esta PC y se ve en el navegador. En una Mac con Apple Silicon la instala Geeper con un clic, en Configuración → General (`src/lib/tele-mac.ts`).
+
+- **Ventana propia, no el navegador:** el visor de Linux no tiene versión de Mac, y allí el emulador ya usa la tarjeta y el sonido de la Mac.
+- **Sin Java, administrador ni Android Studio:** se bajan los tres archivos oficiales de Google con versión y SHA-256 fijadas, y el aparato virtual se escribe a mano (`ajustesTele`). Las
+  condiciones de Google se aceptan al pulsar «Instalar», con el enlace al lado.
+- **Pesa:** 1,3 GB de descarga y 20 GB libres (la imagen abierta ocupa 8,6). Si se corta, no repite los archivos que ya quedaron completos. «Desinstalar» borra todo.
+- **Sólo apps de 64 bits:** la imagen para Apple Silicon no abre las de 32. No hay versión para Mac con Intel, igual que el instalador de Geeper.
+- Free My TV se instala sola la primera vez; la pantalla de inicio sigue siendo la de Google.
+
+**Comprobado en Linux** con la misma lógica y la imagen x86: crear el aparato en una carpeta con espacios, encender, instalar, apagar y volver a encender. **Falta probarla en una Mac real:** los Mac de
+GitHub no pueden correr el emulador.
