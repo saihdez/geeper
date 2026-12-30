@@ -12,6 +12,8 @@ import { estadoIslote, pedirIslote } from "@/lib/islote";
 import { correr } from "@/lib/proceso";
 import { ESTUDIO } from "@/lib/rutas";
 import { abrirTele, borrarTele, CASA, type CasaTele, cerrarTele, estadoInstalacion, instalarTele, teleAbierta, teleInstalada } from "@/lib/tele-emulador";
+import { LectorScrcpy, Separador } from "@/lib/tele-flujo";
+import { flujoTele, mandarATele } from "@/lib/tele-ver";
 
 if (!process.env.GEEPER_HERRAMIENTAS) throw new Error("Falta GEEPER_HERRAMIENTAS: la prueba borra lo que instala, no puede ir en la carpeta de siempre.");
 const inicio = Date.now();
@@ -30,6 +32,25 @@ async function isla() {
   exigir(!(await pedirIslote("apagar", 30_000)).abierto, "la isla se cierra");
 }
 
+/** Lo que recibe la página `/tv/tele`: una imagen entera y sonido. */
+async function ver(casa: CasaTele) {
+  const lector = flujoTele(casa).getReader();
+  const separador = new Separador();
+  const canales = [new LectorScrcpy(), new LectorScrcpy()];
+  const llego = [false, false];
+  const tope = setTimeout(() => void lector.cancel(), 90_000);
+  while (!llego.every(Boolean)) {
+    const { done, value } = await lector.read();
+    if (done) break;
+    for (const { canal, datos } of separador.leer(value)) if (canales[canal]?.leer(datos).some((p) => p.tipo === "cuadro" && p.clave)) llego[canal] = true;
+  }
+  clearTimeout(tope);
+  exigir(llego[0]!, "la imagen de la tele llega para verla en el navegador");
+  exigir(llego[1]!, "el sonido de la tele llega también");
+  exigir(mandarATele({ tipo: "tecla", tecla: "abajo", baja: true, repite: 0 }) && mandarATele({ tipo: "tecla", tecla: "abajo", baja: false, repite: 0 }), "el control de la tele responde");
+  await lector.cancel();
+}
+
 async function encender(casa: CasaTele) {
   const motivo = await abrirTele(casa, 240_000);
   if (motivo) {
@@ -45,6 +66,7 @@ async function encender(casa: CasaTele) {
   for (let n = 0; n < 240 && !existsSync(path.join(CASA.dir, "inicio-listo")); n++) await esperar(1000);
   exigir(existsSync(path.join(CASA.dir, "inicio-listo")), "Android termina de arrancar y Free My TV queda de inicio");
   exigir(await teleAbierta(), "la tele sigue encendida");
+  await ver(casa);
 }
 
 async function tele() {
