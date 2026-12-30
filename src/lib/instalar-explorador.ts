@@ -1,7 +1,7 @@
 /**
  * Instala rustyfiles con un clic: el archivo oficial de su última versión en GitHub, comprobado con la
  * huella SHA-256 que publica GitHub. En Windows (y desde WSL) corre su instalador, que no pide
- * administrador; en Mac copia la app a Aplicaciones. Al terminar lo deja como explorador predeterminado
+ * administrador; en Mac copia la app a Aplicaciones; en Linux abre su AppImage en la carpeta de la persona. Al terminar lo deja como explorador predeterminado
  * (`ponerPredeterminado`).
  */
 import { createHash } from "node:crypto";
@@ -9,15 +9,15 @@ import { existsSync } from "node:fs";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { datosLocales, lanzar, LUGAR, rutaRustyfiles, type Lugar } from "./explorador";
+import { datosLinux, datosLocales, lanzar, LUGAR, rutaRustyfiles, type Lugar } from "./explorador";
 import { bajar, copiarDeDmg, estadoDescarga, type EstadoInstalacion } from "./instalar-craft";
 import { correr } from "./proceso";
 
 const ULTIMA = "https://api.github.com/repos/gelenmedya/rustyfiles/releases/latest";
 
-/** El instalador de esta computadora, o null donde rustyfiles todavía no sirve (Linux: es experimental). */
+/** El instalador de esta computadora, o null donde rustyfiles no sirve (otros procesadores en Linux). */
 export function archivoRustyfiles(lugar: Lugar, arch: string): string | null {
-  if (lugar === "linux") return null;
+  if (lugar === "linux") return arch === "x64" ? "rustyfiles-linux-x86_64.AppImage" : arch === "arm64" ? "rustyfiles-linux-aarch64.AppImage" : null;
   if (lugar === "mac") return "rustyfiles-mac.dmg";
   return arch === "arm64" ? "rustyfiles-win-arm64-Setup.exe" : "rustyfiles-win-Setup.exe";
 }
@@ -31,15 +31,45 @@ export function descargaVerificable(version: unknown, archivo: string): { url: s
 }
 
 const ID_MAC = "com.rustyfiles.mac";
+/** El nombre que usa rustyfiles para sí mismo: así su propio interruptor en Ajustes lo reconoce y lo puede quitar. */
+const ID_LINUX = "com.rustyfiles.linux.desktop";
+
+/** La ficha del programa en Linux: sale en el menú y puede abrir carpetas (función pura). Sin espacios en la ruta no lleva comillas: xdg-mime no las entiende. */
+export function fichaLinux(programa: string): string {
+  const orden = /[\s"'\\><~|&;$*?#()`]/.test(programa) ? `"${programa.replace(/(["`$\\])/g, "\\$1")}"` : programa;
+  const icono = path.posix.join(path.posix.dirname(programa), "rustyfiles.png");
+  return `[Desktop Entry]\nType=Application\nName=rustyfiles\nExec=${orden} %U\nIcon=${icono}\nTerminal=false\nCategories=System;FileTools;FileManager;Utility;Core;\nMimeType=inode/directory;\n`;
+}
+
+/**
+ * Abre el AppImage en su carpeta en vez de correrlo entero: así no pide FUSE, que muchos Linux ya no traen.
+ * La copia anterior sólo se quita cuando la nueva está completa.
+ */
+async function ponerEnLinux(appimage: string, tmp: string): Promise<void> {
+  await correr(appimage, ["--appimage-extract"], { cwd: tmp, timeout: 300_000, signal: null });
+  const destino = path.join(datosLinux(), "rustyfiles-app"); // «rustyfiles» a secas es de sus propios datos
+  const nuevo = `${destino}.nuevo`;
+  await fs.mkdir(datosLinux(), { recursive: true });
+  await fs.rm(nuevo, { recursive: true, force: true });
+  await fs.cp(path.join(tmp, "squashfs-root"), nuevo, { recursive: true, verbatimSymlinks: true });
+  await fs.access(path.join(nuevo, "AppRun"));
+  await fs.rm(destino, { recursive: true, force: true });
+  await fs.rename(nuevo, destino);
+  const fichas = path.join(datosLinux(), "applications");
+  await fs.mkdir(fichas, { recursive: true });
+  await fs.writeFile(path.join(fichas, ID_LINUX), fichaLinux(path.join(destino, "AppRun")));
+}
 
 /**
  * Las órdenes que dejan rustyfiles como explorador predeterminado (función pura).
  * - Mac: las mismas dos que su botón «Default file manager»: «Mostrar en Finder» y abrir carpetas. macOS 27
  *   rechaza la segunda (-50) para cualquier app: ahí las carpetas del escritorio siguen en Finder.
+ * - Linux: el programa que abre las carpetas (`inode/directory`), sólo para esta persona.
  * - Windows: abrirlo. En su primera ventana lo pregunta y basta un «Sí». Geeper no escribe esas claves del
  *   registro: hacerlo sin preguntar es lo que hacía que Defender tomara su instalador por un troyano.
  */
 export function ordenesPredeterminado(lugar: Lugar, rustyfiles: string): [string, string[]][] {
+  if (lugar === "linux") return [["xdg-mime", ["default", ID_LINUX, "inode/directory"]]];
   if (lugar !== "mac") return [[rustyfiles, []]];
   const carpetas = `ObjC.import("CoreServices"); $.LSSetDefaultRoleHandlerForContentType($("public.folder"), 0xFFFFFFFF, $("${ID_MAC}"))`;
   return [
@@ -51,7 +81,7 @@ export function ordenesPredeterminado(lugar: Lugar, rustyfiles: string): [string
 /** Si algo no se puede, rustyfiles queda instalado igual y Geeper lo usa: no es un fallo de la instalación. */
 async function ponerPredeterminado(rustyfiles: string): Promise<void> {
   for (const orden of ordenesPredeterminado(LUGAR, rustyfiles)) {
-    await (LUGAR === "mac" ? correr(...orden, { timeout: 30_000, signal: null }) : lanzar(orden))
+    await (LUGAR === "mac" || LUGAR === "linux" ? correr(...orden, { timeout: 30_000, signal: null }) : lanzar(orden))
       .catch((e: unknown) => console.error("rustyfiles como predeterminado:", e));
   }
 }
@@ -77,12 +107,13 @@ async function instalar(): Promise<void> {
     throw new Error("El archivo descargado no coincide con la suma oficial: no se instaló (puede ser la red; prueba de nuevo)");
   }
   // Desde WSL el instalador va en el disco de Windows, que es donde corre.
-  const tmp = await fs.mkdtemp(path.join(LUGAR === "mac" ? os.tmpdir() : path.join(await datosLocales(), "Temp"), "geeper-rustyfiles-"));
+  const tmp = await fs.mkdtemp(path.join(LUGAR === "mac" || LUGAR === "linux" ? os.tmpdir() : path.join(await datosLocales(), "Temp"), "geeper-rustyfiles-"));
   try {
     const ruta = path.join(tmp, archivo);
     await fs.writeFile(ruta, contenido, { mode: 0o755 });
     i.estado = { fase: "descomprimiendo", progreso: 1, detalle: "Instalando…" };
     if (LUGAR === "mac") await copiarDeDmg(ruta, "/Applications", path.join(tmp, "montaje"));
+    else if (LUGAR === "linux") await ponerEnLinux(ruta, tmp);
     else await correr(ruta, ["--silent"], { timeout: 300_000, signal: null });
   } catch (e) {
     // El antivirus borra o bloquea el instalador, que aún no lleva firma (desde WSL se ve como EINVAL): no se esquiva.
