@@ -1,15 +1,15 @@
 /**
  * Instala rustyfiles con un clic: el archivo oficial de su última versión en GitHub, comprobado con la
  * huella SHA-256 que publica GitHub. En Windows (y desde WSL) corre su instalador, que no pide
- * administrador; en Mac copia la app a Aplicaciones. No lo pone como explorador de todo Windows: eso lo
- * pregunta rustyfiles la primera vez que se abre.
+ * administrador; en Mac copia la app a Aplicaciones. Al terminar lo deja como explorador predeterminado
+ * (`ponerPredeterminado`).
  */
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { datosLocales, LUGAR, rutaRustyfiles, type Lugar } from "./explorador";
+import { datosLocales, lanzar, LUGAR, rutaRustyfiles, type Lugar } from "./explorador";
 import { bajar, copiarDeDmg, estadoDescarga, type EstadoInstalacion } from "./instalar-craft";
 import { correr } from "./proceso";
 
@@ -28,6 +28,32 @@ export function descargaVerificable(version: unknown, archivo: string): { url: s
   const a = Array.isArray(lista) ? lista.find((x) => x.name === archivo) : undefined;
   const sha256 = /^sha256:([a-f0-9]{64})$/i.exec(a?.digest ?? "")?.[1]?.toLowerCase();
   return sha256 && a?.browser_download_url?.startsWith("https://github.com/gelenmedya/rustyfiles/releases/") ? { url: a.browser_download_url, sha256 } : null;
+}
+
+const ID_MAC = "com.rustyfiles.mac";
+
+/**
+ * Las órdenes que dejan rustyfiles como explorador predeterminado (función pura).
+ * - Mac: las mismas dos que su botón «Default file manager»: «Mostrar en Finder» y abrir carpetas. macOS 27
+ *   rechaza la segunda (-50) para cualquier app: ahí las carpetas del escritorio siguen en Finder.
+ * - Windows: abrirlo. En su primera ventana lo pregunta y basta un «Sí». Geeper no escribe esas claves del
+ *   registro: hacerlo sin preguntar es lo que hacía que Defender tomara su instalador por un troyano.
+ */
+export function ordenesPredeterminado(lugar: Lugar, rustyfiles: string): [string, string[]][] {
+  if (lugar !== "mac") return [[rustyfiles, []]];
+  const carpetas = `ObjC.import("CoreServices"); $.LSSetDefaultRoleHandlerForContentType($("public.folder"), 0xFFFFFFFF, $("${ID_MAC}"))`;
+  return [
+    ["defaults", ["write", "-g", "NSFileViewer", "-string", ID_MAC]],
+    ["osascript", ["-l", "JavaScript", "-e", carpetas]],
+  ];
+}
+
+/** Si algo no se puede, rustyfiles queda instalado igual y Geeper lo usa: no es un fallo de la instalación. */
+async function ponerPredeterminado(rustyfiles: string): Promise<void> {
+  for (const orden of ordenesPredeterminado(LUGAR, rustyfiles)) {
+    await (LUGAR === "mac" ? correr(...orden, { timeout: 30_000, signal: null }) : lanzar(orden))
+      .catch((e: unknown) => console.error("rustyfiles como predeterminado:", e));
+  }
 }
 
 // En globalThis: Next carga cada ruta por separado y el avance tiene que ser uno solo.
@@ -65,7 +91,9 @@ async function instalar(): Promise<void> {
   } finally {
     await fs.rm(tmp, { recursive: true, force: true }).catch(() => {});
   }
-  if (!(await rutaRustyfiles())) throw new Error("El instalador terminó, pero rustyfiles no quedó instalado.");
+  const instalado = await rutaRustyfiles();
+  if (!instalado) throw new Error("El instalador terminó, pero rustyfiles no quedó instalado.");
+  await ponerPredeterminado(instalado);
   i.estado = { fase: "lista", progreso: 1, detalle: "" };
 }
 
