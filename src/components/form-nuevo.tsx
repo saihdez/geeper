@@ -86,6 +86,59 @@ function useEstiloVideo(partida: EstiloGeneracion) {
   return { manual, setEstilo, setSetup, estilo, setup };
 }
 
+const idiomaDe = (plantillas: Plantilla[] | undefined, slug: string) => plantillas?.find((x) => x.slug === slug)?.datos.voz?.idioma ?? "es";
+
+/** Un pedido suelto puede ser un clip sin voz; si lo escrito se contradice, primero lo decide la persona. */
+function conVozOSin(suelto: boolean, elegido: boolean | undefined, sugerido: ReturnType<typeof useIdeaVideo>["sugerido"]) {
+  return { clip: suelto && (elegido ?? sugerido.clip), decidirVoz: suelto && sugerido.contradiccion && elegido === undefined };
+}
+
+/** Si el video es para el negocio: sus ajustes de partida, lo que se sabe de él y sus temas. */
+function useParaNegocio(alEntrar: boolean) {
+  const [negocio, setNegocio] = useState(alEntrar);
+  const { perfil } = usePerfil();
+  const { datos: delNegocio, cambiar } = useMemoria();
+  const valores = negocio && perfil ? valoresPara(perfil, "nuevo-video") : null;
+  const propios = negocio ? temasPropios(delNegocio?.memoria.diferencia) : [];
+  return { negocio, setNegocio, perfil, valores, delNegocio, cambiar, propios };
+}
+
+function ParaQuien({ negocio, nombre, elegir }: { negocio: boolean; nombre?: string; elegir: (con: boolean) => void }) {
+  const t = useTranslations("nuevo");
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      {[false, true].map(con => <button type="button" key={String(con)} className="opcion" aria-pressed={negocio === con}
+        onClick={() => elegir(con)}>{con ? t("conNegocio", { nombre: nombre || t("miNegocio") }) : t("libre")}</button>)}
+    </div>
+  );
+}
+
+/** Para el negocio: sus temas, las ideas anotadas y lo que busca la gente. Cada uno llena la última línea. */
+function AyudasTema({ propios, temas, setTemas, plantilla, importa }: { propios: string[]; temas: string; setTemas: (v: string) => void; plantilla: string; importa: boolean }) {
+  const t = useTranslations("nuevo");
+  const escrito = ultimaLinea(temas);
+  const usar = (tema: string) => setTemas(cambiarUltimaLinea(temas, tema));
+  return (
+    <>
+      {!importa && propios.length > 0 && (
+        <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label={t("temasNegocio")}>
+          {propios.map((tema) => (
+            <button key={tema} type="button" className="rounded-full border border-borde px-3 py-1 text-left text-xs hover:border-cyan-700" onClick={() => usar(tema)}>{tema}</button>
+          ))}
+        </div>
+      )}
+      {!importa && (
+        <>
+          <MisIdeas alUsar={usar} />
+          <GuardarIdea texto={escrito} origen="escrita" etiqueta={t("guardarTema")} />
+        </>
+      )}
+      <SugerenciasBusqueda consulta={escrito} alElegir={usar} texto={t("tocaTema")} />
+      {!importa && <IdeasTema plantilla={plantilla} escrito={escrito} alElegir={usar} />}
+    </>
+  );
+}
+
 export function FormNuevo({ puente }: { puente?: React.Ref<PuenteIdea> }) {
   const router = useRouter();
   const t = useTranslations("nuevo");
@@ -105,14 +158,12 @@ export function FormNuevo({ puente }: { puente?: React.Ref<PuenteIdea> }) {
   // Varios videos desde una tabla (tabla-videos.ts): si hay tabla, manda ella.
   const [tabla, setTabla] = useState("");
   const [verTabla, setVerTabla] = useState(false);
-  const [negocio, setNegocio] = useState(params.get("negocio") === "1");
+  const { negocio, setNegocio, perfil, valores, delNegocio, cambiar, propios } = useParaNegocio(params.get("negocio") === "1");
   const [duracionManual, setTomas] = useState<number>();
   const [porLinea, setPorLinea] = useState(false);
   const [clipManual, setClipManual] = useState<boolean>();
   const [formaManual, setFormato] = useState<string>();
   const tomas = duracionManual ?? sugerido.tomas;
-  const { perfil } = usePerfil();
-  const valores = negocio && perfil ? valoresPara(perfil, "nuevo-video") : null;
   const partida = puntoDePartida(valores, sugerido);
   const formato = formaManual ?? partida.formato;
   const [plantillaElegida, setPlantilla] = useState<string>();
@@ -131,10 +182,8 @@ export function FormNuevo({ puente }: { puente?: React.Ref<PuenteIdea> }) {
   const [cuerpo, setCuerpo] = useState<"medio" | "completo">("medio");
   // Otra voz que la del estilo (selector-voz-nuevo.tsx); con avatar habla el avatar.
   const [voz, setVoz] = useState<VozNuevo | null>(null);
-  const idiomaVoz = datos?.plantillas.find((x) => x.slug === plantilla)?.datos.voz?.idioma ?? "es";
+  const idiomaVoz = idiomaDe(datos?.plantillas, plantilla);
   const [usarDatos, setUsarDatos] = useState(true);
-  const { datos: delNegocio, cambiar } = useMemoria();
-  const propios = negocio ? temasPropios(delNegocio?.memoria.diferencia) : [];
   const [elementos, setElementos] = useState<string[]>([]);
   const [revisar, setRevisar] = useState(false);
   const [enviando, setEnviando] = useState(false);
@@ -142,9 +191,9 @@ export function FormNuevo({ puente }: { puente?: React.Ref<PuenteIdea> }) {
   const importa = mptTaskId.trim().length > 0;
   const lote = porLinea || negocio;
   const { filas, texto, lista } = temasPedidos(temas, importa ? "" : tabla, lote);
-  usePuenteIdea(puente, idea, lote || !!filas.length || importa || !!borrador.aviso || enviando);
-  const clip = !lote && !filas.length && !importa && (clipManual ?? sugerido.clip);
-  const decidirVoz = !lote && !filas.length && !importa && sugerido.contradiccion && clipManual === undefined;
+  const suelto = !lote && !filas.length && !importa;
+  usePuenteIdea(puente, idea, !suelto || !!borrador.aviso || enviando);
+  const { clip, decidirVoz } = conVozOSin(suelto, clipManual, sugerido);
   const ensayo = useEnsayo(texto, tomas);
   const accion = PedidoAccion.safeParse({ que: texto, formato, tomas, ...ensayo.pedido });
   const codigoMal = importa && !CODIGO_MPT.test(mptTaskId.trim());
@@ -216,21 +265,7 @@ export function FormNuevo({ puente }: { puente?: React.Ref<PuenteIdea> }) {
             ? { tipo: "clip", formato, tomas }
             : { tipo: "narrado", formato, estilo: tEstilo(`${estilo}.nombre`) }} />
         )}
-        {!filas.length && !importa && propios.length > 0 && (
-          <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label={t("temasNegocio")}>
-            {propios.map((t) => (
-              <button key={t} type="button" className="rounded-full border border-borde px-3 py-1 text-left text-xs hover:border-cyan-700" onClick={() => setTemas(cambiarUltimaLinea(temas, t))}>{t}</button>
-            ))}
-          </div>
-        )}
-        {negocio && !filas.length && !importa && (
-          <>
-            <MisIdeas alUsar={(t) => setTemas(cambiarUltimaLinea(temas, t))} />
-            <GuardarIdea texto={ultimaLinea(temas)} origen="escrita" etiqueta={t("guardarTema")} />
-          </>
-        )}
-        {negocio && !filas.length && <SugerenciasBusqueda consulta={ultimaLinea(temas)} alElegir={(s) => setTemas(cambiarUltimaLinea(temas, s))} texto={t("tocaTema")} />}
-        {negocio && !filas.length && !importa && <IdeasTema plantilla={plantilla} escrito={ultimaLinea(temas)} alElegir={(i) => setTemas(cambiarUltimaLinea(temas, i))} />}
+        {negocio && !filas.length && <AyudasTema propios={propios} temas={temas} setTemas={setTemas} plantilla={plantilla} importa={importa} />}
       </div>
     );
   }
@@ -443,10 +478,7 @@ export function FormNuevo({ puente }: { puente?: React.Ref<PuenteIdea> }) {
 
   return (
     <form onSubmit={enviar} className="space-y-5 max-lg:space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
-        {[false, true].map(con => <button type="button" key={String(con)} className="opcion" aria-pressed={negocio === con}
-          onClick={() => setNegocio(con)}>{con ? t("conNegocio", { nombre: perfil?.nombre || t("miNegocio") }) : t("libre")}</button>)}
-      </div>
+      <ParaQuien negocio={negocio} nombre={perfil?.nombre} elegir={setNegocio} />
       {presentadorElegido()}
       {entradaTemas()}
       {!negocio && !importa && !filas.length && planElegido()}

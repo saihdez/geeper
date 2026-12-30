@@ -100,26 +100,34 @@ const CADENA_FABRICA: TipoTrabajo[] = ["proyecto.importar", "render.entregar"];
 /** Con avatar: después de importar, el avatar entra en las escenas propuestas y recién ahí se renderiza. */
 const CADENA_CON_AVATAR: TipoTrabajo[] = ["proyecto.importar", "avatar.escenas", "render.entregar"];
 
-/** Fábrica: MPT genera → se importa a geeper.json → render con la plantilla → QC. */
-export async function crearProyecto(n: NuevoProyecto, op: { yaComprobado?: boolean } = {}) {
-  if (!op.yaComprobado) await exigirGenerador();
-  const p = await crearFila(n);
+/** Los pasos de un video de la fábrica, y si pasa por dibujar o animar sus escenas. */
+function pasosDeFabrica(n: NuevoProyecto): { cadena: TipoTrabajo[]; anima: boolean; dibuja: boolean } {
   const base = n.avatar ? CADENA_CON_AVATAR : CADENA_FABRICA;
   // Con un estilo, las escenas pasan a video antes del render (después del avatar): con Wan o, si el estilo no
   // anima («Rápido»), con la cámara 3D de Blender (animar-escenas.ts).
   const setupElegido = n.estilo ? (n.setup ?? ESTILOS_GENERACION[n.estilo].setup) : null;
   const anima = !!setupElegido && (necesitaPasoAnimar(setupElegido) || setupElegido.modelo === "zoom");
   const conAnimar: TipoTrabajo[] = anima ? [...base.slice(0, -1), "escenas.animar", base[base.length - 1]!] : base;
-  // La voz elegida va antes que todo lo demás: cambia lo que dura cada escena.
-  const voz = n.avatar ? undefined : n.voz;
   const dibuja = !!n.revisar || !!n.elementos?.length;
-  const cadena: TipoTrabajo[] = [conAnimar[0]!, ...(voz ? ["voz.regenerar" as const] : []), ...(dibuja ? ["escenas.dibujar" as const] : []), ...conAnimar.slice(1)];
+  // La voz elegida va antes que todo lo demás: cambia lo que dura cada escena.
+  const cadena: TipoTrabajo[] = [conAnimar[0]!, ...(vozElegida(n) ? ["voz.regenerar" as const] : []), ...(dibuja ? ["escenas.dibujar" as const] : []), ...conAnimar.slice(1)];
+  return { cadena, anima, dibuja };
+}
+
+const vozElegida = (n: NuevoProyecto) => (n.avatar ? undefined : n.voz);
+
+/** Fábrica: MPT genera → se importa a geeper.json → render con la plantilla → QC. */
+export async function crearProyecto(n: NuevoProyecto, op: { yaComprobado?: boolean } = {}) {
+  if (!op.yaComprobado) await exigirGenerador();
+  const p = await crearFila(n);
+  const { cadena, anima, dibuja } = pasosDeFabrica(n);
   if (n.avatar) await guardarAvatarDelVideo(p.slug, { avatar: n.avatar, cuerpo: n.cuerpo ?? "medio" });
   // El modelo de imagen elegido queda fijado al crear (cambiarlo después no cambia este video).
   if (anima || dibuja) {
     const elementos = n.elementos?.length ? await copiarElementos(n.elementos, path.join(dirProyecto(p.slug), "build", "elementos")) : undefined;
     await guardarEstiloGeneracion(p.slug, n.estilo ?? "rapido", n.setup, await imagenElegida("imagen-video"), { elementos, revisar: n.revisar });
   }
+  const voz = vozElegida(n);
   if (n.cta?.trim() || voz) await guardarPedido(p.slug, { ...(n.cta?.trim() ? { cta: n.cta.trim() } : {}), ...(voz ? { voz } : {}) });
   await encolar(p.id, "mpt.generar", n.guion?.trim() ? { cadena, guion: n.guion.trim(), ...(n.anuncio ? { anuncio: n.anuncio } : {}) } : { cadena, ...(n.datosNegocio ? { datosNegocio: n.datosNegocio } : {}) });
   return p;

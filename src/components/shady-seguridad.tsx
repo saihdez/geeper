@@ -28,6 +28,54 @@ function useFecha() {
   return (iso: string) => { const d = new Date(iso); return f.relativeTime(d, d > ahora ? d : ahora); };
 }
 
+function Encabezado({ id, volver }: { id?: string; volver: () => void }) {
+  const t = useTranslations("shadySeguridad");
+  return (
+    <header className="space-y-1">
+      {id && <button type="button" className="pastilla-sutil mb-2" onClick={volver}>← {t(id === SKILLS ? "titulo" : "volver")}</button>}
+      <h2 className="break-words text-lg font-semibold">{id === SKILLS ? t("skills.titulo") : id ?? t("titulo")}</h2>
+      {id === SKILLS && <p className="text-sm text-tenue">{t("skills.que")}</p>}
+      {!id && <p className="text-sm text-tenue">{t("pronto")}</p>}
+    </header>
+  );
+}
+
+/** Las skills y cada repo, con su estado en una frase. */
+function Repos({ datos, abrir, revisar }: { datos: EstadoSeguridad; abrir: (cual: string) => void; revisar: (cual: string) => void }) {
+  const t = useTranslations("shadySeguridad");
+  return (
+    <>
+      {!datos.repos.length && <p className="text-sm text-tenue">{t("vacio")}</p>}
+      <ul className="grid gap-3 sm:grid-cols-2">
+        {datos.skills && (
+          <li className="tarjeta flex flex-col gap-3 p-3">
+            <div className="space-y-1">
+              <p className="truncate font-medium">{t("skills.titulo")}</p>
+              <ResumenDeSkills s={datos.skills} />
+            </div>
+            <div className="mt-auto flex flex-wrap gap-2">
+              {datos.skills.resumen && <button type="button" className="boton boton-primario" onClick={() => abrir(SKILLS)}>{t("abrir")}</button>}
+              <button type="button" className="boton" disabled={datos.skills.trabajando} onClick={() => revisar(SKILLS)}>{t(datos.skills.trabajando ? "revisando" : "revisar")}</button>
+            </div>
+          </li>
+        )}
+        {datos.repos.map((r) => (
+          <li key={r.repo} className="tarjeta flex flex-col gap-3 p-3">
+            <div className="space-y-1">
+              <p className="truncate font-medium">{r.repo}</p>
+              <Resumen r={r} />
+            </div>
+            <div className="mt-auto flex flex-wrap gap-2">
+              {r.revision && <button type="button" className="boton boton-primario" onClick={() => abrir(r.repo)}>{t("abrir")}</button>}
+              <BotonRevisar r={r} instalado={datos.instalado} revisar={() => revisar(r.repo)} />
+            </div>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
 export function VistaSeguridad({ id, ir, pedirCambio }: { id?: string; ir: (v: Vista) => void; pedirCambio: PedirCambio }) {
   const t = useTranslations("shadySeguridad");
   const { datos, error, recargar } = useSondeo<EstadoSeguridad>(URL, (d) => (d?.skills?.trabajando || d?.repos.some((r) => r.trabajando) ? 3000 : 30_000));
@@ -43,45 +91,12 @@ export function VistaSeguridad({ id, ir, pedirCambio }: { id?: string; ir: (v: V
 
   return (
     <div className="mx-auto w-full max-w-4xl flex-1 space-y-5">
-      <header className="space-y-1">
-        {id && <button type="button" className="pastilla-sutil mb-2" onClick={() => ir({ tipo: "seguridad" })}>← {t(id === SKILLS ? "titulo" : "volver")}</button>}
-        <h2 className="break-words text-lg font-semibold">{id === SKILLS ? t("skills.titulo") : id ?? t("titulo")}</h2>
-        {id === SKILLS && <p className="text-sm text-tenue">{t("skills.que")}</p>}
-        {!id && <p className="text-sm text-tenue">{t("pronto")}</p>}
-      </header>
+      <Encabezado id={id} volver={() => ir({ tipo: "seguridad" })} />
       {error && <Aviso tipo="error">{error}</Aviso>}
       {fallo && <Aviso tipo="error">{fallo}</Aviso>}
       {datos && !datos.instalado && <Aviso tipo="alerta">{t("falta")}</Aviso>}
       {!datos && !error && <Cargando>{t("cargando")}</Cargando>}
-      {datos && !id && !datos.repos.length && <p className="text-sm text-tenue">{t("vacio")}</p>}
-      {datos && !id && (
-        <ul className="grid gap-3 sm:grid-cols-2">
-          {datos.skills && (
-            <li className="tarjeta flex flex-col gap-3 p-3">
-              <div className="space-y-1">
-                <p className="truncate font-medium">{t("skills.titulo")}</p>
-                <ResumenDeSkills s={datos.skills} />
-              </div>
-              <div className="mt-auto flex flex-wrap gap-2">
-                {datos.skills.resumen && <button type="button" className="boton boton-primario" onClick={() => ir({ tipo: "seguridad", id: SKILLS })}>{t("abrir")}</button>}
-                <button type="button" className="boton" disabled={datos.skills.trabajando} onClick={() => revisar(SKILLS)}>{t(datos.skills.trabajando ? "revisando" : "revisar")}</button>
-              </div>
-            </li>
-          )}
-          {datos.repos.map((r) => (
-            <li key={r.repo} className="tarjeta flex flex-col gap-3 p-3">
-              <div className="space-y-1">
-                <p className="truncate font-medium">{r.repo}</p>
-                <Resumen r={r} />
-              </div>
-              <div className="mt-auto flex flex-wrap gap-2">
-                {r.revision && <button type="button" className="boton boton-primario" onClick={() => ir({ tipo: "seguridad", id: r.repo })}>{t("abrir")}</button>}
-                <BotonRevisar r={r} instalado={datos.instalado} revisar={() => revisar(r.repo)} />
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
+      {datos && !id && <Repos datos={datos} abrir={(cual) => ir({ tipo: "seguridad", id: cual })} revisar={revisar} />}
       {datos?.skills && id === SKILLS && (
         <Skills s={datos.skills} revisar={() => revisar(SKILLS)} visto={(skill) => mandar(`${SKILLS}/visto`, { skill })} verPlugins={() => ir({ tipo: "plugins" })} />
       )}

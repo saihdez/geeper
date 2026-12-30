@@ -118,6 +118,45 @@ export function ImagenDeTrabajo({ trabajoId, alTerminar, alPedirDeNuevo }: { tra
   );
 }
 
+/** La foto y la acción que trae el enlace, si son válidas. */
+function delEnlace(params: Pick<URLSearchParams, "get">) {
+  const foto = params.get("foto");
+  return { foto: foto && /^m_[a-f0-9]{32}$/.test(foto) ? foto : null, accion: accionFoto(params.get("accion") ?? "")?.id ?? null };
+}
+
+/** El formulario al lado de la galería; en el teléfono, uno por vez. Con una receta abierta es grande: va a todo lo ancho. */
+function Disposicion({ pagina, receta, creando, formulario, pestanas, children }: {
+  pagina: boolean; receta: boolean; creando: boolean; formulario: React.ReactNode; pestanas: React.ReactNode; children: React.ReactNode;
+}) {
+  const t = useTranslations("shadyImagenes");
+  return (
+    <div className="mx-auto w-full min-w-0 max-w-6xl flex-1 space-y-3 lg:space-y-5">
+      {!receta && (
+        <div className={creando ? undefined : "max-lg:sr-only"}>
+          {pagina ? <CabeceraEstudio titulo={t("tituloPagina")} texto={t("intro")} /> : (
+            <header>
+              <h2 className="text-lg font-semibold">{t("titulo")}</h2>
+              <p className="text-sm text-tenue">{t("intro")}</p>
+            </header>
+          )}
+        </div>
+      )}
+
+      <div className={`flex flex-col gap-3 ${receta ? "" : "lg:grid lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-5"}`}>
+        <div className={`order-2 min-w-0 ${receta ? "" : "lg:col-start-1 lg:row-span-2 lg:row-start-1"}${creando ? "" : " max-lg:hidden"}`}>
+          {formulario}
+        </div>
+
+        {pestanas}
+
+        <div className={`order-3 min-w-0${creando ? " hidden" : ""}`}>
+          {children}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /** `pagina`: la sección «Crear una imagen» del menú, con el encabezado de las demás páginas. */
 export function VistaImagenes({ id, pagina = false }: { id?: string; pagina?: boolean }) {
   const t = useTranslations("shadyImagenes");
@@ -132,10 +171,9 @@ export function VistaImagenes({ id, pagina = false }: { id?: string; pagina?: bo
   // «Crear» es pestaña sólo en el teléfono: en la PC el formulario está siempre al lado.
   const angosta = useAngosta();
   // «Hacer algo con esta foto» llega con `?foto=m_…`; un enlace directo, con `?accion=quitar`.
-  const params = useSearchParams();
-  const fotoPedida = params.get("foto");
-  const [foto, setFoto] = useState(fotoPedida && /^m_[a-f0-9]{32}$/.test(fotoPedida) ? fotoPedida : null);
-  const [accion, setAccion] = useState<IdAccion | null>(accionFoto(params.get("accion") ?? "")?.id ?? null);
+  const pedida = delEnlace(useSearchParams());
+  const [foto, setFoto] = useState(pedida.foto);
+  const [accion, setAccion] = useState<IdAccion | null>(pedida.accion);
   const [conFoto, setConFoto] = useState(true);
   const [pestana, setPestana] = useState<"crear" | "tus" | "descubrir">(id ? "tus" : foto && !accion ? "descubrir" : "crear");
   const ta = useTranslations("acciones");
@@ -252,7 +290,6 @@ export function VistaImagenes({ id, pagina = false }: { id?: string; pagina?: bo
   }
 
   const editar = (c: Parameters<typeof recetas.editar>[0]) => { setPestana("crear"); recetas.editar(c); };
-  // Con una receta abierta el formulario es grande: va a todo lo ancho.
   const receta = !!recetas.formulario;
   const abierta = accion && accionFoto(accion);
 
@@ -352,30 +389,10 @@ export function VistaImagenes({ id, pagina = false }: { id?: string; pagina?: bo
 
   return (
     <DestinoCtx.Provider value={recetas.destino}>
-      <div className="mx-auto w-full min-w-0 max-w-6xl flex-1 space-y-3 lg:space-y-5">
-        {!receta && (
-          <div className={actual === "crear" ? undefined : "max-lg:sr-only"}>
-            {pagina ? <CabeceraEstudio titulo={t("tituloPagina")} texto={t("intro")} /> : (
-              <header>
-                <h2 className="text-lg font-semibold">{t("titulo")}</h2>
-                <p className="text-sm text-tenue">{t("intro")}</p>
-              </header>
-            )}
-          </div>
-        )}
-
-        <div className={`flex flex-col gap-3 ${receta ? "" : "lg:grid lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-5"}`}>
-          <div className={`order-2 min-w-0 ${receta ? "" : "lg:col-start-1 lg:row-span-2 lg:row-start-1"}${actual === "crear" ? "" : " max-lg:hidden"}`}>
-            {recetas.formulario ?? (abierta ? <FormAccionFoto key={`${abierta.id}-${foto}`} accion={abierta} foto={foto} cerrar={() => { setAccion(null); setPestana("descubrir"); }} alPedir={(trabajo) => { setAccion(null); setFoto(null); setMios((m) => [trabajo, ...m]); setPestana("tus"); void recargar(); }} /> : formularioImagen())}
-          </div>
-
-          {pestanas()}
-
-          <div className={`order-3 min-w-0${actual === "crear" ? " hidden" : ""}`}>
-            {actual !== "descubrir" ? tusImagenes() : descubrir()}
-          </div>
-        </div>
-      </div>
+      <Disposicion pagina={pagina} receta={receta} creando={actual === "crear"} pestanas={pestanas()}
+        formulario={recetas.formulario ?? (abierta ? <FormAccionFoto key={`${abierta.id}-${foto}`} accion={abierta} foto={foto} cerrar={() => { setAccion(null); setPestana("descubrir"); }} alPedir={(trabajo) => { setAccion(null); setFoto(null); setMios((m) => [trabajo, ...m]); setPestana("tus"); void recargar(); }} /> : formularioImagen())}>
+        {actual !== "descubrir" ? tusImagenes() : descubrir()}
+      </Disposicion>
     </DestinoCtx.Provider>
   );
 }

@@ -142,13 +142,8 @@ export function TrabajosFlotantes() {
   return ruta === "/trabajos" ? null : <PanelFlotante />;
 }
 
-function PanelFlotante() {
-  const tr = useTranslations("flotantes");
-  const sites = useTranslations("shadySites");
-  // WEB-13: pide al llegar un aviso de trabajos; sin canal, cada 2 s con tareas y cada 10 s sin ellas.
-  // useSondeo ya no pide con la pestaña oculta y se pone al día al volver.
-  const { datos, recargar } = useSondeo<DatosTareas>("/api/trabajos/activos", (d) => (d?.trabajos.length || d?.webs?.length ? 2000 : 10_000), ["trabajos"]);
-  // Lo que se eligió la última vez (no se dibuja nada hasta que llegan datos: no choca con el servidor).
+/** Si está abierto. Lo que se eligió la última vez (no se dibuja nada hasta que llegan datos: no choca con el servidor). */
+function usePanelAbierto(): [boolean, (v: boolean) => void] {
   const [abierto, setAbierto] = useState(() => {
     try {
       // Sin elección previa: abierto en pantalla grande; en el teléfono, achicado (abierto tapa media pantalla).
@@ -164,7 +159,78 @@ function PanelFlotante() {
     setAbierto(v);
     try { localStorage.setItem(CLAVE, v ? "1" : "0"); } catch { /* sin almacenamiento */ }
   };
+  return [abierto, cambiar];
+}
 
+type WebEnMarcha = NonNullable<DatosTareas["webs"]>[number];
+
+/** Qué dice la cabecera según lo que hay en la lista. */
+function useTituloPanel() {
+  const tr = useTranslations("flotantes");
+  const sites = useTranslations("shadySites");
+  const deWebs = (webs: WebEnMarcha[]) => sites(webs.some((x) => !x.id && !x.error) ? "fondo.titulo" : webs.some((x) => x.error) ? "revisarWebs" : "fondo.lista");
+  return (lista: Trabajo[], webs: WebEnMarcha[]) => {
+    const activos = lista.filter(enCurso).length;
+    const corriendo = lista.filter((t) => t.estado === "corriendo").length;
+    if (activos) return tr("resumen", { n: corriendo, espera: activos - corriendo });
+    if (webs.length) return deWebs(webs);
+    const pausadas = lista.filter((t) => t.estado === "pausado").length;
+    if (pausadas) return tr("pausadas", { n: pausadas });
+    return tr(lista.some(seCorto) ? "porReintentar" : "terminadas");
+  };
+}
+
+function EnlaceWeb({ x }: { x: WebEnMarcha }) {
+  const tr = useTranslations("flotantes");
+  const sites = useTranslations("shadySites");
+  return (
+    <Link className="flex min-h-9 items-center gap-2 px-3 pb-2 text-xs text-enlace" href={x.id ? "/webs/" + encodeURIComponent(x.id) : "/trabajos"}>
+      <span className="truncate">{x.nombre}</span>
+      <span className="ml-auto shrink-0">{x.id ? sites("fondo.abrir") : x.error ? sites("revisarWebs") : tr("ver")}</span>
+    </Link>
+  );
+}
+
+function UltimaTarea({ t }: { t: Trabajo }) {
+  const nombreTipo = useNombreTipo();
+  return (
+    <Link href={t.proyecto ? `/proyectos/${t.proyecto.id}` : "/trabajos"} className={`flex min-h-9 items-center gap-1.5 px-3 pb-2 text-xs ${t.estado === "hecho" ? "text-emerald-300" : "text-red-300"}`}>
+      <span aria-hidden>{t.estado === "hecho" ? "✓" : "✗"}</span>
+      <span className="min-w-0 truncate underline">{t.proyecto?.nombre ?? nombreTipo(t.tipo)}</span>
+    </Link>
+  );
+}
+
+function Detalle({ datos, lista, error, children }: { datos: DatosTareas; lista: Trabajo[]; error: string | null; children: (t: Trabajo) => React.ReactNode }) {
+  const tr = useTranslations("flotantes");
+  const activos = lista.filter(enCurso);
+  const corriendo = lista.filter((t) => t.estado === "corriendo");
+  return (
+    <div className="border-t border-borde px-3">
+      {activos.length > 0 && <OfrecerAviso />}
+      {!datos.workerVivo && activos.length > 0 && (
+        <p className="pt-2 text-xs text-amber-300">{tr("noResponde")}</p>
+      )}
+      {error && <div className="pt-2"><Aviso tipo="error">{error}</Aviso></div>}
+      <ul className="max-h-[50dvh] divide-y divide-borde overflow-y-auto overscroll-contain">
+        {lista.map((t) => (
+          <Fila key={t.id} t={t} ahora={datos.ahora} espera={corriendo.find((c) => c.motor === t.motor)}>
+              {children(t)}
+          </Fila>
+        ))}
+      </ul>
+      <div className="py-2 text-right text-xs"><Link href="/trabajos" className="text-tenue underline hover:text-white">{tr("verTodas")}</Link></div>
+    </div>
+  );
+}
+
+function PanelFlotante() {
+  const tr = useTranslations("flotantes");
+  const titulo = useTituloPanel();
+  // WEB-13: pide al llegar un aviso de trabajos; sin canal, cada 2 s con tareas y cada 10 s sin ellas.
+  // useSondeo ya no pide con la pestaña oculta y se pone al día al volver.
+  const { datos, recargar } = useSondeo<DatosTareas>("/api/trabajos/activos", (d) => (d?.trabajos.length || d?.webs?.length ? 2000 : 10_000), ["trabajos"]);
+  const [abierto, cambiar] = usePanelAbierto();
   const nombreTipo = useNombreTipo();
   const [error, setError] = useState<string | null>(null);
   const [ocultas, setOcultas] = useState<string[]>([]);
@@ -186,16 +252,11 @@ function PanelFlotante() {
   const corriendo = lista.filter((t) => t.estado === "corriendo");
   // Achicado y sin nada en marcha, dice qué acaba de pasar en vez de sólo «Tareas terminadas».
   const ultima = abierto || activos.length ? undefined : lista.findLast((t) => t.estado === "hecho" || (seCorto(t) && t.estado !== "cancelado"));
-  const pausadas = lista.filter((t) => t.estado === "pausado").length;
-  const titulo = !activos.length && webs.length ? sites(webs.some(x => !x.id && !x.error) ? "fondo.titulo" : webs.some(x => x.error) ? "revisarWebs" : "fondo.lista")
-    : activos.length ? tr("resumen", { n: corriendo.length, espera: activos.length - corriendo.length })
-    : pausadas ? tr("pausadas", { n: pausadas }) : lista.some(seCorto) ? tr("porReintentar") : tr("terminadas");
-
   return (
     <aside aria-label={tr("aria")} className="trabajos-flotantes fixed bottom-2 right-4 z-40 w-[min(22rem,calc(100vw-2rem))] md:bottom-4 rounded-xl border border-borde bg-panel/90 shadow-2xl backdrop-blur">
       <button type="button" className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm" aria-expanded={abierto} onClick={() => cambiar(!abierto)}>
         {activos.length > 0 && <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-sky-400" aria-hidden />}
-        <span className="font-medium">{titulo}</span>
+        <span className="font-medium">{titulo(lista, webs)}</span>
         {!abierto && corriendo[0] && <span className="text-xs tabular-nums text-tenue md:hidden">{Math.round(corriendo[0].progreso * 100)}%</span>}
         <span className="ml-auto text-xs text-tenue">{abierto ? tr("achicar") : tr("ver")}</span>
       </button>
@@ -206,34 +267,12 @@ function PanelFlotante() {
           <span className="ml-auto tabular-nums">{Math.round(corriendo[0].progreso * 100)}%</span>
         </p>
       )}
-      {webs.slice(0, abierto ? 3 : 1).map(x => (
-        <Link key={x.tarea} className="flex min-h-9 items-center gap-2 px-3 pb-2 text-xs text-enlace" href={x.id ? "/webs/" + encodeURIComponent(x.id) : "/trabajos"}>
-          <span className="truncate">{x.nombre}</span>
-          <span className="ml-auto shrink-0">{x.id ? sites("fondo.abrir") : x.error ? sites("revisarWebs") : tr("ver")}</span>
-        </Link>
-      ))}
-      {ultima && (
-        <Link href={ultima.proyecto ? `/proyectos/${ultima.proyecto.id}` : "/trabajos"} className={`flex min-h-9 items-center gap-1.5 px-3 pb-2 text-xs ${ultima.estado === "hecho" ? "text-emerald-300" : "text-red-300"}`}>
-          <span aria-hidden>{ultima.estado === "hecho" ? "✓" : "✗"}</span>
-          <span className="min-w-0 truncate underline">{ultima.proyecto?.nombre ?? nombreTipo(ultima.tipo)}</span>
-        </Link>
-      )}
-      {abierto && (
-        <div className="border-t border-borde px-3">
-          {activos.length > 0 && <OfrecerAviso />}
-          {datos && !datos.workerVivo && activos.length > 0 && (
-            <p className="pt-2 text-xs text-amber-300">{tr("noResponde")}</p>
-          )}
-          {error && <div className="pt-2"><Aviso tipo="error">{error}</Aviso></div>}
-          <ul className="max-h-[50dvh] divide-y divide-borde overflow-y-auto overscroll-contain">
-            {lista.map((t) => (
-              <Fila key={t.id} t={t} ahora={datos!.ahora} espera={corriendo.find((c) => c.motor === t.motor)}>
-                <Botones t={t} hacer={hacer} quitar={(id) => setOcultas((o) => [...o, id])} />
-              </Fila>
-            ))}
-          </ul>
-          <div className="py-2 text-right text-xs"><Link href="/trabajos" className="text-tenue underline hover:text-white">{tr("verTodas")}</Link></div>
-        </div>
+      {webs.slice(0, abierto ? 3 : 1).map(x => <EnlaceWeb key={x.tarea} x={x} />)}
+      {ultima && <UltimaTarea t={ultima} />}
+      {abierto && datos && (
+        <Detalle datos={datos} lista={lista} error={error}>
+          {(t) => <Botones t={t} hacer={hacer} quitar={(id) => setOcultas((o) => [...o, id])} />}
+        </Detalle>
       )}
     </aside>
   );

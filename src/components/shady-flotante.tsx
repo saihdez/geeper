@@ -591,6 +591,24 @@ export function ShadyFlotante({ ruta, pagina, visible, lugarBotones }: { ruta: s
     );
   }
 
+  /** A la izquierda de la barra: adjuntar, hablar o cambiar Geeper, y los permisos o cuánto queda de la charla. */
+  function izquierdaBarra() {
+    return (
+      <>
+        <AdjuntarArchivo redondo adjunto={adjunto} cambiar={setAdjunto} fallo={setFallo} />
+        {!!ops?.hacer.length && !!ops.hablar.length && (
+          <select className="pastilla" aria-label={t("modo")} title={t(hace ? "modoCambiar" : "modoHacer")} disabled={ocupadaCharla}
+            value={hace ? "cambiar" : "charlar"} onChange={(e) => cambiarModo(e.target.value as "charlar" | "cambiar")}>
+            <option value="charlar">{t("enGeeper")}</option>
+            <option value="cambiar">{t("cambiarGeeper")}</option>
+          </select>
+        )}
+        {hace ? <span className={SOLO_ICONO}><MenuPermisos valor={permisos} cambiar={setPermisos} /></span>
+          : mensajes.length > 0 && <MedidorContexto uso={usoContexto(mensajes)} disabled={pensando || desdeUltimoResumen(mensajes).length < MINIMO_PARA_RESUMIR} resumir={() => void resumirAhora()} />}
+      </>
+    );
+  }
+
   /** La barra de siempre de ShadyAI. Con una tarea abierta, DetalleTarea pone la suya en `lugarBarra` y ésta se esconde. */
   function barra(estado: Estado) {
     const motorMejora = hace ? "auto" : modelo;
@@ -620,20 +638,7 @@ export function ShadyFlotante({ ruta, pagina, visible, lugarBotones }: { ruta: s
           nota={hace && esCambio ? t("notaCambio") : <EtiquetaRed motor={modelo} conectados={estado} />}
           fallo={setFallo}
           mejorar={async (b) => (await postJson<{ texto: string }>("/api/shady/charla", { modo: "charlar", evitar: modelosApagados(), motor: motorMejora, mensajes: [{ rol: "persona", texto: pedidoMejora(b, hace ? "cambiar" : "charlar", hace ? REPO : undefined) }] })).texto}
-          izquierda={
-            <>
-              <AdjuntarArchivo redondo adjunto={adjunto} cambiar={setAdjunto} fallo={setFallo} />
-              {!!ops?.hacer.length && !!ops.hablar.length && (
-                <select className="pastilla" aria-label={t("modo")} title={t(hace ? "modoCambiar" : "modoHacer")} disabled={ocupadaCharla}
-                  value={hace ? "cambiar" : "charlar"} onChange={(e) => cambiarModo(e.target.value as "charlar" | "cambiar")}>
-                  <option value="charlar">{t("enGeeper")}</option>
-                  <option value="cambiar">{t("cambiarGeeper")}</option>
-                </select>
-              )}
-              {hace ? <span className={SOLO_ICONO}><MenuPermisos valor={permisos} cambiar={setPermisos} /></span>
-                : mensajes.length > 0 && <MedidorContexto uso={usoContexto(mensajes)} disabled={pensando || desdeUltimoResumen(mensajes).length < MINIMO_PARA_RESUMIR} resumir={() => void resumirAhora()} />}
-            </>
-          }
+          izquierda={izquierdaBarra()}
           derecha={
             // Al cambiar Geeper hay un control más: el esfuerzo se ve sólo al abrir el menú.
             <span className={hace ? "[&_.pastilla>.text-tenue]:hidden" : undefined}><MenuModelo etiqueta={t("modelo")} valor={modelo} cambiar={(id) => elegir(`${hace ? "hacer" : "hablar"}:${id}`)} ajustes={contextoIA.ajustes} repo={hace} grupos={grupos} /></span>

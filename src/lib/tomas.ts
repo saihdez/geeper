@@ -61,50 +61,74 @@ function comunes(a: string[], b: string[]): number {
   return previa[b.length]!;
 }
 
-export function detectarTomas(palabras: { texto: string; inicio: number; fin: number }[]): Toma[] {
-  const frases: { desde: number; hasta: number; claves: string[]; texto: string; aMedias: boolean }[] = [];
+type PalabraDicha = { texto: string; inicio: number; fin: number };
+interface Frase { desde: number; hasta: number; claves: string[]; texto: string; aMedias: boolean }
+
+/** Si después de esta palabra empieza otra frase. */
+function terminaFrase(w: PalabraDicha, sig: PalabraDicha | undefined): boolean {
+  return !sig || CIERRA.test(w.texto) || /…["'”’»)\]]*$/u.test(w.texto) || ABRE.test(sig.texto) || sig.inicio - w.fin > PAUSA_FRASE;
+}
+
+function partirEnFrases(palabras: PalabraDicha[]): Frase[] {
+  const frases: Frase[] = [];
   let desde = 0;
   palabras.forEach((w, j) => {
-    const sig = palabras[j + 1];
-    if (sig && !CIERRA.test(w.texto) && !/…["'”’»)\]]*$/u.test(w.texto) && !ABRE.test(sig.texto) && sig.inicio - w.fin <= PAUSA_FRASE) return;
+    if (!terminaFrase(w, palabras[j + 1])) return;
     const suyas = palabras.slice(desde, j + 1);
     const claves = suyas.map((x) => clave(x.texto)).filter(Boolean);
     if (claves.length) frases.push({ desde, hasta: j + 1, claves, texto: suyas.map((x) => x.texto).join(" "), aMedias: A_MEDIAS.test(w.texto) || !CIERRA.test(w.texto) || SUELTAS.has(norm(w.texto)) });
     desde = j + 1;
   });
+  return frases;
+}
 
+/** «Hola a todos, hoy te quiero contar. Hoy te quiero contar cómo…»: sólo sobra el final de la primera. */
+function finalRepetido(palabras: PalabraDicha[], a: Frase, junto: Frase): Toma | null {
+  for (let k = Math.min(a.claves.length, junto.claves.length) - 1; k >= ARRANQUE; k--) {
+    if (!a.claves.slice(-k).every((c, x) => c === junto.claves[x])) continue;
+    // Las palabras sin letras («—») no tienen clave: se cuentan las que sí.
+    let desde = a.hasta;
+    for (let faltan = k; faltan > 0; ) if (clave(palabras[--desde]!.texto)) faltan--;
+    return { desde, hasta: a.hasta, texto: palabras.slice(desde, a.hasta).map((x) => x.texto).join(" "), queda: junto.texto, segura: true };
+  }
+  return null;
+}
+
+/** La última palabra pudo quedar cortada: «hoy te quiero con…» → «hoy te quiero contar». */
+function quedoCortada(a: Frase, b: Frase): boolean {
+  const ultima = a.claves.at(-1)!;
+  const entera = b.claves[a.claves.length - 1];
+  return a.aMedias && a.claves.length > 1 && ultima.length >= 2 && !!entera && entera !== ultima && entera.startsWith(ultima);
+}
+
+/** Si `b` vuelve a decir `a`: "segura" si no se pierde nada al quitar `a`, "dudosa" si sólo se parece. */
+function comoSeRepite(a: Frase, b: Frase, seguidas: boolean): "segura" | "dudosa" | null {
+  const A = quedoCortada(a, b) ? a.claves.slice(0, -1) : a.claves;
+  const total = comunes(A, b.claves);
+  const empiezaIgual = (k: number) => k > 0 && A.length >= k && A.slice(0, k).every((c, x) => b.claves[x] === c);
+
+  if (a.aMedias && empiezaIgual(A.length) && (A.length > 1 || seguidas)) return "segura";
+  // Sin cerrar no basta para decir que sobra: puede ser una pausa a mitad de una frase que sigue.
+  if (A_MEDIAS.test(a.texto) && !a.texto.endsWith(",") && empiezaIgual(ARRANQUE) && b.claves.length >= A.length) return "segura";
+  const parecido = (2 * total) / (A.length + b.claves.length) >= PARECIDO;
+  // «Esto funciona. Esto no funciona»: dicen lo contrario aunque una contenga a la otra.
+  const contraria = b.claves.includes("no") !== a.claves.includes("no");
+  if (total === A.length && A.length >= COMPLETA_MINIMA && !contraria && (parecido || empiezaIgual(A.length))) return "segura";
+  if (total >= ARRANQUE && parecido) return "dudosa";
+  return empiezaIgual(ARRANQUE) && b.claves.length * 2 >= A.length ? "dudosa" : null;
+}
+
+export function detectarTomas(palabras: PalabraDicha[]): Toma[] {
+  const frases = partirEnFrases(palabras);
+  const cerca = (a: Frase, b: Frase) => palabras[b.desde]!.inicio - palabras[a.hasta - 1]!.fin < CERCANIA;
   return frases.flatMap((a, n) => {
-    // «Hola a todos, hoy te quiero contar. Hoy te quiero contar cómo…»: sólo sobra el final de la primera.
     const junto = frases[n + 1];
-    if (junto && palabras[junto.desde]!.inicio - palabras[a.hasta - 1]!.fin < CERCANIA) {
-      for (let k = Math.min(a.claves.length, junto.claves.length) - 1; k >= ARRANQUE; k--) {
-        if (!a.claves.slice(-k).every((c, x) => c === junto.claves[x])) continue;
-        // Las palabras sin letras («—») no tienen clave: se cuentan las que sí.
-        let desde = a.hasta;
-        for (let faltan = k; faltan > 0; ) if (clave(palabras[--desde]!.texto)) faltan--;
-        return [{ desde, hasta: a.hasta, texto: palabras.slice(desde, a.hasta).map((x) => x.texto).join(" "), queda: junto.texto, segura: true }];
-      }
-    }
+    const final = junto && cerca(a, junto) ? finalRepetido(palabras, a, junto) : null;
+    if (final) return [final];
     for (const b of frases.slice(n + 1)) {
-      if (palabras[b.desde]!.inicio - palabras[a.hasta - 1]!.fin >= CERCANIA) break;
-      const hecha = (segura: boolean): Toma[] => [{ desde: a.desde, hasta: a.hasta, texto: a.texto, queda: b.texto, segura }];
-      // La última palabra pudo quedar cortada: «hoy te quiero con…» → «hoy te quiero contar».
-      const ultima = a.claves.at(-1)!;
-      const entera = b.claves[a.claves.length - 1];
-      const cortada = a.aMedias && a.claves.length > 1 && ultima.length >= 2 && !!entera && entera !== ultima && entera.startsWith(ultima);
-      const A = cortada ? a.claves.slice(0, -1) : a.claves;
-      const total = comunes(A, b.claves);
-      const empiezaIgual = (k: number) => k > 0 && A.length >= k && A.slice(0, k).every((c, x) => b.claves[x] === c);
-
-      if (a.aMedias && empiezaIgual(A.length) && (A.length > 1 || frases[n + 1] === b)) return hecha(true);
-      // Sin cerrar no basta para decir que sobra: puede ser una pausa a mitad de una frase que sigue.
-      if (A_MEDIAS.test(a.texto) && !a.texto.endsWith(",") && empiezaIgual(ARRANQUE) && b.claves.length >= A.length) return hecha(true);
-      const parecido = (2 * total) / (A.length + b.claves.length) >= PARECIDO;
-      // «Esto funciona. Esto no funciona»: dicen lo contrario aunque una contenga a la otra.
-      const contraria = b.claves.includes("no") !== a.claves.includes("no");
-      if (total === A.length && A.length >= COMPLETA_MINIMA && !contraria && (parecido || empiezaIgual(A.length))) return hecha(true);
-      if (total >= ARRANQUE && parecido) return hecha(false);
-      if (empiezaIgual(ARRANQUE) && b.claves.length * 2 >= A.length) return hecha(false);
+      if (!cerca(a, b)) break;
+      const repite = comoSeRepite(a, b, b === junto);
+      if (repite) return [{ desde: a.desde, hasta: a.hasta, texto: a.texto, queda: b.texto, segura: repite === "segura" }];
     }
     return [];
   });

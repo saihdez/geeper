@@ -481,22 +481,127 @@ const CON_ETIQUETA: readonly string[] = ["precios", "muestra", "opiniones", "equ
 const CON_NOMBRES = ["opiniones", "equipo", "galeria", "aliados", "lugar"] as const;
 type ConNombres = (typeof CON_NOMBRES)[number];
 
+type UsarFotos = (nombres: string[]) => void | Promise<unknown>;
+type SubirFotos = (archivos: FileList | null, usar: UsarFotos) => Promise<void>;
+
+/** Una foto libre que no pide nombrar al autor: en la página no hay dónde ponerlo. */
+function FotoDeInternet({ webId, sugerida = "", ocupado, usar }: { webId: string; sugerida?: string; ocupado: boolean; usar: UsarFotos }) {
+  const tl = useTranslations("mediosLibres");
+  return (
+    <BuscarLibre tipo="imagen" sinCredito texto={tl("enEscena")} usar={tl("usarFoto")} sugerida={sugerida} ocupado={ocupado}
+      elegir={async (m) => usar(await subirFotos(webId, [await archivoLibre(m)]))} />
+  );
+}
+
+function FotoItem({ webId, tipo, x, ocupado, subir, poner }: { webId: string; tipo: Seccion["tipo"]; x: Item; ocupado: boolean; subir: SubirFotos; poner: (c: Partial<Item>) => void }) {
+  const t = useTranslations("invitaciones.webSeccion");
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      {/* eslint-disable-next-line @next/next/no-img-element -- archivo local de la web, ya achicado */}
+      {x.imagen && <img src={`/api/webs/${webId}/medios/${x.imagen}`} alt="" className="h-14 w-14 rounded-lg border border-borde object-cover" />}
+      <BotonFoto texto={t(x.imagen ? "cambiarFoto" : tipo === "aliados" ? "ponerLogo" : "ponerFoto")} ocupado={ocupado} elegir={(a) => void subir(a, ([imagen]) => poner({ imagen }))} />
+      {tipo !== "aliados" && tipo !== "equipo" && tipo !== "opiniones" && <FotoDeInternet webId={webId} sugerida={x.titulo} ocupado={ocupado} usar={([imagen]) => poner({ imagen })} />}
+      {x.imagen && tipo !== "galeria" && <button type="button" className="boton" onClick={() => poner({ imagen: undefined })}>{t("quitarFoto")}</button>}
+    </div>
+  );
+}
+
+/** Los campos de un punto de la sección (un precio, una persona, una foto…). */
+function CampoItem({ webId, s: { tipo }, x, i, ocupado, subir, poner, quitar }: { webId: string; s: Seccion; x: Item; i: number; ocupado: boolean; subir: SubirFotos; poner: (c: Partial<Item>) => void; quitar: () => void }) {
+  const t = useTranslations("invitaciones.webSeccion");
+  const propios = CON_NOMBRES.find((x): x is ConNombres => x === tipo);
+  // Una foto o un aliado llevan sólo su nombre.
+  const conTexto = propios === "galeria" || propios === "aliados" ? undefined : propios;
+  return (
+    <fieldset className="space-y-1 rounded-lg border border-borde p-2">
+      <legend className="etiqueta">{t("punto", { n: i + 1 })}</legend>
+      <input aria-label={propios ? `${t(`campos.${propios}.titulo`)} (${i + 1})` : t("tituloPunto", { n: i + 1 })} placeholder={propios && t(`campos.${propios}.titulo`)} className="campo" maxLength={160} value={x.titulo} onChange={(e) => poner({ titulo: e.target.value })} />
+      {tipo !== "galeria" && tipo !== "aliados" && <textarea aria-label={conTexto ? `${t(`campos.${conTexto}.texto`)} (${i + 1})` : t("textoPunto", { n: i + 1 })} placeholder={conTexto && t(`campos.${conTexto}.texto`)} className="campo" rows={2} maxLength={600} value={x.texto} onChange={(e) => poner({ texto: e.target.value })} />}
+      {CON_ETIQUETA.includes(tipo) && <Campo etiqueta={t(tipo === "precios" ? "precio" : tipo === "opiniones" ? "quienEs" : tipo === "equipo" ? "puesto" : "textoArriba")} valor={x.etiqueta} poner={(etiqueta) => poner({ etiqueta })} maxLength={60} />}
+      {(tipo === "precios" || tipo === "muestra" || tipo === "detalle") && <Campo etiqueta={t("incluye")} valor={x.puntos?.join("\n")} poner={(v) => poner({ puntos: v.split("\n") })} largo />}
+      {CON_FOTO.includes(tipo) && <FotoItem webId={webId} tipo={tipo} x={x} ocupado={ocupado} subir={subir} poner={poner} />}
+      <button type="button" className="boton" onClick={quitar}>{t(tipo === "galeria" ? "quitarFoto" : "quitarPunto")}</button>
+    </fieldset>
+  );
+}
+
+function FotoPortada({ webId, s, ocupado, subiendo, subir, hacer }: { webId: string; s: Seccion; ocupado: boolean; subiendo: boolean; subir: SubirFotos; hacer: Hacer }) {
+  const t = useTranslations("invitaciones.webSeccion");
+  return (
+      <>
+        <BotonFoto texto={t(s.datos.imagenes?.length ? "cambiarFoto" : "ponerFoto")} ocupado={ocupado || subiendo} elegir={(a) => void subir(a, ([imagen]) => hacer({ accion: "foto", seccion: s.id, imagen }, s.id))} />
+        <FotoDeInternet webId={webId} ocupado={ocupado || subiendo} usar={([imagen]) => hacer({ accion: "foto", seccion: s.id, imagen }, s.id)} />
+        {!!s.datos.imagenes?.length && <button type="button" className="boton" disabled={ocupado} onClick={() => void hacer({ accion: "foto", seccion: s.id, imagen: null }, s.id)}>{t("quitarFoto")}</button>}
+      </>
+  );
+}
+
+function MoverSeccion({ s, sube, baja, ocupado, hacer }: { s: Seccion; sube: boolean; baja: boolean; ocupado: boolean; hacer: Hacer }) {
+  const t = useTranslations("invitaciones.webSeccion");
+  return (
+    <>
+      <button type="button" className="boton" disabled={ocupado || !sube} onClick={() => void hacer({ accion: "mover", seccion: s.id, hacia: "arriba" }, s.id)}>{t("subir")}</button>
+      <button type="button" className="boton" disabled={ocupado || !baja} onClick={() => void hacer({ accion: "mover", seccion: s.id, hacia: "abajo" }, s.id)}>{t("bajar")}</button>
+      <button type="button" className="boton" disabled={ocupado} onClick={() => void hacer({ accion: "quitar", seccion: s.id })}>{t("quitar")}</button>
+    </>
+  );
+}
+
+function ElegirDibujo({ s, ocupado, hacer }: { s: Seccion; ocupado: boolean; hacer: Hacer }) {
+  const t = useTranslations("invitaciones.webSeccion");
+  const cw = useCatalogoWebs();
+  return (
+    <div className="space-y-2 border-t border-borde pt-3">
+      <p className="text-xs text-tenue">{t("dibujoAyuda")}</p>
+      <div className="grid grid-cols-3 gap-2 sm:grid-cols-4" role="group" aria-label={t("dibujo")}>
+        {DIBUJOS.map((d) => (
+          <button key={d} type="button" className="opcion-tarjeta min-w-0 px-1 pb-2 pt-1 text-xs" disabled={ocupado} aria-pressed={s.datos.dibujo === d}
+            onClick={() => void hacer({ accion: "dibujo", seccion: s.id, dibujo: d }, s.id)}>
+            <Dibujo nombre={d} />
+            <span className="block text-center">{cw.dibujo(d)}</span>
+          </button>
+        ))}
+      </div>
+      {s.datos.dibujo && <button type="button" className="boton" disabled={ocupado} onClick={() => void hacer({ accion: "dibujo", seccion: s.id, dibujo: null }, s.id)}>{t("sinDibujo")}</button>}
+    </div>
+  );
+}
+
+/** `children`: los puntos de la sección, que van donde los pide su catálogo. */
+function EditarTextos({ s, editando, cambiar, ocupado, guardar, children }: { s: Seccion; editando: Seccion["datos"]; cambiar: (d: Seccion["datos"]) => void; ocupado: boolean; guardar: () => void; children: React.ReactNode }) {
+  const t = useTranslations("invitaciones.webSeccion");
+  const cw = useCatalogoWebs();
+  const items: Item[] = editando.items ?? [];
+  return (
+    <form className="space-y-2 border-t border-borde pt-3" onSubmit={(e) => { e.preventDefault(); guardar(); }}>
+      {CATALOGO[s.tipo].campos.map((c) =>
+        c === "items" ? (
+          <div key={c} className="space-y-2">
+            {children}
+            {s.tipo !== "galeria" && <button type="button" className="boton" disabled={items.length >= 12} onClick={() => cambiar({ ...editando, items: [...items, { titulo: "", texto: "" }] })}>{t(s.tipo === "lugar" ? "agregarHorario" : "agregarPunto")}</button>}
+          </div>
+        ) : (
+          <Campo key={c} etiqueta={s.tipo === "menu" && c === "sobretitulo" ? t("franja") : cw.campo(c)} valor={editando[c]} poner={(v) => cambiar({ ...editando, [c]: v })} largo={c === "texto"}
+            maxLength={c === "texto" ? 600 : c === "titulo" ? 160 : c === "sobretitulo" ? 80 : 30} />
+        ),
+      )}
+      <button type="submit" className="boton boton-primario" disabled={ocupado}>{t("guardarTextos")}</button>
+    </form>
+  );
+}
+
 function TarjetaSeccion({ webId, s, sube, baja, ocupado, hacer }: { webId: string; s: Seccion; sube: boolean; baja: boolean; ocupado: boolean; hacer: Hacer }) {
   const t = useTranslations("invitaciones.webSeccion");
-  const tl = useTranslations("mediosLibres");
   const cw = useCatalogoWebs();
   const info = CATALOGO[s.tipo];
   const [editando, setEditando] = useState<Seccion["datos"] | null>(null);
   const [eligiendo, setEligiendo] = useState(false);
   const [subiendo, setSubiendo] = useState(false);
   const [fallaFoto, setFallaFoto] = useState<string | null>(null);
-  const propios = CON_NOMBRES.find((x): x is ConNombres => x === s.tipo);
-  // Una foto o un aliado llevan sólo su nombre.
-  const conTexto = propios === "galeria" || propios === "aliados" ? undefined : propios;
   const items: Item[] = editando?.items ?? [];
   const ponerItem = (i: number, c: Partial<Item>) => setEditando({ ...editando, items: items.map((x, j) => (j === i ? { ...x, ...c } : x)) });
 
-  async function subir(archivos: FileList | null, usar: (nombres: string[]) => void | Promise<unknown>) {
+  async function subir(archivos: FileList | null, usar: UsarFotos) {
     if (!archivos?.length) return;
     setSubiendo(true);
     setFallaFoto(null);
@@ -511,38 +616,10 @@ function TarjetaSeccion({ webId, s, sube, baja, ocupado, hacer }: { webId: strin
 
   const sumarAGaleria = (nombres: string[]) =>
     hacer({ accion: "textos", seccion: s.id, datos: { items: [...(s.datos.items ?? []), ...nombres.map((imagen) => ({ titulo: "", texto: "", imagen }))].slice(0, 12) } }, s.id);
-  /** Una foto libre que no pide nombrar al autor: en la página no hay dónde ponerlo. */
-  const deInternet = (sugerida: string, usar: (nombres: string[]) => void | Promise<unknown>) => (
-    <BuscarLibre tipo="imagen" sinCredito texto={tl("enEscena")} usar={tl("usarFoto")} sugerida={sugerida} ocupado={ocupado || subiendo}
-      elegir={async (m) => usar(await subirFotos(webId, [await archivoLibre(m)]))} />
-  );
-
   async function guardar({ imagenes: _imagenes, ...textos }: Seccion["datos"]) {
     const items = textos.items?.map((x) => ({ ...x, puntos: x.puntos?.filter((p) => p.trim()) })).filter((x) => x.titulo.trim() || x.imagen || x.puntos?.length);
     const limpio = items ? { ...textos, items } : textos;
     if (await hacer({ accion: "textos", seccion: s.id, datos: limpio }, s.id)) setEditando(null);
-  }
-
-  function campoItem(x: Item, i: number) {
-    return (
-      <fieldset key={i} className="space-y-1 rounded-lg border border-borde p-2">
-        <legend className="etiqueta">{t("punto", { n: i + 1 })}</legend>
-        <input aria-label={propios ? `${t(`campos.${propios}.titulo`)} (${i + 1})` : t("tituloPunto", { n: i + 1 })} placeholder={propios && t(`campos.${propios}.titulo`)} className="campo" maxLength={160} value={x.titulo} onChange={(e) => ponerItem(i, { titulo: e.target.value })} />
-        {s.tipo !== "galeria" && s.tipo !== "aliados" && <textarea aria-label={conTexto ? `${t(`campos.${conTexto}.texto`)} (${i + 1})` : t("textoPunto", { n: i + 1 })} placeholder={conTexto && t(`campos.${conTexto}.texto`)} className="campo" rows={2} maxLength={600} value={x.texto} onChange={(e) => ponerItem(i, { texto: e.target.value })} />}
-        {CON_ETIQUETA.includes(s.tipo) && <Campo etiqueta={t(s.tipo === "precios" ? "precio" : s.tipo === "opiniones" ? "quienEs" : s.tipo === "equipo" ? "puesto" : "textoArriba")} valor={x.etiqueta} poner={(etiqueta) => ponerItem(i, { etiqueta })} maxLength={60} />}
-        {(s.tipo === "precios" || s.tipo === "muestra" || s.tipo === "detalle") && <Campo etiqueta={t("incluye")} valor={x.puntos?.join("\n")} poner={(v) => ponerItem(i, { puntos: v.split("\n") })} largo />}
-        {CON_FOTO.includes(s.tipo) && (
-          <div className="flex flex-wrap items-center gap-2">
-            {/* eslint-disable-next-line @next/next/no-img-element -- archivo local de la web, ya achicado */}
-            {x.imagen && <img src={`/api/webs/${webId}/medios/${x.imagen}`} alt="" className="h-14 w-14 rounded-lg border border-borde object-cover" />}
-            <BotonFoto texto={t(x.imagen ? "cambiarFoto" : s.tipo === "aliados" ? "ponerLogo" : "ponerFoto")} ocupado={ocupado || subiendo} elegir={(a) => void subir(a, ([imagen]) => ponerItem(i, { imagen }))} />
-            {s.tipo !== "aliados" && s.tipo !== "equipo" && s.tipo !== "opiniones" && deInternet(x.titulo, ([imagen]) => ponerItem(i, { imagen }))}
-            {x.imagen && s.tipo !== "galeria" && <button type="button" className="boton" onClick={() => ponerItem(i, { imagen: undefined })}>{t("quitarFoto")}</button>}
-          </div>
-        )}
-        <button type="button" className="boton" onClick={() => setEditando({ ...editando, items: items.filter((_, j) => j !== i) })}>{t(s.tipo === "galeria" ? "quitarFoto" : "quitarPunto")}</button>
-      </fieldset>
-    );
   }
 
   return (
@@ -555,63 +632,29 @@ function TarjetaSeccion({ webId, s, sube, baja, ocupado, hacer }: { webId: strin
       <div className="flex flex-wrap gap-2">
         {info.variantes.length > 1 && <button type="button" className="boton" disabled={ocupado} onClick={() => void hacer({ accion: "variante", seccion: s.id }, s.id)}>{t("otraVersion")}</button>}
         <button type="button" className="boton" aria-expanded={!!editando} onClick={() => setEditando(editando ? null : s.datos)}>{t("cambiarTexto")}</button>
-        {s.tipo === "portada" && !s.datos.telon && (
-          <>
-            <BotonFoto texto={t(s.datos.imagenes?.length ? "cambiarFoto" : "ponerFoto")} ocupado={ocupado || subiendo} elegir={(a) => void subir(a, ([imagen]) => hacer({ accion: "foto", seccion: s.id, imagen }, s.id))} />
-            {deInternet("", ([imagen]) => hacer({ accion: "foto", seccion: s.id, imagen }, s.id))}
-            {!!s.datos.imagenes?.length && <button type="button" className="boton" disabled={ocupado} onClick={() => void hacer({ accion: "foto", seccion: s.id, imagen: null }, s.id)}>{t("quitarFoto")}</button>}
-          </>
-        )}
+        {s.tipo === "portada" && !s.datos.telon && <FotoPortada webId={webId} s={s} ocupado={ocupado} subiendo={subiendo} subir={subir} hacer={hacer} />}
         {s.tipo === "galeria" && !editando && (s.datos.items?.length ?? 0) < 12 && (
           <>
             <BotonFoto varias texto={t("subirFotos")} ocupado={ocupado || subiendo} elegir={(a) => void subir(a, sumarAGaleria)} />
-            {deInternet("", sumarAGaleria)}
+            <FotoDeInternet webId={webId} ocupado={ocupado || subiendo} usar={sumarAGaleria} />
           </>
         )}
         {/* Con foto, la portada muestra la foto. */}
         {s.tipo === "portada" && !s.datos.imagenes?.length && !s.datos.telon && (
           <button type="button" className="boton" aria-expanded={eligiendo} onClick={() => setEligiendo(!eligiendo)}>{t(s.datos.dibujo ? "cambiarDibujo" : "ponerDibujo")}</button>
         )}
-        {!info.fija && (
-          <>
-            <button type="button" className="boton" disabled={ocupado || !sube} onClick={() => void hacer({ accion: "mover", seccion: s.id, hacia: "arriba" }, s.id)}>{t("subir")}</button>
-            <button type="button" className="boton" disabled={ocupado || !baja} onClick={() => void hacer({ accion: "mover", seccion: s.id, hacia: "abajo" }, s.id)}>{t("bajar")}</button>
-            <button type="button" className="boton" disabled={ocupado} onClick={() => void hacer({ accion: "quitar", seccion: s.id })}>{t("quitar")}</button>
-          </>
-        )}
+        {!info.fija && <MoverSeccion s={s} sube={sube} baja={baja} ocupado={ocupado} hacer={hacer} />}
       </div>
       {subiendo && <p role="status" className="text-sm text-tenue">{t("subiendoFoto")}</p>}
       {fallaFoto && <Aviso tipo="error">{fallaFoto}</Aviso>}
-      {eligiendo && (
-        <div className="space-y-2 border-t border-borde pt-3">
-          <p className="text-xs text-tenue">{t("dibujoAyuda")}</p>
-          <div className="grid grid-cols-3 gap-2 sm:grid-cols-4" role="group" aria-label={t("dibujo")}>
-            {DIBUJOS.map((d) => (
-              <button key={d} type="button" className="opcion-tarjeta min-w-0 px-1 pb-2 pt-1 text-xs" disabled={ocupado} aria-pressed={s.datos.dibujo === d}
-                onClick={() => void hacer({ accion: "dibujo", seccion: s.id, dibujo: d }, s.id)}>
-                <Dibujo nombre={d} />
-                <span className="block text-center">{cw.dibujo(d)}</span>
-              </button>
-            ))}
-          </div>
-          {s.datos.dibujo && <button type="button" className="boton" disabled={ocupado} onClick={() => void hacer({ accion: "dibujo", seccion: s.id, dibujo: null }, s.id)}>{t("sinDibujo")}</button>}
-        </div>
-      )}
+      {eligiendo && <ElegirDibujo s={s} ocupado={ocupado} hacer={hacer} />}
       {editando && (
-        <form className="space-y-2 border-t border-borde pt-3" onSubmit={(e) => { e.preventDefault(); void guardar(editando); }}>
-          {info.campos.map((c) =>
-            c === "items" ? (
-              <div key={c} className="space-y-2">
-                {items.map(campoItem)}
-                {s.tipo !== "galeria" && <button type="button" className="boton" disabled={items.length >= 12} onClick={() => setEditando({ ...editando, items: [...items, { titulo: "", texto: "" }] })}>{t(s.tipo === "lugar" ? "agregarHorario" : "agregarPunto")}</button>}
-              </div>
-            ) : (
-              <Campo key={c} etiqueta={s.tipo === "menu" && c === "sobretitulo" ? t("franja") : cw.campo(c)} valor={editando[c]} poner={(v) => setEditando({ ...editando, [c]: v })} largo={c === "texto"}
-                maxLength={c === "texto" ? 600 : c === "titulo" ? 160 : c === "sobretitulo" ? 80 : 30} />
-            ),
-          )}
-          <button type="submit" className="boton boton-primario" disabled={ocupado}>{t("guardarTextos")}</button>
-        </form>
+        <EditarTextos s={s} editando={editando} cambiar={setEditando} ocupado={ocupado} guardar={() => void guardar(editando)}>
+          {items.map((x, i) => (
+            <CampoItem key={i} webId={webId} s={s} x={x} i={i} ocupado={ocupado || subiendo} subir={subir} poner={(c) => ponerItem(i, c)}
+              quitar={() => setEditando({ ...editando, items: items.filter((_, j) => j !== i) })} />
+          ))}
+        </EditarTextos>
       )}
     </div>
   );

@@ -46,21 +46,56 @@ export function PuntoDePartida({ webs, ocupado, children, seleccion, alCopiar }:
   );
 }
 
-function FormularioBase({ web, cancelar, alCopiar }: { web: Base; cancelar: () => void; alCopiar: (valor: boolean) => void }) {
-  const t = useTranslations("shadySites");
-  const [nombre, cambiar] = useState("");
-  const [ocupado, esperar] = useState(false);
-  const [fallo, error] = useState("");
+/** El nombre que se propone para la web de un repo: «mi-tienda» → «Mi tienda». */
+const sugerido = (id: string) => id.charAt(0).toUpperCase() + id.slice(1).replaceAll("-", " ");
 
-  const [origen] = useState(() => typeof window === "undefined" ? "" : new URLSearchParams(window.location.search).get("repo") ?? "");
-  const [adaptar, modo] = useState(!!origen);
+/** `repos`: undefined mientras se buscan, null si no se pudieron leer. */
+function SinRepos({ repos, reintentar }: { repos: string[] | null | undefined; reintentar: () => void }) {
+  const t = useTranslations("shadySites");
+  return (
+    <div role="status" className="text-sm text-tenue">
+      {t(repos === null ? "repo.error" : repos ? "repo.vacio" : "repo.buscando")}
+      {repos !== undefined && <button type="button" className="boton ml-2"
+        onClick={reintentar}>{t("repo.reintentar")}</button>}
+    </div>
+  );
+}
+
+function ElegirRepo({ repos, valor, ocupado, elegir }: { repos: string[]; valor: string; ocupado: boolean; elegir: (repo: string) => void }) {
+  const t = useTranslations("shadySites");
+  return (
+    <label className="min-w-0 flex-[1_1_15rem] text-sm font-medium">{t("repo.etiqueta")}
+      <select className="campo mt-1" value={valor} required disabled={ocupado} onChange={e => elegir(e.target.value)}>
+        <option value="" disabled>{t("repo.elegir")}</option>
+        {repos.map(r => <option key={r} value={r}>{r}</option>)}
+      </select>
+    </label>
+  );
+}
+
+function OpcionesRepo({ ocupado, enfoque, orientar, correo, contactar }: { ocupado: boolean; enfoque: string; orientar: (v: string) => void; correo: string; contactar: (v: string) => void }) {
+  const t = useTranslations("shadySites");
+  return (
+    <details className="text-sm" onInvalidCapture={e => { e.currentTarget.open = true; }}>
+      <summary className="cursor-pointer py-2">{t("repo.opciones")}</summary>
+      <label className="mt-2 block">{t("repo.enfoque")}
+        <textarea className="campo mt-1" disabled={ocupado} rows={2} maxLength={700} value={enfoque}
+          placeholder={t("repo.ejemplo")} onChange={e => orientar(e.target.value)} />
+      </label>
+      <label className="mt-2 block">{t("repo.correo")}
+        <input className="campo mt-1" type="email" maxLength={200} disabled={ocupado} value={correo} onChange={e => contactar(e.target.value)} />
+      </label>
+    </details>
+  );
+}
+
+/** Los repos de la persona (se piden al elegir «desde un repo»), el elegido y el nombre que se propone con él. */
+function useDesdeRepo(activo: boolean, origen: string) {
   const [repos, listar] = useState<string[] | null>();
-  const [nombreCopia, nombrarCopia] = useState("");
   const [repo, seleccionar] = useState("");
-  const [enfoque, orientar] = useState("");
-  const [correo, contactar] = useState("");
+  const [nombre, nombrar] = useState("");
   useEffect(() => {
-    if (!adaptar || repos !== undefined) return;
+    if (!activo || repos !== undefined) return;
     let vigente = true;
     void pedir<{ activos: { nombre: string }[] }>("/api/shady/repos")
       .then(r => {
@@ -69,14 +104,30 @@ function FormularioBase({ web, cancelar, alCopiar }: { web: Base; cancelar: () =
         listar(nombres);
         if (origen && nombres.includes(origen)) {
           seleccionar(origen);
-          cambiar(actual => actual || sugerido(origen));
+          nombrar(actual => actual || sugerido(origen));
         }
       })
       .catch(() => { if (vigente) listar(null); });
     return () => { vigente = false; };
-  }, [adaptar, repos, origen]);
-  const sugerido = (id: string) => id.charAt(0).toUpperCase() + id.slice(1).replaceAll("-", " ");
+  }, [activo, repos, origen]);
+  const elegirRepo = (siguiente: string) => {
+    if (!nombre.trim() || nombre === sugerido(repo)) nombrar(sugerido(siguiente));
+    seleccionar(siguiente);
+  };
+  return { repos, reintentar: () => listar(undefined), repo, elegirRepo, nombre, nombrar };
+}
 
+function FormularioBase({ web, cancelar, alCopiar }: { web: Base; cancelar: () => void; alCopiar: (valor: boolean) => void }) {
+  const t = useTranslations("shadySites");
+  const [ocupado, esperar] = useState(false);
+  const [fallo, error] = useState("");
+
+  const [origen] = useState(() => typeof window === "undefined" ? "" : new URLSearchParams(window.location.search).get("repo") ?? "");
+  const [adaptar, modo] = useState(!!origen);
+  const { repos, reintentar, repo, elegirRepo, nombre, nombrar } = useDesdeRepo(adaptar, origen);
+  const [nombreCopia, nombrarCopia] = useState("");
+  const [enfoque, orientar] = useState("");
+  const [correo, contactar] = useState("");
   const listo = adaptar ? !!repo && !!nombre.trim() : !!nombreCopia.trim();
 
   async function copiar(e: React.FormEvent) {
@@ -111,38 +162,15 @@ function FormularioBase({ web, cancelar, alCopiar }: { web: Base; cancelar: () =
         </div>
       </fieldset>
       <p className="text-sm text-tenue">{t(adaptar ? "repo.ayuda" : "baseAyuda")}</p>
-      {adaptar && !repos?.length && <div role="status" className="text-sm text-tenue">
-        {t(repos === null ? "repo.error" : repos ? "repo.vacio" : "repo.buscando")}
-        {repos !== undefined && <button type="button" className="boton ml-2"
-          onClick={() => listar(undefined)}>{t("repo.reintentar")}</button>}
-      </div>}
+      {adaptar && !repos?.length && <SinRepos repos={repos} reintentar={reintentar} />}
       {(!adaptar || !!repos?.length) && <div className="flex flex-wrap gap-3">
-        {adaptar && <label className="min-w-0 flex-[1_1_15rem] text-sm font-medium">{t("repo.etiqueta")}
-          <select className="campo mt-1" value={repo} required disabled={ocupado} onChange={e => {
-            const siguiente = e.target.value;
-            if (!nombre.trim() || nombre === sugerido(repo)) cambiar(sugerido(siguiente));
-            seleccionar(siguiente);
-            error("");
-          }}>
-            <option value="" disabled>{t("repo.elegir")}</option>
-            {repos?.map(r => <option key={r} value={r}>{r}</option>)}
-          </select>
-        </label>}
+        {adaptar && <ElegirRepo repos={repos ?? []} valor={repo} ocupado={ocupado} elegir={siguiente => { elegirRepo(siguiente); error(""); }} />}
         <label className="min-w-0 flex-[1_1_15rem] text-sm font-medium">{t("nuevaDesde")}
           <input className="campo mt-1" required maxLength={80} value={adaptar ? nombre : nombreCopia} disabled={ocupado}
-            onChange={e => { (adaptar ? cambiar : nombrarCopia)(e.target.value); error(""); }} />
+            onChange={e => { (adaptar ? nombrar : nombrarCopia)(e.target.value); error(""); }} />
         </label>
       </div>}
-      {adaptar && !!repos?.length && <details className="text-sm" onInvalidCapture={e => { e.currentTarget.open = true; }}>
-        <summary className="cursor-pointer py-2">{t("repo.opciones")}</summary>
-        <label className="mt-2 block">{t("repo.enfoque")}
-          <textarea className="campo mt-1" disabled={ocupado} rows={2} maxLength={700} value={enfoque}
-            placeholder={t("repo.ejemplo")} onChange={e => orientar(e.target.value)} />
-        </label>
-        <label className="mt-2 block">{t("repo.correo")}
-          <input className="campo mt-1" type="email" maxLength={200} disabled={ocupado} value={correo} onChange={e => contactar(e.target.value)} />
-        </label>
-      </details>}
+      {adaptar && !!repos?.length && <OpcionesRepo ocupado={ocupado} enfoque={enfoque} orientar={orientar} correo={correo} contactar={contactar} />}
       {fallo && <Aviso tipo="error">{fallo}</Aviso>}
       <div className="flex flex-wrap gap-2">
         <button className="boton boton-primario" disabled={ocupado || !listo}>{ocupado ? t("creando") : t(adaptar ? "repo.crear" : "crearCopia")}</button>
