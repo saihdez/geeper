@@ -61,7 +61,7 @@ jobs:
           ls -t ~/Library/Logs/DiagnosticReports 2>/dev/null | head -5
           f=$(ls -t ~/Library/Logs/DiagnosticReports/Islote* 2>/dev/null | head -1); [ -n "$f" ] && head -c 9000 "$f"
       - name: Permitir la virtualización
-        if: runner.os == 'Linux'
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
         run: sudo chmod 666 /dev/kvm
       - name: La tele se instala, enciende, se apaga y se borra
         if: ${{ !cancelled() }}

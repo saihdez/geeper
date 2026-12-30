@@ -110,6 +110,14 @@ exec "${process.execPath}" -e 'const fs=require("fs"),v=process.env.ANDROID_AVD_
     expect(fs.existsSync(c.dir)).toBe(false);
   }, 40_000);
 
+  it("al apagarla espera a que el programa termine, no sólo a que cierre el puerto", async () => {
+    const c = await conGuiones("lenta", VIVE.replace("process.exit()", "{global.y=0;s.close();setTimeout(()=>process.exit(),2000)}").replace('require("net")', 'const s=require("net")'));
+    expect(await abrirTele(c, 15_000)).toBeNull();
+    const pid = Number(fs.readFileSync(path.join(c.dir, "tele.pid"), "utf8"));
+    expect(await cerrarTele(c)).toBe(true);
+    expect(() => process.kill(pid, 0)).toThrow();
+  }, 40_000);
+
   it("si el emulador se cierra solo, lo dice enseguida", async () => {
     const c = await conGuiones("falla", '[ "$1" = -accel-check ] && exit 0\necho sin memoria; exit 1');
     const antes = Date.now();

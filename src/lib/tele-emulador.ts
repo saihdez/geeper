@@ -220,6 +220,7 @@ async function abrir(c: CasaTele, espera: number): Promise<NoAbrio | null> {
   p.once("error", () => { cerrada = true; });
   p.once("exit", () => { cerrada = true; });
   p.unref();
+  if (p.pid) await fs.writeFile(path.join(c.dir, "tele.pid"), String(p.pid));
   for (const limite = Date.now() + espera; Date.now() < limite && !cerrada; await esperar(500)) {
     if ((await adb(c, ["get-state"])).stdout.trim() === "device") {
       void ponerFreeMyTv(c).catch((e: unknown) => console.error("[tele] Free My TV", e));
@@ -248,6 +249,8 @@ export async function ponerFreeMyTv(c: CasaTele, espera = 240_000): Promise<void
   await fs.writeFile(marca, "");
 }
 
+const vive = (pid: number) => { try { process.kill(pid, 0); return true; } catch { return false; } };
+
 export async function cerrarTele(c = CASA): Promise<boolean> {
   if (await teleAbierta()) {
     // Lo último que se instaló o guardó tiene que llegar al disco antes de cortar.
@@ -255,6 +258,12 @@ export async function cerrarTele(c = CASA): Promise<boolean> {
     await adb(c, ["emu", "kill"]).catch(() => undefined);
     for (let n = 0; await teleAbierta(); n++) {
       if (n > 40) return false;
+      await esperar(500);
+    }
+    // El puerto se cierra antes que el programa: encenderla o borrarla en ese rato choca con el que se está cerrando.
+    const pid = Number(await fs.readFile(path.join(c.dir, "tele.pid"), "utf8").catch(() => 0));
+    for (let n = 0; pid && vive(pid); n++) {
+      if (n > 60) return false;
       await esperar(500);
     }
   }
