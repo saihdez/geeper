@@ -12,7 +12,7 @@ import { estadoIslote, pedirIslote } from "@/lib/islote";
 import { correr } from "@/lib/proceso";
 import { ESTUDIO } from "@/lib/rutas";
 import { abrirTele, borrarTele, CASA, type CasaTele, cerrarTele, estadoInstalacion, instalarTele, teleAbierta, teleInstalada } from "@/lib/tele-emulador";
-import { LectorScrcpy, Separador } from "@/lib/tele-flujo";
+import { CANAL, LectorScrcpy, Separador } from "@/lib/tele-flujo";
 import { flujoTele, mandarATele } from "@/lib/tele-ver";
 
 if (!process.env.GEEPER_HERRAMIENTAS) throw new Error("Falta GEEPER_HERRAMIENTAS: la prueba borra lo que instala, no puede ir en la carpeta de siempre.");
@@ -42,7 +42,7 @@ async function ver(casa: CasaTele) {
   while (!llego.every(Boolean)) {
     const { done, value } = await lector.read();
     if (done) break;
-    for (const { canal, datos } of separador.leer(value)) if (canales[canal]?.leer(datos).some((p) => p.tipo === "cuadro" && p.clave)) llego[canal] = true;
+    for (const { canal, datos } of separador.leer(value)) if (canales[canal]?.leer(datos).some((p) => p.tipo === "cuadro" && (p.clave || canal === CANAL.sonido))) llego[canal] = true;
   }
   clearTimeout(tope);
   exigir(llego[0]!, "la imagen de la tele llega para verla en el navegador");
