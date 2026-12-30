@@ -18,9 +18,6 @@
     "ayuda": "A thin line at the top edge with your music, your Geeper jobs, your calendar and more. Move the pointer there to open it. It stays even if you close Geeper."
   },
   "tele": {
-    "canales": "Live channels",
-    "canalesAyuda": "Watch the channels of an .m3u list in the browser.",
-    "abrirCanales": "Open",
     "titulo": "TV in the browser",
     "ayuda": "A Google TV in a tab on your computer. While on it uses quite a bit of memory; turn it off when you’re not using it.",
     "encendiendo": "Turning on the TV… this can take a moment.",
@@ -28,7 +25,7 @@
     "ver": "Watch TV",
     "memoria": "There isn’t enough free memory to turn on the TV. Close other programs and try again.",
     "fallo": "The TV didn’t turn on. Try again; if it still won’t, restart your computer.",
-    "ayudaInstalar": "A Google TV in a window, free. It downloads 1.3 GB and needs 20 GB free. By installing it you accept Google’s Android terms.",
+    "ayudaInstalar": "A Google TV in your browser, free. It downloads 1.3 GB and needs 20 GB free. By installing it you accept Google’s Android terms.",
     "condiciones": "Read the terms",
     "instalar": "Install",
     "descargando": "Downloading… {n}%",
@@ -42,11 +39,32 @@
       "archivo": "The file that arrived isn’t Google’s official one, so it wasn’t installed. Try again.",
       "fallo": "The TV couldn’t be installed. Try again."
     },
-    "ayudaVentana": "It opens in its own window. Move with the arrow keys, choose with Enter and go back with Esc. It uses quite a bit of memory: turn it off when you’re not using it.",
-    "tituloVentana": "Google TV on your computer",
     "virtualizacion": {
       "windows": "Virtualization is turned off. In the Start menu, search for “Turn Windows features on or off”, check “Windows Hypervisor Platform”, accept and restart your computer. Then turn on the TV again.",
       "linux": "The TV needs processor virtualization (KVM) and your user can’t use it. Turn it on in the BIOS if it’s off, add your user to the “kvm” group and sign in to your session again."
+    },
+    "tituloPropia": "Google TV on your computer",
+    "ayudaPropia": "It opens in your browser. Move with the arrow keys, choose with Enter and go back with Esc. It uses quite a bit of memory: turn it off when you’re not using it.",
+    "pagina": {
+      "encendiendo": "Turning on the TV… the first time can take a couple of minutes.",
+      "ayuda": "Arrow keys to move, Enter to choose and Esc to go back. You can also type and click.",
+      "apagada": "The TV is off.",
+      "encender": "Turn on",
+      "cortada": "The TV picture was cut off.",
+      "otra": "The TV is being watched in another tab.",
+      "aqui": "Watch here",
+      "reintentar": "Try again",
+      "sinSoporte": "This browser can’t show the TV. Open this page with Chrome or Edge.",
+      "sinSonido": "Click the screen to hear the TV",
+      "atras": "Back",
+      "inicio": "Home",
+      "silenciar": "Mute",
+      "sonido": "Unmute",
+      "completa": "Full screen",
+      "salirCompleta": "Exit full screen",
+      "apagar": "Turn off the TV",
+      "controles": "TV buttons",
+      "pantalla": "TV screen"
     }
   },
   "explorador": {

@@ -5,7 +5,7 @@ import type { AddressInfo } from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { abrirTele, ajustesTele, bajarComprobado, borrarTele, CASA, type CasaTele, cerrarTele, crearAparato, descomprimir, EQUIPOS, teleAbierta, teleInstalada } from "@/lib/tele-emulador";
+import { abrirTele, ajustesTele, bajarComprobado, borrarTele, CASA, type CasaTele, cerrarTele, crearAparato, descomprimir, EQUIPOS, ponerFreeMyTv, teleAbierta, teleInstalada } from "@/lib/tele-emulador";
 
 const raiz = fs.mkdtempSync(path.join(os.tmpdir(), "geeper tele "));
 afterAll(() => fs.rmSync(raiz, { recursive: true, force: true }));
@@ -70,6 +70,10 @@ describe("la tele que pone Geeper: el aparato", () => {
   });
 });
 
+it("corre oculta y sin sonido propio: se ve y se oye en el navegador", () => {
+  expect(CASA.extra).toEqual(["-no-window", "-no-audio", "-gpu", "host"]);
+});
+
 it("descomprime con lo que trae el sistema y conserva lo ejecutable", async () => {
   const { zipSync } = await import("fflate");
   const zip = path.join(raiz, "a b.zip");
@@ -93,7 +97,7 @@ describe.skipIf(process.platform === "win32")("la tele que pone Geeper: encender
     };
     poner("emulator/emulator", emulador);
     poner("platform-tools/adb", `D="${c.dir}"\ncase "$*" in *get-state) [ -e "$D/viva" ] && echo device;; *"emu kill") rm -f "$D/viva";; esac`);
-    fs.writeFileSync(path.join(c.dir, "free-my-tv"), "");
+    fs.writeFileSync(path.join(c.dir, "inicio-listo"), "");
     return c;
   }
   const VIVE = `[ "$1" = -accel-check ] && exit 0
@@ -116,6 +120,37 @@ exec "${process.execPath}" -e 'const fs=require("fs"),v=process.env.ANDROID_AVD_
     const pid = Number(fs.readFileSync(path.join(c.dir, "tele.pid"), "utf8"));
     expect(await cerrarTele(c)).toBe(true);
     expect(() => process.kill(pid, 0)).toThrow();
+  }, 40_000);
+
+  describe("Free My TV de inicio", () => {
+    async function conAdb(nombre: string, inicio: string) {
+      const c = await conGuiones(nombre, "exit 0");
+      fs.rmSync(path.join(c.dir, "inicio-listo"));
+      fs.writeFileSync(path.join(c.dir, "sdk", "platform-tools", "adb"), `#!/bin/sh\necho "$*" >> "${c.dir}/pedidos"\ncase "$*" in *boot_completed) echo 1;; *"pm path"*) echo package:/data/app/base.apk;; *set-home-activity*) ${inicio};; esac\n`, { mode: 0o755 });
+      return { c, pedidos: () => fs.readFileSync(path.join(c.dir, "pedidos"), "utf8") };
+    }
+
+    it("la pone de inicio, apaga el de Google y lo guarda en el disco, una sola vez", async () => {
+      const { c, pedidos } = await conAdb("inicio", "echo Success");
+      await ponerFreeMyTv(c);
+      expect(pedidos()).toMatch(/set-home-activity --user 0 io\.freemytv\/\.HomeActivity[\s\S]+disable-user --user 0 com\.google\.android\.apps\.tv\.launcherx[\s\S]+shell sync/);
+      const antes = pedidos();
+      await ponerFreeMyTv(c);
+      expect(pedidos()).toBe(antes);
+    });
+
+    it("si no se pudo poner, no apaga el de Google y lo intenta la próxima vez", async () => {
+      const { c, pedidos } = await conAdb("sin-inicio", "echo Error");
+      await expect(ponerFreeMyTv(c)).rejects.toThrow("Error");
+      expect(pedidos()).not.toContain("disable-user");
+      expect(fs.existsSync(path.join(c.dir, "inicio-listo"))).toBe(false);
+    });
+  });
+
+  it("si la tarjeta de video no sirve, la enciende sin ella", async () => {
+    const c = { ...(await conGuiones("sin-tarjeta", `case "$*" in *"-gpu host"*) exit 1;; esac\n${VIVE}`)), extra: ["-gpu", "host"] };
+    expect(await abrirTele(c, 15_000)).toBeNull();
+    expect(await cerrarTele(c)).toBe(true);
   }, 40_000);
 
   it("si el emulador se cierra solo, lo dice enseguida", async () => {

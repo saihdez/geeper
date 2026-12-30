@@ -15,11 +15,11 @@ function pintar(estado: EstadoTele) {
   datos.actual = estado;
   return renderToStaticMarkup(createElement(NextIntlClientProvider, { locale: "es", messages: es as never, timeZone: "UTC" } as never, createElement(FilaTele)));
 }
-const propia = (x: Partial<EstadoTele>): EstadoTele => ({ instalada: true, encendida: false, url: null, instalacion: { fase: "inactiva", progreso: 1 }, ...x });
+const propia = (x: Partial<EstadoTele>): EstadoTele => ({ instalada: true, encendida: false, url: "/tv/tele", instalacion: { fase: "inactiva", progreso: 1 }, ...x });
 
 describe("la fila de la tele", () => {
   it("donde no hay tele ni se puede instalar, no sale", () => {
-    expect(pintar({ instalada: false, encendida: false, url: null, instalacion: null })).toBe("");
+    expect(pintar({ instalada: false, encendida: false, url: "", instalacion: null })).toBe("");
   });
 
   it("sin instalar: el botón, lo que ocupa y las condiciones de Google", () => {
@@ -40,11 +40,14 @@ describe("la fila de la tele", () => {
     expect(h).toContain(">Instalar</button>");
   });
 
-  it("se desinstala sólo apagada y no ofrece una página que no existe", () => {
-    expect(pintar(propia({}))).toContain(">Desinstalar</button>");
+  it("se desinstala sólo apagada; encendida, «Ver TV» la abre en el navegador", () => {
+    const apagada = pintar(propia({}));
+    expect(apagada).toContain(">Desinstalar</button>");
+    // Un solo botón para verla, también apagada: la página la enciende.
+    expect(apagada).toContain(">Ver TV</a>");
     const encendida = pintar(propia({ encendida: true }));
     expect(encendida).not.toContain("Desinstalar");
-    expect(encendida).not.toContain("Ver TV");
+    expect(encendida).toMatch(/<a[^>]* href="\/tv\/tele" target="geeper-tv">Ver TV<\/a>/);
     expect(encendida).toContain('aria-checked="true"');
   });
 
