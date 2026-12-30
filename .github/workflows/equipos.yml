@@ -52,6 +52,14 @@ jobs:
       - name: La isla se pone, se abre y se cierra
         shell: bash
         run: ${{ runner.os == 'Linux' && 'xvfb-run -a' || '' }} pnpm exec tsx scripts/escritorio/probar-equipo.ts isla
+      - name: Si la isla falló, lo que dijo
+        if: failure() && runner.os == 'macOS'
+        run: |
+          A=isla-armada/Islote.app/Contents/MacOS/Islote
+          "$A" > isla.txt 2>&1 & p=$!; sleep 12; kill $p 2>/dev/null || true
+          tail -80 isla.txt; cat ~/Library/Application\ Support/Islote/fallos.txt 2>/dev/null | tail -60
+          ls -t ~/Library/Logs/DiagnosticReports 2>/dev/null | head -5
+          f=$(ls -t ~/Library/Logs/DiagnosticReports/Islote* 2>/dev/null | head -1); [ -n "$f" ] && head -c 9000 "$f"
       - name: Permitir la virtualización
         if: runner.os == 'Linux'
         run: sudo chmod 666 /dev/kvm

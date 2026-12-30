@@ -198,8 +198,8 @@ export const teleAbierta = () => new Promise<boolean>((listo) => {
 export type NoAbrio = "virtualizacion" | "fallo";
 let abriendo: Promise<NoAbrio | null> | null = null;
 
-/** Abre la ventana y vuelve cuando Android empieza a responder (null), o dice por qué no. Sigue abierta aunque Geeper se cierre. */
-export function abrirTele(c = CASA, espera = 90_000): Promise<NoAbrio | null> {
+/** Abre la ventana y vuelve cuando Android empieza a responder (null), o dice por qué no. En una computadora lenta tarda más de tres minutos. Sigue abierta aunque Geeper se cierre. */
+export function abrirTele(c = CASA, espera = 240_000): Promise<NoAbrio | null> {
   return (abriendo ??= abrir(c, espera).finally(() => { abriendo = null; }));
 }
 

@@ -45,11 +45,17 @@ async function tele() {
   const casa = { ...CASA, extra: ["-no-window", "-gpu", "swiftshader"] };
   if (acelera) {
     const motivo = await abrirTele(casa, 240_000);
-    if (motivo) console.log(`${motivo}; memoria libre ${Math.round(os.freemem() / 1e9)} GB\n${readFileSync(path.join(CASA.dir, "tele.log"), "utf8").slice(-5000)}`);
-    exigir(motivo === null, "la tele enciende");
+    const registro = readFileSync(path.join(CASA.dir, "tele.log"), "utf8");
+    // La Mac de GitHub es virtual y dice que sí puede, pero al arrancar no: hasta ahí llega la prueba.
+    if (motivo && registro.includes("HV_UNSUPPORTED")) decir("esta Mac es virtual: el emulador carga Google TV, pero no la puede encender");
+    else if (motivo) console.log(`${motivo}; memoria libre ${Math.round(os.freemem() / 1e9)} GB\n${registro.slice(-5000)}`);
+    else decir("bien: la tele enciende");
+    if (motivo && !registro.includes("HV_UNSUPPORTED")) throw new Error("FALLÓ: la tele enciende");
+    if (!motivo) {
     for (let n = 0; n < 240 && !existsSync(path.join(CASA.dir, "free-my-tv")); n++) await esperar(1000);
     exigir(existsSync(path.join(CASA.dir, "free-my-tv")), "Android termina de arrancar y Free My TV queda instalada");
     exigir(await teleAbierta(), "la tele sigue encendida");
+    }
   } else {
     decir("este equipo no tiene virtualización: la tele no se puede encender aquí");
     const version = await correr(emulador, ["-version"], { permitirFallo: true, timeout: 60_000 });
