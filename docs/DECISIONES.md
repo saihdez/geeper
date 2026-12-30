@@ -2897,16 +2897,21 @@ sin pasar por la IA. Lo delicado se avisa hablando, pero se aprueba en la pantal
 
 **Sin hacer:** hablarle con Geeper cerrado, los recordatorios y el portapapeles.
 
-## 154. La tele también en Mac, en su propia ventana (2026-12-29)
+## 154. La tele y la isla, iguales en Windows, Linux y Mac (2026-12-29)
 
-En Linux la tele es un comando de esta PC y se ve en el navegador. En una Mac con Apple Silicon la instala Geeper con un clic, en Configuración → General (`src/lib/tele-mac.ts`).
+**La tele** la instala Geeper con un clic, en Configuración → General (`src/lib/tele-emulador.ts`): el emulador oficial de Android con la imagen de Google TV.
 
-- **Ventana propia, no el navegador:** el visor de Linux no tiene versión de Mac, y allí el emulador ya usa la tarjeta y el sonido de la Mac.
+- **En su propia ventana, no en el navegador:** el visor de navegador no tiene versión de Mac, y el emulador ya usa la tarjeta y el sonido de cada computadora. En Linux, si está el comando
+  `~/.local/bin/tele` (la PC del dueño), manda ese y se ve en el navegador, como antes.
 - **Sin Java, administrador ni Android Studio:** se bajan los tres archivos oficiales de Google con versión y SHA-256 fijadas, y el aparato virtual se escribe a mano (`ajustesTele`). Las
   condiciones de Google se aceptan al pulsar «Instalar», con el enlace al lado.
-- **Pesa:** 1,3 GB de descarga y 20 GB libres (la imagen abierta ocupa 8,6). Si se corta, no repite los archivos que ya quedaron completos. «Desinstalar» borra todo.
-- **Sólo apps de 64 bits:** la imagen para Apple Silicon no abre las de 32. No hay versión para Mac con Intel, igual que el instalador de Geeper.
-- Free My TV se instala sola la primera vez; la pantalla de inicio sigue siendo la de Google.
+- **Pesa:** 1,3 GB de descarga y 20 GB libres. Si se corta, no repite los archivos que ya quedaron completos. «Desinstalar» borra todo.
+- **Pide virtualización** (en Windows, «Plataforma del hipervisor de Windows»; en Linux, KVM). Se mira antes de abrir y, si falta, se explica cómo activarla: Geeper no puede hacerlo sin administrador.
+- **adb y puerto propios** (5238 y 5584), para no cortar el teléfono que alguien tenga conectado.
+- En Mac, sólo chip Apple y apps de 64 bits. Free My TV se instala sola; el inicio sigue siendo el de Google.
 
-**Comprobado en Linux** con la misma lógica y la imagen x86: crear el aparato en una carpeta con espacios, encender, instalar, apagar y volver a encender. **Falta probarla en una Mac real:** los Mac de
-GitHub no pueden correr el emulador.
+**La isla** (Islote) vive ahora en `islote/` y va dentro del instalador de cada sistema (`scripts/escritorio/armar-islote.ts`, unos 50 MB). Encenderla la pone en su lugar, sin administrador, y si Geeper
+trae una más nueva la reemplaza (`src/lib/islote.ts`). Se trajo aquí porque sólo estaba en la PC del dueño: nadie más podía tenerla. El código de `products/islote` queda como historia; se cambia aquí.
+
+**Se prueba de verdad** en los tres sistemas con `scripts/escritorio/probar-equipo.ts` (flujo «Isla y tele», sólo cuando cambia algo de eso). Las máquinas de GitHub con Windows y Mac no dejan
+virtualizar: ahí la tele se instala y el emulador responde, pero no enciende. En Windows encendió en la PC del dueño. **Falta encenderla en una Mac real.**

@@ -1,14 +1,13 @@
 /**
- * La tele virtual de esta PC (un Google TV). En Linux se ve en el navegador y no viene con Geeper: es el comando
- * `~/.local/bin/tele`, y sin él Geeper no la menciona. En una Mac con Apple Silicon la instala Geeper (`tele-mac.ts`)
- * y se ve en su propia ventana.
+ * La tele virtual de esta computadora (un Google TV). Geeper la instala en Windows, Linux y Mac y se ve en su propia
+ * ventana (`tele-emulador.ts`). Si en Linux está el comando `~/.local/bin/tele`, se usa ese y se ve en el navegador.
  */
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { correr } from "./proceso";
-import { apagarEnMac, encenderEnMac, encendidaEnMac, estadoInstalacion, instaladaEnMac, instalarTele, quitarDeMac, sirveEnEstaMac, type Instalacion } from "./tele-mac";
+import { abrirTele, borrarTele, cerrarTele, ESTE_EQUIPO, estadoInstalacion, instalarTele, teleAbierta, teleInstalada, type Instalacion } from "./tele-emulador";
 
 export const URL_TELE = "http://localhost:8010/tele.html#completa";
 
@@ -18,11 +17,14 @@ export function hayTele(): boolean {
   return process.platform === "linux" && fs.existsSync(comando());
 }
 
-export type Encendido = { ok: true; url: string | null } | { ok: false; motivo: "memoria" | "fallo" };
+export type Encendido = { ok: true; url: string | null } | { ok: false; motivo: "memoria" | "virtualizacion" | "fallo" };
 
 /** La enciende si está apagada y espera a que su página responda (Android sigue arrancando detrás). */
 export async function encenderTele(responde = paginaResponde, espera = 15_000): Promise<Encendido> {
-  if (sirveEnEstaMac()) return enMac(instaladaEnMac() && (await encenderEnMac()));
+  if (laPoneGeeper()) {
+    const motivo = teleInstalada() ? await abrirTele() : "fallo";
+    return motivo ? { ok: false, motivo } : { ok: true, url: null };
+  }
   if (!hayTele()) return { ok: false, motivo: "fallo" };
   let salida = "";
   let codigo: number | null = null;
@@ -39,15 +41,17 @@ export async function encenderTele(responde = paginaResponde, espera = 15_000): 
   return { ok: false, motivo: "fallo" };
 }
 
-const enMac = (salio: boolean): Encendido => (salio ? { ok: true, url: null } : { ok: false, motivo: "fallo" });
+/** El comando de Linux manda; si no está, la tele es la que instala Geeper. */
+const laPoneGeeper = () => ESTE_EQUIPO !== null && !hayTele();
+const segun = (salio: boolean): Encendido => (salio ? { ok: true, url: null } : { ok: false, motivo: "fallo" });
 
 /** `url`: la página donde se ve, o null si tiene su propia ventana. `instalacion`: sólo donde Geeper la sabe instalar. */
 export type EstadoTele = { instalada: boolean; encendida: boolean; url: string | null; instalacion: Instalacion | null };
 
 export async function estadoTele(): Promise<EstadoTele> {
-  if (sirveEnEstaMac()) {
-    const instalada = instaladaEnMac();
-    return { instalada, encendida: instalada && (await encendidaEnMac()), url: null, instalacion: estadoInstalacion() };
+  if (laPoneGeeper()) {
+    const instalada = teleInstalada();
+    return { instalada, encendida: instalada && (await teleAbierta()), url: null, instalacion: estadoInstalacion() };
   }
   const instalada = hayTele();
   const encendida = instalada && await correr(comando(), ["estado"], { timeout: 10_000, signal: null }).then((r) => /^tele: active\b/m.test(r.stdout), () => false);
@@ -55,22 +59,22 @@ export async function estadoTele(): Promise<EstadoTele> {
 }
 
 export async function apagarTele(): Promise<Encendido> {
-  if (sirveEnEstaMac()) return enMac(await apagarEnMac());
+  if (laPoneGeeper()) return segun(await cerrarTele());
   if (!hayTele()) return { ok: false, motivo: "fallo" };
   await correr(comando(), ["apagar"], { timeout: 60_000, signal: null }).catch(() => undefined);
   return (await estadoTele()).encendida ? { ok: false, motivo: "fallo" } : { ok: true, url: URL_TELE };
 }
 
-/** Sólo en Mac: empieza a bajarla y vuelve enseguida; el avance va en `estadoTele`. */
+/** Empieza a bajarla y vuelve enseguida; el avance va en `estadoTele`. */
 export function instalarLaTele(): Encendido {
-  if (!sirveEnEstaMac()) return { ok: false, motivo: "fallo" };
+  if (!laPoneGeeper()) return segun(false);
   instalarTele();
-  return enMac(true);
+  return segun(true);
 }
 
-/** Sólo en Mac: la borra con lo que la persona instaló en ella. */
+/** La borra con lo que la persona instaló en ella. */
 export async function quitarTele(): Promise<Encendido> {
-  return enMac(sirveEnEstaMac() && (await quitarDeMac()));
+  return segun(laPoneGeeper() && (await borrarTele()));
 }
 
 async function paginaResponde(): Promise<boolean> {

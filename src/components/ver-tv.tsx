@@ -1,10 +1,10 @@
 "use client";
-/** La tele virtual de esta PC (src/lib/tele.ts), en Configuración → General: encenderla, apagarla y abrirla. En Mac, también instalarla. */
+/** La tele virtual de esta PC (src/lib/tele.ts), en Configuración → General: encenderla, apagarla y abrirla. Donde la pone Geeper, también instalarla. */
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import type { Encendido, EstadoTele } from "@/lib/tele";
-import type { Instalacion } from "@/lib/tele-mac";
+import type { Instalacion } from "@/lib/tele-emulador";
 import { Aviso, postJson, useSondeo } from "./comun";
 import { useEnEstaPc } from "./islote";
 import { BOTON, Fila, Interruptor } from "./media-piezas";
@@ -32,7 +32,7 @@ function Encender() {
   const t = useTranslations("ajustes.tele");
   const { datos, recargar } = useSondeo<EstadoTele>(URL, (d) => (d?.instalacion && EN_CURSO.includes(d.instalacion.fase) ? 1000 : 15_000));
   const [pedido, setPedido] = useState<Accion | null>(null);
-  const [error, setError] = useState<"memoria" | "fallo" | null>(null);
+  const [error, setError] = useState<Extract<Encendido, { ok: false }>["motivo"] | null>(null);
   if (!datos || (!datos.instalada && !datos.instalacion)) return null;
   const { instalacion } = datos;
 
@@ -48,8 +48,8 @@ function Encender() {
 
   if (!datos.instalada) return <Instalar instalacion={instalacion!} ocupado={pedido !== null} instalar={() => void pedir("instalar")} />;
 
-  const titulo = t(instalacion ? "tituloMac" : "titulo");
-  const ayuda = pedido === "encender" ? "encendiendo" : pedido === "apagar" ? "apagando" : pedido === "quitar" ? "quitando" : instalacion ? "ayudaMac" : "ayuda";
+  const titulo = t(instalacion ? "tituloVentana" : "titulo");
+  const ayuda = pedido === "encender" ? "encendiendo" : pedido === "apagar" ? "apagando" : pedido === "quitar" ? "quitando" : instalacion ? "ayudaVentana" : "ayuda";
   const activo = pedido === "encender" || (pedido === null && datos.encendida);
   return (
     <>
@@ -63,19 +63,18 @@ function Encender() {
           <Interruptor etiqueta={titulo} activo={activo} cambiar={(v) => void pedir(v ? "encender" : "apagar")} />
         </div>
       </Fila>
-      {error && <div className="px-4 pb-3"><Aviso tipo="error">{t(error)}</Aviso></div>}
+      {error && <div className="px-4 pb-3"><Aviso tipo="error">{t(error === "virtualizacion" ? `virtualizacion.${/Win/.test(navigator.platform) ? "windows" : "linux"}` : error)}</Aviso></div>}
     </>
   );
 }
 
-/** Sólo en Mac, donde Geeper la sabe instalar. */
 function Instalar({ instalacion, ocupado, instalar }: { instalacion: Instalacion; ocupado: boolean; instalar: () => void }) {
   const t = useTranslations("ajustes.tele");
   const { fase, progreso, motivo } = instalacion;
   const enCurso = EN_CURSO.includes(fase);
   return (
     <>
-      <Fila titulo={t("tituloMac")} ayuda={t("ayudaInstalar")}>
+      <Fila titulo={t("tituloVentana")} ayuda={t("ayudaInstalar")}>
         <div className="flex shrink-0 items-center gap-3">
           <a className="text-sm underline" href="https://developer.android.com/studio/terms" target="_blank" rel="noreferrer">{t("condiciones")}</a>
           <button type="button" className={BOTON} disabled={ocupado || enCurso} onClick={instalar}>

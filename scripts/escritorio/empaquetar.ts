@@ -8,7 +8,7 @@
  *
  * Pasos: next build (standalone) → bundles con esbuild (carcasa, worker, preparar-db) → carpeta
  * escritorio-app/ con node_modules plano (npm) → better-sqlite3 recompilado para Electron → esquema.sql,
- * py/, docs/fuentes.json → ffmpeg, uv y whisper de este sistema verificados (SHA-256 o commit) → electron-builder.
+ * py/, docs/fuentes.json → ffmpeg, uv y whisper de este sistema verificados (SHA-256 o commit) → Islote (.NET) → electron-builder.
  */
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -18,6 +18,7 @@ import path from "node:path";
 import { build } from "esbuild";
 import { unzipSync } from "fflate";
 import { electronDelRepo, probarApp } from "./probar-app";
+import { armarIslote } from "./armar-islote";
 import { copiarStandalone, faltantesApp, podarNodeModules, revisarStandalone, tamanoCarpeta } from "./armado";
 import { CANAL_INTEGRACION, canalDe } from "../../escritorio/actualizar";
 
@@ -271,6 +272,7 @@ async function main() {
 
   // 5. Programas de este sistema (ffmpeg, uv, whisper).
   await recursos();
+  armarIslote(path.join(APP, "recursos", "islote"), VERSION);
 
   // Lo que se lee en tiempo de ejecución tiene que estar: si no, se vería en el equipo de alguien.
   const falta = faltantesApp(APP);

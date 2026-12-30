@@ -41,6 +41,10 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
+      # Para armar Islote (islote/), que va dentro del instalador.
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          dotnet-version: 10.0.x
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec prisma generate
       - run: pnpm typecheck

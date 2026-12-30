@@ -1,0 +1,60 @@
+# Prueba de verdad, en Windows, Linux y Mac, lo que Geeper instala fuera de su carpeta: la isla y la tele
+# (scripts/escritorio/probar-equipo.ts). Baja 1,3 GB por sistema: sólo corre cuando cambia algo de eso, o a mano.
+name: Isla y tele
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["integracion/**"]
+    paths:
+      - "islote/**"
+      - "src/lib/islote.ts"
+      - "src/lib/tele-emulador.ts"
+      - "scripts/escritorio/probar-equipo.ts"
+      - ".github/workflows/equipos.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: equipos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  probar:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-2022, marco: net10.0-windows10.0.19041.0, rid: win-x64 }
+          - { os: macos-15, marco: net10.0, rid: osx-arm64 }
+          - { os: ubuntu-24.04, marco: net10.0, rid: linux-x64 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    env:
+      GEEPER_HERRAMIENTAS: ${{ github.workspace }}/../herramientas de prueba
+      GEEPER_ISLOTE_INCLUIDA: ${{ github.workspace }}/isla-armada
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          dotnet-version: 10.0.x
+      - run: pnpm install --frozen-lockfile
+      - name: Pruebas de Islote
+        run: dotnet run --project islote/tests/Islote.Pruebas
+      - name: Armar Islote
+        run: pnpm exec tsx scripts/escritorio/armar-islote.ts isla-armada
+      - name: La isla se pone, se abre y se cierra
+        shell: bash
+        run: ${{ runner.os == 'Linux' && 'xvfb-run -a' || '' }} pnpm exec tsx scripts/escritorio/probar-equipo.ts isla
+      - name: Permitir la virtualización
+        if: runner.os == 'Linux'
+        run: sudo chmod 666 /dev/kvm
+      - name: La tele se instala, enciende, se apaga y se borra
+        if: ${{ !cancelled() }}
+        run: pnpm exec tsx scripts/escritorio/probar-equipo.ts tele
