@@ -37,3 +37,5 @@ packages/*/dist/
 
 # Enlace local del CLI de Supabase (referencia del proyecto).
 /supabase/.temp/
+islote/**/bin/
+islote/**/obj/

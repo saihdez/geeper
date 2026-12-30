@@ -103,6 +103,7 @@ export function faltantesApp(app: string): string[] {
     "preparar-db.mjs",
     "puerta-web.mjs",
     "vigia.mjs",
+    path.join("recursos", "islote", "version.txt"),
   ];
   for (const rel of necesarios) {
     const f = path.join(app, rel);

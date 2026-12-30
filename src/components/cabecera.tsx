@@ -10,9 +10,12 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react"
 import type { Aviso } from "@/lib/avisos";
 import { avisosPublicados, avisosPublicadosServidor, suscribirAvisos } from "@/lib/avisos-cliente";
 import { useTranslations } from "next-intl";
+import type { EstadoTele } from "@/lib/tele";
 import { useSondeo } from "./comun";
+import { useEnEstaPc } from "./islote";
 import { Paleta } from "./paleta";
 import { useTema } from "./tema";
+import { FilaTele } from "./ver-tv";
 
 /** Lo que escucha el asistente flotante (chat-asistente.tsx) para abrirse o cerrarse. */
 export const EVENTO_ASISTENTE = "geeper:asistente";
@@ -35,12 +38,15 @@ const Trazo = ({ d, className = "size-[18px]" }: { d: string; className?: string
 const D = {
   asistente: "M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8zM5 3l.6 1.4L7 5l-1.4.6L5 7l-.6-1.4L3 5l1.4-.6z",
   campana: "M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0",
+  tele: "M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM9 20h6M12 17v3",
   sol: "M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4",
   luna: "M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z",
   engranaje: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z",
 };
 
 const REDONDO = "relative grid size-9 shrink-0 place-items-center rounded-full text-tenue transition-[background-color,color,transform] duration-150 [transition-timing-function:var(--ease-out)] active:scale-95 motion-reduce:active:scale-100 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-white/[.08] [@media(hover:hover)_and_(pointer:fine)]:hover:text-white aria-expanded:bg-white/[.08] aria-expanded:text-white";
+
+const GLOBO = "aviso-entra absolute right-0 top-11 z-50 w-96 max-md:fixed max-md:inset-x-3 max-md:top-14 max-md:w-auto origin-top-right overflow-hidden rounded-[14px] border border-white/10 bg-panel shadow-2xl shadow-black/40";
 
 type T = ReturnType<typeof useTranslations<"cabecera">>;
 
@@ -72,6 +78,20 @@ function avisarVersiones(): boolean {
 
 const COLOR: Record<Aviso["tipo"], string> = { ok: "bg-emerald-400", error: "bg-red-400", curso: "bg-amber-300", nueva: "bg-sky-400" };
 
+/** Cierra lo que se abre bajo un botón al tocar fuera o con Escape. Devuelve la caja que lo envuelve. */
+function useCerrarFuera(abierta: boolean, poner: (v: boolean) => void) {
+  const caja = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!abierta) return;
+    const fuera = (e: PointerEvent) => { if (!caja.current?.contains(e.target as Node)) poner(false); };
+    const tecla = (e: KeyboardEvent) => { if (e.key === "Escape") poner(false); };
+    document.addEventListener("pointerdown", fuera);
+    document.addEventListener("keydown", tecla);
+    return () => { document.removeEventListener("pointerdown", fuera); document.removeEventListener("keydown", tecla); };
+  }, [abierta, poner]);
+  return caja;
+}
+
 /** La campana: lo de todo Geeper (lib/avisos.ts) y lo que publicó la pantalla abierta (avisos-cliente.ts). */
 function Campana() {
   const t = useTranslations("cabecera");
@@ -79,7 +99,7 @@ function Campana() {
   const publicados = useSyncExternalStore(suscribirAvisos, avisosPublicados, avisosPublicadosServidor);
   const [abierta, setAbierta] = useState(false);
   const [vistos, setVistos] = useState<string[]>([]);
-  const caja = useRef<HTMLDivElement>(null);
+  const caja = useCerrarFuera(abierta, setAbierta);
   const id = useId();
   // «Avisarme cuando haya una actualización» (Configuración → Actualizaciones) también vale aquí.
   const avisos = [...publicados, ...(datos ?? [])].filter((a) => a.tipo !== "nueva" || avisarVersiones());
@@ -93,15 +113,6 @@ function Campana() {
     window.addEventListener("storage", alCambiar);
     return () => window.removeEventListener("storage", alCambiar);
   }, []);
-  useEffect(() => {
-    if (!abierta) return;
-    const fuera = (e: PointerEvent) => { if (!caja.current?.contains(e.target as Node)) setAbierta(false); };
-    const tecla = (e: KeyboardEvent) => { if (e.key === "Escape") setAbierta(false); };
-    document.addEventListener("pointerdown", fuera);
-    document.addEventListener("keydown", tecla);
-    return () => { document.removeEventListener("pointerdown", fuera); document.removeEventListener("keydown", tecla); };
-  }, [abierta]);
-
   const abrir = () => {
     const sigue = !abierta;
     setAbierta(sigue);
@@ -120,7 +131,7 @@ function Campana() {
       </button>
       {abierta && (
         <div id={id} role="dialog" aria-label={t("avisos")}
-          className="aviso-entra absolute right-0 top-11 z-50 w-[min(24rem,calc(100vw-1.5rem))] origin-top-right overflow-hidden rounded-[14px] border border-white/10 bg-panel shadow-2xl shadow-black/40">
+          className={GLOBO}>
           <p className="border-b border-white/[.06] px-4 py-3 text-sm font-semibold">{t("avisos")}</p>
           {avisos.length === 0 ? <p className="px-4 py-8 text-center text-sm text-tenue">{t("todoAlDia")}</p> : (
             <ul className="max-h-[min(28rem,70dvh)] overflow-y-auto overscroll-contain">
@@ -152,6 +163,29 @@ function Campana() {
   );
 }
 
+/** La tele, a un clic desde cualquier sección: encenderla, verla y apagarla. Sólo donde se puede ver: en esta computadora. */
+function BotonTele() {
+  const enEstaPc = useEnEstaPc();
+  return enEstaPc ? <Tele /> : null;
+}
+
+function Tele() {
+  const t = useTranslations("cabecera");
+  const { datos } = useSondeo<EstadoTele>("/api/tele", 60_000);
+  const [abierta, setAbierta] = useState(false);
+  const caja = useCerrarFuera(abierta, setAbierta);
+  const id = useId();
+  if (!datos || (!datos.instalada && !datos.instalacion)) return null;
+  return (
+    <div ref={caja} className="relative">
+      <button type="button" className={REDONDO} aria-expanded={abierta} aria-controls={id} aria-label={t("tele")} title={t("tele")} onClick={() => setAbierta(!abierta)}>
+        <Trazo d={D.tele} />
+      </button>
+      {abierta && <div id={id} role="dialog" aria-label={t("tele")} className={GLOBO}><FilaTele /></div>}
+    </div>
+  );
+}
+
 function BotonTema() {
   const t = useTranslations("cabecera");
   const { visible, elegir } = useTema();
@@ -172,7 +206,7 @@ function suscribirAsistente(avisar: () => void) {
 export const useAsistenteAbierto = () =>
   useSyncExternalStore(suscribirAsistente, () => document.documentElement.hasAttribute("data-asistente"), () => false);
 
-/** Los cuatro botones del encabezado. `compacta`: sin la palabra «Asistente» (teléfono). */
+/** Los botones del encabezado. `compacta`: sin la palabra «Asistente» (teléfono). */
 export function AccionesGlobales({ compacta = false }: { compacta?: boolean }) {
   const ruta = usePathname() ?? "/";
   const t = useTranslations("cabecera");
@@ -186,6 +220,7 @@ export function AccionesGlobales({ compacta = false }: { compacta?: boolean }) {
         <Trazo d={D.asistente} className="size-4 text-[#0a84ff]" />
         {!compacta && <span>{t("asistente")}</span>}
       </button>
+      <BotonTele />
       <Campana />
       <BotonTema />
       <Link href={config} className={REDONDO} aria-label={t("configuracion")} title={t("configuracion")} aria-current={ruta === "/configuracion" ? "page" : undefined}>

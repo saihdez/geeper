@@ -2069,11 +2069,16 @@ o si no arranca, el explorador del sistema. No hay ajuste que cambiar: al desins
   datos de clientes; si Documentos se sube a la nube, va en la carpeta personal.
 - **Un botón hace todo:** «Instalar y dejar todo listo» en Inicio (hasta que se usa o se dice «Ahora no») o en Configuración → General.
 - **Cómo se instala** (`src/lib/instalar-explorador.ts`): instalador oficial de la última versión, comprobado con la
-  huella SHA-256 que publica GitHub. Windows (también desde WSL) y Mac; en Linux es experimental y no se ofrece.
+  huella SHA-256 que publica GitHub. Windows (también desde WSL), Mac y Linux.
 - **Instalado desde Geeper, queda de predeterminado** (2026-12-29, lo pidió el dueño; antes no se tocaba). En Mac, solo: «Mostrar en Finder»
   de cualquier app pasa a rustyfiles. Abrir carpetas también se pide, pero macOS 27 lo rechaza para cualquier app y siguen en Finder.
   En Windows, Geeper abre rustyfiles al terminar y su primera ventana lo pregunta: un «Sí». **Geeper no escribe esas claves del registro**:
   rustyfiles dejó de hacerlo sin preguntar porque Defender lo tomaba por un troyano, y le pasaría a Geeper.
+  En Linux, solo: queda como el programa que abre las carpetas (`xdg-mime`), sin administrador y sólo para esa persona. Se abre su AppImage en
+  `~/.local/share/rustyfiles-app` para no depender de FUSE. rustyfiles en Linux es beta.
+- **Sólo donde abre:** en macOS anterior al 26 no se ofrece, y en Linux se mira con `ldd` que no falte ninguna biblioteca. Si falta, se dice cuál y no se cambia nada: un explorador
+  predeterminado que no abre deja a la persona sin poder ver sus carpetas.
+- **La prueba real** es `scripts/escritorio/probar-explorador.ts`; cambia el explorador del equipo, así que sólo corre en GitHub.
 - **Para deshacerlo**, en los ajustes de rustyfiles y antes de borrarlo.
 - **El instalador todavía no lleva firma** y Defender puede marcarlo (issue 1200 de su repo). Si lo bloquea, Geeper lo dice y no lo esquiva.
 - **Para sumar algo que abra carpetas:** `abrirCarpeta(dir)` o `mostrarArchivo(archivo)`, nunca `explorer.exe`, `open` o `xdg-open` a mano.
@@ -2900,3 +2905,25 @@ sin pasar por la IA. Lo delicado se avisa hablando, pero se aprueba en la pantal
 - **`Ctrl+Alt+H`** empieza a hablar. Desde otro programa lo hace Islote: abre `/?geepy=1` con el botón elegido y falta un Enter. Un enlace nunca enciende el micrófono solo: cualquier web podría abrirlo.
 
 **Sin hacer:** hablarle con Geeper cerrado, los recordatorios y el portapapeles.
+
+## 154. La tele y la isla, iguales en Windows, Linux y Mac (2026-12-29)
+
+**La tele** la instala Geeper con un clic, en Configuración → General (`src/lib/tele-emulador.ts`): el emulador oficial de Android con la imagen de Google TV.
+
+- **En su propia ventana, no en el navegador:** el visor de navegador no tiene versión de Mac, y el emulador ya usa la tarjeta y el sonido de cada computadora. En Linux, si está el comando
+  `~/.local/bin/tele` (la PC del dueño), manda ese y se ve en el navegador, como antes.
+- **Siempre a un clic** (lo pidió el dueño): un botón en el encabezado de todas las secciones, arriba en «Canales en vivo» y en Configuración. Al encenderla se abre sola. El botón no sale desde otro
+  equipo, porque la tele sólo se ve en esta computadora. Las apps a pantalla completa tapan el encabezado.
+- **En la PC del dueño no depende de los servicios de usuario de Linux:** tras un reinicio de WSL pueden no arrancar y la tele «no respondía». Entonces el comando `tele` la corre suelta.
+- **Sin Java, administrador ni Android Studio:** se bajan los tres archivos oficiales de Google con versión y SHA-256 fijadas, y el aparato virtual se escribe a mano (`ajustesTele`). Las
+  condiciones de Google se aceptan al pulsar «Instalar», con el enlace al lado.
+- **Pesa:** 1,3 GB de descarga y 20 GB libres. Si se corta, no repite los archivos que ya quedaron completos. «Desinstalar» borra todo.
+- **Pide virtualización** (en Windows, «Plataforma del hipervisor de Windows»; en Linux, KVM). Se mira antes de abrir y, si falta, se explica cómo activarla: Geeper no puede hacerlo sin administrador.
+- **adb y puerto propios** (5238 y 5584), para no cortar el teléfono que alguien tenga conectado.
+- En Mac, sólo chip Apple y apps de 64 bits. Free My TV se instala sola; el inicio sigue siendo el de Google.
+
+**La isla** (Islote) vive ahora en `islote/` y va dentro del instalador de cada sistema (`scripts/escritorio/armar-islote.ts`, unos 50 MB). Encenderla la pone en su lugar, sin administrador, y si Geeper
+trae una más nueva la reemplaza (`src/lib/islote.ts`). Se trajo aquí porque sólo estaba en la PC del dueño: nadie más podía tenerla. El código de `products/islote` queda como historia; se cambia aquí.
+
+**Se prueba de verdad** en los tres sistemas con `scripts/escritorio/probar-equipo.ts` (flujo «Isla y tele», sólo cuando cambia algo de eso). En Linux enciende siempre. La máquina de Windows de
+GitHub unas veces la enciende y otras no, porque es virtual (en la PC del dueño sí enciende), y la de Mac nunca puede: ahí la prueba instala, dice «SIN COMPROBAR» y borra. **Falta encenderla en una Mac real.**

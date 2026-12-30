@@ -27,7 +27,27 @@
     "apagando": "Turning off the TV…",
     "ver": "Watch TV",
     "memoria": "There isn’t enough free memory to turn on the TV. Close other programs and try again.",
-    "fallo": "The TV didn’t respond. Try again in a minute."
+    "fallo": "The TV didn’t turn on. Try again; if it still won’t, restart your computer.",
+    "ayudaInstalar": "A Google TV in a window, free. It downloads 1.3 GB and needs 20 GB free. By installing it you accept Google’s Android terms.",
+    "condiciones": "Read the terms",
+    "instalar": "Install",
+    "descargando": "Downloading… {n}%",
+    "preparando": "Getting it ready…",
+    "quitar": "Uninstall",
+    "quitando": "Uninstalling the TV…",
+    "confirmarQuitar": "Uninstall the TV? The apps and accounts you added to it are deleted too.",
+    "error": {
+      "espacio": "Not enough space: the TV needs 20 GB free. Delete something and try again.",
+      "red": "The download was interrupted. Check your internet and try again: what already finished downloading is kept.",
+      "archivo": "The file that arrived isn’t Google’s official one, so it wasn’t installed. Try again.",
+      "fallo": "The TV couldn’t be installed. Try again."
+    },
+    "ayudaVentana": "It opens in its own window. Move with the arrow keys, choose with Enter and go back with Esc. It uses quite a bit of memory: turn it off when you’re not using it.",
+    "tituloVentana": "Google TV on your computer",
+    "virtualizacion": {
+      "windows": "Virtualization is turned off. In the Start menu, search for “Turn Windows features on or off”, check “Windows Hypervisor Platform”, accept and restart your computer. Then turn on the TV again.",
+      "linux": "The TV needs processor virtualization (KVM) and your user can’t use it. Turn it on in the BIOS if it’s off, add your user to the “kvm” group and sign in to your session again."
+    }
   },
   "explorador": {
     "titulo": "File explorer",
