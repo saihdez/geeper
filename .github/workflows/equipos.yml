@@ -52,6 +52,24 @@ jobs:
       - name: La isla se pone, se abre y se cierra
         shell: bash
         run: ${{ runner.os == 'Linux' && 'xvfb-run -a' || '' }} pnpm exec tsx scripts/escritorio/probar-equipo.ts isla
+      - name: Muchas vueltas en Linux
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
+        shell: bash
+        run: |
+          set +e
+          dotnet tool install -g dotnet-stack >/dev/null
+          cat > una.sh <<'F'
+          export ISLOTE_DATOS=$RUNNER_TEMP/d$1; X=$PWD/isla-armada/Islote
+          for v in $(seq 20); do
+            rm -rf $ISLOTE_DATOS; mkdir -p $ISLOTE_DATOS
+            $X --mostrar > sal$1 2>&1 & p=$!; sleep 8
+            timeout 8 $X --cerrar; c=$?
+            for i in $(seq 80); do kill -0 $p 2>/dev/null || break; sleep .1; done
+            if kill -0 $p 2>/dev/null; then echo "$1/$v NO CERRÓ segundo=$c: $(ls $ISLOTE_DATOS | tr '\n' ' ')"; cat sal$1 $ISLOTE_DATOS/fallos.txt; timeout 20 ~/.dotnet/tools/dotnet-stack report -p $p; kill -9 $p; else echo "$1/$v ok"; fi
+          done
+          F
+          for n in 1 2 3 4 5 6; do xvfb-run -a bash una.sh $n > r$n 2>&1 & done; wait
+          cat r? | grep -c ok; grep -hv " ok$" r? | head -400
       - name: Si la isla falló, lo que dijo
         if: failure() && runner.os == 'macOS'
         run: |
@@ -61,7 +79,7 @@ jobs:
           ls -t ~/Library/Logs/DiagnosticReports 2>/dev/null | head -5
           f=$(ls -t ~/Library/Logs/DiagnosticReports/Islote* 2>/dev/null | head -1); [ -n "$f" ] && head -c 9000 "$f"
       - name: Permitir la virtualización
-        if: runner.os == 'Linux'
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
         run: sudo chmod 666 /dev/kvm
       - name: La tele se instala, enciende, se apaga y se borra
         if: ${{ !cancelled() }}

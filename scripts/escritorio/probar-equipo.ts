@@ -65,7 +65,7 @@ async function tele() {
   } else {
     decir("este equipo no tiene virtualización: la tele no se puede encender aquí");
     const version = await correr(emulador, ["-version"], { permitirFallo: true, timeout: 60_000 });
-    exigir(/Android emulator version/i.test(version.stdout + version.stderr), "el emulador de Google corre en este sistema");
+    exigir(/Android emulator version/i.test(version.stdout + version.stderr), `el emulador de Google corre en este sistema (${version.codigo}: ${(version.stdout + version.stderr).slice(0, 300)})`);
     if (process.platform !== "darwin") exigir((await abrirTele(casa, 60_000)) === "virtualizacion", "y Geeper lo explica");
   }
   exigir(await cerrarTele(casa), "la tele se apaga");
