@@ -13,14 +13,14 @@ import { escribirAtomico } from "@/lib/archivos";
 import { claveVoz } from "@/lib/ediciones";
 import type { Formato } from "@/lib/esquema";
 import { tomarGpu } from "@/lib/gpu";
-import { dibujarLocal, imagenLocalLista, imagenLocalPosible, prepararImagenLocal } from "@/lib/imagen-local";
+import { dibujarLocal, hayGeneradorPropio, imagenLocalLista, prepararImagenLocal } from "@/lib/imagen-local";
 import { LICENCIAS } from "@/lib/licencias";
 import { probar } from "@/lib/media";
 import type { ContextoNegocio } from "@/lib/memoria";
 import type { Contexto } from "@/lib/pasos";
 import type { DatosPlantilla } from "@/lib/plantillas";
 import { correr } from "@/lib/proceso";
-import { FFMPEG, MPT_DIR, PYTHON_VOZ } from "@/lib/rutas";
+import { FFMPEG } from "@/lib/rutas";
 import { sintetizarLatina } from "@/lib/voz-latina";
 import { MODELO_GANCHOS } from "./ganchos";
 import { escribirGuion } from "./guion";
@@ -30,8 +30,7 @@ export const MODELO_PROPIO = "z-image-turbo";
 /** Un video largo repite imágenes antes que tardar una tarde entera. */
 const MAX_IMAGENES = 14;
 
-/** Donde está el generador del estudio (la PC del dueño), manda ése aunque esté apagado. */
-export const hayGeneradorPropio = (): boolean => !existsSync(MPT_DIR) && imagenLocalPosible() && existsSync(PYTHON_VOZ);
+export { hayGeneradorPropio };
 export const generadorPropioListo = (): boolean => imagenLocalLista();
 
 /** Una imagen por cada tramo del video (función pura). */

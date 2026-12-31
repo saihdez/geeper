@@ -13,7 +13,7 @@ import { pipeline } from "node:stream/promises";
 import type { Formato } from "./esquema";
 import { ACABADO_IMAGEN } from "./modelos-imagen";
 import { correr, type Registro } from "./proceso";
-import { ESTUDIO } from "./rutas";
+import { ESTUDIO, MPT_DIR, PYTHON_VOZ } from "./rutas";
 
 export const DIR_IMAGEN_LOCAL = path.join(ESTUDIO, "imagen-local");
 export interface Pieza { url: string; bytes: number; sha256: string; archivo: string }
@@ -115,6 +115,9 @@ export async function prepararImagenLocal(avance: (fraccion: number) => void, si
     await fs.rm(zip, { force: true });
   }
 }
+
+/** Donde está el generador del estudio (la PC del dueño), manda ése aunque esté apagado. */
+export const hayGeneradorPropio = (): boolean => !existsSync(MPT_DIR) && imagenLocalPosible() && existsSync(PYTHON_VOZ);
 
 /**
  * Lo justo para que el video, con el mayor acercamiento de `conPaseo`, no estire nada a más del doble (qc.ts lo rechaza por

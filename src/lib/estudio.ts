@@ -14,7 +14,6 @@
  * Cada paso primero comprueba; sólo instala lo que falta, así que se puede repetir sin miedo. Todo queda en
  * la carpeta de herramientas (rutas.ts ESTUDIO), nunca en el sistema. Una preparación a la vez por servidor.
  */
-import { hayGeneradorPropio } from "@/servicios/generador-propio";
 import { existsSync, statSync } from "node:fs";
 import fs from "node:fs/promises";
 import os from "node:os";
@@ -22,6 +21,7 @@ import path from "node:path";
 import { asegurarYunet, PYTHON_CARAS } from "./caras";
 import { asegurarModeloProfundidad, DEPTH_ANYTHING, rutaModeloProfundidad } from "./profundidad";
 import { correrHf } from "./hyperframes";
+import { hayGeneradorPropio } from "./imagen-local";
 import { estadoInstalacion as estadoPhotocraft, iniciarInstalacion as iniciarPhotocraft, type EstadoInstalacion } from "./instalar-photocraft";
 import { estadoInstalacionVectorcraft, iniciarInstalacionVectorcraft } from "./instalar-vectorcraft";
 import { versionPhotocraft } from "./photocraft";
