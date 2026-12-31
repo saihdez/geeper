@@ -34,6 +34,32 @@ describe("REN-12: check y render a la vez", () => {
     await expect(r).resolves.toEqual({ check: "ok", render: true });
   });
 
+  it.each([true, false])("si el check no llegó a terminar, se repite una vez sin cortar el render (a la vez: %s)", async (aLaVez) => {
+    const orden: string[] = [];
+    const r = await checkYRender(
+      async () => {
+        orden.push("check");
+        if (orden.filter((x) => x === "check").length === 1) throw new Error("no terminó");
+        return "ok";
+      },
+      async (s) => {
+        await new Promise((ok) => setTimeout(ok, 5));
+        expect(s.aborted).toBe(false);
+        orden.push("render");
+        return true;
+      },
+      { aLaVez, repetible: () => true },
+    );
+    expect(r).toEqual({ check: "ok", render: true });
+    expect(orden).toEqual(aLaVez ? ["check", "render", "check"] : ["check", "check", "render"]);
+  });
+
+  it("si al repetirlo tampoco termina, falla", async () => {
+    let veces = 0;
+    await expect(checkYRender(async () => { veces++; throw new Error("no terminó"); }, async () => true, { aLaVez: true, repetible: () => true })).rejects.toThrow("no terminó");
+    expect(veces).toBe(2);
+  });
+
   it("si el check trae errores, corta el render y lanza el error del check", async () => {
     let renderCortado = false;
     const r = checkYRender(
