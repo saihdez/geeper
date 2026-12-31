@@ -36,3 +36,11 @@ export function leerCheck(stdout: string): ResumenCheck {
   contarHallazgos(j, acc);
   return { ok: (j as { ok: boolean }).ok, errores: acc.errores.length, avisos: acc.avisos, resumen: acc.errores.slice(0, 5).join("\n") };
 }
+
+const TROPIEZOS = /^(check_runtime_failure|check_cleanup_failure|check_deadline|check_budget_reached|media_copies_unfinished): /;
+
+/** ¿La revisión no llegó a terminar (el navegador se trabó, la computadora iba muy cargada)? No dice nada malo del video. */
+export function tropezo(c: ResumenCheck): boolean {
+  const lineas = c.resumen.split("\n");
+  return c.errores > 0 && c.errores === lineas.length && lineas.every((l) => TROPIEZOS.test(l));
+}

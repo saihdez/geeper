@@ -28,7 +28,7 @@ import { cortesDe, medirRitmo, pulsosDelVideo, type Ritmo } from "./pulsos";
 import { asegurarPicoReal, correrQc, duplicados, duplicadosEsperados, ENTREGA, normalizarAudio, TOPES_PICO, type InformeQc } from "./qc";
 import { HYPERFRAMES_VERSION, dirProyecto } from "./rutas";
 import { correrHf } from "./hyperframes";
-import { leerCheck, type ResumenCheck } from "./render-check";
+import { leerCheck, NO_SE_PUDO_REVISAR, type ResumenCheck, tropezo } from "./render-check";
 import { checkALaVez, checkYRender } from "./render-paralelo";
 import { banderasRender, hayNvidia, renderConRespaldo } from "./render-gpu";
 import { SISTEMA } from "./plataforma";
@@ -270,12 +270,21 @@ async function revisarHf(ctx: CtxRender, dir: string, dirBuild: string, formato:
     { archivos, params: { formato }, motor: huella },
     [rutaCheck],
     async ([tmp]) => {
-      const r = await correrHf(["check", "--json", "--no-cache", "--no-craft"], {
-        cwd: dirBuild, env: ENV_HF, permitirFallo: true, signal: ctx.signal, timeout: 15 * 60_000,
-      });
-      // WRK-12: sin JSON con `ok` booleano se lanza aquí dentro, para que no se guarde el manifiesto.
-      if (r.codigo !== 0) ctx.log(`hyperframes check salió con código ${r.codigo}`);
-      const res = leerCheck(r.stdout);
+      const revisar = async () => {
+        const r = await correrHf(["check", "--json", "--no-cache", "--no-craft"], {
+          cwd: dirBuild, env: ENV_HF, permitirFallo: true, signal: ctx.signal, timeout: 15 * 60_000,
+        });
+        // WRK-12: sin JSON con `ok` booleano se lanza aquí dentro, para que no se guarde el manifiesto.
+        if (r.codigo !== 0) ctx.log(`hyperframes check salió con código ${r.codigo}`);
+        return { r, res: leerCheck(r.stdout) };
+      };
+      let { r, res } = await revisar();
+      if (tropezo(res)) {
+        ctx.log(`La revisión no terminó y se repite una vez: ${res.resumen}`);
+        ({ r, res } = await revisar());
+        // Tampoco se guarda: al relanzar tiene que revisar de nuevo, no repetir este tropiezo.
+        if (tropezo(res)) { ctx.log(res.resumen); throw new Error(NO_SE_PUDO_REVISAR); }
+      }
       await fs.writeFile(tmp!, r.stdout);
       ctx.log(`check: ${res.ok ? "ok" : "con problemas"}, ${res.errores} errores, ${res.avisos} avisos`);
       return res;
