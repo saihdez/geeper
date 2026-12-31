@@ -263,6 +263,22 @@ export async function ponerHora(c: CasaTele, espera = 240_000, zona = Intl.DateT
   await adb(c, ["shell", "cmd", "alarm", "set-timezone", zona]);
 }
 
+/**
+ * Android arranca muy bajito (3 de 15) y así su sonido llega con menos detalle: por dentro va al máximo y se regula en la página.
+ * Va con el botón «subir volumen» (24): en Google TV la orden de poner un número no hace nada.
+ */
+export async function subirVolumen(c: CasaTele): Promise<void> {
+  const { stdout } = await adb(c, ["shell", "cmd", "media_session", "volume", "--stream", "3", "--get"]);
+  const [, hay, tope] = /volume is (\d+) in range \[\d+\.\.(\d+)\]/.exec(stdout) ?? [null, "0", "15"];
+  const faltan = Number(tope) - Number(hay);
+  if (faltan > 0) await adb(c, ["shell", "input", "keyevent", ...Array<string>(faltan).fill("24")]);
+}
+
+/** Los ajustes de Google TV. Se abren por su nombre: la tecla de ajustes del control no hace nada con otra pantalla de inicio. */
+export async function abrirAjustes(c: CasaTele = CASA): Promise<{ ok: boolean }> {
+  return { ok: (await adb(c, ["shell", "am", "start", "-a", "android.settings.SETTINGS"])).codigo === 0 };
+}
+
 const APP_INICIO = "io.freemytv";
 const INICIO_GOOGLE = "com.google.android.apps.tv.launcherx";
 

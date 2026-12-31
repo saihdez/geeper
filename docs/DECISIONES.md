@@ -2913,6 +2913,8 @@ sin pasar por la IA. Lo delicado se avisa hablando, pero se aprueba en la pantal
 - **Se ve en el navegador, igual en los tres sistemas** (lo pidió el dueño): el emulador corre oculto y la página `/tv/tele` muestra su imagen y su sonido y le pasa el teclado y el mouse. Los saca de Android el
   servidor de scrcpy 5.2 (Apache 2.0, SHA-256 fijada, 735 KB que se bajan la primera vez); Geeper los reenvía (`src/lib/tele-ver.ts`) y el navegador los descifra con WebCodecs, sin dependencias nuevas.
   Medido en un Mac M4: ~55 cuadros por segundo a 1080p y ~16 ms entre la tecla y el cuadro. Una sola pestaña a la vez. Cerrar la pestaña no apaga la tele: se apaga en la página o en Geeper.
+  Se abre en una ventana propia, sin pestañas y con la forma de la tele (`src/lib/ventana-tele.ts`; en la app de escritorio, una ventana de Geeper), con los botones debajo de la imagen (2026-12-30, lo pidió el dueño).
+  El sonido llega sin comprimir y Android va al máximo por dentro: arrancaba en 3 de 15 y se oía muy bajo. El volumen se regula en la página, hasta 200 % con un tope que evita la distorsión.
   Oculto, el emulador dibujaría con el procesador: se le pide la tarjeta (`-gpu host`) y, si se cierra al arrancar, se deja que elija.
   En Linux, si está el comando `~/.local/bin/tele` (la PC del dueño), manda ese con su propia página, como antes.
 - **Siempre a un clic** (lo pidió el dueño): un botón en el encabezado de todas las secciones, y en Configuración, con «Ver TV» siempre visible: si está apagada, la página la enciende. «Canales en vivo» salió del menú y de Configuración (2026-12-29, lo pidió el dueño). El botón no sale desde otro

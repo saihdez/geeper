@@ -5,7 +5,7 @@ import type { AddressInfo } from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { abrirTele, ajustesTele, bajarComprobado, borrarTele, CASA, type CasaTele, cerrarTele, crearAparato, descomprimir, EQUIPOS, ponerFreeMyTv, ponerHora, teleAbierta, teleInstalada } from "@/lib/tele-emulador";
+import { abrirTele, ajustesTele, bajarComprobado, borrarTele, CASA, type CasaTele, cerrarTele, crearAparato, descomprimir, EQUIPOS, ponerFreeMyTv, ponerHora, subirVolumen, abrirAjustes, teleAbierta, teleInstalada } from "@/lib/tele-emulador";
 
 const raiz = fs.mkdtempSync(path.join(os.tmpdir(), "geeper tele "));
 afterAll(() => fs.rmSync(raiz, { recursive: true, force: true }));
@@ -126,7 +126,7 @@ exec "${process.execPath}" -e 'const fs=require("fs"),v=process.env.ANDROID_AVD_
     async function conAdb(nombre: string, inicio: string) {
       const c = await conGuiones(nombre, "exit 0");
       fs.rmSync(path.join(c.dir, "inicio-listo"));
-      fs.writeFileSync(path.join(c.dir, "sdk", "platform-tools", "adb"), `#!/bin/sh\necho "$*" >> "${c.dir}/pedidos"\ncase "$*" in *boot_completed) echo 1;; *"pm path"*) echo package:/data/app/base.apk;; *set-home-activity*) ${inicio};; esac\n`, { mode: 0o755 });
+      fs.writeFileSync(path.join(c.dir, "sdk", "platform-tools", "adb"), `#!/bin/sh\necho "$*" >> "${c.dir}/pedidos"\ncase "$*" in *boot_completed) echo 1;; *"pm path"*) echo package:/data/app/base.apk;; *set-home-activity*|*"volume --stream"*) ${inicio};; esac\n`, { mode: 0o755 });
       return { c, pedidos: () => fs.readFileSync(path.join(c.dir, "pedidos"), "utf8") };
     }
 
@@ -146,6 +146,21 @@ exec "${process.execPath}" -e 'const fs=require("fs"),v=process.env.ANDROID_AVD_
       const antes = pedidos();
       await ponerHora(c, 5000, "x; reboot");
       expect(pedidos()).toBe(antes);
+    });
+
+    it("el botón de ajustes abre los de la tele", async () => {
+      const { c, pedidos } = await conAdb("ajustes", "echo Success");
+      expect(await abrirAjustes(c)).toEqual({ ok: true });
+      expect(pedidos()).toContain("am start -a android.settings.SETTINGS");
+    });
+
+    it("su sonido va al máximo por dentro, y si ya lo está no toca nada", async () => {
+      const bajo = await conAdb("volumen", 'echo "[V] volume is 12 in range [0..15]"');
+      await subirVolumen(bajo.c);
+      expect(bajo.pedidos()).toMatch(/keyevent 24 24 24\s*$/);
+      const alto = await conAdb("volumen-alto", 'echo "[V] volume is 15 in range [0..15]"');
+      await subirVolumen(alto.c);
+      expect(alto.pedidos()).not.toContain("keyevent");
     });
 
     it("si no se pudo poner, no apaga el de Google y lo intenta la próxima vez", async () => {

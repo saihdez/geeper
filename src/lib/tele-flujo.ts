@@ -1,6 +1,6 @@
 /**
  * Lo que viaja entre la tele y la página que la muestra (`/tv/tele`): funciones puras que usan los dos lados. La imagen
- * (H.264) y el sonido (Opus) los saca de Android el servidor de scrcpy 5.2; Geeper los junta en una sola respuesta.
+ * (H.264) y el sonido (sin comprimir) los saca de Android el servidor de scrcpy 5.2; Geeper los junta en una sola respuesta.
  */
 
 /** Cada trozo de la respuesta: canal (1 byte), tamaño (4) y sus bytes. */
@@ -79,6 +79,22 @@ export function codecH264(config: Uint8Array): string {
   }
   return "avc1.640028";
 }
+
+/** El sonido como llega (16 bits, izquierda y derecha alternados) separado en sus dos lados, de -1 a 1. */
+export function separarSonido(d: Uint8Array): [Float32Array<ArrayBuffer>, Float32Array<ArrayBuffer>] {
+  const n = d.length >> 2;
+  const v = vista(d);
+  const izquierda = new Float32Array(n);
+  const derecha = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    izquierda[i] = v.getInt16(i * 4, true) / 0x8000;
+    derecha[i] = v.getInt16(i * 4 + 2, true) / 0x8000;
+  }
+  return [izquierda, derecha];
+}
+
+/** Lo que multiplica el sonido según el control: hasta 1 es el original; de ahí a 2 lo refuerza hasta 3 veces. */
+export const fuerza = (volumen: number) => (volumen <= 1 ? volumen ** 2 : 1 + (volumen - 1) * 2);
 
 /** Los botones del control y su número en Android. */
 export const TECLAS = { arriba: 19, abajo: 20, izquierda: 21, derecha: 22, elegir: 23, atras: 4, inicio: 3, borrar: 67, pausa: 85, siguiente: 87, anterior: 88 } as const;

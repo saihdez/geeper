@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import type { Encendido, EstadoTele } from "@/lib/tele";
 import type { Instalacion } from "@/lib/tele-emulador";
+import { abrirVentanaTele } from "@/lib/ventana-tele";
 import { Aviso, postJson, useSondeo } from "./comun";
 import { useEnEstaPc } from "./islote";
 import { BOTON, Fila, Interruptor } from "./media-piezas";
@@ -29,12 +30,12 @@ function Encender() {
     if (pedido !== null) return;
     setPedido(accion);
     // La página de Geeper avisa ella sola mientras enciende: se abre ya, con el clic, para que el navegador la deje.
-    if (accion === "encender" && datos?.instalacion) window.open(datos.url, "geeper-tv");
+    if (accion === "encender" && datos?.instalacion) abrirVentanaTele(datos.url);
     setError(null);
     const r = await postJson<Encendido>(URL, { accion }).catch((): Encendido => ({ ok: false, motivo: "fallo" }));
     if (!r.ok) setError(r.motivo);
-    // Si el navegador no deja abrir la pestaña, queda el botón «Ver TV».
-    else if (accion === "encender" && r.url && !datos?.instalacion) window.open(r.url, "geeper-tv");
+    // Si el navegador no deja abrir la ventana, queda el botón «Ver TV».
+    else if (accion === "encender" && r.url && !datos?.instalacion) abrirVentanaTele(r.url);
     await recargar();
     setPedido(null);
   }
@@ -48,8 +49,8 @@ function Encender() {
     <>
       <Fila titulo={titulo} ayuda={t(ayuda)}>
         <div className="flex shrink-0 items-center gap-3">
-          {/* Siempre la misma pestaña: dos teles a la vez quitan fluidez. La página de Geeper la enciende sola si está apagada. */}
-          {(datos.encendida || instalacion) && (pedido === null || pedido === "encender") && <a className={BOTON} href={datos.url} target="geeper-tv">{t("ver")}</a>}
+          {/* Si la ventana no se deja abrir, el enlace la abre en una pestaña. La página de Geeper la enciende sola si está apagada. */}
+          {(datos.encendida || instalacion) && (pedido === null || pedido === "encender") && <a className={BOTON} href={datos.url} target="geeper-tv" onClick={(e) => { if (abrirVentanaTele(datos.url)) e.preventDefault(); }}>{t("ver")}</a>}
           {instalacion && !datos.encendida && pedido === null && (
             <button type="button" className={BOTON} onClick={() => { if (window.confirm(t("confirmarQuitar"))) void pedir("quitar"); }}>{t("quitar")}</button>
           )}

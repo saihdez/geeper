@@ -1,7 +1,7 @@
-/** Muestra en un lienzo lo que manda `/api/tele/ver`: el navegador descifra la imagen y el sonido (WebCodecs). */
-import { CANAL, codecH264, LectorScrcpy, Separador } from "./tele-flujo";
+/** Muestra en un lienzo lo que manda `/api/tele/ver`: el navegador descifra la imagen (WebCodecs) y el sonido llega sin comprimir. */
+import { CANAL, codecH264, LectorScrcpy, Separador, separarSonido } from "./tele-flujo";
 
-export const puedeVerTele = () => "VideoDecoder" in globalThis && "AudioDecoder" in globalThis;
+export const puedeVerTele = () => "VideoDecoder" in globalThis;
 
 const HZ = 48_000;
 /** El sonido espera esto antes de salir: absorbe tirones sin que se note el desfase con la imagen. */
@@ -13,7 +13,9 @@ export interface Reproductor { cerrar: () => void; sonido: AudioContext; volumen
 export function reproducirTele(cuerpo: ReadableStream<Uint8Array>, lienzo: HTMLCanvasElement, avisar: { imagen: () => void; fin: (f: Fin) => void }): Reproductor {
   const sonido = new AudioContext({ sampleRate: HZ, latencyHint: "interactive" });
   const volumen = sonido.createGain();
-  volumen.connect(sonido.destination);
+  // Al reforzar el sonido, lo más fuerte se frena en vez de distorsionarse.
+  const tope = new DynamicsCompressorNode(sonido, { threshold: -2, knee: 0, ratio: 20, attack: 0.002, release: 0.15 });
+  volumen.connect(tope).connect(sonido.destination);
   const pintor = lienzo.getContext("2d", { alpha: false })!;
   const lector = cuerpo.getReader();
   let vivo = true;
@@ -30,7 +32,6 @@ export function reproducirTele(cuerpo: ReadableStream<Uint8Array>, lienzo: HTMLC
     cuadro?.close();
     void lector.cancel().catch(() => undefined);
     if (video.state !== "closed") video.close();
-    if (audio.state !== "closed") audio.close();
     void sonido.close();
     if (f) avisar.fin(f);
   };
@@ -56,26 +57,20 @@ export function reproducirTele(cuerpo: ReadableStream<Uint8Array>, lienzo: HTMLC
       });
     },
   });
-  const audio = new AudioDecoder({
-    error: () => terminar("cortada"),
-    output(d) {
-      if (sonido.state === "running") {
-        const b = sonido.createBuffer(d.numberOfChannels, d.numberOfFrames, d.sampleRate);
-        for (let c = 0; c < d.numberOfChannels; c++) d.copyTo(b.getChannelData(c), { planeIndex: c, format: "f32-planar" });
-        // Tras un silencio o un tirón se vuelve a empezar; si se juntó mucho, se salta para no quedar atrás de la imagen.
-        if (cuando < sonido.currentTime) cuando = sonido.currentTime + COLCHON;
-        if (cuando < sonido.currentTime + COLCHON * 4) {
-          const s = sonido.createBufferSource();
-          s.buffer = b;
-          s.connect(volumen);
-          s.start(cuando);
-          cuando += b.duration;
-        }
-      }
-      d.close();
-    },
-  });
-  audio.configure({ codec: "opus", sampleRate: HZ, numberOfChannels: 2 });
+  function sonar(datos: Uint8Array) {
+    if (sonido.state !== "running" || datos.length < 4) return;
+    const lados = separarSonido(datos);
+    const b = sonido.createBuffer(2, lados[0].length, HZ);
+    lados.forEach((l, n) => b.copyToChannel(l, n));
+    // Tras un silencio o un tirón se vuelve a empezar; si se juntó mucho, se salta para no quedar atrás de la imagen.
+    if (cuando < sonido.currentTime) cuando = sonido.currentTime + COLCHON;
+    if (cuando >= sonido.currentTime + COLCHON * 4) return;
+    const s = sonido.createBufferSource();
+    s.buffer = b;
+    s.connect(volumen);
+    s.start(cuando);
+    cuando += b.duration;
+  }
 
   const imagenes = new LectorScrcpy();
   const sonidos = new LectorScrcpy();
@@ -84,7 +79,7 @@ export function reproducirTele(cuerpo: ReadableStream<Uint8Array>, lienzo: HTMLC
     for (const p of (canal === CANAL.imagen ? imagenes : sonidos).leer(datos)) {
       if (!vivo) return;
       if (canal === CANAL.sonido) {
-        if (p.tipo === "cuadro") audio.decode(new EncodedAudioChunk({ type: "key", timestamp: p.us, data: p.datos }));
+        if (p.tipo === "cuadro") sonar(p.datos);
       } else if (p.tipo === "config") {
         config = p.datos;
         video.configure({ codec: codecH264(config), optimizeForLatency: true });

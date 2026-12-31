@@ -7,7 +7,7 @@ import { existsSync } from "node:fs";
 import fs from "node:fs/promises";
 import net from "node:net";
 import path from "node:path";
-import { adbTele, bajarComprobado, CASA, type CasaTele, esperarAndroid, lanzarAdb } from "./tele-emulador";
+import { adbTele, bajarComprobado, CASA, type CasaTele, esperarAndroid, lanzarAdb, subirVolumen } from "./tele-emulador";
 import { CANAL, codificarOrden, envolver, type Orden } from "./tele-flujo";
 
 const VERSION = "5.2";
@@ -89,7 +89,7 @@ export function flujoTele(c: CasaTele = CASA): ReadableStream<Uint8Array> {
     puerto = Number((await adbTele(c, ["forward", "tcp:0", `localabstract:scrcpy_${id}`])).stdout.trim());
     if (!puerto) throw new Error("adb no dio un puerto");
     if (!vivo) return void adbTele(c, ["forward", "--remove", `tcp:${puerto}`]).catch(() => undefined);
-    const p = lanzarAdb(c, ["shell", `CLASSPATH=${EN_TELE} app_process / com.genymobile.scrcpy.Server ${VERSION} scid=${id} log_level=warn tunnel_forward=true send_device_meta=false cleanup=false clipboard_autosync=false video_codec=h264 video_bit_rate=10000000 max_fps=60 audio_codec=opus`]);
+    const p = lanzarAdb(c, ["shell", `CLASSPATH=${EN_TELE} app_process / com.genymobile.scrcpy.Server ${VERSION} scid=${id} log_level=warn tunnel_forward=true send_device_meta=false cleanup=false clipboard_autosync=false video_codec=h264 video_bit_rate=10000000 max_fps=60 audio_codec=raw`]);
     abiertos.push({ destroy: () => p.kill() });
     p.once("exit", () => sesion.cerrar()).once("error", () => sesion.cerrar());
 
@@ -105,6 +105,8 @@ export function flujoTele(c: CasaTele = CASA): ReadableStream<Uint8Array> {
         continue;
       }
       canales.push(s);
+      // Android recuerda un volumen por cada salida: el de ésta sólo se puede subir cuando su sonido ya sale por aquí.
+      if (canal === CANAL.sonido) s.once("data", () => void subirVolumen(c).catch((e: unknown) => console.error("[tele] El volumen", e)));
       s.on("data", (d: Buffer) => {
         if (!vivo) return;
         salida.enqueue(envolver(canal, d));
