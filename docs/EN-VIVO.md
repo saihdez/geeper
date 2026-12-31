@@ -20,6 +20,14 @@ apaga el modo en vivo, y el modo en vivo no arranca si «Geeper» está abierto.
 - Apagarlo: `scripts/escritorio/en-vivo.sh parar`. Registro: `~/.local/share/geeper/en-vivo.log`.
 - Los programas empaquetados (ffmpeg, uv, whisper) están en `~/.local/share/geeper/recursos`.
 
+## En una Mac
+
+`scripts/escritorio/en-vivo.sh acceso` pone «Geeper en vivo» en `~/Applications` y en el escritorio, con el icono de
+Geeper. Enciende la carpeta desde la que se corrió: si mueves el repo o quieres ver otra copia, córrelo otra vez desde ella.
+Usa los proyectos (`~/Documents/Geeper`), las herramientas y los programas empaquetados de la app instalada, así que Geeper
+tiene que estar en Aplicaciones. Si está abierto, pregunta antes de cerrarlo. La ventana es la de Chrome sin barra de
+direcciones o, si no está, el navegador de siempre. Lo demás (respaldos, registro, `parar`) es igual que en Linux.
+
 ## Si Inicio se recarga solo
 
 Con la web encendida y sin editar archivos durante la prueba, ejecuta `pnpm tsx scripts/ui/recargas.ts`.

@@ -15,21 +15,23 @@ import { entornoHijos, PLAZO_APAGAR_MS } from "../escritorio/reglas";
 const REPO = path.resolve(__dirname, "..");
 const casa = os.homedir();
 const compartido = path.join(casa, ".local", "share", "geeper");
+const MAC = process.platform === "darwin";
+/** Los programas que trae el instalador (ffmpeg, uv, whisper): copiados una vez a esta carpeta o, en Mac, los de la app instalada. */
+const recursos = [path.join(compartido, "recursos"), ...(MAC ? ["/Applications/Geeper.app/Contents/Resources/app/recursos"] : [])];
 const PUERTO = Number(process.env.GEEPER_VIVO_PUERTO ?? 3300);
 /** Dentro va la carpeta «Geeper» con los proyectos. Las dos variables sólo se cambian para probar. */
-const documentos = process.env.GEEPER_VIVO_DOCUMENTOS ?? casa;
+const documentos = process.env.GEEPER_VIVO_DOCUMENTOS ?? (MAC ? path.join(casa, "Documents") : casa);
 const base = path.join(documentos, "Geeper", "geeper.db");
 /** Para detenerlo desde fuera: `kill -INT` a este número. */
 const ficha = path.join(compartido, `en-vivo-${PUERTO}.pid`);
 
 const env: NodeJS.ProcessEnv = {
   ...entornoHijos(
-    { raiz: REPO, documentos, appData: path.join(casa, ".config", "Geeper"), plataforma: process.platform, puerto: PUERTO },
+    { raiz: REPO, documentos, appData: MAC ? path.join(casa, "Library", "Application Support", "Geeper") : path.join(casa, ".config", "Geeper"), plataforma: process.platform, puerto: PUERTO },
     process.env,
   ),
   NODE_ENV: "development",
-  // Los programas que trae el instalador (ffmpeg, uv, whisper), copiados una vez a esta carpeta.
-  GEEPER_RECURSOS: path.join(compartido, "recursos"),
+  GEEPER_RECURSOS: recursos.find((d) => fs.existsSync(d)) ?? recursos[0],
 };
 delete env.ELECTRON_RUN_AS_NODE;
 env.GEEPER_DATA = path.join(documentos, "Geeper");
