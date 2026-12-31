@@ -729,6 +729,7 @@
     "modeloGuion": "Modelo de IA para el guion",
     "modeloImagenes": "Modelo de IA para las imágenes",
     "avisoGpu": "Crear el video tarda unos 3 min por tema. Si se corta, queda «interrumpido» y lo vuelves a empezar tú desde Trabajos con «Volver a intentar»; nunca empieza solo otra vez.",
+    "avisoPropio": "Crear el video tarda unos 20 min por tema en esta computadora.{listo, select, no { La primera vez baja además 6,7 GB: déjala abierta y conectada.} other {}} Si se corta, queda «interrumpido» y lo sigues tú desde Trabajos con «Volver a intentar»: no repite lo que ya hizo.",
     "creando": "Creando…",
     "importar": "Importar",
     "crearN": "Crear {n} videos",

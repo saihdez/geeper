@@ -2931,3 +2931,21 @@ trae una más nueva la reemplaza (`src/lib/islote.ts`). Se trajo aquí porque s�
 
 **Se prueba de verdad** en los tres sistemas con `scripts/escritorio/probar-equipo.ts` (flujo «Isla y tele», sólo cuando cambia algo de eso). En Linux enciende siempre. La máquina de Windows de
 GitHub unas veces la enciende y otras no, porque es virtual (en la PC del dueño sí enciende), y la de Mac nunca puede: ahí la prueba instala, dice «SIN COMPROBAR» y borra. **Falta encenderla en una Mac real.**
+
+La hora de la tele es la de la computadora (`ponerHora`): Android adivina la zona por internet y su reloj salía con dos horas menos.
+
+## 155. En la Mac, los videos los hace Geeper sin Docker (2026-12-30)
+
+Crear un video desde un tema dependía de MoneyPrinterTurbo en la PC del dueño (Docker + NVIDIA); en una Mac no había forma. Ahora, donde no está ese generador (`MPT_DIR`), lo hace
+`src/servicios/generador-propio.ts`: guion y descripciones con la IA de texto de siempre, voz con el Kokoro de Geeper e imágenes con Z-Image Turbo. Deja la misma carpeta que MPT, así que
+importar, subtítulos, música y render no cambian. En la PC del dueño manda MPT, aunque esté apagado.
+
+- **Imágenes** (`src/lib/imagen-local.ts`): stable-diffusion.cpp (MIT) sobre la gráfica de Apple, con Z-Image Turbo Q4_K y Qwen3-4B (Apache 2.0) y el VAE de FLUX.1-schnell (Apache 2.0).
+  Son 6,7 GB que se bajan la primera vez, de versiones fijas y con su huella; una descarga cortada sigue donde quedó.
+- **Medido** en un M4 con 16 GB, con la tele encendida: 576×1024 y 8 pasos, 200 s; 480×848 y 6 pasos, 88 s, casi con la misma calidad. Se usan 688×1216 y 6 pasos (187 s, 4,5 GB de memoria):
+  es lo justo para que el acercamiento no estire nada a más del doble. Un video de 33 s con 5 imágenes queda en unos 20 min.
+- **Movimiento** (`conPaseo`): acercarse y además subir o bajar. Con sólo el acercamiento, el control de calidad rechazó el primer video (24 % de cuadros repetidos); así quedó en 0,1 %.
+- **Por qué no MPT en la Mac:** Docker ahí no llega a la gráfica, y la versión pública baja videos de archivo en vez de dibujar. **Por qué no las imágenes de NVIDIA por internet:** su filtro rechazó
+  las seis descripciones de prueba (también «pan»). **Por qué no fotos libres:** a veces no tienen que ver con el tema.
+- Cada pieza queda en el disco: «Volver a intentar» sigue donde iba, con las mismas semillas. Los datos del negocio nunca van a la IA por internet.
+- **Sólo Mac con chip de Apple y 16 GB** por ahora. El motor existe para Windows y Linux (Vulkan), pero falta medirlo ahí.

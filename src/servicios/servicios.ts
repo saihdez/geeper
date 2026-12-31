@@ -7,6 +7,7 @@ import { guardarAvatarDelVideo, type CuerpoAvatar } from "./actuar";
 import { guardarEstiloGeneracion } from "./animar-escenas";
 import { dirProyecto } from "@/lib/rutas";
 import { copiarElementos } from "./elementos";
+import { hayGeneradorPropio } from "./generador-propio";
 import { imagenElegida } from "./modelos-ia";
 import { ESTILOS_GENERACION, type EstiloGeneracion } from "@/lib/estilos-generacion";
 import { necesitaPasoAnimar, type SetupVideo } from "@/lib/setup-video";
@@ -26,8 +27,10 @@ export const GENERADOR_APAGADO = "El generador de videos está apagado. Abre Doc
  * Antes de crear nada: con el generador apagado cada tema dejaría un proyecto fallido (UX-07). Si sólo
  * estaba parado (Geeper lo pausa para liberar la tarjeta y lo vuelve a levantar después; un cierre de la
  * app o un reinicio de WSL puede dejarlo parado), se levanta aquí antes de pedirle nada a la persona.
+ * En la Mac lo hace el generador de Geeper, que no necesita Docker (generador-propio.ts).
  */
 export async function exigirGenerador(): Promise<void> {
+  if (hayGeneradorPropio()) return;
   if (!(await asegurarApi(undefined, 60_000))) throw new Error(GENERADOR_APAGADO);
 }
 

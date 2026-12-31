@@ -1,6 +1,9 @@
 {
   "sistemaNomDockerOpc": "Docker (optional)",
   "sistemaNomDocker": "Docker",
+  "sistemaNomCrearVideos": "Create videos",
+  "sistemaDetVideosAqui": "made on this computer",
+  "sistemaDetVideosBajar": "made on this computer (the first time it downloads 6.7 GB)",
   "sistemaNomContenedor": "Container {n}",
   "sistemaNomFarol": "Farol containers",
   "sistemaNomApiMpt": "MPT API ({url})",

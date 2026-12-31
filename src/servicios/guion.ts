@@ -1,6 +1,6 @@
 /**
  * El guion de «Nuevo video» escrito con el modelo que eligió la persona. En «Automático» no se usa: lo
- * escribe MoneyPrinterTurbo con el suyo. MPT dice tal cual el guion que recibe (`video_script`).
+ * escribe MoneyPrinterTurbo con el suyo o, donde no está, el generador propio (generador-propio.ts) con éste. MPT dice tal cual el guion que recibe (`video_script`).
  */
 import { guias } from "@/lib/marketing/guias";
 import { z } from "zod";
@@ -30,7 +30,7 @@ export function promptGuion(tema: string, mpt: DatosPlantilla["mpt"], negocio?: 
 export async function escribirGuion(
   tema: string,
   mpt: DatosPlantilla["mpt"],
-  op: Pick<OpcionesLlm, "ejecutar" | "candado" | "encender" | "signal" | "avisar"> = {},
+  op: Pick<OpcionesLlm, "nube" | "ejecutar" | "candado" | "encender" | "signal" | "avisar"> = {},
   negocio?: ContextoNegocio | null,
 ): Promise<{ guion: string; modelo: string }> {
   const prompt = promptGuion(tema, mpt, negocio);

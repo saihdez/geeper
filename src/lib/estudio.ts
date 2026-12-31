@@ -14,6 +14,7 @@
  * Cada paso primero comprueba; sólo instala lo que falta, así que se puede repetir sin miedo. Todo queda en
  * la carpeta de herramientas (rutas.ts ESTUDIO), nunca en el sistema. Una preparación a la vez por servidor.
  */
+import { hayGeneradorPropio } from "@/servicios/generador-propio";
 import { existsSync, statSync } from "node:fs";
 import fs from "node:fs/promises";
 import os from "node:os";
@@ -263,7 +264,8 @@ function pasos(): Paso[] {
       },
       instalar: (log) => instalarCraft(iniciarInstalacionVectorcraft, estadoInstalacionVectorcraft, log),
     },
-    {
+    // En la Mac los videos los hace Geeper (generador-propio.ts): Docker no hace falta.
+    ...(hayGeneradorPropio() ? [] : [{
       id: "docker",
       nombre: "Docker (opcional)",
       paraQue: "Generar videos nuevos con MoneyPrinterTurbo y la IA local de títulos, ganchos e ideas.",
@@ -273,7 +275,7 @@ function pasos(): Paso[] {
       },
       siFalta:
         "Sin Docker en este equipo: MoneyPrinterTurbo y la IA local se usan en el PC del estudio. Aquí funciona todo lo demás (editar, render, voz, clips, portadas, Media, anuncios).",
-    },
+    }]),
   ];
 }
 

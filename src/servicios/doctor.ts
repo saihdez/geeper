@@ -29,6 +29,7 @@ import { estadoModelos, faltaEnInstalacion, instalacionWan2gp, MODELOS_PLANO } f
 import { wan2gpDesactualizado } from "@/lib/instalar-wan2gp";
 import { existsSync } from "node:fs";
 import { BLENDER_VERSION, binBlender, rutaHdri, versionBlender } from "@/lib/blender";
+import { generadorPropioListo, hayGeneradorPropio } from "./generador-propio";
 import { LLAMA_MODELO, LLAMA_SERVER, llamaDisponible, nombreMotorLlama } from "./llama-local";
 
 export interface Chequeo {
@@ -94,6 +95,8 @@ function chequearContenedor(n: string, f: { estado?: string; status?: string } |
 }
 
 async function diagnosticarDocker(): Promise<Chequeo[]> {
+  // En la Mac los videos los hace Geeper: Docker no hace falta.
+  if (hayGeneradorPropio()) return [{ nombre: "Crear videos", ok: true, detalle: generadorPropioListo() ? "se hacen en esta computadora" : "se hacen en esta computadora (la primera vez baja 6,7 GB)" }];
   const c: Chequeo[] = [];
   const docker = await intento("docker", ["ps", "-a", "--format", "{{.Names}}\t{{.State}}\t{{.Status}}"]);
   if (docker.codigo !== 0 && ESCRITORIO) {
