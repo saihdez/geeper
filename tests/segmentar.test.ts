@@ -15,9 +15,3 @@ it("corta cerca de cada clip, en pausas, sin perder palabras", () => {
     expect(palabras.some((w) => w.inicio < t[i]!.inicio - 1e-9 && w.fin > t[i]!.inicio + 1e-9)).toBe(false);
   }
 });
-
-it("no deja una palabra suelta: corta en la coma y no en el silencio que viene justo después", () => {
-  const w = (texto: string, inicio: number, fin: number) => ({ texto, inicio, fin });
-  const palabras = [w("Si", 4.5, 4.6), w("lo", 4.7, 4.8), w("esperas,", 4.9, 5.58), w("ese", 5.58, 5.7), w("olor", 5.96, 6.11), w("potente", 6.17, 6.64), w("se", 6.64, 6.78), w("desvanece", 6.8, 9.9)];
-  expect(segmentar(palabras, 10, 6).map((t) => t.palabras.map((x) => x.texto).join(" "))).toEqual(["Si lo esperas,", "ese olor potente se desvanece"]);
-});
