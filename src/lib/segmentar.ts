@@ -9,6 +9,8 @@ export interface Tramo {
 
 export const VENTANA_AJUSTE = 2.0;
 export const ESCENA_MINIMA = 1.5;
+/** Un corte sin puntuación a menos de esto de una coma o un punto deja una palabra suelta en pantalla. */
+const PALABRA_SUELTA = 0.7;
 
 /**
  * Parte la voz en tramos cerca de los múltiplos de `cadaSeg` (la duración de clip de MPT). Cada corte
@@ -17,14 +19,15 @@ export const ESCENA_MINIMA = 1.5;
  */
 export function segmentar(palabras: Palabra[], durVoz: number, cadaSeg: number): Tramo[] {
   // Cada límite entre palabras, con su silencio y si cierra una frase o cláusula.
-  const pausas: { t: number; puntaje: number }[] = [];
+  const pausas: { t: number; puntaje: number; fin: number }[] = [];
   for (let i = 0; i + 1 < palabras.length; i++) {
     const a = palabras[i]!;
     const b = palabras[i + 1]!;
     const silencio = Math.max(0, b.inicio - a.fin);
     const fin = /[.!?…]$/.test(a.texto) ? 1 : /[,;:]$/.test(a.texto) ? 0.5 : 0;
-    pausas.push({ t: (a.fin + Math.max(a.fin, b.inicio)) / 2, puntaje: silencio * 2 + fin });
+    pausas.push({ t: (a.fin + Math.max(a.fin, b.inicio)) / 2, puntaje: silencio * 2 + fin, fin });
   }
+  for (const x of pausas) if (!x.fin && pausas.some((y) => y.fin && Math.abs(y.t - x.t) < PALABRA_SUELTA)) x.puntaje -= 0.5;
   const cortes: number[] = [];
   let ultimo = 0;
   for (let t = cadaSeg; t < durVoz - ESCENA_MINIMA; t += cadaSeg) {
