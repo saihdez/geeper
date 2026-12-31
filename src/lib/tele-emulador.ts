@@ -236,6 +236,7 @@ async function abrir(c: CasaTele, espera: number): Promise<NoAbrio | null> {
   for (const limite = Date.now() + espera; Date.now() < limite && !cerrada; await esperar(500)) {
     if ((await adb(c, ["get-state"])).stdout.trim() === "device") {
       void ponerFreeMyTv(c).catch((e: unknown) => console.error("[tele] Free My TV", e));
+      void ponerHora(c).catch((e: unknown) => console.error("[tele] La hora", e));
       return null;
     }
   }
@@ -251,6 +252,15 @@ export async function esperarAndroid(c: CasaTele, espera: number, sigue: () => b
     if (Date.now() > limite) throw new Error("Android no terminó de arrancar");
     await esperar(1000);
   }
+}
+
+/** La zona horaria de esta computadora: Android adivina la suya por internet y su reloj sale con otras horas. */
+export async function ponerHora(c: CasaTele, espera = 240_000, zona = Intl.DateTimeFormat().resolvedOptions().timeZone): Promise<void> {
+  // Va a la línea de comandos de la tele: sólo un nombre de zona («America/Costa_Rica»).
+  if (!/^[A-Za-z0-9_+-]+(\/[A-Za-z0-9_+-]+)*$/.test(zona)) return;
+  await esperarAndroid(c, espera);
+  await adb(c, ["shell", "settings", "put", "global", "auto_time_zone", "0"]);
+  await adb(c, ["shell", "cmd", "alarm", "set-timezone", zona]);
 }
 
 const APP_INICIO = "io.freemytv";

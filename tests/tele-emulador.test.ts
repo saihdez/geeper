@@ -5,7 +5,7 @@ import type { AddressInfo } from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { abrirTele, ajustesTele, bajarComprobado, borrarTele, CASA, type CasaTele, cerrarTele, crearAparato, descomprimir, EQUIPOS, ponerFreeMyTv, teleAbierta, teleInstalada } from "@/lib/tele-emulador";
+import { abrirTele, ajustesTele, bajarComprobado, borrarTele, CASA, type CasaTele, cerrarTele, crearAparato, descomprimir, EQUIPOS, ponerFreeMyTv, ponerHora, teleAbierta, teleInstalada } from "@/lib/tele-emulador";
 
 const raiz = fs.mkdtempSync(path.join(os.tmpdir(), "geeper tele "));
 afterAll(() => fs.rmSync(raiz, { recursive: true, force: true }));
@@ -136,6 +136,15 @@ exec "${process.execPath}" -e 'const fs=require("fs"),v=process.env.ANDROID_AVD_
       expect(pedidos()).toMatch(/set-home-activity --user 0 io\.freemytv\/\.HomeActivity[\s\S]+disable-user --user 0 com\.google\.android\.apps\.tv\.launcherx[\s\S]+shell sync/);
       const antes = pedidos();
       await ponerFreeMyTv(c);
+      expect(pedidos()).toBe(antes);
+    });
+
+    it("su reloj queda con la hora de esta computadora", async () => {
+      const { c, pedidos } = await conAdb("hora", "echo Success");
+      await ponerHora(c, 5000, "America/Costa_Rica");
+      expect(pedidos()).toMatch(/auto_time_zone 0[\s\S]+set-timezone America\/Costa_Rica/);
+      const antes = pedidos();
+      await ponerHora(c, 5000, "x; reboot");
       expect(pedidos()).toBe(antes);
     });
 
