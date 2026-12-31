@@ -5,6 +5,7 @@ import { correr } from "./proceso";
 import { apiViva } from "./mpt";
 import { CACHE_HF, FFMPEG, GPU_LOCK_BIN, GPU_LOCK_FILE, HYPERFRAMES_VERSION, MPT_API, PHOTOCRAFT_CLI, PHOTOCRAFT_VERSION, PYTHON_VOZ, RAIZ_REPO, ESTUDIO, VECTORCRAFT_CLI, VECTORCRAFT_VERSION, dirDatos } from "./rutas";
 import { correrHf } from "./hyperframes";
+import { OBSCURA_VERSION, versionObscura } from "./obscura";
 import { ESCRITORIO, PYTHON_SISTEMA, SISTEMA } from "./plataforma";
 import { MODELO_WHISPER } from "./voz";
 import { versionPhotocraft } from "./photocraft";
@@ -97,6 +98,14 @@ export async function diagnosticar(): Promise<Chequeo[]> {
   c.push({
     nombre: `Hyperframes ${HYPERFRAMES_VERSION}`, ok: hf.codigo === 0 && vhf.includes(HYPERFRAMES_VERSION), detalle: vhf || hf.stderr.slice(0, 200),
     arreglo: hf.codigo === 0 ? undefined : ESCRITORIO ? "Vuelve a instalar Geeper (Hyperframes viene dentro)." : `npx --yes hyperframes@${HYPERFRAMES_VERSION} browser ensure   (necesita internet la primera vez)`,
+  });
+  // Obscura (leer la marca de una página): opcional, se instala solo.
+  const ob = await versionObscura();
+  const obOk = !!ob?.includes(OBSCURA_VERSION);
+  c.push({
+    nombre: `Obscura ${OBSCURA_VERSION} (leer páginas web)`, ok: obOk, aviso: !obOk,
+    detalle: ob ?? "todavía no está instalado",
+    arreglo: obOk ? undefined : "Se instala solo la primera vez que copies la marca de una página. Mientras tanto se usa Chrome.",
   });
   // PhotoCraft (portadas): opcional, sólo avisa.
   const pc = await versionPhotocraft();

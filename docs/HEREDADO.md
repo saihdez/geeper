@@ -1030,3 +1030,9 @@ con `scripts/exportar-efectos-animados.mjs`. El compilador las reproduce con un 
 reescritos en `src/lib/planos.ts` como capa del compilador.
 
 **No traído:** su código Remotion, plantillas, sonidos ni el taller.
+
+## h4ckf0r0day/obscura (Apache-2.0)
+
+**Traído:** su ejecutable oficial 0.3.0, sin cambios, para leer la marca de una página (`src/lib/obscura.ts`).
+
+**No traído:** la edición «stealth», su servidor MCP ni su uso para grabar o dibujar (DECISIONES.md §53).

@@ -954,3 +954,23 @@ Decisión del dueño (2026-12-10).
   audio. El volumen sale de una mezcla aparte con sólo la voz (`onda.ts`), y la figura es un SVG que se
   desliza con un solo movimiento: igual en la vista previa y en el render.
 - «Tinta» usa efectos que ya había; «Papel recortado» suma el efecto `posterizar`. Hechos desde cero.
+
+## 53. Obscura para leer páginas, Chrome para lo que se ve (2026-12-30)
+
+Se evaluó [Obscura](https://github.com/h4ckf0r0day/obscura) 0.3.0 (Apache-2.0, gratis) como navegador por
+defecto en todo Geeper. Quedó sólo donde se **lee** una página: «Copiar la marca de tu página web»
+(`src/lib/obscura.ts`, `src/lib/marca-web.ts`). Medido en una Mac con Apple Silicon, contra Chrome 159:
+
+| Uso | Resultado con Obscura | Navegador |
+|---|---|---|
+| Leer la marca | Bien en las 6 páginas probadas; en cemex.com Chrome no sacó nada. Tarda más: 4 a 11 s contra 3 a 5 s | Obscura; Chrome si falla o la página sale casi vacía |
+| Demo de una página | La grabación no terminó en 50 s (Chrome: 41 cuadros por segundo) | Chrome |
+| Portada de invitaciones | Deforma los círculos y cambia las sombras; con el sobre da error | Chrome |
+| Revisar juegos | No tiene WebGL en Mac ni en Windows | Chrome |
+| Workflows de ComfyUI | Sin probar: un error de conversión pasaría callado | Chrome |
+| Render y capturas de la interfaz | No se cambia: tienen que verse como en Chrome | Chrome |
+
+- Se instala solo la primera vez que se usa: versión fijada y SHA-256 en el código. Se usa la edición normal,
+  no la «stealth». `GEEPER_OBSCURA=no` lo apaga.
+- Corre sólo durante la lectura, en un puerto local con clave, y con su bloqueo de direcciones privadas puesto.
+- Al subir de versión, repetir la tabla antes de darle más usos.

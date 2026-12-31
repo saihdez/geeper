@@ -35,7 +35,7 @@ describe("rutaChrome", () => {
 
   it("ningún archivo de src ni de scripts/ui la vuelve a copiar", () => {
     const archivos = [
-      ...["comfyui.ts", "demo-web-toma.ts"].map((f) => path.join("src", "lib", f)),
+      ...["comfyui.ts", "demo-web-toma.ts", "marca-web.ts"].map((f) => path.join("src", "lib", f)),
       ...["capturas", "desborde", "reeditar", "vista-en-vivo", "editar-texto", "relanzar"].map((f) => path.join("scripts", "ui", `${f}.ts`)),
     ];
     for (const f of archivos) {

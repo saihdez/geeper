@@ -1,6 +1,7 @@
 /**
- * «Copiar la marca de tu página web»: abre la página en el Chrome headless (el que baja Hyperframes, o
- * el de Playwright) y lee del DOM y del CSS los colores, las letras y el logo, para llenar una plantilla.
+ * «Copiar la marca de tu página web»: abre la página en Obscura (obscura.ts) o, si no puede, en el Chrome
+ * headless (el que baja Hyperframes, o el de Playwright) y lee del DOM y del CSS los colores, las letras y
+ * el logo, para llenar una plantilla.
  *
  * La lectura es una versión reducida de la captura de marca del clipper de OpenDesign
  * (nexu-io/open-design, Apache-2.0, `clipper/brand-capture.js`, commit a7eb8e9): cada color suma
@@ -12,8 +13,9 @@
  *
  * Es el único lector de marca de Geeper: lo usan el editor de plantillas, «Nueva plantilla» y Anuncios
  * (que lo muestra como observado / inferido con `aPerfilMarca`). Sólo lee páginas públicas: la dirección
- * pasa por `asegurarPublica` y cada pedido del navegador (también los saltos de redirección) se trae desde
- * aquí con la misma comprobación, así una página no puede llevarlo a localhost ni a la red de la casa. Si
+ * pasa por `asegurarPublica` y cada pedido del navegador, por la misma comprobación. En Chrome se trae desde
+ * aquí, también los saltos de redirección; Obscura los sigue él, con su propio bloqueo de direcciones
+ * privadas al conectar. Así una página no puede llevarlo a localhost ni a la red de la casa. Si
  * no hay navegador (la app de escritorio no siempre lo trae), cae al lector simple de Anuncios
  * (`leerMarca`: HTML y CSS con expresiones regulares, sin logo).
  *
@@ -21,12 +23,13 @@
  * prueba sin navegador.
  */
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { asegurarPublica, leerMarca, type Conteo, type PerfilMarca } from "./anuncios/marca";
 import { aHex, leerColor, proponerRoles, type ColorPaleta, type Roles } from "./colores-marca";
 import { guardarImagenSubida } from "./imagen-subida";
-import { CACHE_HF, dirDatos } from "./rutas";
+import { rutaChrome } from "./navegador";
+import { abrirObscura, obscuraListo } from "./obscura";
+import { dirDatos } from "./rutas";
 
 /** Lo que devuelve la página, sin interpretar. */
 export interface CapturaCruda {
@@ -167,7 +170,7 @@ export function resumirMarca(c: CapturaCruda): MarcaWeb {
 
 // ---- La página (corre dentro de Chrome: JavaScript plano, sin depender de cómo se compile este archivo).
 
-const LEER_PAGINA = `(() => {
+export const LEER_PAGINA = `(() => {
   const meta = (n) => document.querySelector('meta[name="' + n + '"], meta[property="og:' + n + '"]')?.getAttribute('content') || '';
   const colores = [];
   const sumar = (color, puntaje) => { if (color && color !== 'transparent' && color !== 'rgba(0, 0, 0, 0)') colores.push({ color: String(color).trim(), puntaje }); };
@@ -227,7 +230,7 @@ const LEER_PAGINA = `(() => {
     const href = l.href;
     if (href && !/\\.ico(\\?|$)/i.test(href)) logos.push({ src: href, puntaje: /apple-touch/.test(l.rel) ? 50 : 30 });
   }
-  const corto = (t) => (t || '').replace(/\s+/g, ' ').trim();
+  const corto = (t) => (t || '').replace(/\\s+/g, ' ').trim();
   const botones = [];
   for (const el of Array.from(document.querySelectorAll('button, a, [role="button"]'))) {
     const s = getComputedStyle(el);
@@ -246,25 +249,6 @@ const LEER_PAGINA = `(() => {
     h1: corto(document.querySelector('h1')?.textContent).slice(0, 160),
   };
 })()`;
-
-/** El Chrome headless que ya baja Hyperframes (en desarrollo o en la app de escritorio); si no, el de Playwright. */
-function chrome(): string | undefined {
-  for (const base of [path.join(os.homedir(), ".cache", "hyperframes"), CACHE_HF]) {
-    try {
-      const raiz = path.join(base, "chrome", "chrome-headless-shell");
-      const v = fs.readdirSync(raiz).sort().pop()!;
-      for (const sub of ["chrome-headless-shell-linux64", "chrome-headless-shell-win64", "chrome-headless-shell-mac-arm64", "chrome-headless-shell-mac-x64"]) {
-        for (const exe of ["chrome-headless-shell", "chrome-headless-shell.exe"]) {
-          const ruta = path.join(raiz, v, sub, exe);
-          if (fs.existsSync(ruta)) return ruta;
-        }
-      }
-    } catch {
-      /* no está en esta carpeta */
-    }
-  }
-  return undefined;
-}
 
 const EXT_POR_TIPO: Record<string, string> = { "image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp", "image/svg+xml": ".svg" };
 const MAX_LOGO = 5 * 1024 ** 2;
@@ -353,31 +337,50 @@ function guardia() {
   };
 }
 
-async function conNavegador(destino: string, signal?: AbortSignal): Promise<{ lectura: LecturaWeb; logo: LogoWeb | null }> {
-  let pw: typeof import("playwright-core");
+/** Un navegador abierto y cómo cerrarlo. */
+interface Abierto {
+  motor: "obscura" | "chrome";
+  nav: import("playwright-core").Browser;
+  cerrar(): void;
+}
+
+async function abrirChrome(): Promise<Abierto> {
   try {
-    pw = await import("playwright-core");
+    const pw = await import("playwright-core");
+    const nav = await pw.chromium.launch({ executablePath: rutaChrome() });
+    return { motor: "chrome", nav, cerrar: () => void nav.close().catch(() => {}) };
   } catch {
     throw new SinNavegador();
   }
-  let nav: import("playwright-core").Browser;
-  try {
-    nav = await pw.chromium.launch({ executablePath: chrome() });
-  } catch {
-    throw new SinNavegador();
+}
+
+/** Baja una imagen sin seguir redirecciones; null si no es una imagen que sirva de logo. */
+async function bajarLogo(src: string, agente: string, signal?: AbortSignal): Promise<LogoWeb | null> {
+  const plazo = AbortSignal.timeout(15_000);
+  const r = await fetch(src, { redirect: "manual", headers: { "user-agent": agente }, signal: signal ? AbortSignal.any([signal, plazo]) : plazo });
+  const ext = EXT_POR_TIPO[(r.headers.get("content-type") ?? "").split(";")[0]!.trim().toLowerCase()];
+  if (!r.ok || !ext || Number(r.headers.get("content-length") ?? 0) > MAX_LOGO) {
+    await r.body?.cancel().catch(() => {});
+    return null;
   }
-  const cerrar = () => void nav.close().catch(() => {});
+  const datos = Buffer.from(await r.arrayBuffer());
+  return datos.length && datos.length <= MAX_LOGO ? { datos, nombre: `logo${ext}` } : null;
+}
+
+async function conNavegador(destino: string, { motor, nav, cerrar }: Abierto, signal?: AbortSignal): Promise<{ lectura: LecturaWeb; logo: LogoWeb | null }> {
   signal?.addEventListener("abort", cerrar, { once: true });
   const publica = guardia();
   try {
     const ctx = await nav.newContext({ viewport: { width: 1280, height: 800 }, locale: "es-MX", colorScheme: "light", serviceWorkers: "block" });
-    // Cada pedido lo hace este proceso, sin seguir redirecciones: el salto vuelve al navegador, que lo
-    // pide de nuevo y pasa otra vez por aquí. Videos, audio y letras no hacen falta para leer la marca.
+    // En Chrome cada pedido lo hace este proceso, sin seguir redirecciones: el salto vuelve al navegador, que
+    // lo pide de nuevo y pasa otra vez por aquí. En Obscura `route.fetch` no responde: lo hace él.
+    // Videos, audio y letras no hacen falta para leer la marca.
     await ctx.route("**/*", async (route) => {
       const req = route.request();
       if (["media", "font", "websocket", "eventsource"].includes(req.resourceType())) return route.abort();
       if (req.url().startsWith("data:") || req.url().startsWith("blob:")) return route.continue();
       if (!(await publica(req.url()))) return route.abort("blockedbyclient");
+      if (motor === "obscura") return route.continue();
       try {
         return await route.fulfill({ response: await route.fetch({ maxRedirects: 0, timeout: 20_000 }) });
       } catch {
@@ -386,12 +389,13 @@ async function conNavegador(destino: string, signal?: AbortSignal): Promise<{ le
     });
     const page = await ctx.newPage();
     try {
-      await page.goto(destino, { waitUntil: "load", timeout: 45_000 });
+      await page.goto(destino, { waitUntil: "load", timeout: motor === "obscura" ? 25_000 : 45_000 });
     } catch (e) {
       throw new Error(`No se pudo abrir ${destino}: revisa que el link esté bien escrito y que la página abra en tu navegador (${e instanceof Error ? e.message.split("\n")[0] : e}).`);
     }
     await page.waitForTimeout(1500);
     const cruda = (await page.evaluate(LEER_PAGINA)) as CapturaCruda;
+    const agente = String(await page.evaluate("navigator.userAgent"));
     const marca = resumirMarca(cruda);
     const botones = cruda.botones ?? [];
 
@@ -403,13 +407,8 @@ async function conNavegador(destino: string, signal?: AbortSignal): Promise<{ le
       }
       if (!l.src || !(await publica(l.src))) continue;
       try {
-        const r = await page.request.get(l.src, { timeout: 15_000, maxRedirects: 0 });
-        const tipo = (r.headers()["content-type"] ?? "").split(";")[0]!.trim().toLowerCase();
-        const ext = EXT_POR_TIPO[tipo];
-        if (!r.ok() || !ext) continue;
-        const datos = await r.body();
-        if (!datos.length || datos.length > MAX_LOGO) continue;
-        logo = { datos, nombre: `logo${ext}` };
+        logo = await bajarLogo(l.src, agente, signal);
+        if (!logo) continue;
         break;
       } catch {
         /* se prueba el siguiente */
@@ -422,7 +421,31 @@ async function conNavegador(destino: string, signal?: AbortSignal): Promise<{ le
     };
     return { lectura, logo };
   } finally {
+    signal?.removeEventListener("abort", cerrar);
     cerrar();
+  }
+}
+
+/** ¿La página salió casi vacía? (bloqueo a robots, o algo que el navegador no supo mostrar). */
+export const lecturaPobre = (l: LecturaWeb, logo: unknown): boolean => !logo && !l.h1 && !l.botones.length;
+
+/** Obscura primero; si no está, falla o la página sale casi vacía, Chrome. */
+async function conElMejorNavegador(destino: string, signal?: AbortSignal) {
+  let deObscura: Awaited<ReturnType<typeof conNavegador>> | null = null;
+  if (await obscuraListo({ esperar: !rutaChrome() })) {
+    try {
+      deObscura = await conNavegador(destino, { motor: "obscura", ...(await abrirObscura()) }, signal);
+      if (!lecturaPobre(deObscura.lectura, deObscura.logo)) return deObscura;
+    } catch {
+      /* se prueba con Chrome */
+    }
+  }
+  signal?.throwIfAborted();
+  try {
+    return await conNavegador(destino, await abrirChrome(), signal);
+  } catch (e) {
+    if (deObscura) return deObscura;
+    throw e;
   }
 }
 
@@ -433,7 +456,7 @@ export async function leerMarcaWeb(url: string, op: { signal?: AbortSignal } = {
     throw new Error("Sólo se pueden leer páginas publicadas en internet (no direcciones de tu casa o tu red).");
   });
   try {
-    return await conNavegador(destino, op.signal);
+    return await conElMejorNavegador(destino, op.signal);
   } catch (e) {
     if (!(e instanceof SinNavegador)) throw e;
     return { lectura: desdePerfil(await leerMarca(destino)), logo: null };

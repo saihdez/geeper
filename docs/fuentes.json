@@ -833,6 +833,25 @@
       "pruebas": []
     },
     {"id": "pixelfx", "repo": "patch-gg/pixelfx", "tipo": "commits", "como": ["codigo"], "revisado": "2026-12-10", "que": "Efectos animados en pixel art: 24 hojas de cuadros exportadas.", "archivos": ["src/lib/efectos-animados.ts", "scripts/exportar-efectos-animados.mjs"], "docs": "docs/HEREDADO.md"},
-    {"id": "video-shotcraft", "repo": "Vincentwei1021/video-shotcraft", "tipo": "commits", "como": ["codigo"], "revisado": "2026-12-10", "que": "Recetas de plano de lanzamiento, reescritas.", "archivos": ["src/lib/planos.ts"], "docs": "docs/HEREDADO.md"}
+    {"id": "video-shotcraft", "repo": "Vincentwei1021/video-shotcraft", "tipo": "commits", "como": ["codigo"], "revisado": "2026-12-10", "que": "Recetas de plano de lanzamiento, reescritas.", "archivos": ["src/lib/planos.ts"], "docs": "docs/HEREDADO.md"},
+    {
+      "id": "obscura",
+      "repo": "h4ckf0r0day/obscura",
+      "tipo": "release",
+      "como": [
+        "binario"
+      ],
+      "version": "0.3.0",
+      "revisado": "2026-12-30",
+      "que": "Navegador liviano para leer la marca de una página web.",
+      "archivos": [
+        "src/lib/obscura.ts",
+        "src/lib/marca-web.ts"
+      ],
+      "docs": "docs/DECISIONES.md",
+      "pruebas": [
+        "tests/obscura.test.ts"
+      ]
+    }
   ]
 }
