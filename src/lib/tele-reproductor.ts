@@ -79,7 +79,8 @@ export function reproducirTele(cuerpo: ReadableStream<Uint8Array>, lienzo: HTMLC
     for (const p of (canal === CANAL.imagen ? imagenes : sonidos).leer(datos)) {
       if (!vivo) return;
       if (canal === CANAL.sonido) {
-        if (p.tipo === "cuadro") sonar(p.datos);
+        // Un sonido comprimido tocado como si no lo fuera es puro ruido: mejor callar.
+        if (p.tipo === "cuadro" && sonidos.formato === "raw") sonar(p.datos);
       } else if (p.tipo === "config") {
         config = p.datos;
         video.configure({ codec: codecH264(config), optimizeForLatency: true });

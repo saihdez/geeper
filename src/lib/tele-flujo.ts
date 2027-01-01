@@ -54,10 +54,15 @@ export type Pieza =
 /** Un canal de scrcpy: 4 bytes con el códec y después piezas con cabecera de 12. */
 export class LectorScrcpy {
   private cinta = new Cinta();
-  private empezo = false;
+  /** El códec que anuncia el canal («h264», «raw»); vacío hasta que llega. */
+  formato = "";
   leer(d: Uint8Array): Pieza[] {
     this.cinta.poner(d);
-    if (!this.empezo && !(this.empezo = this.cinta.pieza(4, () => 0) !== null)) return [];
+    if (!this.formato) {
+      const codec = this.cinta.pieza(4, () => 0);
+      if (!codec) return [];
+      this.formato = String.fromCharCode(...codec).replace(/\0/g, "");
+    }
     const r: Pieza[] = [];
     // El primer bit marca las medidas de la imagen, que no llevan cuerpo; si no, van las marcas, el tiempo y el tamaño.
     for (let p; (p = this.cinta.pieza(12, (c) => (c.getUint8(0) & 0x80 ? 0 : c.getUint32(8)))); ) {
