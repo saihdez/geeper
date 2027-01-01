@@ -27,7 +27,7 @@ import { SelectorIdioma } from "./selector-idioma";
 import { GrupoSelectores, SelectorModelo } from "./selector-modelo";
 import { TAREAS_IA, type TareaIa } from "@/lib/modelos-ia-tareas";
 import { ES_WEB } from "@/lib/web";
-import { useTema } from "./tema";
+import { useEstilo, useTema } from "./tema";
 import { GrupoVentanas, usePaginado } from "./ventanas";
 
 /** Lo que se genera con IA, en palabras de la persona: «ajustes.configuracion.que.<tarea>». Las que no están ahí no se muestran. */
@@ -73,6 +73,7 @@ export function ConfiguracionGeeper({ inicial }: { inicial?: string }) {
   const [ajustesGuardados, setAjustes] = useRecordar<Partial<AjustesMedia>>("geeper:media:ajustes", {});
   const ajustes: AjustesMedia = { ...AJUSTES_INICIALES, ...ajustesGuardados };
   const { tema, elegir: elegirTema } = useTema();
+  const { estilo, elegir: elegirEstilo } = useEstilo();
   const [fuentesGuardadas, setFuentes] = useRecordar<Partial<AjustesFuentes>>("geeper:media:letras", {});
   const ajustesFuentes: AjustesFuentes = { sub: "todas", categoria: "todas", orden: "popular", soloVariables: false, variosEstilos: false, texto: TEXTO_PRUEBA, tamano: 36, ...fuentesGuardadas };
   const [vista, setVista] = useRecordar<"cuadricula" | "lista">("geeper:media:vista", "cuadricula");
@@ -129,6 +130,13 @@ export function ConfiguracionGeeper({ inicial }: { inicial?: string }) {
               <div role="radiogroup" aria-label={t("modo.titulo")} className="segmentado shrink-0">
                 {(["oscuro", "claro", "automatico"] as const).map((v) => (
                   <button key={v} type="button" role="radio" aria-checked={tema === v} className="segmento" onClick={() => elegirTema(v)}>{t(`modo.${v}`)}</button>
+                ))}
+              </div>
+            </Fila>
+            <Fila titulo={t("estilo.titulo")} ayuda={t("estilo.ayuda")}>
+              <div role="radiogroup" aria-label={t("estilo.titulo")} className="segmentado shrink-0">
+                {(["mystify", "clasico"] as const).map((v) => (
+                  <button key={v} type="button" role="radio" aria-checked={estilo === v} className="segmento" onClick={() => elegirEstilo(v)}>{t(`estilo.${v}`)}</button>
                 ))}
               </div>
             </Fila>

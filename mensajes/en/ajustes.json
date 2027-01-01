@@ -125,6 +125,12 @@
     "modelos": "Models by task",
     "alcanceModelo": "Each choice is saved for future requests for that task. Select Automatic to restore the recommendation.",
     "descargasIa": "Downloads",
+    "estilo": {
+      "titulo": "Style",
+      "ayuda": "Mystify: colored light in the background and glass panels. Classic: the previous design. You can also change it with the “Mystify” button at the top.",
+      "mystify": "Mystify",
+      "clasico": "Classic"
+    },
     "modo": {
       "titulo": "Mode",
       "ayuda": "Dark, light or automatic (follows your computer). You can also change it with the sun or moon icon at the top.",

@@ -125,6 +125,12 @@
     "modelos": "Modelos por tarea",
     "alcanceModelo": "Cada elección se guarda para los próximos pedidos de esa tarea. Elige Automático para volver a la recomendación.",
     "descargasIa": "Descargas",
+    "estilo": {
+      "titulo": "Estilo",
+      "ayuda": "Mystify: fondo con luz de color y paneles de vidrio. Clásico: el diseño de antes. También se cambia con el botón «Mystify» de arriba.",
+      "mystify": "Mystify",
+      "clasico": "Clásico"
+    },
     "modo": {
       "titulo": "Modo",
       "ayuda": "Oscuro, claro o automático (sigue lo que use tu computadora). También se cambia con el sol o la luna de arriba.",
