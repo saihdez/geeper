@@ -917,7 +917,7 @@ function NavPasos({ c }: { c: CtxEditor }) {
   return (
     <>
       {p && (
-        <nav aria-label={te("pasosVideo")} className="sticky top-0 z-30 -mx-4 space-y-1.5 border-b border-borde bg-fondo/85 px-4 py-2 backdrop-blur-xl">
+        <nav aria-label={te("pasosVideo")} className="sticky top-0 z-20 -mx-4 space-y-1.5 border-b border-borde bg-fondo/85 px-4 py-2 backdrop-blur-xl md:top-[3.5rem] md:mx-0 md:rounded-2xl md:border md:bg-panel/80 md:px-3">
           <div className="segmentado max-w-full flex-nowrap! overflow-x-auto" role="tablist" aria-label={te("pasosVideo")}>
             {PASOS_EDITOR.map((x, i) => (
               <button key={x.id} type="button" role="tab" id={`${x.id}-tab`} aria-controls={x.id} aria-selected={pasoActivo === x.id} tabIndex={pasoActivo === x.id ? 0 : -1}

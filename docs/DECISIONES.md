@@ -2951,3 +2951,14 @@ importar, subtítulos, música y render no cambian. En la PC del dueño manda MP
   las seis descripciones de prueba (también «pan»). **Por qué no fotos libres:** a veces no tienen que ver con el tema.
 - Cada pieza queda en el disco: «Volver a intentar» sigue donde iba, con las mismas semillas. Los datos del negocio nunca van a la IA por internet.
 - **Sólo Mac con chip de Apple y 16 GB** por ahora. El motor existe para Windows y Linux (Vulkan), pero falta medirlo ahí.
+
+## 157. Aspecto de vidrio en toda la app (2026-12-31, a partir de Mystify)
+
+El dueño pidió que Geeper se viera como Mystify («Liquid Glass»): un fondo con luz de color, el menú como una pieza que flota y tarjetas translúcidas. Vive en una sola hoja,
+`src/app/vidrio.css`, sobre las clases que ya usa toda la app (`.tarjeta`, `.boton`, `.campo`, `.panel-lateral`…): las pantallas nuevas lo heredan. Para volver al aspecto anterior se quita su
+`import` de `layout.tsx` y se devuelven los tonos oscuros de `globals.css` y `COLOR_BARRA.oscuro` de `tema.ts`.
+
+- **Sólo se difumina lo que flota** sobre contenido que se mueve (menú y encabezado). Las tarjetas son translúcidas sin difuminar: decenas de capas difuminadas hacen lento el desplazamiento.
+- **Una tarjeta que flota encima de otra cosa es opaca** (`.absolute`, `.fixed`, `.sticky`): si no, se lee el texto de atrás.
+- **El tema oscuro** pasó de gris neutro a azul noche, para que el vidrio no se vea sucio sobre la luz de color.
+- **Quien pide menos transparencia** en su sistema ve superficies llenas y el fondo liso.

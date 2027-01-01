@@ -1,0 +1,85 @@
+/*
+ * Aspecto de vidrio (docs/DECISIONES.md §157): un fondo con luz de color, el menú como una pieza que flota y
+ * tarjetas translúcidas. Idea de «Liquid Glass» de Mystify (MIT), hecha desde cero con CSS.
+ *
+ * Va encima de globals.css y tema-claro.css, sobre las clases que ya usa toda la app: una pantalla nueva lo
+ * hereda sin hacer nada. Sólo se difumina lo que flota sobre contenido que se mueve (menú, encabezado); las
+ * tarjetas son translúcidas sin difuminar, porque decenas de capas difuminadas hacen lento el desplazamiento.
+ */
+:root {
+  --material: 24 25 38;
+  --vidrio: rgb(255 255 255 / .055);
+  --vidrio-borde: rgb(255 255 255 / .09);
+  --vidrio-brillo: inset 0 1px 0 rgb(255 255 255 / .06);
+  --luz-1: rgb(76 82 190 / .34);
+  --luz-2: rgb(150 62 92 / .2);
+  --luz-3: rgb(20 104 150 / .2);
+  --margen-panel: .625rem;
+}
+html[data-tema="claro"] {
+  --vidrio: rgb(255 255 255 / .74);
+  --vidrio-borde: rgb(20 24 60 / .09);
+  --vidrio-brillo: inset 0 1px 0 rgb(255 255 255 / .9), 0 1px 2px rgb(20 24 60 / .04);
+  --luz-1: rgb(120 140 255 / .22);
+  --luz-2: rgb(255 150 170 / .16);
+  --luz-3: rgb(90 190 235 / .16);
+}
+
+/* La luz del fondo: quieta y detrás de todo. */
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(60rem 38rem at 12% -8%, var(--luz-1), transparent 70%),
+    radial-gradient(52rem 34rem at 96% 22%, var(--luz-2), transparent 70%),
+    radial-gradient(60rem 36rem at 55% 112%, var(--luz-3), transparent 70%); }
+
+.tarjeta { background: var(--vidrio); border-color: var(--vidrio-borde); border-radius: 1.125rem; box-shadow: var(--vidrio-brillo); }
+/* Una tarjeta que flota encima de otra cosa sí tapa lo de atrás. */
+.tarjeta:is(.absolute, .fixed, .sticky) { background: var(--color-panel); }
+
+/* Un recuadro dentro de una tarjeta lleva esquinas de la misma familia. */
+.tarjeta :is(li, div, section, details).rounded.border { border-radius: .75rem; }
+
+/* Botones en pastilla: con dos líneas de texto quedan como un rectángulo suave. */
+.boton { border-radius: 1.125rem; background: rgb(var(--tinta) / .1); }
+.boton-primario { background: var(--color-boton); }
+.boton-peligro { background: rgb(255 69 58 / .16); }
+@media (hover: hover) and (pointer: fine) {
+  .boton:hover:not(:disabled) { background: rgb(var(--tinta) / .16); }
+  .boton-primario:hover:not(:disabled) { background: var(--color-boton-encima); }
+  .boton-peligro:hover:not(:disabled) { background: rgb(255 69 58 / .26); }
+  a.tarjeta:hover { border-color: rgb(var(--tinta) / .2); }
+}
+.campo { border-radius: .875rem; }
+
+@layer components {
+  .opcion { border-radius: 1.125rem; background: var(--vidrio); border-color: var(--vidrio-borde); }
+  .opcion-tarjeta { border-radius: 1.125rem; background: var(--vidrio); border-color: var(--vidrio-borde); }
+}
+
+/* El encabezado se funde con la página: el difuminado vive en una capa que se desvanece hacia abajo, sin corte. */
+@media (min-width: 768px) {
+  .cabecera-global { background: none; border-bottom-color: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .cabecera-global::before { content: ""; position: absolute; inset: 0 0 -.75rem; z-index: -1; pointer-events: none;
+    background: rgb(var(--material) / .5); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+    -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); }
+  html:not([data-tema="claro"]) .cabecera-global::before { background: rgb(12 13 22 / .38); }
+
+  /* El menú flota, separado de los bordes. */
+  html { --ancho-panel: 15.25rem; }
+  html[data-panel="cerrado"] { --ancho-panel: 5rem; }
+  .panel-lateral { inset: var(--margen-panel) auto var(--margen-panel) var(--margen-panel); width: calc(var(--ancho-panel) - var(--margen-panel));
+    border: 1px solid var(--vidrio-borde); border-radius: 1.5rem; background: rgb(var(--material) / .62);
+    box-shadow: var(--vidrio-brillo), 0 12px 36px rgb(0 0 0 / .22); }
+  html[data-tema="claro"] .panel-lateral { background: rgb(255 255 255 / .66); box-shadow: var(--vidrio-brillo), 0 12px 32px rgb(20 24 60 / .08); }
+  .panel-secciones { border-radius: 0 0 1.5rem 1.5rem; padding-inline: .625rem; }
+  .panel-enlace { border-radius: .75rem; padding-block: .3125rem; }
+}
+.panel-enlace[aria-current="page"] { background: rgb(var(--tinta) / .13); box-shadow: var(--vidrio-brillo); font-weight: 600; }
+
+/* Quien pide menos transparencia ve superficies llenas y el fondo liso. */
+@media (prefers-reduced-transparency: reduce) {
+  body::before { display: none; }
+  .tarjeta, .opcion, .opcion-tarjeta { background: var(--color-panel); }
+  html .panel-lateral, html[data-tema="claro"] .panel-lateral { background: rgb(var(--material)); }
+  html .cabecera-global { background: var(--color-fondo); }
+  .cabecera-global::before { display: none; }
+}

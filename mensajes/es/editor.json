@@ -180,7 +180,16 @@
     "noSePudo": "No se pudo preparar la vista previa: {error}",
     "etiqueta": "Vista en vivo del video (versión {version})",
     "ocultar": "Ocultar la vista pequeña",
-    "pie": "En vivo · versión {version} · {duracion}. Muestra tus cambios al momento: la revisión y la descarga son del último video creado."
+    "pie": "En vivo · versión {version} · {duracion}. Muestra tus cambios al momento: la revisión y la descarga son del último video creado.",
+    "repetir": {
+      "empezar": "Repetir un pedazo",
+      "hastaAqui": "Hasta aquí",
+      "cancelar": "Cancelar",
+      "dejar": "Dejar de repetir",
+      "repite": "Se repite de {desde} a {hasta}.",
+      "corto": "Ese pedazo es muy corto. Deja avanzar el video un poco más y toca «Hasta aquí».",
+      "empieza": "Empieza en {desde}. Reproduce o mueve el video hasta donde termina y toca «Hasta aquí»."
+    }
   },
   "plantillas": {
     "usos": "{n, plural, =0 {sin proyectos} one {lo usa 1 proyecto} other {lo usan # proyectos}}",

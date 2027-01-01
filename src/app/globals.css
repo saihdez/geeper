@@ -1,12 +1,12 @@
 @import "tailwindcss";
 
 @theme {
-  /* Paleta oscura al estilo de Apple: fondo casi negro, grupos en gris, separadores finos y un solo azul de acción. */
-  --color-fondo: #0d0d0f;
-  --color-panel: #1c1c1e;
-  --color-elevado: #2c2c2e;
-  --color-borde: #38383a;
-  --color-tenue: #98989f;
+  /* Paleta oscura con un tinte azul noche (el vidrio de vidrio.css va encima): fondo casi negro, grupos en gris azulado, separadores finos y un solo azul de acción. */
+  --color-fondo: #0c0d16;
+  --color-panel: #1a1b28;
+  --color-elevado: #2a2b3a;
+  --color-borde: #373949;
+  --color-tenue: #a0a2b3;
   --color-acento: #0a84ff;
   /* Relleno con letra blanca (4,5:1); el acento es para iconos, bordes y barras. */
   --color-boton: #0071e3;
@@ -14,9 +14,9 @@
   /* Texto principal y secundario, y lo que cambia con el modo claro (tema-claro.css). */
   --color-texto: #f2f2f7;
   --color-texto-2: #d1d1d6;
-  --color-presionado: #3a3a3c;
-  --color-segmento: #636366;
-  --color-campo-borde: #48484a;
+  --color-presionado: #393b4d;
+  --color-segmento: #5d6076;
+  --color-campo-borde: #494c60;
   --color-enlace: #64b5ff;
   --color-verde: #5fe08a;
   --color-naranja: #ffb340;
