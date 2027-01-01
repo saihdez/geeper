@@ -36,6 +36,7 @@ export const DESTINOS: Destino[] = [
   { id: "inicio", ruta: "/", grupo: "inicio" },
   { id: "biblioteca", ruta: "/biblioteca", grupo: "inicio" },
   { id: "apps", ruta: "/media", grupo: "inicio" },
+  { id: "musica", ruta: "/musica", grupo: "inicio" },
   { id: "shady", ruta: "/shady", grupo: "inicio" },
   { id: "nuevo", ruta: "/nuevo", grupo: "crear", enMenu: "video" },
   { id: "videoModelo", ruta: "/video-modelo", grupo: "crear", dentroDe: "nuevo" },

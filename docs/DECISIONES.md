@@ -2964,3 +2964,18 @@ encabezado (o «Estilo» en Configuración) lo apaga y vuelve al diseño de ante
 - **Una tarjeta que flota encima de otra cosa es opaca** (`.absolute`, `.fixed`, `.sticky`): si no, se lee el texto de atrás.
 - **El tema oscuro** pasó de gris neutro a azul noche, para que el vidrio no se vea sucio sobre la luz de color.
 - **Quien pide menos transparencia** en su sistema ve superficies llenas y el fondo liso.
+
+## 158. «Música»: un reproductor propio con el diseño de Mystify, sin conectarse a Spotify (2027-01-01)
+
+**Decisión.** Mystify (MIT, `032e79a`) no se instala ni se copia tal cual: su sonido sale de descifrar Spotify con PlayPlay (licencia que
+prohíbe el uso comercial) haciéndose pasar por el programa oficial, y Geeper es de una empresa y se reparte. Se trae lo que se puede: la idea y
+el diseño (inicio con portadas, listas, favoritas, cola, letra con tiempo, ecualizador, color de la portada), escritos desde cero. Sin su logo,
+sus letras ni nada que toque Spotify. Para Spotify hay una tarjeta en Apps que abre el programa oficial o lleva a su página de descarga.
+
+- **Qué suena:** las canciones que vienen con Geeper, las creadas con IA y las de las carpetas que elige la persona. Las carpetas sólo se leen.
+- **Ids, no rutas:** la pantalla recibe `libre:`, `ia:` o `pc:<huella>`; el servidor busca la huella en lo que encontró en las carpetas. Todo
+  `/api/musica` y `/api/spotify` está en `SOLO_PC`: desde el teléfono o la web no se abre la música de la computadora.
+- **En un video** sólo se ponen las de Geeper y las de IA; las de la computadora son para escuchar (derechos de autor).
+- **Un solo `<audio>`** fuera de las pantallas (`components/reproductor.ts`), para que siga sonando al navegar; calla cuando suena otra cosa.
+- **Datos:** `<datos>/_musica/` (`estado.json` con listas y favoritas; `fichas.json` y `portadas/` se rehacen solos). Sin tabla nueva en la base.
+- Viene dentro de Geeper, así que se actualiza con él en Windows y Mac. US$0.

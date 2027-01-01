@@ -196,7 +196,7 @@ export function VistaPacks({ crearGuia }: { crearGuia?: (pedido: string) => void
   function accionesPack() {
     return (
       filtro !== "conectores" && (
-        <div className="sticky bottom-2 z-10 flex flex-wrap items-center justify-end gap-3 rounded-xl border border-borde bg-panel p-3 shadow-lg">
+        <div className="sobre-musica sticky bottom-2 z-10 flex flex-wrap items-center justify-end gap-3 rounded-xl border border-borde bg-panel p-3 shadow-lg">
           <p role="status" className="mr-auto text-sm">{aviso || t("seleccionados", { n: elegidos.length })}</p>
           {!!elegidos.length && <button className="text-sm text-tenue hover:text-white" type="button" disabled={guardando} onClick={() => elegir([])}>{t("limpiar")}</button>}
           <button type="button" className="boton boton-primario" disabled={!estado || guardando || !elegidos.length} onClick={() => void aplicar("instalar", elegidos)}>

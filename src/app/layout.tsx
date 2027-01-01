@@ -5,6 +5,7 @@ import { IdiomaFormato } from "@/i18n/formato-cliente";
 import { AvisarAfuera } from "@/components/avisar-afuera";
 import { AvisoVersion } from "@/components/aviso-version";
 import { Barra } from "@/components/barra";
+import { BarraMusica } from "@/components/barra-musica";
 import { ChatAsistente } from "@/components/chat-asistente";
 import { DialogoOpinion, FranjaLoPediste } from "@/components/dialogo-opinion";
 import { MotorWeb } from "@/components/motor-web";
@@ -18,6 +19,7 @@ import { dondeCorre, nombreDondeCorre } from "@/lib/donde-corre";
 import "./globals.css";
 import "./tema-claro.css";
 import "./vidrio.css";
+import "./musica.css";
 import "./movimiento.css";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -84,6 +86,7 @@ function interfaz(children: React.ReactNode, donde: string | null) {
       </main>
       <AvisoVersion />
       <TrabajosFlotantes />
+      <BarraMusica />
       <AvisarAfuera />
       <ChatAsistente />
       <DialogoOpinion />

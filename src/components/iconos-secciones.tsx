@@ -28,6 +28,8 @@ const TRAZOS: Record<string, React.ReactNode> = {
   "/workflows": <><circle cx="6" cy="6" r="2.5" /><circle cx="18" cy="6" r="2.5" /><circle cx="12" cy="18" r="2.5" /><path d="M8.5 6h7M7.3 8.2l3.4 7.6M16.7 8.2l-3.4 7.6" /></>,
   // Escenas 3D: un cubo.
   "/audio": <><path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" /></>,
+  // Música: unos audífonos.
+  "/musica": <path d="M4 17v-4a8 8 0 0 1 16 0v4M4 15.500h2.500v5H5.500A1.500 1.500 0 0 1 4 19zM20 15.500h-2.500v5h1A1.500 1.500 0 0 0 20 19z" />,
   "/angulos": <><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="4" /><path d="M12 1v4M12 19v4M1 12h4M19 12h4" /></>,
   "/tablero": <><rect x="3" y="3" width="7" height="9" rx="1" /><rect x="14" y="3" width="7" height="5" rx="1" /><rect x="14" y="12" width="7" height="9" rx="1" /><rect x="3" y="16" width="7" height="5" rx="1" /></>,
   "/editar/foto": <path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z" />,

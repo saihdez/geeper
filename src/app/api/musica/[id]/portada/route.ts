@@ -1,0 +1,13 @@
+import { manejar } from "@/lib/http";
+import { exigirEstaPc } from "@/lib/solo-pc";
+import { servirPortada } from "@/servicios/musica";
+
+export const dynamic = "force-dynamic";
+
+export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
+  return manejar(async () => {
+    exigirEstaPc(req);
+    const { id } = await ctx.params;
+    return servirPortada(decodeURIComponent(id));
+  });
+}

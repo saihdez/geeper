@@ -14,6 +14,7 @@ import { useFraseServidor } from "@/i18n/textos";
 import { InstalarPieza } from "./instalar-pieza";
 import { useRecordar } from "./use-recordar";
 import { usePaginado } from "./ventanas";
+import { AppsDeMusica } from "./apps-musica";
 
 interface EstadoInstalacion {
   fase: "inactiva" | "descargando" | "verificando" | "descomprimiendo" | "lista" | "error";
@@ -790,6 +791,7 @@ export function Media() {
               {filtrosApps()}
 
               {!datos && !error && <Cargando>{t("cargando")}</Cargando>}
+              {(grupo === "todas" || grupo === "Video y sonido") && origen !== "artcraft" && <AppsDeMusica buscar={buscar} />}
               {datos && listaApps()}
             </>
           )}
