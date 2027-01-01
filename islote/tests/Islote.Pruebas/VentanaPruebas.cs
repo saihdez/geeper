@@ -23,6 +23,8 @@ sealed class SistemaFalso : Sistema
     public override Task Mandar(Orden orden, double segundos = 0) { Pedidos.Add($"{orden} {segundos:0}"); return Task.CompletedTask; }
     public override Task<Volumen?> LeerVolumen() => Task.FromResult<Volumen?>(null);
     public override Task PonerVolumen(double nivel) { Pedidos.Add($"volumen {nivel:0.0}"); return Task.CompletedTask; }
+    public Muesca? LaMuesca { get; set; }
+    public override Muesca? LeerMuesca(double x, double ancho) => LaMuesca;
     public bool Teclado { get; set; } = true;
     public override bool TieneElTeclado(nint ventana) => Teclado;
     public HashSet<(char, bool)> Ocupados { get; init; } = [];
@@ -79,7 +81,7 @@ public class VentanaPruebas
     {
         var ahora = DateTime.UtcNow;
         await Foto(v, "01-reposo");
-        Assert.Equal((110, 6), (v.Width, v.Height));
+        Assert.Equal((192, 6), (v.Width, v.Height));
         isla.PonerVolumen(new(0.3, false), ahora); isla.PonerVolumen(new(0.4, false), ahora);
         await Foto(v, "02-volumen");
         isla.Tic(ahora.AddSeconds(3));
@@ -126,8 +128,29 @@ public class VentanaPruebas
         isla.Pasear(true); await Foto(v, "08-paseo");
         Assert.Equal((210, 58), (v.Width, v.Height));
         isla.Pasear(false); isla.Reloj.Quitar(); isla.PonerMusica(null, ahora); isla.Bandeja.Vaciar(); isla.PonerTrabajos([], ahora); isla.Tocar(); await Foto(v, "09-mascota");
-        Assert.Equal((160, 30), (v.Width, v.Height));
+        Assert.Equal((192, 30), (v.Width, v.Height));
         isla.CambiarPrivado(); await Foto(v, "07-privado");
+    });
+
+    [Fact]
+    public Task Con_muesca_la_cubre_y_lo_que_se_ve_mide_lo_mismo() => En(async (isla, sistema, v) =>
+    {
+        var centro = v.Position.X + v.Width / 2;
+        sistema.LaMuesca = new(centro - 89.5, 179, 32);
+        isla.Tocar(); await Foto(v, "40-muesca-reposo");
+        Assert.Equal((192, 32 + 6), (v.Width, v.Height));
+        Assert.Equal(0, v.Position.Y);
+        Assert.InRange(v.Position.X + v.Width / 2, centro - 1, centro + 1);
+        isla.Abrir(); await Foto(v, "41-muesca-abierta");
+        Assert.Equal((500, 32 + 214), (v.Width, v.Height));
+        isla.Cerrar();
+        // «Más espacio»: la misma cámara ocupa más puntos.
+        sistema.LaMuesca = new(centro - 110, 220, 38);
+        isla.Tocar(); await Foto(v, "42-muesca-ancha");
+        Assert.Equal((232, 38 + 6), (v.Width, v.Height));
+        sistema.LaMuesca = null;
+        isla.Tocar(); await Foto(v, "43-sin-muesca");
+        Assert.Equal((192, 6), (v.Width, v.Height));
     });
 
     [Fact]
@@ -144,7 +167,7 @@ public class VentanaPruebas
         v.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
         await Pasar(1);
         Assert.False(isla.Abierta);
-        Assert.Equal((110, 6), (v.Width, v.Height));
+        Assert.Equal((192, 6), (v.Width, v.Height));
     });
 
     [Fact]

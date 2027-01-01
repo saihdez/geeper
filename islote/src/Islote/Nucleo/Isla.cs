@@ -26,6 +26,8 @@ public sealed record AvisoDeApp(string Id, string App, string Titulo, string Tex
 /// <param name="Abre">La pestaña a la que lleva, si no hay enlace.</param>
 public sealed record Aviso(string Titulo, string Detalle, bool Error = false, string? Enlace = null, Pestana? Abre = null);
 public readonly record struct Medida(double Ancho, double Alto, double Radio);
+/// <summary>El hueco de la cámara en la pantalla de una laptop, en puntos y desde la izquierda de esa pantalla.</summary>
+public readonly record struct Muesca(double Izquierda, double Ancho, double Alto);
 
 /// <summary>Todo lo que sabe la isla y qué muestra en cada momento. No conoce la pantalla.</summary>
 public sealed class Isla
@@ -82,15 +84,25 @@ public sealed class Isla
         : Bandeja.Rutas.Count > 0 ? Que.Archivos
         : Que.Nada;
 
-    public Medida Medida => Modo switch
+    /// <summary>Cerrada, mide esto en todos los sistemas: cubre la muesca de una Mac y se ve igual donde no la hay.</summary>
+    public const double AnchoCerrada = 192;
+    /// <summary>Lo que la isla pasa de la muesca a cada lado.</summary>
+    const double Solapa = 6;
+    /// <summary>Con la pantalla «más espacio» de Mac la muesca ocupa más puntos: la isla crece con ella.</summary>
+    public Muesca? Muesca { get; set; }
+
+    /// <summary>La parte que se ve: no cuenta lo que queda detrás de la muesca.</summary>
+    public Medida Medida => DeModo is var m && Muesca is { } c ? m with { Ancho = Math.Max(m.Ancho, c.Ancho + Solapa * 2) } : m;
+
+    Medida DeModo => Modo switch
     {
         Modo.Abierta => new(500, 214, 30),
         Modo.Asomo => new(388, 68, 24),
         _ => Que switch
         {
-            Que.Nada when Ajustes.Mascota is not null => new(160, 30, 12),
-            Que.Nada => Ajustes.EsconderEnReposo ? new(110, 6, 3) : new(120, 28, 12),
-            Que.Privado => new(120, 28, 12),
+            Que.Nada when Ajustes.Mascota is not null => new(AnchoCerrada, 30, 12),
+            Que.Nada => Ajustes.EsconderEnReposo ? new(AnchoCerrada, 6, 6) : new(AnchoCerrada, 28, 12),
+            Que.Privado => new(AnchoCerrada, 28, 12),
             Que.Volumen or Que.Brillo => new(230, 30, 12),
             Que.Reunion => new(270, 30, 12),
             _ when Cruza => new(210, 58, 16),

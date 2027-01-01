@@ -56,7 +56,7 @@ public sealed class Vista : Panel
     {
         var (parte, detalle) = _isla.Modo switch
         {
-            Modo.Compacta => ($"c{_isla.Que}{_isla.Ajustes.Mascota}", $"{_isla.Cruza}{Quieta}"),
+            Modo.Compacta => ($"c{_isla.Que}{_isla.Ajustes.Mascota}", $"{_isla.Cruza}{Quieta}{_isla.Medida.Ancho}"),
             Modo.Asomo => ("asomo", _isla.Aviso!.ToString()),
             _ => ($"a{_isla.Pestana}", _isla.Pestana switch
             {
