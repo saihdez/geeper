@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { infoProducto } from "@/lib/paquetes/catalogo";
+import { fichaDeRepo } from "@/lib/productos";
 import { DatosCampana, EntradaCalendario } from "@/lib/anuncios/esquema";
 import { aplicarNegocio, destinoDe } from "@/lib/marketing/campana";
 import { avanceMeta, faltaDelMarketing, MarketingNegocio } from "@/lib/marketing/esquema";
@@ -343,8 +345,14 @@ describe("página para el cliente", () => {
     expect(html).toContain("Instagram");
   });
 
-  it("un producto de Dimerso sin enlace propio lleva a su página en dimerso.com", () => {
+  it("un negocio que es uno de tus productos, sin enlace propio, lleva a la página que dice su repo", () => {
     const delfin = Negocio.parse({ id: "d", nombre: "Delfín", enlace: "-" });
-    expect(JSON.stringify(campanaDelMes(delfin, MarketingNegocio.parse({ productoDimerso: "delfin", catalogo: [{ id: "x", nombre: "Delfín", activo: true }] }), { inicio: "2026-12-21" }))).toContain("https://www.dimerso.com/es/delfin");
+    const m = MarketingNegocio.parse({ productoDimerso: "delfin", catalogo: [{ id: "x", nombre: "Delfín", activo: true }] });
+    const repo = infoProducto(fichaDeRepo("delfin", { readme: "# Delfín\n\nContesta mensajes.\n\n- Atiende WhatsApp con datos reales\n- Deja pendientes para el equipo\n", paquete: JSON.stringify({ homepage: "https://delfin.example.com" }) }));
+    const datos = JSON.stringify(campanaDelMes(delfin, m, { inicio: "2026-12-21" }, repo));
+    expect(datos).toContain("https://delfin.example.com");
+    expect(datos).toContain("Atiende WhatsApp con datos reales");
+    // Si su repo ya no está, la campaña se arma como la de cualquier negocio (y pide el enlace).
+    expect(() => campanaDelMes(delfin, m, { inicio: "2026-12-21" }, null)).toThrow(/a dónde llevar/);
   });
 });

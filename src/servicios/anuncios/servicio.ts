@@ -11,12 +11,13 @@ import { crearProyecto } from "../servicios";
 import { ubicacion } from "@/lib/anuncios/catalogo";
 import { DatosCampana, EstadoCampana, type Concepto } from "@/lib/anuncios/esquema";
 import { revisar } from "@/lib/anuncios/revision";
+import { reglasDeCampana } from "./reglas";
 import { infoProyectos } from "./info-proyectos";
 import { crearVariante, crearVarianteDeGancho } from "./variantes";
 import { problemasDeFila, variableDePrueba } from "@/lib/anuncios/tabla";
 import { imagenDeCampana } from "@/lib/anuncios/rutas-campana";
 import { ideasAPropuesta, pedirIdeas } from "./ideas";
-import { avisoNoDice, loQueNoDice, sinLoQueNoDice } from "@/lib/memoria";
+import { avisoNoDice, conLoQueNoDice, loQueNoDice, sinLoQueNoDice } from "@/lib/memoria";
 import { contextoNegocio, negocioDeMarca } from "@/lib/memoria-disco";
 import { plantillasParaIdeas } from "@/lib/anuncios/espia";
 import { leerEspia } from "./espia-trabajo";
@@ -33,7 +34,7 @@ export async function leerCampana(id: string) {
 
 export async function revisionDe(datos: DatosCampana) {
   const info = await infoProyectos(datos.conceptos.map((c) => c.proyectoId ?? ""));
-  return revisar(datos, info);
+  return revisar(datos, info, { reglas: reglasDeCampana(datos.brief) });
 }
 
 export async function guardarDatos(id: string, cuerpo: { nombre?: string; estado?: string; datos?: unknown }) {
@@ -261,10 +262,13 @@ export async function proponerIdeas(campanaId: string, usarDatos = true) {
   const negocio = (datos.brief.negocioId ? leerNegocios().negocios.find((n) => n.id === datos.brief.negocioId) : null) ?? negocioDeMarca(datos.brief.marca);
   const contexto = usarDatos && !ficha && !datos.brief.productoDimerso ? contextoNegocio(negocio, "anuncios") : null;
   const ganchos = plantillasParaIdeas(espia?.estado === "listo" ? espia : null);
-  const { resultado: crudo } = await sinLoQueNoDice(contexto?.nunca ?? [], () => pedirIdeas(datos, {}, ganchos, aprendizaje, ficha, contexto), (t) => t);
+  // Lo que nunca se dice vale aunque la campaña sea de un producto: el de su perfil y el de su empresa.
+  const nunca = [...new Set([...(contexto?.nunca ?? []), ...reglasDeCampana(datos.brief).nunca.map((n) => n.texto)])];
+  const conNunca = conLoQueNoDice(contexto, nunca, negocio?.nombre ?? datos.brief.marca);
+  const { resultado: crudo } = await sinLoQueNoDice(nunca, () => pedirIdeas(datos, {}, ganchos, aprendizaje, ficha, conNunca), (t) => t);
   const propuesta = ideasAPropuesta(datos, crudo);
   for (const c of propuesta.conceptos) {
-    const quedan = loQueNoDice(`${c.gancho} ${c.guion} ${c.cta}`, contexto?.nunca ?? []);
+    const quedan = loQueNoDice(`${c.gancho} ${c.guion} ${c.cta}`, nunca);
     if (quedan.length) c.hipotesis = avisoNoDice(quedan);
   }
   const { datos: nuevos, cambios } = aplicarPropuesta(datos, propuesta);

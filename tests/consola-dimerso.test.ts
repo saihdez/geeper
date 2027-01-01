@@ -187,13 +187,16 @@ describe("publicaciones del calendario", () => {
       pub("a", { proyectoId: "proy-campana" }),
       pub("b", { proyectoId: "proy-campana", productoDimerso: "delfin" }),
       pub("c"),
-      pub("d", { productoDimerso: "inventado" }),
+      pub("d", { productoDimerso: "No Es Un Id" }),
+      pub("e", { productoDimerso: "mi-repo" }),
     ], conCampana(), AHORA);
     const por = Object.fromEntries(ps.map((p) => [p.id, p]));
     expect(por.a).toMatchObject({ producto: "farol", campana: "camp1" });
     expect(por.b).toMatchObject({ producto: "delfin", campana: "camp1" });
     expect(por.c).toMatchObject({ producto: null, campana: null });
     expect(por.d).toMatchObject({ producto: null });
+    // Cualquier repo de la persona es un producto: su id viaja tal cual.
+    expect(por.e).toMatchObject({ producto: "mi-repo" });
   });
 
   it("últimos 90 días y todas las futuras; fecha = publicada, programada o creada", () => {

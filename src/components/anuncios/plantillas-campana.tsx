@@ -3,26 +3,22 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { PRODUCTOS_DIMERSO, type ProductoDimerso } from "@/lib/anuncios/esquema";
 import { useCatalogoAnuncios, useFraseAnuncios } from "@/i18n/anuncios";
 import { construirCampana, lunesDesde, MAX_PLATAFORMAS, recomendado } from "@/lib/paquetes/aplicar";
 import { CALENDARIOS } from "@/lib/paquetes/calendarios";
-import { PERFILES, PRODUCTOS } from "@/lib/paquetes/catalogo";
-import { CLIENTES } from "@/lib/paquetes/clientes";
+import { PERFILES, type InfoProducto } from "@/lib/paquetes/catalogo";
+import { productoPorNombre } from "@/lib/productos";
 import { SECCIONES_PIEZA } from "@/lib/paquetes/secciones";
-import { Aviso, postJson, LineaFalta } from "../comun";
+import { Aviso, Cargando, postJson, LineaFalta } from "../comun";
 import { usePerfil } from "../use-perfil";
 import { useNegocios } from "../use-negocios";
-import { llano } from "@/lib/memoria";
-import { negocioActivo, type Negocio } from "@/lib/negocios";
+import { useProductos } from "../use-productos";
+import { negocioActivo } from "@/lib/negocios";
 import { valoresPara } from "@/lib/presets";
 import { Chip, hoy, Seccion } from "./ui";
 import { Secciones, useAngosta } from "../ventanas";
 
 type Modo = "propia" | "cliente";
-
-/** Cuál de los productos de Dimerso es esta marca, por su nombre. */
-const productoDe = (n: Negocio | null | undefined) => (Object.keys(PRODUCTOS_DIMERSO) as ProductoDimerso[]).find((p) => p === llano(n?.nombre ?? ""));
 
 /** Lo que falta decidir, en el orden en que aparece en la pantalla. */
 function loQueFalta(t: ReturnType<typeof useTranslations<"anuncios.plantillas">>, p: { modo: Modo; negocio?: string; destino: string; confirmo: boolean; plataformas: string[] }) {
@@ -35,14 +31,36 @@ function loQueFalta(t: ReturnType<typeof useTranslations<"anuncios.plantillas">>
   return faltan;
 }
 
+/** La pantalla espera a tener los productos (los repos de la persona); sin ninguno, le dice dónde sumarlos. */
 export function PlantillasCampana() {
+  const t = useTranslations("anuncios.plantillas");
+  const { productos } = useProductos();
+  if (!productos) return <Cargando>{t("buscandoProductos")}</Cargando>;
+  if (!productos.length) {
+    return (
+      <div className="space-y-3">
+        <Link href="/anuncios" className="text-sm text-tenue hover:text-white">{t("volver")}</Link>
+        <h1 className="titulo-pagina">{t("titulo")}</h1>
+        <div className="tarjeta max-w-2xl space-y-3 p-4">
+          <p className="text-sm">{t("sinProductos")}</p>
+          <Link href="/shady" className="boton boton-primario inline-block px-4">{t("irAShady")}</Link>
+        </div>
+      </div>
+    );
+  }
+  return <ConProductos productos={productos} />;
+}
+
+function ConProductos({ productos }: { productos: InfoProducto[] }) {
   const t = useTranslations("anuncios.plantillas");
   const cat = useCatalogoAnuncios();
   const fr = useFraseAnuncios();
   const router = useRouter();
   const angosta = useAngosta();
-  const inicial = recomendado("booka", "propia");
-  const [producto, setProducto] = useState<ProductoDimerso>("booka");
+  const primero = productos[0]!;
+  const inicial = recomendado(primero, "propia");
+  const [producto, setProducto] = useState<string>(primero.id);
+  const info = productos.find((p) => p.id === producto) ?? primero;
   const [modo, setModo] = useState<Modo>("propia");
   const [clienteId, setClienteId] = useState("");
   const [negocio, setNegocio] = useState("");
@@ -63,19 +81,20 @@ export function PlantillasCampana() {
     const v = valoresPara(perfil, "anuncios");
     // Con un producto en uso la campaña es de ese producto; con un cliente suyo, para ese cliente.
     const enUso = lista && negocioActivo(lista);
-    const suyo = productoDe(enUso) ?? productoDe(lista?.negocios.find((n) => n.id === enUso?.clienteDe));
-    if (suyo) elegir(suyo, enUso?.clienteDe ? "cliente" : "propia");
+    const suyo = productoPorNombre(productos, enUso?.nombre) ?? productoPorNombre(productos, lista?.negocios.find((n) => n.id === enUso?.clienteDe)?.nombre);
+    if (suyo) elegir(suyo.id, enUso?.clienteDe ? "cliente" : "propia");
     setNegocio((n) => n || v.marca);
     if (/^https?:\/\//.test(v.destino)) setDestino(v.destino);
   }
 
-  const clientes = CLIENTES.filter((c) => c.producto === producto);
+  const clientes = info.clientes;
   const cliente = clientes.find((c) => c.id === clienteId) ?? clientes[0];
 
   /** Al cambiar producto, para quién o tipo de negocio, todo lo demás vuelve a lo recomendado. */
-  function elegir(p: ProductoDimerso, m: Modo, c?: string) {
-    const cl = CLIENTES.find((x) => x.id === c) ?? CLIENTES.find((x) => x.producto === p);
-    const r = recomendado(p, m, cl?.id);
+  function elegir(p: string, m: Modo, c?: string) {
+    const i = productos.find((x) => x.id === p) ?? primero;
+    const cl = i.clientes.find((x) => x.id === c) ?? i.clientes[0];
+    const r = recomendado(i, m, cl?.id);
     setProducto(p); setModo(m); setClienteId(cl?.id ?? "");
     setPlataformas(r.plataformas); setCalendarioId(r.calendarioId); setDestino(r.destino); setConfirmo(false);
   }
@@ -84,13 +103,13 @@ export function PlantillasCampana() {
 
   const vista = useMemo(() => {
     try {
-      return { plan: construirCampana(pedido), fallos: [] as string[] };
+      return { plan: construirCampana(pedido, info), fallos: [] as string[] };
     } catch (e) {
       const zod = e as { issues?: { message: string }[] };
       return { plan: null, fallos: zod.issues?.map((i) => i.message) ?? [e instanceof Error ? e.message : String(e)] };
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [producto, modo, cliente?.id, negocio, plataformas, calendarioId, inicio, destino, oferta, confirmo]);
+  }, [info, modo, cliente?.id, negocio, plataformas, calendarioId, inicio, destino, oferta, confirmo]);
 
   const faltan = loQueFalta(t, pedido);
 
@@ -122,18 +141,18 @@ export function PlantillasCampana() {
         <div>
           <p className="etiqueta">{t("q1")}</p>
           <div className="flex flex-wrap gap-2" role="group" aria-label={t("producto")}>
-            {(Object.keys(PRODUCTOS_DIMERSO) as ProductoDimerso[]).map((p) => (
-              <Chip key={p} activo={producto === p} onClick={() => elegir(p, modo)}>{cat.producto(p)}</Chip>
+            {productos.map((p) => (
+              <Chip key={p.id} activo={producto === p.id} onClick={() => elegir(p.id, modo)}>{p.nombre}</Chip>
             ))}
           </div>
-          <p className="mt-1 text-sm text-tenue">{fr(PRODUCTOS[producto].que)}</p>
+          <p className="mt-1 text-sm text-tenue">{info.que || t("sinQue")}</p>
         </div>
 
         <div>
           <p className="etiqueta">{t("q2")}</p>
           <div className="flex flex-wrap gap-2" role="group" aria-label={t("paraQuien")}>
-            <Chip activo={modo === "propia"} onClick={() => elegir(producto, "propia")}>{t("paraVender", { nombre: PRODUCTOS[producto].nombre })}</Chip>
-            <Chip activo={modo === "cliente"} onClick={() => elegir(producto, "cliente", cliente?.id)}>{t("paraCliente", { nombre: PRODUCTOS[producto].nombre })}</Chip>
+            <Chip activo={modo === "propia"} onClick={() => elegir(producto, "propia")}>{t("paraVender", { nombre: info.nombre })}</Chip>
+            <Chip activo={modo === "cliente"} onClick={() => elegir(producto, "cliente", cliente?.id)}>{t("paraCliente", { nombre: info.nombre })}</Chip>
           </div>
           {modo === "cliente" && cliente && (
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -156,9 +175,9 @@ export function PlantillasCampana() {
         { id: "enlace", titulo: t("pasos.enlace"), aviso: !destino.trim(), contenido: (
           <div className="tarjeta space-y-4 p-4">
         <label className="block text-sm">
-          <span className="etiqueta">{t("q3", { boton: modo === "cliente" ? cliente?.botonCta ?? "" : PRODUCTOS[producto].botonCta })}</span>
+          <span className="etiqueta">{t("q3", { boton: modo === "cliente" ? cliente?.botonCta ?? "" : info.botonCta })}</span>
           <input className="campo" value={destino} inputMode="url" placeholder="https://" onChange={(e) => setDestino(e.target.value)} />
-          {destino && destino === PRODUCTOS[producto].destino && modo === "propia" && <span className="mt-1 block text-xs text-tenue">{t("yaPuse", { nombre: PRODUCTOS[producto].nombre })}</span>}
+          {destino && destino === info.destino && modo === "propia" && <span className="mt-1 block text-xs text-tenue">{t("yaPuse", { nombre: info.nombre })}</span>}
         </label>
 
         <label className="block max-w-xs text-sm">
@@ -177,7 +196,7 @@ export function PlantillasCampana() {
           </ul>
           <label className="mt-3 flex items-start gap-2 text-sm">
             <input type="checkbox" className="mt-0.5 h-5 w-5" checked={confirmo} onChange={(e) => setConfirmo(e.target.checked)} />
-            <span>{modo === "cliente" ? t("confirmoCliente") : t("confirmoPropia", { nombre: PRODUCTOS[producto].nombre })}</span>
+            <span>{modo === "cliente" ? t("confirmoCliente") : t("confirmoPropia", { nombre: info.nombre })}</span>
           </label>
         </div>
         ) },

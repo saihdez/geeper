@@ -3,7 +3,8 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { BOTONES_CTA, CATEGORIAS_SENSIBLES, OBJETIVOS, UBICACIONES } from "@/lib/anuncios/catalogo";
 import { useCatalogoAnuncios } from "@/i18n/anuncios";
-import { PRODUCTOS_DIMERSO, ProductoDimerso, type Brief } from "@/lib/anuncios/esquema";
+import { ProductoDimerso, type Brief } from "@/lib/anuncios/esquema";
+import { OpcionesProductos } from "../opciones-productos";
 import { Aviso, useSondeo } from "../comun";
 import type { Ctx } from "./campana";
 import { MarcaDesdeWeb } from "./marca-web";
@@ -74,7 +75,7 @@ export function PestanaBrief({ ctx }: { ctx: Ctx }) {
           <div className="max-xl:col-span-2">
           <Campo etiqueta={t("productoDimerso")} que={QUE.productoDimerso}>
             <select className="campo" value={b.productoDimerso ?? ""} onChange={(e) => set("productoDimerso", ProductoDimerso.safeParse(e.target.value).data ?? null)}>
-              {Object.keys(PRODUCTOS_DIMERSO).map((k) => <option key={k} value={k}>{cat.producto(k as keyof typeof PRODUCTOS_DIMERSO)}</option>)}
+              <OpcionesProductos actual={b.productoDimerso} />
               <option value="">{t("otroNinguno")}</option>
             </select>
           </Campo>
