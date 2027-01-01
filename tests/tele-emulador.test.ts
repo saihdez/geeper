@@ -1,3 +1,4 @@
+import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import http from "node:http";
@@ -96,12 +97,12 @@ describe.skipIf(process.platform === "win32")("la tele que pone Geeper: encender
       fs.writeFileSync(f, `#!/bin/sh\n${cuerpo}\n`, { mode: 0o755 });
     };
     poner("emulator/emulator", emulador);
-    poner("platform-tools/adb", `D="${c.dir}"\ncase "$*" in *get-state) [ -e "$D/viva" ] && echo device;; *"emu kill") rm -f "$D/viva";; esac`);
+    poner("platform-tools/adb", `D="${c.dir}"\ncase "$*" in *get-state) [ -e "$D/viva" ] && echo device;; *"echo aqui") [ -e "$D/viva" ] && [ ! -e "$D/atascada" ] && echo aqui;; *"emu kill") [ -e "$D/atascada" ] || rm -f "$D/viva";; esac`);
     fs.writeFileSync(path.join(c.dir, "inicio-listo"), "");
     return c;
   }
   const VIVE = `[ "$1" = -accel-check ] && exit 0
-exec "${process.execPath}" -e 'const fs=require("fs"),v=process.env.ANDROID_AVD_HOME+"/../viva";require("net").createServer(s=>s.on("error",()=>{})).listen(5584,"127.0.0.1",()=>fs.writeFileSync(v,""));setInterval(()=>{if(fs.existsSync(v))global.y=1;else if(global.y)process.exit()},50)'`;
+exec "${process.execPath}" -e 'const fs=require("fs"),v=process.env.ANDROID_AVD_HOME+"/../viva";require("net").createServer(s=>s.on("error",()=>{})).listen(5584,"127.0.0.1",()=>fs.writeFileSync(v,""));setInterval(()=>{if(fs.existsSync(v))global.y=1;else if(global.y)process.exit()},50)' -- "$@"`;
 
   it("enciende cuando Android responde, se apaga del todo y se puede borrar", async () => {
     const c = await conGuiones("anda", VIVE);
@@ -121,6 +122,52 @@ exec "${process.execPath}" -e 'const fs=require("fs"),v=process.env.ANDROID_AVD_
     expect(await cerrarTele(c)).toBe(true);
     expect(() => process.kill(pid, 0)).toThrow();
   }, 40_000);
+
+  const pidDe = (c: CasaTele) => Number(fs.readFileSync(path.join(c.dir, "tele.pid"), "utf8"));
+
+  it("si ya está abierta y contesta, no abre otra", async () => {
+    const c = await conGuiones("abierta", VIVE);
+    expect(await abrirTele(c, 15_000)).toBeNull();
+    const pid = pidDe(c);
+    expect(await abrirTele(c, 15_000)).toBeNull();
+    expect(pidDe(c)).toBe(pid);
+    expect(await cerrarTele(c)).toBe(true);
+  }, 40_000);
+
+  it("si quedó atascada, al encenderla la cierra y abre otra", async () => {
+    const c = await conGuiones("atascada", VIVE);
+    expect(await abrirTele(c, 15_000)).toBeNull();
+    const pid = pidDe(c);
+    fs.writeFileSync(path.join(c.dir, "atascada"), "");
+    // La nueva arranca sana.
+    const emulador = path.join(c.dir, "sdk", "emulator", "emulator");
+    fs.writeFileSync(emulador, fs.readFileSync(emulador, "utf8").replace("#!/bin/sh\n", `#!/bin/sh\nrm -f "${c.dir}/atascada"\n`));
+    expect(await abrirTele(c, 15_000)).toBeNull();
+    expect(() => process.kill(pid, 0)).toThrow();
+    expect(pidDe(c)).not.toBe(pid);
+    expect(await cerrarTele(c)).toBe(true);
+  }, 70_000);
+
+  it("apagar una atascada la cierra de verdad, aunque su puerto ya no conteste", async () => {
+    const c = await conGuiones("sin-puerto", VIVE.replace('fs.writeFileSync(v,""))', 'fs.writeFileSync(v,""));process.on("SIGUSR2",()=>s.close())').replace('require("net")', 'const s=require("net")'));
+    expect(await abrirTele(c, 15_000)).toBeNull();
+    const pid = pidDe(c);
+    fs.writeFileSync(path.join(c.dir, "atascada"), "");
+    process.kill(pid, "SIGUSR2");
+    await expect.poll(teleAbierta).toBe(false);
+    expect(await cerrarTele(c, 1000)).toBe(true);
+    expect(() => process.kill(pid, 0)).toThrow();
+  }, 40_000);
+
+  it("no corta otro programa que ahora tenga el número de la tele", async () => {
+    const c = await conGuiones("ajeno", VIVE);
+    const ajeno = spawn(process.execPath, ["-e", "setInterval(()=>{},1000)"], { detached: true, stdio: "ignore" });
+    try {
+      fs.writeFileSync(path.join(c.dir, "tele.pid"), String(ajeno.pid));
+      expect(await cerrarTele(c, 1000)).toBe(true);
+      expect(() => process.kill(ajeno.pid!, 0)).not.toThrow();
+    } finally { ajeno.kill("SIGKILL"); }
+  }, 20_000);
 
   describe("Free My TV de inicio", () => {
     async function conAdb(nombre: string, inicio: string) {

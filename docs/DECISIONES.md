@@ -2925,6 +2925,8 @@ sin pasar por la IA. Lo delicado se avisa hablando, pero se aprueba en la pantal
 - **Pesa:** 1,3 GB de descarga y 20 GB libres. Si se corta, no repite los archivos que ya quedaron completos. «Desinstalar» borra todo.
 - **Pide virtualización** (en Windows, «Plataforma del hipervisor de Windows»; en Linux, KVM). Se mira antes de abrir y, si falta, se explica cómo activarla: Geeper no puede hacerlo sin administrador.
 - **adb y puerto propios** (5238 y 5584), para no cortar el teléfono que alguien tenga conectado.
+- **Si se atasca, se recupera sola** (2027-01-01): tras día y medio encendida, el emulador dejó de contestar sin soltar el aparato, Geeper la daba por apagada y no podía abrir otra. Ahora, al encenderla, si Android
+  no contesta en 20 s se cierra esa (primero por las buenas, para que guarde su disco) y se abre de nuevo. Apagar también comprueba que el programa terminó.
 - En Mac, sólo chip Apple y apps de 64 bits. Free My TV se instala sola y **es la pantalla de inicio** (2026-12-29, lo pidió el dueño): el de Google insiste en
   entrar con una cuenta. El de Google queda apagado, no borrado. Si Play Protect pregunta, responde la persona. No se incluyen apps de canales sin licencia (XuperTV, Magis TV).
 

@@ -216,7 +216,12 @@ async function abrirConTarjeta(c: CasaTele, espera: number): Promise<NoAbrio | n
 }
 
 async function abrir(c: CasaTele, espera: number): Promise<NoAbrio | null> {
-  if (await teleAbierta()) return null;
+  // Una tele atascada conserva el aparato y no deja abrir otra: si no contesta en un rato, se cierra y se empieza de nuevo.
+  if ((await teleAbierta()) || (await pidTele(c))) {
+    if (await contesta(c)) return null;
+    console.error("[tele] No contestaba: se cierra y se vuelve a encender");
+    if (!(await cerrarTele(c, 5000))) return "fallo";
+  }
   // Sin la virtualización del procesador, el emulador no arranca: se dice antes de esperar. En Mac siempre está.
   if (SISTEMA !== "mac" && (await correr(emulador(c), ["-accel-check"], { timeout: 30_000, signal: null, permitirFallo: true, env: entorno(c) })).codigo !== 0) return "virtualizacion";
   // El servicio de adb se queda con la salida de quien lo enciende: se enciende aparte, sin salida.
@@ -313,20 +318,54 @@ export async function ponerFreeMyTv(c: CasaTele, espera = 240_000): Promise<void
 
 const vive = (pid: number) => { try { process.kill(pid, 0); return true; } catch { return false; } };
 
-export async function cerrarTele(c = CASA): Promise<boolean> {
-  if (await teleAbierta()) {
+/** El programa de la tele si sigue vivo, o 0. Tras reiniciar la computadora ese número puede ser de otro programa: se mira cuál es. */
+async function pidTele(c: CasaTele): Promise<number> {
+  const pid = Number(await fs.readFile(path.join(c.dir, "tele.pid"), "utf8").catch(() => 0));
+  if (!pid || !vive(pid)) return 0;
+  const [cmd, args, suyo] = SISTEMA === "windows"
+    ? ["tasklist", ["/FI", `PID eq ${pid}`, "/FO", "CSV", "/NH"], /emulator|qemu/i] as const
+    : ["ps", ["-ww", "-p", String(pid), "-o", "command="], new RegExp(`-avd ${NOMBRE}\\b`)] as const;
+  const r = await correr(cmd, [...args], { timeout: 10_000, signal: null, permitirFallo: true }).catch(() => null);
+  return r && suyo.test(r.stdout) ? pid : 0;
+}
+
+/** ¿Android contesta? Que el puerto esté abierto no basta: atascada, lo sigue teniendo. Recién encendida tarda unos segundos. */
+async function contesta(c: CasaTele, espera = 20_000): Promise<boolean> {
+  for (const limite = Date.now() + espera; Date.now() < limite; await esperar(500)) {
+    const r = await adb(c, ["shell", "echo", "aqui"], 8000).catch(() => null);
+    if (r?.stdout.trim() === "aqui") return true;
+  }
+  return false;
+}
+
+/** Corta el programa con sus hijos. Por las buenas, el emulador todavía guarda su disco. */
+function cortar(pid: number, duro: boolean): void {
+  if (SISTEMA === "windows") {
+    spawn("taskkill", ["/pid", String(pid), "/T", "/F"], { stdio: "ignore", windowsHide: true }).on("error", () => {});
+    return;
+  }
+  try { process.kill(-pid, duro ? "SIGKILL" : "SIGTERM"); } catch { /* ya terminó */ }
+}
+
+/** La apaga y vuelve cuando terminó del todo. `paciencia`: cuánto se le da para cerrarse sola antes de cortarla. */
+export async function cerrarTele(c = CASA, paciencia = 30_000): Promise<boolean> {
+  const pid = await pidTele(c);
+  // El puerto se cierra antes que el programa: encenderla o borrarla en ese rato choca con el que se está cerrando.
+  const cerrada = async (ms: number) => {
+    for (const limite = Date.now() + ms; (pid && vive(pid)) || (await teleAbierta()); await esperar(500)) if (Date.now() > limite) return false;
+    return true;
+  };
+  if (pid || (await teleAbierta())) {
     // Lo último que se instaló o guardó tiene que llegar al disco antes de cortar.
     await adb(c, ["shell", "sync"], 5000).catch(() => undefined);
     await adb(c, ["emu", "kill"]).catch(() => undefined);
-    for (let n = 0; await teleAbierta(); n++) {
-      if (n > 40) return false;
-      await esperar(500);
-    }
-    // El puerto se cierra antes que el programa: encenderla o borrarla en ese rato choca con el que se está cerrando.
-    const pid = Number(await fs.readFile(path.join(c.dir, "tele.pid"), "utf8").catch(() => 0));
-    for (let n = 0; pid && vive(pid); n++) {
-      if (n > 60) return false;
-      await esperar(500);
+    if (!(await cerrada(paciencia))) {
+      if (!pid) return false;
+      cortar(pid, false);
+      if (!(await cerrada(15_000))) {
+        cortar(pid, true);
+        if (!(await cerrada(5000))) return false;
+      }
     }
   }
   // Sin esto, en Windows adb.exe sigue en uso y la carpeta no se puede borrar.
