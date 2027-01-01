@@ -4,8 +4,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import type { OBJETIVOS } from "@/lib/anuncios/catalogo";
-import { useCatalogoAnuncios } from "@/i18n/anuncios";
-import { PRODUCTOS_DIMERSO, ProductoDimerso, type Brief } from "@/lib/anuncios/esquema";
+import { ProductoDimerso, type Brief } from "@/lib/anuncios/esquema";
+import { OpcionesProductos } from "../opciones-productos";
 import { valoresPara } from "@/lib/presets";
 import { Aviso, LineaFalta, postJson } from "../comun";
 import { usePerfil } from "../use-perfil";
@@ -27,7 +27,6 @@ const ORDEN_OBJETIVOS = ["ventas", "trafico", "clientes", "reconocimiento", "int
 export function Asistente() {
   const t = useTranslations("anuncios.asistente");
   const QUE = useQue();
-  const cat = useCatalogoAnuncios();
   const objetivoSimple = useObjetivoSimple();
   const idioma = useLocale();
   const router = useRouter();
@@ -133,7 +132,7 @@ export function Asistente() {
           <Campo etiqueta={t("productoDimerso")} que={QUE.productoDimerso}>
             <select className="campo text-base" value={productoDimerso ?? ""} onChange={(e) => setProductoDimerso(ProductoDimerso.safeParse(e.target.value).data ?? null)}>
               <option value="">{t("otroNinguno")}</option>
-              {Object.keys(PRODUCTOS_DIMERSO).map((k) => <option key={k} value={k}>{cat.producto(k as keyof typeof PRODUCTOS_DIMERSO)}</option>)}
+              <OpcionesProductos actual={productoDimerso} />
             </select>
           </Campo>
         </div>

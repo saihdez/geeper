@@ -16,6 +16,7 @@ import { EstiloMarca } from "./estilo-marca";
 import { EncabezadoSeccion, Insignia } from "./fila-marca";
 import { PaginaMarca } from "./pagina-marca";
 import { PasoVoz } from "./paso-voz";
+import { RevisionPrecios } from "./revision-precios";
 import { useMemoria } from "./use-memoria";
 
 /** Tres salidas ya rellenas con lo del negocio. */
@@ -65,6 +66,7 @@ export function MiNegocio({ negocio, alEditar }: { negocio: Negocio; alEditar: (
         <button type="button" className="boton" onClick={alEditar}>{t("cambiar")}</button>
         <PaginaMarca negocio={negocio} />
         <DatosNegocio />
+        <RevisionPrecios />
       </>
     ),
     imagen: <EstiloMarca key={negocio.id} negocio={negocio} />,

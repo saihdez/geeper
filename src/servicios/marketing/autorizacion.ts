@@ -4,6 +4,7 @@ import { jsonEstable, sha256Texto } from "@/lib/archivos";
 import { ubicacion } from "@/lib/anuncios/catalogo";
 import { DatosCampana, esTareaInterna, type EntradaCalendario } from "@/lib/anuncios/esquema";
 import { revisar, type InfoProyecto } from "@/lib/anuncios/revision";
+import { reglasDeCampana } from "../anuncios/reglas";
 import { leerMarketing } from "@/lib/marketing/disco";
 import { leerNegocios } from "@/lib/perfil-disco";
 import { infoProyectos } from "../anuncios/info-proyectos";
@@ -73,14 +74,15 @@ export async function revisarAnuncio(tx: Prisma.TransactionClient, d: DatosCampa
 export function impedimentoAnuncio(d: DatosCampana, proyectoId: string, info: Record<string, InfoProyecto>, entrada?: EntradaCalendario) {
   const conceptos = d.conceptos.filter((c) => c.proyectoId === proyectoId && (!entrada || entrada.conceptoId === c.id));
   if (!conceptos.length) return "Cambió el video de la campaña.";
-  for (const rev of revisar({ ...d, conceptos }, info).conceptos) {
-    const controles = [...rev.video, ...rev.copy.filter((x) => x.id === "pruebas")];
+  for (const rev of revisar({ ...d, conceptos }, info, { reglas: reglasDeCampana(d.brief) }).conceptos) {
+    // Lo que el perfil del negocio prohíbe y los precios sin comparar también frenan la publicación.
+    const controles = [...rev.video, ...rev.copy.filter((x) => x.id === "pruebas" || x.id === "nunca" || x.id === "precios")];
     if (entrada) {
       const u = rev.ubicaciones.find((x) => x.ubicacion.id === entrada.ubicacion);
       if (!u || !ubicacion(entrada.ubicacion)) return "Revisa la ubicación de este anuncio.";
       controles.push(...u.chequeos.filter((x) => x.id === "formato" || x.id === "banda"));
     }
-    const malo = controles.find((x) => x.estado === "fail" || (["qc", "licencias"].includes(x.id) && x.estado !== "pass"));
+    const malo = controles.find((x) => x.estado === "fail" || (["qc", "licencias", "precios"].includes(x.id) && x.estado !== "pass"));
     if (malo) return `${malo.nombre}. ${malo.evidencia} ${malo.accion ?? ""}`.trim();
   }
   return null;

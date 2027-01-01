@@ -69,3 +69,8 @@ export function guardarPerfil(entrada: unknown): PerfilNegocio {
 export function cambiarNegocios(a: AccionNegocios): ListaNegocios {
   return guardarLista(aplicar(leerNegocios(), a, randomUUID()));
 }
+
+/** La lista entera ya resuelta (importar empresas). Los lazos se revisan igual que al leer. */
+export function reemplazarNegocios(l: ListaNegocios): ListaNegocios {
+  return guardarLista(conLazosValidos(ListaNegocios.parse(l)));
+}

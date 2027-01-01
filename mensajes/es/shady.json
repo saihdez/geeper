@@ -1033,7 +1033,7 @@
   "repos": {
     "administrar": "Administrar repos…",
     "titulo": "Tus repos",
-    "ayuda": "Habilita solo proyectos que quieras modificar. Para aparecer en mapas y cambios necesitan una rama activa, identidad de Git y acceso de escritura. Quitar conserva la carpeta.",
+    "ayuda": "Habilita solo proyectos que quieras modificar. Para aparecer en mapas y cambios necesitan una rama activa, identidad de Git y acceso de escritura. Quitar conserva la carpeta. Estos repos son también tus productos en Anuncios.",
     "quitar": "Quitar",
     "agregar": "Agregar",
     "incluirMapas": "Habilitar cambios y mapas",

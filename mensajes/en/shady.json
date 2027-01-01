@@ -1033,7 +1033,7 @@
   "repos": {
     "administrar": "Manage repos…",
     "titulo": "Your repos",
-    "ayuda": "Enable only projects you want to modify. Maps and changes require an active branch, a Git identity and write access. Removing a project keeps its folder.",
+    "ayuda": "Enable only projects you want to modify. Maps and changes require an active branch, a Git identity and write access. Removing a project keeps its folder. These repos are also your products in Ads.",
     "quitar": "Remove",
     "agregar": "Add",
     "incluirMapas": "Enable changes and maps",

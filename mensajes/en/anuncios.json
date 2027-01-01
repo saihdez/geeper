@@ -115,7 +115,7 @@
     "queVendesEjemplo": "E.g. specialty coffee with home delivery",
     "nombreMarca": "Your brand name (optional)",
     "marcaEjemplo": "E.g. Aurora Coffee",
-    "productoDimerso": "Which Dimerso product is it for? (optional)",
+    "productoDimerso": "Which of your products is it for? (optional)",
     "otroNinguno": "Other / none",
     "eligeObjetivo": "Pick what matters most to you right now.",
     "objetivo": "goal",
@@ -164,6 +164,10 @@
       "descripcion": "Four things. The campaign can't be created without them."
     },
     "q1": "1. Which product?",
+    "buscandoProductos": "Looking for your products…",
+    "sinProductos": "You don't have any products yet. Your products are your repos: add them in ShadyAI, under «Manage repos…», and come back here.",
+    "irAShady": "Go to ShadyAI",
+    "sinQue": "Its repo doesn't say what it does. Check carefully what you're about to confirm.",
     "producto": "Product",
     "q2": "2. Who is it for?",
     "paraQuien": "Who it's for",
@@ -207,7 +211,7 @@
   },
   "que": {
     "objetivo": "What you most want to happen when someone sees the ad. The platform uses it to decide who to show it to.",
-    "productoDimerso": "If the ad is for Farol, Booka or Delfín, pick it: the campaign then shows up in that product's console. If it's for another business, leave «Other / none».",
+    "productoDimerso": "If the ad is for one of your products, pick it: the campaign then shows up in its calendar and its console. Your products are the repos you have in ShadyAI. If it's for another business, leave «Other / none».",
     "gasto": "What the platform charged you for this comparison, adding up all the ideas. You can see it in the ad manager. It tells you how much each result cost.",
     "boton": "The button that shows under the video on the platform (for example «Buy»). You choose it when you create the ad; here you only note it down.",
     "oferta": "What the person gets if they respond: the product, a discount, a free trial… Include conditions like price, deadline or region.",
@@ -287,11 +291,6 @@
       "cripto": "Crypto",
       "suscripciones": "Subscriptions",
       "otra": "Other regulated"
-    },
-    "productos": {
-      "farol": "Farol",
-      "booka": "Booka",
-      "delfin": "Delfín"
     },
     "botones": {
       "masInfo": "Learn more",
@@ -706,7 +705,7 @@
     "marca": "Brand",
     "queVendes": "What do you sell?",
     "queLograr": "What do you want to achieve?",
-    "productoDimerso": "Which Dimerso product is it for?",
+    "productoDimerso": "Which of your products is it for?",
     "otroNinguno": "Other / none",
     "botonAnuncio": "Ad button",
     "queOfreces": "What do you offer?",
@@ -1076,11 +1075,6 @@
       "sinCampana": "No campaign",
       "quitar": "Clear filters",
       "negocio": "Business"
-    },
-    "productos": {
-      "farol": "Farol",
-      "booka": "Booka",
-      "delfin": "Delfín"
     },
     "redes": {
       "youtube": "YouTube",

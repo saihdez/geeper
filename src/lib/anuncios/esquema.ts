@@ -2,6 +2,7 @@
 import { z } from "zod";
 import { FilaVariante, MAX_FILAS } from "./tabla";
 import { IDS_SECCION } from "../paquetes/secciones";
+import { IdProducto } from "../productos";
 import { BOTONES_CTA, CATEGORIAS_SENSIBLES, IDS_UBICACION, MARCOS, OBJETIVOS, UNIDADES_PRUEBA, VARIABLES_PRUEBA } from "./catalogo";
 
 const claves = <T extends Record<string, unknown>>(o: T) => Object.keys(o) as [keyof T & string, ...(keyof T & string)[]];
@@ -44,17 +45,19 @@ export const Afirmacion = z.object({
 });
 export type Afirmacion = z.infer<typeof Afirmacion>;
 
-/** Productos de Dimerso a los que puede pertenecer una campaña (slugs de la consola). */
-export const PRODUCTOS_DIMERSO = { farol: "Farol", booka: "Booka", delfin: "Delfín" } as const;
-export const ProductoDimerso = z.enum(claves(PRODUCTOS_DIMERSO));
-export type ProductoDimerso = z.infer<typeof ProductoDimerso>;
+/**
+ * El producto al que pertenece una campaña: el id de uno de los repos de la persona (src/lib/productos.ts),
+ * que es también su slug en la consola. El campo guardado se sigue llamando `productoDimerso`.
+ */
+export const ProductoDimerso = IdProducto;
+export type ProductoDimerso = IdProducto;
 
 /** Tope del gasto (unidades mayores): en centésimas cabe en el máximo del contrato de la consola. */
 export const MAX_GASTO = 10_000_000;
 
 export const Brief = z.object({
   marca: Texto(120),
-  /** De qué producto de Dimerso es la campaña; null = de otro negocio. Lo ve la consola. */
+  /** De qué producto (repo) de la persona es la campaña; null = de ninguno. Lo ve la consola. */
   productoDimerso: ProductoDimerso.nullable().default(null),
   /** De qué negocio de «Mis negocios» es (src/lib/marketing): de ahí salen estilo, cuentas, web y metas. */
   negocioId: z.string().max(60).nullable().default(null),

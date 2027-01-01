@@ -1082,7 +1082,18 @@
     "proponerBoton": "Suggest",
     "propone": "This is what the AI suggests. Tap what you DON'T want and save the rest.",
     "guardarMarcado": "Save the selected ones",
-    "descartar": "Discard"
+    "descartar": "Discard",
+    "nuncaAyuda": "An ad that says something on this list isn't published, and the AI won't write it either. If this brand is another one's product, what that other brand never says applies too. End a word with * to cover every form: revolution* covers \"revolutionary\" and \"revolution\"."
+  },
+  "revisionPrecios": {
+    "titulo": "Before publishing a price",
+    "intro": "If your prices show up in several places (your page, your billing system, a list), have them compared before an ad that mentions one goes out. That way an old price never ends up in a video.",
+    "revisar": "Check prices before publishing",
+    "lugares": "Where to compare them (one per line)",
+    "ejLugares": "E.g.: My pricing page\nThe printed list\nMy billing system",
+    "lugaresAyuda": "Up to {n} places. In the ad review you mark that they match everywhere.",
+    "cada": "Check them again every",
+    "dias": "days"
   },
   "pasoDiferencia": {
     "frases": {
@@ -1153,7 +1164,26 @@
     "agregarClienteDe": "Add a client of {nombre}",
     "clientesDe": "Clients of {nombre}",
     "esClienteDe": "client of {nombre}",
-    "conClientes": "{n, plural, one {1 client} other {# clients}}"
+    "conClientes": "{n, plural, one {1 client} other {# clients}}",
+    "exportar": "Export to another PC",
+    "sinLogo": "The file was downloaded, but without the logo of {nombres}: it's too big or no longer there. Upload it by hand on the other PC."
+  },
+  "llevarNegocios": {
+    "titulo": "Work on another PC",
+    "intro": "Export your companies to a file and import it into Geeper on the other PC. It carries products, clients, facts, how you talk and marketing. It doesn't carry your videos or campaigns, social accounts, or your clients' contact details and notes.",
+    "importar": "Import",
+    "exportarTodo": "Export all",
+    "muyGrande": "That file is too big to be a company exported from Geeper.",
+    "noSirve": "That file isn't a company exported from Geeper.",
+    "vista": "What will change",
+    "exportado": "Exported: {fecha}",
+    "nuevos": "Will be added:",
+    "actualizados": "Already on this PC and will be updated:",
+    "reemplaza": "Their data is replaced with what's in the file. Any changes made here after it was exported are lost. Geeper first saves a copy of how they are now.",
+    "confirmar": "Import now",
+    "importando": "Importing…",
+    "cancelar": "Cancel",
+    "listo": "{n, plural, one {Done: 1 business imported.} other {Done: # businesses imported.}}"
   },
   "datosNegocio": {
     "palabras": "Words that are written this way (separated by commas)",
@@ -1367,8 +1397,8 @@
       "tipo": "This business is",
       "propio": "Mine",
       "cliente": "A client's",
-      "productoDimerso": "Dimerso product",
-      "noEsDimerso": "Not a Dimerso product",
+      "productoDimerso": "Is it one of your products?",
+      "noEsDimerso": "No, it's another business",
       "contacto": "Client contact",
       "contactoAyuda": "Name and how to reach them. Only you see it.",
       "espacioFarol": "Their Farol space",
