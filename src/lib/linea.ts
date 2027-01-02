@@ -119,37 +119,49 @@ function ritmos<T extends Ficha>(grupos: T[][], fin: number): number[] {
   return grupos.map((g, i) => textoDe(g).length / (iv[i]!.fin - iv[i]!.ini));
 }
 
+/** Los repartos a un paso de éste, tocando sólo los grupos de `desde` a `hasta`: unir dos vecinos o pasar una palabra de uno al otro. */
+function repartosCercanos<T extends Ficha>(gs: T[][], cpl: number, desde = 0, hasta = gs.length): T[][][] {
+  const cabe = (g: T[]) => lineas(textoDe(g), cpl).length <= 2;
+  const out: T[][][] = [];
+  for (let j = Math.max(0, desde); j + 1 < Math.min(gs.length, hasta); j++) {
+    const a = gs[j]!;
+    const b = gs[j + 1]!;
+    const poner = (...nuevos: T[][]) => out.push([...gs.slice(0, j), ...nuevos, ...gs.slice(j + 2)]);
+    if (cabe([...a, ...b])) poner([...a, ...b]);
+    // Pasar la última palabra de a al principio de b, o la primera de b al final de a.
+    if (a.length > 1 && cabe([a[a.length - 1]!, ...b])) poner(a.slice(0, -1), [a[a.length - 1]!, ...b]);
+    if (b.length > 1 && cabe([...a, b[0]!])) poner([...a, b[0]!], b.slice(1));
+  }
+  return out;
+}
+
+/** Cuántos grupos a cada lado del más rápido se tocan al probar dos pasos seguidos. */
+const VECINDAD = 4;
+
 /**
  * Une grupos vecinos mientras haya alguno por encima de 17 car./s y la unión baje el pico sin pasar
- * de 2 líneas: el texto queda más tiempo en pantalla y se lee mejor.
+ * de 2 líneas: el texto queda más tiempo en pantalla y se lee mejor. Si ningún paso solo mejora, prueba
+ * dos seguidos alrededor del más rápido (hacerle sitio en el vecino y después pasarle una palabra).
  */
 export function suavizarRitmo<T extends Ficha>(grupos: T[][], cpl: number, fin: number): T[][] {
   const exceso = (gs: T[][]) => ritmos(gs, fin).reduce((acc, c) => acc + Math.max(0, c - MAX_CPS) ** 2, 0);
-  const cabe = (g: T[]) => g.length > 0 && lineas(textoDe(g), cpl).length <= 2;
   let gs = grupos;
   let actual = exceso(gs);
-  for (let vuelta = 0; vuelta < 400 && actual > 0; vuelta++) {
-    let mejor: { gs: T[][]; valor: number } | null = null;
-    const probar = (cand: T[][]) => {
-      const valor = exceso(cand);
-      if (valor < actual - 1e-9 && (!mejor || valor < mejor.valor)) mejor = { gs: cand, valor };
-    };
-    for (let j = 0; j + 1 < gs.length; j++) {
-      const a = gs[j]!;
-      const b = gs[j + 1]!;
-      const antes = gs.slice(0, j);
-      const despues = gs.slice(j + 2);
-      // Unir los dos grupos.
-      const unido = [...a, ...b];
-      if (cabe(unido)) probar([...antes, unido, ...despues]);
-      // Pasar la última palabra de a al principio de b, o la primera de b al final de a.
-      if (a.length > 1 && cabe([a[a.length - 1]!, ...b])) probar([...antes, a.slice(0, -1), [a[a.length - 1]!, ...b], ...despues]);
-      if (b.length > 1 && cabe([...a, b[0]!])) probar([...antes, [...a, b[0]!], b.slice(1), ...despues]);
+  const mejorar = (candidatos: T[][][]): boolean => {
+    let mejor: T[][] | null = null;
+    for (const c of candidatos) {
+      const valor = exceso(c);
+      if (valor < actual - 1e-9) { mejor = c; actual = valor; }
     }
-    if (!mejor) break;
-    const m = mejor as { gs: T[][]; valor: number };
-    gs = m.gs;
-    actual = m.valor;
+    if (mejor) gs = mejor;
+    return mejor !== null;
+  };
+  for (let vuelta = 0; vuelta < 400 && actual > 0; vuelta++) {
+    if (mejorar(repartosCercanos(gs, cpl))) continue;
+    const r = ritmos(gs, fin);
+    const peor = r.indexOf(Math.max(...r));
+    const [desde, hasta] = [peor - VECINDAD, peor + VECINDAD + 1];
+    if (!mejorar(repartosCercanos(gs, cpl, desde, hasta).flatMap((x) => repartosCercanos(x, cpl, desde, hasta)))) break;
   }
   return gs;
 }

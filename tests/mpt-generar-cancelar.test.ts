@@ -24,6 +24,7 @@ vi.mock("@/lib/almacen", () => ({ crearCarpetas: async () => dir, guardarProyect
 vi.mock("@/lib/plantillas", () => ({ obtenerPlantilla: async () => ({ datos: { mpt: {} } }) }));
 vi.mock("@/lib/cola", async (orig) => ({ ...(await orig<typeof import("@/lib/cola")>()), guardarPayload: async () => undefined }));
 vi.mock("@/lib/proceso", async (orig) => ({ ...(await orig<typeof import("@/lib/proceso")>()), correr: async () => ({ codigo: 1, stdout: "", stderr: "" }) }));
+vi.mock("@/servicios/generador-propio", () => ({ hayGeneradorPropio: () => false }));
 vi.mock("@/lib/gpu", () => ({
   tomarGpu: async (_d: string, op: Record<string, unknown>) => (m.opciones.push(op), { liberar: () => void m.liberado++ }),
 }));

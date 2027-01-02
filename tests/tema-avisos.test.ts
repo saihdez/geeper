@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import { describe, expect, it } from "vitest";
 import { avisoDeTrabajo, esMasNueva } from "@/lib/avisos";
-import { leerTema, SCRIPT_TEMA, temaVisible } from "@/lib/tema";
+import { colorBarra, leerEstilo, leerTema, SCRIPT_TEMA, temaVisible } from "@/lib/tema";
 
 describe("modo claro u oscuro", () => {
   it("entiende lo guardado y sigue al sistema en automático", () => {
@@ -15,6 +15,18 @@ describe("modo claro u oscuro", () => {
 
   it("el script de antes de pintar es JavaScript válido y no rompe sin almacenamiento", () => {
     expect(() => new Function(SCRIPT_TEMA)).not.toThrow();
+  });
+
+  it("el estilo Mystify viene puesto y se puede quitar", () => {
+    expect(leerEstilo(null)).toBe("mystify");
+    expect(leerEstilo("rosa")).toBe("mystify");
+    expect(leerEstilo("clasico")).toBe("clasico");
+    expect(colorBarra("oscuro", "clasico")).toBe("#161618");
+    expect(colorBarra("oscuro", "mystify")).not.toBe("#161618");
+    // Con el clásico no queda ninguna regla de vidrio: todas llevan la condición.
+    const reglas = fs.readFileSync("src/app/vidrio.css", "utf8").replace(/\/\*[\s\S]*?\*\//g, "").match(/[^{};]+(?=\{)/g)!.map((r) => r.trim()).filter((r) => !r.startsWith("@"));
+    expect(reglas.length).toBeGreaterThan(20);
+    expect(reglas.filter((r) => !r.includes('[data-estilo="clasico"]'))).toEqual([]);
   });
 
   it("el modo claro invierte la paleta y deja en blanco lo que va sobre el azul", () => {

@@ -12,7 +12,8 @@ import { EXT_FIREFLY } from "@/lib/firefly";
 import { escenasEnLinea } from "@/lib/linea";
 import { correr } from "@/lib/proceso";
 import { LUGAR } from "@/lib/explorador";
-import { conVida, type ProyectoAbierto } from "./medios-libres";
+import { conVida } from "@/lib/con-vida";
+import type { ProyectoAbierto } from "./medios-libres";
 
 const MAX_BYTES = 2 * 1024 ** 3;
 const MAX_LISTA = 6;

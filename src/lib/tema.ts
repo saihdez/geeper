@@ -21,5 +21,15 @@ export const leerTema = (guardado: string | null): Tema => (TEMAS as readonly st
  * Next, que lo volvería a poner al cambiar de página.
  */
 export const COLOR_BARRA = { oscuro: "#161618", claro: "#f6f6f8" } as const;
+/** La misma franja en oscuro con el estilo de vidrio. */
+const BARRA_VIDRIO = "#131422";
 
-export const SCRIPT_TEMA = `try{var t=localStorage.getItem(${JSON.stringify(CLAVE_TEMA)});if(t==="claro"||(t==="automatico"&&matchMedia("(prefers-color-scheme: light)").matches))document.documentElement.dataset.tema="claro"}catch(e){}try{var m=document.createElement("meta");m.name="theme-color";m.content=document.documentElement.dataset.tema==="claro"?${JSON.stringify(COLOR_BARRA.claro)}:${JSON.stringify(COLOR_BARRA.oscuro)};document.head.appendChild(m)}catch(e){}`;
+/** El estilo de toda la interfaz: «mystify» (vidrio, app/vidrio.css) o «clasico», el de antes. */
+export type Estilo = "mystify" | "clasico";
+export const CLAVE_ESTILO = "geeper-estilo";
+/** Lo guardado, o «mystify» si no hay nada o no se entiende (función pura). */
+export const leerEstilo = (guardado: string | null): Estilo => (guardado === "clasico" ? "clasico" : "mystify");
+export const colorBarra = (visible: "oscuro" | "claro", estilo: Estilo): string =>
+  visible === "oscuro" && estilo === "mystify" ? BARRA_VIDRIO : COLOR_BARRA[visible];
+
+export const SCRIPT_TEMA = `try{if(localStorage.getItem(${JSON.stringify(CLAVE_ESTILO)})==="clasico")document.documentElement.dataset.estilo="clasico"}catch(e){}try{var t=localStorage.getItem(${JSON.stringify(CLAVE_TEMA)});if(t==="claro"||(t==="automatico"&&matchMedia("(prefers-color-scheme: light)").matches))document.documentElement.dataset.tema="claro"}catch(e){}try{var m=document.createElement("meta");m.name="theme-color";m.content=document.documentElement.dataset.tema==="claro"?${JSON.stringify(COLOR_BARRA.claro)}:document.documentElement.dataset.estilo==="clasico"?${JSON.stringify(COLOR_BARRA.oscuro)}:${JSON.stringify(BARRA_VIDRIO)};document.head.appendChild(m)}catch(e){}`;

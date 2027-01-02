@@ -158,7 +158,7 @@ function pistaMusica(c: Ctx, total: number): J | null {
   const dur = Math.min(total, a.duracion ? a.duracion - m.rango.inicio : total);
   return pistaOtio("Música", "Audio", [
     clip("Música", a, c.dir, m.rango.inicio, dur, c.rate, {
-      metadata: { geeper: { volumen: m.volumen ?? 0.15, ducking: true }, filmcraft: { gain_db: aDb(m.volumen ?? 0.15) } },
+      metadata: { geeper: { volumen: m.volumen ?? 0.15, ducking: true, ...(m.sonido ? { sonido: m.sonido } : {}) }, filmcraft: { gain_db: aDb(m.volumen ?? 0.15) } },
     }),
   ]);
 }
@@ -270,6 +270,7 @@ export const NO_VIAJA = [
   "chip de marca, zoom en los cortes y tarjeta final",
   "fondo desenfocado del modo «contener»",
   "ducking de la música (el volumen sí viaja: gain_db para FilmCraft; el ducking se anota en metadata.geeper)",
+  "el sonido elegido para la música (se anota en metadata.geeper)",
   "textos superpuestos (van como marcadores con su duración)",
   "movimiento de cámara, color, efectos, modo de fusión, opacidad y transiciones que no son fundido (en metadata.geeper)",
 ] as const;

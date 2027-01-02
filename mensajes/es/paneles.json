@@ -473,6 +473,31 @@
       "corporate": "Profesional",
       "playful": "Divertida",
       "romantic": "Romántica"
+    },
+    "sonido": {
+      "titulo": "¿Cómo quieres que suene? (opcional)",
+      "puesto": " · puesto",
+      "original": "Como es",
+      "originalAyuda": "La canción sin ningún cambio.",
+      "listo": "Listo. Escúchalo junto a la voz en «En vivo».",
+      "escuchar": "Escuchar la música: {nombre}",
+      "guardando": "Guardando…",
+      "usar": "Usar este sonido",
+      "dejar": "Dejarla como es",
+      "voz": "Deja oír la voz",
+      "vozAyuda": "Baja la parte de la música que compite con quien habla.",
+      "graves": "Más graves",
+      "gravesAyuda": "Un golpe más fuerte, para videos con energía.",
+      "suave": "Más suave",
+      "suaveAyuda": "Menos brillo, para que la música quede de fondo.",
+      "agua": "Bajo el agua",
+      "aguaAyuda": "Apagada y lejana, para un recuerdo o un momento de suspenso.",
+      "telefono": "Por teléfono",
+      "telefonoAyuda": "Como si sonara en una llamada o en una radio pequeña.",
+      "vieja": "Grabación vieja",
+      "viejaAyuda": "Áspera y gastada, para un aire retro.",
+      "sala": "En una sala grande",
+      "salaAyuda": "Con eco de salón, para algo épico o solemne."
     }
   },
   "efectosSonido": {

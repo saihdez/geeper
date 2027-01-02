@@ -8,6 +8,7 @@ avisos de tus apps, un temporizador, una bandeja de archivos, lo último que cop
 - **Acerca el puntero** al borde de arriba, en el centro, y quédate un instante: se abre. Al salir, se cierra.
 - **Haz clic** para que se quede mientras la usas; `Esc` o un clic afuera la cierran. La chincheta la deja fija.
 - **Arrastra archivos** hacia arriba para dejarlos un rato. Los originales no se mueven.
+- Cerrada mide lo mismo en los tres sistemas: 179 × 32 puntos, la muesca de una MacBook Air. En una Mac con cámara en la pantalla mide justo lo que esa muesca, sin asomarse; sólo crece hacia abajo cuando tiene algo que mostrar.
 - En reposo es una línea fina. Con un juego o un video a pantalla completa se esconde (en Linux necesita `xprop`).
 - Si pasa algo (termina un video, cambia la canción, se acaba el tiempo) se asoma cinco segundos.
 

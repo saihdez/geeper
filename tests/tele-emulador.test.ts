@@ -1,3 +1,4 @@
+import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import http from "node:http";
@@ -5,7 +6,7 @@ import type { AddressInfo } from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { abrirTele, ajustesTele, bajarComprobado, borrarTele, CASA, type CasaTele, cerrarTele, crearAparato, descomprimir, EQUIPOS, ponerFreeMyTv, teleAbierta, teleInstalada } from "@/lib/tele-emulador";
+import { abrirTele, ajustesTele, bajarComprobado, borrarTele, CASA, type CasaTele, cerrarTele, crearAparato, descomprimir, EQUIPOS, ponerFreeMyTv, ponerHora, subirVolumen, abrirAjustes, teleAbierta, teleInstalada } from "@/lib/tele-emulador";
 
 const raiz = fs.mkdtempSync(path.join(os.tmpdir(), "geeper tele "));
 afterAll(() => fs.rmSync(raiz, { recursive: true, force: true }));
@@ -96,12 +97,12 @@ describe.skipIf(process.platform === "win32")("la tele que pone Geeper: encender
       fs.writeFileSync(f, `#!/bin/sh\n${cuerpo}\n`, { mode: 0o755 });
     };
     poner("emulator/emulator", emulador);
-    poner("platform-tools/adb", `D="${c.dir}"\ncase "$*" in *get-state) [ -e "$D/viva" ] && echo device;; *"emu kill") rm -f "$D/viva";; esac`);
+    poner("platform-tools/adb", `D="${c.dir}"\ncase "$*" in *get-state) [ -e "$D/viva" ] && echo device;; *"echo aqui") [ -e "$D/viva" ] && [ ! -e "$D/atascada" ] && echo aqui;; *"emu kill") [ -e "$D/atascada" ] || rm -f "$D/viva";; esac`);
     fs.writeFileSync(path.join(c.dir, "inicio-listo"), "");
     return c;
   }
   const VIVE = `[ "$1" = -accel-check ] && exit 0
-exec "${process.execPath}" -e 'const fs=require("fs"),v=process.env.ANDROID_AVD_HOME+"/../viva";require("net").createServer(s=>s.on("error",()=>{})).listen(5584,"127.0.0.1",()=>fs.writeFileSync(v,""));setInterval(()=>{if(fs.existsSync(v))global.y=1;else if(global.y)process.exit()},50)'`;
+exec "${process.execPath}" -e 'const fs=require("fs"),v=process.env.ANDROID_AVD_HOME+"/../viva";require("net").createServer(s=>s.on("error",()=>{})).listen(5584,"127.0.0.1",()=>fs.writeFileSync(v,""));setInterval(()=>{if(fs.existsSync(v))global.y=1;else if(global.y)process.exit()},50)' -- "$@"`;
 
   it("enciende cuando Android responde, se apaga del todo y se puede borrar", async () => {
     const c = await conGuiones("anda", VIVE);
@@ -122,11 +123,57 @@ exec "${process.execPath}" -e 'const fs=require("fs"),v=process.env.ANDROID_AVD_
     expect(() => process.kill(pid, 0)).toThrow();
   }, 40_000);
 
+  const pidDe = (c: CasaTele) => Number(fs.readFileSync(path.join(c.dir, "tele.pid"), "utf8"));
+
+  it("si ya está abierta y contesta, no abre otra", async () => {
+    const c = await conGuiones("abierta", VIVE);
+    expect(await abrirTele(c, 15_000)).toBeNull();
+    const pid = pidDe(c);
+    expect(await abrirTele(c, 15_000)).toBeNull();
+    expect(pidDe(c)).toBe(pid);
+    expect(await cerrarTele(c)).toBe(true);
+  }, 40_000);
+
+  it("si quedó atascada, al encenderla la cierra y abre otra", async () => {
+    const c = await conGuiones("atascada", VIVE);
+    expect(await abrirTele(c, 15_000)).toBeNull();
+    const pid = pidDe(c);
+    fs.writeFileSync(path.join(c.dir, "atascada"), "");
+    // La nueva arranca sana.
+    const emulador = path.join(c.dir, "sdk", "emulator", "emulator");
+    fs.writeFileSync(emulador, fs.readFileSync(emulador, "utf8").replace("#!/bin/sh\n", `#!/bin/sh\nrm -f "${c.dir}/atascada"\n`));
+    expect(await abrirTele(c, 15_000)).toBeNull();
+    expect(() => process.kill(pid, 0)).toThrow();
+    expect(pidDe(c)).not.toBe(pid);
+    expect(await cerrarTele(c)).toBe(true);
+  }, 70_000);
+
+  it("apagar una atascada la cierra de verdad, aunque su puerto ya no conteste", async () => {
+    const c = await conGuiones("sin-puerto", VIVE.replace('fs.writeFileSync(v,""))', 'fs.writeFileSync(v,""));process.on("SIGUSR2",()=>s.close())').replace('require("net")', 'const s=require("net")'));
+    expect(await abrirTele(c, 15_000)).toBeNull();
+    const pid = pidDe(c);
+    fs.writeFileSync(path.join(c.dir, "atascada"), "");
+    process.kill(pid, "SIGUSR2");
+    await expect.poll(teleAbierta).toBe(false);
+    expect(await cerrarTele(c, 1000)).toBe(true);
+    expect(() => process.kill(pid, 0)).toThrow();
+  }, 40_000);
+
+  it("no corta otro programa que ahora tenga el número de la tele", async () => {
+    const c = await conGuiones("ajeno", VIVE);
+    const ajeno = spawn(process.execPath, ["-e", "setInterval(()=>{},1000)"], { detached: true, stdio: "ignore" });
+    try {
+      fs.writeFileSync(path.join(c.dir, "tele.pid"), String(ajeno.pid));
+      expect(await cerrarTele(c, 1000)).toBe(true);
+      expect(() => process.kill(ajeno.pid!, 0)).not.toThrow();
+    } finally { ajeno.kill("SIGKILL"); }
+  }, 20_000);
+
   describe("Free My TV de inicio", () => {
     async function conAdb(nombre: string, inicio: string) {
       const c = await conGuiones(nombre, "exit 0");
       fs.rmSync(path.join(c.dir, "inicio-listo"));
-      fs.writeFileSync(path.join(c.dir, "sdk", "platform-tools", "adb"), `#!/bin/sh\necho "$*" >> "${c.dir}/pedidos"\ncase "$*" in *boot_completed) echo 1;; *"pm path"*) echo package:/data/app/base.apk;; *set-home-activity*) ${inicio};; esac\n`, { mode: 0o755 });
+      fs.writeFileSync(path.join(c.dir, "sdk", "platform-tools", "adb"), `#!/bin/sh\necho "$*" >> "${c.dir}/pedidos"\ncase "$*" in *boot_completed) echo 1;; *"pm path"*) echo package:/data/app/base.apk;; *set-home-activity*|*"volume --stream"*) ${inicio};; esac\n`, { mode: 0o755 });
       return { c, pedidos: () => fs.readFileSync(path.join(c.dir, "pedidos"), "utf8") };
     }
 
@@ -137,6 +184,30 @@ exec "${process.execPath}" -e 'const fs=require("fs"),v=process.env.ANDROID_AVD_
       const antes = pedidos();
       await ponerFreeMyTv(c);
       expect(pedidos()).toBe(antes);
+    });
+
+    it("su reloj queda con la hora de esta computadora", async () => {
+      const { c, pedidos } = await conAdb("hora", "echo Success");
+      await ponerHora(c, 5000, "America/Costa_Rica");
+      expect(pedidos()).toMatch(/auto_time_zone 0[\s\S]+set-timezone America\/Costa_Rica/);
+      const antes = pedidos();
+      await ponerHora(c, 5000, "x; reboot");
+      expect(pedidos()).toBe(antes);
+    });
+
+    it("el botón de ajustes abre los de la tele", async () => {
+      const { c, pedidos } = await conAdb("ajustes", "echo Success");
+      expect(await abrirAjustes(c)).toEqual({ ok: true });
+      expect(pedidos()).toContain("am start -a android.settings.SETTINGS");
+    });
+
+    it("su sonido va al máximo por dentro, y si ya lo está no toca nada", async () => {
+      const bajo = await conAdb("volumen", 'echo "[V] volume is 12 in range [0..15]"');
+      await subirVolumen(bajo.c);
+      expect(bajo.pedidos()).toMatch(/keyevent 24 24 24\s*$/);
+      const alto = await conAdb("volumen-alto", 'echo "[V] volume is 15 in range [0..15]"');
+      await subirVolumen(alto.c);
+      expect(alto.pedidos()).not.toContain("keyevent");
     });
 
     it("si no se pudo poner, no apaga el de Google y lo intenta la próxima vez", async () => {

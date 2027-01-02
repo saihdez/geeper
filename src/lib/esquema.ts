@@ -19,6 +19,7 @@
 import { z } from "zod";
 import { TIPOS_PLANO } from "./planos-catalogo";
 import { Curva, Efecto, Fusion, OpcionesMascara, TIPOS_MASCARA } from "./efectos-esquema";
+import { SONIDOS_MUSICA } from "./sonido-musica";
 
 export const SCHEMA_VERSION = 2 as const;
 
@@ -147,6 +148,8 @@ export const Clip = z.object({
   marco: Marco.optional(),
   /** Sólo audio: ganancia lineal. */
   volumen: z.number().min(0).max(4).optional(),
+  /** Sólo la música: cómo suena (sonido-musica.ts). Sin esto va como es. */
+  sonido: z.enum(SONIDOS_MUSICA).optional(),
 });
 export type Clip = z.infer<typeof Clip>;
 

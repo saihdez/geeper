@@ -98,3 +98,14 @@ it("falla claro con una tarea a medias", async () => {
   await expect(importar()).rejects.toThrow("MPT entregó 2 de 5 imágenes");
   expect(m.guardar).not.toHaveBeenCalled();
 });
+
+it("lo que hizo el generador de Geeper entra como imágenes, con su licencia y la voz de Geeper", async () => {
+  await tarea({ propio: true, search_terms: ["bread"], material_sources: [{ local_file: "a.png", provider: "geeper", search_term: "bread", licencia: "Apache-2.0 (Z)", semilla: 7 }] });
+  await fs.writeFile(path.join(dir, "mpt", taskId, "a.png"), "png");
+  const d = datos({ carpeta: "ninguna" });
+  Object.assign(d.plantilla.datos.voz, { motor: "mpt", voz: "kokoro:ef_dora" });
+  await importar(d);
+  expect(guardado().assets["clip-01"]).toMatchObject({ tipo: "imagen", ruta: "assets/clip-01.png", licencia: "Apache-2.0 (Z)", regenerar: { semilla: 7, prompt: "bread" } });
+  expect(guardado().voz).toMatchObject({ motor: "kokoro", voz: "ef_dora" });
+  expect(guardado().alineado).toMatchObject({ tipo: "efectosVisual" }); // Una imagen quieta se mueve despacio.
+});

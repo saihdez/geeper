@@ -33,6 +33,7 @@ const NOTAS: Record<Edicion["tipo"], string> = {
   cambiarDestino: "Destino cambiado",
   cambiarCta: "Botón final cambiado",
   fijarMusica: "Música alineada",
+  fijarSonidoMusica: "Sonido de la música cambiado",
   agregarPlano: "Plano de lanzamiento agregado",
   quitarPlano: "Plano de lanzamiento quitado",
   agregarAnimado: "Efecto animado agregado",

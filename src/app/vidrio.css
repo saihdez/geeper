@@ -1,0 +1,100 @@
+/*
+ * Aspecto de vidrio (docs/DECISIONES.md §159): un fondo con luz de color, el menú como una pieza que flota y
+ * tarjetas translúcidas. Idea de «Liquid Glass» de Mystify (MIT), hecha desde cero con CSS.
+ *
+ * Va encima de globals.css y tema-claro.css, sobre las clases que ya usa toda la app: una pantalla nueva lo
+ * hereda sin hacer nada. Sólo se difumina lo que flota sobre contenido que se mueve (menú, encabezado); las
+ * tarjetas son translúcidas sin difuminar, porque decenas de capas difuminadas hacen lento el desplazamiento.
+ *
+ * El botón «Mystify» (components/tema.tsx) lo apaga con <html data-estilo="clasico">. Cada regla lleva esa
+ * condición dentro de :where(), que no suma peso: así no le gana a nada que antes no le ganara.
+ */
+:root:where(:not([data-estilo="clasico"])) {
+  --material: 24 25 38;
+  --vidrio: rgb(255 255 255 / .055);
+  --vidrio-borde: rgb(255 255 255 / .09);
+  --vidrio-brillo: inset 0 1px 0 rgb(255 255 255 / .06);
+  --luz-1: rgb(76 82 190 / .34);
+  --luz-2: rgb(150 62 92 / .2);
+  --luz-3: rgb(20 104 150 / .2);
+  --margen-panel: .625rem;
+}
+html:where(:not([data-estilo="clasico"]))[data-tema="claro"] {
+  --vidrio: rgb(255 255 255 / .74);
+  --vidrio-borde: rgb(20 24 60 / .09);
+  --vidrio-brillo: inset 0 1px 0 rgb(255 255 255 / .9), 0 1px 2px rgb(20 24 60 / .04);
+  --luz-1: rgb(120 140 255 / .22);
+  --luz-2: rgb(255 150 170 / .16);
+  --luz-3: rgb(90 190 235 / .16);
+}
+
+/* El tema oscuro con un tinte azul noche, para que el vidrio no se vea sucio sobre la luz de color. */
+html:where(:not([data-estilo="clasico"], [data-tema="claro"])) {
+  --color-fondo: #0c0d16;
+  --color-panel: #1a1b28;
+  --color-elevado: #2a2b3a;
+  --color-borde: #373949;
+  --color-tenue: #a0a2b3;
+  --color-presionado: #393b4d;
+  --color-segmento: #5d6076;
+  --color-campo-borde: #494c60;
+}
+
+/* La luz del fondo: quieta y detrás de todo. */
+:where(html:not([data-estilo="clasico"])) body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(60rem 38rem at 12% -8%, var(--luz-1), transparent 70%),
+    radial-gradient(52rem 34rem at 96% 22%, var(--luz-2), transparent 70%),
+    radial-gradient(60rem 36rem at 55% 112%, var(--luz-3), transparent 70%); }
+
+:where(html:not([data-estilo="clasico"])) .tarjeta { background: var(--vidrio); border-color: var(--vidrio-borde); border-radius: 1.125rem; box-shadow: var(--vidrio-brillo); }
+/* Una tarjeta que flota encima de otra cosa sí tapa lo de atrás. */
+:where(html:not([data-estilo="clasico"])) .tarjeta:is(.absolute, .fixed, .sticky) { background: var(--color-panel); }
+
+/* Un recuadro dentro de una tarjeta lleva esquinas de la misma familia. */
+:where(html:not([data-estilo="clasico"])) .tarjeta :is(li, div, section, details).rounded.border { border-radius: .75rem; }
+
+/* Botones en pastilla: con dos líneas de texto quedan como un rectángulo suave. */
+:where(html:not([data-estilo="clasico"])) .boton { border-radius: 1.125rem; background: rgb(var(--tinta) / .1); }
+:where(html:not([data-estilo="clasico"])) .boton-primario { background: var(--color-boton); }
+:where(html:not([data-estilo="clasico"])) .boton-peligro { background: rgb(255 69 58 / .16); }
+@media (hover: hover) and (pointer: fine) {
+  :where(html:not([data-estilo="clasico"])) .boton:hover:not(:disabled) { background: rgb(var(--tinta) / .16); }
+  :where(html:not([data-estilo="clasico"])) .boton-primario:hover:not(:disabled) { background: var(--color-boton-encima); }
+  :where(html:not([data-estilo="clasico"])) .boton-peligro:hover:not(:disabled) { background: rgb(255 69 58 / .26); }
+  :where(html:not([data-estilo="clasico"])) a.tarjeta:hover { border-color: rgb(var(--tinta) / .2); }
+}
+:where(html:not([data-estilo="clasico"])) .campo { border-radius: .875rem; }
+
+@layer components {
+  :where(html:not([data-estilo="clasico"])) .opcion { border-radius: 1.125rem; background: var(--vidrio); border-color: var(--vidrio-borde); }
+  :where(html:not([data-estilo="clasico"])) .opcion-tarjeta { border-radius: 1.125rem; background: var(--vidrio); border-color: var(--vidrio-borde); }
+}
+
+/* El encabezado se funde con la página: el difuminado vive en una capa que se desvanece hacia abajo, sin corte. */
+@media (min-width: 768px) {
+  :where(html:not([data-estilo="clasico"])) .cabecera-global { background: none; border-bottom-color: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  :where(html:not([data-estilo="clasico"])) .cabecera-global::before { content: ""; position: absolute; inset: 0 0 -.75rem; z-index: -1; pointer-events: none;
+    background: rgb(var(--material) / .5); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+    -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent); }
+  html:where(:not([data-estilo="clasico"])):not([data-tema="claro"]) .cabecera-global::before { background: rgb(12 13 22 / .38); }
+
+  /* El menú flota, separado de los bordes. */
+  html:where(:not([data-estilo="clasico"])) { --ancho-panel: 15.25rem; }
+  html:where(:not([data-estilo="clasico"]))[data-panel="cerrado"] { --ancho-panel: 5rem; }
+  :where(html:not([data-estilo="clasico"])) .panel-lateral { inset: var(--margen-panel) auto var(--margen-panel) var(--margen-panel); width: calc(var(--ancho-panel) - var(--margen-panel));
+    border: 1px solid var(--vidrio-borde); border-radius: 1.5rem; background: rgb(var(--material) / .62);
+    box-shadow: var(--vidrio-brillo), 0 12px 36px rgb(0 0 0 / .22); }
+  html:where(:not([data-estilo="clasico"]))[data-tema="claro"] .panel-lateral { background: rgb(255 255 255 / .66); box-shadow: var(--vidrio-brillo), 0 12px 32px rgb(20 24 60 / .08); }
+  :where(html:not([data-estilo="clasico"])) .panel-secciones { border-radius: 0 0 1.5rem 1.5rem; padding-inline: .625rem; }
+  :where(html:not([data-estilo="clasico"])) .panel-enlace { border-radius: .75rem; padding-block: .3125rem; }
+}
+:where(html:not([data-estilo="clasico"])) .panel-enlace[aria-current="page"] { background: rgb(var(--tinta) / .13); box-shadow: var(--vidrio-brillo); font-weight: 600; }
+
+/* Quien pide menos transparencia ve superficies llenas y el fondo liso. */
+@media (prefers-reduced-transparency: reduce) {
+  :where(html:not([data-estilo="clasico"])) body::before { display: none; }
+  :where(html:not([data-estilo="clasico"])) .tarjeta, :where(html:not([data-estilo="clasico"])) .opcion, :where(html:not([data-estilo="clasico"])) .opcion-tarjeta { background: var(--color-panel); }
+  html:where(:not([data-estilo="clasico"])) .panel-lateral, html:where(:not([data-estilo="clasico"]))[data-tema="claro"] .panel-lateral { background: rgb(var(--material)); }
+  html:where(:not([data-estilo="clasico"])) .cabecera-global { background: var(--color-fondo); }
+  :where(html:not([data-estilo="clasico"])) .cabecera-global::before { display: none; }
+}

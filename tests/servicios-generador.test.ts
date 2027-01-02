@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const m = vi.hoisted(() => ({
   viva: false,
+  propio: false,
   esperas: [] as (number | undefined)[],
   creados: [] as unknown[],
   lotes: 0,
@@ -11,6 +12,7 @@ const m = vi.hoisted(() => ({
 
 // asegurarApi: la API viva o, en el escritorio, los contenedores parados de MPT levantados.
 vi.mock("@/lib/mpt", () => ({ asegurarApi: async (_log: unknown, ms?: number) => (m.esperas.push(ms), m.viva) }));
+vi.mock("@/servicios/generador-propio", () => ({ hayGeneradorPropio: () => m.propio }));
 vi.mock("@/lib/almacen", () => ({ crearCarpetas: async () => "/tmp/x" }));
 vi.mock("@/servicios/actuar", () => ({ guardarAvatarDelVideo: async () => undefined }));
 vi.mock("@/servicios/animar-escenas", () => ({ guardarEstiloGeneracion: async () => undefined }));
@@ -39,6 +41,17 @@ describe("crear proyectos desde un tema (UX-07)", () => {
     expect(m.creados).toEqual([]);
     expect(m.lotes).toBe(0);
     expect(m.encolados).toEqual([]);
+  });
+
+  it("en la Mac no hace falta el generador de Docker", async () => {
+    m.viva = false;
+    m.propio = true;
+    try {
+      await crearProyecto({ tema: "gatos", formato: "9:16", plantilla: "base" });
+      expect(m.encolados).toHaveLength(1);
+    } finally {
+      m.propio = false;
+    }
   });
 
   it("con el generador encendido crea el lote entero", async () => {

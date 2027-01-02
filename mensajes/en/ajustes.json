@@ -19,7 +19,7 @@
   },
   "tele": {
     "titulo": "TV in the browser",
-    "ayuda": "A Google TV in a tab on your computer. While on it uses quite a bit of memory; turn it off when you’re not using it.",
+    "ayuda": "A Google TV in a window on your computer. While on it uses quite a bit of memory; turn it off when you’re not using it.",
     "encendiendo": "Turning on the TV… this can take a moment.",
     "apagando": "Turning off the TV…",
     "ver": "Watch TV",
@@ -44,14 +44,14 @@
       "linux": "The TV needs processor virtualization (KVM) and your user can’t use it. Turn it on in the BIOS if it’s off, add your user to the “kvm” group and sign in to your session again."
     },
     "tituloPropia": "Google TV on your computer",
-    "ayudaPropia": "It opens in your browser. Move with the arrow keys, choose with Enter and go back with Esc. It uses quite a bit of memory: turn it off when you’re not using it.",
+    "ayudaPropia": "It opens in its own window. Move with the arrow keys, choose with Enter and go back with Esc. It uses quite a bit of memory: turn it off when you’re not using it.",
     "pagina": {
       "encendiendo": "Turning on the TV… the first time can take a couple of minutes.",
       "ayuda": "Arrow keys to move, Enter to choose and Esc to go back. You can also type and click.",
       "apagada": "The TV is off.",
       "encender": "Turn on",
       "cortada": "The TV picture was cut off.",
-      "otra": "The TV is being watched in another tab.",
+      "otra": "The TV is being watched in another window.",
       "aqui": "Watch here",
       "reintentar": "Try again",
       "sinSoporte": "This browser can’t show the TV. Open this page with Chrome or Edge.",
@@ -63,6 +63,12 @@
       "completa": "Full screen",
       "salirCompleta": "Exit full screen",
       "apagar": "Turn off the TV",
+      "ajustes": "TV settings",
+      "anterior": "Previous",
+      "siguiente": "Next",
+      "pausa": "Pause or resume",
+      "volumen": "Volume",
+      "volumenAyuda": "Volume. Go past 100% to make it louder",
       "controles": "TV buttons",
       "pantalla": "TV screen"
     }
@@ -119,6 +125,12 @@
     "modelos": "Models by task",
     "alcanceModelo": "Each choice is saved for future requests for that task. Select Automatic to restore the recommendation.",
     "descargasIa": "Downloads",
+    "estilo": {
+      "titulo": "Style",
+      "ayuda": "Mystify: colored light in the background and glass panels. Classic: the previous design. You can also change it with the “Mystify” button at the top.",
+      "mystify": "Mystify",
+      "clasico": "Classic"
+    },
     "modo": {
       "titulo": "Mode",
       "ayuda": "Dark, light or automatic (follows your computer). You can also change it with the sun or moon icon at the top.",

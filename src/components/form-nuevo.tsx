@@ -147,6 +147,7 @@ export function FormNuevo({ puente }: { puente?: React.Ref<PuenteIdea> }) {
   const tEstilo = useTranslations("estilos");
   const tForma = useTranslations("formas");
   const tiempos = useTiempos();
+  const { datos: generador } = useSondeo<{ propio: boolean; listo: boolean }>("/api/generador", 60_000, undefined, { recordar: true });
   const frase = useFrase();
   const params = useSearchParams();
   const temaDelEnlace = params.get("tema") ?? "";
@@ -469,7 +470,7 @@ export function FormNuevo({ puente }: { puente?: React.Ref<PuenteIdea> }) {
         {!clip && opcionesGuion()}
         {necesitaGpu && !clip && (
           <AvisoTarjeta g={guarde}>
-            {t("avisoGpu")}
+            {generador?.propio ? t("avisoPropio", { listo: generador.listo ? "si" : "no" }) : t("avisoGpu")}
           </AvisoTarjeta>
         )}
       </>

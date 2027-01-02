@@ -1,4 +1,5 @@
 /** Ejecutores por tipo de trabajo. Cada uno devuelve su resultado y, si toca, el siguiente de la cadena. */
+import { randomUUID } from "node:crypto";
 import { escribirGuion } from "@/servicios/guion";
 import { ContextoNegocio } from "@/lib/memoria";
 import { modeloElegido } from "@/servicios/modelos-ia";
@@ -57,6 +58,8 @@ import { generarParaArtcraft, quitarFondoParaArtcraft } from "@/servicios/artcra
 import { crearFoto3d } from "@/servicios/foto3d";
 import { crearLiviano } from "@/servicios/liviano3d";
 import { encolarLiviano } from "@/servicios/artcraft-motor/trabajos";
+import type { DatosPlantilla } from "@/lib/plantillas";
+import { generarMateriales, hayGeneradorPropio, MODELO_PROPIO } from "@/servicios/generador-propio";
 import type { PedidoFoto3d } from "@/lib/foto3d-catalogo";
 import type { Avance } from "@/lib/wan2gp";
 import { crearAvatar3d } from "@/servicios/avatar3d";
@@ -108,10 +111,24 @@ function siguienteDe(payload: Payload, extra: Payload = {}): Salida["siguiente"]
   return { tipo, payload: { ...extra, cadena: resto } };
 }
 
+/** Lo mismo que MPT, hecho por Geeper en esta computadora (generador-propio.ts). El número se guarda antes: al relanzar retoma. */
+async function propioGenerar(t: Trabajo, h: Herramientas, proyecto: { id: string; tema: string; formato: string }, mpt: DatosPlantilla["mpt"]): Promise<Salida> {
+  await db.proyecto.update({ where: { id: proyecto.id }, data: { estado: "generando" } });
+  const taskId = typeof t.payload.propioId === "string" ? t.payload.propioId : randomUUID();
+  if (t.payload.propioId !== taskId) await guardarPayload(t.id, { ...t.payload, propioId: taskId });
+  await generarMateriales(h, {
+    id: taskId, tema: proyecto.tema, formato: Formato.parse(proyecto.formato), mpt,
+    guion: typeof t.payload.guion === "string" ? t.payload.guion : undefined,
+    negocio: ContextoNegocio.safeParse(t.payload.datosNegocio).data,
+  });
+  return { resultado: { taskId }, siguiente: siguienteDe(t.payload, { taskId, propio: true, ...(Array.isArray(t.payload.anuncio) ? { anuncio: t.payload.anuncio } : {}) }) };
+}
+
 async function mptGenerar(t: Trabajo, h: Herramientas): Promise<Salida> {
   const proyecto = await db.proyecto.findUniqueOrThrow({ where: { id: t.proyectoId! } });
   await crearCarpetas(proyecto.slug);
   const plantilla = await obtenerPlantilla(proyecto.plantilla);
+  if (hayGeneradorPropio()) return propioGenerar(t, h, proyecto, plantilla.datos.mpt);
   // Si la API de MPT se cayó (un reinicio de WSL), en la app de escritorio se levanta sola antes del error.
   if (!(await asegurarApi(h.log))) throw new Error("El generador de videos está apagado. Abre Docker Desktop, espera un minuto y pulsa «Volver a intentar».");
   await db.proyecto.update({ where: { id: proyecto.id }, data: { estado: "generando" } });
@@ -221,7 +238,7 @@ async function proyectoImportar(t: Trabajo, h: Herramientas): Promise<Salida> {
   const proyecto = await db.proyecto.findUniqueOrThrow({ where: { id: t.proyectoId! } });
   const taskId = String(t.payload.taskId ?? "");
   const plantilla = await obtenerPlantilla(proyecto.plantilla);
-  await h.etapa("Copiando la tarea de MPT y alineando la voz (whisper, CPU)", 0.1);
+  await h.etapa(t.payload.propio ? "Armando las escenas y los subtítulos" : "Copiando la tarea de MPT y alineando la voz (whisper, CPU)", 0.1);
   const r = await importarMpt(h, {
     anuncio: Array.isArray(t.payload.anuncio) ? t.payload.anuncio : undefined,
     proyectoId: proyecto.id,
@@ -231,7 +248,7 @@ async function proyectoImportar(t: Trabajo, h: Herramientas): Promise<Salida> {
     formato: Formato.parse(proyecto.formato),
     plantilla,
     taskId,
-    modeloImagen: await modeloImagen(),
+    modeloImagen: t.payload.propio ? MODELO_PROPIO : await modeloImagen(),
   });
   await db.proyecto.update({ where: { id: proyecto.id }, data: { estado: "ensamblado" } });
   return { resultado: r, siguiente: siguienteDe(t.payload, { version: r.version }) };
