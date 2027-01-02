@@ -1,0 +1,2 @@
+# Cada sesión agrega su decisión al final: se conservan las de todas.
+docs/DECISIONES.md merge=union

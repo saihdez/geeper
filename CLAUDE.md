@@ -27,6 +27,8 @@ necesita (mapa más abajo).
   Hyperframes (0.10.79 fijado) es un destino de compilación, no el formato guardado.
 - **Sesiones en paralelo:** otra sesión suele editar el repo a la vez. Antes de crear un archivo,
   comprueba que no exista; commitea sólo lo tuyo; no uses `git stash` sin etiqueta ni `git reset --hard`.
+- **Geeper en vivo recibe lo de todas las sesiones** (pedido del dueño): sólo le llegan los commits, así que guarda en tu
+  rama en cuanto algo funcione. Si tu rama choca, resuélvelo en una copia de `local/en-vivo` y nunca subas esa rama.
 - Commits: Conventional Commits en español. Sin push hasta que el dueño pida publicar una versión.
 
 ## Trabajo en vivo y versiones (pedido del dueño, 2026-12-10)
