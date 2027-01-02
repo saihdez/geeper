@@ -22,7 +22,7 @@ public sealed class Ventana : Window
     const double Aire = 16; // lo que el resorte se puede pasar
     readonly Isla _isla;
     readonly Sistema _sistema;
-    readonly Resorte _ancho = new(Isla.AnchoCerrada), _alto = new(6), _radio = new(6);
+    readonly Resorte _ancho = new(Isla.AnchoCerrada), _alto = new(Isla.AltoCerrada), _radio = new(12);
     readonly Border _pastilla;
     readonly Intencion _intencion = new();
     readonly Stopwatch _reloj = Stopwatch.StartNew();
@@ -136,7 +136,7 @@ public sealed class Ventana : Window
 
     void Pintar()
     {
-        (_pastilla.Width, _pastilla.Height) = (Math.Max(1, _ancho.Valor), Math.Max(1, _alto.Valor) + Techo);
+        (_pastilla.Width, _pastilla.Height) = (Math.Max(1, _ancho.Valor), Math.Max(1, Math.Max(0, _alto.Valor) + Techo));
         _pastilla.Padding = new(0, Techo, 0, 0);
         _pastilla.CornerRadius = new(0, 0, Math.Max(0, _radio.Valor), Math.Max(0, _radio.Valor));
     }
@@ -145,14 +145,18 @@ public sealed class Ventana : Window
 
     void Colocar(double ancho, double alto)
     {
-        (Width, Height) = (ancho, alto + Techo);
-        if (Donde is not { } p) return;
-        if (_isla.Muesca is { } m)
+        if (Donde is { } q && _isla.Muesca is { } m)
         {
-            // Nace en el borde de la pantalla y envuelve la cámara.
-            Position = new(p.Bounds.X + (int)Math.Round((m.Izquierda + (m.Ancho - ancho) / 2) * p.Scaling), p.Bounds.Y);
+            // Nace en el borde de la pantalla y envuelve la cámara. Mac no coloca ventanas en medio punto, y la muesca puede
+            // empezar ahí: la ventana se ensancha hasta el punto entero y la isla, centrada en ella, queda exacta.
+            var centro = m.Izquierda + m.Ancho / 2;
+            var izquierda = Math.Floor(centro - ancho / 2);
+            (Width, Height) = ((centro - izquierda) * 2, alto + Techo);
+            Position = new(q.Bounds.X + (int)Math.Round(izquierda * q.Scaling), q.Bounds.Y);
             return;
         }
+        (Width, Height) = (ancho, alto + Techo);
+        if (Donde is not { } p) return;
         // El área útil: así no tapa la barra de menús de Mac ni el panel de Linux.
         Position = new(p.WorkingArea.X + (int)Math.Round((p.WorkingArea.Width - ancho * p.Scaling) / 2), p.WorkingArea.Y);
     }

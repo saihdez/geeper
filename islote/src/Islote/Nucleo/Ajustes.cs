@@ -8,7 +8,7 @@ public sealed record Ajustes
     public bool GuardarCopiados { get; init; } = true;
     public bool MenosMovimiento { get; init; }
     /// <summary>En reposo queda una línea fina, para no tapar las pestañas del navegador.</summary>
-    public bool EsconderEnReposo { get; init; } = true;
+    public bool SoloLinea { get; init; }
     /// <summary>Cuál pantalla, contando desde 0; −1 es la principal.</summary>
     public int Pantalla { get; init; } = -1;
     /// <summary>Los avisos de las otras apps también se asoman en la isla.</summary>

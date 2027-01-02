@@ -81,7 +81,7 @@ public class VentanaPruebas
     {
         var ahora = DateTime.UtcNow;
         await Foto(v, "01-reposo");
-        Assert.Equal((192, 6), (v.Width, v.Height));
+        Assert.Equal((179, 32), (v.Width, v.Height));
         isla.PonerVolumen(new(0.3, false), ahora); isla.PonerVolumen(new(0.4, false), ahora);
         await Foto(v, "02-volumen");
         isla.Tic(ahora.AddSeconds(3));
@@ -128,7 +128,7 @@ public class VentanaPruebas
         isla.Pasear(true); await Foto(v, "08-paseo");
         Assert.Equal((210, 58), (v.Width, v.Height));
         isla.Pasear(false); isla.Reloj.Quitar(); isla.PonerMusica(null, ahora); isla.Bandeja.Vaciar(); isla.PonerTrabajos([], ahora); isla.Tocar(); await Foto(v, "09-mascota");
-        Assert.Equal((192, 30), (v.Width, v.Height));
+        Assert.Equal((179, 32), (v.Width, v.Height));
         isla.CambiarPrivado(); await Foto(v, "07-privado");
     });
 
@@ -138,19 +138,21 @@ public class VentanaPruebas
         var centro = v.Position.X + v.Width / 2;
         sistema.LaMuesca = new(centro - 89.5, 179, 32);
         isla.Tocar(); await Foto(v, "40-muesca-reposo");
-        Assert.Equal((192, 32 + 6), (v.Width, v.Height));
+        // La isla es la muesca, ni un punto más, aunque empiece en medio punto.
+        var pastilla = (Control)v.Content!;
+        Assert.Equal((179, 32), (pastilla.Bounds.Width, pastilla.Bounds.Height));
+        Assert.Equal(centro - 89.5, v.Position.X + pastilla.Bounds.X);
         Assert.Equal(0, v.Position.Y);
-        Assert.InRange(v.Position.X + v.Width / 2, centro - 1, centro + 1);
         isla.Abrir(); await Foto(v, "41-muesca-abierta");
-        Assert.Equal((500, 32 + 214), (v.Width, v.Height));
+        Assert.Equal((500, 32 + 214), (pastilla.Bounds.Width, pastilla.Bounds.Height));
         isla.Cerrar();
         // «Más espacio»: la misma cámara ocupa más puntos.
         sistema.LaMuesca = new(centro - 110, 220, 38);
         isla.Tocar(); await Foto(v, "42-muesca-ancha");
-        Assert.Equal((232, 38 + 6), (v.Width, v.Height));
+        Assert.Equal((220, 38), (pastilla.Bounds.Width, pastilla.Bounds.Height));
         sistema.LaMuesca = null;
         isla.Tocar(); await Foto(v, "43-sin-muesca");
-        Assert.Equal((192, 6), (v.Width, v.Height));
+        Assert.Equal((179, 32), (v.Width, v.Height));
     });
 
     [Fact]
@@ -167,7 +169,7 @@ public class VentanaPruebas
         v.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
         await Pasar(1);
         Assert.False(isla.Abierta);
-        Assert.Equal((192, 6), (v.Width, v.Height));
+        Assert.Equal((179, 32), (v.Width, v.Height));
     });
 
     [Fact]
