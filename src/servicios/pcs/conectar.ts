@@ -92,8 +92,10 @@ async function bajar(dir: string, avance: (pct: number) => void): Promise<string
   }
 }
 
-// La ruta llega como argumento: así no se arma ningún comando con texto. 3: la firma no es la suya; 5: dijo que no al permiso.
+// La ruta llega como argumento: así no se arma ningún comando con texto. PSModulePath: abierto desde PowerShell 7 hereda
+// sus módulos, que éste no puede cargar, y no comprueba la firma. 3: la firma no es la suya; 5: dijo que no al permiso.
 const GUION_WINDOWS = `$ErrorActionPreference='Stop'
+$env:PSModulePath = "$PSHOME\\Modules"
 $f = $args[0]
 $s = Get-AuthenticodeSignature -LiteralPath $f
 if ($s.Status -ne 'Valid' -or $s.SignerCertificate.Subject -notmatch 'O="?Tailscale Inc') { exit 3 }
