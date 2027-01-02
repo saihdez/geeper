@@ -83,7 +83,7 @@
   "layout": {
     "enVivo": "Live",
     "titulo": "Home · Geeper",
-    "descripcion": "Dimerso's local video studio"
+    "descripcion": "Video studio on your computer"
   },
   "configuracion": {
     "que": {
@@ -814,7 +814,7 @@
     "enlaceAgrega": "When you copy the text, your link is only added on {redes}: it can't be tapped on the others.",
     "avisoLicencia": "License warning from the review before publishing publicly:",
     "licenciaDudosa": "Music or clips with a doubtful license can trigger Content ID or mute the audio. If in doubt, publish privately.",
-    "deQueProducto": "Which Dimerso product is it about?",
+    "deQueProducto": "Which of your products is it about?",
     "otroNinguno": "Other / none",
     "deCampana": "It was already chosen by this video's ad campaign.",
     "calendario": "That way the video appears in that product's calendar.",
@@ -922,7 +922,7 @@
     "bloqueado": "If the browser blocked access to your network, allow it with the lock icon next to the address.",
     "buscarDeNuevo": "Search again",
     "versionVieja": "Don't have it installed, or you opened it and it still doesn't show up? It may be an old version.",
-    "queEs": "Geeper is Dimerso's video studio: it makes videos, checks them and publishes them to each business's social accounts, from your own PC.",
+    "queEs": "Geeper is a video studio that runs on your own computer: it makes videos, checks them and publishes them to your social accounts. Made by Dimerso.",
     "privacidad": "Privacy",
     "terminos": "Terms",
     "borrarDatos": "Delete data"
@@ -930,8 +930,8 @@
   "negocio": {
     "pasos": {
       "negocio": {
-        "nombre": "Your business",
-        "para": "What it's called, what it is and where you send people."
+        "nombre": "The basics",
+        "para": "Name, type and, if you have one, your page or WhatsApp."
       },
       "imagen": {
         "nombre": "Your look",
@@ -946,8 +946,8 @@
         "para": "Who you help and why to choose you."
       },
       "crear": {
-        "nombre": "Time to create",
-        "para": "A video, a campaign or messages, already filled in."
+        "nombre": "Create",
+        "para": "A video or a campaign, already filled in."
       }
     },
     "presets": {
@@ -964,7 +964,7 @@
         "que": "New products, how to buy and shipping."
       },
       "servicios": {
-        "nombre": "Professional services or small business",
+        "nombre": "Services or freelancer",
         "que": "What you do, a real case and how to ask for a quote."
       },
       "tecnologia": {
@@ -980,8 +980,16 @@
         "que": "Invitations and notices so everyone shows up."
       },
       "generico": {
-        "nombre": "My business",
-        "que": "To start without choosing: the basics for any business."
+        "nombre": "Another type of business",
+        "que": "The basics for any business."
+      },
+      "organizacion": {
+        "nombre": "Group, cause or project",
+        "que": "A school, a church, an association or a project: what you do and how to take part."
+      },
+      "personal": {
+        "nombre": "Just for me",
+        "que": "Memories, family, studies or whatever you like, without selling anything."
       }
     },
     "tiposDato": {
@@ -999,14 +1007,14 @@
     "falta": "Missing: {item}"
   },
   "primerArranque": {
-    "titulo": "Tell us about your business",
+    "titulo": "Let's start with the basics",
     "accion": "Save and continue",
-    "introEditar": "With this information Geeper builds what you create for this business.",
-    "intro": "Three details, just once. With them Geeper builds your videos, ads and invitations in your style.",
+    "introEditar": "With this information Geeper builds what you create for this profile.",
+    "intro": "A couple of details, just once, so what you create comes out in your style. You don't need to have a company.",
     "falta": {
-      "nombre": "your business name",
-      "tipo": "the type of business",
-      "enlace": "your link or WhatsApp"
+      "uso": "who you'll create for",
+      "nombre": "the name",
+      "tipo": "the type of business"
     },
     "faltaExtra": {
       "color": "your color",
@@ -1016,23 +1024,24 @@
     },
     "noSePudoGuardar": "It couldn't be saved. Try again.",
     "link": {
-      "pregunta": "Do you have a website or a GitHub repository? Paste the link and we'll fill in what we can.",
-      "placeholder": "yourbusiness.com or github.com/user/project",
+      "pregunta": "Do you have a website or a GitHub repository? Paste the link and we'll fill in what we can. (optional)",
+      "placeholder": "yourpage.com or github.com/user/project",
       "leyendo": "Reading… (a few seconds)",
       "rellenar": "Fill it in for me"
     },
-    "p1": "1. What is your business called?",
-    "ejemploNombre": "Luna Salon",
-    "p2": "2. What type of business is it?",
-    "p3": "3. What is your link or WhatsApp? (where you send people)",
-    "ejemploEnlace": "https://yourbusiness.com or +506 8888 8888",
-    "dondePublicas": "Where do you publish? (if you don't pick any, Geeper recommends some based on your type of business)",
+    "ejemploNombre": {
+      "negocio": "Luna Salon",
+      "persona": "Anna Moore",
+      "grupo": "Oak Tree School"
+    },
+    "ejemploEnlace": "https://yourpage.com or your WhatsApp with the country code",
+    "dondePublicas": "Where do you publish? (if you don't pick any, Geeper recommends some)",
     "dondePublicasAria": "Where you publish",
     "recomendado": " ·  recommended",
     "colorLogo": "Your color and your logo",
     "usarMarca": "Use my color and my logo",
     "colorPrincipal": "Main color",
-    "colorDelTipo": " (the one for your type of business)",
+    "colorDelTipo": " (the recommended one)",
     "logoGuardado": "Logo saved from your page.",
     "ciudad": "City",
     "idioma": "Language",
@@ -1043,7 +1052,7 @@
     },
     "voz": "Voice",
     "vozRecomendada": "The recommended one",
-    "ajustesTitulo": "More: color, logo, voice and where you publish (optional)",
+    "ajustesTitulo": "More: color, logo, voice, where you publish… (optional)",
     "cancelar": "Cancel",
     "saltar": "Skip for now",
     "leido": {
@@ -1066,11 +1075,27 @@
       "crear": "Create a video",
       "antes": "First, if you want, complete <enlace>«{paso}»</enlace> so it comes out more like you."
     },
-    "esProducto": "Does it belong to another of your brands?",
-    "porSuCuenta": "No, it stands on its own",
-    "productoDe": "It's a product of {nombre}",
-    "esProductoAyuda": "A product is kept with its company, and the AI knows whose it is. A client is a separate business: its details never mix with anyone else's.",
-    "clienteDe": "It's a client of {nombre}"
+    "esProducto": "Is it related to another of your profiles?",
+    "porSuCuenta": "No, it's independent",
+    "productoDe": "It's a product or brand of {nombre}",
+    "esProductoAyuda": "A product is kept with its brand, and the AI knows whose it is. A client is separate: its details never mix with anyone else's.",
+    "clienteDe": "It's a client of {nombre}",
+    "paraQuien": "Who will you create for?",
+    "usos": {
+      "negocio": "A business or brand",
+      "persona": "For me, no company",
+      "grupo": "A group, cause or project"
+    },
+    "nombre": {
+      "negocio": "What is the business or brand called?",
+      "persona": "What's your name or your channel's name? (optional: if you leave it empty, your videos carry no name)",
+      "grupo": "What is the group or project called?"
+    },
+    "tipo": {
+      "negocio": "What type of business is it?",
+      "persona": "What will you make?"
+    },
+    "enlace": "Where do you send people? Your page, social profile or WhatsApp (optional)"
   },
   "miNegocio": {
     "crearVideo": "Create a video",
@@ -1188,24 +1213,24 @@
   "negocios": {
     "estilos": "Video styles",
     "editar": "Edit {nombre}",
-    "agregarUno": "Add a brand",
+    "agregarUno": "Add a profile",
     "guardar": "Save",
-    "titulo": "My business",
-    "agregarOtro": "Add a brand",
-    "intro": "Each brand has its details and its look here. A company can have products, and each brand its clients: separate businesses you do marketing for. Geeper shows and creates what belongs to the brand in use; what you already made doesn't change.",
-    "cargando": "Loading your brands…",
-    "ninguno": "You haven't added any brands yet.",
+    "titulo": "My profiles",
+    "agregarOtro": "Add a profile",
+    "intro": "A profile is who you create for: a business, yourself or a group. Each one has its details and its look. If you have a brand, its products and clients can sit under it. Geeper shows and creates what belongs to the profile in use; what you already made doesn't change.",
+    "cargando": "Loading your profiles…",
+    "ninguno": "You haven't added any profiles yet.",
     "usarEste": "Use this one",
     "editarBoton": "Edit",
     "borrar": "Delete",
-    "confirmarBorrar": "Delete «{nombre}»?\n\nOnly the brand's details are deleted. Your videos stay, and so do its products and clients, if it has any.",
+    "confirmarBorrar": "Delete «{nombre}»?\n\nOnly the profile's details are deleted. Your videos stay, and so do its products and clients, if it has any.",
     "catalogo": "Get a catalog from a website",
     "marketing": "Marketing",
     "agregarProducto": "Add product",
     "agregarProductoDe": "Add a product of {nombre}",
     "enUso": "In use",
     "conProductos": "{n, plural, one {1 product} other {# products}}",
-    "tusMarcas": "Your brands",
+    "tusMarcas": "Your profiles",
     "productosDe": "Products of {nombre}",
     "masOpciones": "More options for {nombre}",
     "sinPagina": "No website",
@@ -1220,11 +1245,11 @@
   },
   "llevarNegocios": {
     "titulo": "Work on another PC",
-    "intro": "Export your companies to a file and import it into Geeper on the other PC. It carries products, clients, facts, how you talk and marketing. It doesn't carry your videos or campaigns, social accounts, or your clients' contact details and notes.",
+    "intro": "Export your profiles to a file and import it into Geeper on the other PC. It carries products, clients, facts, how you talk and marketing. It doesn't carry your videos or campaigns, social accounts, or your clients' contact details and notes.",
     "importar": "Import",
     "exportarTodo": "Export all",
-    "muyGrande": "That file is too big to be a company exported from Geeper.",
-    "noSirve": "That file isn't a company exported from Geeper.",
+    "muyGrande": "That file is too big to be a profile exported from Geeper.",
+    "noSirve": "That file isn't a profile exported from Geeper.",
     "vista": "What will change",
     "exportado": "Exported: {fecha}",
     "nuevos": "Will be added:",
@@ -1233,7 +1258,7 @@
     "confirmar": "Import now",
     "importando": "Importing…",
     "cancelar": "Cancel",
-    "listo": "{n, plural, one {Done: 1 business imported.} other {Done: # businesses imported.}}"
+    "listo": "{n, plural, one {Done: 1 profile imported.} other {Done: # profiles imported.}}"
   },
   "datosNegocio": {
     "palabras": "Words that are written this way (separated by commas)",
@@ -1241,7 +1266,7 @@
     "guardarPalabras": "Save words",
     "titulo": "{nombre}'s details",
     "ejemplos": "(prices, hours, what you offer{n, plural, =0 {} other {: #}})",
-    "intro": "Write them down once and Geeper uses them when it writes. Only things about your business that you'd say in public: if you use internet AI, they go with the request.",
+    "intro": "Write them down once and Geeper uses them when it writes. Only things you'd say in public: if you use internet AI, they go with the request.",
     "roto": "I couldn't read the saved details. I didn't touch them: they're still in Geeper's data folder.",
     "vencio": "Expired: not used",
     "hasta": " · until {fecha}",
@@ -1297,10 +1322,10 @@
     "yoTambien": "I want it too"
   },
   "selectorNegocio": {
-    "textoPendiente": "You have an unfinished request. Switching businesses reloads the page and you may lose changes. Continue?",
+    "textoPendiente": "You have an unfinished request. Switching profiles reloads the page and you may lose changes. Continue?",
     "trabajandoCon": "Working with",
-    "cambiar": "Switch business",
-    "error": "Couldn’t switch businesses. Try again.",
+    "cambiar": "Switch profile",
+    "error": "Couldn’t switch profiles. Try again.",
     "cliente": "{nombre} (client)"
   },
   "dialogoOpinion": {
@@ -1429,9 +1454,9 @@
     "secciones": "Marketing sections",
     "titulo": "{nombre} marketing",
     "intro": "What Geeper needs to run this business's campaigns for you: what it sells, how often to post, what you want to achieve, on which accounts and with which website.",
-    "volver": "My businesses",
+    "volver": "My profiles",
     "cargando": "Loading marketing…",
-    "sinNegocio": "Pick a business in My businesses to see its marketing.",
+    "sinNegocio": "Pick a profile in My profiles to see its marketing.",
     "verCalendario": "See its calendar",
     "verReporte": "How it's doing",
     "falta": "For the autopilot to do everything, it still needs:",
@@ -1443,7 +1468,7 @@
     },
     "quien": {
       "titulo": "Whose it is",
-      "descripcion": "Whether it's yours or a client's, and whether it's a Dimerso product.",
+      "descripcion": "Whether it's yours or a client's, and whether it's one of your products.",
       "tipo": "This business is",
       "propio": "Mine",
       "cliente": "A client's",
@@ -1603,7 +1628,7 @@
     "titulo": "How {nombre} is doing",
     "volver": "Its marketing",
     "cargando": "Loading the report…",
-    "sinNegocio": "Pick a business in My businesses to see how it's doing.",
+    "sinNegocio": "Pick a profile in My profiles to see how it's doing.",
     "anterior": "Previous month",
     "siguiente": "Next month",
     "esteMes": "This month",

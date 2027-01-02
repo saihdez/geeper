@@ -7,7 +7,7 @@ import { useState } from "react";
 import { useTextoNegocio } from "@/i18n/ajustes";
 import { UBICACIONES } from "@/lib/anuncios/catalogo";
 import type { NegocioDesdeLink } from "@/lib/negocio-desde-link";
-import type { IdPreset, PerfilNegocio } from "@/lib/perfil";
+import { esNombreDeRelleno, NOMBRE_PERSONAL, SIN_ENLACE, usoDe, USOS, type IdPreset, type PerfilNegocio, type Uso } from "@/lib/perfil";
 import { LISTA_PRESETS, PRESETS } from "@/lib/presets";
 import { Chip } from "./anuncios/ui";
 import { Aviso, postJson } from "./comun";
@@ -17,8 +17,8 @@ import { usePasoNegocio } from "./use-paso-negocio";
 import type { PasoNegocio } from "@/lib/avance-negocio";
 
 /**
- * «Tu negocio», una sola vez: nombre, tipo y enlace (las tres obligatorias) y, si quiere, dónde publica.
- * Todo lo demás de Geeper parte de aquí. «Saltar por ahora» usa el preset genérico.
+ * Un perfil, una sola vez: para quién se crea (un negocio, uno mismo o un grupo), su nombre y su tipo. El enlace y lo
+ * demás son opcionales. Nadie necesita una empresa: «Saltar por ahora» deja un perfil personal sin nombre.
  */
 export function PrimerArranque({
   alGuardar, alSaltar, alCancelar, subtitulo = false, inicial, titulo, accion, empresas = [], anfitriones = [],
@@ -39,10 +39,12 @@ export function PrimerArranque({
   const t = useTranslations("ajustes.primerArranque");
   const f = useFormulario(inicial);
   const link = useLinkNegocio(f, inicial);
+  // Quien llega con «Agregar producto» o «Agregar cliente» lo ve arriba; los demás, en lo opcional.
+  const deOtro = !!(inicial?.empresa || inicial?.clienteDe);
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // Qué falta para poder guardar, en el orden en que se piden (como `faltaDelPerfil` de lib/perfil.ts).
-  const falta = [!f.nombre.trim() && t("falta.nombre"), !f.preset && t("falta.tipo"), !f.enlace.trim() && t("falta.enlace")].filter((x): x is string => !!x);
+  // Qué falta para poder guardar, en el orden en que se piden. A una persona no se le exige un nombre.
+  const falta = [!f.uso && t("falta.uso"), f.uso && f.uso !== "persona" && !f.nombre.trim() && t("falta.nombre"), f.uso && !f.preset && t("falta.tipo")].filter((x): x is string => !!x);
 
   async function correr(hacer: () => Promise<unknown>) {
     setOcupado(true);
@@ -68,11 +70,13 @@ export function PrimerArranque({
       obligatorio={
         <>
           <ImportarEnlace f={f} link={link} falta={falta} />
-          <DatosObligatorios f={f} empresas={empresas} anfitriones={anfitriones} />
+          <DatosObligatorios f={f} />
+          {deOtro && <DeQuienEs f={f} empresas={empresas} anfitriones={anfitriones} />}
         </>
       }
       ajustes={
         <>
+          {!deOtro && f.uso && f.uso !== "persona" && <DeQuienEs f={f} empresas={empresas} anfitriones={anfitriones} />}
           <SeleccionRedes f={f} />
           <IdentidadVisual f={f} />
           <Preferencias f={f} />
@@ -105,8 +109,10 @@ const VACIO = { nombre: "", preset: "" as IdPreset | "", redes: [] as string[], 
 /** Lo que la persona va poniendo. Lo opcional que no se toca no se guarda y manda el tipo de negocio. */
 function useFormulario(inicial?: Inicial) {
   const de = <C extends keyof typeof VACIO>(campo: C) => (inicial?.[campo] ?? VACIO[campo]) as (typeof VACIO)[C];
-  const [nombre, setNombre] = useState(de("nombre"));
-  const [preset, setPreset] = useState(de("preset"));
+  const [nombre, setNombre] = useState(esNombreDeRelleno(de("nombre")) ? "" : de("nombre"));
+  const [preset, ponerPreset] = useState(de("preset"));
+  // Un producto o un cliente de otra marca es, de partida, un negocio.
+  const [uso, setUso] = useState<Uso | "">(inicial?.preset ? usoDe(inicial.preset) : inicial?.empresa || inicial?.clienteDe ? "negocio" : "");
   const [enlace, setEnlace] = useState(enlaceInicial(inicial?.enlace));
   const [redes, setRedes] = useState(de("redes"));
   const [empresa, setEmpresa] = useState(inicial?.clienteDe ? CLIENTE + inicial.clienteDe : de("empresa"));
@@ -115,6 +121,17 @@ function useFormulario(inicial?: Inicial) {
   const [ciudad, setCiudad] = useState(de("ciudad"));
   const [idioma, setIdioma] = useState(de("idioma"));
   const [voz, setVoz] = useState(de("voz"));
+  function setPreset(p: IdPreset) {
+    ponerPreset(p);
+    setUso(usoDe(p));
+  }
+  /** Al cambiar para quién es, el tipo vuelve a empezar; una persona no es un producto de nadie. */
+  function elegirUso(u: Uso) {
+    if (u === uso) return;
+    setUso(u);
+    ponerPreset(u === "persona" ? "personal" : u === "grupo" ? "organizacion" : "");
+    if (u === "persona") setEmpresa("");
+  }
   const alternarRed = (u: string) => setRedes((r) => (r.includes(u) ? r.filter((x) => x !== u) : [...r, u]));
   /** Cada idioma tiene sus voces: al cambiarlo vuelve la recomendada. */
   function cambiarIdioma(nuevo: string) {
@@ -122,7 +139,7 @@ function useFormulario(inicial?: Inicial) {
     setVoz("");
   }
   return {
-    nombre, setNombre, preset, setPreset, enlace, setEnlace, redes, setRedes, alternarRed, empresa, setEmpresa,
+    nombre, setNombre, uso, elegirUso, preset, setPreset, enlace, setEnlace, redes, setRedes, alternarRed, empresa, setEmpresa,
     color, setColor, logo, setLogo, ciudad, setCiudad, idioma, cambiarIdioma, voz, setVoz,
   };
 }
@@ -164,7 +181,7 @@ function ponerLeido(f: Formulario, d: NegocioDesdeLink, inicial?: Inicial) {
 
 function datosParaGuardar(f: Formulario, secundario?: string) {
   return {
-    nombre: f.nombre.trim(), preset: f.preset as IdPreset, enlace: f.enlace.trim(), redes: f.redes, idioma: f.idioma,
+    nombre: f.nombre.trim() || NOMBRE_PERSONAL, preset: f.preset as IdPreset, enlace: f.enlace.trim() || SIN_ENLACE, redes: f.redes, idioma: f.idioma,
     ciudad: f.ciudad.trim() || undefined, voz: f.voz || undefined, logo: f.logo || undefined,
     colores: f.color ? { principal: f.color, secundario } : undefined, ...(f.empresa.startsWith(CLIENTE) ? { clienteDe: f.empresa.slice(CLIENTE.length) } : f.empresa ? { empresa: f.empresa } : {}),
   };
@@ -196,39 +213,58 @@ function ImportarEnlace({ f, link, falta }: { f: Formulario; link: LinkNegocio; 
   );
 }
 
-function DatosObligatorios({ f, empresas, anfitriones }: { f: Formulario; empresas: { id: string; nombre: string }[]; anfitriones: { id: string; nombre: string }[] }) {
+function DatosObligatorios({ f }: { f: Formulario }) {
   const t = useTranslations("ajustes.primerArranque");
   const texto = useTextoNegocio();
-  const { nombre, setNombre, preset, setPreset, enlace, setEnlace, empresa, setEmpresa } = f;
+  const { nombre, setNombre, uso, elegirUso, preset, setPreset, enlace, setEnlace } = f;
+  const tipos = LISTA_PRESETS.filter((p) => usoDe(p.id) === uso);
   return (
     <>
-      <label className="block text-sm">
-        <span className="etiqueta">{t("p1")}</span>
-        <input className="campo" value={nombre} maxLength={80} placeholder={t("ejemploNombre")} autoComplete="organization" onChange={(e) => setNombre(e.target.value)} />
-      </label>
       <div>
-        <p className="etiqueta" id="tipo-negocio">{t("p2")}</p>
-        <div className="flex flex-wrap gap-2" role="group" aria-labelledby="tipo-negocio">
-          {LISTA_PRESETS.map((p) => <Chip key={p.id} activo={preset === p.id} onClick={() => setPreset(p.id)}>{texto.preset(p.id)}</Chip>)}
+        <p className="etiqueta" id="para-quien">{t("paraQuien")}</p>
+        <div className="flex flex-wrap gap-2" role="group" aria-labelledby="para-quien">
+          {USOS.map((u) => <Chip key={u} activo={uso === u} onClick={() => elegirUso(u)}>{t(`usos.${u}`)}</Chip>)}
         </div>
-        {preset && <p className="mt-1 text-sm text-tenue">{texto.queEs(preset)}</p>}
       </div>
-      <label className="block text-sm">
-        <span className="etiqueta">{t("p3")}</span>
-        <input className="campo" value={enlace} maxLength={300} placeholder={t("ejemploEnlace")} onChange={(e) => setEnlace(e.target.value)} />
-      </label>
-      {empresas.length + anfitriones.length > 0 && (
-        <label className="block text-sm">
-          <span className="etiqueta">{t("esProducto")}</span>
-          <select className="campo" value={empresa} onChange={(e) => setEmpresa(e.target.value)}>
-            <option value="">{t("porSuCuenta")}</option>
-            {empresas.map((x) => <option key={x.id} value={x.id}>{t("productoDe", { nombre: x.nombre })}</option>)}
-            {anfitriones.map((x) => <option key={CLIENTE + x.id} value={CLIENTE + x.id}>{t("clienteDe", { nombre: x.nombre })}</option>)}
-          </select>
-          <span className="mt-1 block text-xs text-tenue">{t("esProductoAyuda")}</span>
-        </label>
+      {uso && (
+        <>
+          <label className="block text-sm">
+            <span className="etiqueta">{t(`nombre.${uso}`)}</span>
+            <input className="campo" value={nombre} maxLength={80} placeholder={t(`ejemploNombre.${uso}`)} autoComplete={uso === "persona" ? "name" : "organization"} onChange={(e) => setNombre(e.target.value)} />
+          </label>
+          {tipos.length > 1 && (
+            <div>
+              <p className="etiqueta" id="tipo-negocio">{t(`tipo.${uso as "negocio" | "persona"}`)}</p>
+              <div className="flex flex-wrap gap-2" role="group" aria-labelledby="tipo-negocio">
+                {tipos.map((p) => <Chip key={p.id} activo={preset === p.id} onClick={() => setPreset(p.id)}>{texto.preset(p.id)}</Chip>)}
+              </div>
+              {preset && <p className="mt-1 text-sm text-tenue">{texto.queEs(preset)}</p>}
+            </div>
+          )}
+          <label className="block text-sm">
+            <span className="etiqueta">{t("enlace")}</span>
+            <input className="campo" value={enlace} maxLength={300} placeholder={t("ejemploEnlace")} onChange={(e) => setEnlace(e.target.value)} />
+          </label>
+        </>
       )}
     </>
+  );
+}
+
+/** Si es un producto o un cliente de otro perfil. Sin otros perfiles no se pregunta. */
+function DeQuienEs({ f, empresas, anfitriones }: { f: Formulario; empresas: { id: string; nombre: string }[]; anfitriones: { id: string; nombre: string }[] }) {
+  const t = useTranslations("ajustes.primerArranque");
+  if (!empresas.length && !anfitriones.length) return null;
+  return (
+    <label className="block text-sm">
+      <span className="etiqueta">{t("esProducto")}</span>
+      <select className="campo" value={f.empresa} onChange={(e) => f.setEmpresa(e.target.value)}>
+        <option value="">{t("porSuCuenta")}</option>
+        {empresas.map((x) => <option key={x.id} value={x.id}>{t("productoDe", { nombre: x.nombre })}</option>)}
+        {anfitriones.map((x) => <option key={CLIENTE + x.id} value={CLIENTE + x.id}>{t("clienteDe", { nombre: x.nombre })}</option>)}
+      </select>
+      <span className="mt-1 block text-xs text-tenue">{t("esProductoAyuda")}</span>
+    </label>
   );
 }
 
@@ -260,7 +296,7 @@ function IdentidadVisual({ f }: { f: Formulario }) {
       <MarcaDeWeb textoUsar={t("usarMarca")} alUsar={(r) => { setColor(r.lectura.marca.roles.acento1 ?? color); setLogo(r.logo?.ruta ?? logo); }} />
       <label className="flex items-center gap-2 text-sm">
         <input type="color" className="h-9 w-14 rounded border border-borde bg-transparent" value={color || (preset ? PRESETS[preset].color : "#0369a1")} onChange={(e) => setColor(e.target.value)} />
-        {t("colorPrincipal")}{color ? "" : t("colorDelTipo")}
+        {t("colorPrincipal")}{color || !preset ? "" : t("colorDelTipo")}
       </label>
       {logo && <p className="text-sm text-emerald-300" role="status">{t("logoGuardado")}</p>}
     </div>
@@ -323,7 +359,7 @@ export function PrimerVideo({ perfil }: { perfil: PerfilNegocio }) {
     <div className="tarjeta space-y-3 p-6">
       <h2 className="text-lg font-semibold">{t("titulo")}</h2>
       <p className="text-sm text-tenue">
-        {t("intro", { tipo: texto.preset(perfil.preset), negocio: perfil.nombre !== "Mi negocio" ? ` · ${perfil.nombre}` : "" })}
+        {t("intro", { tipo: texto.preset(perfil.preset), negocio: !esNombreDeRelleno(perfil.nombre) ? ` · ${perfil.nombre}` : "" })}
       </p>
       <ul className="flex flex-wrap gap-2" aria-label={t("temas")}>
         {pr.temas.slice(0, 4).map((t) => (
@@ -343,5 +379,5 @@ export function PrimerVideo({ perfil }: { perfil: PerfilNegocio }) {
 }
 
 function enlaceInicial(enlace?: string) {
-  return enlace && enlace !== "-" ? enlace : "";
+  return enlace && enlace !== SIN_ENLACE ? enlace : "";
 }

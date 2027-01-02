@@ -170,6 +170,8 @@ const POR_NEGOCIO: Record<IdPreset, IdTema[]> = {
   tecnologia: ["nocturno", "limpio", "cristal"],
   creador: ["galeria", "nocturno", "velada"],
   eventos: ["cancha", "velada", "cristal"],
+  organizacion: ["huerta", "consulta", "fruta"],
+  personal: ["galeria", "velada", "huerta"],
   generico: ["consulta", "galeria", "huerta"],
 };
 

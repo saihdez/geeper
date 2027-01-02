@@ -8,8 +8,8 @@ import { EstiloGeneracion } from "@/lib/estilos-generacion";
 import { TIPOS } from "@/lib/invitaciones/esquema";
 import { calendario } from "@/lib/paquetes/calendarios";
 import { PLANTILLAS_INICIALES } from "@/lib/plantillas";
-import { EntradaPerfil, faltaDelPerfil, IDS_PRESET, PerfilNegocio, perfilGenerico } from "@/lib/perfil";
-import { ESTILO_NEGOCIO, LISTA_PRESETS, minijuegos, PRESETS, SECCIONES_PRESET, valoresPara } from "@/lib/presets";
+import { IDS_PRESET, PerfilNegocio, perfilGenerico, usoDe } from "@/lib/perfil";
+import { ESTILO_INICIAL, ESTILO_NEGOCIO, LISTA_PRESETS, minijuegos, PRESETS, SECCIONES_PRESET, valoresPara } from "@/lib/presets";
 
 const ubicaciones = new Set(UBICACIONES.map((u) => u.id));
 const estilos = new Set([...PLANTILLAS_INICIALES.map((p) => p.slug), ESTILO_NEGOCIO]);
@@ -62,16 +62,21 @@ describe("presets × secciones", () => {
 
   it("«Saltar por ahora» no inventa nombre ni enlace", () => {
     const g = perfilGenerico();
-    expect(g.preset).toBe("generico");
+    expect(g.preset).toBe("personal");
+    expect(valoresPara(g, "nuevo-video").estilo).toBe(ESTILO_INICIAL);
+    for (const x of [g, { ...g, nombre: "Mi negocio" }]) expect(valoresPara(x, "estilo")).toMatchObject({ nombre: "", cta: "" });
+    expect(valoresPara(g, "anuncios").marca).toBe("");
     expect(valoresPara(g, "invitaciones").whatsapp).toBe("");
     expect(valoresPara(g, "anuncios").destino).toBe("");
   });
 
-  it("el primer arranque pide sólo tres datos y dice cuál falta", () => {
-    expect(faltaDelPerfil({})).toEqual(["el nombre de tu negocio", "el tipo de negocio", "tu enlace o WhatsApp"]);
-    expect(faltaDelPerfil({ nombre: "A", preset: "belleza", enlace: "x" })).toEqual([]);
-    expect(EntradaPerfil.safeParse({ nombre: "A", preset: "belleza", enlace: "x" }).success).toBe(true);
-    expect(EntradaPerfil.safeParse({ nombre: "", preset: "belleza", enlace: "x" }).success).toBe(false);
+  it("cada tipo es de un negocio, de una persona o de un grupo", () => {
+    expect(IDS_PRESET.filter((p) => usoDe(p) === "persona")).toEqual(["creador", "personal"]);
+    expect(IDS_PRESET.filter((p) => usoDe(p) === "grupo")).toEqual(["organizacion"]);
+  });
+
+  it("nada viene atado a un país ni a una empresa", () => {
+    expect(JSON.stringify(LISTA_PRESETS)).not.toMatch(/Costa ?Rica|Dimerso/i);
   });
 
   it("un perfil guardado sin campos nuevos sigue cargando (valores por defecto)", () => {
@@ -92,6 +97,7 @@ describe("ejemplos del negocio", () => {
     expect(con).toHaveLength(3);
     expect(con.every((x) => x.includes("La Esquina"))).toBe(true);
     expect(minijuegos("Mi negocio")[0]).toContain("Trivia de mi negocio");
+    expect(minijuegos("Personal", "persona").join(" ")).not.toMatch(/negocio|producto|descuento/);
   });
 });
 

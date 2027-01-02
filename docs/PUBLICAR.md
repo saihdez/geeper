@@ -222,7 +222,7 @@ TikTok: «Target users» del Sandbox; Meta: Roles de la app) y Cuentas lo avisa.
 
 ### 7c. Cuentas por negocio
 
-Cada negocio («Mi negocio») tiene sus cuentas: en **Cuentas** se elige el negocio arriba, se ven sólo las
+Cada perfil («Mis perfiles») tiene sus cuentas: en **Cuentas** se elige el negocio arriba, se ven sólo las
 suyas y lo que se conecte queda en él (`?negocio=` viaja en la cookie de OAuth y el callback lo suma a
 `<datos>/marketing/<negocio>.json`). Cada tarjeta dice de qué negocio es y se puede cambiar. Al publicar,
 salen primero las cuentas del negocio del video (el de su campaña o el activo) y las de otros negocios

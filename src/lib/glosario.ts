@@ -103,7 +103,7 @@ export const VOCABULARIO = {
   revision: { usar: "revisión", evitar: ["QC", "control de calidad"], nota: "«la revisión» del video antes de publicar" },
   crear: { usar: "crear el video", evitar: ["renderizar", "renderizado", "render"], nota: "el video terminado es «el video», no «el render»" },
   enCola: { usar: "en cola", evitar: ["encolado", "render en cola"], nota: "«quedó en cola: empieza cuando termine lo anterior»" },
-  forma: { usar: "forma del video", evitar: ["formato", "perfil", "relación de aspecto", "shorts-9x16", "youtube-16x9", "cuadrado-1x1"], nota: "vertical, horizontal o cuadrado; ver nombreForma()" },
+  forma: { usar: "forma del video", evitar: ["formato", "perfil de render", "perfil del video", "relación de aspecto", "shorts-9x16", "youtube-16x9", "cuadrado-1x1"], nota: "vertical, horizontal o cuadrado; ver nombreForma()" },
   estilo: { usar: "estilo del canal", evitar: ["plantilla de canal", "plantilla"], nota: "letra, colores, cierre y voz; la página se llama «Estilos del canal» cuando la toque su grupo" },
   idea: { usar: "idea", evitar: ["concepto"] },
   reintentar: { usar: "Volver a intentar", evitar: ["Reintentar", "Relanzar", "reintento", "relanzas"] },

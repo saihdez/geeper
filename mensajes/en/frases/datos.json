@@ -144,7 +144,7 @@
  "datosZen": "Zen",
  "datosPapelClaroYAzulTintaLetra": "Light paper and ink blue, thin Japanese-inspired letters. Calm; for reflections and art.",
  "datosLaDelCanalActualRosaY": "The current channel's style: pink and orange, yellow karaoke. No Rockstar material.",
- "datosNeutraParaVideosDeFarolY": "Neutral, for videos about Farol and Dimerso's other products.",
+ "datosNeutraParaVideosDeFarolY": "Neutral, for videos on any topic.",
  "datosElTitulo": "the title",
  "datosLaImagenDelVideo": "the video image",
  "datosLaMarcaDelCanal": "the channel brand",
@@ -673,5 +673,5 @@
  "datosManoEstiloCrear": "Create an identity",
  "datosManoEstiloCrearQue": "Creates a new identity (colors, fonts, voice and video shape) for a channel or for several brands.",
  "datosManoNegocioCrear": "Add a business",
- "datosManoNegocioCrearQue": "Adds a business to “My business” so that videos, websites and ads use its details."
+ "datosManoNegocioCrearQue": "Adds a business to “My profiles” so that videos, websites and ads use its details."
 }

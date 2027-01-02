@@ -39,7 +39,7 @@ export function plantillaRecomendada(web: Web): IdPlantilla {
   if (p === "restaurante") return "restaurante";
   if (p === "belleza") return "belleza";
   if (web.objetivo === "vender" || p === "tienda") return "producto";
-  if (p === "creador") return "enlaces";
+  if (p === "creador" || p === "personal") return "enlaces";
   if (p === "eventos") return "evento";
   return "servicios";
 }

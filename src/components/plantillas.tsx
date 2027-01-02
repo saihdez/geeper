@@ -12,6 +12,7 @@ import { AparienciaPlantilla } from "./apariencia-plantilla";
 import { useNegocios } from "./use-negocios";
 import { usePerfil } from "./use-perfil";
 import { ES_WEB } from "@/lib/web";
+import { esNombreDeRelleno } from "@/lib/perfil";
 import { ESTILO_INICIAL, ESTILO_NEGOCIO } from "@/lib/presets";
 
 function Resumen({ p, laUsan, abierta, alEditar, alDuplicar, alColor, alEliminar }: {
@@ -74,7 +75,7 @@ function NuevaPlantilla({ plantillas, alCrear, alCerrar }: { plantillas: FilaPla
   };
   // El nombre y el color de «Tu negocio» son el punto de partida del estilo propio.
   const { perfil } = usePerfil();
-  const negocio = perfil && perfil.nombre !== "Mi negocio" ? perfil.nombre : "";
+  const negocio = perfil && !esNombreDeRelleno(perfil.nombre) ? perfil.nombre : "";
   const [colorElegido, setColorElegido] = useState("");
   const color = colorElegido || perfil?.colores?.principal;
   const desdeEstilo = (e: EstiloPlantilla) => void crear({ estilo: e.id, color }, negocio || te(`estilos.${e.id as IdEstilo}.nombre`));

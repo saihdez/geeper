@@ -392,7 +392,7 @@ export function resumenNegocio(n: { nombre: string; tipo: string; enlace?: strin
   return [
     `# ${n.nombre}`,
     "",
-    ...seccion("Tu negocio", [`Tipo: ${n.tipo}`, ...(n.enlace ? [`Enlace: ${n.enlace}`] : []), ...(n.ciudad ? [`Ciudad: ${n.ciudad}`] : [])]),
+    ...seccion("Lo básico", [`Tipo: ${n.tipo}`, ...(n.enlace ? [`Enlace: ${n.enlace}`] : []), ...(n.ciudad ? [`Ciudad: ${n.ciudad}`] : [])]),
     ...seccion("Datos", vigentes(m.datos, hoy).map((x) => `${TIPOS_DATO[x.tipo]}: ${x.texto}${x.vence ? ` (hasta ${x.vence})` : ""}`)),
     ...seccion("Cómo hablas", [
       ...(v?.suena.length ? [`Suenas: ${v.suena.join(", ")}`] : []),

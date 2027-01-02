@@ -3,7 +3,7 @@ import { db } from "../src/lib/db";
 import { Formato } from "../src/lib/esquema";
 import { importarTareaMpt } from "../src/servicios/servicios";
 
-const [taskId, tema, formato = "9:16", plantilla = "gta-vi-shorts"] = process.argv.slice(2);
+const [taskId, tema, formato = "9:16", plantilla = "dimerso"] = process.argv.slice(2);
 if (!taskId || !tema) {
   console.error('Uso: pnpm tsx scripts/importar-mpt.ts <task_id> "<tema>" [9:16|16:9|1:1] [plantilla]');
   process.exit(2);

@@ -57,7 +57,7 @@ async function ubicar(zona: string): Promise<Lugar> {
   const r = await fetch(u, { headers: CABECERAS, signal: AbortSignal.timeout(15_000) }).catch(() => null);
   if (!r?.ok) throw new Error("El mapa no responde ahora. Prueba otra vez en un momento.");
   const [l] = z.array(z.object({ lat: z.coerce.number(), lon: z.coerce.number(), boundingbox: z.array(z.coerce.number()).length(4), address: z.object({ country_code: z.string() }).partial().optional() })).parse(await r.json());
-  if (!l) throw new Error("No encontré ese lugar. Escríbelo con la ciudad y el país: «Heredia, Costa Rica».");
+  if (!l) throw new Error("No encontré ese lugar. Escríbelo con la ciudad y el país: «Ciudad, País».");
   const [sur, norte] = l.boundingbox as [number, number];
   // Media altura del lugar en metros, entre un barrio y una ciudad.
   return { lat: l.lat, lon: l.lon, radio: Math.min(8000, Math.max(1500, ((norte - sur) / 2) * 111_000)), pais: l.address?.country_code ?? "" };

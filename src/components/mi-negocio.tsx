@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useTextoNegocio } from "@/i18n/ajustes";
-import { avanceNegocio, PASOS_NEGOCIO, siguientePaso, type PasoNegocio } from "@/lib/avance-negocio";
+import { avanceNegocio, pasosDe, siguientePaso, type PasoNegocio } from "@/lib/avance-negocio";
 import { hoyIso, memoriaVacia, resumenNegocio, temasPropios } from "@/lib/memoria";
 import type { Negocio } from "@/lib/negocios";
 import { PRESETS } from "@/lib/presets";
@@ -20,15 +20,15 @@ import { RevisionPrecios } from "./revision-precios";
 import { useMemoria } from "./use-memoria";
 
 /** Tres salidas ya rellenas con lo del negocio. */
-function PasoCrear({ tema }: { tema?: string }) {
+function PasoCrear({ tema, personal }: { tema?: string; personal: boolean }) {
   const t = useTranslations("ajustes.miNegocio");
   const { datos } = useSondeo<{ proyectos: { id: string; nombre: string; renders: { estado: string }[] }[] }>("/api/proyectos", 60_000);
   const listo = datos?.proyectos.find((p) => p.renders[0]?.estado === "aprobado");
   return (
     <div className="flex flex-wrap items-center gap-2">
       <a className="boton boton-primario" href={ruta(tema ? `/nuevo?negocio=1&tema=${encodeURIComponent(tema)}` : "/nuevo?negocio=1")}>{t("crearVideo")}</a>
-      <a className="boton" href={ruta("/anuncios/nueva")}>{t("campana")}</a>
-      {listo ? (
+      {!personal && <a className="boton" href={ruta("/anuncios/nueva")}>{t("campana")}</a>}
+      {personal ? null : listo ? (
         <a className="boton" href={ruta(`/proyectos/${listo.id}`)}>{t("mensajes")}</a>
       ) : (
         <span className="text-xs text-tenue">{t("mensajesCuando")}</span>
@@ -58,28 +58,29 @@ export function MiNegocio({ negocio, alEditar }: { negocio: Negocio; alEditar: (
     await navigator.clipboard.writeText(texto).then(() => setCopiado(t("copiado")), () => setCopiado(t("noCopio")));
   }
   // En la web los datos viven en la PC: sólo se muestran los pasos que no dependen de ella.
-  const pasos = PASOS_NEGOCIO.filter((p) => !ES_WEB || p.id === "negocio" || p.id === "crear");
+  const personal = negocio.preset === "personal";
+  const pasos = pasosDe(negocio.preset).filter((p) => !ES_WEB || p.id === "negocio" || p.id === "crear");
   const contenido: Record<PasoNegocio, React.ReactNode> = {
     negocio: (
       <>
         <p className="break-words text-sm">{texto.preset(negocio.preset)}{negocio.enlace !== "-" ? ` · ${negocio.enlace}` : ""}{negocio.ciudad ? ` · ${negocio.ciudad}` : ""}</p>
         <button type="button" className="boton" onClick={alEditar}>{t("cambiar")}</button>
-        <PaginaMarca negocio={negocio} />
+        {!personal && <PaginaMarca negocio={negocio} />}
         <DatosNegocio />
-        <RevisionPrecios />
+        {!personal && <RevisionPrecios />}
       </>
     ),
     imagen: <EstiloMarca key={negocio.id} negocio={negocio} />,
     voz: <PasoVoz key={negocio.id} negocio={negocio.id} />,
     diferencia: <PasoDiferencia key={negocio.id} negocio={negocio.id} />,
-    crear: <PasoCrear tema={temasPropios(memoria.diferencia)[0] ?? PRESETS[negocio.preset].temas[0]} />,
+    crear: <PasoCrear personal={negocio.preset === "personal"} tema={temasPropios(memoria.diferencia)[0] ?? PRESETS[negocio.preset].temas[0]} />,
   };
   return (
     <section className="space-y-3">
       <EncabezadoSeccion titulo={negocio.nombre} texto={t("avance", { n: pasos.filter((p) => listos[p.id]).length, total: pasos.length })}>
         {!ES_WEB && <button type="button" className="boton" onClick={() => void copiar()}>{copiado ?? t("copiar")}</button>}
-        <Link className="boton" href={`/negocios/marketing?negocio=${negocio.id}`}>{t("marketing")}</Link>
-        <Link className="boton" href={`/negocios/marketing?negocio=${negocio.id}&traer=1`}>{t("catalogo")}</Link>
+        {!personal && <Link className="boton" href={`/negocios/marketing?negocio=${negocio.id}`}>{t("marketing")}</Link>}
+        {!personal && <Link className="boton" href={`/negocios/marketing?negocio=${negocio.id}&traer=1`}>{t("catalogo")}</Link>}
       </EncabezadoSeccion>
       <ol className="space-y-2">
         {pasos.map((p, i) => (

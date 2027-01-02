@@ -5,7 +5,7 @@ import { preguntarModeloLocal } from "@/servicios/ganchos";
 import { json, manejar } from "@/lib/http";
 import { escenasEnLinea } from "@/lib/linea";
 import { armarMensajes, promptMensajes } from "@/servicios/mensajes-clientes-ia";
-import { perfilGenerico } from "@/lib/perfil";
+import { esNombreDeRelleno } from "@/lib/perfil";
 import { contextoDeVideo } from "@/lib/contexto-pedido";
 import { sinLoQueNoDice } from "@/lib/memoria";
 import { textoADecir } from "@/lib/regenerar";
@@ -27,7 +27,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     const datos = {
       guion,
       // El nombre del perfil de «Saltar por ahora» es de relleno: no se firma con él.
-      negocio: perfil && perfil.nombre !== perfilGenerico().nombre ? perfil.nombre : undefined,
+      negocio: perfil && !esNombreDeRelleno(perfil.nombre) ? perfil.nombre : undefined,
       enlace: enlaceUsable(perfil?.enlace),
       ficha: await leerFichaEnCache(producto),
       contexto: usarDatos ? contexto : null,

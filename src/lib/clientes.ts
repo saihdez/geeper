@@ -109,7 +109,7 @@ export function sumar(antes: ClientePosible[], nuevos: ClientePosible[]): { list
 }
 
 /** Prefijo del país y cuántas cifras tiene un número local. */
-const PAISES: Record<string, [string, number]> = {
+export const PAISES: Record<string, [string, number]> = {
   cr: ["506", 8], do: ["1", 10], mx: ["52", 10], gt: ["502", 8], sv: ["503", 8], hn: ["504", 8], ni: ["505", 8], pa: ["507", 8], co: ["57", 10],
   pe: ["51", 9], cl: ["56", 9], uy: ["598", 8], py: ["595", 9], bo: ["591", 8], ve: ["58", 10], es: ["34", 9], us: ["1", 10], pr: ["1", 10],
 };

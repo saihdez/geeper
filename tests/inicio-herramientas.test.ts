@@ -30,9 +30,9 @@ describe("herramientas de la portada", () => {
     negocios.mockReturnValueOnce({ lista, error: null });
     const html = renderToStaticMarkup(createElement(EspacioCrear));
     const enlace = html.match(/<a [^>]*href="\/negocios"[^>]*>([\s\S]*?)<\/a>/)?.[1];
-    expect(enlace).toContain("Mi negocio");
+    expect(enlace).toContain("Mis perfiles");
     expect(enlace).not.toContain("<select");
-    const selector = html.match(/<select [^>]*aria-label="Cambiar de negocio"[^>]*>([\s\S]*?)<\/select>/)?.[1];
+    const selector = html.match(/<select [^>]*aria-label="Cambiar de perfil"[^>]*>([\s\S]*?)<\/select>/)?.[1];
     expect(selector).toContain('value="empresa">Tienda Central');
     expect(selector).toMatch(/<option [^>]*value="producto"[^>]*selected=""[^>]*>[^<]*Café Brisa/);
   });
@@ -42,14 +42,14 @@ describe("herramientas de la portada", () => {
     negocios.mockReturnValueOnce({ lista, error: null });
     const html = renderToStaticMarkup(createElement(EspacioCrear));
     expect(html).toContain("Tienda Central");
-    expect(html).not.toContain('aria-label="Cambiar de negocio"');
+    expect(html).not.toContain('aria-label="Cambiar de perfil"');
   });
 
   it("permite agregar la primera marca y conserva el acceso si falla la carga", () => {
     negocios.mockReturnValueOnce({ lista: SIN_NEGOCIOS, error: null });
     const vacio = renderToStaticMarkup(createElement(EspacioCrear));
     expect(vacio).toContain('href="/negocios"');
-    expect(vacio).toContain("Agregar una marca");
+    expect(vacio).toContain("Agregar un perfil");
     negocios.mockReturnValueOnce({ lista: null, error: "sin red" });
     const error = renderToStaticMarkup(createElement(EspacioCrear));
     expect(error).toContain('href="/negocios"');

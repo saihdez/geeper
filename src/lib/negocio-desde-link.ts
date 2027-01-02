@@ -52,6 +52,7 @@ const RUBROS: [IdPreset, RegExp][] = [
   ["tecnologia", /software|\bapp\b|\bsaas\b|\bapi\b|plataforma digital|desarrollo web|open[- ]source|developer|tecnolog[ií]a/gi],
   ["tienda", /tienda|carrito|env[ií]os?|comprar|cat[aá]logo|add to cart|\bshop\b|ofertas|boutique|ferreter[ií]a/gi],
   ["creador", /podcast|youtuber|creador de contenido|streamer|suscr[ií]bete|mis videos|content creator/gi],
+  ["organizacion", /\biglesia\b|parroquia|fundaci[oó]n|asociaci[oó]n|voluntari|sin fines de lucro|\bdonar\b|\bescuela\b|\bcolegio\b|nonprofit|\bcharity\b/gi],
   ["servicios", /servicios|consultor[ií]a|cotizaci[oó]n|abogad|contador|cl[ií]nica|asesor[ií]a|mantenimiento|agencia/gi],
 ];
 
@@ -60,6 +61,7 @@ const TIPOS_JSONLD: [IdPreset, RegExp][] = [
   ["belleza", /BeautySalon|HairSalon|NailSalon|DaySpa|HealthAndBeautyBusiness/],
   ["tienda", /Store|OnlineStore/],
   ["tecnologia", /SoftwareApplication|WebApplication|MobileApplication/],
+  ["organizacion", /NGO|School|CollegeOrUniversity|PlaceOfWorship|Church/],
   ["servicios", /ProfessionalService|LegalService|AccountingService|Dentist|MedicalBusiness|AutoRepair/],
 ];
 

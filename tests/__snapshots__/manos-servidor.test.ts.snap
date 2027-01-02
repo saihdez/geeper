@@ -1019,7 +1019,7 @@ exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 
   ],
   "resultado": {
     "href": "/negocios",
-    "texto": "Sumé «Taller» a «Mi negocio». Complétalo ahí con su logo y colores.",
+    "texto": "Sumé «Taller» a «Mis perfiles». Complétalo ahí con su logo y colores.",
   },
 }
 `;
@@ -1043,7 +1043,7 @@ exports[`hacerMano: cada mano llama a su ruta y contesta con palabras simples > 
   ],
   "resultado": {
     "href": "/negocios",
-    "texto": "Sumé «Taller» a «Mi negocio». Complétalo ahí con su logo y colores.",
+    "texto": "Sumé «Taller» a «Mis perfiles». Complétalo ahí con su logo y colores.",
   },
 }
 `;

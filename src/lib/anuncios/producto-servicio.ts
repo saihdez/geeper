@@ -30,7 +30,7 @@ const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno
 export async function traerLoReal(campanaId: string): Promise<Salida> {
   const datos = await leer(campanaId);
   const producto = datos.brief.productoDimerso;
-  if (!producto) return { ok: false, mensaje: "Primero elige de qué producto de Dimerso es la campaña (en «Tu negocio»)." };
+  if (!producto) return { ok: false, mensaje: "Primero elige de qué producto tuyo es la campaña (en «Tu negocio»)." };
   const nombre = nombreDeProducto(producto);
   const f = await pedirFicha(producto);
   if (!f.ok) return { ok: false, mensaje: f.mensaje };
@@ -58,7 +58,7 @@ export async function traerLoReal(campanaId: string): Promise<Salida> {
 export async function preguntarAlProducto(campanaId: string, afirmacionId: string): Promise<Salida> {
   const datos = await leer(campanaId);
   const producto = datos.brief.productoDimerso;
-  if (!producto) return { ok: false, mensaje: "La campaña no es de un producto de Dimerso." };
+  if (!producto) return { ok: false, mensaje: "La campaña no es de uno de tus productos." };
   const nombre = nombreDeProducto(producto);
   const a = datos.brief.afirmaciones.find((x) => x.id === afirmacionId);
   if (!a) return { ok: false, mensaje: "Ese dato ya no está en la campaña." };

@@ -58,6 +58,7 @@ import { versionDeProyecto } from "@/lib/render";
 import { slugEnUso } from "@/lib/estilo-negocio";
 import { armarPaso, limpiarDatos, manoPorId, type Catalogo, type Datos, type Mano, type ResultadoMano } from "@/lib/manos";
 import { PedidoAccion } from "@/lib/accion";
+import { SIN_ENLACE } from "@/lib/perfil";
 import { ESTILO_INICIAL } from "@/lib/presets";
 import { sugerirVideo } from "@/lib/video-libre";
 import { interpretarDescripcion, Pedido3d } from "@/servicios/escenas3d";
@@ -448,8 +449,8 @@ const estiloCrear: Hacer = async ({ d }) => {
 };
 
 const negocioCrear: Hacer = async ({ d }) => {
-  await llamar(negocios, "/api/negocios", { accion: "guardar", datos: { nombre: d.nombre, enlace: d.enlace, ...(d.ciudad ? { ciudad: d.ciudad } : {}) } });
-  return { texto: `Sumé «${d.nombre}» a «Mi negocio». Complétalo ahí con su logo y colores.`, href: "/negocios" };
+  await llamar(negocios, "/api/negocios", { accion: "guardar", datos: { nombre: d.nombre, enlace: d.enlace?.trim() || SIN_ENLACE, ...(d.ciudad ? { ciudad: d.ciudad } : {}) } });
+  return { texto: `Sumé «${d.nombre}» a «Mis perfiles». Complétalo ahí con su logo y colores.`, href: "/negocios" };
 };
 
 const appPedir: Hacer = async ({ d, c }) =>
