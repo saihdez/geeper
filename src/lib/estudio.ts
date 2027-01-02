@@ -21,6 +21,7 @@ import path from "node:path";
 import { asegurarYunet, PYTHON_CARAS } from "./caras";
 import { asegurarModeloProfundidad, DEPTH_ANYTHING, rutaModeloProfundidad } from "./profundidad";
 import { correrHf } from "./hyperframes";
+import { hayGeneradorPropio } from "./imagen-local";
 import { estadoInstalacion as estadoPhotocraft, iniciarInstalacion as iniciarPhotocraft, type EstadoInstalacion } from "./instalar-photocraft";
 import { estadoInstalacionVectorcraft, iniciarInstalacionVectorcraft } from "./instalar-vectorcraft";
 import { instalarObscura, OBSCURA_VERSION, versionObscura } from "./obscura";
@@ -277,7 +278,8 @@ function pasos(): Paso[] {
       },
       instalar: (log) => instalarCraft(iniciarInstalacionVectorcraft, estadoInstalacionVectorcraft, log),
     },
-    {
+    // En la Mac los videos los hace Geeper (generador-propio.ts): Docker no hace falta.
+    ...(hayGeneradorPropio() ? [] : [{
       id: "docker",
       nombre: "Docker (opcional)",
       paraQue: "Generar videos nuevos con MoneyPrinterTurbo y la IA local de títulos, ganchos e ideas.",
@@ -287,7 +289,7 @@ function pasos(): Paso[] {
       },
       siFalta:
         "Sin Docker en este equipo: MoneyPrinterTurbo y la IA local se usan en el PC del estudio. Aquí funciona todo lo demás (editar, render, voz, clips, portadas, Media, anuncios).",
-    },
+    }]),
   ];
 }
 

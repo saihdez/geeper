@@ -18,6 +18,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
     if (fila.versionActual < 1) return json({ listo: false });
     const { p } = await versionDeProyecto(id);
     const actual = musicaLibreActual(p);
+    const clip = p.pistas.find((x) => x.id === "musica")?.clips[0];
     const w = revisarWan2gp();
     const creando = await db.trabajo.findFirst({ where: { proyectoId: id, tipo: "musica.generar", estado: { in: ["pendiente", "corriendo", "fallido"] } }, orderBy: { creado: "desc" }, select: { id: true, estado: true, etapa: true, progreso: true, error: true, creado: true } });
     // Un fallo viejo no se muestra si después ya se cambió la música.
@@ -29,6 +30,9 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
       listo: true,
       hayMusica: p.pistas.some((x) => x.id === "musica"),
       actual: actual ? { id: actual.id, nombre: actual.nombre, animo: actual.grupo } : null,
+      sonido: clip?.sonido ?? null,
+      // Cambia con la canción y con el segundo en que empieza: la muestra guardada en el navegador no queda vieja.
+      claveMuestra: clip ? `${p.assets[clip.asset]?.hash.slice(0, 12) ?? ""}-${clip.rango.inicio}` : null,
       licencia: p.assets.musica?.licencia ?? null,
       comercial: p.comercial,
       sugerido: animoSugerido(`${p.tema} ${p.nombre}`),

@@ -55,7 +55,7 @@
       "planes": "Geeper plans"
     },
     "github": {
-      "ayuda": "Everything on GitHub for Farol, Booka, Delfín, Rumbo and Geeper. Refreshes every minute.",
+      "ayuda": "Everything on GitHub for your repos. Refreshes every minute.",
       "cargando": "Fetching everything from GitHub. The first time takes a few seconds…",
       "error": "Could not read GitHub. Press “Refresh” to try again.",
       "soloPc": "This is only visible from the computer running Geeper.",
@@ -91,6 +91,7 @@
       },
       "nada": "Nothing here",
       "verMas": "Show more ({n})",
+      "sinRepos": "You don't have any repos connected to GitHub yet. Add them in “Manage repos” to see their issues and PRs here.",
       "arrastra": "Drag a PR to the next column to approve that step. When merging, you have over a minute to cancel.",
       "borrador": "Draft"
     }

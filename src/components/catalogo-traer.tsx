@@ -1,7 +1,7 @@
 "use client";
 /**
  * «Sacar catálogo de una web», en el catálogo de Marketing: lee la página (o la tienda entera), muestra lo que vende y,
- * con lo elegido, lo suma al catálogo o baja el Excel que cargan Farol y Booka.
+ * con lo elegido, lo suma al catálogo o baja un Excel (también con las columnas de Farol o de Booka, si son productos de la persona).
  */
 import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from "react";
 import { filasPara, monedasAjenas, nombreCorto, xlsx, type Destino, type ProductoWeb } from "@/lib/catalogo-web";
 import type { Producto } from "@/lib/marketing/esquema";
 import { Aviso, postJson } from "./comun";
+import { useProductos } from "./use-productos";
 
 const MAX = 60;
 const igual = (a: string, b: string) => nombreCorto(a).trim().toLowerCase() === nombreCorto(b).trim().toLowerCase();
@@ -112,14 +113,17 @@ export function TraerDeMiPagina({ pagina, catalogo, alSumar }: { pagina: string;
   );
 }
 
-/** El Excel de lo elegido, con las columnas del importador de Farol o de Booka. */
+/** El Excel de lo elegido. Los formatos de Farol y Booka sólo salen a quien los tiene entre sus productos. */
 function BajarPara({ lista }: { lista: ProductoWeb[] }) {
   const t = useTranslations("ajustes.marketing.catalogo.traer.archivo");
-  const [destino, setDestino] = useState<Destino>("farol");
+  const [destino, setDestino] = useState<Destino>("general");
+  const { productos } = useProductos();
+  const tiene = (id: string) => productos?.some((p) => p.id === id);
+  const destinos: Destino[] = ["general", ...(tiene("farol") ? ["farol" as const] : []), ...(tiene("booka") ? ["booka", "bookaServicios"] as const : [])];
   const [cambios, setCambios] = useState<Record<string, number>>({});
   const [cabys, setCabys] = useState("");
   const [minutos, setMinutos] = useState(60);
-  const monedas = monedasAjenas(lista);
+  const monedas = destino === "general" ? [] : monedasAjenas(lista);
   const sinDuracion = lista.filter((p) => !p.duracion).length;
   const sinPrecio = lista.filter((p) => !p.precio).length;
 
@@ -127,7 +131,7 @@ function BajarPara({ lista }: { lista: ProductoWeb[] }) {
     const enlace = URL.createObjectURL(new Blob([xlsx(filasPara(destino, lista, { cambios, cabys, minutos }))]));
     const a = document.createElement("a");
     a.href = enlace;
-    a.download = `${{ farol: "productos-farol", booka: "productos-booka", bookaServicios: "servicios-booka" }[destino]}.xlsx`;
+    a.download = `${{ general: "productos", farol: "productos-farol", booka: "productos-booka", bookaServicios: "servicios-booka" }[destino]}.xlsx`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(enlace), 10_000);
   }
@@ -135,9 +139,9 @@ function BajarPara({ lista }: { lista: ProductoWeb[] }) {
   return (
     <form className="space-y-3 border-t border-current/10 pt-3" onSubmit={(e) => { e.preventDefault(); bajar(); }}>
       <p className="font-semibold">{t("titulo")}</p>
-      <div className="flex flex-wrap gap-2">
-        {(["farol", "booka", "bookaServicios"] as const).map((d) => <button key={d} type="button" className="opcion" aria-pressed={destino === d} onClick={() => setDestino(d)}>{t(d)}</button>)}
-      </div>
+      {destinos.length > 1 && <div className="flex flex-wrap gap-2">
+        {destinos.map((d) => <button key={d} type="button" className="opcion" aria-pressed={destino === d} onClick={() => setDestino(d)}>{t(d)}</button>)}
+      </div>}
       <div className="grid gap-3 sm:grid-cols-2">
         {monedas.map((m) => (
           <label key={m}>
@@ -145,13 +149,13 @@ function BajarPara({ lista }: { lista: ProductoWeb[] }) {
             <input className="campo" type="number" required min="0.01" step="any" value={cambios[m] || ""} onChange={(e) => setCambios((c) => ({ ...c, [m]: Number(e.target.value) }))} />
           </label>
         ))}
-        {destino !== "bookaServicios" ? (
+        {destino === "farol" || destino === "booka" ? (
           <label>
             <span className="etiqueta">{t("cabys")}</span>
             <input className="campo" inputMode="numeric" pattern="\d{13}" maxLength={13} title={t("cabysFormato")} value={cabys} onChange={(e) => setCabys(e.target.value.trim())} />
             <span className="text-xs text-tenue">{t(destino === "farol" ? "cabysFarol" : "cabysBooka")}</span>
           </label>
-        ) : sinDuracion > 0 && (
+        ) : destino === "bookaServicios" && sinDuracion > 0 && (
           <label>
             <span className="etiqueta">{t("minutos", { n: sinDuracion })}</span>
             <input className="campo" type="number" required min={5} max={480} step={5} value={minutos || ""} onChange={(e) => setMinutos(Number(e.target.value))} />
@@ -160,7 +164,7 @@ function BajarPara({ lista }: { lista: ProductoWeb[] }) {
       </div>
       {sinPrecio > 0 && <p className="text-sm text-tenue">{t("sinPrecio", { n: sinPrecio })}</p>}
       <button type="submit" className="boton">{t("bajar", { n: lista.length })}</button>
-      <p className="text-xs text-tenue">{t(({ farol: "dondeFarol", booka: "dondeBooka", bookaServicios: "dondeBookaServicios" } as const)[destino])}</p>
+      <p className="text-xs text-tenue">{t(({ general: "dondeGeneral", farol: "dondeFarol", booka: "dondeBooka", bookaServicios: "dondeBookaServicios" } as const)[destino])}</p>
     </form>
   );
 }

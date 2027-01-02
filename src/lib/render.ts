@@ -28,7 +28,7 @@ import { cortesDe, medirRitmo, pulsosDelVideo, type Ritmo } from "./pulsos";
 import { asegurarPicoReal, correrQc, duplicados, duplicadosEsperados, ENTREGA, normalizarAudio, TOPES_PICO, type InformeQc } from "./qc";
 import { HYPERFRAMES_VERSION, dirProyecto } from "./rutas";
 import { correrHf } from "./hyperframes";
-import { leerCheck, type ResumenCheck } from "./render-check";
+import { leerCheck, NO_SE_PUDO_REVISAR, type ResumenCheck, tropezo } from "./render-check";
 import { checkALaVez, checkYRender } from "./render-paralelo";
 import { banderasRender, hayNvidia, renderConRespaldo } from "./render-gpu";
 import { SISTEMA } from "./plataforma";
@@ -149,7 +149,7 @@ export async function renderEntregar(
       const { check, render: gpu } = await checkYRender(
         (signal) => revisarHf({ ...ctx, signal }, dir, dirCheck, p.formato, archivosComp, huella),
         (signal) => renderCrudo({ ...ctx, signal }, fila.slug, dirBuild, crudo, p.fps, entradasCaptura(archivosComp, rutaMezcla), huella),
-        { signal: ctx.signal, aLaVez },
+        { signal: ctx.signal, aLaVez, repetible: (e) => e instanceof Error && e.message === NO_SE_PUDO_REVISAR },
       );
       // 5. Entrega: loudnorm en dos pasadas y, en la misma pasada, la codificación liviana del video (ENTREGA).
       // El sonido sale de la mezcla en WAV, no del crudo (REN-07).
@@ -276,6 +276,11 @@ async function revisarHf(ctx: CtxRender, dir: string, dirBuild: string, formato:
       // WRK-12: sin JSON con `ok` booleano se lanza aquí dentro, para que no se guarde el manifiesto.
       if (r.codigo !== 0) ctx.log(`hyperframes check salió con código ${r.codigo}`);
       const res = leerCheck(r.stdout);
+      // Lo mismo si no llegó a terminar: guardado, al relanzar repetiría este tropiezo para siempre.
+      if (tropezo(res)) {
+        ctx.log(`La revisión no terminó: ${res.resumen}`);
+        throw new Error(NO_SE_PUDO_REVISAR);
+      }
       await fs.writeFile(tmp!, r.stdout);
       ctx.log(`check: ${res.ok ? "ok" : "con problemas"}, ${res.errores} errores, ${res.avisos} avisos`);
       return res;

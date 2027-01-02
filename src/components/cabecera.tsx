@@ -14,7 +14,7 @@ import type { EstadoTele } from "@/lib/tele";
 import { useSondeo } from "./comun";
 import { useEnEstaPc } from "./islote";
 import { Paleta } from "./paleta";
-import { useTema } from "./tema";
+import { useEstilo, useTema } from "./tema";
 import { FilaTele } from "./ver-tv";
 
 /** Lo que escucha el asistente flotante (chat-asistente.tsx) para abrirse o cerrarse. */
@@ -40,6 +40,7 @@ const D = {
   campana: "M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0",
   tele: "M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM9 20h6M12 17v3",
   sol: "M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4",
+  estilo: "M12 3s6.5 6.6 6.5 11.2a6.5 6.5 0 0 1-13 0C5.5 9.6 12 3 12 3zM8.8 14.5a3.3 3.3 0 0 0 3.2 3.2",
   luna: "M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z",
   engranaje: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z",
 };
@@ -198,6 +199,20 @@ function BotonTema() {
   );
 }
 
+/** Enciende o apaga el aspecto de vidrio. En el teléfono no cabe: se cambia en Configuración. */
+function BotonEstilo() {
+  const t = useTranslations("cabecera");
+  const { estilo, elegir } = useEstilo();
+  const puesto = estilo === "mystify";
+  return (
+    <button type="button" aria-pressed={puesto} title={puesto ? t("quitarMystify") : t("ponerMystify")} onClick={() => elegir(puesto ? "clasico" : "mystify")}
+      className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-medium transition-[background-color,color] duration-150 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-white/10 ${puesto ? "bg-white/10" : "text-tenue"}`}>
+      <Trazo d={D.estilo} className={`size-4 ${puesto ? "text-[#0a84ff]" : ""}`} />
+      <span className="max-lg:sr-only">Mystify</span>
+    </button>
+  );
+}
+
 /** Si el panel del asistente está a la vista (lo avisa chat-asistente.tsx). */
 function suscribirAsistente(avisar: () => void) {
   window.addEventListener(EVENTO_ASISTENTE_ESTADO, avisar);
@@ -222,6 +237,7 @@ export function AccionesGlobales({ compacta = false }: { compacta?: boolean }) {
       </button>
       <BotonTele />
       <Campana />
+      {!compacta && <BotonEstilo />}
       <BotonTema />
       <Link href={config} className={REDONDO} aria-label={t("configuracion")} title={t("configuracion")} aria-current={ruta === "/configuracion" ? "page" : undefined}>
         <Trazo d={D.engranaje} />

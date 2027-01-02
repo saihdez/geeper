@@ -31,6 +31,8 @@ vi.mock("@/lib/blender", () => ({ versionBlender: async () => null, BLENDER_VERS
 vi.mock("@/lib/wan2gp", () => ({ instalacionWan2gp: () => ({}), faltaEnInstalacion: () => "falta" }));
 vi.mock("@/lib/instalar-wan2gp", () => ({}));
 vi.mock("@/servicios/llama-local", () => ({ llamaDisponible: () => false, LLAMA_SERVER: "llama" }));
+const propio = vi.hoisted(() => ({ hay: false, listo: false }));
+vi.mock("@/servicios/generador-propio", () => ({ hayGeneradorPropio: () => propio.hay, generadorPropioListo: () => propio.listo }));
 vi.mock("@/lib/voz", () => ({ MODELO_WHISPER: "medium" }));
 vi.mock("@/lib/whisper", () => ({ rutaVad: () => "vad" }));
 vi.mock("@/lib/fuentes", () => ({ PYTHON_CLIPS: "clips" }));
@@ -76,6 +78,17 @@ it("en Mac sin Docker omite la API y agrupa las reparaciones de Preparar", async
     "Python de la voz (Kokoro)", "OpenCV para el reencuadre por cara", "Alineación de subtítulos",
   ]);
   expect(controles).toContainEqual({ nombre: "Candado de GPU", ok: true, detalle: "el propio de Geeper" });
+});
+
+it("donde los videos los hace Geeper no pide Docker", async () => {
+  propio.hay = true;
+  try {
+    expect((await diagnosticar())[0]).toEqual({ nombre: "Crear videos", ok: true, detalle: "se hacen en esta computadora (la primera vez baja 6,7 GB)" });
+    propio.listo = true;
+    expect((await diagnosticar())[0]!.detalle).toBe("se hacen en esta computadora");
+  } finally {
+    Object.assign(propio, { hay: false, listo: false });
+  }
 });
 
 it("distingue contenedores activos y ausentes, y avisa si queda poca memoria", async () => {

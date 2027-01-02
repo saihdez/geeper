@@ -473,6 +473,31 @@
       "corporate": "Professional",
       "playful": "Playful",
       "romantic": "Romantic"
+    },
+    "sonido": {
+      "titulo": "How should it sound? (optional)",
+      "puesto": " · in use",
+      "original": "As it is",
+      "originalAyuda": "The song with no changes.",
+      "listo": "Done. Hear it with the voice in “Live”.",
+      "escuchar": "Listen to the music: {nombre}",
+      "guardando": "Saving…",
+      "usar": "Use this sound",
+      "dejar": "Leave it as it is",
+      "voz": "Let the voice through",
+      "vozAyuda": "Lowers the part of the music that competes with the speaker.",
+      "graves": "More bass",
+      "gravesAyuda": "A stronger beat, for high-energy videos.",
+      "suave": "Softer",
+      "suaveAyuda": "Less brightness, so the music stays in the background.",
+      "agua": "Underwater",
+      "aguaAyuda": "Muffled and distant, for a memory or a tense moment.",
+      "telefono": "On the phone",
+      "telefonoAyuda": "As if it played on a call or a small radio.",
+      "vieja": "Old recording",
+      "viejaAyuda": "Rough and worn, for a retro feel.",
+      "sala": "In a big hall",
+      "salaAyuda": "With hall echo, for something epic or solemn."
     }
   },
   "efectosSonido": {

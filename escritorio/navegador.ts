@@ -1,5 +1,5 @@
 /**
- * Con qué navegador se abre lo que sale de Geeper para la persona (docs/DECISIONES.md §160): los sitios de
+ * Con qué navegador se abre lo que sale de Geeper para la persona (docs/DECISIONES.md §162): los sitios de
  * internet, en Zen (zen-browser.app, MPL-2.0) si está instalado; si no está o no abre, en el del sistema.
  *
  * Las páginas propias (las apps Craft de este equipo y Geeper en la web) van siempre al del sistema: usan

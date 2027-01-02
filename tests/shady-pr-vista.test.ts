@@ -27,8 +27,8 @@ vi.mock("next-intl", async (original) => {
 vi.mock("@/components/media-ficha", () => ({ NotasMarkdown: ({ texto }: { texto: string }) => `[notas ${texto}]` }));
 vi.mock("@/components/shady-detalle", () => ({ ListaEventos: ({ eventos }: { eventos: unknown[] }) => `[eventos ${eventos.length}]` }));
 
-const elemento = (producto: Producto = "geeper"): Elemento =>
-  ({ producto, numero: 7, titulo: "Mejora", pr: true, columna: "revision", autor: "ana", actualizado: 0 });
+const elemento = (producto: Producto = "geeper"): Elemento & { nombre?: string } =>
+  ({ producto, repo: producto === "geeper" ? "saihdez/geeper" : `dimerso-global/${producto}`, numero: 7, titulo: "Mejora", ...(producto === "delfin" ? { nombre: "Delfín" } : {}), pr: true, columna: "revision", autor: "ana", actualizado: 0 });
 const PR: PrTarea = { producto: "geeper", numero: 7, titulo: "Mejora", cabeza: "mejora", base: "main", sha: "abc", fase: "plan" };
 const tarea = (estado: Tarea["estado"], pr: Partial<PrTarea>) => ({ id: "t1", estado, pr: { ...PR, ...pr } });
 const EVENTOS = [{ tipo: "texto", texto: "Leyendo el código" }, { tipo: "aviso", texto: "Aviso final" }];

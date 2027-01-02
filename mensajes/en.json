@@ -53,7 +53,7 @@
     },
     "shady": {
       "titulo": "ShadyAI",
-      "palabras": "chat ai assistant code improve geeper farol agent claude nemotron model"
+      "palabras": "chat ai assistant code improve geeper agent claude nemotron model"
     },
     "nuevo": {
       "titulo": "New video",
@@ -234,6 +234,8 @@
     "avisosSinVer": "Notifications: {n} unread",
     "todoAlDia": "All caught up.",
     "verTodo": "See everything in In progress",
+    "quitarMystify": "Turn off the Mystify style and go back to classic",
+    "ponerMystify": "Turn on the Mystify style",
     "aClaro": "Switch to light mode",
     "aOscuro": "Switch to dark mode",
     "modoClaro": "Light mode",
@@ -272,7 +274,7 @@
     "conectar": "Connect Geeper web",
     "conectarPalabras": "browser connection setup",
     "catalogo": "Get a catalog from a website",
-    "catalogoPalabras": "extract bring products services prices store shop page farol booka excel import",
+    "catalogoPalabras": "extract bring products services prices store shop page excel import",
     "buscar": "Search actions",
     "buscarAtajo": "Search actions (Ctrl K)",
     "placeholder": "What do you want to do? For example: remove silences, 16:9, create the video",
@@ -729,6 +731,7 @@
     "modeloGuion": "AI model for the script",
     "modeloImagenes": "AI model for the images",
     "avisoGpu": "Creating the video takes about 3 min per topic. If it stops, it's marked “interrupted” and you restart it yourself from In progress with “Try again”; it never starts again on its own.",
+    "avisoPropio": "Creating the video takes about 20 min per topic on this computer.{listo, select, no { The first time it also downloads 6.7 GB: keep it open and plugged in.} other {}} If it stops, it's marked “interrupted” and you continue it from In progress with “Try again”: it doesn't redo what is already done.",
     "creando": "Creating…",
     "importar": "Import",
     "crearN": "Create {n} videos",

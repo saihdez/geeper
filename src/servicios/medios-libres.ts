@@ -17,6 +17,7 @@ import { escribirAtomico } from "@/lib/archivos";
 import { ponerArchivoDeMusica, PISTA_EFECTOS, VOLUMEN_EFECTO } from "@/lib/audio-libre";
 import { conFocos } from "@/lib/caras";
 import { aplicarEdicion, registrarAsset, reemplazarVisual } from "@/lib/ediciones";
+import { conVida } from "@/lib/con-vida";
 import type { Asset, Proyecto } from "@/lib/esquema";
 import { escenasEnLinea } from "@/lib/linea";
 import { consultas, creditoLibre, deCommons, deOpenverse, elegirFoto, ES_BUSQUEDA, ES_ID_LIBRE, licenciaLibre, MAX_BYTES_LIBRE, mezclar, PedidoBusqueda, sirveComo, type MedioLibre, type MedioLibreServidor } from "@/lib/medios-libres";
@@ -369,17 +370,6 @@ const origen = (m: MedioLibre) => ({ medioLibre: m.id, titulo: m.titulo, autor: 
 async function assetLibre(dir: string, m: MedioLibreServidor, signal?: AbortSignal): Promise<Asset> {
   const nombre = await bajarLibre(m, path.join(dir, "assets"), signal);
   return describirAsset(dir, `assets/${nombre}`, { id: `libre-${m.id}`, tipo: m.tipo, source: "archivo", licencia: licenciaLibre(m), regenerar: origen(m) });
-}
-
-/**
- * Un acercamiento parejo, alternado: una foto quieta varios segundos parece un error. Más lento que esto, los cuadros de un cielo o
- * una pared salen iguales y el control de calidad lo rechaza con razón.
- */
-export function conVida(p: Proyecto, escena: string, indice: number): Proyecto {
-  const e = escenasEnLinea(p).find((x) => x.escena.id === escena);
-  if (!e || e.visual.movimiento) return p;
-  const [a, b] = [{ escala: 1, x: 0, y: 0 }, { escala: Math.min(1.25, 1.03 + e.duracion * 0.02), x: 0, y: 0 }];
-  return aplicarEdicion(p, { tipo: "efectosVisual", escena, movimiento: { ...(indice % 2 ? { desde: b, hasta: a } : { desde: a, hasta: b }), curva: "lineal" } });
 }
 
 export interface ProyectoAbierto { id: string; dir: string; p: Proyecto }

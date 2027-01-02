@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useSyncExternalStore } from "react";
-import { CLAVE_TEMA, COLOR_BARRA, leerTema, temaVisible, type Tema } from "@/lib/tema";
+import { CLAVE_ESTILO, CLAVE_TEMA, colorBarra, leerEstilo, leerTema, temaVisible, type Estilo, type Tema } from "@/lib/tema";
 
 const AL_CAMBIAR = "geeper-tema";
 const CLARO = "(prefers-color-scheme: light)";
@@ -26,7 +26,7 @@ function aplicar(t: Tema) {
     meta.name = "theme-color";
     document.head.appendChild(meta);
   }
-  meta.content = COLOR_BARRA[visible];
+  meta.content = colorBarra(visible, html.dataset.estilo === "clasico" ? "clasico" : "mystify");
 }
 
 export function elegirTema(t: Tema) {
@@ -48,4 +48,28 @@ export function useTema(): { tema: Tema; visible: "oscuro" | "claro"; elegir: (t
     return () => m.removeEventListener("change", cambio);
   }, [tema]);
   return { tema, visible, elegir: elegirTema };
+}
+
+const estiloElegido = (): Estilo => {
+  try { return leerEstilo(localStorage.getItem(CLAVE_ESTILO)); } catch { return "mystify"; }
+};
+
+function aplicarEstilo(e: Estilo) {
+  const html = document.documentElement;
+  if (e === "clasico") html.dataset.estilo = "clasico";
+  else delete html.dataset.estilo;
+  aplicar(elegido());
+}
+
+function elegirEstilo(e: Estilo) {
+  try { localStorage.setItem(CLAVE_ESTILO, e); } catch { /* sin almacenamiento: vale para esta visita */ }
+  aplicarEstilo(e);
+  window.dispatchEvent(new Event(AL_CAMBIAR));
+}
+
+/** El estilo de toda la interfaz, el mismo en todas las ventanas abiertas. */
+export function useEstilo(): { estilo: Estilo; elegir: (e: Estilo) => void } {
+  const estilo = useSyncExternalStore(suscribir, estiloElegido, () => "mystify" as Estilo);
+  useEffect(() => aplicarEstilo(estilo), [estilo]);
+  return { estilo, elegir: elegirEstilo };
 }

@@ -1,6 +1,7 @@
 /** Licencias conocidas por modelo (detalle y fuentes en MODELOS.md). */
 export const LICENCIAS: Record<string, string> = {
   "z-image-turbo": "Apache-2.0 (Tongyi-MAI/Z-Image-Turbo, vía MPT)",
+  "z-image-turbo-local": "Apache-2.0 (Tongyi-MAI/Z-Image-Turbo, en esta computadora)",
   realvisxl: "OpenRAIL++-M (RealVisXL V5 Lightning, vía MPT)",
   kokoro: "Apache-2.0 (Kokoro-82M)",
   "wan2.2-ti2v-5b": "Apache-2.0 (Wan-AI/Wan2.2-TI2V-5B)",

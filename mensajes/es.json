@@ -53,7 +53,7 @@
     },
     "shady": {
       "titulo": "ShadyAI",
-      "palabras": "chat ia asistente programar mejorar geeper farol codigo agente claude nemotron modelo"
+      "palabras": "chat ia asistente programar mejorar geeper codigo agente claude nemotron modelo"
     },
     "nuevo": {
       "titulo": "Nuevo video",
@@ -234,6 +234,8 @@
     "avisosSinVer": "Avisos: {n} sin ver",
     "todoAlDia": "Todo al día.",
     "verTodo": "Ver todo en En marcha",
+    "quitarMystify": "Quitar el estilo Mystify y volver al clásico",
+    "ponerMystify": "Poner el estilo Mystify",
     "aClaro": "Pasar al modo claro",
     "aOscuro": "Pasar al modo oscuro",
     "modoClaro": "Modo claro",
@@ -272,7 +274,7 @@
     "conectar": "Conectar Geeper web",
     "conectarPalabras": "configurar conexión navegador",
     "catalogo": "Sacar catálogo de una web",
-    "catalogoPalabras": "extraer traer productos servicios precios tienda página farol booka excel importar",
+    "catalogoPalabras": "extraer traer productos servicios precios tienda página excel importar",
     "buscar": "Buscar acción",
     "buscarAtajo": "Buscar acción (Ctrl K)",
     "placeholder": "¿Qué quieres hacer? Por ejemplo: quitar silencios, 16:9, crear el video",
@@ -729,6 +731,7 @@
     "modeloGuion": "Modelo de IA para el guion",
     "modeloImagenes": "Modelo de IA para las imágenes",
     "avisoGpu": "Crear el video tarda unos 3 min por tema. Si se corta, queda «interrumpido» y lo vuelves a empezar tú desde Trabajos con «Volver a intentar»; nunca empieza solo otra vez.",
+    "avisoPropio": "Crear el video tarda unos 20 min por tema en esta computadora.{listo, select, no { La primera vez baja además 6,7 GB: déjala abierta y conectada.} other {}} Si se corta, queda «interrumpido» y lo sigues tú desde Trabajos con «Volver a intentar»: no repite lo que ya hizo.",
     "creando": "Creando…",
     "importar": "Importar",
     "crearN": "Crear {n} videos",

@@ -29,9 +29,14 @@ vi.mock("@/components/shady-pr", async (original) => ({
 
 const AHORA = Date.parse("2026-12-23T12:00:00Z");
 const elemento = (numero: number, mas: Partial<Elemento> = {}): Elemento =>
-  ({ producto: "geeper", numero, titulo: `Tema ${numero}`, pr: false, columna: "issue", autor: "ana", actualizado: AHORA, ...mas });
+  ({ producto: "geeper", repo: "saihdez/geeper", numero, titulo: `Tema ${numero}`, pr: false, columna: "issue", autor: "ana", actualizado: AHORA, ...mas });
 const DATOS: Github = {
   consultado: AHORA, fallos: [],
+  productos: [
+    { producto: "farol", nombre: "Farol", repo: "dimerso-global/farol" },
+    { producto: "booka", nombre: "Booka", repo: "dimerso-global/booka" }, { producto: "delfin", nombre: "Delfín", repo: "dimerso-global/delfin" },
+    { producto: "rumbo", nombre: "Rumbo", repo: "dimerso-global/rumbo" }, { producto: "geeper", nombre: "Geeper", repo: "saihdez/geeper" },
+  ],
   elementos: [
     elemento(1), elemento(2, { producto: "farol", autor: "" }),
     elemento(3, { pr: true, columna: "borrador" }), elemento(4, { pr: true, columna: "revision", titulo: "Arregla el Audio" }),
@@ -142,6 +147,14 @@ describe("leer GitHub", () => {
     pintar();
     expect(boton()).toBe(false);
   });
+});
+
+it("sin repos en GitHub lo dice y no muestra un tablero vacío", async () => {
+  responder({ consultado: AHORA, fallos: [], productos: [], elementos: [] });
+  await abrir();
+  const html = pintar();
+  expect(html).toContain("Administrar repos");
+  expect(html).not.toContain("<select");
 });
 
 describe("filtros y columnas", () => {

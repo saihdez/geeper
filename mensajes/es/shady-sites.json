@@ -68,15 +68,14 @@
   "abrir": "Editar",
   "verla": "Ver web",
   "ajustes": "Descargar o publicar",
+  "ideaProducto": "Crea una web para {nombre}.",
   "ideaNombre": {
     "cafe": "Café o restaurante",
     "portafolio": "Portafolio",
     "evento": "Evento",
     "tienda": "Tienda",
     "servicios": "Servicios",
-    "lanzamiento": "Lanzamiento",
-    "delfin": "Delfín AI",
-    "booka": "Booka"
+    "lanzamiento": "Lanzamiento"
   },
   "idea": {
     "cafe": "Una página para mi café, con el menú, fotos del lugar y cómo llegar.",
@@ -84,9 +83,7 @@
     "evento": "Una página para mi evento, con cuenta regresiva, programa, lugar y confirmar asistencia.",
     "tienda": "Una página para vender mi producto, con sus beneficios, fotos y el botón de compra.",
     "servicios": "Una página para mis servicios, con lo que hago, cómo trabajo, preguntas y contacto.",
-    "lanzamiento": "Una página de «muy pronto» con cuenta regresiva y un aviso para enterarse del lanzamiento.",
-    "delfin": "Crea una web para Delfín AI con estilo oscuro como Dimerso, demo de WhatsApp y botón “Solicitar una demo”.",
-    "booka": "Crea una web para Booka con estilo claro como Farol, una agenda interactiva y botón “Conocer Booka”."
+    "lanzamiento": "Una página de «muy pronto» con cuenta regresiva y un aviso para enterarse del lanzamiento."
   },
   "replicar": {
     "titulo": "¿Te gusta otra web? Parte de ella",

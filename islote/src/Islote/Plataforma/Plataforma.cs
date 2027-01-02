@@ -67,6 +67,8 @@ public abstract class Sistema : IDisposable
     public virtual long? VueltaDelPortapapeles => null;
     /// <summary>¿Quien copió pidió que no se guarde?</summary>
     public virtual bool CopiaPrivada(IEnumerable<string> formatos) => formatos.Any(MarcasPrivadas.Contains);
+    /// <summary>La muesca de esa pantalla, o null si no tiene. `x` y `ancho` van en puntos.</summary>
+    public virtual Muesca? LeerMuesca(double x, double ancho) => null;
     public virtual void PrepararVentana(Avalonia.Controls.Window ventana) { }
     /// <summary>Al cerrarse, la isla devuelve el teclado a la ventana donde estaba la persona.</summary>
     public virtual void RecordarFoco(nint ventana) { }

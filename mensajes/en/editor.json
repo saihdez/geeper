@@ -180,7 +180,16 @@
     "noSePudo": "Couldn't prepare the preview: {error}",
     "etiqueta": "Live view of the video (version {version})",
     "ocultar": "Hide the small preview",
-    "pie": "Live · version {version} · {duracion}. It shows your changes right away: the review and the download are for the last video created."
+    "pie": "Live · version {version} · {duracion}. It shows your changes right away: the review and the download are for the last video created.",
+    "repetir": {
+      "empezar": "Repeat a part",
+      "hastaAqui": "Up to here",
+      "cancelar": "Cancel",
+      "dejar": "Stop repeating",
+      "repite": "Repeating from {desde} to {hasta}.",
+      "corto": "That part is too short. Let the video run a little longer and tap “Up to here”.",
+      "empieza": "Starts at {desde}. Play or move the video to where it ends and tap “Up to here”."
+    }
   },
   "plantillas": {
     "usos": "{n, plural, =0 {no projects} one {used by 1 project} other {used by # projects}}",
