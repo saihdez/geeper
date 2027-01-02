@@ -501,5 +501,15 @@
   "sistemaErrTelSinRed": "This PC is not connected to your network. Connect it to the same Wi-Fi as the phone.",
   "sistemaErrTelSinTailscale": "Tailscale is missing on this PC. Install it from tailscale.com, sign in and try again.",
   "sistemaErrTelTailscaleMudo": "Tailscale did not respond. Open it on this PC, check that it is connected and try again.",
-  "sistemaErrTelOcupado": "Tailscale already publishes something else on this PC, so it was left alone. Remove it from Tailscale and try again."
+  "sistemaErrTelOcupado": "Tailscale already publishes something else on this PC, so it was left alone. Remove it from Tailscale and try again.",
+  "sistemaErrPcsActiva": "First turn on “Computers” on this PC.",
+  "sistemaErrPcsYaTiene": "This PC already has a team. To move to another one, leave this one first.",
+  "sistemaErrPcsNoResponde": "That computer no longer responds. Check that it is on and Geeper is open.",
+  "sistemaErrPcsVersion": "That computer has another version of Geeper. Update both and try again.",
+  "sistemaErrPcsCodigo": "The code is wrong or has expired. Get another one on the other computer.",
+  "sistemaErrPcsRaro": "The other computer answered something Geeper does not understand. Update both and try again.",
+  "sistemaErrPcsPermisoLinux": "Tailscale needs permission for this. Open a terminal, type: sudo tailscale set --operator=$USER and try again.",
+  "sistemaPcsInterrumpido": "Interrupted: {nombre} stopped responding halfway through. Run it again whenever you like.",
+  "sistemaPcsEnviando": "Sending to {nombre}",
+  "sistemaPcsTrayendo": "Bringing back the finished video"
 }

@@ -3091,3 +3091,19 @@ licencia es AGPL-3.0. No se instaló ni se copió código. En su lugar, «Uso ah
   reparte entre ellos, y no cuenta lo que corre en Docker.
 - En WSL, procesador y memoria son los de Linux. En Mac no hay temperatura; las tarjetas AMD e Intel no se miden.
 - `tests/uso-equipo.test.ts` hace una medida real y va en `pnpm test:escritorio` (Windows, macOS y Linux).
+
+## 166. «Computadoras»: varias PC iguales que se reparten el trabajo, por Tailscale (2027-01-02)
+
+El plan por fases está en `docs/PLAN-COMPUTADORAS.md`.
+
+- **Sin una central.** Cada PC guarda sus proyectos, reparte su propia fila y ayuda a las demás. Si una se apaga, las
+  otras siguen. No se comparte la base ni la carpeta de datos: SQLite por red se daña.
+- **Sólo sale lo que tendría que esperar aquí**, a la PC libre más fuerte y con la misma versión del motor
+  (`firmaMotor`). Con otra versión el video podría salir distinto.
+- **Tailscale** (gratis, el mismo de «Teléfono») hace la red. La puerta escucha sólo en `127.0.0.1:3302` y se publica
+  con `tailscale serve --http`: WireGuard ya cifra, y con https el nombre de la PC quedaría en un registro público.
+- **Estar en la red no alcanza para mandar trabajo.** El equipo comparte una clave que pasa con un código de seis
+  cifras (10 minutos, un uso, cinco intentos). Cada pedido y cada respuesta van firmados con ella.
+- **El trabajo ajeno corre en un proceso aparte** con carpeta y base de usar y tirar. No ve los proyectos de esa PC, y
+  usa su candado de la tarjeta como cualquier otro trabajo.
+- **Si falla allá, se hace aquí.** Si la otra PC se apaga a mitad, queda «interrumpido» y lo relanza la persona.

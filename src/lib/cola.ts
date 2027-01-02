@@ -149,13 +149,15 @@ export async function encolar(proyectoId: string | null, tipo: TipoTrabajo, payl
   return trabajo;
 }
 
-export async function reclamar(motor: Motor, workerId: string) {
+/** `acepta`: sólo toma los que pasen esa prueba (lo que se manda a otra PC, worker/pcs-reparto.ts). */
+export async function reclamar(motor: Motor, workerId: string, acepta?: (t: { tipo: string; payload: unknown }) => boolean) {
   const candidatos = await db.trabajo.findMany({
     where: { motor, estado: "pendiente", OR: [{ noAntesDe: null }, { noAntesDe: { lte: new Date() } }] },
     orderBy: [{ prioridad: "desc" }, { creado: "asc" }],
-    take: 5,
+    take: acepta ? 20 : 5,
   });
   for (const c of candidatos) {
+    if (acepta && !acepta(c)) continue;
     const r = await db.trabajo.updateMany({
       where: { id: c.id, estado: "pendiente" },
       data: {
@@ -265,6 +267,14 @@ export class Espera extends Error {
   constructor(public hasta: Date, public etapa: string) {
     super(etapa);
     this.name = "Espera";
+  }
+}
+
+/** Lo que lanza quien corre un trabajo en otra PC si ésta se apaga a mitad: lo relanza la persona. */
+export class Interrumpido extends Error {
+  constructor(motivo: string) {
+    super(motivo);
+    this.name = "Interrumpido";
   }
 }
 

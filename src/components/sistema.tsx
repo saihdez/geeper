@@ -19,6 +19,7 @@ import { useFraseServidor } from "@/i18n/textos";
 import { Secciones } from "./ventanas";
 import { EnLinea } from "./en-linea";
 import { Telefono } from "./telefono";
+import { Computadoras } from "./computadoras";
 import { UsoDelEquipo } from "./uso-equipo";
 
 interface Chequeo { nombre: string; ok: boolean; aviso?: boolean; detalle: string; arreglo?: string; reparo?: string }
@@ -226,6 +227,7 @@ export function Sistema() {
         { id: "uso", titulo: t("secciones.uso"), perezoso: true, contenido: <UsoDelEquipo /> },
         { id: "en-linea", titulo: t("secciones.enLinea"), perezoso: true, contenido: <EnLinea /> },
         !ES_WEB && { id: "telefono", titulo: t("secciones.telefono"), perezoso: true, contenido: <Telefono /> },
+        !ES_WEB && { id: "computadoras", titulo: t("secciones.computadoras"), perezoso: true, contenido: <Computadoras /> },
         { id: "estudio", titulo: t("secciones.estudio"), contenido: <PrepararEstudio alTerminar={() => void recargar()} /> },
         !ES_WEB && { id: "ia", titulo: t("secciones.ia"), contenido: <><ModelosIaBajar /><IaNemotron /></> },
         { id: "espacio", titulo: t("secciones.espacio"), contenido: <LiberarEspacio /> },

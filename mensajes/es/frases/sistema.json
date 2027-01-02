@@ -501,5 +501,15 @@
   "sistemaErrTelSinRed": "Esta PC no está conectada a tu red. Conéctala al mismo Wi-Fi que el teléfono.",
   "sistemaErrTelSinTailscale": "Falta Tailscale en esta PC. Instálalo desde tailscale.com, entra con tu cuenta y prueba otra vez.",
   "sistemaErrTelTailscaleMudo": "Tailscale no respondió. Ábrelo en esta PC, revisa que esté conectado y prueba otra vez.",
-  "sistemaErrTelOcupado": "Tailscale ya publica otra cosa en esta PC, así que no la cambié. Quítala de Tailscale y prueba otra vez."
+  "sistemaErrTelOcupado": "Tailscale ya publica otra cosa en esta PC, así que no la cambié. Quítala de Tailscale y prueba otra vez.",
+  "sistemaErrPcsActiva": "Primero activa «Computadoras» en esta PC.",
+  "sistemaErrPcsYaTiene": "Esta PC ya tiene un equipo. Para pasar a otro, primero sal de éste.",
+  "sistemaErrPcsNoResponde": "Esa computadora ya no responde. Revisa que esté encendida y con Geeper abierto.",
+  "sistemaErrPcsVersion": "Esa computadora tiene otra versión de Geeper. Actualiza las dos y prueba otra vez.",
+  "sistemaErrPcsCodigo": "El código no es correcto o ya venció. Pide otro en la otra computadora.",
+  "sistemaErrPcsRaro": "La otra computadora contestó algo que Geeper no entiende. Actualiza las dos y prueba otra vez.",
+  "sistemaErrPcsPermisoLinux": "Tailscale necesita permiso para esto. Abre una terminal, escribe: sudo tailscale set --operator=$USER y prueba otra vez.",
+  "sistemaPcsInterrumpido": "Interrumpido: {nombre} dejó de responder a mitad del trabajo. Relánzalo cuando quieras.",
+  "sistemaPcsEnviando": "Enviando a {nombre}",
+  "sistemaPcsTrayendo": "Trayendo el video terminado"
 }
