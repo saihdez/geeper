@@ -19,6 +19,10 @@ vi.mock("@/components/comun", async (original) => ({
   useSondeo: () => ({ datos: estado.datos, error: estado.error, recargar: async () => {} }),
 }));
 vi.mock("@/components/anuncios/elegir-negocio", () => ({ useNegociosMarketing: () => ({ datos: estado.negocios }) }));
+// Los productos son los repos de la persona: aquí, tres con nombre.
+vi.mock("@/components/use-productos", () => ({
+  useProductos: () => ({ productos: [{ id: "booka", nombre: "Booka" }, { id: "delfin", nombre: "Delfín" }, { id: "farol", nombre: "Farol" }], error: null }),
+}));
 
 import { Calendario, Detalle } from "@/components/anuncios/agenda";
 

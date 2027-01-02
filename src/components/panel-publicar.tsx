@@ -7,7 +7,8 @@ import { useFraseServidor } from "@/i18n/textos";
 import { useEffect, useState } from "react";
 import { useNombreForma, type Traductor } from "@/i18n/ajustes";
 import { AVISO_DESPERTANDO, Aviso, Estado, archivo, fecha, numero, pedir, postJson, useSondeo } from "./comun";
-import { PRODUCTOS_DIMERSO, ProductoDimerso } from "@/lib/anuncios/esquema";
+import { ProductoDimerso } from "@/lib/anuncios/esquema";
+import { OpcionesProductos } from "./opciones-productos";
 import { textoVpn, type CuentaInfo, type DatosCuentas, type RedInfo } from "./cuentas";
 import { FormCifras } from "./estadisticas";
 import { textoCreditos, type DatosCreditos } from "@/lib/creditos-texto";
@@ -479,7 +480,7 @@ export function PanelPublicar({ proyectoId, render, nombre, tema, publicaciones,
         <div>
           <label className="etiqueta" htmlFor="publicar-producto">{t("deQueProducto")}</label>
           <select id="publicar-producto" className="campo sm:max-w-xs" value={productoElegido ?? ""} onChange={(e) => setProducto(ProductoDimerso.safeParse(e.target.value).data ?? null)}>
-            {Object.entries(PRODUCTOS_DIMERSO).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+            <OpcionesProductos actual={productoElegido} />
             <option value="">{t("otroNinguno")}</option>
           </select>
           <p className="mt-1 text-xs text-tenue">{propuesto?.deCampana ? `${t("deCampana")} ` : ""}{t("calendario")}</p>

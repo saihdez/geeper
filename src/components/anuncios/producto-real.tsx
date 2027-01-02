@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { PRODUCTOS_DIMERSO, type Afirmacion } from "@/lib/anuncios/esquema";
+import type { Afirmacion } from "@/lib/anuncios/esquema";
+import { nombreDeProducto } from "@/lib/productos";
 import { avisoDeConsulta, fechaCorta } from "@/lib/anuncios/producto-real";
 import { Aviso, archivo, haceCuanto, pedir } from "../comun";
 import type { Ctx } from "./campana";
@@ -30,7 +31,9 @@ export function useConsolaConectada(): boolean {
 
 function nombreDe(ctx: Ctx): string | null {
   const p = ctx.datos.brief.productoDimerso;
-  return p ? PRODUCTOS_DIMERSO[p] : null;
+  if (!p) return null;
+  // La marca de una campaña de producto es el nombre del producto (el de su repo).
+  return ctx.datos.brief.marca.trim() || nombreDeProducto(p);
 }
 
 /** Ejecuta una acción que responde { ok, mensaje } y guarda el resultado para mostrarlo. */

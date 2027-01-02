@@ -22,7 +22,6 @@ export type IdUbicacion =
   | "facebook-reels" | "facebook-stories" | "facebook-feed" | "linkedin-video";
 export type IdVariable = "gancho" | "oferta" | "cta" | "formato" | "voz" | "plantilla" | "otra";
 export type IdUnidad = "usuario" | "geo" | "campana";
-export type IdProducto = "farol" | "booka" | "delfin";
 
 /** El botón del anuncio se guarda con su texto en español; este es su id en los mensajes. */
 const ID_BOTON: Record<string, "masInfo" | "comprar" | "registrarte" | "descargar" | "reservar" | "contactar" | "verMas" | "suscribirte" | "instalar"> = {
@@ -46,7 +45,6 @@ export function useCatalogoAnuncios() {
     ubicacion,
     objetivo: (id: IdObjetivo) => t(`objetivos.${id}`),
     categoria: (id: IdCategoria) => t(`categorias.${id}`),
-    producto: (id: IdProducto) => t(`productos.${id}`),
     variable: (id: IdVariable) => t(`variables.${id}`),
     unidad: (id: IdUnidad) => t(`unidades.${id}`),
     boton: (texto: string) => { const id = ID_BOTON[texto]; return id ? t(`botones.${id}`) : texto; },

@@ -10,6 +10,7 @@ import { Aviso, Cargando, pedir, postJson } from "./comun";
 import { FilaMarca, Insignia, MuestraMarca } from "./fila-marca";
 import { MenuOpciones } from "./menu-opciones";
 import { useIdentidades } from "./identidad-marca";
+import { descargarNegocios, LlevarNegocios } from "./llevar-negocios";
 import { MiNegocio } from "./mi-negocio";
 import { sinProtocolo, usePaginas } from "./pagina-marca";
 import { Plantillas } from "./plantillas";
@@ -40,6 +41,16 @@ export function Negocios({ nuevoEstilo, abrirEstilo }: { nuevoEstilo?: boolean; 
     }
   }
 
+  async function exportar(id?: string) {
+    setAviso(null);
+    try {
+      const sinLogo = await descargarNegocios(id);
+      if (sinLogo.length) setAviso(t("sinLogo", { nombres: sinLogo.join(", ") }));
+    } catch (e) {
+      setAviso(e instanceof Error ? e.message : String(e));
+    }
+  }
+
   if (editando) return <EditorNegocio editando={editando} lista={lista} alCerrar={() => setEditando(null)} />;
 
   const enUso = lista ? negocioActivo(lista) : null;
@@ -62,6 +73,7 @@ export function Negocios({ nuevoEstilo, abrirEstilo }: { nuevoEstilo?: boolean; 
     <TarjetaMarca
       negocio={n} detalle={detalle(n, productos)} usando={n.id === enUso?.id} correr={(a) => void correr(a)}
       alEditar={() => setEditando(n)} alAgregarProducto={() => setEditando({ productoDe: n })} alAgregarCliente={() => setEditando({ clienteDe: n })}
+      alExportar={ES_WEB ? undefined : () => void exportar(n.id)}
     />
   );
   const debajo = (etiqueta: string, suyos: Negocio[], pintar: (x: Negocio) => React.ReactNode) => suyos.length > 0 && (
@@ -84,7 +96,8 @@ export function Negocios({ nuevoEstilo, abrirEstilo }: { nuevoEstilo?: boolean; 
       {!lista && !error && <Cargando>{t("cargando")}</Cargando>}
       <Secciones grupo="negocio" etiqueta={t("titulo")} porDefecto={nuevoEstilo || abrirEstilo ? "identidad" : "marcas"} listo={!!lista} items={[
         { id: "marcas", titulo: t("tusMarcas"), contenido: lista && (
-          lista.negocios.length === 0 ? <p className="text-sm text-tenue">{t("ninguno")}</p> : (
+          <div className="space-y-4">
+            {lista.negocios.length === 0 ? <p className="text-sm text-tenue">{t("ninguno")}</p> : (
             <ul className="space-y-2" aria-label={t("tusMarcas")}>
               {familias(lista).map(({ negocio, productos }) => (
                 <li key={negocio.id} className="space-y-2">
@@ -94,7 +107,9 @@ export function Negocios({ nuevoEstilo, abrirEstilo }: { nuevoEstilo?: boolean; 
                 </li>
               ))}
             </ul>
-          )
+            )}
+            {!ES_WEB && <LlevarNegocios hay={lista.negocios.length > 0} exportar={() => void exportar()} />}
+          </div>
         ) },
         enUso && { id: "enuso", titulo: enUso.nombre, contenido: <MiNegocio key={enUso.id} negocio={enUso} alEditar={() => setEditando(enUso)} /> },
         { id: "identidad", titulo: t("estilos"), contenido: <Plantillas abrirNueva={nuevoEstilo} abrirEstilo={abrirEstilo} /> },
@@ -142,8 +157,10 @@ function EditorNegocio({ editando, lista, alCerrar }: { editando: Editando; list
   );
 }
 
-function TarjetaMarca({ negocio: n, detalle, usando, correr, alEditar, alAgregarProducto, alAgregarCliente }: {
+function TarjetaMarca({ negocio: n, detalle, usando, correr, alEditar, alAgregarProducto, alAgregarCliente, alExportar }: {
   negocio: Negocio; detalle: string; usando: boolean; correr: (a: AccionNegocios) => void; alEditar: () => void; alAgregarProducto: () => void; alAgregarCliente: () => void;
+  /** Sin él (en la web), no se ofrece: los perfiles viven en la PC. */
+  alExportar?: () => void;
 }) {
   const t = useTranslations("ajustes.negocios");
   const router = useRouter();
@@ -158,6 +175,7 @@ function TarjetaMarca({ negocio: n, detalle, usando, correr, alEditar, alAgregar
           { texto: t("catalogo"), alPulsar: () => router.push(`/negocios/marketing?negocio=${n.id}&traer=1`) },
           ...(n.empresa || n.clienteDe ? [] : [{ texto: t("agregarProducto"), alPulsar: alAgregarProducto }]),
           ...(n.clienteDe ? [] : [{ texto: t("agregarCliente"), alPulsar: alAgregarCliente }]),
+          ...(alExportar ? [{ texto: t("exportar"), alPulsar: alExportar }] : []),
           { texto: t("borrar"), peligro: true, alPulsar: () => { if (confirm(t("confirmarBorrar", { nombre: n.nombre }))) correr({ accion: "borrar", id: n.id }); } },
         ]} />
       </FilaMarca>

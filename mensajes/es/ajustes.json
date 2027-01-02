@@ -1094,7 +1094,18 @@
     "proponerBoton": "Proponer",
     "propone": "Esto propone la IA. Toca lo que NO quieras y guarda el resto.",
     "guardarMarcado": "Guardar lo marcado",
-    "descartar": "Descartar"
+    "descartar": "Descartar",
+    "nuncaAyuda": "Un anuncio que diga algo de esta lista no se publica, y la IA tampoco lo escribe. Si esta marca es un producto de otra, también vale lo que esa otra nunca dice. Termina con * para cubrir todas las formas de una palabra: revolucion* cubre «revolucionar» y «revolución»."
+  },
+  "revisionPrecios": {
+    "titulo": "Antes de publicar un precio",
+    "intro": "Si tus precios aparecen en varios lugares (tu página, tu sistema de cobro, una lista), pide que se comparen antes de publicar un anuncio que diga uno. Así un precio viejo no sale en un video.",
+    "revisar": "Revisar los precios antes de publicar",
+    "lugares": "Dónde compararlos (uno por línea)",
+    "ejLugares": "Ej.: Mi página de precios\nLa lista impresa\nMi sistema de cobro",
+    "lugaresAyuda": "Hasta {n} lugares. En la revisión del anuncio marcas que coinciden en todos.",
+    "cada": "Volver a revisarlos cada",
+    "dias": "días"
   },
   "pasoDiferencia": {
     "frases": {
@@ -1165,7 +1176,26 @@
     "agregarClienteDe": "Agregar un cliente de {nombre}",
     "clientesDe": "Clientes de {nombre}",
     "esClienteDe": "cliente de {nombre}",
-    "conClientes": "{n, plural, one {1 cliente} other {# clientes}}"
+    "conClientes": "{n, plural, one {1 cliente} other {# clientes}}",
+    "exportar": "Exportar para otra PC",
+    "sinLogo": "El archivo se descargó, pero sin el logo de {nombres}: pesa demasiado o ya no está. Súbelo a mano en la otra PC."
+  },
+  "llevarNegocios": {
+    "titulo": "Trabajar en otra PC",
+    "intro": "Exporta tus empresas a un archivo e impórtalo en el Geeper de la otra PC. Lleva los productos, los clientes, los datos, cómo hablas y el marketing. No lleva tus videos ni campañas, las cuentas de redes, ni el contacto y las notas de tus clientes.",
+    "importar": "Importar",
+    "exportarTodo": "Exportar todo",
+    "muyGrande": "Ese archivo es demasiado grande para ser una empresa exportada de Geeper.",
+    "noSirve": "Ese archivo no es una empresa exportada de Geeper.",
+    "vista": "Lo que va a cambiar",
+    "exportado": "Exportado: {fecha}",
+    "nuevos": "Se agregan:",
+    "actualizados": "Ya están en esta PC y se actualizan:",
+    "reemplaza": "Sus datos se reemplazan por los del archivo. Si aquí hiciste cambios después de exportarlo, se pierden. Antes, Geeper guarda una copia de cómo están ahora.",
+    "confirmar": "Importar ahora",
+    "importando": "Importando…",
+    "cancelar": "Cancelar",
+    "listo": "{n, plural, one {Listo: 1 negocio importado.} other {Listo: # negocios importados.}}"
   },
   "datosNegocio": {
     "palabras": "Palabras que se escriben así (separadas con comas)",
@@ -1379,8 +1409,8 @@
       "tipo": "Este negocio es",
       "propio": "Mío",
       "cliente": "De un cliente",
-      "productoDimerso": "Producto de Dimerso",
-      "noEsDimerso": "No es de Dimerso",
+      "productoDimerso": "¿Es uno de tus productos?",
+      "noEsDimerso": "No, es otro negocio",
       "contacto": "Contacto del cliente",
       "contactoAyuda": "Nombre y cómo hablarle. Sólo lo ves tú.",
       "espacioFarol": "Su espacio en Farol",

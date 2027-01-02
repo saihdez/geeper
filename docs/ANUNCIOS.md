@@ -59,6 +59,8 @@ cuentas de anuncios; eso sería otro producto. La tabla de voz de marca → esti
 | Copy | Llamado a la acción | Falla sin CTA; pasa si el guion lo dice; si no, «sin saber» (la tarjeta final puede bastar) |
 | Copy | Afirmaciones con prueba | Heurística sobre gancho, promesa, guion, CTA y textos en pantalla; «sin saber» si alguna no coincide con una afirmación aprobada; «no aplica» si no hay |
 | Copy | Pruebas citadas aprobadas | Falla si el concepto cita afirmaciones sin aprobar o borradas |
+| Copy | Nada de lo que nunca se dice | Sólo si el perfil del negocio tiene «Lo que nunca dirías» (y su empresa, si es un producto). Falla si el texto o los textos en pantalla usan una de esas frases. Frena la publicación |
+| Copy | Precios revisados | Sólo si el perfil pide «Revisar los precios antes de publicar» y el texto dice un precio. Manual, una vez por campaña (clave `precios`), con los lugares donde compararlo; vuelve a «sin saber» pasado el plazo del perfil. Sin «pasa», no se publica |
 | Video | Video del concepto | Falla sin proyecto vinculado |
 | Video | Render con QC aprobado | Último render de la versión actual |
 | Video | Se entiende sin sonido | Regla `subtitulos` del QC |
@@ -231,8 +233,8 @@ real», «Preguntarle a <Producto>», capturas) y la regla de no inventar: `docs
   nuevo. **Base:** `pnpm run db:push` una vez; si no se corre, `src/lib/db.ts` agrega la columna sola al
   abrir la base (`COLUMNAS_NUEVAS`), igual que en la app de escritorio.
 - **Campos nuevos** (con valor por defecto, las campañas guardadas cargan igual): `brief.productoDimerso`
-  (`farol | booka | delfin | null`, «¿De qué producto de Dimerso es?» en Tu negocio y, opcional, en el
-  asistente) y `prueba.gasto` + `prueba.moneda` (en Comparar → Resultados; unidades mayores, máximo
+  (el id de uno de tus repos o `null`; hasta 2026-12-29 era `farol | booka | delfin | null`. «¿De cuál de tus
+  productos es?» en Tu negocio y, opcional, en el asistente) y `prueba.gasto` + `prueba.moneda` (en Comparar → Resultados; unidades mayores, máximo
   10 000 000; moneda de 3 letras, USD por defecto).
 - **Gasto en centésimas para todas las monedas:** `Math.round(gasto * 100)`, también en JPY o CLP, que no
   usan centavos. La consola muestra los montos dividiendo por 100 y formateando con la moneda, así que
@@ -276,11 +278,16 @@ real», «Preguntarle a <Producto>», capturas) y la regla de no inventar: `docs
 
 ## 12. Plantillas de campaña y calendario (2026-12-09)
 
-«Anuncios → Desde una plantilla» (`/anuncios/plantillas`) arma una campaña completa a partir de un producto
-de Dimerso, las plataformas y un calendario. Todo está en `src/lib/paquetes/` y es puro (sin base ni red).
+«Anuncios → Desde una plantilla» (`/anuncios/plantillas`) arma una campaña completa a partir de uno de los
+productos de la persona, las plataformas y un calendario. Todo está en `src/lib/paquetes/` y es puro (sin base ni red).
 
-- **Producto × plataforma** (`catalogo.ts`): cuatro mensajes por producto (Farol, Booka, Delfín), sacados de
-  lo que cada README dice de sí mismo. Cada plataforma (`PERFILES`) decide qué partes del mensaje dice y en
+- **Los productos son tus repos** (desde 2026-12-29, DECISIONES §155): uno por cada repo en uso de ShadyAI
+  («Tus repos», `src/servicios/repos-usuario.ts`). `src/servicios/productos.ts` lee de cada uno su README
+  (`README.es.md` primero), `package.json` y, si lo trae, `geeper-producto.json` (esquema `ProductoEscrito` en
+  `src/lib/productos.ts`: nombre, qué hace, público, botón, enlace, plataformas, calendario, funciones, temas y
+  plantillas de clientes). Sin red ni IA. Ya no hay productos fijos en el código. `GET /api/productos`.
+- **Producto × plataforma** (`catalogo.ts`, `infoProducto()`): los temas que trae escritos el repo o uno por cada
+  función de su README (hasta cuatro, con marcos PAS, BAB, AIDA y FAB), sin inventar nada más. Cada plataforma (`PERFILES`) decide qué partes del mensaje dice y en
   qué orden (gancho, problema, promesa, prueba, llamado), la hora de partida, cuántas etiquetas y consejos.
   Las afirmaciones nacen **sin aprobar**: la revisión pide la prueba. No hay cifras inventadas.
 - **Secciones de Geeper:** cada idea lleva `seccion` (`secciones.ts`): Nuevo video, Avatares, Clips, Escenas 3D,
@@ -292,16 +299,17 @@ de Dimerso, las plataformas y un calendario. Todo está en `src/lib/paquetes/` y
   igual) y se ven y editan en la pestaña «Calendario» de la campaña.
 - **Es un plan, no una subida:** no crea `Publicacion`, porque ésta necesita un render y una cuenta. La
   publicación real sigue siendo «Publicar en redes» del proyecto; cada fila enlaza al video cuando existe.
-- **Clientes** (`clientes.ts`): un tipo de negocio por producto (belleza con Booka, mensajes con Delfín, pyme con
-  Farol), que habla en nombre del negocio (`{negocio}`) y de sus clientes. La campaña de un cliente sale con
+- **Clientes** (`clientes.ts`): los tipos de negocio que trae escritos el repo o uno genérico («Un negocio que
+  usa …», con sus funciones), que habla en nombre del negocio (`{negocio}`) y de sus clientes. La campaña de un cliente sale con
   `productoDimerso = null` y estilo vacío; ojo: el nombre del negocio viaja a la consola como `marca`.
 - **Listo para usar:** la pantalla sólo pide lo que nadie más puede decidir, en este orden: producto, para
   quién (y nombre del negocio), enlace del botón, lunes de inicio y la confirmación de que las afirmaciones
   son ciertas (sin ella quedan sin aprobar). Lo demás viene elegido (`recomendado()`): plataformas y calendario
-  según el público de cada producto o negocio, el enlace de Booka (su apartado en dimerso.com), la prueba de cada
+  según el público de cada producto o negocio, el enlace que dice su repo (si lo dice), la prueba de cada
   afirmación (su fuente), textos listos para pegar en las piezas de Escenas 3D, Workflows e Invitaciones y la
   pestaña «Comparar» ya armada (control, variantes, métrica, regla de parada y fechas). Cambiar el producto o
-  el tipo de negocio vuelve todo a lo recomendado. Farol y Delfín no tienen enlace conocido: se pide.
+  el tipo de negocio vuelve todo a lo recomendado. Sin enlace en el repo, se pide. Sin repos, la pantalla
+  lleva a ShadyAI para sumarlos.
 - **Pendiente:** estilos de canal propios por producto (colores y logo reales: los pone el dueño) y más
   tipos de cliente.
 
@@ -309,7 +317,7 @@ de Dimerso, las plataformas y un calendario. Todo está en `src/lib/paquetes/` y
 
 «Anuncios → Calendario» (`/anuncios/calendario`) junta en un solo lugar lo planeado en la pestaña «Calendario» de
 cada campaña y las publicaciones reales, por mes o por semana (en el teléfono, una agenda con los días que tienen
-algo). Filtros de producto (Farol, Booka, Delfín o sin producto), red y campaña; todo queda en la dirección
+algo). Filtros de producto (tus repos, más los de campañas guardadas, o sin producto), red y campaña; todo queda en la dirección
 (`?vista=semana&fecha=&negocio=&producto=&red=&campana=`). El filtro de negocio aparece si hay más de uno.
 
 - **Datos:** `GET /api/anuncios/agenda?desde=&hasta=` (como mucho 62 días) arma `src/lib/anuncios/agenda.ts`; las
@@ -322,7 +330,7 @@ algo). Filtros de producto (Farol, Booka, Delfín o sin producto), red y campañ
   `PATCH /api/anuncios/<id>/calendario` que «Tu semana» y avisa a la consola. «Abrir la campaña» abre su
   pestaña Calendario (`?pestana=calendario`, sirve para cualquier pestaña).
 - **Colores:** violeta planeado, azul programada o subiendo, verde publicada o hecha, rojo falló; un punto de
-  color por producto (ámbar Farol, rosa Booka, cian Delfín).
+  color por producto (siempre el mismo para cada uno, sacado de su id).
 
 ## 14. Marketing por negocio y piloto (2026-12-16)
 

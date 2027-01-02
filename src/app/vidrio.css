@@ -1,5 +1,5 @@
 /*
- * Aspecto de vidrio (docs/DECISIONES.md §157): un fondo con luz de color, el menú como una pieza que flota y
+ * Aspecto de vidrio (docs/DECISIONES.md §159): un fondo con luz de color, el menú como una pieza que flota y
  * tarjetas translúcidas. Idea de «Liquid Glass» de Mystify (MIT), hecha desde cero con CSS.
  *
  * Va encima de globals.css y tema-claro.css, sobre las clases que ya usa toda la app: una pantalla nueva lo

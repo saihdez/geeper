@@ -1153,7 +1153,7 @@ Reproductor de Spotify de escritorio, en Rust. Se leyó el código; no se compil
   de la diferencia en LUFS sobre los primeros 16 s de las 24 canciones de `audio-libre/`.
 - La idea de su «A-B repeat»: «Repetir un pedazo» en «En vivo» (`src/lib/repetir.ts`). La repetición la hace el
   player de Hyperframes, que ya trae `rangeStart`, `rangeEnd` y `loop`.
-- El aspecto «Liquid Glass», rehecho desde cero en CSS (`src/app/vidrio.css`, `docs/DECISIONES.md` §157). No se copió
+- El aspecto «Liquid Glass», rehecho desde cero en CSS (`src/app/vidrio.css`, `docs/DECISIONES.md` §159). No se copió
   código, imágenes ni letras suyas.
 
 **No traído**

@@ -1,43 +1,11 @@
 import { constants } from "node:fs";
 import { access } from "node:fs/promises";
-import os from "node:os";
 import path from "node:path";
 import { correr } from "../../src/lib/proceso";
+import { elegidoParaMapas } from "../../src/servicios/repos-usuario";
 
-const origen = /^(?:https:\/\/github\.com\/|(?:ssh:\/\/)?git@github\.com[:/])([\w.-]+\/[\w.-]+?)(?:\.git)?$/i;
-
-export function destinoGithub(remoto: string) {
-  return origen.exec(remoto)?.[1];
-}
-
-export function propioPorOrigen(remoto: string, usuario: string, ruta: string) {
-  const cuenta = destinoGithub(remoto)?.split("/")[0]?.toLowerCase();
-  if (!cuenta) return false;
-  const dimerso = path.join(os.homedir(), "dev", "dimerso");
-  return cuenta === usuario.toLowerCase() || (cuenta === "dimerso-global" &&
-    [dimerso, path.join(dimerso, "products")].includes(path.dirname(ruta)));
-}
-
-/** Consulta local. El llamador decide qué carpetas son candidatas para cada lista. */
-export async function conReposPropios(activos: Record<string, string>, manuales: Record<string, string>, geeper?: string) {
-  const candidatos = Object.entries(activos).filter(([n, r]) => !elegidoParaMapas(n, r, manuales, geeper));
-  if (!candidatos.length) return manuales;
-  const consultar = async (cmd: string, args: string[], cwd: string) => {
-    const r = await correr(cmd, args, { cwd, permitirFallo: true, timeout: 5000, signal: null }).catch(() => null);
-    return r?.codigo === 0 ? r.stdout.trim() : "";
-  };
-  const usuario = await consultar("gh", ["config", "get", "user", "-h", "github.com"], os.homedir());
-  const propios = await Promise.all(candidatos.map(async ([, ruta]) => {
-    const remoto = await consultar("git", ["remote", "get-url", "--push", "--all", "origin"], ruta);
-    return propioPorOrigen(remoto, usuario, ruta);
-  }));
-  return { ...Object.fromEntries(candidatos.filter((_, i) => propios[i])), ...manuales };
-}
-
-// Descubrir una carpeta en ~/dev no supone permiso para cambiarla.
-export function elegidoParaMapas(nombre: string, ruta: string, configurados: Record<string, string>, geeper?: string) {
-  return (nombre === "geeper" && ruta === geeper) || configurados[nombre] === ruta;
-}
+// Qué repo es de la persona vive en src/servicios/repos-usuario.ts: lo comparten ShadyAI y los productos.
+export { conReposPropios, destinoGithub, elegidoParaMapas, propioPorOrigen } from "../../src/servicios/repos-usuario";
 
 /** Comprobaciones locales de solo lectura. Git puede tener identidades distintas en cada copia. */
 export async function impedimentoGit(cwd: string): Promise<string | null> {

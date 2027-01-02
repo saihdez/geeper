@@ -9,7 +9,7 @@ import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { UBICACIONES } from "@/lib/anuncios/catalogo";
-import { PRODUCTOS_DIMERSO } from "@/lib/anuncios/esquema";
+import { OpcionesProductos } from "./opciones-productos";
 import {
   ESTADOS_CLIENTE,
   METRICAS_META,
@@ -152,7 +152,7 @@ function MarketingDe({ id }: { id: string }) {
           <Campo etiqueta={t("quien.productoDimerso")}>
             <select className="campo" value={m.productoDimerso ?? ""} onChange={(e) => cambiar((x) => ({ ...x, productoDimerso: (e.target.value || null) as MarketingNegocio["productoDimerso"] }))}>
               <option value="">{t("quien.noEsDimerso")}</option>
-              {Object.entries(PRODUCTOS_DIMERSO).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              <OpcionesProductos actual={m.productoDimerso} />
             </select>
           </Campo>
         </div>

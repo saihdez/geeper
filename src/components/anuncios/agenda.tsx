@@ -29,11 +29,12 @@ import {
   type VistaAgenda,
 } from "@/lib/anuncios/agenda-vista";
 import { SECCIONES_PIEZA } from "@/lib/paquetes/secciones";
+import { IdProducto, nombreDeProducto } from "@/lib/productos";
+import { useProductos } from "../use-productos";
 import { Aviso, Cargando, pedir, useSondeo } from "../comun";
 import { useNegociosMarketing } from "./elegir-negocio";
 import { TODOS, useNegocioPedido } from "../de-negocio";
 
-const PRODUCTOS = ["farol", "booka", "delfin"] as const;
 /** En el mes, cuántos videos caben por día; los demás quedan en «+N más», que abre esa semana. */
 const POR_DIA_EN_EL_MES = 3;
 
@@ -46,8 +47,9 @@ const TONOS: Record<Tono, string> = {
   fallo: "border-red-500/70 bg-red-500/20",
   apagado: "border-slate-500/40 bg-slate-500/10 opacity-60",
 };
-/** Un punto de color por producto, para distinguirlos cuando se ven todos juntos. */
-const PUNTO = { farol: "bg-amber-400", booka: "bg-pink-400", delfin: "bg-cyan-400" } as const;
+/** Un punto de color por producto, para distinguirlos cuando se ven todos juntos (siempre el mismo para cada uno). */
+const PUNTOS = ["bg-amber-400", "bg-pink-400", "bg-cyan-400", "bg-lime-400", "bg-violet-400", "bg-orange-400"] as const;
+const punto = (id: string) => PUNTOS[[...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % PUNTOS.length];
 const CORTO: Record<RedAgenda, string> = { youtube: "YT", tiktok: "TT", instagram: "IG", facebook: "FB", linkedin: "IN" };
 
 const dos = (n: number) => String(n).padStart(2, "0");
@@ -65,7 +67,7 @@ function useFiltros() {
   const vista: VistaAgenda = q.get("vista") === "semana" ? "semana" : "mes";
   const fecha = q.get("fecha");
   const filtros: FiltrosAgenda = {
-    producto: producto === NINGUNO || (PRODUCTOS as readonly string[]).includes(producto ?? "") ? (producto as FiltrosAgenda["producto"]) : null,
+    producto: producto === NINGUNO || IdProducto.safeParse(producto).success ? (producto as FiltrosAgenda["producto"]) : null,
     red: (REDES_AGENDA as readonly string[]).includes(red ?? "") ? (red as RedAgenda) : null,
     campana: q.get("campana") || null,
     negocio: null,
@@ -213,6 +215,9 @@ function BarraVista({ vista, dia, titulo, resumen, ir }: { vista: VistaAgenda; d
 /** Los filtros de negocio, producto, red y campaña, y «Quitar filtros». */
 function BarraFiltros({ filtros, negocio, negocios, campanas, conFiltros, ir }: { filtros: FiltrosAgenda; negocio: string; negocios: Negocios; campanas: Agenda["campanas"]; conFiltros: boolean; ir: (c: Cambios) => void }) {
   const t = useTranslations("anuncios.agenda");
+  const { productos } = useProductos();
+  // Tus repos y, además, los productos de campañas guardadas cuyo repo ya no está en la lista.
+  const ids = [...new Set([...(productos ?? []).map((p) => p.id), ...campanas.flatMap((c) => (c.producto ? [c.producto] : []))])];
   return (
     <div className="flex flex-wrap items-end gap-2">
       {(negocios?.negocios.length ?? 0) > 1 && (
@@ -220,7 +225,7 @@ function BarraFiltros({ filtros, negocio, negocios, campanas, conFiltros, ir }: 
           opciones={[{ v: "", n: t("filtros.todos") }, ...(negocios?.negocios ?? []).map((x) => ({ v: x.negocio.id, n: x.negocio.nombre }))]} />
       )}
       <Filtro etiqueta={t("filtros.producto")} valor={filtros.producto ?? ""} cambiar={(v) => ir({ producto: v || null, campana: null })}
-        opciones={[{ v: "", n: t("filtros.todos") }, ...PRODUCTOS.map((p) => ({ v: p, n: t(`productos.${p}`) })), { v: NINGUNO, n: t("filtros.sinProducto") }]} />
+        opciones={[{ v: "", n: t("filtros.todos") }, ...ids.map((p) => ({ v: p, n: nombreDeProducto(p, productos ?? undefined) })), { v: NINGUNO, n: t("filtros.sinProducto") }]} />
       <Filtro etiqueta={t("filtros.red")} valor={filtros.red ?? ""} cambiar={(v) => ir({ red: v || null })}
         opciones={[{ v: "", n: t("filtros.todas") }, ...REDES_AGENDA.map((r) => ({ v: r, n: t(`redes.${r}`) }))]} />
       <Filtro etiqueta={t("filtros.campana")} valor={filtros.campana ?? ""} cambiar={(v) => ir({ campana: v || null })}
@@ -323,14 +328,15 @@ function Ficha({ item, hora, abrir, grande, entera }: { item: ItemAgenda; hora: 
   const estado = useEstado()(item);
   const titulo = item.titulo || t("sinTitulo");
   const tono = tonoDe(item);
+  const { productos } = useProductos();
   return (
     <button type="button" onClick={() => abrir(item)} title={`${titulo} · ${t(`redes.${item.red}`)} · ${estado}`}
       className={`flex w-full min-w-0 ${entera ? "flex-wrap" : ""} items-baseline gap-1 rounded-md border px-1.5 text-left transition-colors hover:brightness-125 ${grande ? "py-1.5 text-sm" : "py-0.5 text-xs"} ${TONOS[tono]}`}>
-      {item.producto && <span className={`size-1.5 shrink-0 self-center rounded-full ${PUNTO[item.producto]}`} aria-hidden />}
+      {item.producto && <span className={`size-1.5 shrink-0 self-center rounded-full ${punto(item.producto)}`} aria-hidden />}
       {hora && <span className="shrink-0 font-medium tabular-nums">{hora}</span>}
       <span className="shrink-0 font-semibold" aria-hidden>{CORTO[item.red]}</span>
       <span className={`min-w-0 ${entera ? "break-words" : "truncate"} ${item.tipo === "publicacion" && item.estado === "cancelada" ? "line-through" : ""}`}>{titulo}</span>
-      <span className="sr-only">· {t(`redes.${item.red}`)}{item.producto ? ` · ${t(`productos.${item.producto}`)}` : ""} · {estado}</span>
+      <span className="sr-only">· {t(`redes.${item.red}`)}{item.producto ? ` · ${nombreDeProducto(item.producto, productos ?? undefined)}` : ""} · {estado}</span>
     </button>
   );
 }
@@ -417,6 +423,7 @@ function DatosDelItem({ item, campana, estado }: { item: ItemAgenda; campana: st
   const t = useTranslations("anuncios.agenda");
   const td = useTranslations("anuncios.agenda.detalle");
   const cat = useCatalogoAnuncios();
+  const { productos } = useProductos();
   return (
     <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-sm">
       <dt className="text-tenue">{td("donde")}</dt>
@@ -425,7 +432,7 @@ function DatosDelItem({ item, campana, estado }: { item: ItemAgenda; campana: st
         <span className={`ml-2 inline-block rounded-full border px-2 text-xs ${TONOS[tonoDe(item)]}`}>{estado}</span>
       </dd>
       {item.tipo === "publicacion" && item.cuenta && (<><dt className="text-tenue">{td("cuenta")}</dt><dd className="min-w-0 break-words">{item.cuenta}</dd></>)}
-      {item.producto && (<><dt className="text-tenue">{t("filtros.producto")}</dt><dd className="flex items-center gap-1.5"><span className={`size-2 rounded-full ${PUNTO[item.producto]}`} aria-hidden />{t(`productos.${item.producto}`)}</dd></>)}
+      {item.producto && (<><dt className="text-tenue">{t("filtros.producto")}</dt><dd className="flex items-center gap-1.5"><span className={`size-2 rounded-full ${punto(item.producto)}`} aria-hidden />{nombreDeProducto(item.producto, productos ?? undefined)}</dd></>)}
       {campana !== null && (<><dt className="text-tenue">{td("campana")}</dt><dd className="min-w-0 break-words">{campana || t("sinTitulo")}</dd></>)}
     </dl>
   );

@@ -115,7 +115,7 @@
     "queVendesEjemplo": "Ej.: café de especialidad con envío a domicilio",
     "nombreMarca": "Nombre de tu marca (opcional)",
     "marcaEjemplo": "Ej.: Café Aurora",
-    "productoDimerso": "¿De qué producto de Dimerso es? (opcional)",
+    "productoDimerso": "¿De cuál de tus productos es? (opcional)",
     "otroNinguno": "Otro / ninguno",
     "eligeObjetivo": "Elige lo que más te importa ahora.",
     "objetivo": "objetivo",
@@ -164,6 +164,10 @@
       "descripcion": "Cuatro cosas. Sin ellas no se puede crear la campaña."
     },
     "q1": "1. ¿De qué producto?",
+    "buscandoProductos": "Buscando tus productos…",
+    "sinProductos": "Todavía no tienes productos. Tus productos son tus repos: agrégalos en ShadyAI, en «Administrar repos…», y vuelve aquí.",
+    "irAShady": "Ir a ShadyAI",
+    "sinQue": "Su repo no dice qué hace. Revisa bien lo que vas a confirmar.",
     "producto": "Producto",
     "q2": "2. ¿Para quién es?",
     "paraQuien": "Para quién",
@@ -207,7 +211,7 @@
   },
   "que": {
     "objetivo": "Lo que más te importa que pase cuando alguien ve el anuncio. La plataforma lo usa para decidir a quién mostrárselo.",
-    "productoDimerso": "Si el anuncio es de Farol, Booka o Delfín, elígelo: así la campaña aparece en la consola de ese producto. Si es de otro negocio, deja «Otro / ninguno».",
+    "productoDimerso": "Si el anuncio es de uno de tus productos, elígelo: así la campaña aparece en su agenda y en su consola. Tus productos son los repos que tienes en ShadyAI. Si es de otro negocio, deja «Otro / ninguno».",
     "gasto": "Lo que te cobró la plataforma por esta comparación, sumando todas las ideas. Lo ves en el administrador de anuncios. Sirve para saber cuánto costó cada resultado.",
     "boton": "El botón que aparece debajo del video en la plataforma (por ejemplo «Comprar»). Lo eliges al crear el anuncio; aquí sólo lo anotas.",
     "oferta": "Lo que la persona recibe si responde: el producto, un descuento, una prueba gratis… Incluye condiciones como precio, plazo o región.",
@@ -287,11 +291,6 @@
       "cripto": "Cripto",
       "suscripciones": "Suscripciones",
       "otra": "Otra regulada"
-    },
-    "productos": {
-      "farol": "Farol",
-      "booka": "Booka",
-      "delfin": "Delfín"
     },
     "botones": {
       "masInfo": "Más información",
@@ -706,7 +705,7 @@
     "marca": "Marca",
     "queVendes": "¿Qué vendes?",
     "queLograr": "¿Qué quieres lograr?",
-    "productoDimerso": "¿De qué producto de Dimerso es?",
+    "productoDimerso": "¿De cuál de tus productos es?",
     "otroNinguno": "Otro / ninguno",
     "botonAnuncio": "Botón del anuncio",
     "queOfreces": "¿Qué ofreces?",
@@ -1076,11 +1075,6 @@
       "sinCampana": "Sin campaña",
       "quitar": "Quitar filtros",
       "negocio": "Negocio"
-    },
-    "productos": {
-      "farol": "Farol",
-      "booka": "Booka",
-      "delfin": "Delfín"
     },
     "redes": {
       "youtube": "YouTube",

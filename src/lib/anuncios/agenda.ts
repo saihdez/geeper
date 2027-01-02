@@ -7,7 +7,7 @@
  * instante ISO, y la pantalla las pasa a la hora de la persona. Sólo lee; sin IA, red ni GPU.
  */
 import { ubicacion } from "./catalogo";
-import { DatosCampana, type ProductoDimerso } from "./esquema";
+import { DatosCampana, ProductoDimerso } from "./esquema";
 import type { IdSeccion } from "../paquetes/secciones";
 import { vinculosDeProyectos, type FilaVinculo } from "../consola-dimerso/producto";
 
@@ -91,7 +91,7 @@ const esRed = (r: string): r is RedAgenda => (REDES_AGENDA as readonly string[])
 const dos = (n: number) => String(n).padStart(2, "0");
 /** El día en la hora de esta PC (la misma con la que se guardan las fechas del plan). */
 const diaLocal = (d: Date) => `${d.getFullYear()}-${dos(d.getMonth() + 1)}-${dos(d.getDate())}`;
-const productoValido = (p: string | null): ProductoDimerso | null => (p === "farol" || p === "booka" || p === "delfin" ? p : null);
+const productoValido = (p: string | null): ProductoDimerso | null => ProductoDimerso.safeParse(p).data ?? null;
 
 function urlHttps(u: string | null): string | null {
   if (!u) return null;

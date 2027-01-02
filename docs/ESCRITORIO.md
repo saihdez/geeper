@@ -131,7 +131,7 @@ desarrollo de Linux). El flujo corre a mano, con una etiqueta `v*` o al subir un
 ## Límites conocidos
 
 - Las columnas opcionales se agregan desde `src/lib/db.ts` al abrir la base. Los cambios de tipo, eliminaciones y transformaciones de datos necesitan una migración específica.
-- **En una Mac con chip de Apple y 16 GB** los videos nuevos los hace Geeper, sin Docker (DECISIONES §155). Lo que sigue vale para los demás equipos.
+- **En una Mac con chip de Apple y 16 GB** los videos nuevos los hace Geeper, sin Docker (DECISIONES §158). Lo que sigue vale para los demás equipos.
 - **Docker / MoneyPrinterTurbo** no se instalan en los equipos (decisión del 2026-11-20): generar videos
   nuevos con MPT y la IA local (títulos, ganchos, ideas) se hacen en el PC del estudio. Sin Docker, Geeper
   funciona para editar, renderizar, voz, clips, portadas, Media y anuncios.

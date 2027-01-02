@@ -1,7 +1,7 @@
 /**
  * Dibujar imágenes en una Mac, sin Docker ni tarjeta NVIDIA: Z-Image Turbo (Apache 2.0) con stable-diffusion.cpp (MIT)
  * sobre la gráfica de Apple. Lo usa el generador de videos propio (src/servicios/generador-propio.ts). La primera vez baja
- * unos 6,7 GB, con versión y huella fijadas; una descarga cortada sigue donde quedó. Ver DECISIONES §155.
+ * unos 6,7 GB, con versión y huella fijadas; una descarga cortada sigue donde quedó. Ver DECISIONES §158.
  */
 import { createHash } from "node:crypto";
 import { createReadStream, createWriteStream, existsSync } from "node:fs";

@@ -1,46 +1,13 @@
 /** La lista de repos de ShadyAI: los que encuentra solos y los que la persona sumó o quitó. */
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { dirConfig } from "../../src/servicios/redes/config";
 import { NombreRepo } from "../../src/servicios/shady/texto";
+import { encontrados, esRepo, guardarConfigRepos, leerConfigRepos, nombreDeCarpeta, reposDelUsuario } from "../../src/servicios/repos-usuario";
 import { ErrorPedido } from "./error-pedido";
 import { conReposPropios, elegidoParaMapas, impedimentoGit, reposParaMapas } from "./repos";
 
-/** Lo que la persona cambió a mano en la lista de repos: ~/.config/geeper/shady.json ({"repos": {"nombre": "ruta"}, "quitados": ["nombre"]}). */
-interface ConfigRepos { repos?: Record<string, string>; quitados?: string[] }
-const RUTA_CONFIG_REPOS = () => path.join(dirConfig(), "shady.json");
-export function leerConfigRepos(): ConfigRepos {
-  try {
-    return JSON.parse(readFileSync(RUTA_CONFIG_REPOS(), "utf8")) as ConfigRepos;
-  } catch {
-    return {};
-  }
-}
-function guardarConfigRepos(c: ConfigRepos) {
-  mkdirSync(dirConfig(), { recursive: true });
-  writeFileSync(RUTA_CONFIG_REPOS(), `${JSON.stringify(c, null, 2)}\n`);
-}
-const esRepo = (r: string) => existsSync(path.join(r, ".git"));
-/** «Mi Repo_2» → «mi-repo-2», como lo pide NombreRepo. */
-const nombreDeCarpeta = (r: string) => path.basename(r).toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^[^a-z]+|-+$/g, "").slice(0, 41);
-
-/** Los repos de git en las carpetas de trabajo de siempre (un nivel): los productos y ~/dev. */
-function encontrados(conExternos: boolean): Record<string, string> {
-  const dev = path.join(os.homedir(), "dev");
-  const carpetas = [path.join(dev, "dimerso", "products"), path.join(dev, "dimerso"), dev, ...(conExternos ? [path.join(dev, "externos")] : [])];
-  const out: Record<string, string> = {};
-  for (const c of carpetas) {
-    let hijos: string[] = [];
-    try { hijos = readdirSync(c); } catch { continue; }
-    for (const h of hijos) {
-      const r = path.join(c, h);
-      const n = nombreDeCarpeta(r);
-      if (!h.startsWith(".") && NombreRepo.safeParse(n).success && !(n in out) && esRepo(r)) out[n] = r;
-    }
-  }
-  return out;
-}
+// La lista vive en src/servicios/repos-usuario.ts: la comparten ShadyAI y los productos de Anuncios.
+export { leerConfigRepos };
 
 export function rutaGeeper() {
   return process.env.GEEPER_ESCRITORIO === "1" ? undefined : path.resolve(__dirname, "..", "..");
@@ -50,10 +17,7 @@ export function rutaGeeper() {
 export function repos(c = leerConfigRepos()): Record<string, string> {
   // En la app instalada el servicio va empaquetado (sin __dirname) y la carpeta de la app no es un repo.
   const geeper = rutaGeeper();
-  const propio: Record<string, string> = geeper ? { geeper } : {};
-  const base: Record<string, string> = { ...encontrados(false), ...propio, ...(c.repos ?? {}) };
-  for (const q of c.quitados ?? []) delete base[q];
-  return Object.fromEntries(Object.entries(base).filter(([, r]) => esRepo(r)));
+  return reposDelUsuario(c, geeper ? { geeper } : {});
 }
 
 /** Los repos activos y los que se pueden sumar (también los clonados en ~/dev/externos). */

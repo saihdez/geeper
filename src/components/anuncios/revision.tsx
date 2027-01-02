@@ -297,7 +297,8 @@ function LoQueFalta({ ctx }: { ctx: Ctx }) {
   for (const rc of ctx.revision.conceptos) {
     const add = (ch: Chequeo, parte: Parte, donde = "") => {
       if (!pendiente(ch)) return;
-      const orden = ch.estado === "fail" ? (ch.arreglo ? 0 : 1) : ch.clave ? 3 : 2;
+      // Los precios se comparan en lo del negocio, no en la plataforma: van en la lista, no en ese grupo.
+      const orden = ch.estado === "fail" ? (ch.arreglo ? 0 : 1) : ch.clave && ch.id !== "precios" ? 3 : 2;
       items.push({ clave: `${rc.conceptoId}:${donde}:${ch.id}`, concepto: rc.conceptoId, idea: rc.nombre, donde, ch, orden, parte });
     };
     for (const ch of rc.copy) add(ch, "texto");
@@ -334,11 +335,11 @@ function LoQueFalta({ ctx }: { ctx: Ctx }) {
             </div>
             <Resultado valor={i.ch.estado} corto />
             <button className="boton ml-9 shrink-0 max-sm:py-1! max-sm:text-xs! sm:ml-0" onClick={() => {
-              const enIdeas = ["vinculado", "cta", "distinto", "afirmaciones", "pruebas"].includes(i.ch.id);
+              const enIdeas = ["vinculado", "cta", "distinto", "afirmaciones", "pruebas", "nunca"].includes(i.ch.id);
               ctx.irA(enIdeas ? "conceptos" : "revision", i.concepto);
               if (!enIdeas) mostrarLugar(`#revision-${i.parte}`);
             }}>
-              {i.ch.id === "vinculado" ? t("hacerVideo") : ["cta", "distinto"].includes(i.ch.id) ? t("editarIdea") : ["afirmaciones", "pruebas"].includes(i.ch.id) ? t("revisar") : t("ver")}
+              {i.ch.id === "vinculado" ? t("hacerVideo") : ["cta", "distinto", "nunca"].includes(i.ch.id) ? t("editarIdea") : ["afirmaciones", "pruebas"].includes(i.ch.id) ? t("revisar") : t("ver")}
             </button>
           </li>
         ))}
