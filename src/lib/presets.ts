@@ -6,7 +6,8 @@
 import type { Formato } from "./esquema";
 import type { EstiloGeneracion } from "./estilos-generacion";
 import type { Tipo as TipoInvitacion } from "./invitaciones/esquema";
-import { IDS_PRESET, type IdPreset, type PerfilNegocio } from "./perfil";
+import type { DatosPlantilla } from "./plantillas-esquema";
+import { esNombreDeRelleno, IDS_PRESET, usoDe, type IdPreset, type PerfilNegocio, type Uso } from "./perfil";
 
 export type Tono = "cercano" | "cuidado" | "practico" | "serio" | "directo" | "personal" | "emotivo" | "neutro";
 
@@ -41,7 +42,7 @@ export const PRESETS: Record<IdPreset, Preset> = {
   restaurante: {
     id: "restaurante", nombre: "Restaurante o cafetería", que: "Platos, bebidas, horario y reservas.",
     plataformas: ["instagram-reels", "tiktok-infeed", "facebook-reels"], calendario: "constancia-8", forma: "9:16", tono: "cercano",
-    animoMusica: "upbeat", estiloGeneracion: "rapido", voz: "ef_dora", etiquetas: ["#Comida", "#Restaurante", "#CostaRica"], color: "#c2410c",
+    animoMusica: "upbeat", estiloGeneracion: "rapido", voz: "ef_dora", etiquetas: ["#Comida", "#Restaurante"], color: "#c2410c",
     temas: ["El plato del día", "Cómo se prepara nuestra especialidad", "Horario y cómo reservar", "Lo que más piden nuestros clientes", "Un día en nuestra cocina", "Cómo llegar a nuestro local"],
     invitacion: "otro",
     avatares: ["Chef de unos 35 años con delantal oscuro, sonrisa amable", "Mesera joven con blusa blanca y pelo recogido, muy cordial", "Dueño de cafetería de unos 50 años, camisa de cuadros, tono cercano"],
@@ -49,7 +50,7 @@ export const PRESETS: Record<IdPreset, Preset> = {
   belleza: {
     id: "belleza", nombre: "Salón, barbería, spa o estética", que: "Servicios, equipo y reservas de cita.",
     plataformas: ["instagram-reels", "tiktok-infeed", "facebook-reels"], calendario: "constancia-8", forma: "9:16", tono: "cuidado",
-    animoMusica: "calm", estiloGeneracion: "rapido", voz: "ef_dora", etiquetas: ["#Belleza", "#Reservas", "#CostaRica"], color: "#be185d",
+    animoMusica: "calm", estiloGeneracion: "rapido", voz: "ef_dora", etiquetas: ["#Belleza", "#Reservas"], color: "#be185d",
     temas: ["Antes y después de un servicio", "Reserva tu cita sin llamar", "Conoce al equipo", "Los servicios que ofrecemos", "Cómo cuidar tu look en casa", "Qué esperar en tu primera visita"],
     invitacion: "otro",
     avatares: ["Estilista de unos 30 años, pelo ondulado, ropa negra, sonrisa amable", "Barbero con barba cuidada y delantal de cuero", "Esteticista joven con uniforme claro, tono tranquilo"],
@@ -57,7 +58,7 @@ export const PRESETS: Record<IdPreset, Preset> = {
   tienda: {
     id: "tienda", nombre: "Tienda o comercio", que: "Productos nuevos, cómo comprar y envíos.",
     plataformas: ["facebook-feed", "instagram-reels", "tiktok-infeed"], calendario: "constancia-8", forma: "9:16", tono: "practico",
-    animoMusica: "upbeat", estiloGeneracion: "rapido", voz: "ef_dora", etiquetas: ["#Tienda", "#Compras", "#CostaRica"], color: "#0369a1",
+    animoMusica: "upbeat", estiloGeneracion: "rapido", voz: "ef_dora", etiquetas: ["#Tienda", "#Compras"], color: "#0369a1",
     temas: ["Lo nuevo de la semana", "Cómo comprar y pagar", "Envíos: cómo te llega tu pedido", "Un producto, en 30 segundos", "Preguntas que nos hacen siempre", "Horario y cómo encontrarnos"],
     invitacion: "otro",
     avatares: ["Vendedora de unos 28 años con camiseta de la tienda, muy expresiva", "Dueño de comercio de unos 45 años, camisa celeste, cercano", "Chico joven con gorra y chaqueta, enérgico"],
@@ -65,7 +66,7 @@ export const PRESETS: Record<IdPreset, Preset> = {
   servicios: {
     id: "servicios", nombre: "Servicios profesionales o pyme", que: "Qué haces, un caso real y cómo pedir una cotización.",
     plataformas: ["linkedin-video", "facebook-feed", "instagram-reels"], calendario: "lanzamiento-4", forma: "16:9", tono: "serio",
-    animoMusica: "corporate", estiloGeneracion: "equilibrado", voz: "ef_dora", etiquetas: ["#Servicios", "#Negocios", "#CostaRica"], color: "#1e3a8a",
+    animoMusica: "corporate", estiloGeneracion: "equilibrado", voz: "ef_dora", etiquetas: ["#Servicios", "#Negocios"], color: "#1e3a8a",
     temas: ["Qué hacemos y para quién", "Un caso real de un cliente", "Cómo pedir una cotización", "Cómo trabajamos, paso a paso", "Preguntas frecuentes", "Por qué elegirnos"],
     invitacion: "otro",
     avatares: ["Asesora de unos 40 años con saco azul, tono serio y claro", "Consultor con lentes y camisa blanca, seguro y amable", "Profesional joven con blazer gris, directo"],
@@ -94,23 +95,46 @@ export const PRESETS: Record<IdPreset, Preset> = {
     invitacion: "boda",
     avatares: ["Organizadora de unos 35 años, vestido elegante, cálida", "Maestro de ceremonias con traje oscuro y corbata", "Chica joven con vestido de fiesta, alegre"],
   },
+  organizacion: {
+    id: "organizacion", nombre: "Grupo, causa o proyecto", que: "Una escuela, una iglesia, una asociación o un proyecto: qué hacen y cómo participar.",
+    plataformas: ["facebook-reels", "instagram-reels", "facebook-feed"], calendario: "constancia-8", forma: "9:16", tono: "cercano",
+    animoMusica: "upbeat", estiloGeneracion: "rapido", voz: "ef_dora", etiquetas: ["#Comunidad"], color: "#15803d",
+    temas: ["Quiénes somos y qué hacemos", "Cómo participar", "Nuestra próxima actividad", "Una historia de nuestra comunidad", "Lo que logramos juntos", "Gracias a quienes ayudan"],
+    invitacion: "otro",
+    avatares: ["Voluntaria de unos 30 años con camiseta verde, sonrisa amable", "Maestro de unos 45 años con suéter, tono tranquilo", "Señora mayor de pelo blanco, blusa de flores, muy cálida"],
+  },
+  personal: {
+    id: "personal", nombre: "Sólo para mí", que: "Recuerdos, familia, estudio o lo que quieras, sin vender nada.",
+    plataformas: ["instagram-reels", "tiktok-infeed"], calendario: "constancia-8", forma: "9:16", tono: "personal",
+    animoMusica: "upbeat", estiloGeneracion: "rapido", voz: "ef_dora", etiquetas: [], color: "#0e7490",
+    temas: ["Un recuerdo que quiero guardar", "Un saludo para alguien especial", "Mi viaje", "Algo que aprendí", "Explico un tema para la clase", "Mi receta favorita"],
+    invitacion: "cumpleanos",
+    avatares: ["Mujer de unos 30 años, pelo castaño recogido, blusa blanca, sonrisa amable", "Hombre mayor con barba canosa y lentes redondos, suéter de lana", "Robot simpático de metal azul con ojos grandes y luminosos"],
+  },
   generico: {
-    id: "generico", nombre: "Mi negocio", que: "Para empezar sin elegir: lo básico para cualquier negocio.",
+    id: "generico", nombre: "Otro tipo de negocio", que: "Lo básico para cualquier negocio.",
     plataformas: ["instagram-reels", "tiktok-infeed"], calendario: "constancia-8", forma: "9:16", tono: "neutro",
-    animoMusica: "upbeat", estiloGeneracion: "rapido", voz: "ef_dora", etiquetas: ["#CostaRica"], color: "#0e7490",
+    animoMusica: "upbeat", estiloGeneracion: "rapido", voz: "ef_dora", etiquetas: [], color: "#0e7490",
     temas: ["Quiénes somos", "Lo que ofrecemos", "Cómo contactarnos", "Una pregunta frecuente", "Lo nuevo", "Gracias por elegirnos"],
     invitacion: "otro",
     avatares: ["Mujer de unos 30 años, pelo castaño recogido, blusa blanca, sonrisa amable", "Hombre mayor con barba canosa y lentes redondos, suéter de lana", "Robot simpático de metal azul con ojos grandes y luminosos"],
   },
 };
 
-/** Los tres minijuegos para un negocio: descripciones completas, listas para «Crear un juego». */
-export function minijuegos(negocio: string): string[] {
-  const n = negocio.trim() && negocio !== "Mi negocio" ? negocio.trim() : "mi negocio";
+const SOBRE: Record<Uso, { de: string; preguntas: string; cartas: string; premios: string }> = {
+  negocio: { de: "mi negocio", preguntas: "el negocio", cartas: "los productos o servicios", premios: "premios y descuentos de ejemplo" },
+  persona: { de: "mi tema favorito", preguntas: "el tema", cartas: "dibujos del tema", premios: "retos divertidos" },
+  grupo: { de: "nuestro grupo", preguntas: "el grupo y lo que hace", cartas: "sus actividades", premios: "retos y actividades" },
+};
+
+/** Los tres minijuegos de partida: descripciones completas, listas para «Crear un juego». */
+export function minijuegos(nombre: string, uso: Uso = "negocio"): string[] {
+  const s = SOBRE[uso];
+  const n = esNombreDeRelleno(nombre) ? s.de : nombre.trim();
   return [
-    `Trivia de ${n}: preguntas sobre el negocio con tres respuestas cada una; cada acierto suma un punto y al final se ve cuántos se lograron.`,
-    `Memoria de ${n}: cartas boca abajo con los productos o servicios; se voltean de dos en dos hasta encontrar todas las parejas.`,
-    `Ruleta de ${n}: una rueda con premios y descuentos de ejemplo que gira al tocar un botón y muestra qué salió.`,
+    `Trivia de ${n}: preguntas sobre ${s.preguntas} con tres respuestas cada una; cada acierto suma un punto y al final se ve cuántos se lograron.`,
+    `Memoria de ${n}: cartas boca abajo con ${s.cartas}; se voltean de dos en dos hasta encontrar todas las parejas.`,
+    `Ruleta de ${n}: una rueda con ${s.premios} que gira al tocar un botón y muestra qué salió.`,
   ];
 }
 
@@ -119,7 +143,7 @@ export const LISTA_PRESETS: Preset[] = IDS_PRESET.map((id) => PRESETS[id]);
 export const SECCIONES_PRESET = ["nuevo-video", "clips", "avatares", "escenas-3d", "imagenes", "invitaciones", "juegos", "anuncios", "estilo"] as const;
 export type SeccionPreset = (typeof SECCIONES_PRESET)[number];
 
-/** Estilo de canal con el que partir (hoy el de Dimerso; el del propio negocio llega con «Tu estilo»). */
+/** Estilo de canal con el que partir: neutro, sin marca. El id es de cuando era el de Dimerso y está guardado en los videos. */
 export const ESTILO_INICIAL = "dimerso";
 /** El estilo propio, hecho con «Tu negocio» (estilo-negocio.ts). */
 export const ESTILO_NEGOCIO = "mi-negocio";
@@ -133,8 +157,11 @@ export const esEstiloDeNegocio = (slug: string) => slug === ESTILO_NEGOCIO || sl
 
 /** El perfil del negocio en uso, con el nombre de su estilo (lo pone el servidor; en la web no hay). */
 export type PerfilEnUso = PerfilNegocio & { slugEstilo?: string };
-/** Falso con «Saltar por ahora»: no hay nombre que poner en un video. */
-export const tieneNombrePropio = (p: PerfilNegocio) => !!p.nombre.trim() && p.nombre.trim() !== "Mi negocio";
+/** Falso sin nombre o con «Saltar por ahora»: no hay nombre que poner en un video. */
+export const tieneNombrePropio = (p: Pick<PerfilNegocio, "nombre">) => !esNombreDeRelleno(p.nombre);
+/** Hay algo suyo que poner en un video: su nombre, sus colores o su logo. */
+export const tieneEstiloPropio = (p: PerfilNegocio) => tieneNombrePropio(p) || !!p.colores || !!p.logo;
+const CTA: Record<Uso, string> = { negocio: "Conócenos", persona: "Sígueme para más", grupo: "Súmate" };
 
 export interface ValoresPorSeccion {
   "nuevo-video": { forma: Formato; estilo: string; voz: string; animoMusica: string; estiloGeneracion: EstiloGeneracion; temas: string[] };
@@ -157,8 +184,9 @@ export function valoresPara(perfil: PerfilEnUso, seccion: SeccionPreset): Valore
   const voz = perfil.voz ?? pr.voz;
   const color = perfil.colores?.principal ?? pr.color;
   const plataformas = perfil.redes.length ? perfil.redes : pr.plataformas;
-  const nombre = perfil.nombre.trim();
-  const propio = tieneNombrePropio(perfil) ? (perfil.slugEstilo ?? ESTILO_NEGOCIO) : ESTILO_INICIAL;
+  const nombre = tieneNombrePropio(perfil) ? perfil.nombre.trim() : "";
+  const uso = usoDe(perfil.preset);
+  const propio = tieneEstiloPropio(perfil) ? (perfil.slugEstilo ?? ESTILO_NEGOCIO) : ESTILO_INICIAL;
   switch (seccion) {
     case "nuevo-video":
       return { forma: pr.forma, estilo: propio, voz, animoMusica: pr.animoMusica, estiloGeneracion: pr.estiloGeneracion, temas: pr.temas };
@@ -173,10 +201,14 @@ export function valoresPara(perfil: PerfilEnUso, seccion: SeccionPreset): Valore
     case "invitaciones":
       return { tipo: pr.invitacion, whatsapp: enlaceReal(perfil) };
     case "juegos":
-      return { plantillas: minijuegos(nombre) };
+      return { plantillas: minijuegos(nombre, uso) };
     case "anuncios":
       return { marca: nombre, destino: enlaceReal(perfil), plataformas, calendario: pr.calendario, etiquetas: pr.etiquetas, temas: pr.temas, tono: pr.tono };
     case "estilo":
-      return { nombre, color, cta: enlaceReal(perfil) ? "Escríbenos" : "Conócenos" };
+      return { nombre, color, cta: !nombre ? "" : uso === "negocio" && enlaceReal(perfil) ? "Escríbenos" : CTA[uso] };
   }
 }
+
+/** La tarjeta final con ese nombre. Sin nombre no hay tarjeta; el estilo neutro no la trae y al ponerle uno aparece. */
+export const cierreCon = (titulo: string, antes?: DatosPlantilla["tarjetaFinal"]): DatosPlantilla["tarjetaFinal"] =>
+  titulo.trim() ? { ...antes, titulo, duracion: antes?.duracion || 2.8 } : { titulo: "", duracion: 0 };

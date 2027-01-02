@@ -891,12 +891,12 @@ const DESPUES: Mano[] = [
   {
     id: "negocio.crear",
     titulo: "Agregar un negocio",
-    que: "Suma un negocio a «Mi negocio» para que los videos, webs y anuncios usen sus datos.",
+    que: "Suma un negocio a «Mis perfiles» para que los videos, webs y anuncios usen sus datos.",
     destino: "negocio",
     tarjeta: false,
     campos: () => [
       { clave: "nombre", etiqueta: "Nombre del negocio", tipo: "texto", requerido: true },
-      { clave: "enlace", etiqueta: "¿A dónde lleva a la gente? (tu página o tu WhatsApp)", tipo: "texto", requerido: true },
+      { clave: "enlace", etiqueta: "¿A dónde lleva a la gente? Tu página o WhatsApp (opcional)", tipo: "texto" },
       { clave: "ciudad", etiqueta: "Ciudad (opcional)", tipo: "texto" },
     ],
     resumen: (d) => `Agregar el negocio${d.nombre ? ` «${d.nombre}»` : ""}`,

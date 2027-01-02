@@ -695,7 +695,7 @@
     "tuOferta": "Your offer",
     "marcaYNotas": "Brand and notes",
     "secciones": "Campaign detail sections",
-    "sinDatos": "I couldn't find saved data for a business with this brand's name. You fill it in under «My business».",
+    "sinDatos": "I couldn't find saved data for a business with this brand's name. You fill it in under «My profiles».",
     "traje": "I brought in the data from {nombre}. The new facts are left unapproved: check them below.",
     "traerDatos": "Bring in your business data",
     "vendes": {
@@ -1131,7 +1131,7 @@
     "queVende": "What does this campaign sell?",
     "todo": "Everything it sells",
     "sinCatalogo": "This business has no catalog. <enlace>Add what it sells</enlace> so you don't type it every time.",
-    "sinNegocios": "If you create your businesses in <enlace>My businesses</enlace>, each campaign takes its brand, products and website from there."
+    "sinNegocios": "If you create your businesses in <enlace>My profiles</enlace>, each campaign takes its brand, products and website from there."
   },
   "semana": {
     "titulo": "Approve the week",
@@ -1157,7 +1157,7 @@
     "aprobadas": "{n, plural, one {Approved. It posts itself on time.} other {# approved. They post themselves on time.}}",
     "quitada": "It won't post itself anymore.",
     "vacia": "Nothing planned this week. Create this month's campaign from your business's marketing.",
-    "irANegocios": "Go to My businesses",
+    "irANegocios": "Go to My profiles",
     "elegir": "Select “{idea}”",
     "sinNombre": "Untitled idea",
     "cuenta": "Account",

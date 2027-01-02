@@ -184,7 +184,7 @@ function chequeosDePerfil(datos: DatosCampana, texto: string, o: OpcionesRevisio
       out.push({
         id: "nunca", nombre: "Nada de lo que nunca se dice", estado: "fail",
         evidencia: `Usa lo que nunca se dice: ${cuales.slice(0, 4).map((n) => `«${n.texto}» (lo anotó ${n.de})`).join(" · ")}${cuales.length > 4 ? ` y ${cuales.length - 4} más` : ""}.`,
-        accion: "Cámbialo en el guion o en los textos del video. La lista está en «Mi negocio» → «Cómo hablas» → «Lo que nunca dirías».",
+        accion: "Cámbialo en el guion o en los textos del video. La lista está en «Mis perfiles» → «Cómo hablas» → «Lo que nunca dirías».",
       });
     else out.push({ id: "nunca", nombre: "Nada de lo que nunca se dice", estado: "pass", evidencia: `No usa ninguna de las ${reglas.nunca.length} frases que ${de} nunca dice.` });
   }

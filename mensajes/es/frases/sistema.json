@@ -286,7 +286,7 @@
   "sistemaVpnCaido": "VPN: caído · salida {texto}, se esperaba {esperado}",
   "sistemaVpnNoMedido": "Todavía no se midió la salida a internet: toca «Medir ahora» en Cuentas",
   "sistemaVpnSinDatoTexto": "sin dato",
-  "sistemaRedYtPaso1": "En Google Cloud, crea un proyecto (o usa uno de Dimerso).",
+  "sistemaRedYtPaso1": "En Google Cloud, crea un proyecto (o usa uno que ya tengas).",
   "sistemaRedYtPaso2": "Activa «YouTube Data API v3» en la biblioteca de APIs.",
   "sistemaRedYtPaso3": "En «Pantalla de consentimiento de OAuth», elige «Externo» y agrega como usuarios de prueba los correos que van a conectar canales.",
   "sistemaRedYtPaso4": "En «Credenciales» → «Crear credenciales» → «ID de cliente de OAuth», tipo «Aplicación web».",

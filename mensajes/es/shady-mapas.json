@@ -2,7 +2,7 @@
   "titulo": "Mapas de código",
   "pronto": "Mira cómo está armado cada repo: qué partes dependen de cuáles, dónde se llaman en círculo y qué conviene simplificar. ShadyAI actualiza los mapas al integrar y cada noche. Cada minuto comprueba si hay nuevos commits locales.",
   "administrar": "Agregar o quitar repos",
-  "seleccion": "Se detectan tus repos de GitHub y los proyectos de Dimerso. Para aparecer aquí necesitan una rama activa, identidad de Git y permisos de escritura.",
+  "seleccion": "Se detectan tus repos de GitHub. Para aparecer aquí necesitan una rama activa, identidad de Git y permisos de escritura.",
   "falta": "Falta Archify en Linux. Abre una terminal de Linux y corre «skills-archify» una vez.",
   "volver": "Todos los repos",
   "abrir": "Ver detalle",

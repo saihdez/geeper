@@ -1,12 +1,9 @@
 import { db } from "../src/lib/db";
-import { PLANTILLAS_INICIALES } from "../src/lib/plantillas";
+import { sembrarPlantillas } from "../src/lib/sembrar-plantillas";
 import { existeClave, obtenerClave, rutaClave } from "../src/servicios/redes/cifrado";
 
 async function main() {
-  for (const p of PLANTILLAS_INICIALES) {
-    // No pisa una plantilla que la persona ya editó: sólo crea las que faltan.
-    await db.plantilla.upsert({ where: { slug: p.slug }, create: p, update: {} });
-  }
+  await sembrarPlantillas(db);
   // Clave de cifrado de los tokens de las redes (PUBLICAR.md §6): se crea una sola vez, fuera del repo.
   if (!existeClave()) {
     obtenerClave();

@@ -2,7 +2,7 @@ import { VIDEO_LIBRE } from "@/lib/video-libre";
 /** Plantillas de canal: datos (colores, tipografía, logo, CTA, tarjeta final, voz), no código. */
 import { COLOR_POR_DEFECTO } from "./looks";
 import { DatosPlantilla } from "./plantillas-esquema";
-import { esEstiloDeNegocio } from "./presets";
+import { ESTILO_INICIAL, esEstiloDeNegocio } from "./presets";
 
 export { DatosPlantilla };
 
@@ -46,11 +46,11 @@ export const PLANTILLAS_INICIALES: { slug: string; nombre: string; datos: DatosP
     },
   },
   {
-    slug: "dimerso",
-    nombre: "Dimerso",
+    slug: ESTILO_INICIAL,
+    nombre: "Neutro",
     datos: {
       descripcion: "Neutra, con colores sobrios que van con cualquier tema.",
-      marca: { texto: "Dimerso", logo: null },
+      marca: { texto: "", logo: null },
       colores: {
         tinta: "#f8fafc",
         activa: "#7dd3fc",
@@ -60,8 +60,8 @@ export const PLANTILLAS_INICIALES: { slug: string; nombre: string; datos: DatosP
         fondoCierre: "rgba(15, 23, 42, 0.86)",
       },
       tipografia: { titulos: "Inter", texto: "Inter", pesoTexto: 800 },
-      cta: "Síguenos para más",
-      tarjetaFinal: { titulo: "Dimerso", duracion: 2.8 },
+      cta: "",
+      tarjetaFinal: { titulo: "", duracion: 0 },
       voz: { motor: "mpt", voz: "kokoro:ef_dora", velocidad: 0.85, idioma: "es" },
       mpt: {
         video_language: "es-ES",
@@ -83,7 +83,7 @@ export const PLANTILLAS_INICIALES: { slug: string; nombre: string; datos: DatosP
 export async function obtenerPlantilla(slug: string): Promise<{ slug: string; nombre: string; datos: DatosPlantilla }> {
   if (slug === VIDEO_LIBRE) {
     // Valores de fábrica, independientes de las identidades guardadas o eliminadas.
-    const base = PLANTILLAS_INICIALES.find(p => p.slug === "dimerso")!.datos;
+    const base = PLANTILLAS_INICIALES.find(p => p.slug === ESTILO_INICIAL)!.datos;
     const datos = DatosPlantilla.parse({
       ...base, descripcion: "Video libre", marca: { texto: "", logo: null },
       mpt: { ...base.mpt, video_script_prompt: "Sigue la idea y el tono pedidos. Evita añadir marcas, publicidad o llamadas a la acción que nadie pidió." },

@@ -22,6 +22,7 @@ const PRESETS: [IdPreset, RegExp][] = [
   ["tienda", /tienda|vender|venta|producto|catalogo|shop|store|sell/],
   ["creador", /creador|influenc|youtuber|streamer|musico|artista|fotograf|portafolio|portfolio|links|enlaces/],
   ["tecnologia", /software|app\b|startup|tecnolog|programa|saas|tech/],
+  ["organizacion", /iglesia|parroquia|fundacion|asociacion|voluntari|sin fines de lucro|escuela|colegio|church|nonprofit|charity|school/],
   ["servicios", /servicio|consult|abogad|contador|plomer|electric|clases|coach|agencia|service/],
 ];
 

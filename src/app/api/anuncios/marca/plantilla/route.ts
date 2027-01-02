@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { cierreCon } from "@/lib/presets";
 import { db } from "@/lib/db";
 import { json, manejar } from "@/lib/http";
 import { hacerLegible } from "@/lib/colores-marca";
@@ -36,7 +37,7 @@ export async function POST(req: Request) {
     if (d.logo) datos.marca = { ...datos.marca, logo: logoDeMarcaWeb(d.logo) };
     if (d.cta) datos.cta = d.cta;
     if (d.fuente) datos.tipografia = { ...datos.tipografia, titulos: d.fuente };
-    datos.tarjetaFinal = { ...datos.tarjetaFinal, titulo: d.marca };
+    datos.tarjetaFinal = cierreCon(d.marca, datos.tarjetaFinal);
     const slug = slugDe(d.nombre);
     const p = await db.plantilla.create({ data: { slug, nombre: d.nombre, datos: DatosPlantilla.parse(datos) } });
     return json({ plantilla: { slug: p.slug, nombre: p.nombre } }, 201);

@@ -8,6 +8,7 @@ import { hacerLegible } from "@/lib/colores-marca";
 import { aplicarEstilo, ESTILOS_PLANTILLA } from "@/lib/estilos-plantilla";
 import { logoDeMarcaWeb } from "@/lib/marca-web";
 import { DatosPlantilla } from "@/lib/plantillas";
+import { cierreCon, ESTILO_INICIAL } from "@/lib/presets";
 import { dirDatos } from "@/lib/rutas";
 import { slugDe } from "@/servicios/servicios";
 
@@ -68,7 +69,7 @@ export async function POST(req: Request) {
       .parse(await req.json());
     const base =
       (d.base ? await db.plantilla.findUnique({ where: { slug: d.base } }) : null) ??
-      (await db.plantilla.findUnique({ where: { slug: "dimerso" } })) ??
+      (await db.plantilla.findUnique({ where: { slug: ESTILO_INICIAL } })) ??
       (await db.plantilla.findFirstOrThrow({ orderBy: { nombre: "asc" } }));
     if (d.base && base.slug !== d.base) throw new Error(`No existe la plantilla «${d.base}»`);
     let datos = DatosPlantilla.parse(base.datos);
@@ -87,7 +88,7 @@ export async function POST(req: Request) {
       datos.tipografia = { ...datos.tipografia, titulos: w.titulos, texto: w.texto };
       if (w.marca) {
         datos.marca = { ...datos.marca, texto: w.marca };
-        datos.tarjetaFinal = { ...datos.tarjetaFinal, titulo: w.marca };
+        datos.tarjetaFinal = cierreCon(w.marca, datos.tarjetaFinal);
       }
       if (w.logo) datos.marca = { ...datos.marca, logo: logoDeMarcaWeb(w.logo) };
       if (w.cta) datos.cta = w.cta;

@@ -31,7 +31,7 @@ export const APPS: Record<IdRed, { nombre: string; consola: string; campos: Camp
       { clave: "clientSecret", etiqueta: "Secreto del cliente", secreto: true },
     ],
     pasos: [
-      "En Google Cloud, crea un proyecto (o usa uno de Dimerso).",
+      "En Google Cloud, crea un proyecto (o usa uno que ya tengas).",
       "Activa «YouTube Data API v3» en la biblioteca de APIs.",
       "En «Pantalla de consentimiento de OAuth», elige «Externo» y agrega como usuarios de prueba los correos que van a conectar canales.",
       "En «Credenciales» → «Crear credenciales» → «ID de cliente de OAuth», tipo «Aplicación web».",

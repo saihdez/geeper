@@ -605,7 +605,7 @@
   "webLista": {
     "titulo": "Webs",
     "nueva": "Nueva web",
-    "intro": "Una página web de tu negocio que se ve bien en el teléfono, que cambias sin saber de código y publicas gratis. Con «Diseñar a mano» eliges una página completa lista para usar y mueves todo a tu gusto.",
+    "intro": "Una página web para tu negocio, tu proyecto o para ti que se ve bien en el teléfono, que cambias sin saber de código y publicas gratis. Con «Diseñar a mano» eliges una página completa lista para usar y mueves todo a tu gusto.",
     "vacio": "Todavía no tienes ninguna web.",
     "crearPrimera": "Crear mi primera web",
     "vacioEjemplo": "Para una panadería: el nombre en grande, un botón para pedir por WhatsApp, cómo funciona, preguntas frecuentes y dónde están.",
@@ -869,7 +869,9 @@
       "tecnologia": "Software o tecnología",
       "creador": "Creador de contenido",
       "eventos": "Eventos (bodas, XV, fiestas)",
-      "generico": "Mi negocio"
+      "organizacion": "Grupo, causa o proyecto",
+      "personal": "Personal",
+      "generico": "Otro tipo de negocio"
     },
     "dibujos": {
       "terrain": "Relieve",

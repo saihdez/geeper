@@ -176,8 +176,8 @@
       "palabras": "how did it go stats statistics numbers views likes comments shares performance best videos results"
     },
     "negocio": {
-      "titulo": "My business",
-      "palabras": "business company brand client profile switch add your business style channel styles templates design colors logo product"
+      "titulo": "My profiles",
+      "palabras": "business company brand client profile profiles personal my business switch add your business style channel styles templates design colors logo product"
     },
     "trabajos": {
       "titulo": "In progress",
@@ -323,7 +323,7 @@
     "animarTextos": "Moving text and graphics to put on top.",
     "tablero": "Gather reference images and create from them.",
     "invitaciones": "For a wedding, a birthday or your event, ready to send.",
-    "webs": "Your business page, ready to share.",
+    "webs": "Your web page, ready to share.",
     "juegos": "A simple game you can play and record.",
     "anuncios": "Campaigns and their calendar, with ideas to get started.",
     "diagnostico": "What's failing on your site, store, channel or profile, and how to fix it.",
@@ -402,7 +402,7 @@
       "cargando": "Loading…",
       "tarjeta": "Uses the graphics card.",
       "conVideo": "Open a video and you'll also see here what I can change in it.",
-      "grupos": { "videos": "Videos", "imagenes": "Images and 3D", "audio": "Voice and music", "negocio": "Your business", "programas": "Programs and games" }
+      "grupos": { "videos": "Videos", "imagenes": "Images and 3D", "audio": "Voice and music", "negocio": "Web, ads and profiles", "programas": "Programs and games" }
     },
     "enSeccion": "That's done in “{nombre}”. {que} If you want, I can ask your PC's AI how to go on.",
     "enEsteVideo": "That's done in this video, in “{nombre}”. {que}",
@@ -705,7 +705,7 @@
     "placeholderTemas": "Explain why fireflies glow. You can also ask for a 5-second clip of a fox in the snow.",
     "sinTemas": "No topics yet",
     "cuantos": "{n, plural, one {1 video} other {# videos (if it stops, it picks up without redoing the finished ones)}}",
-    "temasNegocio": "Topics from your business",
+    "temasNegocio": "Topics for you",
     "guardarTema": "Save this topic for later",
     "tocaTema": "Tap one to use it as the topic.",
     "ajustes": "Settings (already set up)",

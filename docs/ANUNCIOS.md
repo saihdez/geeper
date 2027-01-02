@@ -334,7 +334,7 @@ algo). Filtros de producto (tus repos, más los de campañas guardadas, o sin pr
 
 ## 14. Marketing por negocio y piloto (2026-12-16)
 
-Cada negocio de «Mis negocios» tiene su **Marketing** (`/negocios/marketing?negocio=<id>`), guardado aparte en
+Cada negocio de «Mis perfiles» tiene su **Marketing** (`/negocios/marketing?negocio=<id>`), guardado aparte en
 `<datos>/marketing/<id>.json` (esquema `src/lib/marketing/esquema.ts`; `negocios.json` no cambia):
 
 - **Quién:** propio o de un cliente (contacto, espacio en Farol, estado, servicios) y si es Farol, Booka o Delfín

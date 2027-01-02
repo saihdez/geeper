@@ -1,5 +1,6 @@
 "use client";
 import { ANIMOS, LICENCIA_LIBRE, PREFIJO_LIBRE, SIN_MUSICA } from "@/lib/animos-musica";
+import { cierreCon } from "@/lib/presets";
 import { cssFuentesPantalla } from "@/lib/fuentes-css";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
@@ -342,7 +343,7 @@ export function EditorPlantilla({ fila, alGuardar, alCerrar }: { fila: FilaPlant
       x.tipografia.texto = m.tipografia.texto.fuente;
       if (m.nombre) {
         x.marca.texto = m.nombre;
-        x.tarjetaFinal.titulo = m.nombre;
+        x.tarjetaFinal = cierreCon(m.nombre, x.tarjetaFinal);
       }
       if (r.lectura.cta) x.cta = r.lectura.cta;
       if (r.logo) x.marca.logo = r.logo.logo;
@@ -416,7 +417,7 @@ export function EditorPlantilla({ fila, alGuardar, alCerrar }: { fila: FilaPlant
 
       <Grupo titulo={tr("grupoCierre")}>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Campo etiqueta={tr("tituloTarjeta")}><input className="campo" value={d.tarjetaFinal.titulo} maxLength={40} onChange={(e) => cambiar((x) => { x.tarjetaFinal.titulo = e.target.value; })} /></Campo>
+          <Campo etiqueta={tr("tituloTarjeta")}><input className="campo" value={d.tarjetaFinal.titulo} maxLength={40} onChange={(e) => cambiar((x) => { x.tarjetaFinal = cierreCon(e.target.value, x.tarjetaFinal); })} /></Campo>
           <Campo etiqueta={tr("botonCta")} ayuda={tr("botonCtaAyuda")}><input className="campo" value={d.cta} maxLength={40} onChange={(e) => cambiar((x) => { x.cta = e.target.value; })} /></Campo>
         </div>
         <label className="block text-sm">

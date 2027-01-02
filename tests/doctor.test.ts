@@ -109,5 +109,6 @@ it("un motor bajo demanda detenido no pide reparación, pero una caída se disti
   expect(correr.mock.calls[0]).toEqual(expect.arrayContaining(["docker", expect.arrayContaining(["ps", "-a"])]));
   expect(controles.find((c) => c.nombre === "Contenedor mpt-ollama")).toMatchObject({ ok: true, aviso: true, reparo: undefined });
   expect(controles.find((c) => c.nombre === "Contenedor mpt-image-server")).toMatchObject({ ok: false, reparo: "contenedores-mpt" });
-  expect(controles.find((c) => c.nombre === "Contenedores de Farol")?.detalle).toMatch(/^0 corriendo/);
+  // Parados no hay nada que avisar: la fila sólo sale en la PC que los tiene corriendo.
+  expect(controles.find((c) => c.nombre === "Contenedores de Farol")).toBeUndefined();
 });

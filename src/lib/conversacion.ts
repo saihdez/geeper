@@ -47,6 +47,8 @@ export const TEMAS_DE: Record<IdPreset, string[]> = {
   tecnologia: ["inteligencia artificial", "página web", "facturación electrónica"],
   creador: ["crear contenido", "youtube", "tiktok"],
   eventos: ["bodas", "quince años", "fiestas infantiles"],
+  organizacion: ["voluntariado", "recaudar fondos", "actividades para la comunidad"],
+  personal: ["videos familiares", "cumpleaños", "ideas para regalar"],
   generico: ["emprender", "vender por WhatsApp", "redes sociales"],
 };
 

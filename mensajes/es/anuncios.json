@@ -695,7 +695,7 @@
     "tuOferta": "Tu oferta",
     "marcaYNotas": "Marca y notas",
     "secciones": "Partes de los datos de la campaña",
-    "sinDatos": "No encontré datos guardados de un negocio con el nombre de esta marca. Se llenan en «Mi negocio».",
+    "sinDatos": "No encontré datos guardados de un negocio con el nombre de esta marca. Se llenan en «Mis perfiles».",
     "traje": "Traje los datos de {nombre}. Los datos nuevos quedan sin aprobar: revísalos abajo.",
     "traerDatos": "Traer los datos de tu negocio",
     "vendes": {
@@ -1131,7 +1131,7 @@
     "queVende": "¿Qué vende esta campaña?",
     "todo": "Todo lo que vende",
     "sinCatalogo": "Este negocio no tiene catálogo. <enlace>Agrega lo que vende</enlace> para no escribirlo cada vez.",
-    "sinNegocios": "Si creas tus negocios en <enlace>Mis negocios</enlace>, cada campaña toma de ahí su marca, sus productos y su web."
+    "sinNegocios": "Si creas tus negocios en <enlace>Mis perfiles</enlace>, cada campaña toma de ahí su marca, sus productos y su web."
   },
   "semana": {
     "titulo": "Aprueba la semana",
@@ -1157,7 +1157,7 @@
     "aprobadas": "{n, plural, one {Aprobada. Se publica sola a su hora.} other {# aprobadas. Se publican solas a su hora.}}",
     "quitada": "Ya no se publica sola.",
     "vacia": "Esta semana no hay nada planeado. Crea la campaña del mes desde el marketing de tu negocio.",
-    "irANegocios": "Ir a Mis negocios",
+    "irANegocios": "Ir a Mis perfiles",
     "elegir": "Elegir «{idea}»",
     "sinNombre": "Idea sin nombre",
     "cuenta": "Cuenta",

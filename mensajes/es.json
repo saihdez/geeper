@@ -176,8 +176,8 @@
       "palabras": "como les fue estadisticas numeros vistas me gusta comentarios compartidos rendimiento redes mejores videos"
     },
     "negocio": {
-      "titulo": "Mi negocio",
-      "palabras": "negocio empresa marca cliente perfil cambiar agregar tu negocio estilo estilos del canal identidad identidades plantillas diseño colores logo producto"
+      "titulo": "Mis perfiles",
+      "palabras": "negocio empresa marca cliente perfil perfiles personal mi negocio cambiar agregar tu negocio estilo estilos del canal identidad identidades plantillas diseño colores logo producto"
     },
     "trabajos": {
       "titulo": "En marcha",
@@ -323,7 +323,7 @@
     "animarTextos": "Textos y gráficos que se mueven, para poner encima.",
     "tablero": "Junta imágenes de referencia y crea a partir de ellas.",
     "invitaciones": "Para una boda, un cumpleaños o tu evento, lista para mandar.",
-    "webs": "La página de tu negocio, lista para compartir.",
+    "webs": "Tu página web, lista para compartir.",
     "juegos": "Un juego sencillo que puedes jugar y grabar.",
     "anuncios": "Campañas y su calendario, con ideas para empezar.",
     "diagnostico": "Qué falla en tu web, tu tienda, tu canal o tu cuenta, y cómo arreglarlo.",
@@ -402,7 +402,7 @@
       "cargando": "Cargando…",
       "tarjeta": "Usa la tarjeta de video.",
       "conVideo": "Abre un video y aquí verás también lo que puedo cambiarle.",
-      "grupos": { "videos": "Videos", "imagenes": "Imágenes y 3D", "audio": "Voz y música", "negocio": "Tu negocio", "programas": "Programas y juegos" }
+      "grupos": { "videos": "Videos", "imagenes": "Imágenes y 3D", "audio": "Voz y música", "negocio": "Web, anuncios y perfiles", "programas": "Programas y juegos" }
     },
     "enSeccion": "Eso se hace en «{nombre}». {que} Si quieres, le pregunto a la IA de tu PC cómo seguir.",
     "enEsteVideo": "Eso se hace en este video, en «{nombre}». {que}",
@@ -705,7 +705,7 @@
     "placeholderTemas": "Explica por qué brillan las luciérnagas. También puedes pedir un clip de 5 segundos de un zorro en la nieve.",
     "sinTemas": "Sin temas todavía",
     "cuantos": "{n, plural, one {1 video} other {# videos (si se corta, se retoma sin repetir los terminados)}}",
-    "temasNegocio": "Temas de tu negocio",
+    "temasNegocio": "Temas para ti",
     "guardarTema": "Guardar este tema para después",
     "tocaTema": "Toca una para usarla como tema.",
     "ajustes": "Ajustes (ya vienen listos)",

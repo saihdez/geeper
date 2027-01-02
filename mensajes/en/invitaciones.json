@@ -869,7 +869,9 @@
       "tecnologia": "Software or technology",
       "creador": "Content creator",
       "eventos": "Events (weddings, quinceañeras, parties)",
-      "generico": "My business"
+      "organizacion": "Group, cause or project",
+      "personal": "Personal",
+      "generico": "Another type of business"
     },
     "dibujos": {
       "terrain": "Relief",

@@ -879,13 +879,13 @@ export function CrearEscena3d({ destino, alCrear, plantilla }: { destino?: Desti
   const tr = useTranslations("escenas.escenas3d");
   const cat = useCatalogo3d();
   const [e, setE] = useState<Estado3d>(() => inicial(destino, plantilla ?? null));
-  // El nombre y el color de «Tu negocio» vienen puestos; no se pisa lo que ya se escribió.
+  // El nombre y el color de el perfil vienen puestos; no se pisa lo que ya se escribió.
   const { perfil } = usePerfil();
   const [aplicadoPerfil, setAplicadoPerfil] = useState(false);
   if (perfil && !aplicadoPerfil) {
     setAplicadoPerfil(true);
     const v = valoresPara(perfil, "escenas-3d");
-    setE((x) => ({ ...x, texto: x.texto || (v.texto === "Mi negocio" ? "" : v.texto), ...(perfil.colores ? { paleta: null, colores: { ...x.colores, principal: v.color } } : {}) }));
+    setE((x) => ({ ...x, texto: x.texto || v.texto, ...(perfil.colores ? { paleta: null, colores: { ...x.colores, principal: v.color } } : {}) }));
   }
   const { archivo: archivoSubido, vista, elegirArchivo } = useArchivoConVista();
   const { archivo: fondoSubido, vista: vistaFondo, elegirArchivo: elegirFondo } = useArchivoConVista();

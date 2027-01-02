@@ -123,7 +123,7 @@ async function diagnosticarDocker(): Promise<Chequeo[]> {
     }));
     for (const n of CONTENEDORES_MPT) c.push(chequearContenedor(n, filas.get(n)));
     const farol = [...filas.keys()].filter((n) => filas.get(n)?.estado === "running" && (n.startsWith("supabase_") || n === "farol-dev-redis"));
-    if (!ESCRITORIO) c.push({ nombre: "Contenedores de Farol", ok: true, aviso: true, detalle: `${farol.length} corriendo; Geeper no los toca` });
+    if (!ESCRITORIO && farol.length) c.push({ nombre: "Contenedores de Farol", ok: true, aviso: true, detalle: `${farol.length} corriendo; Geeper no los toca` });
   }
 
   // API de MPT.

@@ -205,7 +205,7 @@ async function main() {
   }
   fs.writeFileSync(path.join(APP, "package.json"), JSON.stringify({
     name: "geeper", productName: "Geeper", version: VERSION, private: true, main: "main.cjs",
-    description: "Estudio de video local de Dimerso", author: "Dimerso", dependencies: deps,
+    description: "Estudio de video en tu computadora", author: "Dimerso", dependencies: deps,
     geeper: { actualizaciones: CANAL, ...(A_MANO ? { aMano: true } : {}) },
   }, null, 2));
   // --legacy-peer-deps: @prisma/client pide `prisma` (la CLI con sus motores) como par; en la app no hace falta.

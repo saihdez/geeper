@@ -18,7 +18,7 @@ import { negocioActivo, type Negocio } from "./negocios";
 import type { PerfilNegocio } from "./perfil";
 import { cambiarNegocios, leerNegocios } from "./perfil-disco";
 import { DatosPlantilla } from "./plantillas-esquema";
-import { ESTILO_INICIAL, ESTILO_NEGOCIO, esEstiloDeNegocio, slugEstilo, tieneNombrePropio, valoresPara } from "./presets";
+import { cierreCon, ESTILO_INICIAL, ESTILO_NEGOCIO, esEstiloDeNegocio, slugEstilo, tieneEstiloPropio, valoresPara } from "./presets";
 import { dirDatos } from "./rutas";
 import { KOKORO } from "./voces-kokoro";
 
@@ -41,12 +41,12 @@ export function datosDeNegocio(perfil: PerfilNegocio, base: DatosPlantilla, imag
   }
   return DatosPlantilla.parse({
     ...base,
-    descripcion: "Con los datos de «Tu negocio».",
+    descripcion: "Con los datos de tu perfil.",
     marca: { texto: nombre, logo },
     colores: hacerLegible({ ...base.colores, acento1: color, ...(perfil.colores?.secundario ? { acento2: perfil.colores.secundario } : {}) }),
     tipografia: { ...base.tipografia, ...(imagen?.titulos ? { titulos: imagen.titulos } : {}), ...(imagen?.texto ? { texto: imagen.texto } : {}) },
     cta,
-    tarjetaFinal: { ...base.tarjetaFinal, titulo: nombre },
+    tarjetaFinal: cierreCon(nombre, base.tarjetaFinal),
     voz: { ...base.voz, motor: "mpt", voz, idioma },
     mpt: { ...base.mpt, voice_name: voz, video_language: IDIOMA_MPT[idioma] ?? "es-ES" },
     musica: { volumen: 0.14, ducking: true, carpeta: `${PREFIJO_LIBRE}${animoMusica}`, licencia: LICENCIA_LIBRE },
@@ -93,14 +93,14 @@ export async function slugEnUso(): Promise<string | undefined> {
 
 /**
  * Crea el estilo del negocio si falta; con `antes`, lo actualiza si cambió algo de él. Sólo toca el de
- * ese negocio: cambiar de negocio no reescribe ningún estilo. Sin nombre propio, nada.
+ * ese negocio: cambiar de negocio no reescribe ningún estilo. Sin nombre, colores ni logo propios, nada.
  */
 export async function sincronizarEstiloNegocio(
   negocio: Negocio | null = negocioActivo(leerNegocios()),
   /** `imagenAntes`: al cambiar la letra, para volver a la de siempre si la quitó. */
   op: { antes?: PerfilNegocio | null; imagenAntes?: Imagen } = {},
 ): Promise<void> {
-  if (!negocio || !tieneNombrePropio(negocio)) return;
+  if (!negocio || !tieneEstiloPropio(negocio)) return;
   const slug = await slugDeNegocio(negocio.id);
   const fila = await db.plantilla.findUnique({ where: { slug } });
   const antes = op.antes;

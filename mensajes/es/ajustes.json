@@ -83,7 +83,7 @@
   "layout": {
     "enVivo": "En vivo",
     "titulo": "Inicio · Geeper",
-    "descripcion": "Estudio de video local de Dimerso"
+    "descripcion": "Estudio de video en tu computadora"
   },
   "configuracion": {
     "que": {
@@ -814,7 +814,7 @@
     "enlaceAgrega": "Al copiar el texto, tu enlace se agrega sólo en {redes}: en las otras no se puede tocar.",
     "avisoLicencia": "Aviso de licencia de la revisión antes de publicar en público:",
     "licenciaDudosa": "Música o clips con licencia dudosa pueden disparar Content ID o silenciar el audio. Si dudas, publica en privado.",
-    "deQueProducto": "¿De qué producto de Dimerso es?",
+    "deQueProducto": "¿De cuál de tus productos es?",
     "otroNinguno": "Otro / ninguno",
     "deCampana": "Ya viene elegido por la campaña de anuncios de este video.",
     "calendario": "Así el video aparece en el calendario de ese producto.",
@@ -922,7 +922,7 @@
     "bloqueado": "Si el navegador bloqueó el acceso a tu red, permítelo en el candado junto a la dirección.",
     "buscarDeNuevo": "Buscar de nuevo",
     "versionVieja": "¿No lo tienes instalado, o lo abriste y sigue sin aparecer? Puede que sea una versión vieja.",
-    "queEs": "Geeper es el estudio de video de Dimerso: crea videos, los revisa y los publica en las cuentas de redes de cada negocio, desde tu propia PC.",
+    "queEs": "Geeper es un estudio de video que corre en tu propia computadora: crea videos, los revisa y los publica en tus redes. Lo hace Dimerso.",
     "privacidad": "Privacidad",
     "terminos": "Términos",
     "borrarDatos": "Borrar datos"
@@ -930,8 +930,8 @@
   "negocio": {
     "pasos": {
       "negocio": {
-        "nombre": "Tu negocio",
-        "para": "Cómo se llama, qué es y a dónde llevas a la gente."
+        "nombre": "Lo básico",
+        "para": "Nombre, tipo y, si tienes, tu página o WhatsApp."
       },
       "imagen": {
         "nombre": "Tu imagen",
@@ -947,7 +947,7 @@
       },
       "crear": {
         "nombre": "A crear",
-        "para": "Un video, una campaña o mensajes, ya rellenos."
+        "para": "Un video o una campaña, ya rellenos."
       }
     },
     "presets": {
@@ -964,7 +964,7 @@
         "que": "Productos nuevos, cómo comprar y envíos."
       },
       "servicios": {
-        "nombre": "Servicios profesionales o pyme",
+        "nombre": "Servicios o profesional independiente",
         "que": "Qué haces, un caso real y cómo pedir una cotización."
       },
       "tecnologia": {
@@ -980,8 +980,16 @@
         "que": "Invitaciones y avisos para que todos lleguen."
       },
       "generico": {
-        "nombre": "Mi negocio",
-        "que": "Para empezar sin elegir: lo básico para cualquier negocio."
+        "nombre": "Otro tipo de negocio",
+        "que": "Lo básico para cualquier negocio."
+      },
+      "organizacion": {
+        "nombre": "Grupo, causa o proyecto",
+        "que": "Una escuela, una iglesia, una asociación o un proyecto: qué hacen y cómo participar."
+      },
+      "personal": {
+        "nombre": "Sólo para mí",
+        "que": "Recuerdos, familia, estudio o lo que quieras, sin vender nada."
       }
     },
     "tiposDato": {
@@ -999,14 +1007,14 @@
     "falta": "Falta {item}"
   },
   "primerArranque": {
-    "titulo": "Cuéntanos de tu negocio",
+    "titulo": "Empecemos por lo básico",
     "accion": "Guardar y seguir",
-    "introEditar": "Con estos datos Geeper arma lo que crees para este negocio.",
-    "intro": "Tres datos, una sola vez. Con eso Geeper arma tus videos, anuncios e invitaciones ya con tu estilo.",
+    "introEditar": "Con estos datos Geeper arma lo que crees para este perfil.",
+    "intro": "Un par de datos, una sola vez, para que lo que crees salga con tu estilo. No necesitas tener una empresa.",
     "falta": {
-      "nombre": "el nombre de tu negocio",
-      "tipo": "el tipo de negocio",
-      "enlace": "tu enlace o WhatsApp"
+      "uso": "para quién vas a crear",
+      "nombre": "el nombre",
+      "tipo": "el tipo de negocio"
     },
     "faltaExtra": {
       "color": "tu color",
@@ -1016,23 +1024,24 @@
     },
     "noSePudoGuardar": "No se pudo guardar. Prueba otra vez.",
     "link": {
-      "pregunta": "¿Tienes página web o un repositorio de GitHub? Pega el link y llenamos lo que se pueda.",
-      "placeholder": "tunegocio.com o github.com/usuario/proyecto",
+      "pregunta": "¿Tienes una página web o un repositorio de GitHub? Pega el link y llenamos lo que se pueda. (opcional)",
+      "placeholder": "tupagina.com o github.com/usuario/proyecto",
       "leyendo": "Leyendo… (unos segundos)",
       "rellenar": "Rellenar por mí"
     },
-    "p1": "1. ¿Cómo se llama tu negocio?",
-    "ejemploNombre": "Salón Luna",
-    "p2": "2. ¿Qué tipo de negocio es?",
-    "p3": "3. ¿Cuál es tu enlace o WhatsApp? (a dónde llevas a la gente)",
-    "ejemploEnlace": "https://tunegocio.com o +506 8888 8888",
-    "dondePublicas": "¿Dónde publicas? (si no marcas nada, Geeper te recomienda según tu tipo de negocio)",
+    "ejemploNombre": {
+      "negocio": "Salón Luna",
+      "persona": "Ana Mora",
+      "grupo": "Escuela El Roble"
+    },
+    "ejemploEnlace": "https://tupagina.com o tu WhatsApp con el código del país",
+    "dondePublicas": "¿Dónde publicas? (si no marcas nada, Geeper te recomienda)",
     "dondePublicasAria": "Dónde publicas",
     "recomendado": " ·  recomendado",
     "colorLogo": "Tu color y tu logo",
     "usarMarca": "Usar mi color y mi logo",
     "colorPrincipal": "Color principal",
-    "colorDelTipo": " (el de tu tipo de negocio)",
+    "colorDelTipo": " (el recomendado)",
     "logoGuardado": "Logo guardado de tu página.",
     "ciudad": "Ciudad",
     "idioma": "Idioma",
@@ -1043,7 +1052,7 @@
     },
     "voz": "Voz",
     "vozRecomendada": "La recomendada",
-    "ajustesTitulo": "Más: color, logo, voz y dónde publicas (opcional)",
+    "ajustesTitulo": "Más: color, logo, voz, dónde publicas… (opcional)",
     "cancelar": "Cancelar",
     "saltar": "Saltar por ahora",
     "leido": {
@@ -1066,11 +1075,27 @@
       "crear": "Crear un video",
       "antes": "Antes, si quieres, completa <enlace>«{paso}»</enlace> para que salga más tuyo."
     },
-    "esProducto": "¿Es parte de otra de tus marcas?",
-    "porSuCuenta": "No, va por su cuenta",
-    "productoDe": "Es un producto de {nombre}",
-    "esProductoAyuda": "Un producto queda junto a su empresa, y la IA sabe de quién es. Un cliente es un negocio aparte: sus datos no se mezclan con los de nadie.",
-    "clienteDe": "Es un cliente de {nombre}"
+    "esProducto": "¿Tiene relación con otro de tus perfiles?",
+    "porSuCuenta": "No, es independiente",
+    "productoDe": "Es un producto o una marca de {nombre}",
+    "esProductoAyuda": "Un producto queda junto a su marca, y la IA sabe de quién es. Un cliente va aparte: sus datos no se mezclan con los de nadie.",
+    "clienteDe": "Es un cliente de {nombre}",
+    "paraQuien": "¿Para quién vas a crear?",
+    "usos": {
+      "negocio": "Un negocio o una marca",
+      "persona": "Para mí, sin empresa",
+      "grupo": "Un grupo, una causa o un proyecto"
+    },
+    "nombre": {
+      "negocio": "¿Cómo se llama el negocio o la marca?",
+      "persona": "¿Cómo te llamas o cómo se llama tu canal? (opcional: si lo dejas vacío, tus videos salen sin nombre)",
+      "grupo": "¿Cómo se llama el grupo o el proyecto?"
+    },
+    "tipo": {
+      "negocio": "¿Qué tipo de negocio es?",
+      "persona": "¿Qué vas a hacer?"
+    },
+    "enlace": "¿A dónde llevas a la gente? Tu página, red o WhatsApp (opcional)"
   },
   "miNegocio": {
     "crearVideo": "Crear un video",
@@ -1188,24 +1213,24 @@
   "negocios": {
     "estilos": "Estilos de video",
     "editar": "Editar {nombre}",
-    "agregarUno": "Agregar una marca",
+    "agregarUno": "Agregar un perfil",
     "guardar": "Guardar",
-    "titulo": "Mi negocio",
-    "agregarOtro": "Agregar una marca",
-    "intro": "Cada marca tiene aquí sus datos y su imagen. Una empresa puede tener productos, y cada marca, sus clientes: negocios aparte a los que les haces el marketing. Geeper muestra y crea lo de la marca en uso; lo que ya hiciste no cambia.",
-    "cargando": "Cargando tus marcas…",
-    "ninguno": "Todavía no has agregado ninguna marca.",
-    "usarEste": "Usar esta",
+    "titulo": "Mis perfiles",
+    "agregarOtro": "Agregar un perfil",
+    "intro": "Un perfil es para quién creas: un negocio, tú o un grupo. Cada uno tiene sus datos y su imagen. Si tienes una marca, puede llevar debajo sus productos y sus clientes. Geeper muestra y crea lo del perfil en uso; lo que ya hiciste no cambia.",
+    "cargando": "Cargando tus perfiles…",
+    "ninguno": "Todavía no has agregado ningún perfil.",
+    "usarEste": "Usar este",
     "editarBoton": "Editar",
     "borrar": "Borrar",
-    "confirmarBorrar": "¿Borrar «{nombre}»?\n\nSólo se borran los datos de la marca. Tus videos se quedan y, si tiene productos o clientes, también.",
+    "confirmarBorrar": "¿Borrar «{nombre}»?\n\nSólo se borran los datos del perfil. Tus videos se quedan y, si tiene productos o clientes, también.",
     "catalogo": "Sacar catálogo de una web",
     "marketing": "Marketing",
     "agregarProducto": "Agregar producto",
     "agregarProductoDe": "Agregar un producto de {nombre}",
     "enUso": "En uso",
     "conProductos": "{n, plural, one {1 producto} other {# productos}}",
-    "tusMarcas": "Tus marcas",
+    "tusMarcas": "Tus perfiles",
     "productosDe": "Productos de {nombre}",
     "masOpciones": "Más opciones de {nombre}",
     "sinPagina": "Sin página de internet",
@@ -1220,11 +1245,11 @@
   },
   "llevarNegocios": {
     "titulo": "Trabajar en otra PC",
-    "intro": "Exporta tus empresas a un archivo e impórtalo en el Geeper de la otra PC. Lleva los productos, los clientes, los datos, cómo hablas y el marketing. No lleva tus videos ni campañas, las cuentas de redes, ni el contacto y las notas de tus clientes.",
+    "intro": "Exporta tus perfiles a un archivo e impórtalo en el Geeper de la otra PC. Lleva los productos, los clientes, los datos, cómo hablas y el marketing. No lleva tus videos ni campañas, las cuentas de redes, ni el contacto y las notas de tus clientes.",
     "importar": "Importar",
     "exportarTodo": "Exportar todo",
-    "muyGrande": "Ese archivo es demasiado grande para ser una empresa exportada de Geeper.",
-    "noSirve": "Ese archivo no es una empresa exportada de Geeper.",
+    "muyGrande": "Ese archivo es demasiado grande para ser un perfil exportado de Geeper.",
+    "noSirve": "Ese archivo no es un perfil exportado de Geeper.",
     "vista": "Lo que va a cambiar",
     "exportado": "Exportado: {fecha}",
     "nuevos": "Se agregan:",
@@ -1233,7 +1258,7 @@
     "confirmar": "Importar ahora",
     "importando": "Importando…",
     "cancelar": "Cancelar",
-    "listo": "{n, plural, one {Listo: 1 negocio importado.} other {Listo: # negocios importados.}}"
+    "listo": "{n, plural, one {Listo: 1 perfil importado.} other {Listo: # perfiles importados.}}"
   },
   "datosNegocio": {
     "palabras": "Palabras que se escriben así (separadas con comas)",
@@ -1241,7 +1266,7 @@
     "guardarPalabras": "Guardar palabras",
     "titulo": "Datos de {nombre}",
     "ejemplos": "(precios, horarios, qué ofreces{n, plural, =0 {} other {: #}})",
-    "intro": "Anótalos una vez y Geeper los usa cuando escribe. Solo cosas de tu negocio que dirías en público: si usas la IA por internet, van con el pedido.",
+    "intro": "Anótalos una vez y Geeper los usa cuando escribe. Solo cosas que dirías en público: si usas la IA por internet, van con el pedido.",
     "roto": "No pude leer los datos guardados. No los toqué: siguen en la carpeta de datos de Geeper.",
     "vencio": "Venció: no se usa",
     "hasta": " · hasta el {fecha}",
@@ -1297,10 +1322,10 @@
     "yoTambien": "Yo también lo quiero"
   },
   "selectorNegocio": {
-    "textoPendiente": "Hay un pedido en edición. Cambiar de negocio recarga la página y podrías perder cambios. ¿Quieres continuar?",
+    "textoPendiente": "Hay un pedido en edición. Cambiar de perfil recarga la página y podrías perder cambios. ¿Quieres continuar?",
     "trabajandoCon": "Trabajando con",
-    "cambiar": "Cambiar de negocio",
-    "error": "No se pudo cambiar de negocio. Inténtalo de nuevo.",
+    "cambiar": "Cambiar de perfil",
+    "error": "No se pudo cambiar de perfil. Inténtalo de nuevo.",
     "cliente": "{nombre} (cliente)"
   },
   "dialogoOpinion": {
@@ -1429,9 +1454,9 @@
     "secciones": "Partes del marketing",
     "titulo": "Marketing de {nombre}",
     "intro": "Lo que Geeper necesita para hacer las campañas de este negocio por ti: qué vende, cuánto publicar, qué quieres lograr, en qué cuentas y con qué web.",
-    "volver": "Mis negocios",
+    "volver": "Mis perfiles",
     "cargando": "Cargando el marketing…",
-    "sinNegocio": "Elige un negocio en Mis negocios para ver su marketing.",
+    "sinNegocio": "Elige un perfil en Mis perfiles para ver su marketing.",
     "verCalendario": "Ver su calendario",
     "verReporte": "Cómo le va",
     "falta": "Para que el piloto haga todo, falta:",
@@ -1443,7 +1468,7 @@
     },
     "quien": {
       "titulo": "De quién es",
-      "descripcion": "Si es tuyo o de un cliente, y si es uno de los productos de Dimerso.",
+      "descripcion": "Si es tuyo o de un cliente, y si es uno de tus productos.",
       "tipo": "Este negocio es",
       "propio": "Mío",
       "cliente": "De un cliente",
@@ -1603,7 +1628,7 @@
     "titulo": "Cómo le va a {nombre}",
     "volver": "Su marketing",
     "cargando": "Cargando el reporte…",
-    "sinNegocio": "Elige un negocio en Mis negocios para ver cómo le va.",
+    "sinNegocio": "Elige un perfil en Mis perfiles para ver cómo le va.",
     "anterior": "Mes anterior",
     "siguiente": "Mes siguiente",
     "esteMes": "Este mes",

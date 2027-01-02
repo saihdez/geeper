@@ -1,6 +1,6 @@
 /**
  * Uso: pnpm tsx scripts/importar-clip.ts <fuente-id> <inicio> <fin> [--encuadre react|cara|contener|cubrir]
- *        [--idioma es] [--formato 9:16] [--plantilla gta-vi-shorts] [--titulo "…"] [--gancho "…"]
+ *        [--idioma es] [--formato 9:16] [--plantilla dimerso] [--titulo "…"] [--gancho "…"]
  *        [--permiso "campaña X en Whop, 2026-11-19"] [--glosario "GTA VI, Lucia, Vice City"]
  *        [--campania campania.json] [--sin-render]
  *
@@ -41,7 +41,7 @@ async function main() {
       encuadre: encuadre as (typeof ENCUADRES)[number],
       idioma: opcion(args, "--idioma") ?? "es",
       formato: Formato.parse(opcion(args, "--formato") ?? "9:16"),
-      plantilla: opcion(args, "--plantilla") ?? "gta-vi-shorts",
+      plantilla: opcion(args, "--plantilla") ?? "dimerso",
       titulo: opcion(args, "--titulo"),
       gancho: opcion(args, "--gancho"),
       permiso: opcion(args, "--permiso"),

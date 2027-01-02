@@ -8,16 +8,30 @@ import { PerfilNegocio } from "@/lib/perfil";
 import { PRESETS } from "@/lib/presets";
 
 describe("primer arranque (T1)", () => {
-  it("pide tres datos, deja el botón apagado y dice cuál falta", () => {
-    const html = renderToStaticMarkup(createElement(PrimerArranque, { alGuardar: async () => {}, alSaltar: async () => {} }));
-    expect(html).toContain("1. ¿Cómo se llama tu negocio?");
-    expect(html).toContain("2. ¿Qué tipo de negocio es?");
-    expect(html).toContain("3. ¿Cuál es tu enlace o WhatsApp?");
-    expect(html).toMatch(/<button[^>]*disabled[^>]*>Falta el nombre de tu negocio<\/button>/);
-    expect(html).toContain("Falta: el nombre de tu negocio, el tipo de negocio y tu enlace o WhatsApp");
-    expect(html).toContain("Saltar por ahora");
+  const pintar = (p: Partial<Parameters<typeof PrimerArranque>[0]> = {}) => renderToStaticMarkup(createElement(PrimerArranque, { alGuardar: async () => {}, ...p }));
+  const otros = { empresas: [{ id: "e", nombre: "Empresa" }] };
+
+  it("primero pregunta para quién se crea, sin dar por hecho una empresa", () => {
+    const html = pintar({ alSaltar: async () => {} });
+    for (const x of ["No necesitas tener una empresa", "Un negocio o una marca", "Para mí, sin empresa", "Un grupo, una causa o un proyecto", "Saltar por ahora"]) expect(html).toContain(x);
+    expect(html).toMatch(/<button[^>]*disabled[^>]*>Falta para quién vas a crear<\/button>/);
+    expect(html).not.toContain("¿Cómo se llama");
     // Lo opcional queda plegado.
     expect(html).toContain("<details");
+  });
+
+  it("a una persona no se le exige nombre ni enlace, ni se le pregunta de qué marca es", () => {
+    const html = pintar({ inicial: { preset: "personal" }, accion: "Guardar", ...otros });
+    expect(html).toMatch(/<button type="button" class="boton boton-primario">Guardar<\/button>/);
+    expect(html).not.toMatch(/tipo de negocio|otro de tus perfiles/);
+  });
+
+  it("si tiene relación con otro perfil va en lo opcional, y arriba al agregar un producto", () => {
+    const suelto = pintar({ inicial: { preset: "tienda" }, ...otros });
+    expect(suelto.indexOf("otro de tus perfiles")).toBeGreaterThan(suelto.indexOf("<details"));
+    const producto = pintar({ inicial: { empresa: "e" }, ...otros });
+    expect(producto.indexOf("otro de tus perfiles")).toBeGreaterThan(0);
+    expect(producto.indexOf("otro de tus perfiles")).toBeLessThan(producto.indexOf("<details"));
   });
 
   it("la portada de quien ya contó de su negocio ofrece temas listos de su preset", () => {

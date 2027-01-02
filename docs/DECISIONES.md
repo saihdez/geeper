@@ -3091,3 +3091,24 @@ licencia es AGPL-3.0. No se instaló ni se copió código. En su lugar, «Uso ah
   reparte entre ellos, y no cuenta lo que corre en Docker.
 - En WSL, procesador y memoria son los de Linux. En Mac no hay temperatura; las tarjetas AMD e Intel no se miden.
 - `tests/uso-equipo.test.ts` hace una medida real y va en `pnpm test:escritorio` (Windows, macOS y Linux).
+
+## 168. Perfiles para cualquiera: otra empresa, un grupo o nadie (2027-01-02)
+
+Geeper daba por hecho que quien lo usa tiene una empresa: pedía nombre, tipo y enlace; quien se saltaba el paso sacaba
+videos que terminaban con «Dimerso»; a todos les llegaba el estilo de un canal personal, el hashtag `#CostaRica` y el +506.
+
+**Decisión.** Lo que se crea es para un **perfil**, y la primera pregunta es «¿Para quién vas a crear?»: un negocio, tú sin
+empresa, o un grupo o causa. La sección se llama «Mis perfiles» (§88 la llamaba «Mi negocio»); la ruta sigue siendo `/negocios`.
+
+- **El uso sale del tipo** (`usoDe` en `src/lib/perfil.ts`) y no se guarda aparte: los perfiles de antes sirven sin migrar.
+  Tipos nuevos: `organizacion` y `personal`.
+- **Sin empresa no falta nada.** En un perfil personal el nombre y el enlace son opcionales, no hay pasos pendientes y no se
+  ofrecen productos, clientes, catálogo ni marketing. «Personal» y «Mi negocio» son nombres de relleno: no salen en un video.
+- **La relación con otro perfil es opcional** («¿Tiene relación con otro de tus perfiles?»): sólo si ya hay alguno, y nunca para una persona.
+- **El estilo inicial es neutro:** sin nombre, llamado ni tarjeta final. Su slug sigue siendo `dimerso` porque los proyectos
+  guardados lo usan. Al abrir, `sembrar-plantillas.ts` limpia el que quedó de antes sólo si nadie lo editó y no hay un perfil Dimerso.
+  El estilo «GTA VI Shorts» ya no se reparte; donde estaba, se queda.
+- **WhatsApp:** un número local toma el código del país del equipo (hora o idioma). Windows usa la hora de Guatemala en toda
+  Centroamérica, así que ésa no cuenta. Si no se sabe, ocho cifras siguen siendo de Costa Rica.
+- **En el glosario,** «perfil» se permite en pantalla; lo que se evita es «perfil de render».
+- `tests/pantallas-sin-servidor.test.ts` revisa que ninguna pantalla traiga código del servidor: eso deja la página sin abrir y los tipos no lo ven.

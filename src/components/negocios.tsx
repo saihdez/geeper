@@ -21,7 +21,7 @@ import { Secciones } from "./ventanas";
 /** "nuevo", o un producto o un cliente de otro: agregando; un negocio: editando ese. */
 type Editando = Negocio | "nuevo" | { productoDe: Negocio } | { clienteDe: Negocio };
 
-/** «Mi negocio»: cada marca con su imagen y sus productos, con cuál se trabaja, y los estilos aparte. */
+/** «Mis perfiles»: cada uno con su imagen y sus productos, con cuál se trabaja, y los estilos aparte. */
 export function Negocios({ nuevoEstilo, abrirEstilo }: { nuevoEstilo?: boolean; abrirEstilo?: string }) {
   const t = useTranslations("ajustes.negocios");
   const texto = useTextoNegocio();
@@ -118,6 +118,9 @@ export function Negocios({ nuevoEstilo, abrirEstilo }: { nuevoEstilo?: boolean; 
   );
 }
 
+/** Un perfil personal no tiene productos, clientes ni marketing. */
+const conMarca = (n: Negocio) => n.preset !== "personal";
+
 type AlGuardar = Parameters<typeof PrimerArranque>[0]["alGuardar"];
 
 /** Guarda el negocio y, si Geeper la trae, la letra de su página. */
@@ -146,8 +149,8 @@ function EditorNegocio({ editando, lista, alCerrar }: { editando: Editando; list
       titulo={previo ? t("editar", { nombre: previo.nombre }) : productoDe ? t("agregarProductoDe", { nombre: productoDe.nombre }) : clienteDe ? t("agregarClienteDe", { nombre: clienteDe.nombre }) : t("agregarUno")}
       accion={t("guardar")}
       inicial={previo ?? (productoDe ? { empresa: productoDe.id } : clienteDe && { clienteDe: clienteDe.id })}
-      empresas={lista ? empresasPosibles(lista, previo?.id) : []}
-      anfitriones={lista ? conClientesPosibles(lista, previo?.id) : []}
+      empresas={lista ? empresasPosibles(lista, previo?.id).filter(conMarca) : []}
+      anfitriones={lista ? conClientesPosibles(lista, previo?.id).filter(conMarca) : []}
       alCancelar={alCerrar}
       alGuardar={async (datos, letras) => {
         await guardar(previo?.id, datos, letras);
@@ -171,10 +174,12 @@ function TarjetaMarca({ negocio: n, detalle, usando, correr, alEditar, alAgregar
         {!usando && <button type="button" className="boton" onClick={() => correr({ accion: "activar", id: n.id })}>{t("usarEste")}</button>}
         <button type="button" className="boton" onClick={alEditar}>{t("editarBoton")}</button>
         <MenuOpciones etiqueta={t("masOpciones", { nombre: n.nombre })} opciones={[
-          { texto: t("marketing"), alPulsar: () => router.push(`/negocios/marketing?negocio=${n.id}`) },
-          { texto: t("catalogo"), alPulsar: () => router.push(`/negocios/marketing?negocio=${n.id}&traer=1`) },
-          ...(n.empresa || n.clienteDe ? [] : [{ texto: t("agregarProducto"), alPulsar: alAgregarProducto }]),
-          ...(n.clienteDe ? [] : [{ texto: t("agregarCliente"), alPulsar: alAgregarCliente }]),
+          ...(conMarca(n) ? [
+            { texto: t("marketing"), alPulsar: () => router.push(`/negocios/marketing?negocio=${n.id}`) },
+            { texto: t("catalogo"), alPulsar: () => router.push(`/negocios/marketing?negocio=${n.id}&traer=1`) },
+          ] : []),
+          ...(!conMarca(n) || n.empresa || n.clienteDe ? [] : [{ texto: t("agregarProducto"), alPulsar: alAgregarProducto }]),
+          ...(!conMarca(n) || n.clienteDe ? [] : [{ texto: t("agregarCliente"), alPulsar: alAgregarCliente }]),
           ...(alExportar ? [{ texto: t("exportar"), alPulsar: alExportar }] : []),
           { texto: t("borrar"), peligro: true, alPulsar: () => { if (confirm(t("confirmarBorrar", { nombre: n.nombre }))) correr({ accion: "borrar", id: n.id }); } },
         ]} />

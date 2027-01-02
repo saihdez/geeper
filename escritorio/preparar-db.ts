@@ -10,7 +10,7 @@ import fs from "node:fs";
 import path from "node:path";
 import Database from "better-sqlite3";
 import { db } from "../src/lib/db";
-import { PLANTILLAS_INICIALES } from "../src/lib/plantillas";
+import { sembrarPlantillas } from "../src/lib/sembrar-plantillas";
 import { existeClave, obtenerClave } from "../src/servicios/redes/cifrado";
 import { dirDatos, RAIZ_REPO, rutaBaseDatos } from "../src/lib/rutas";
 import { idempotente } from "./sql";
@@ -25,7 +25,7 @@ async function main() {
   } finally {
     base.close();
   }
-  for (const p of PLANTILLAS_INICIALES) await db.plantilla.upsert({ where: { slug: p.slug }, create: p, update: {} });
+  await sembrarPlantillas(db);
   if (!existeClave()) obtenerClave();
   await db.$disconnect();
   console.log(`Base lista en ${rutaBaseDatos()}`);

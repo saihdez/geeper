@@ -46,7 +46,7 @@ export function Asistente() {
   if (perfil && !aplicadoPerfil) {
     setAplicadoPerfil(true);
     const v = valoresPara(perfil, "anuncios");
-    if (v.marca !== "Mi negocio") setMarca((m) => m || v.marca);
+    setMarca((m) => m || v.marca);
     if (/^https?:\/\//.test(v.destino)) setDestino((d) => d || v.destino);
   }
   const [error, setError] = useState<string | null>(null);

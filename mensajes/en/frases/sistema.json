@@ -286,7 +286,7 @@
   "sistemaVpnCaido": "VPN: down · connection {texto}, expected {esperado}",
   "sistemaVpnNoMedido": "The internet connection has not been measured yet: press \"Measure now\" in Accounts",
   "sistemaVpnSinDatoTexto": "no data",
-  "sistemaRedYtPaso1": "In Google Cloud, create a project (or use one from Dimerso).",
+  "sistemaRedYtPaso1": "In Google Cloud, create a project (or use one you already have).",
   "sistemaRedYtPaso2": "Turn on \"YouTube Data API v3\" in the API library.",
   "sistemaRedYtPaso3": "In \"OAuth consent screen\", choose \"External\" and add as test users the emails that will connect channels.",
   "sistemaRedYtPaso4": "In \"Credentials\" → \"Create credentials\" → \"OAuth client ID\", type \"Web application\".",

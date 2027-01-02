@@ -2,7 +2,7 @@
   "titulo": "Code maps",
   "pronto": "See how each repo is put together: which parts depend on which, where they call each other in circles and what is worth simplifying. ShadyAI refreshes maps after merges and nightly. It checks for new local commits every minute.",
   "administrar": "Add or remove repos",
-  "seleccion": "Your GitHub repos and Dimerso projects are detected automatically. To appear here they need an active branch, a Git identity and write access.",
+  "seleccion": "Your GitHub repos are detected automatically. To appear here they need an active branch, a Git identity and write access.",
   "falta": "Archify is missing in Linux. Open a Linux terminal and run «skills-archify» once.",
   "volver": "All repos",
   "abrir": "See details",

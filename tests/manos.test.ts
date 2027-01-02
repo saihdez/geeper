@@ -147,7 +147,7 @@ describe("manos: lo que en la app es un formulario", () => {
   it("tablero, estilo, negocio y conectar una cuenta", () => {
     expect(uno("crea un tablero de ideas para la boda")).toMatchObject({ mano: "tablero.crear", datos: { nombre: "la boda" } });
     expect(uno("crea un estilo llamado Verano con color #E4572E")).toMatchObject({ mano: "estilo.crear", datos: { color: "#E4572E" } });
-    expect(uno("agrega mi negocio Tacos Don Luis")).toMatchObject({ mano: "negocio.crear", faltan: ["enlace"] });
+    expect(uno("agrega mi negocio Tacos Don Luis")).toMatchObject({ mano: "negocio.crear", faltan: [] });
     expect(uno("conecta mi cuenta de YouTube")).toMatchObject({ mano: "cuenta.conectar", datos: { red: "youtube" }, faltan: [] });
   });
 
