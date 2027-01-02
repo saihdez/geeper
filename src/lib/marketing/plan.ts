@@ -9,10 +9,10 @@
  */
 import { ubicacion } from "../anuncios/catalogo";
 import { horaDelDia } from "../mejor-hora";
-import { Concepto, DatosCampana, EntradaCalendario, type Brief, type ProductoDimerso } from "../anuncios/esquema";
+import { Concepto, DatosCampana, EntradaCalendario, type Brief } from "../anuncios/esquema";
 import type { Negocio } from "../negocios";
 import { construirCampana, lunesDesde, recomendado, sumarDias } from "../paquetes/aplicar";
-import { perfil, PERFILES } from "../paquetes/catalogo";
+import { perfil, PERFILES, type InfoProducto } from "../paquetes/catalogo";
 import { aplicarNegocio, destinoDe, ubicacionesDe } from "./campana";
 import type { MarketingNegocio, MetricaMeta, Producto } from "./esquema";
 
@@ -48,21 +48,21 @@ export interface PedidoMes {
   inicio: string;
 }
 
-/** Un producto de Dimerso usa su plantilla de lanzamiento. */
-function datosDeProducto(producto: ProductoDimerso, negocio: Negocio, m: MarketingNegocio, lunes: string, destino: string): DatosCampana {
-  const r = recomendado(producto, "propia");
+/** Un negocio que es uno de los productos (repos) de la persona usa su plantilla de lanzamiento. */
+function datosDeProducto(info: InfoProducto, negocio: Negocio, m: MarketingNegocio, lunes: string, destino: string): DatosCampana {
+  const r = recomendado(info, "propia");
   if (!destino && !r.destino) throw new Error("Falta a dónde llevar a la gente: pon el enlace del negocio o su web.");
   const ubic = ubicacionesDe(negocio, m).filter((u) => perfil(u));
   if (ubic.length > 4) throw new Error("El lanzamiento admite hasta cuatro ubicaciones. Elige cuáles incluir.");
   const plan = construirCampana({
-    producto,
+    producto: info.id,
     modo: "propia",
     plataformas: ubic.length ? ubic : r.plataformas,
     calendarioId: "lanzamiento-4",
     inicio: lunes,
     destino: destino || r.destino,
     confirmo: false,
-  });
+  }, info);
   return DatosCampana.parse(aplicarNegocio(plan.datos, negocio, m, null));
 }
 
@@ -102,14 +102,15 @@ function calendarioDelMes(m: MarketingNegocio, ubic: string[], conceptos: Concep
 }
 
 /** La campaña del mes, lista para crear. Lanza con un mensaje claro si falta algo. */
-export function campanaDelMes(negocio: Negocio, m: MarketingNegocio, pedido: PedidoMes): { nombre: string; datos: DatosCampana } {
+/** `producto`: lo que dice el repo de `m.productoDimerso` (si el negocio es uno de los productos de la persona y su repo sigue en la lista). */
+export function campanaDelMes(negocio: Negocio, m: MarketingNegocio, pedido: PedidoMes, producto: InfoProducto | null = null): { nombre: string; datos: DatosCampana } {
   const lunes = lunesDesde(pedido.inicio);
   const mes = new Date(`${lunes}T12:00:00`).toLocaleDateString("es", { month: "long", year: "numeric" });
   const productos = m.catalogo.filter((p) => p.activo);
   const destino = destinoDe(negocio, m, null);
 
-  if (m.productoDimerso) {
-    return { nombre: `${negocio.nombre} · ${mes}`, datos: datosDeProducto(m.productoDimerso, negocio, m, lunes, destino) };
+  if (producto && m.productoDimerso === producto.id) {
+    return { nombre: `${negocio.nombre} · ${mes}`, datos: datosDeProducto(producto, negocio, m, lunes, destino) };
   }
 
   if (productos.length > MAX_IDEAS) throw new Error("Una campaña admite hasta 30 productos. Selecciona los activos para este mes.");

@@ -2938,32 +2938,60 @@ GitHub unas veces la enciende y otras no, porque es virtual (en la PC del dueño
 
 La hora de la tele es la de la computadora (`ponerHora`): Android adivina la zona por internet y su reloj salía con dos horas menos.
 
-## 155. En la Mac, los videos los hace Geeper sin Docker (2026-12-30)
+## 155. Los productos son los repos de la persona, no Farol, Booka y Delfín (2026-12-29)
 
-Crear un video desde un tema dependía de MoneyPrinterTurbo en la PC del dueño (Docker + NVIDIA); en una Mac no había forma. Ahora, donde no está ese generador (`MPT_DIR`), lo hace
-`src/servicios/generador-propio.ts`: guion y descripciones con la IA de texto de siempre, voz con el Kokoro de Geeper e imágenes con Z-Image Turbo. Deja la misma carpeta que MPT, así que
-importar, subtítulos, música y render no cambian. En la PC del dueño manda MPT, aunque esté apagado.
+Geeper traía tres productos fijos en el código (Farol, Booka y Delfín, con sus textos y plantillas de cliente escritos
+a mano). Quien no es Dimerso veía productos ajenos en Anuncios, Publicar, la agenda y Marketing. Ahora hay **una sola
+lista**: los repos en uso de ShadyAI («Tus repos»).
 
-- **Imágenes** (`src/lib/imagen-local.ts`): stable-diffusion.cpp (MIT) sobre la gráfica de Apple, con Z-Image Turbo Q4_K y Qwen3-4B (Apache 2.0) y el VAE de FLUX.1-schnell (Apache 2.0).
-  Son 6,7 GB que se bajan la primera vez, de versiones fijas y con su huella; una descarga cortada sigue donde quedó.
-- **Medido** en un M4 con 16 GB, con la tele encendida: 576×1024 y 8 pasos, 200 s; 480×848 y 6 pasos, 88 s, casi con la misma calidad. Se usan 688×1216 y 6 pasos (187 s, 4,5 GB de memoria):
-  es lo justo para que el acercamiento no estire nada a más del doble. Un video de 33 s con 5 imágenes queda en unos 20 min.
-- **Movimiento** (`conPaseo`): acercarse y además subir o bajar. Con sólo el acercamiento, el control de calidad rechazó el primer video (24 % de cuadros repetidos); así quedó en 0,1 %.
-- **Por qué no MPT en la Mac:** Docker ahí no llega a la gráfica, y la versión pública baja videos de archivo en vez de dibujar. **Por qué no las imágenes de NVIDIA por internet:** su filtro rechazó
-  las seis descripciones de prueba (también «pan»). **Por qué no fotos libres:** a veces no tienen que ver con el tema.
-- Cada pieza queda en el disco: «Volver a intentar» sigue donde iba, con las mismas semillas. Los datos del negocio nunca van a la IA por internet.
-- **Sólo Mac con chip de Apple y 16 GB** por ahora. El motor existe para Windows y Linux (Vulkan), pero falta medirlo ahí.
+- **Fuente única** (`src/servicios/repos-usuario.ts`): la configuración de `~/.config/geeper/shady.json` y qué repo es
+  de la persona (su GitHub) salieron de `scripts/shady/` a `src/servicios/`. ShadyAI y los productos leen lo mismo.
+  Geeper sólo es producto si se suma a mano.
+- **Qué dice cada producto** (`src/lib/productos.ts`, `src/servicios/productos.ts`): su README (`README.es.md`
+  primero), `package.json` y, si lo trae, `geeper-producto.json`. Las funciones salen tal cual del README y nacen sin
+  aprobar. Sin red ni IA (US$0, funciona sin internet). En la web, sin repos en la PC, la lista viene vacía.
+- **El campo guardado no cambia de nombre**: `productoDimerso` pasa a ser el id de cualquier repo (slug de la
+  consola, `[a-z][a-z0-9-]{0,31}`). Las campañas y publicaciones con `farol`, `booka` o `delfin` siguen valiendo; si
+  ese repo ya no está, se ven con su id en bonito y se pueden cambiar.
+- **Los textos que estaban fijos no se pierden**: valen como `geeper-producto.json` en cada repo (mismo esquema).
+- **El estilo de una campaña de producto** ya no es la plantilla «dimerso»: queda vacío y lo pone el negocio en uso.
 
-## 157. Aspecto de vidrio en toda la app (2026-12-31, a partir de Mystify)
+**Sin hacer (segunda fase):** el tablero de GitHub de ShadyAI y la integración de PRs siguen con
+`dimerso-global/{farol,booka,delfin,rumbo}` fijos (`src/servicios/shady/github.ts`, `scripts/shady/prs.ts`); las webs
+de producto de Sites (`src/lib/webs/productos.ts`) y el Excel para Farol y Booka (`src/lib/catalogo-web.ts`) también.
 
-El dueño pidió que Geeper se viera como Mystify («Liquid Glass»): un fondo con luz de color, el menú como una pieza que flota y tarjetas translúcidas. Vive en una sola hoja,
-`src/app/vidrio.css`, sobre las clases que ya usa toda la app (`.tarjeta`, `.boton`, `.campo`, `.panel-lateral`…): las pantallas nuevas lo heredan. El botón «Mystify» del
-encabezado (o «Estilo» en Configuración) lo apaga y vuelve al diseño de antes: `<html data-estilo="clasico">`, guardado en el navegador como el modo claro. Viene encendido.
+## 156. Las frases prohibidas y el chequeo de precios viven en el perfil de cada negocio (2026-12-29)
 
-- **Sólo se difumina lo que flota** sobre contenido que se mueve (menú y encabezado). Las tarjetas son translúcidas sin difuminar: decenas de capas difuminadas hacen lento el desplazamiento.
-- **Una tarjeta que flota encima de otra cosa es opaca** (`.absolute`, `.fixed`, `.sticky`): si no, se lee el texto de atrás.
-- **El tema oscuro** pasó de gris neutro a azul noche, para que el vidrio no se vea sucio sobre la luz de color.
-- **Quien pide menos transparencia** en su sistema ve superficies llenas y el fondo liso.
+Anuncios tiene que bloquear las frases que un producto prohíbe y obligar a comparar los precios antes de publicar.
+Geeper es para cualquier negocio, así que **no trae ninguna lista fija**: todo sale del perfil (la memoria de «Mi negocio», `src/lib/memoria.ts`).
+
+- **Frases prohibidas = «Lo que nunca dirías»** (`voz.nunca`), que ya usaba la IA. Ahora también lo revisa Anuncios
+  (chequeo `nunca`, falla) y frena la publicación y el piloto. Caben 100 frases de 80 letras. Con «*» al final vale
+  cualquier terminación (`revolucion*`); con signos que cuentan (`#1`, `24/7`, `₡0`) se busca tal cual.
+- **Chequeo de precios = «Antes de publicar un precio»** (`precios`: revisar, lugares, cada cuántos días). Si el texto
+  dice un precio, la revisión pide marcar que se comparó; vale para toda la campaña y se vence con el plazo. Sin
+  «pasa», no se publica.
+- **Herencia:** un producto (Farol, `empresa` = Dimerso) cumple también lo de su empresa; un cliente de otro negocio
+  no hereda nada. Se aplica en la revisión, en «Propónme ideas» y en todo lo que escribe la IA para ese negocio.
+- **De qué negocio es la campaña** (`src/servicios/anuncios/reglas.ts`): `negocioId`; si no tiene, el ligado a su
+  producto en Marketing, o el que se llama como la marca. Sin negocio, no hay reglas (no se adivina más).
+- **Sin cambios para quien no las usa:** sin frases ni chequeo en el perfil, la revisión queda igual que antes.
+
+El repo es público: las listas, los precios y la estrategia de una empresa se guardan en su perfil, nunca en `docs/`.
+
+## 157. Llevar empresas de una PC a otra con un archivo (2026-12-30)
+
+«Mi negocio» exporta una empresa a un archivo `.geeper.json` y lo importa en otro Geeper. Es un archivo y no una
+sincronización: US$0, sin nube y sin cuenta. Vale para cualquier empresa.
+
+- **Qué va** (`src/lib/paquete-negocios.ts`): el negocio elegido, sus productos y los clientes de todos, con su perfil
+  (`memoria`), su marketing y su logo. Un producto lleva también su empresa, porque cumple sus reglas; un cliente va solo.
+- **Qué no va:** las cuentas de redes y sus claves, y el contacto y las notas de un cliente (no salen de la PC). Tampoco
+  los videos, las campañas ni las webs, ni lo ajustado a mano en un estilo de video.
+- **Al importar** se ve antes qué se agrega y qué se actualiza. Es el mismo negocio si tiene el mismo id o, si no, si es
+  el único con ese nombre. El archivo reemplaza su perfil y su marketing; las cuentas, el contacto y las notas de esta PC
+  se quedan. Antes de reemplazar se guarda una copia en `<datos>/negocios-respaldos/`, que se puede volver a importar.
+- **Manda el último que se importa:** no se mezclan los cambios hechos en dos PC a la vez.
 
 ## 158. «Música»: un reproductor propio con el diseño de Mystify, sin conectarse a Spotify (2027-01-01)
 
@@ -2979,3 +3007,30 @@ sus letras ni nada que toque Spotify. Para Spotify hay una tarjeta en Apps que a
 - **Un solo `<audio>`** fuera de las pantallas (`components/reproductor.ts`), para que siga sonando al navegar; calla cuando suena otra cosa.
 - **Datos:** `<datos>/_musica/` (`estado.json` con listas y favoritas; `fichas.json` y `portadas/` se rehacen solos). Sin tabla nueva en la base.
 - Viene dentro de Geeper, así que se actualiza con él en Windows y Mac. US$0.
+
+## 159. Aspecto de vidrio en toda la app (2026-12-31, a partir de Mystify)
+
+El dueño pidió que Geeper se viera como Mystify («Liquid Glass»): un fondo con luz de color, el menú como una pieza que flota y tarjetas translúcidas. Vive en una sola hoja,
+`src/app/vidrio.css`, sobre las clases que ya usa toda la app (`.tarjeta`, `.boton`, `.campo`, `.panel-lateral`…): las pantallas nuevas lo heredan. El botón «Mystify» del
+encabezado (o «Estilo» en Configuración) lo apaga y vuelve al diseño de antes: `<html data-estilo="clasico">`, guardado en el navegador como el modo claro. Viene encendido.
+
+- **Sólo se difumina lo que flota** sobre contenido que se mueve (menú y encabezado). Las tarjetas son translúcidas sin difuminar: decenas de capas difuminadas hacen lento el desplazamiento.
+- **Una tarjeta que flota encima de otra cosa es opaca** (`.absolute`, `.fixed`, `.sticky`): si no, se lee el texto de atrás.
+- **El tema oscuro** pasó de gris neutro a azul noche, para que el vidrio no se vea sucio sobre la luz de color.
+- **Quien pide menos transparencia** en su sistema ve superficies llenas y el fondo liso.
+
+## 160. En la Mac, los videos los hace Geeper sin Docker (2026-12-30)
+
+Crear un video desde un tema dependía de MoneyPrinterTurbo en la PC del dueño (Docker + NVIDIA); en una Mac no había forma. Ahora, donde no está ese generador (`MPT_DIR`), lo hace
+`src/servicios/generador-propio.ts`: guion y descripciones con la IA de texto de siempre, voz con el Kokoro de Geeper e imágenes con Z-Image Turbo. Deja la misma carpeta que MPT, así que
+importar, subtítulos, música y render no cambian. En la PC del dueño manda MPT, aunque esté apagado.
+
+- **Imágenes** (`src/lib/imagen-local.ts`): stable-diffusion.cpp (MIT) sobre la gráfica de Apple, con Z-Image Turbo Q4_K y Qwen3-4B (Apache 2.0) y el VAE de FLUX.1-schnell (Apache 2.0).
+  Son 6,7 GB que se bajan la primera vez, de versiones fijas y con su huella; una descarga cortada sigue donde quedó.
+- **Medido** en un M4 con 16 GB, con la tele encendida: 576×1024 y 8 pasos, 200 s; 480×848 y 6 pasos, 88 s, casi con la misma calidad. Se usan 688×1216 y 6 pasos (187 s, 4,5 GB de memoria):
+  es lo justo para que el acercamiento no estire nada a más del doble. Un video de 33 s con 5 imágenes queda en unos 20 min.
+- **Movimiento** (`conPaseo`): acercarse y además subir o bajar. Con sólo el acercamiento, el control de calidad rechazó el primer video (24 % de cuadros repetidos); así quedó en 0,1 %.
+- **Por qué no MPT en la Mac:** Docker ahí no llega a la gráfica, y la versión pública baja videos de archivo en vez de dibujar. **Por qué no las imágenes de NVIDIA por internet:** su filtro rechazó
+  las seis descripciones de prueba (también «pan»). **Por qué no fotos libres:** a veces no tienen que ver con el tema.
+- Cada pieza queda en el disco: «Volver a intentar» sigue donde iba, con las mismas semillas. Los datos del negocio nunca van a la IA por internet.
+- **Sólo Mac con chip de Apple y 16 GB** por ahora. El motor existe para Windows y Linux (Vulkan), pero falta medirlo ahí.

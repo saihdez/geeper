@@ -50,7 +50,10 @@ export type Imagen = z.infer<typeof Imagen>;
 
 const Corto = (max: number) => z.string().transform(unaFrase).pipe(z.string().max(max));
 const Fichas = (cuantas: number) => z.array(Frase(60)).max(cuantas).default([]);
-export const Voz = z.looseObject({ suena: Fichas(8), usa: Fichas(20), nunca: Fichas(20) });
+/** «Lo que nunca dirías» es también la lista de frases prohibidas de sus anuncios: cabe una lista legal entera. */
+export const MAX_NUNCA = 100;
+export const MAX_LETRAS_NUNCA = 80;
+export const Voz = z.looseObject({ suena: Fichas(8), usa: Fichas(20), nunca: z.array(Frase(MAX_LETRAS_NUNCA)).max(MAX_NUNCA).default([]) });
 export type Voz = z.infer<typeof Voz>;
 
 /** «Lo que te hace diferente»: cada campo es el hueco de una frase. */
@@ -68,6 +71,19 @@ export const Diferencia = z.looseObject({
   frase: Corto(400).default(""),
 });
 export type Diferencia = z.infer<typeof Diferencia>;
+
+/**
+ * «Antes de publicar un precio»: dónde comparar los precios (su página, la de la empresa, el sistema de
+ * cobro…) y cada cuántos días hay que volver a hacerlo. Con `revisar`, un anuncio que dice un precio no se
+ * publica hasta que alguien marca que lo comparó (Anuncios → Revisión).
+ */
+export const MAX_LUGARES_PRECIO = 10;
+export const RevisionPrecios = z.looseObject({
+  revisar: z.boolean().default(false),
+  lugares: z.array(Frase(200)).max(MAX_LUGARES_PRECIO).default([]),
+  dias: z.number().int().min(1).max(90).default(7),
+});
+export type RevisionPrecios = z.infer<typeof RevisionPrecios>;
 
 export const ESTADOS_IDEA = ["por_hacer", "hecha", "descartada"] as const;
 export const ORIGENES_IDEA = ["escrita", "temas", "competencia"] as const;
@@ -98,6 +114,7 @@ export const Memoria = z.looseObject({
   imagen: Imagen.optional(),
   voz: Voz.optional(),
   diferencia: Diferencia.optional(),
+  precios: RevisionPrecios.optional(),
   // Si no se entiende, como si no estuviera: no puede dejar ilegible lo demás.
   pagina: PaginaMarca.optional().catch(undefined),
 });
@@ -129,6 +146,7 @@ export const AccionMemoria = z.discriminatedUnion("accion", [
   z.object({ accion: z.literal("imagen"), imagen: Imagen }),
   z.object({ accion: z.literal("voz"), voz: Voz }),
   z.object({ accion: z.literal("diferencia"), diferencia: Diferencia }),
+  z.object({ accion: z.literal("precios"), precios: RevisionPrecios }),
   z.object({ accion: z.literal("pagina"), pagina: PaginaMarca.pick({ situacion: true, url: true }) }),
   z.object({ accion: z.literal("idea"), texto: Frase(200), origen: z.enum(ORIGENES_IDEA) }),
   z.object({ accion: z.literal("estadoIdea"), id: z.string(), estado: z.enum(ESTADOS_IDEA) }),
@@ -163,9 +181,11 @@ export function aplicarMemoria(m: Memoria, a: AccionMemoria, o: { id: string; ho
     case "imagen":
       return { ...m, imagen: a.imagen };
     case "voz":
-      return { ...m, voz: { suena: sinRepetir(a.voz.suena), usa: sinRepetir(a.voz.usa), nunca: sinRepetir(a.voz.nunca) } };
+      return { ...m, voz: { suena: sinRepetir(a.voz.suena), usa: sinRepetir(a.voz.usa), nunca: sinRepetir(a.voz.nunca, true) } };
     case "diferencia":
       return { ...m, diferencia: a.diferencia };
+    case "precios":
+      return { ...m, precios: { ...a.precios, lugares: sinRepetir(a.precios.lugares) } };
     case "pagina": {
       const { situacion, url } = a.pagina;
       // Lo leído vale para esa dirección; en otra hay que leer de nuevo.
@@ -191,10 +211,14 @@ export function aplicarMemoria(m: Memoria, a: AccionMemoria, o: { id: string; ho
 /** Para comparar sin mayúsculas, acentos ni signos. */
 export const llano = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 
-/** Sin vacíos ni repetidos (sin distinguir mayúsculas ni acentos). */
-export function sinRepetir(lista: string[]): string[] {
+/**
+ * Sin vacíos ni repetidos (sin distinguir mayúsculas ni acentos). `conSignos`: «#1» y «1» son distintos
+ * (en «Lo que nunca dirías» un signo cambia lo que se prohíbe).
+ */
+export function sinRepetir(lista: string[], conSignos = false): string[] {
   const vistos = new Set<string>();
-  return lista.map(unaFrase).filter((s) => llano(s) && !vistos.has(llano(s)) && Boolean(vistos.add(llano(s))));
+  const clave = (s: string) => (conSignos ? `${llano(s)}|${s.replace(/[\p{L}\p{N}\s]/gu, "")}` : llano(s));
+  return lista.map(unaFrase).filter((s) => llano(s) && !vistos.has(clave(s)) && Boolean(vistos.add(clave(s))));
 }
 
 /** La frase corta: la que la persona dejó escrita o la armada con los campos. */
@@ -301,10 +325,34 @@ export function lineasNegocio(c: ContextoNegocio | null | undefined): string[] {
 /** Los textos de los datos, para no tomar por inventado un precio que sí está guardado. */
 export const fuentesDe = (c: ContextoNegocio | null | undefined) => (c ? Object.values(c.datos).map((v) => JSON.stringify(v)).join(" ") : "");
 
-/** Lo de «nunca dirías» que aparece en el texto (palabra o frase entera, sin acentos). */
+/**
+ * Lo de «nunca dirías» que aparece en el texto: palabra o frase entera, sin mayúsculas ni acentos. Con «*»
+ * al final vale cualquier terminación («revolucion*» atrapa «revolucionar» y «revolución»). Si lleva signos
+ * que cuentan («#1», «₡0», «24/7»), se busca tal cual, para no confundir «#1» con un «1» cualquiera.
+ */
 export function loQueNoDice(texto: string, nunca: string[]): string[] {
   const t = ` ${llano(texto)} `;
-  return nunca.filter((n) => llano(n) && t.includes(` ${llano(n)} `));
+  const crudo = texto.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+  return nunca.filter((n) => {
+    const prefijo = /\*\s*$/.test(n);
+    const limpio = n.replace(/\*\s*$/, "");
+    const l = llano(limpio);
+    if (!l) return false;
+    if (/[^\p{L}\p{N}\s.,;:!?¡¿'"«»()-]/u.test(limpio)) return crudo.includes(limpio.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim());
+    if (prefijo) return t.includes(` ${l}`);
+    return t.includes(` ${l} `);
+  });
+}
+
+/**
+ * Suma a un pedido las frases que nunca se dicen (las del negocio y las de su empresa), para pedirlas y
+ * comprobarlas. Sin contexto, arma uno que sólo lleva eso: no agrega ningún dato del negocio.
+ */
+export function conLoQueNoDice(c: ContextoNegocio | null, nunca: string[], nombre: string): ContextoNegocio | null {
+  if (!nunca.length) return c;
+  const regla = "Nunca uses lo que está en «nunca_diria»; si termina en «*», ninguna palabra que empiece así.";
+  if (!c) return { nombre, datos: { nunca_diria: nunca }, regla, nunca };
+  return { ...c, datos: { ...c.datos, nunca_diria: nunca }, regla: [c.regla, regla].filter(Boolean).join(" "), nunca };
 }
 
 export const avisoNoDice = (palabras: string[]) => `Ojo: usa algo que dijiste que nunca dirías (${palabras.map((q) => `«${q}»`).join(", ")}). Cámbialo antes de usarlo.`;

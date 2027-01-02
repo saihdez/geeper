@@ -116,14 +116,22 @@ function conPagina(c: ContextoNegocio | null, negocio: Pick<Negocio, "id" | "nom
 /** Suma de qué empresa es, o qué productos tiene. Sólo el nombre: los datos de uno no son del otro. */
 function conFamilia(c: ContextoNegocio | null, negocio: Pick<Negocio, "id" | "nombre">): ContextoNegocio | null {
   const { negocios } = leerNegocios();
-  const empresa = negocios.find((n) => n.id === negocios.find((x) => x.id === negocio.id)?.empresa)?.nombre;
+  const deEmpresa = negocios.find((n) => n.id === negocios.find((x) => x.id === negocio.id)?.empresa);
+  const empresa = deEmpresa?.nombre;
   const productos = negocios.filter((n) => n.empresa === negocio.id).map((n) => n.nombre);
   if (!empresa && !productos.length) return c;
+  // Un producto tampoco dice lo que su empresa nunca dice (sus datos, en cambio, no se mezclan).
+  const nuncaEmpresa = deEmpresa ? (memoriaDe(deEmpresa.id).voz?.nunca ?? []) : [];
+  const nunca = [...new Set([...(c?.nunca ?? []), ...nuncaEmpresa])];
   return {
     nombre: negocio.nombre,
-    datos: { ...c?.datos, marca: negocio.nombre, ...(empresa ? { es_un_producto_de: empresa } : { sus_productos: productos }) },
-    regla: [c?.regla, `Habla como «marca». ${empresa ? "«es_un_producto_de» es la empresa que lo hace" : "«sus_productos» tienen cada uno su propia marca"}: nómbralo sólo si viene al caso y no inventes nada de ellos.`].filter(Boolean).join(" "),
-    nunca: c?.nunca ?? [],
+    datos: { ...c?.datos, marca: negocio.nombre, ...(empresa ? { es_un_producto_de: empresa } : { sus_productos: productos }), ...(nunca.length ? { nunca_diria: nunca } : {}) },
+    regla: [
+      c?.regla,
+      `Habla como «marca». ${empresa ? "«es_un_producto_de» es la empresa que lo hace" : "«sus_productos» tienen cada uno su propia marca"}: nómbralo sólo si viene al caso y no inventes nada de ellos.`,
+      nuncaEmpresa.length && !c?.nunca.length ? "Nunca uses lo que está en «nunca_diria»." : "",
+    ].filter(Boolean).join(" "),
+    nunca,
   };
 }
 

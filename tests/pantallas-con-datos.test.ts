@@ -3,23 +3,26 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, expect, it, vi } from "vitest";
 import { PlantillasCampana } from "@/components/anuncios/plantillas-campana";
+import { infoProducto } from "@/lib/paquetes/catalogo";
+import { fichaDeRepo } from "@/lib/productos";
 import { ListaProyectos } from "@/components/lista-proyectos";
 import { Modelos3d } from "@/components/modelos-3d";
 
 const d = vi.hoisted(() => ({
   sondeo: {} as Record<string, object | undefined>, pedido: null as string | null,
-  perfil: null as object | null, negocios: null as object | null,
+  perfil: null as object | null, negocios: null as object | null, productos: null as object[] | null,
 }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({}), useSearchParams: () => ({ get: (k: string) => (k === "m" ? d.pedido : null) }) }));
 vi.mock("@/components/comun", async (original) => ({ ...(await original<typeof import("@/components/comun")>()), useSondeo: (url: string) => ({ datos: d.sondeo[url], error: null, recargar: vi.fn() }) }));
 vi.mock("@/components/use-perfil", () => ({ usePerfil: () => ({ perfil: d.perfil, cargando: false, guardar: vi.fn() }) }));
 vi.mock("@/components/use-negocios", () => ({ useNegocios: () => ({ lista: d.negocios, error: d.negocios ? null : "sin lista" }) }));
+vi.mock("@/components/use-productos", () => ({ useProductos: () => ({ productos: d.productos, error: null }) }));
 vi.mock("@/components/tu-semana", () => ({ useSemana: () => ({ listo: true }), TuSemana: () => null }));
 vi.mock("@/components/aviso-estudio", () => ({ useEstudio: () => ({ listo: true }), AvisoEstudio: () => null }));
 vi.mock("@/components/estudio-comun", async (original) => ({ ...(await original<typeof import("@/components/estudio-comun")>()), useEstudio: () => ({ recargar: vi.fn() }) }));
 vi.mock("@/components/visor3d", () => ({ Visor3d: ({ nombre }: { nombre: string }) => `visor:${nombre}` }));
 
-beforeEach(() => Object.assign(d, { sondeo: {}, pedido: null, perfil: null, negocios: null }));
+beforeEach(() => Object.assign(d, { sondeo: {}, pedido: null, perfil: null, negocios: null, productos: null }));
 const pintar = (c: () => React.ReactNode) => renderToStaticMarkup(createElement(c));
 const perfil = { nombre: "Panadería", preset: "generico", enlace: "https://pan.test", redes: [] };
 
@@ -62,8 +65,17 @@ it("Modelos 3D: muestra el pedido, marca el elegido y avisa si ya no está", () 
   expect(pintar(Modelos3d)).not.toContain("rejilla-mini");
 });
 
-it("Plantillas de campaña: dice lo que falta y toma el negocio en uso", () => {
+it("Plantillas de campaña: sin repos dice dónde sumarlos; con ellos, dice lo que falta y toma el negocio en uso", () => {
+  d.productos = [];
+  expect(pintar(PlantillasCampana)).toContain('href="/shady"');
+  // Los productos son los repos de la persona, leídos de su README.
+  d.productos = [
+    infoProducto(fichaDeRepo("agenda", { readme: "# Agenda\n\nReservas en línea.\n\n- Tus clientes reservan solos en línea\n- Recordatorios antes de cada cita\n" })),
+    infoProducto(fichaDeRepo("farol", { readme: "# Farol\n\nGestión para pymes.\n\n- Factura desde donde vendes\n- Ventas e inventario juntos\n" })),
+  ];
   const html = pintar(PlantillasCampana);
+  expect(html).toContain("Agenda");
+  expect(html).not.toContain("Booka");
   expect(html).toContain('id="plantilla-falta"');
   expect(html).toMatch(/<button class="boton boton-primario px-4" disabled=""/);
   d.perfil = perfil;

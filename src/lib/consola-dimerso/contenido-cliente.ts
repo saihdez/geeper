@@ -15,7 +15,7 @@
 import { randomBytes } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
-import { PRODUCTOS_DIMERSO } from "../anuncios/esquema";
+import { nombreBonito } from "../productos";
 import { dirDatos } from "../rutas";
 import {
   ACTOR_GEEPER,
@@ -65,9 +65,9 @@ const EXTENSION: Record<(typeof TIPOS_DE_CAPTURA)[number], string> = { "image/pn
 
 const fallo = <T>(codigo: CodigoFallo, mensaje: string): Resultado<T> => ({ ok: false, codigo, mensaje });
 
-/** Nombre para mostrar: el de Dimerso si es uno de sus productos; si no, el slug. */
+/** Nombre para mostrar de un producto de la consola (el id de su repo, en bonito). */
 export function nombreDeProducto(slug: string): string {
-  return (PRODUCTOS_DIMERSO as Record<string, string>)[slug] ?? slug;
+  return nombreBonito(slug);
 }
 
 export function dirProducto(slug: string): string {

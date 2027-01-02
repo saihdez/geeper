@@ -2,7 +2,7 @@
 /** Paso «Cómo hablas»: tres listas de fichas, a mano o propuestas desde textos que pega la persona. */
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { sinRepetir, type Voz } from "@/lib/memoria";
+import { MAX_LETRAS_NUNCA, MAX_NUNCA, sinRepetir, type Voz } from "@/lib/memoria";
 import { Aviso, AVISO_DESPERTANDO, postJson } from "./comun";
 import { useMemoria } from "./use-memoria";
 
@@ -10,7 +10,7 @@ import { useMemoria } from "./use-memoria";
 const LISTAS = [
   { id: "suena", max: 8 },
   { id: "usa", max: 20 },
-  { id: "nunca", max: 20 },
+  { id: "nunca", max: MAX_NUNCA },
 ] as const;
 type Campo = (typeof LISTAS)[number]["id"];
 
@@ -57,7 +57,7 @@ export function PasoVoz({ negocio }: { negocio: string }) {
   async function aceptar() {
     if (!propuesta) return;
     const junto = (c: Campo, max: number) => sinRepetir([...voz[c], ...propuesta[c].filter((t) => !fuera.includes(clave(c, t)))]).slice(0, max);
-    if (await guardar({ suena: junto("suena", 8), usa: junto("usa", 20), nunca: junto("nunca", 20) })) {
+    if (await guardar({ suena: junto("suena", 8), usa: junto("usa", 20), nunca: junto("nunca", MAX_NUNCA) })) {
       setPropuesta(null);
       setTextos("");
     }
@@ -78,9 +78,10 @@ export function PasoVoz({ negocio }: { negocio: string }) {
             const t = nuevo[l.id].trim();
             if (t) void guardar({ ...voz, [l.id]: [...voz[l.id], t] }).then((bien) => bien && setNuevo((n) => ({ ...n, [l.id]: "" })));
           }}>
-            <input className="campo min-w-0 flex-1" aria-label={t(`listas.${l.id}.titulo`)} value={nuevo[l.id]} maxLength={60} placeholder={t("ej", { ejemplo: t(`listas.${l.id}.ejemplo`) })} onChange={(e) => setNuevo((n) => ({ ...n, [l.id]: e.target.value }))} />
+            <input className="campo min-w-0 flex-1" aria-label={t(`listas.${l.id}.titulo`)} value={nuevo[l.id]} maxLength={l.id === "nunca" ? MAX_LETRAS_NUNCA : 60} placeholder={t("ej", { ejemplo: t(`listas.${l.id}.ejemplo`) })} onChange={(e) => setNuevo((n) => ({ ...n, [l.id]: e.target.value }))} />
             <button type="submit" className="boton" disabled={guardando || !nuevo[l.id].trim() || voz[l.id].length >= l.max}>{t("anadir")}</button>
           </form>
+          {l.id === "nunca" && <p className="text-xs text-tenue">{t("nuncaAyuda")}</p>}
         </div>
       ))}
 
