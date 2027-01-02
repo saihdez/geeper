@@ -12,6 +12,9 @@ export const ES_WEB = process.env.NEXT_PUBLIC_GEEPER_WEB === "1";
 export const BASE_WEB = ES_WEB ? (process.env.NEXT_PUBLIC_GEEPER_WEB_BASE ?? "") : "";
 export const MARCADOR = "_";
 
+/** Donde está publicada (GEEPER_WEB_ORIGEN la cambia en el motor). */
+export const ORIGEN_WEB_POR_DEFECTO = "https://geeper.vercel.app";
+
 /** Puerta del motor para la web (src/lib/puerta-web.ts): sólo atiende a la web, con su clave. */
 export const PUERTO_PUERTA = 3301;
 

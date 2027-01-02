@@ -15,7 +15,7 @@ export async function POST(req: Request) {
     if (!negocio) throw new Error("Esa marca ya no existe. Recarga la página.");
     const url = memoriaDe(id).pagina?.url;
     if (!url) throw new Error("Primero guarda la dirección de la página.");
-    await guardarAspecto(negocio, (await leerMarcaWeb(url, { signal: req.signal })).lectura);
+    await guardarAspecto(negocio, (await leerMarcaWeb(url, { signal: req.signal, aspecto: true })).lectura);
     return json({ pagina: memoriaDe(id).pagina });
   });
 }

@@ -20,9 +20,7 @@ import http from "node:http";
 import path from "node:path";
 import { dirDatos } from "./rutas";
 import { SOLO_PC } from "./solo-pc";
-import { PUERTO_PUERTA } from "./web";
-
-export const ORIGEN_WEB_POR_DEFECTO = "https://geeper.vercel.app";
+import { ORIGEN_WEB_POR_DEFECTO, PUERTO_PUERTA } from "./web";
 
 /** Origen de la web (protocolo + dominio, sin ruta). */
 export function origenWeb(): string {

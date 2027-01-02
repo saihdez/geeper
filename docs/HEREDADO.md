@@ -1169,3 +1169,9 @@ Reproductor de Spotify de escritorio, en Rust. Se leyó el código; no se compil
 - Eco, coro, cambio de tono y ecualizador por bandas en la música de un video: piden saber de audio (el de bandas está sólo en «Música»).
 - Los visualizadores del espectro (círculo, barras): Geeper ya tiene la onda de la voz (DECISIONES.md §52).
 - Sus skills de diseño (`.claude/skills/better-*` y otras): no dicen de quién son ni con qué licencia.
+
+## h4ckf0r0day/obscura (Apache-2.0)
+
+**Traído:** su ejecutable oficial 0.3.0, sin cambios, para leer la marca de una página (`src/lib/obscura.ts`).
+
+**No traído:** la edición «stealth», su servidor MCP ni su uso para grabar o dibujar (DECISIONES.md §161).

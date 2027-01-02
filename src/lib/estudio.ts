@@ -24,6 +24,7 @@ import { correrHf } from "./hyperframes";
 import { hayGeneradorPropio } from "./imagen-local";
 import { estadoInstalacion as estadoPhotocraft, iniciarInstalacion as iniciarPhotocraft, type EstadoInstalacion } from "./instalar-photocraft";
 import { estadoInstalacionVectorcraft, iniciarInstalacionVectorcraft } from "./instalar-vectorcraft";
+import { instalarObscura, OBSCURA_VERSION, versionObscura } from "./obscura";
 import { versionPhotocraft } from "./photocraft";
 import { ESCRITORIO, pythonDeVenv, SISTEMA } from "./plataforma";
 import { correr, type Registro } from "./proceso";
@@ -171,6 +172,19 @@ function pasos(): Paso[] {
         return ruta && existsSync(ruta) ? ruta : null;
       },
       instalar: async (log) => void (await correrHf(["browser", "ensure"], { log, timeout: 30 * 60_000 })),
+    },
+    {
+      id: "obscura",
+      nombre: `Lector de páginas (Obscura ${OBSCURA_VERSION})`,
+      paraQue: "Copiar los colores, las letras y el logo de una página web.",
+      comprobar: async () => {
+        const v = await versionObscura();
+        return v?.includes(OBSCURA_VERSION) ? v : null;
+      },
+      instalar: async (log) => {
+        log("Bajando Obscura (~70 MB)…");
+        await instalarObscura();
+      },
     },
     {
       id: "voz",

@@ -3045,7 +3045,39 @@ sus letras ni nada que toque Spotify. Para Spotify hay una tarjeta en Apps que a
 - **Datos:** `<datos>/_musica/` (`estado.json` con listas y favoritas; `fichas.json` y `portadas/` se rehacen solos). Sin tabla nueva en la base.
 - Viene dentro de Geeper, así que se actualiza con él en Windows y Mac. US$0.
 
-## 161. Monitor del equipo propio, no Argus (2027-01-01)
+## 161. Obscura para leer páginas, Chrome para lo que se ve (2026-12-30)
+
+Se evaluó [Obscura](https://github.com/h4ckf0r0day/obscura) 0.3.0 (Apache-2.0, gratis) como navegador por
+defecto en todo Geeper. Quedó sólo donde se **lee** una página: «Copiar la marca de tu página web»
+(`src/lib/obscura.ts`, `src/lib/marca-web.ts`). Medido en una Mac con Apple Silicon, contra Chrome 159:
+
+| Uso | Resultado con Obscura | Navegador |
+|---|---|---|
+| Leer la marca | Bien en las 6 páginas probadas; en cemex.com Chrome no sacó nada. Tarda más: 4 a 11 s contra 3 a 5 s | Obscura; Chrome si falla o la página sale casi vacía |
+| Ver cómo es la página de una marca (fondos, botones) | En vercel.com se equivocó en el color, las esquinas y el texto del botón; en figma.com y notion.com tampoco vio bien los botones | Chrome; Obscura sólo si no hay Chrome |
+| Demo de una página | La grabación no terminó en 50 s (Chrome: 41 cuadros por segundo) | Chrome |
+| Portada de invitaciones | Deforma los círculos y cambia las sombras; con el sobre da error | Chrome |
+| Revisar juegos | No tiene WebGL en Mac ni en Windows | Chrome |
+| Workflows de ComfyUI | Sin probar: un error de conversión pasaría callado | Chrome |
+| Render y capturas de la interfaz | No se cambia: tienen que verse como en Chrome | Chrome |
+
+- Se instala solo la primera vez que se usa: versión fijada y SHA-256 en el código. Se usa la edición normal,
+  no la «stealth». `GEEPER_OBSCURA=no` lo apaga.
+- Corre sólo durante la lectura, en un puerto local con clave, y con su bloqueo de direcciones privadas puesto.
+- Al subir de versión, repetir la tabla antes de darle más usos.
+
+## 162. Los enlaces de la persona, en Zen (2027-01-01)
+
+Lo que Geeper lee solo usa Obscura o Chrome (§161). Lo que la app de escritorio abre para la persona va a
+[Zen](https://zen-browser.app) (MPL-2.0, gratis) si está instalado (`escritorio/navegador.ts`).
+
+- **Sólo sitios de internet.** Las apps Craft y Geeper en la web van al navegador del sistema: las apps abren
+  y guardan archivos con una función que Firefox, la base de Zen, no tiene, y la web sólo se probó en Chrome.
+- Conectar una cuenta (YouTube, TikTok, Meta) sigue en la ventana de Geeper: ahí vive la sesión.
+- Si Zen no está o no abre, se usa el navegador del sistema. Geeper no instala Zen ni cambia el predeterminado.
+- Con Geeper abierto en un navegador, los enlaces siguen en ese mismo navegador: una página no elige otro.
+
+## 163. Monitor del equipo propio, no Argus (2027-01-01)
 
 Se pidió usar [Argus](https://github.com/Ray-lea/Argus) 0.10.1 en todos los sistemas. Es un administrador de
 tareas sólo para Windows: sin versión oficial de Mac, Linux descartado, no ve lo que corre dentro de WSL, y su
