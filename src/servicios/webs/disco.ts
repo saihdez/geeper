@@ -35,7 +35,9 @@ import { capturarWeb, compararConOriginal, type Parecido } from "@/lib/craft-rep
 import { objetivoDe, presetDe } from "../shady/sites";
 import { Captura, fondoDeFoto, replica, seccionesParecidas, tituloLimpio } from "@/lib/webs/replica";
 import { anotarNegocio } from "@/lib/pertenencia";
+import { IdProducto } from "@/lib/productos";
 import { paginaProducto } from "@/lib/webs/productos";
+import { fichaDelProducto } from "../productos";
 import { incluirDibujos, licenciaDibujos } from "./dibujos";
 import { copiarSitio, paginaValida, type ProgresoSitio } from "./sitio";
 import { formatos } from "./medios";
@@ -256,7 +258,8 @@ async function guardar(web: Web): Promise<Web> {
 // ── Crear, cambiar, deshacer ─────────────────────────────────────────────────────────────────────
 
 export const NuevaWeb = z.object({
-  producto: z.enum(["delfin","booka"]).optional(),
+  /** Un producto de la persona (uno de sus repos): la página sale de lo que dice su repo. */
+  producto: IdProducto.optional(),
   negocio: NegocioWeb.omit({ logo: true }),
   objetivo: IdObjetivo,
   /** Logo del negocio, relativo a la carpeta de datos (o absoluto dentro de ella). */
@@ -381,8 +384,9 @@ export function crearDesdeBase(entrada: z.input<typeof DesdeBase>, propietario?:
 /** `leer`: cómo se lee la página de la marca (contenido-web.ts); sin él no se abre internet. */
 export async function crearWeb(entrada: NuevaWeb, leer?: LeerPagina, propietario?: string | null): Promise<Web> {
   const e = NuevaWeb.parse(entrada);
-  const producto = e.producto && paginaProducto(e.producto, e.negocio.descripcion ?? "");
-  if (producto) e.negocio = { ...e.negocio, nombre: producto.nombre, descripcion: producto.descripcion };
+  const ficha = e.producto ? await fichaDelProducto(e.producto) : null;
+  const producto = ficha && paginaProducto(ficha, e.negocio.descripcion ?? "", e.negocio.idioma);
+  if (producto) e.negocio = { ...e.negocio, nombre: producto.nombre, descripcion: producto.descripcion || undefined };
   const id = idNuevo(e.negocio.nombre);
   await fs.mkdir(dirWeb(id), { recursive: true });
   if (producto) await escribirAtomico(archivoDiseno(id), JSON.stringify(Diseno.parse(producto)));

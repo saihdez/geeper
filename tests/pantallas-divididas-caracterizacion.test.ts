@@ -29,6 +29,9 @@ vi.mock("@/components/borrador-idea", () => ({ useBorradorIdea: () => ({ aviso: 
 vi.mock("@/components/partir-de-web", () => ({ PartirDeOtraWeb: (p: { enlace: string }) => `[partir de ${p.enlace}]` }));
 vi.mock("@/components/tareas-web", async (o) => ({ ...(await o<object>()), encargarWeb: e.encargarWeb }));
 vi.mock("@/components/elementos", () => ({ ElegirElementos: (p: { tipos: string[]; valor: string[] }) => `[elementos ${p.tipos} ${p.valor}]` }));
+vi.mock("@/components/use-productos", () => ({
+  useProductos: () => ({ error: null, productos: [{ id: "delfin", nombre: "Delfín" }, { id: "booka", nombre: "Booka" }, { id: "farol", nombre: "Farol", destino: "https://farol.cr" }] }),
+}));
 vi.mock("@/components/estudio-comun", async (o) => ({
   ...(await o<object>()), useEstudio: () => ({ datos: { listo: true } }), AvisoModelos: () => "[modelos]",
   ElegirImagen: (p: { titulo: string; elegidas: string[] }) => `[elegir ${p.titulo}: ${p.elegidas}]`,
@@ -223,7 +226,8 @@ describe("Páginas web de ShadyAI", () => {
     await enviar();
     expect(e.encargarWeb.mock.lastCall).toMatchSnapshot("pedido");
     ver();
-    pulsar("Farol");
+    // El primero es el de «Partir de una web pública»; el otro, la idea.
+    (pintados.find((p) => p.tipo === "button" && p.props.children === "Farol")!.props.onClick as () => void)();
     expect(ver()).toContain("[partir de https://farol.cr/]");
   });
 });

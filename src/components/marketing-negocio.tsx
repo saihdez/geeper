@@ -25,6 +25,7 @@ import { useCatalogoAnuncios } from "@/i18n/anuncios";
 import { Aviso, Cargando, pedir, postJson, useSondeo } from "./comun";
 import { Campo, Seccion } from "./anuncios/ui";
 import { TraerDeMiPagina } from "./catalogo-traer";
+import { useProductos } from "./use-productos";
 import { PilotoNegocio } from "./marketing-piloto";
 import { RespuestasWhatsapp } from "./respuestas-whatsapp";
 import { GrupoVentanas, Secciones, useVentana } from "./ventanas";
@@ -174,11 +175,13 @@ type Cambiar = (f: (x: MarketingNegocio) => MarketingNegocio) => void;
 function DatosCliente({ m, cambiar }: { m: MarketingNegocio; cambiar: Cambiar }) {
   const t = useTranslations("ajustes.marketing.quien");
   const c = m.cliente;
+  const { productos } = useProductos();
+  const conFarol = !!c.espacioFarol || !!productos?.some((p) => p.id === "farol");
   const set = (k: keyof typeof c, v: unknown) => cambiar((x) => ({ ...x, cliente: { ...x.cliente, [k]: v } }));
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       <Campo etiqueta={t("contacto")} ayuda={t("contactoAyuda")}><input className="campo" value={c.contacto} maxLength={120} onChange={(e) => set("contacto", e.target.value)} /></Campo>
-      <Campo etiqueta={t("espacioFarol")} ayuda={t("espacioFarolAyuda")}><input className="campo" value={c.espacioFarol} maxLength={80} onChange={(e) => set("espacioFarol", e.target.value)} /></Campo>
+      {conFarol && <Campo etiqueta={t("espacioFarol")} ayuda={t("espacioFarolAyuda")}><input className="campo" value={c.espacioFarol} maxLength={80} onChange={(e) => set("espacioFarol", e.target.value)} /></Campo>}
       <Campo etiqueta={t("estado")}>
         <select className="campo" value={c.estado} onChange={(e) => set("estado", e.target.value)}>
           {ESTADOS_CLIENTE.map((s) => <option key={s} value={s}>{t(`estados.${s}`)}</option>)}

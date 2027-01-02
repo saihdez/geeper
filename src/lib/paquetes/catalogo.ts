@@ -51,7 +51,7 @@ const MARCOS_GENERICOS: { marco: Tema["marco"]; gancho: (n: string, f: string) =
     marco: "pas",
     gancho: () => "¿Esto todavía te quita tiempo cada semana?",
     dolor: "Hacerlo a mano o con varias herramientas sueltas se come horas que podrías dedicarle a lo importante.",
-    promesa: (n, f) => `Con ${n}: ${minuscula(f)}.`,
+    promesa: (n, f) => `Con ${n}: ${minuscula(f, n)}.`,
     cta: (n) => `Conoce ${n}`,
     hipotesis: "Nombrar primero el problema atrae más a quien todavía no usa nada.",
   },
@@ -59,7 +59,7 @@ const MARCOS_GENERICOS: { marco: Tema["marco"]; gancho: (n: string, f: string) =
     marco: "bab",
     gancho: () => "Antes, cada cosa en un lugar distinto. Ahora, todo en uno.",
     dolor: "Cuando todo vive en lugares distintos, algo siempre se pierde.",
-    promesa: (n, f) => `${n} lo resuelve: ${minuscula(f)}.`,
+    promesa: (n, f) => `${n} lo resuelve: ${minuscula(f, n)}.`,
     cta: () => "Mira cómo funciona",
     hipotesis: "Mostrar el antes y el después se entiende sin explicar funciones.",
   },
@@ -73,7 +73,7 @@ const MARCOS_GENERICOS: { marco: Tema["marco"]; gancho: (n: string, f: string) =
   },
   {
     marco: "fab",
-    gancho: (n, f) => `${n}: ${minuscula(f)}.`,
+    gancho: (n, f) => `${n}: ${minuscula(f, n)}.`,
     dolor: "Una función sola no dice nada si no sabes para qué te sirve.",
     promesa: (n) => `${n} lo hace por ti, para que te ocupes de lo tuyo.`,
     cta: (n) => `Descubre ${n}`,
@@ -81,7 +81,8 @@ const MARCOS_GENERICOS: { marco: Tema["marco"]; gancho: (n: string, f: string) =
   },
 ];
 
-const minuscula = (s: string) => (/^\p{Lu}\p{Ll}/u.test(s) ? s[0]!.toLowerCase() + s.slice(1) : s).replace(/[.!]+$/, "");
+/** Para seguir una frase. Si empieza con el nombre del producto, se queda con su mayúscula. */
+const minuscula = (s: string, nombre: string) => (/^\p{Lu}\p{Ll}/u.test(s) && !s.startsWith(nombre) ? s[0]!.toLowerCase() + s.slice(1) : s).replace(/[.!]+$/, "");
 const mayuscula = (s: string) => (s ? s[0]!.toUpperCase() + s.slice(1) : s).replace(/[.!]+$/, "");
 
 /** Los temas de un producto: los que trae escritos su repo o uno por función (hasta cuatro), sin aprobar. */
@@ -95,7 +96,7 @@ function temasDe(f: FichaRepo): Tema[] {
       id, nombre: fn.length > 50 ? `${fn.slice(0, 49).replace(/\s+\S*$/, "")}…` : mayuscula(fn), marco: m.marco,
       gancho: m.gancho(f.nombre, fn), dolor: m.dolor, promesa: m.promesa(f.nombre, fn),
       prueba: `${f.nombre} lo incluye hoy.`, cta: m.cta(f.nombre), hipotesis: m.hipotesis,
-      afirmaciones: [{ id: `af-${id}`, texto: `${f.nombre}: ${minuscula(fn)}` }],
+      afirmaciones: [{ id: `af-${id}`, texto: `${f.nombre}: ${minuscula(fn, f.nombre)}` }],
     };
   });
 }
@@ -107,7 +108,7 @@ export function infoProducto(f: FichaRepo): InfoProducto {
     id: f.id,
     nombre: f.nombre,
     que: f.que,
-    audiencia: e?.audiencia || (f.que ? `Quien necesita lo que hace ${f.nombre}: ${minuscula(f.que)}.` : `Quien puede usar ${f.nombre}.`),
+    audiencia: e?.audiencia || (f.que ? `Quien necesita lo que hace ${f.nombre}: ${minuscula(f.que, f.nombre)}.` : `Quien puede usar ${f.nombre}.`),
     botonCta: e?.botonCta ?? "Más información",
     categoria: "ninguna",
     etiquetas: f.etiquetas,

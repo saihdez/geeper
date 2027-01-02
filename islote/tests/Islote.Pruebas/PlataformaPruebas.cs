@@ -29,6 +29,13 @@ public class PlataformaPruebas
     }
 
     [Fact]
+    public void Mac_mide_la_muesca_por_lo_que_queda_libre_a_los_lados()
+    {
+        Assert.Equal(new Muesca(645.5, 179, 32), Mac.DeLados(32, 645.5, 824.5));
+        Assert.Null(Mac.DeLados(0, 0, 0)); // un monitor
+    }
+
+    [Fact]
     public void Mac_entiende_la_musica_y_el_volumen()
     {
         var r = Mac.Interpretar("Spotify\u001fCafé\u001fAna\u001fplaying\u001f12000\u001f200000\u001fhttps://x/y\n", T)!.Value;

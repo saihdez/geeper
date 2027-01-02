@@ -1,16 +1,22 @@
 "use client";
 /** La fila de PR del tablero: su avance y los dos botones para todos los que se ven, cada uno con una confirmación. */
-import { useCallback, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useFraseServidor } from "@/i18n/textos";
-import type { Elemento } from "@/servicios/shady/github";
-import { leerLote, MAX_A_LA_VEZ, type ConQuien, type LotePrs, type ResultadoLote } from "@/servicios/shady/prs";
+import { nombreDeProducto } from "@/lib/productos";
+import type { Elemento, RepoSeguido } from "@/servicios/shady/github";
+import { leerLote, MAX_A_LA_VEZ, notaDeRepo, type ConQuien, type LotePrs, type ResultadoLote } from "@/servicios/shady/prs";
 import { VERSION_SHADY } from "@/servicios/shady/texto";
 import { Aviso, pedir, postJson } from "./comun";
 import type { Tarea } from "./shady-detalle";
-import { NOMBRES } from "./shady-pr";
 
-const cual = (p: Pick<Elemento, "producto" | "numero">) => `${NOMBRES[p.producto]} #${p.numero}`;
+/** Los repos del tablero, para nombrar cada PR de la fila. */
+const Productos = createContext<RepoSeguido[]>([]);
+function useNombres() {
+  const lista = useContext(Productos);
+  const nombre = (producto: string) => lista.find((p) => p.producto === producto)?.nombre ?? nombreDeProducto(producto);
+  return { nombre, cual: (p: Pick<Elemento, "producto" | "numero">) => `${nombre(p.producto)} #${p.numero}` };
+}
 
 type Ocupado = { tareas: Tarea[]; lote: LotePrs | null };
 type Freno = Ocupado & { ruta: string; cuerpo: object };
@@ -80,6 +86,12 @@ export function useLote() {
 
 type Modo = "terminar" | "integrar";
 
+/** Integrar en estos repos publica algo por su cuenta: se avisa antes. */
+const notasDe = (prs: Elemento[]) => [
+  ...(prs.some((e) => notaDeRepo({ ...e, base: "main" }) === "booka") ? ["booka" as const] : []),
+  ...(prs.some((e) => e.producto === "geeper") ? ["geeper" as const] : []),
+];
+
 /** Junta por clave, en el orden en que aparecen. */
 function agrupar<T, K>(lista: T[], clave: (x: T) => K) {
   const grupos = new Map<K, T[]>();
@@ -92,6 +104,7 @@ function Resultados({ resultados }: { resultados: ResultadoLote[] }) {
   const t = useTranslations("shady.lote");
   const tPr = useTranslations("shady.pr.insignias");
   const fr = useFraseServidor();
+  const { cual } = useNombres();
   const nombre = (c: ResultadoLote["como"]) => c === "noConviene" || c === "cerrado" || c === "fallo" ? t(`como.${c}`) : tPr(c);
   const avisos = resultados.filter((r) => r.nota);
   return <>
@@ -106,6 +119,7 @@ function Resultados({ resultados }: { resultados: ResultadoLote[] }) {
 
 function Avance({ lote, enviando, detener }: { lote: LotePrs; enviando: boolean; detener: () => void }) {
   const t = useTranslations("shady.lote");
+  const { cual } = useNombres();
   const { actuales, resultados } = lote;
   const faltan = lote.pendientes.length + actuales.length;
   const que = (p: LotePrs["actuales"][number]) => ({ que: t(`va.${p.modo}`), cual: cual(p) });
@@ -146,13 +160,14 @@ function ALaVez({ lote, enviando, elegir }: { lote: LotePrs | null; enviando: bo
 function Confirmar({ modo, prs, cierra, enviando, empezar, cerrar }: { modo: Modo; prs: Elemento[]; cierra: Elemento[]; enviando: boolean; empezar: (con: ConQuien) => void; cerrar: () => void }) {
   const t = useTranslations("shady.lote");
   const tPr = useTranslations("shady.pr");
+  const { nombre, cual } = useNombres();
   const [con, elegir] = useState<ConQuien>("claude");
   return <div className="tarjeta max-w-3xl space-y-3 p-4">
     <p className="font-semibold">{t(`${modo}.titulo`, { n: prs.length })}</p>
-    <p className="text-sm text-tenue">{agrupar(prs, (e) => e.producto).map(([p, l]) => `${NOMBRES[p]} ${l.length}`).join(" · ")}</p>
+    <p className="text-sm text-tenue">{agrupar(prs, (e) => e.producto).map(([p, l]) => `${nombre(p)} ${l.length}`).join(" · ")}</p>
     {prs.length > 0 && <><p className="text-sm">{t(`${modo}.que`)}</p><p className="text-sm">{t(`${modo}.gasto`)}</p></>}
     {cierra.length > 0 && <p className="text-sm">{t("cierra", { n: cierra.length, cuales: cierra.map(cual).join(", ") })}</p>}
-    {modo === "integrar" && (["booka", "geeper"] as const).filter((p) => prs.some((e) => e.producto === p)).map((p) => <p key={p} className="text-sm text-amber-400">{t(`notas.${p}`)}</p>)}
+    {modo === "integrar" && notasDe(prs).map((p) => <p key={p} className="text-sm text-amber-400">{t(`notas.${p}`)}</p>)}
     <label className="flex flex-wrap items-center gap-2 text-sm text-tenue">{tPr("quien")}
       <select className="rounded-lg border border-current/15 bg-fondo px-3 py-2 text-sm" value={con} onChange={(ev) => elegir(ev.target.value as ConQuien)}>
         <option value="claude">{tPr("claude")}</option><option value="chatgpt">ChatGPT</option>
@@ -166,7 +181,7 @@ function Confirmar({ modo, prs, cierra, enviando, empezar, cerrar }: { modo: Mod
   </div>;
 }
 
-export function LoteDePrs({ grupos, cierra, control: { lote, error, freno, enviando, mandar, liberar } }: { grupos: Record<Modo, Elemento[]>; /** Los que el plan dice que no conviene integrar: «Integrar todo» los cierra. */ cierra: Elemento[]; control: ReturnType<typeof useLote> }) {
+export function LoteDePrs({ productos, grupos, cierra, control: { lote, error, freno, enviando, mandar, liberar } }: { productos: RepoSeguido[]; grupos: Record<Modo, Elemento[]>; /** Los que el plan dice que no conviene integrar: «Integrar todo» los cierra. */ cierra: Elemento[]; control: ReturnType<typeof useLote> }) {
   const t = useTranslations("shady.lote");
   const fr = useFraseServidor();
   const [modo, preguntar] = useState<Modo | null>(null);
@@ -178,7 +193,7 @@ export function LoteDePrs({ grupos, cierra, control: { lote, error, freno, envia
     if (modo && await mandarFila(modo, con, grupos[modo]) && await mandarFila("cerrar", con, cierran(modo))) preguntar(null);
   }
 
-  return <>
+  return <Productos value={productos}>
     {error && <Aviso tipo="error">{fr(error)}</Aviso>}
     {freno && <div className="tarjeta max-w-3xl space-y-3 p-4" role="alert">
       <p className="font-semibold">{t("freno.titulo")}</p>
@@ -193,5 +208,5 @@ export function LoteDePrs({ grupos, cierra, control: { lote, error, freno, envia
       </div>}
     <ALaVez lote={lote} enviando={enviando} elegir={(aLaVez) => void mandar("/api/shady/prs/lote/cuantos", { aLaVez })} />
     {lote && <Avance lote={lote} enviando={enviando} detener={() => void mandar("/api/shady/prs/lote/detener", {})} />}
-  </>;
+  </Productos>;;
 }

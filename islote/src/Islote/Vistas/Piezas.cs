@@ -10,7 +10,7 @@ namespace Islote.Vistas;
 /// <summary>Colores, dibujos y piezas chicas que se repiten.</summary>
 static class Piezas
 {
-    public static readonly IBrush Fondo = Brush.Parse("#0B0B0C"), Borde = Brush.Parse("#2E2E32"), Claro = Brushes.White, Suave = Brush.Parse("#B4B4BA"),
+    public static readonly IBrush Fondo = Brushes.Black, Borde = Brush.Parse("#2E2E32"), Claro = Brushes.White, Suave = Brush.Parse("#B4B4BA"),
         Azul = Brush.Parse("#7DB3FF"), Rojo = Brush.Parse("#FF9A90"), Caja = Brush.Parse("#1C1C1F");
 
     // Dibujos propios, de línea, en un cuadro de 24.

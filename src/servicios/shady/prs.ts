@@ -1,11 +1,14 @@
 import { z } from "zod";
-import { REPOS, type Producto } from "./github";
+import { NombreRepo } from "@/lib/nombre-repo";
+import type { Producto } from "./github";
 
 /** En qué paso va un PR que se termina desde el tablero: plan → implementar → subir → revisar → integrar → integrado. */
 export type FasePr = "plan" | "implementar" | "subir" | "revisar" | "integrar" | "integrado";
 export interface PruebaFallida { nombre: string; url: string }
 export interface PrTarea {
   producto: Producto;
+  /** «cuenta/nombre» en GitHub. Las tareas guardadas antes de la versión 84 no lo traen: usa `repoDe`. */
+  repo?: string;
   numero: number;
   titulo: string;
   /** La rama del PR, y la rama donde entra. */
@@ -32,11 +35,40 @@ export interface PrTarea {
   desde?: number;
 }
 
+/** Los cinco repos que el tablero traía fijos hasta la versión 83, para las tareas que quedaron guardadas sin su repo. */
+const ANTES: Record<string, string> = {
+  farol: "dimerso-global/farol", booka: "dimerso-global/booka", delfin: "dimerso-global/delfin", rumbo: "dimerso-global/rumbo", geeper: "saihdez/geeper",
+};
+export const repoDe = (pr: Pick<PrTarea, "producto" | "repo">): string => {
+  const repo = pr.repo ?? ANTES[pr.producto];
+  if (!repo) throw new Error("Esta tarea no dice de qué repo de GitHub es. Descártala y ábrela de nuevo.");
+  return repo;
+};
+
+const MIGRACION = "production-migration/applied";
+/**
+ * Lo que cada repo pide antes de integrar, por su repo de GitHub y no por su nombre: otra persona puede tener un repo
+ * «farol» sin estas pruebas. `pruebas`: las exige para entrar a `base` (su CLAUDE.md), pero su plan de GitHub no las
+ * hace cumplir, así que se exigen aquí. `nota`: el aviso que se ve antes de integrar (shady.pr.notas).
+ */
+const REGLAS: Record<string, { base?: string; pruebas?: string[]; nota: "farol" | "booka" | "delfin" }> = {
+  "dimerso-global/farol": { base: "master", nota: "farol", pruebas: [MIGRACION, "Lint, typecheck (src + tests), unit, contract, integration, security", "E2E smoke (Chromium)", "Schema matches migration history"] },
+  "dimerso-global/booka": { base: "main", nota: "booka" },
+  "dimerso-global/delfin": { nota: "delfin" },
+};
+/** Las reglas del repo para entrar a esa rama, si tiene. */
+const reglasDe = (repo: string | undefined, base: string) => {
+  const r = REGLAS[repo?.toLowerCase() ?? ""];
+  return r && (!r.base || r.base === base) ? r : undefined;
+};
+/** El aviso propio del repo antes de integrar en esa rama. */
+export const notaDeRepo = (pr: Pick<PrTarea, "producto" | "repo" | "base">) => reglasDe(pr.repo ?? ANTES[pr.producto], pr.base)?.nota;
+
 /** Las ramas de integración de Geeper arman una versión con cada subida: sólo se sube al integrar. */
 export const publicaAlSubir = (pr: Pick<PrTarea, "producto" | "cabeza">) => pr.producto === "geeper" && pr.cabeza.startsWith("integracion/");
 
 export const PedidoPr = z.strictObject({
-  producto: z.enum(Object.keys(REPOS) as [Producto, ...Producto[]]),
+  producto: NombreRepo,
   numero: z.number().int().positive(),
   con: z.enum(["claude", "chatgpt", "opus", "astra"]).default("claude"),
 });
@@ -58,12 +90,6 @@ export const datosPr = z.object({
 export type DatosPr = z.output<typeof datosPr>;
 export const CAMPOS_PR = Object.keys(datosPr.shape).join(",");
 
-const MIGRACION = "production-migration/applied";
-/** Farol las exige para entrar a master (su CLAUDE.md), pero el plan de GitHub no las hace cumplir: se exigen aquí. */
-const OBLIGATORIAS: Partial<Record<Producto, { base: string; pruebas: string[] }>> = {
-  farol: { base: "master", pruebas: [MIGRACION, "Lint, typecheck (src + tests), unit, contract, integration, security", "E2E smoke (Chromium)", "Schema matches migration history"] },
-};
-
 function resultado(c: DatosPr["statusCheckRollup"][number]): "bien" | "mal" | "espera" | "saltada" {
   const r = (c.context ? c.state : c.status === "COMPLETED" ? c.conclusion : "PENDING") ?? "PENDING";
   if (r === "SUCCESS" || r === "NEUTRAL") return "bien";
@@ -75,11 +101,10 @@ function resultado(c: DatosPr["statusCheckRollup"][number]): "bien" | "mal" | "e
  * Cómo van las pruebas de un PR. Una obligatoria sólo vale con éxito: en un borrador de Farol salen «saltadas»,
  * y eso no es haberlas pasado. Sin lista de obligatorias, cuentan todas.
  */
-export function evaluarPruebas(producto: Producto, base: string, lista: DatosPr["statusCheckRollup"]) {
+export function evaluarPruebas(repo: string, base: string, lista: DatosPr["statusCheckRollup"]) {
   const ultimas = new Map<string, DatosPr["statusCheckRollup"][number]>();
   for (const c of [...lista].sort((a, b) => (a.startedAt ?? "").localeCompare(b.startedAt ?? ""))) ultimas.set(c.name ?? c.context ?? "", c);
-  const reglas = OBLIGATORIAS[producto];
-  const exigidas = reglas?.base === base ? reglas.pruebas : null;
+  const exigidas = reglasDe(repo, base)?.pruebas ?? null;
   const fallos: PruebaFallida[] = [];
   const esperando: string[] = [];
   for (const nombre of exigidas ?? ultimas.keys()) {

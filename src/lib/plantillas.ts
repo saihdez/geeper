@@ -49,7 +49,7 @@ export const PLANTILLAS_INICIALES: { slug: string; nombre: string; datos: DatosP
     slug: "dimerso",
     nombre: "Dimerso",
     datos: {
-      descripcion: "Neutra, para videos de Farol y de los otros productos de Dimerso.",
+      descripcion: "Neutra, con colores sobrios que van con cualquier tema.",
       marca: { texto: "Dimerso", logo: null },
       colores: {
         tinta: "#f8fafc",

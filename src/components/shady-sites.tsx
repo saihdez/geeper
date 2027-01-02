@@ -11,6 +11,8 @@ import { palabrasBusqueda, coincideBusqueda } from "@/lib/busqueda-interfaz";
 import { ruta } from "@/lib/web";
 import { crearSite } from "./shady-sites-cliente";
 import { pedidoDe, enlaceSite, separarReferencia, IDEAS, MAX_DESCRIPCION, rutaEditor, rutaPagina } from "@/servicios/shady/sites";
+import type { InfoProducto } from "@/lib/paquetes/catalogo";
+import { useProductos } from "./use-productos";
 import { Aviso, pedir, useSondeo } from "./comun";
 import { PartirDeOtraWeb } from "./partir-de-web";
 import type { Vista } from "./shady-historial";
@@ -60,25 +62,30 @@ function TextoConEnlace({ usar, ocupado, cambiar, soloTexto }: { usar: boolean; 
   );
 }
 
-function WebsPublicas({ ocupado, elegir }: { ocupado: boolean; elegir: (url: string) => void }) {
+function WebsPublicas({ productos, ocupado, elegir }: { productos: InfoProducto[]; ocupado: boolean; elegir: (url: string) => void }) {
   const t = useTranslations("shadySites");
+  const conWeb = productos.filter((p) => p.destino);
+  if (!conWeb.length) return null;
   return (
     <div className="flex flex-wrap items-center gap-2 text-xs text-tenue">
       {t("webPublica")}
-      {Object.entries({ Dimerso: "https://www.dimerso.com/es", Farol: "https://farol.cr/" }).map(([marca, url]) =>
-        <button key={marca} type="button" className="pastilla-sutil" disabled={ocupado}
-          onClick={() => elegir(url)}>{marca}</button>
+      {conWeb.map(({ id, nombre, destino }) =>
+        <button key={id} type="button" className="pastilla-sutil" disabled={ocupado}
+          onClick={() => elegir(destino)}>{nombre}</button>
       )}
     </div>
   );
 }
 
-function Ideas({ ocupado, elegir }: { ocupado: boolean; elegir: (idea: string) => void }) {
+function Ideas({ productos, ocupado, elegir }: { productos: InfoProducto[]; ocupado: boolean; elegir: (idea: string) => void }) {
   const t = useTranslations("shadySites");
   return (
     <details className="min-w-0 flex-1 text-xs text-tenue">
       <summary className="cursor-pointer">{t("ideas")}</summary>
       <ul className="mt-2 flex flex-wrap gap-1.5">
+        {productos.map(({ id, nombre }) => <li key={`producto-${id}`}>
+          <button type="button" className="pastilla-sutil" disabled={ocupado} onClick={() => elegir(t("ideaProducto", { nombre }))}>{nombre}</button>
+        </li>)}
         {IDEAS.map(i => <li key={i}>
           <button type="button" className="pastilla-sutil" disabled={ocupado} onClick={() => elegir(t(`idea.${i}`))}>{t(`ideaNombre.${i}`)}</button>
         </li>)}
@@ -198,6 +205,7 @@ export function VistaSites({ id, ir }: { id?: string; ir: (v: Vista) => void }) 
   const t = useTranslations("shadySites");
   const idioma = useLocale();
   const { datos, error, recargar } = useSondeo<{ webs: Resumen[] }>("/api/webs", 30_000);
+  const productos = useProductos().productos ?? [];
   const [texto, setTexto] = useState("");
   const borrador = useBorradorIdea("sites", texto, setTexto);
   const [ocupado, setOcupado] = useState(false);
@@ -216,7 +224,7 @@ export function VistaSites({ id, ir }: { id?: string; ir: (v: Vista) => void }) 
     setOcupado(true);
     setFallo(null);
     try {
-      await encargarWeb("/api/webs?fondo=sites", pedidoDe(texto, idioma));
+      await encargarWeb("/api/webs?fondo=sites", pedidoDe(texto, idioma, productos));
       borrador.quitar();
       setTexto("");
       setOcupado(false);
@@ -249,13 +257,13 @@ export function VistaSites({ id, ir }: { id?: string; ir: (v: Vista) => void }) 
           {!enlace && <p className="text-right text-xs text-tenue">{largo} / {MAX_DESCRIPCION}</p>}
           {mezcla && <TextoConEnlace usar={usarReferencia} ocupado={ocupado} cambiar={() => elegirReferencia(!usarReferencia)}
             soloTexto={() => { setTexto(mezcla.instrucciones); campo.current?.focus(); }} />}
-          {!largo && <WebsPublicas ocupado={ocupado} elegir={url => { setTexto(url); setFallo(null); }} />}
+          {!largo && <WebsPublicas productos={productos} ocupado={ocupado} elegir={url => { setTexto(url); setFallo(null); }} />}
           {enlace ? (
             <PartirDeOtraWeb key={enlace.origin} enlace={enlace.href} alOcupar={setOcupado} />
           ) : (
             <form id="sites-accion" onSubmit={crear} className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <Ideas ocupado={ocupado} elegir={idea => { setTexto(idea); setFallo(null); campo.current?.focus(); }} />
+                <Ideas productos={productos} ocupado={ocupado} elegir={idea => { setTexto(idea); setFallo(null); campo.current?.focus(); }} />
                 <button type="submit" className="boton boton-primario" disabled={ocupado || !largo || largo > MAX_DESCRIPCION}>
                   {ocupado ? t("creando") : t("crear")}
                 </button>
