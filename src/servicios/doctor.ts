@@ -5,6 +5,7 @@ import { correr } from "@/lib/proceso";
 import { apiViva } from "@/lib/mpt";
 import { CACHE_HF, FFMPEG, GPU_LOCK_BIN, GPU_LOCK_FILE, HYPERFRAMES_VERSION, MPT_API, PHOTOCRAFT_CLI, PHOTOCRAFT_VERSION, PYTHON_VOZ, RAIZ_REPO, ESTUDIO, VECTORCRAFT_CLI, VECTORCRAFT_VERSION, dirDatos } from "@/lib/rutas";
 import { correrHf } from "@/lib/hyperframes";
+import { OBSCURA_VERSION, versionObscura } from "@/lib/obscura";
 import { ESCRITORIO, PYTHON_SISTEMA, SISTEMA } from "@/lib/plataforma";
 import { MODELO_WHISPER } from "@/lib/voz";
 import { versionPhotocraft } from "@/lib/photocraft";
@@ -147,6 +148,14 @@ async function chequearHyperframes(): Promise<Chequeo> {
 
 async function diagnosticarHerramientasGraficas(): Promise<Chequeo[]> {
   const c: Chequeo[] = [];
+  // Obscura (leer la marca de una página): opcional, se instala solo.
+  const ob = await versionObscura();
+  const obOk = !!ob?.includes(OBSCURA_VERSION);
+  c.push({
+    nombre: `Obscura ${OBSCURA_VERSION} (leer páginas web)`, ok: obOk, aviso: !obOk,
+    detalle: ob ?? "todavía no está instalado",
+    arreglo: obOk ? undefined : "Se instala solo la primera vez que copies la marca de una página. Mientras tanto se usa Chrome.",
+  });
   // PhotoCraft (portadas): opcional, sólo avisa.
   const pc = await versionPhotocraft();
   const pcOk = !!pc?.includes(PHOTOCRAFT_VERSION);

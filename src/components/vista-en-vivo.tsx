@@ -211,7 +211,7 @@ export function VistaEnVivo({ proyectoId, version, irA }: { proyectoId: string; 
       <div ref={lugar} className={`mx-auto w-full ${vertical ? "max-w-sm" : ""}`} style={{ aspectRatio: `${vista.ancho} / ${vista.alto}` }}>
       <div ref={caja}
         className={flotante
-          ? `fixed bottom-4 right-4 z-40 overflow-hidden rounded bg-black shadow-xl ring-1 ring-white/20 ${vertical ? "w-32 sm:w-40" : "w-56 sm:w-72"}`
+          ? `vista-flotante fixed bottom-4 right-4 z-40 overflow-hidden rounded bg-black shadow-xl ring-1 ring-white/20 ${vertical ? "w-32 sm:w-40" : "w-56 sm:w-72"}`
           : "h-full w-full overflow-hidden rounded bg-black"}
         style={flotante ? { aspectRatio: `${vista.ancho} / ${vista.alto}` } : undefined}>
         {createElement("hyperframes-player", {

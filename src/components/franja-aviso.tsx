@@ -31,7 +31,7 @@ export function FranjaAviso({ msg, cerrar }: { msg: MensajeEditor | null; cerrar
   if (!msg) return null;
   const error = msg.tipo === "error";
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-50 flex justify-center px-4 pb-4">
+    <div className="sobre-musica pointer-events-none fixed inset-x-0 bottom-0 z-50 flex justify-center px-4 pb-4">
       <div role={error ? "alert" : "status"}
         className={`pointer-events-auto flex w-full max-w-3xl flex-wrap items-center gap-2 rounded-lg border px-3 py-2 text-sm shadow-lg ${error ? "border-red-800 bg-red-950" : "border-emerald-800 bg-emerald-950"}`}>
         <p className="min-w-0 flex-1">{msg.texto}</p>

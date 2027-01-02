@@ -2,7 +2,7 @@
 
 Se regenera con `pnpm flujos:auditar`. El análisis es estático y no comprueba la ejecución de los servicios.
 
-70 páginas, 301 rutas de API y 0 inconsistencias entre páginas, secciones y enlaces registrados.
+72 páginas, 317 rutas de API y 0 inconsistencias entre páginas, secciones y enlaces registrados.
 
 ## Páginas
 
@@ -17,7 +17,7 @@ La última columna cuenta archivos de código con la ruta literal fuera de la AP
 | `/anuncios` | Anuncios | Menú | 7 |
 | `/anuncios/plantillas` | Anuncios | Acceso directo | 3 |
 | `/anuncios/semana` | Anuncios | Acceso directo | 3 |
-| `/audio` | Música y voz | Menú | 7 |
+| `/audio` | Música y voz | Menú | 8 |
 | `/avatares` | Avatares | Menú | 8 |
 | `/ayuda` | Ayuda | Menú | 1 |
 | `/biblioteca/editar` | Biblioteca | Contextual | 1 |
@@ -52,10 +52,11 @@ La última columna cuenta archivos de código con la ruta literal fuera de la AP
 | `/media/[app]` | Apps | Contextual | 3 |
 | `/media` | Apps | Menú | 13 |
 | `/modelos-3d` | Modelos 3D | Menú | 5 |
+| `/musica` | Música | Menú | 3 |
 | `/negocios/marketing` | Mi negocio | Acceso directo | 5 |
 | `/negocios` | Mi negocio | Menú | 12 |
 | `/negocios/reporte` | Mi negocio | Acceso directo | 1 |
-| `/nuevo` | Nuevo video | Menú | 18 |
+| `/nuevo` | Nuevo video | Menú | 19 |
 | `/one-shot` | One-shot | Menú | 2 |
 | `/opiniones` | Ayuda | Acceso directo | 1 |
 | `/` | Inicio | Menú | 0 |
@@ -63,15 +64,16 @@ La última columna cuenta archivos de código con la ruta literal fuera de la AP
 | `/programa-chat` | Apps | Contextual | 3 |
 | `/programas` | Conectar otros programas | Buscador o pestaña | 2 |
 | `/proyectos/[id]/filmcraft` | Biblioteca | Contextual | 3 |
-| `/proyectos/[id]` | Biblioteca | Contextual | 30 |
+| `/proyectos/[id]` | Biblioteca | Contextual | 32 |
 | `/que-funciona` | Qué funciona | Menú | 1 |
 | `/resultados` | Resultados | Menú | 3 |
-| `/shady` | ShadyAI | Menú | 2 |
+| `/shady` | ShadyAI | Menú | 3 |
 | `/sistema` | Sistema | Buscador o pestaña | 13 |
 | `/sistema/web` | Sistema | Acceso directo | 3 |
 | `/tablero` | Tablero de ideas | Menú | 3 |
 | `/trabajos` | En marcha | Buscador o pestaña | 8 |
-| `/tv` | Canales en vivo | Buscador o pestaña | 2 |
+| `/tv` | Canales en vivo | Buscador o pestaña | 1 |
+| `/tv/tele` | Canales en vivo | Contextual | 4 |
 | `/varias-fotos` | Varias fotos | Menú | 2 |
 | `/video-modelo` | Video de modelo | Menú | 2 |
 | `/videos` | Biblioteca | Buscador o pestaña | 6 |
@@ -98,7 +100,7 @@ Las recetas guardan sus resultados en `/imagen`, `/nuevo`, `/audio`, `/fondo`, `
 
 ## Confirmaciones del navegador
 
-44 archivos con llamadas a confirm(). Revisar la presentación en cada flujo antes de unificarla. Conservar la confirmación en las acciones destructivas.
+45 archivos con llamadas a confirm(). Revisar la presentación en cada flujo antes de unificarla. Conservar la confirmación en las acciones destructivas.
 
 - [abrir-filmcraft.tsx](../src/components/abrir-filmcraft.tsx) (1)
 - [anuncios/campana.tsx](../src/components/anuncios/campana.tsx) (1)
@@ -142,6 +144,7 @@ Las recetas guardan sus resultados en `/imagen`, `/nuevo`, `/audio`, `/fondo`, `
 - [selector-negocio.tsx](../src/components/selector-negocio.tsx) (1)
 - [tablero-ideas.tsx](../src/components/tablero-ideas.tsx) (1)
 - [tus-voces.tsx](../src/components/tus-voces.tsx) (1)
+- [ver-tv.tsx](../src/components/ver-tv.tsx) (1)
 - [webs.tsx](../src/components/webs.tsx) (2)
 - [workflows.tsx](../src/components/workflows.tsx) (3)
 
@@ -160,6 +163,10 @@ Se comprueba que el archivo sigue conectado y conserva el fragmento que genera l
 - `/api/fuentes/archivo/[slug]/[archivo]` → [Fuente servida desde CSS](../src/app/api/fuentes/css/route.ts)
 - `/api/juegos/[id]/jugar/[[...ruta]]` → [Visor de juegos](../src/components/juego.tsx)
 - `/api/medios-libres/[busqueda]/[id]` → [Miniatura y archivo de una foto o un sonido libre](../src/components/buscar-libre.tsx)
+- `/api/musica/[id]/archivo` → [Canción que suena en «Música»](../src/components/reproductor.ts)
+- `/api/musica/[id]/letra` → [Letra de una canción](../src/components/barra-musica.tsx)
+- `/api/musica/[id]/portada` → [Portada de una canción](../src/components/musica-piezas.tsx)
+- `/api/musica/[id]/usar` → [«Usar en mi video»](../src/components/musica.tsx)
 - `/api/proyectos/[id]/ganchos` → [Sugerencia del panel asistente](../src/lib/recomendaciones.ts)
 - `/api/shady/[...ruta]` → [Tareas de ShadyAI](../src/components/shady-tarea.tsx)
 - `/api/shady/pc/[...ruta]` → [Tareas en la PC](../src/components/shady-tarea.tsx)

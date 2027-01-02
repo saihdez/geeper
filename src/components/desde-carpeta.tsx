@@ -34,7 +34,7 @@ interface Video {
 const FORMAS = ["vertical", "horizontal", "cuadrado"] as const;
 
 /** Navegador de carpetas: subir, entrar, «Usar esta carpeta», o pegar la dirección. */
-function Carpetas({ elegida, elegir }: { elegida: string; elegir: (ruta: string) => void }) {
+export function Carpetas({ elegida, elegir }: { elegida: string; elegir: (ruta: string) => void }) {
   const t = useTranslations("carpeta");
   const tc = useTranslations("comun");
   const [ruta, setRuta] = useState("");
@@ -45,7 +45,7 @@ function Carpetas({ elegida, elegir }: { elegida: string; elegir: (ruta: string)
   if (elegida)
     return (
       <div className="tarjeta flex flex-wrap items-center justify-between gap-2 p-3">
-        <span className="min-w-0 break-all text-sm">{t.rich("elegiste", { nombre: elegida.split("/").pop() ?? "", b: (c) => <strong>{c}</strong> })}</span>
+        <span className="min-w-0 break-all text-sm">{t.rich("elegiste", { nombre: elegida.split(/[\\/]/).pop() ?? "", b: (c) => <strong>{c}</strong> })}</span>
         <button type="button" className="boton" onClick={() => elegir("")}>{tc("cambiar")}</button>
       </div>
     );

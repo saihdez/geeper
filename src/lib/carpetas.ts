@@ -34,7 +34,8 @@ export function normalizarRuta(texto: string, personal = os.homedir()): string {
   let r = texto.trim().replace(/^["']+|["']+$/g, "");
   const wsl = /^\\\\wsl(?:\.localhost|\$)\\[^\\]+(\\.*)?$/i.exec(r);
   if (wsl) r = (wsl[1] ?? "\\").replace(/\\/g, "/");
-  const win = /^([A-Za-z]):(?:[\\/](.*))?$/.exec(r);
+  // En la app de Windows «C:\\…» ya es la ruta de aquí; los discos como /mnt/c son de Linux dentro de Windows.
+  const win = process.platform === "win32" ? null : /^([A-Za-z]):(?:[\\/](.*))?$/.exec(r);
   if (win) r = `/mnt/${win[1]!.toLowerCase()}/${(win[2] ?? "").replace(/\\/g, "/")}`;
   if (r === "~" || r.startsWith("~/")) r = path.join(personal, r.slice(1));
   if (!path.isAbsolute(r) || r.includes("\0")) throw new Error("Escribe la dirección completa de la carpeta.");

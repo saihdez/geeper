@@ -485,7 +485,7 @@ export function EditorPlantilla({ fila, alGuardar, alCerrar }: { fila: FilaPlant
 
   function confirmarPlantilla() {
     return (
-      <div className="sticky bottom-0 z-10 -mx-4 space-y-2 border-t border-borde bg-[#141821]/95 px-4 py-3 backdrop-blur">
+      <div className="sobre-musica sticky bottom-0 z-10 -mx-4 space-y-2 border-t border-borde bg-[#141821]/95 px-4 py-3 backdrop-blur">
         {msg && <Aviso tipo={msg.tipo}>{msg.t}</Aviso>}
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" className="boton boton-primario" disabled={!sucio || guardando} onClick={() => void guardar()}>{guardando ? tr("guardando") : tr("guardarCambios")}</button>

@@ -8,6 +8,8 @@ vi.mock("@/components/comun", async (original) => ({
   ...(await original<object>()),
   useSondeo: (url: string) => ({ datos: url === "/api/media" ? s.filas : null, error: null, recargar: async () => {} }),
 }));
+// Las tarjetas de «Música» y Spotify están siempre; aquí se cuentan las del catálogo.
+vi.mock("@/components/apps-musica", () => ({ AppsDeMusica: () => null }));
 
 import { Administrar, Media } from "@/components/media";
 

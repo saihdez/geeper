@@ -8,6 +8,7 @@ const { plataforma, correr, apiViva, trabajo } = vi.hoisted(() => ({
   apiViva: vi.fn(async () => false),
   trabajo: vi.fn(async (): Promise<null | { tipo: string }> => null),
 }));
+vi.mock("@/lib/obscura", () => ({ OBSCURA_VERSION: "0.3.0", versionObscura: async () => "obscura 0.3.0" }));
 vi.mock("@/lib/plataforma", () => plataforma);
 vi.mock("@/servicios/skills-al-dia", () => ({ chequearSkills: () => null }));
 vi.mock("@/lib/proceso", () => ({ correr }));
@@ -55,7 +56,7 @@ it("mantiene el orden y solo ofrece las reparaciones disponibles en el estudio",
   trabajo.mockResolvedValueOnce({ tipo: "render" });
   const controles = await diagnosticar();
   expect(controles.map(c => c.nombre)).toEqual([
-    "Docker", "API de MPT (local)", "Hyperframes 1", "PhotoCraft 2 (portadas)", "VectorCraft 3 (logos vectoriales)",
+    "Docker", "API de MPT (local)", "Hyperframes 1", "Obscura 0.3.0 (leer páginas web)", "PhotoCraft 2 (portadas)", "VectorCraft 3 (logos vectoriales)",
     "Blender 4 (escenas 3D, opcional)", "Wan2GP (animar escenas, opcional)", "Texto local con llama.cpp (opcional)",
     "whisper medium (Hyperframes)", "Filtro de voz para subtítulos (VAD Silero)", "Clips: OpenCV, yt-dlp y YuNet",
     "ffmpeg (ffmpeg)", "venv del estudio (Kokoro para regenerar voz)", "OpenCV para el reencuadre por cara",

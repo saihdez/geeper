@@ -249,6 +249,7 @@
   "sistema": {
     "secciones": {
       "revision": "Revisión",
+      "uso": "Uso ahora",
       "enLinea": "En línea",
       "telefono": "Teléfono",
       "estudio": "Estudio",
@@ -290,6 +291,43 @@
     "vectorcraft": "Sirve para usar logos de Illustrator, PDF, EPS o Affinity (los convierte a SVG nítido) y para vectorizar un logo PNG. Es gratuita y de código abierto; ocupa unos 160 MB.",
     "verSoloFalta": "Ver sólo lo que falta",
     "verTodo": "Ver todo lo revisado"
+  },
+  "usoEquipo": {
+    "titulo": "Tu computadora ahora",
+    "midiendo": "Midiendo…",
+    "procesador": "Procesador",
+    "nucleos": "{n, plural, one {1 núcleo} other {# núcleos}}",
+    "memoria": "Memoria",
+    "deTotal": "{usada} de {total}",
+    "tarjeta": "Tarjeta de video",
+    "tarjetaSinMedir": "Este equipo no dice cuánto se usa.",
+    "tarjetaOcupada": "La está usando un trabajo: se mide en unos segundos o cuando termine.",
+    "tarjetaMemoria": "{cuanto} de memoria",
+    "disco": "Disco",
+    "discoLetra": "Disco {letra}",
+    "libres": "{peso} libres",
+    "consejos": {
+      "memoria": "Casi no queda memoria. Cierra los programas que no uses antes de crear un video.",
+      "caliente": "La tarjeta de video está muy caliente ({grados} °C). Revisa que la computadora tenga aire alrededor.",
+      "otro": "Otro programa está usando la tarjeta de video. Ciérralo antes de crear un video con IA."
+    },
+    "sinTrabajos": "Geeper no está haciendo ningún trabajo.",
+    "trabajandoEn": "Geeper está trabajando en:",
+    "usaTarjeta": "(usa la tarjeta de video)",
+    "geeperUsa": "Geeper usa {cpu} del procesador y cerca de {memoria} de memoria",
+    "programa": "{nombre}: {cpu} del procesador, {memoria}",
+    "programas": {
+      "video": "Armar video y sonido",
+      "dibujo": "Dibujar las escenas",
+      "tresD": "Escenas 3D",
+      "oido": "Escuchar la voz",
+      "escribir": "IA para escribir",
+      "ia": "IA de voz e imagen",
+      "paginas": "Leer páginas web",
+      "geeper": "Geeper",
+      "otros": "Otros programas de apoyo"
+    },
+    "windows": "El procesador y la memoria son la parte que Windows le presta a Geeper, no toda la computadora."
   },
   "iaNemotron": {
     "deDonde": {
