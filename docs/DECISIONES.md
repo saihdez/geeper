@@ -974,3 +974,14 @@ defecto en todo Geeper. Quedó sólo donde se **lee** una página: «Copiar la m
   no la «stealth». `GEEPER_OBSCURA=no` lo apaga.
 - Corre sólo durante la lectura, en un puerto local con clave, y con su bloqueo de direcciones privadas puesto.
 - Al subir de versión, repetir la tabla antes de darle más usos.
+
+## 54. Los enlaces de la persona, en Zen (2027-01-01)
+
+Lo que Geeper lee solo usa Obscura o Chrome (§53). Lo que la app de escritorio abre para la persona va a
+[Zen](https://zen-browser.app) (MPL-2.0, gratis) si está instalado (`escritorio/navegador.ts`).
+
+- **Sólo sitios de internet.** Las apps Craft y Geeper en la web van al navegador del sistema: las apps abren
+  y guardan archivos con una función que Firefox, la base de Zen, no tiene, y la web sólo se probó en Chrome.
+- Conectar una cuenta (YouTube, TikTok, Meta) sigue en la ventana de Geeper: ahí vive la sesión.
+- Si Zen no está o no abre, se usa el navegador del sistema. Geeper no instala Zen ni cambia el predeterminado.
+- Con Geeper abierto en un navegador, los enlaces siguen en ese mismo navegador: una página no elige otro.

@@ -20,9 +20,9 @@ import path from "node:path";
 import { app, BrowserWindow, dialog, Menu, session, shell, type MessageBoxOptions } from "electron";
 import { autoUpdater } from "electron-updater";
 import { CADA_CUANTO_MS, canalDe, cuadroListo, cuadroSinNovedad, hayTareasEnMarcha } from "./actualizar";
+import { abrirParaPersona } from "./navegador";
 import { esInicioLogin, pasoLogin } from "./oauth";
 import {
-  abrirFuera,
   AvisoArranque,
   comoRematar,
   concederPermiso,
@@ -207,6 +207,9 @@ async function arrancar(): Promise<void> {
   await esperarServidor(url);
 }
 
+/** Un enlace que sale de Geeper: a Zen si está; si no, al navegador del sistema (navegador.ts). */
+const abrirAfuera = (destino: string) => abrirParaPersona(url, destino, (u) => void shell.openExternal(u), { casa: app.getPath("home") });
+
 function crearVentana(): void {
   ventana = new BrowserWindow({
     width: 1440,
@@ -219,10 +222,10 @@ function crearVentana(): void {
     webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false },
   });
   ventana.once("ready-to-show", () => ventana?.show());
-  // Lo que sale de Geeper (GitHub, redes, «en otra pestaña») se abre en el navegador.
+  // Lo que sale de Geeper (GitHub, redes, «en otra pestaña») se abre en Zen o en el navegador del sistema.
   ventana.webContents.setWindowOpenHandler(({ url: destino }) => {
     if (esDeGeeper(url, destino) && !destino.includes("/craft/")) return { action: "allow" };
-    if (abrirFuera(destino)) void shell.openExternal(destino);
+    abrirAfuera(destino);
     return { action: "deny" };
   });
   ventana.webContents.on("will-navigate", (e, destino) => {
@@ -234,7 +237,7 @@ function crearVentana(): void {
     }
     if (!esDeGeeper(url, destino)) {
       e.preventDefault();
-      if (abrirFuera(destino)) void shell.openExternal(destino);
+      abrirAfuera(destino);
     }
   });
   // Mientras arranca el servidor, «Abriendo Geeper…»; al responder se carga la dirección (mostrarGeeper).
@@ -282,7 +285,7 @@ function abrirLogin(inicio: string): void {
   login.webContents.on("will-redirect", guiar);
   login.webContents.setWindowOpenHandler(({ url: destino }) => {
     // Enlaces de ayuda o privacidad de la red: al navegador.
-    if (destino.startsWith("https://") && abrirFuera(destino)) void shell.openExternal(destino);
+    if (destino.startsWith("https://")) abrirAfuera(destino);
     return { action: "deny" };
   });
   void login.loadURL(inicio);
