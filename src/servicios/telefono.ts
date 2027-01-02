@@ -13,6 +13,7 @@ import path from "node:path";
 import { abrirPrograma, datosLocales, LUGAR } from "@/lib/explorador";
 import { correr } from "@/lib/proceso";
 import { dirDatos } from "@/lib/rutas";
+import { FALTA_TAILSCALE, rutaTailscale, tailscale, TAILSCALE_MUDO, TAILSCALE_OCUPADO } from "@/lib/tailscale";
 
 /** La versión probada con Geeper y la huella de su instalador. Después PhoneBox se actualiza solo. */
 const VERSION = "0.13.5";
@@ -146,10 +147,7 @@ async function esperarA(cosa: () => Promise<boolean>): Promise<void> {
 
 // ---------- La dirección fija (Tailscale) ----------
 
-const TAILSCALE = LUGAR === "wsl" ? "/mnt/c/Program Files/Tailscale/tailscale.exe" : "C:\\Program Files\\Tailscale\\tailscale.exe";
 const PANEL = "https+insecure://127.0.0.1:8766";
-const tailscale = (args: string[], timeout: number) =>
-  new Promise<string>((ok) => execFile(TAILSCALE, args, { encoding: "utf8", timeout, windowsHide: true }, (_e, salida, error) => ok(`${salida}\n${error}`)));
 
 /**
  * Lo que Tailscale publica en el 443, de `tailscale serve status --json`: el nombre fijo si es el panel, "ocupado" si es
@@ -165,7 +163,7 @@ export function nombreFijo(estado: string): string | null {
     return null;
   }
 }
-const publicado = async () => (SE_PUEDE && fs.existsSync(TAILSCALE) ? nombreFijo(await tailscale(["serve", "status", "--json"], 5000)) : null);
+const publicado = async () => (SE_PUEDE && rutaTailscale() ? nombreFijo(await tailscale(["serve", "status", "--json"], 5000)) : null);
 const direccionFija = async () => { const n = await publicado(); return n === "ocupado" ? null : n; };
 
 /**
@@ -174,15 +172,15 @@ const direccionFija = async () => { const n = await publicado(); return n === "o
  * y se queda esperando: al aceptarlo, termina solo.
  */
 export async function fijarDireccion(): Promise<{ permiso: string | null }> {
-  if (!fs.existsSync(TAILSCALE)) throw new Error("Falta Tailscale en esta PC. Instálalo desde tailscale.com, entra con tu cuenta y prueba otra vez.");
+  if (!rutaTailscale()) throw new Error(FALTA_TAILSCALE);
   let nombre = await publicado();
-  if (nombre === "ocupado") throw new Error("Tailscale ya publica otra cosa en esta PC, así que no la cambié. Quítala de Tailscale y prueba otra vez.");
+  if (nombre === "ocupado") throw new Error(TAILSCALE_OCUPADO);
   if (!nombre) {
     const dijo = await tailscale(["serve", "--bg", "--https=443", PANEL], 12_000);
     const permiso = /https:\/\/login\.tailscale\.com\/\S+/.exec(dijo)?.[0];
     if (permiso) return { permiso };
     nombre = await direccionFija();
-    if (!nombre) throw new Error("Tailscale no respondió. Ábrelo en esta PC, revisa que esté conectado y prueba otra vez.");
+    if (!nombre) throw new Error(TAILSCALE_MUDO);
   }
   await configurar(nombre);
   return { permiso: null };

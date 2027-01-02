@@ -83,7 +83,7 @@ desarrollo de Linux). El flujo corre a mano, con una etiqueta `v*` o al subir un
 - **macOS:** `Geeper-<versión>-mac-arm64.dmg`, arrastrar a Aplicaciones. La primera vez: clic derecho
   sobre Geeper → *Abrir* → *Abrir* (va firmado ad hoc; sin eso macOS diría que está dañado). Si aun así
   dice que está dañado o bloquea ffmpeg o whisper: `xattr -dr com.apple.quarantine /Applications/Geeper.app`.
-- **Después de instalar:** Sistema → **Preparar el estudio** → *Preparar*. Baja unos 3 GB la primera vez
+- **Después de instalar:** «Preparar el estudio» empieza solo la primera vez (también está en Sistema → *Preparar*). Baja unos 3 GB la primera vez
   (Python, modelos de voz y de transcripción, PhotoCraft, VectorCraft) y deja todo en la carpeta de
   herramientas; no toca el sistema ni pide permisos de administrador. Se puede repetir: sólo instala lo
   que falte.

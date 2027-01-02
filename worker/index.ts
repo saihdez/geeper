@@ -5,7 +5,7 @@
 import { appendFileSync } from "node:fs";
 import path from "node:path";
 import {
-  CambiarDeFila, cambiarDeFila, Espera, esperar, fallar, guardarLatidoWorker, latido, LATIDO_MS, marcarEtapa, MOTORES, nuevoWorkerId, reclamar,
+  CambiarDeFila, cambiarDeFila, Espera, esperar, fallar, guardarLatidoWorker, Interrumpido, latido, LATIDO_MS, marcarEtapa, MOTORES, nuevoWorkerId, reclamar,
   recuperarAlArrancar, terminar, TIPOS, type Motor, type Payload, type TipoTrabajo,
 } from "@/lib/cola";
 import { cargarConfigDeArchivos, configuracionConsola, enviarAhora } from "@/servicios/consola-dimerso/enviar";
@@ -32,10 +32,18 @@ import { actualizarYtdlp, CADA_SEMANA } from "@/lib/ytdlp-al-dia";
 import { revisarPaginas } from "@/lib/vigia-disco";
 import { avisoDeTrabajo } from "@/lib/avisos";
 import { avisarTelefono, marchaTelefono } from "@/servicios/telefono";
+import type { Companera } from "@/servicios/pcs/equipo";
+import { ayudando, cerrarPuerta, vigilarPuerta } from "./pcs-puerta";
+import { juntarse } from "./pcs-juntar";
+import { correrEnOtraPc, pcParaLoQueEspera, puedeSalir } from "./pcs-reparto";
+import { correrTaller } from "./pcs-taller";
 
 const workerId = nuevoWorkerId();
 let apagando = false;
 const enCurso = new Map<string, AbortController>();
+/** Las filas que están trabajando en esta PC, y las otras PC que hacen algo nuestro. */
+const filasAqui = new Set<Motor>();
+const pcsEnUso = new Set<string>();
 
 function hora() {
   return new Date().toLocaleTimeString("es-MX", { hour12: false });
@@ -209,9 +217,11 @@ async function referentesSiToca() {
   }
 }
 
-async function correrUno(motor: Motor): Promise<boolean> {
-  const t = await reclamar(motor, workerId);
+/** Con `pc`, el trabajo corre en esa otra computadora (pcs-reparto.ts); lo demás es igual. */
+async function correrUno(motor: Motor, pc: Companera | null = null): Promise<boolean> {
+  const t = await reclamar(motor, workerId, pc ? puedeSalir : undefined);
   if (!t) return false;
+  if (!pc) filasAqui.add(motor);
   let logAbs: string | undefined;
   // Medidas de la tarjeta que imprimen los scripts (cargado_s, vram_pico_gb…): van al resultado (GPU-10).
   const medidas: MedidasGpu = {};
@@ -236,6 +246,7 @@ async function correrUno(motor: Motor): Promise<boolean> {
     const msg = e instanceof Error ? (e.stack ?? e.message) : String(e);
     escribir(`!! ${msg}`);
     if (apagando) await fallar(t.id, workerId, "Interrumpido: el worker se apagó a mitad. Relánzalo cuando quieras.", "interrumpido");
+    else if (e instanceof Interrumpido) await fallar(t.id, workerId, e.message, "interrumpido");
     else if (!ctrl.signal.aborted) {
       await fallar(t.id, workerId, tapar(e instanceof Error ? e.message : String(e)));
       // Una publicación fallida no cambia el estado del proyecto (el render sigue entregado), y lo que está en la papelera no vuelve a la lista.
@@ -271,9 +282,9 @@ async function correrUno(motor: Motor): Promise<boolean> {
     }, LATIDO_MS);
     proyecto = t.proyectoId ? await db.proyecto.findUnique({ where: { id: t.proyectoId } }) : null;
     // Todo trabajo de tarjeta: nvidia-smi cada 5 s en un CSV junto al registro y el pico en el resultado (GPU-10).
-    if (t.usaGpu) tele = muestrearGpu(path.join(path.dirname(logAbs), `${t.id}-telemetria.csv`));
+    if (t.usaGpu && !pc) tele = muestrearGpu(path.join(path.dirname(logAbs), `${t.id}-telemetria.csv`));
     // Dentro de enTrabajo, cancelar llega a todo correr() del ejecutor, aunque no reciba la señal (WRK-05).
-    const salida = await enTrabajo(ctrl.signal, () => EJECUTORES[t.tipo as TipoTrabajo](
+    const salida = await enTrabajo(ctrl.signal, () => (pc ? correrEnOtraPc.bind(null, pc) : EJECUTORES[t.tipo as TipoTrabajo])(
       { id: t.id, tipo: t.tipo, motor: t.motor, proyectoId: t.proyectoId, payload: t.payload as Payload },
       {
         dir: proyecto ? dirProyecto(proyecto.slug) : dirProyecto("sistema"),
@@ -311,6 +322,7 @@ async function correrUno(motor: Motor): Promise<boolean> {
     tele?.parar();
     clearInterval(pulso);
     enCurso.delete(t.id);
+    if (!pc) filasAqui.delete(motor);
     if (!enCurso.size) void marchaTelefono(null);
   }
   return true;
@@ -325,6 +337,27 @@ async function bucle(motor: Motor) {
       avisar(`${motor}: error del ejecutor: ${e instanceof Error ? e.message : e}`);
     }
     if (!hubo) await new Promise((r) => setTimeout(r, 1500));
+  }
+}
+
+/** Cada cuánto se mira si algo que espera aquí lo puede hacer otra computadora del equipo. */
+const REPARTIR_MS = 4000;
+
+async function bucleReparto() {
+  while (!apagando) {
+    try {
+      const r = await pcParaLoQueEspera((m) => filasAqui.has(m as Motor), pcsEnUso);
+      if (r && !apagando) {
+        const { id } = r.pc.ficha;
+        pcsEnUso.add(id);
+        void correrUno(r.motor as Motor, r.pc)
+          .catch((e: unknown) => avisar(`Computadoras: ${mensaje(e)}`))
+          .finally(() => pcsEnUso.delete(id));
+      }
+    } catch (e) {
+      avisar(`Computadoras: no se pudo repartir: ${mensaje(e)}`);
+    }
+    await new Promise((r) => setTimeout(r, REPARTIR_MS));
   }
 }
 
@@ -376,7 +409,9 @@ async function main() {
   // Lo de MPT que Wan dejó parado (liberar-mpt.ts) si el worker se cortó a mitad.
   void reanudarPendientes();
   // Cada 15 s: un trabajo corto no llega a pedirlo.
-  const vigiaDespierta = setInterval(() => mantenerDespierta(enCurso.size > 0, avisar), 15_000);
+  const vigiaDespierta = setInterval(() => mantenerDespierta(enCurso.size > 0 || ayudando(), avisar), 15_000);
+  const vigiaJuntar = setInterval(() => void juntarse(avisar).catch((e: unknown) => avisar(`Computadoras: ${mensaje(e)}`)), 8000);
+  const vigiaPuerta = setInterval(() => void vigilarPuerta(avisar).catch((e: unknown) => avisar(`Computadoras: ${mensaje(e)}`)), 3000);
   const latidoSistema = setInterval(() => {
     guardarLatidoWorker().catch((e: unknown) => avisar(`No se pudo guardar el latido del worker: ${mensaje(e)} (se reintenta en ${LATIDO_MS / 1000} s)`));
     barrerLeases(enCurso.keys(), workerId).then(
@@ -419,10 +454,12 @@ async function main() {
     clearInterval(vigiaPaginas);
     clearInterval(vigiaCarpeta);
     clearInterval(vigiaDespierta);
+    clearInterval(vigiaPuerta);
+    clearInterval(vigiaJuntar);
     mantenerDespierta(false, avisar);
     // Se espera a que cada trabajo cortado termine (sus procesos salieron, p. ej. gpu-solo ya volvió a
     // encender la IA de MPT, y quedó anotado «interrumpido»), con un tope de 12 s (WRK-07).
-    const vacio = await esperarVacio(enCurso);
+    const [vacio] = await Promise.all([esperarVacio(enCurso), Promise.race([cerrarPuerta(), new Promise((ok) => setTimeout(ok, TOPE_APAGAR_MS))])]);
     if (!vacio) avisar(`${enCurso.size} trabajo(s) no terminaron en ${TOPE_APAGAR_MS / 1000} s: se sale igual`);
     process.exit(0);
   };
@@ -431,13 +468,16 @@ async function main() {
   // Cerrar la ventana de la terminal manda SIGHUP: sin esto el worker moría sin apagar sus procesos.
   process.on("SIGHUP", () => void apagar("SIGHUP"));
   avisar(`Ejecutores: ${MOTORES.join(", ")}. Datos en ${path.dirname(dirProyecto("x"))}`);
-  await Promise.all(MOTORES.map((m) => bucle(m)));
+  await Promise.all([...MOTORES.map((m) => bucle(m)), bucleReparto()]);
 }
 
 // Una promesa rechazada sin atender no debe tumbar el worker entero (y con él hasta 4 trabajos).
 process.on("unhandledRejection", (e) => avisar(`AVISO: error sin atender (el worker sigue): ${e instanceof Error ? (e.stack ?? e.message) : String(e)}`));
 
-main().catch((e: unknown) => {
+// El mismo programa, lanzado por la puerta para hacer un solo trabajo de otra computadora (pcs-taller.ts).
+const taller = process.argv.indexOf("--taller");
+
+(taller > 0 ? correrTaller(process.argv[taller + 1]!) : main()).catch((e: unknown) => {
   avisar(`No pudo arrancar: ${e instanceof Error ? (e.stack ?? e.message) : String(e)}`);
   process.exit(1);
 });

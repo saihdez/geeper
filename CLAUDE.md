@@ -129,6 +129,7 @@ cambiar código, reinícialo (lo que corría queda «interrumpido»).
 | Elegir qué app Craft conviene, o cómo se hace algo en una (menús, atajos, IA por MCP, problemas) | `docs/craft-wiki/README.md` y luego la página de esa app (copia de craft.wiki; `pnpm craft-wiki` la actualiza). El asistente de la app usa `src/lib/craft-wiki.ts`. Para los flujos de ArtCraft (lienzo 2D, editor 3D, imagen → objeto 3D): `docs/artcraft-tutoriales.md` (sale de `src/lib/artcraft-tutoriales.ts`) |
 | Pasar fotos a 3D o tocar el visor y los modelos 3D | `docs/DECISIONES.md` §86; código en `src/servicios/foto3d.ts`, `src/servicios/modelos3d.ts` y `src/lib/foto3d-*.ts` |
 | VPN para el equipo | `docs/VPN.md` |
+| Tocar «Computadoras» (varias PC que se reparten el trabajo) o sumar un trabajo que se pueda repartir | `docs/PLAN-COMPUTADORAS.md` y `docs/DECISIONES.md` §169; `src/lib/pcs.ts`, `src/lib/tailscale.ts`, `src/servicios/pcs/` y `worker/pcs-*.ts` |
 | «Cuéntanos», el buzón del público, el triaje o la skill `/opiniones` | `docs/OPINIONES.md` |
 | Instalar y usar (lo que ve la persona) | `README.md` «Instalación» y «Uso» |
 | El alcance original del MVP | `docs/ENCARGO-MVP.md` |
