@@ -237,6 +237,7 @@
   "sistema": {
     "secciones": {
       "revision": "Checkup",
+      "uso": "Usage now",
       "enLinea": "Online",
       "telefono": "Phone",
       "estudio": "Studio",
@@ -278,6 +279,43 @@
     "vectorcraft": "It is used to work with logos from Illustrator, PDF, EPS or Affinity (it converts them to sharp SVG) and to vectorize a PNG logo. It is free and open source; it takes about 160 MB.",
     "verSoloFalta": "Show only what is missing",
     "verTodo": "Show everything checked"
+  },
+  "usoEquipo": {
+    "titulo": "Your computer right now",
+    "midiendo": "Measuring…",
+    "procesador": "Processor",
+    "nucleos": "{n, plural, one {1 core} other {# cores}}",
+    "memoria": "Memory",
+    "deTotal": "{usada} of {total}",
+    "tarjeta": "Graphics card",
+    "tarjetaSinMedir": "This computer does not report how much it is used.",
+    "tarjetaOcupada": "A job is using it: it will be measured in a few seconds or when the job ends.",
+    "tarjetaMemoria": "{cuanto} of memory",
+    "disco": "Disk",
+    "discoLetra": "Disk {letra}",
+    "libres": "{peso} free",
+    "consejos": {
+      "memoria": "Almost no memory left. Close the programs you are not using before creating a video.",
+      "caliente": "The graphics card is very hot ({grados} °C). Make sure the computer has air around it.",
+      "otro": "Another program is using the graphics card. Close it before creating a video with AI."
+    },
+    "sinTrabajos": "Geeper is not working on anything.",
+    "trabajandoEn": "Geeper is working on:",
+    "usaTarjeta": "(uses the graphics card)",
+    "geeperUsa": "Geeper uses {cpu} of the processor and about {memoria} of memory",
+    "programa": "{nombre}: {cpu} of the processor, {memoria}",
+    "programas": {
+      "video": "Putting video and sound together",
+      "dibujo": "Drawing the scenes",
+      "tresD": "3D scenes",
+      "oido": "Listening to the voice",
+      "escribir": "AI for writing",
+      "ia": "Voice and image AI",
+      "paginas": "Reading web pages",
+      "geeper": "Geeper",
+      "otros": "Other helper programs"
+    },
+    "windows": "Processor and memory are the share Windows lends to Geeper, not the whole computer."
   },
   "iaNemotron": {
     "deDonde": {
