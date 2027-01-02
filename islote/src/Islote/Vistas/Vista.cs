@@ -56,7 +56,7 @@ public sealed class Vista : Panel
     {
         var (parte, detalle) = _isla.Modo switch
         {
-            Modo.Compacta => ($"c{_isla.Que}{_isla.Ajustes.Mascota}", $"{_isla.Cruza}{Quieta}"),
+            Modo.Compacta => ($"c{_isla.Que}{_isla.Ajustes.Mascota}", $"{_isla.Cruza}{Quieta}{_isla.Medida.Ancho}"),
             Modo.Asomo => ("asomo", _isla.Aviso!.ToString()),
             _ => ($"a{_isla.Pestana}", _isla.Pestana switch
             {
@@ -650,7 +650,7 @@ public sealed class Vista : Panel
         var izquierda = Columna(0,
             Opcion("Abrir al acercar el puntero", aj.AbrirAlPasar, v => Cambiar(a => a with { AbrirAlPasar = v })),
             Opcion("Recordar lo que copio", aj.GuardarCopiados, v => Cambiar(a => a with { GuardarCopiados = v })),
-            Opcion("Sólo una línea si no pasa nada", aj.EsconderEnReposo, v => Cambiar(a => a with { EsconderEnReposo = v })));
+            Opcion("Sólo una línea si no pasa nada", aj.SoloLinea, v => Cambiar(a => a with { SoloLinea = v })));
         var derecha = Columna(0,
             Opcion("Menos movimiento", aj.MenosMovimiento, v => Cambiar(a => a with { MenosMovimiento = v })),
             Opcion("Abrir al prender la PC", _sistema.ArrancaConElSistema, v => _sistema.ArrancaConElSistema = v),

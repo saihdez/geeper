@@ -79,6 +79,31 @@ public sealed partial class Mac : Sistema
         Poner(ventana, sel_registerName("setCollectionBehavior:"), 1 | 16);
     };
 
+    [StructLayout(LayoutKind.Sequential)] struct Cuatro { public double A, B, C, D; }
+    [LibraryImport("/usr/lib/libobjc.A.dylib", EntryPoint = "objc_msgSend")] private static partial Cuatro PedirCuatro(nint a, nint que);
+    [LibraryImport("/usr/lib/libobjc.A.dylib", EntryPoint = "objc_msgSend")] private static partial nint PedirEn(nint a, nint que, nint cual);
+
+    /// <summary>Apple dice qué queda libre a cada lado de la cámara; la muesca es lo de en medio.</summary>
+    public override Muesca? LeerMuesca(double x, double ancho)
+    {
+        // Ninguna Mac con Intel tiene muesca, y ahí estos datos se piden de otra forma.
+        if (RuntimeInformation.ProcessArchitecture != Architecture.Arm64) return null;
+        var pantallas = Pedir(objc_getClass("NSScreen"), sel_registerName("screens"));
+        for (nint i = 0, n = Pedir(pantallas, sel_registerName("count")); i < n; i++)
+        {
+            var p = PedirEn(pantallas, sel_registerName("objectAtIndex:"), i);
+            var marco = PedirCuatro(p, sel_registerName("frame"));
+            if (Math.Abs(marco.A - x) > 1 || Math.Abs(marco.C - ancho) > 1) continue;
+            var alto = PedirCuatro(p, sel_registerName("safeAreaInsets")).A;
+            var (izquierda, derecha) = (PedirCuatro(p, sel_registerName("auxiliaryTopLeftArea")), PedirCuatro(p, sel_registerName("auxiliaryTopRightArea")));
+            return DeLados(alto, izquierda.C, derecha.A - marco.A);
+        }
+        return null;
+    }
+
+    public static Muesca? DeLados(double alto, double finIzquierda, double inicioDerecha) =>
+        alto > 0 && finIzquierda > 0 && inicioDerecha > finIzquierda ? new(finIzquierda, inicioDerecha - finIzquierda, alto) : null;
+
     // Apple no publica cómo cambiar el brillo. Esto lo usan muchas apps, pero si un día desaparece, el brillo sólo deja de salir.
     delegate int LeerNivel(uint pantalla, out float nivel);
     delegate int PonerNivel(uint pantalla, float nivel);
