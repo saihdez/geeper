@@ -40,7 +40,8 @@ export function duracionDe(texto: string): number | undefined {
 /** El catálogo de Marketing admite 80 letras. */
 export const nombreCorto = (n: string) => (n.length > 80 ? n.slice(0, 80).replace(/\s+\S*$/, "") : n);
 
-export type Destino = "farol" | "booka" | "bookaServicios";
+/** `general`: para cualquiera, con el precio y la moneda como están en la web. */
+export type Destino = "general" | "farol" | "booka" | "bookaServicios";
 export interface OpcionesArchivo {
   /** Cuántos colones vale 1 de cada moneda («$» → 510). */
   cambios: Record<string, number>;
@@ -55,6 +56,8 @@ type Celda = string | number | null;
 export const monedasAjenas = (l: ProductoWeb[]) => [...new Set(l.map((p) => monedaDe(p.precio)).filter((m) => m && m !== "₡"))];
 
 export function filasPara(destino: Destino, l: ProductoWeb[], o: OpcionesArchivo): Celda[][] {
+  if (destino === "general") return [["Nombre", "Descripción", "Precio", "Moneda", "SKU", "Código de barras", "Categoría", "Página"],
+    ...l.map((p) => [p.nombre, p.que || null, valorDe(p.precio) || null, monedaDe(p.precio) || null, p.sku ?? null, p.codigo ?? null, p.categoria ?? null, p.enlace || null])];
   // Sin moneda o sin cambio, la celda va vacía: el importador lo avisa, y 25 dólares nunca entran como ₡25.
   const colones = (p: ProductoWeb) => {
     const m = monedaDe(p.precio), cambio = m === "₡" ? 1 : (o.cambios[m] ?? 0);

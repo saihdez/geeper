@@ -12,7 +12,10 @@ import { RelojTarea } from "./shady-tiempos";
 import { useNombreMotor } from "@/i18n/shady";
 import { Aviso, Cargando, pedir, postJson } from "./comun";
 import { MenuModelo, MenuPermisos, modelosApagados } from "./shady-menus";
+import type { PrTarea } from "@/servicios/shady/prs";
+import { nombreDeProducto } from "@/lib/productos";
 import { VistaPr } from "./shady-pr";
+import { useProductos } from "./use-productos";
 import { ConversarPorVoz } from "./shady-voz";
 import { gruposCambio, useEsperaModelo, type Estado } from "./shady-motor";
 import { pedidoMejora } from "@/servicios/shady/mejorar";
@@ -60,6 +63,12 @@ function useVerElFinal(raiz: React.RefObject<HTMLDivElement | null>, { enPagina,
     const caja = enPagina ? document.documentElement : enPanel ? raiz.current?.parentElement : null;
     caja?.scrollTo({ top: caja.scrollHeight });
   }, [raiz, enPagina, enPanel, activo, n, seguirAbajo]);
+}
+
+/** Un PR abierto desde su tarea, con el nombre que la persona le da a ese repo. */
+function PrDeTarea({ pr, id, volver }: { pr: PrTarea; id: string; volver: () => void }) {
+  const { productos } = useProductos();
+  return <VistaPr elemento={{ ...pr, nombre: nombreDeProducto(pr.producto, productos ?? undefined) }} tareaInicial={id} volver={volver} />;
 }
 
 /**
@@ -266,7 +275,7 @@ export function DetalleTarea({ lugarBarra, ejecutar, id, alCambiar, cuentas, alC
   }
 
   // Un PR se decide aquí mismo, con los mismos botones que en el tablero.
-  if (tarea?.pr && irTablero) return <VistaPr elemento={tarea.pr} tareaInicial={id} volver={irTablero} />;
+  if (tarea?.pr && irTablero) return <PrDeTarea pr={tarea.pr} id={id} volver={irTablero} />;
   if (borrada) return <p className="mt-2 text-xs text-tenue">{t("borrada")}</p>;
   const botonBorrar = <BotonBorrar borrando={borrando} cambiar={setBorrando} borrar={() => void borrar()} sinIntegrar={sinIntegrar} />;
   const verCambios = () => void pedir<{ diff: string }>(`/api/shady/tareas/${id}/diff`).then((r) => setDiff(r.diff));

@@ -696,13 +696,13 @@ async function abrirPr(cuerpo: unknown): Promise<Respuesta> {
     const rama = `shady/${id}`;
     const worktree = path.join(DATOS, "worktrees", `${producto}-pr${numero}-${id}`);
     mkdirSync(path.dirname(worktree), { recursive: true });
-    const { datos, sha } = await copiaDelPr(raiz, id, rama, worktree, { producto, numero });
+    const { datos, repo, sha } = await copiaDelPr(raiz, id, rama, worktree, numero);
     const modelo = modeloPr(con, true);
     const pedido = `Terminar el PR #${numero}: ${datos.title}`;
     const t: Tarea = {
       id, repo: producto, rama, worktree, base: sha, ramaBase: datos.baseRefName, sesion: randomUUID(), cuenta: await cuentaPara(modelo), modelo, permisos: "plan",
       pedidos: [pedido], estado: "trabajando", eventos: [{ tipo: "aviso", texto: pedido }], creada: new Date().toISOString(),
-      pr: { producto, numero, titulo: datos.title, cabeza: datos.headRefName, base: datos.baseRefName, sha, fase: "plan" },
+      pr: { producto, repo, numero, titulo: datos.title, cabeza: datos.headRefName, base: datos.baseRefName, sha, fase: "plan" },
     };
     tareas.set(id, t);
     vuelta(t, pedidoPlan(numero, datos, refBasePr(id)), true, undefined, false, true);

@@ -4,7 +4,7 @@ import type { Elemento } from "@/servicios/shady/github";
 import type { LotePrs, PrTarea } from "@/servicios/shady/prs";
 import { CARPETAS_PC } from "@/servicios/shady/pc";
 
-const e: Elemento = { producto: "booka", numero: 1, titulo: "x", pr: true, columna: "borrador", autor: "", actualizado: 0 };
+const e: Elemento = { producto: "booka", repo: "dimerso-global/booka", numero: 1, titulo: "x", pr: true, columna: "borrador", autor: "", actualizado: 0 };
 const tarea = (estado: string, pr: Partial<PrTarea>) => ({ estado, pr: pr as PrTarea });
 
 describe("el tablero de PR", () => {

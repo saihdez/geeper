@@ -1,6 +1,8 @@
 import { expect, it } from "vitest";
 import { lectorGithub } from "../src/servicios/shady/github";
+import { sinCopias } from "../src/servicios/shady/repos-github";
 
+const seguidos = async () => ["farol", "booka", "geeper"].map((producto) => ({ producto, nombre: producto, repo: `acme/${producto}` }));
 const issue = (number: number, mas = {}) => ({ number, title: `T${number}`, state: "open", updated_at: "2026-12-20T10:00:00Z", user: { login: "ana" }, ...mas });
 
 it("trae todas las páginas, distingue issues de PR y después sólo pide lo que cambió", async () => {
@@ -16,7 +18,7 @@ it("trae todas las páginas, distingue issues de PR y después sólo pide lo que
     rutas.push(ruta);
     const n = Number(/&page=(\d+)/.exec(ruta)![1]);
     return ruta.includes("/farol/") ? farol.slice((n - 1) * 100, n * 100) : [];
-  });
+  }, seguidos);
   const [a, b] = await Promise.all([leer(), leer()]);
   expect(a).toBe(b);
   expect(a.elementos).toHaveLength(104);
@@ -38,10 +40,29 @@ it("si un repo falla, conserva lo que tenía, avisa y muestra los demás", async
   const leer = lectorGithub(async (ruta) => {
     if (roto && ruta.includes("/booka/")) throw new Error("sin conexión");
     return ruta.includes("/booka/") || ruta.includes("/geeper/") ? [issue(1)] : [];
-  });
+  }, seguidos);
   await leer();
   roto = true;
   const d = await leer(true);
   expect(d.fallos).toEqual(["booka"]);
   expect(d.elementos.map((e) => e.producto)).toEqual(["booka", "geeper"]);
+});
+
+it("sigue los repos de la persona: uno nuevo aparece sin reiniciar y uno quitado deja de verse", async () => {
+  let lista = [{ producto: "mi-tienda", nombre: "Mi tienda", repo: "ana/tienda" }];
+  const rutas: string[] = [];
+  const leer = lectorGithub(async (ruta) => { rutas.push(ruta); return [issue(1)]; }, async () => lista);
+  const a = await leer();
+  expect(a.productos).toEqual(lista);
+  expect(a.elementos).toMatchObject([{ producto: "mi-tienda", repo: "ana/tienda", numero: 1 }]);
+  expect(rutas.every((r) => r.startsWith("repos/ana/tienda/"))).toBe(true);
+  lista = [{ producto: "otra", nombre: "Otra", repo: "ana/otra" }];
+  expect((await leer(true)).elementos.map((e) => e.producto)).toEqual(["otra"]);
+  lista = [];
+  expect(await leer(true)).toMatchObject({ productos: [], elementos: [], fallos: [] });
+});
+
+it("dos copias del mismo repo cuentan una vez, con el nombre del repo", () => {
+  const r = (producto: string, repo: string) => ({ producto, nombre: producto, repo });
+  expect(sinCopias([r("tienda-prueba", "ana/Tienda"), r("tienda", "ana/tienda"), r("blog", "ana/blog")]).map((x) => x.producto)).toEqual(["blog", "tienda"]);
 });
