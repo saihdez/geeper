@@ -1,6 +1,6 @@
 /**
  * La app «Música»: lo que no depende del servidor ni de la pantalla. El diseño (biblioteca, cola, aleatorio,
- * letras con tiempo, ecualizador) sigue el de Mystify (MIT); el código es propio. Ver docs/DECISIONES.md §158.
+ * letras con tiempo, ecualizador) sigue el de Mystify (MIT); el código es propio. Ver docs/DECISIONES.md §160.
  */
 import { z } from "zod";
 

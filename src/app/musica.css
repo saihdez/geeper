@@ -1,4 +1,4 @@
-/* La app «Música» y el reproductor de abajo (docs/DECISIONES.md §158). --tono es el color de la portada. */
+/* La app «Música» y el reproductor de abajo (docs/DECISIONES.md §160). --tono es el color de la portada. */
 :root { --alto-musica: 0px; --luz-tono: 72%; }
 html[data-tema="claro"] { --luz-tono: 40%; }
 

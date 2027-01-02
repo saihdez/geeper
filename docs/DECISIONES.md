@@ -2993,33 +2993,7 @@ sincronización: US$0, sin nube y sin cuenta. Vale para cualquier empresa.
   se quedan. Antes de reemplazar se guarda una copia en `<datos>/negocios-respaldos/`, que se puede volver a importar.
 - **Manda el último que se importa:** no se mezclan los cambios hechos en dos PC a la vez.
 
-## 158. «Música»: un reproductor propio con el diseño de Mystify, sin conectarse a Spotify (2027-01-01)
-
-**Decisión.** Mystify (MIT, `032e79a`) no se instala ni se copia tal cual: su sonido sale de descifrar Spotify con PlayPlay (licencia que
-prohíbe el uso comercial) haciéndose pasar por el programa oficial, y Geeper es de una empresa y se reparte. Se trae lo que se puede: la idea y
-el diseño (inicio con portadas, listas, favoritas, cola, letra con tiempo, ecualizador, color de la portada), escritos desde cero. Sin su logo,
-sus letras ni nada que toque Spotify. Para Spotify hay una tarjeta en Apps que abre el programa oficial o lleva a su página de descarga.
-
-- **Qué suena:** las canciones que vienen con Geeper, las creadas con IA y las de las carpetas que elige la persona. Las carpetas sólo se leen.
-- **Ids, no rutas:** la pantalla recibe `libre:`, `ia:` o `pc:<huella>`; el servidor busca la huella en lo que encontró en las carpetas. Todo
-  `/api/musica` y `/api/spotify` está en `SOLO_PC`: desde el teléfono o la web no se abre la música de la computadora.
-- **En un video** sólo se ponen las de Geeper y las de IA; las de la computadora son para escuchar (derechos de autor).
-- **Un solo `<audio>`** fuera de las pantallas (`components/reproductor.ts`), para que siga sonando al navegar; calla cuando suena otra cosa.
-- **Datos:** `<datos>/_musica/` (`estado.json` con listas y favoritas; `fichas.json` y `portadas/` se rehacen solos). Sin tabla nueva en la base.
-- Viene dentro de Geeper, así que se actualiza con él en Windows y Mac. US$0.
-
-## 159. Aspecto de vidrio en toda la app (2026-12-31, a partir de Mystify)
-
-El dueño pidió que Geeper se viera como Mystify («Liquid Glass»): un fondo con luz de color, el menú como una pieza que flota y tarjetas translúcidas. Vive en una sola hoja,
-`src/app/vidrio.css`, sobre las clases que ya usa toda la app (`.tarjeta`, `.boton`, `.campo`, `.panel-lateral`…): las pantallas nuevas lo heredan. El botón «Mystify» del
-encabezado (o «Estilo» en Configuración) lo apaga y vuelve al diseño de antes: `<html data-estilo="clasico">`, guardado en el navegador como el modo claro. Viene encendido.
-
-- **Sólo se difumina lo que flota** sobre contenido que se mueve (menú y encabezado). Las tarjetas son translúcidas sin difuminar: decenas de capas difuminadas hacen lento el desplazamiento.
-- **Una tarjeta que flota encima de otra cosa es opaca** (`.absolute`, `.fixed`, `.sticky`): si no, se lee el texto de atrás.
-- **El tema oscuro** pasó de gris neutro a azul noche, para que el vidrio no se vea sucio sobre la luz de color.
-- **Quien pide menos transparencia** en su sistema ve superficies llenas y el fondo liso.
-
-## 160. En la Mac, los videos los hace Geeper sin Docker (2026-12-30)
+## 158. En la Mac, los videos los hace Geeper sin Docker (2026-12-30)
 
 Crear un video desde un tema dependía de MoneyPrinterTurbo en la PC del dueño (Docker + NVIDIA); en una Mac no había forma. Ahora, donde no está ese generador (`MPT_DIR`), lo hace
 `src/servicios/generador-propio.ts`: guion y descripciones con la IA de texto de siempre, voz con el Kokoro de Geeper e imágenes con Z-Image Turbo. Deja la misma carpeta que MPT, así que
@@ -3034,3 +3008,29 @@ importar, subtítulos, música y render no cambian. En la PC del dueño manda MP
   las seis descripciones de prueba (también «pan»). **Por qué no fotos libres:** a veces no tienen que ver con el tema.
 - Cada pieza queda en el disco: «Volver a intentar» sigue donde iba, con las mismas semillas. Los datos del negocio nunca van a la IA por internet.
 - **Sólo Mac con chip de Apple y 16 GB** por ahora. El motor existe para Windows y Linux (Vulkan), pero falta medirlo ahí.
+
+## 159. Aspecto de vidrio en toda la app (2026-12-31, a partir de Mystify)
+
+El dueño pidió que Geeper se viera como Mystify («Liquid Glass»): un fondo con luz de color, el menú como una pieza que flota y tarjetas translúcidas. Vive en una sola hoja,
+`src/app/vidrio.css`, sobre las clases que ya usa toda la app (`.tarjeta`, `.boton`, `.campo`, `.panel-lateral`…): las pantallas nuevas lo heredan. El botón «Mystify» del
+encabezado (o «Estilo» en Configuración) lo apaga y vuelve al diseño de antes: `<html data-estilo="clasico">`, guardado en el navegador como el modo claro. Viene encendido.
+
+- **Sólo se difumina lo que flota** sobre contenido que se mueve (menú y encabezado). Las tarjetas son translúcidas sin difuminar: decenas de capas difuminadas hacen lento el desplazamiento.
+- **Una tarjeta que flota encima de otra cosa es opaca** (`.absolute`, `.fixed`, `.sticky`): si no, se lee el texto de atrás.
+- **El tema oscuro** pasó de gris neutro a azul noche, para que el vidrio no se vea sucio sobre la luz de color.
+- **Quien pide menos transparencia** en su sistema ve superficies llenas y el fondo liso.
+
+## 160. «Música»: un reproductor propio con el diseño de Mystify, sin conectarse a Spotify (2027-01-01)
+
+**Decisión.** Mystify (MIT, `032e79a`) no se instala ni se copia tal cual: su sonido sale de descifrar Spotify con PlayPlay (licencia que
+prohíbe el uso comercial) haciéndose pasar por el programa oficial, y Geeper es de una empresa y se reparte. Se trae lo que se puede: la idea y
+el diseño (inicio con portadas, listas, favoritas, cola, letra con tiempo, ecualizador, color de la portada), escritos desde cero. Sin su logo,
+sus letras ni nada que toque Spotify. Para Spotify hay una tarjeta en Apps que abre el programa oficial o lleva a su página de descarga.
+
+- **Qué suena:** las canciones que vienen con Geeper, las creadas con IA y las de las carpetas que elige la persona. Las carpetas sólo se leen.
+- **Ids, no rutas:** la pantalla recibe `libre:`, `ia:` o `pc:<huella>`; el servidor busca la huella en lo que encontró en las carpetas. Todo
+  `/api/musica` y `/api/spotify` está en `SOLO_PC`: desde el teléfono o la web no se abre la música de la computadora.
+- **En un video** sólo se ponen las de Geeper y las de IA; las de la computadora son para escuchar (derechos de autor).
+- **Un solo `<audio>`** fuera de las pantallas (`components/reproductor.ts`), para que siga sonando al navegar; calla cuando suena otra cosa.
+- **Datos:** `<datos>/_musica/` (`estado.json` con listas y favoritas; `fichas.json` y `portadas/` se rehacen solos). Sin tabla nueva en la base.
+- Viene dentro de Geeper, así que se actualiza con él en Windows y Mac. US$0.

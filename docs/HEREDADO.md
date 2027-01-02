@@ -1155,7 +1155,7 @@ Reproductor de Spotify de escritorio, en Rust. Se leyó el código; no se compil
   player de Hyperframes, que ya trae `rangeStart`, `rangeEnd` y `loop`.
 - El aspecto «Liquid Glass», rehecho desde cero en CSS (`src/app/vidrio.css`, `docs/DECISIONES.md` §159). No se copió
   código, imágenes ni letras suyas.
-- El reproductor, también rehecho desde cero (`/musica`, `src/components/reproductor.ts`, `docs/DECISIONES.md` §158): inicio con
+- El reproductor, también rehecho desde cero (`/musica`, `src/components/reproductor.ts`, `docs/DECISIONES.md` §160): inicio con
   portadas, listas, favoritas, cola, letra con tiempo, el color de la portada y un ecualizador de seis bandas. Toca la música de la
   computadora, la que viene con Geeper y la creada con IA; nunca la de Spotify.
 
