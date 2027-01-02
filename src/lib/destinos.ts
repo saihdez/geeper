@@ -7,7 +7,7 @@ import type es from "../../mensajes/es.json";
 
 export type IdDestino = keyof typeof es.destinos;
 /**
- * «negocio» va arriba, junto a «Trabajando con»; «pie», al final y sin título; «aparte» no tiene entrada en el
+ * «negocio» va arriba, con el perfil en uso; «pie», al final y sin título; «aparte» no tiene entrada en el
  * menú (se llega desde las pestañas de su sección, el encabezado o el buscador).
  */
 export type GrupoDestino = "inicio" | "crear" | "editar" | "publicar" | "negocio" | "pie" | "aparte";
