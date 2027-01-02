@@ -21,7 +21,7 @@ import { existsSync } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { db } from "./db";
-import { dirPapelera } from "./eliminar-proyecto";
+import { carpetasReservadas, dirPapelera } from "./eliminar-proyecto";
 import { sha256Archivo } from "./archivos";
 import { COMFYUI_DIR, dirResultados } from "./comfyui";
 import { espacioLibre, type MedidaDisco } from "./espacio";
@@ -134,7 +134,7 @@ async function enPapelera(ahora: Date): Promise<{ ruta: string; nombre: string; 
 }
 
 async function proyectosLibres() {
-  const ps = await db.proyecto.findMany({ select: { id: true, nombre: true, slug: true }, orderBy: { creado: "asc" } });
+  const ps = await db.proyecto.findMany({ where: { estado: { not: "papelera" } }, select: { id: true, nombre: true, slug: true }, orderBy: { creado: "asc" } });
   const ocupados = new Set(
     (await db.trabajo.findMany({ where: { estado: { in: ["pendiente", "corriendo"] }, proyectoId: { not: null } }, select: { proyectoId: true } }))
       .map((t) => t.proyectoId!),
@@ -285,7 +285,8 @@ async function candidatos(ahora: Date, dias: number) {
     const planos = await planosRepetidos(dir);
     if (planos.length) copias.push({ proyectoId: p.id, archivos: planos });
   }
-  const papelera = (await enPapelera(ahora)).filter((x) => x.dias >= dias);
+  const reservadas = await carpetasReservadas();
+  const papelera = (await enPapelera(ahora)).filter((x) => x.dias >= dias && !reservadas.has(x.nombre));
   const usado = await enUso();
   const comfy = await comfyRepetidos(usado);
   if (comfy.length) copias.push({ proyectoId: null, archivos: comfy });
@@ -301,7 +302,7 @@ async function sumar(rutas: string[]): Promise<number> {
 
 /** Cuánto ocupa cada cosa y cuánto se puede liberar. No borra nada. */
 export async function medirEspacio(ahora = new Date(), dias = DIAS_GUARDAR): Promise<Espacio> {
-  const ps = await db.proyecto.findMany({ select: { id: true, nombre: true, slug: true } });
+  const ps = await db.proyecto.findMany({ where: { estado: { not: "papelera" } }, select: { id: true, nombre: true, slug: true } });
   const proyectos: EspacioProyecto[] = [];
   for (const p of ps) {
     const dir = dirProyecto(p.slug);

@@ -22,7 +22,7 @@ export function descripcionPara(red: string, descripcion: string, enlace: string
   return parrafos.filter((x) => x.trim() !== enlace).join("\n\n");
 }
 
-/** Para pegar a mano en LinkedIn, X o un estado de WhatsApp. */
+/** Para pegar a mano en X o un estado de WhatsApp. */
 export function textoParaOtrasRedes(titulo: string, descripcion: string, enlace: string | undefined): string {
   const partes = [titulo.trim(), descripcion.trim()];
   if (enlace && !descripcion.includes(enlace)) partes.push(enlace);

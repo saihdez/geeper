@@ -39,6 +39,17 @@ describe("cola en SQLite", () => {
     await expect(cola.relanzar(t.id)).rejects.toThrow(/Sólo se relanzan/);
   });
 
+  it("un video desde una carpeta nunca se repite solo ni se relanza (gasta la suscripción)", async () => {
+    await db.trabajo.updateMany({ data: { estado: "cancelado" } });
+    const t = await cola.encolar(null, "brag.crear", {});
+    await cola.reclamar("brag", "muerto");
+    await expect(cola.pausar(t.id)).rejects.toThrow(/no se puede pausar/);
+    await db.trabajo.update({ where: { id: t.id }, data: { leaseUntil: new Date(Date.now() - 1000) } });
+    await cola.recuperarVencidos();
+    expect((await db.trabajo.findUniqueOrThrow({ where: { id: t.id } })).estado).toBe("interrumpido");
+    await expect(cola.relanzar(t.id)).rejects.toThrow(/Desde una carpeta/);
+  });
+
   it("al arrancar: lease vencido de GPU → interrumpido; de CPU → pendiente", async () => {
     await db.trabajo.updateMany({ data: { estado: "cancelado" } });
     const gpu = await cola.encolar("p1", "render.entregar", {});

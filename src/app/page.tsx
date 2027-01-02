@@ -1,5 +1,5 @@
-import { ListaProyectos } from "@/components/lista-proyectos";
+import { EspacioCrear } from "@/components/espacio-crear";
 
 export default function Inicio() {
-  return <ListaProyectos />;
+  return <EspacioCrear />;
 }

@@ -2,7 +2,7 @@ import { z } from "zod";
 import { encolar } from "@/lib/cola";
 import { db } from "@/lib/db";
 import { json, manejar } from "@/lib/http";
-import { PedidoImagenEscena } from "@/lib/imagen-escena";
+import { PedidoImagenEscena } from "@/servicios/imagen-escena";
 import { revisarWan2gp } from "@/lib/instalar-wan2gp";
 
 export const dynamic = "force-dynamic";

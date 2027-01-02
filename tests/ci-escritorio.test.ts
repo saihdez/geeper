@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -45,5 +46,13 @@ describe("CI corre las pruebas de la carcasa y del empaquetado (ESC-12)", () => 
   it.each(["escritorio-carcasa", "escritorio-armado", "escritorio-vigia", "escritorio-probar-app"])("%s", (nombre) => {
     expect(flujo).toContain(`tests/${nombre}.test.ts`);
     expect(fs.existsSync(path.join(__dirname, `${nombre}.test.ts`))).toBe(true);
+  });
+});
+
+describe("el repo se puede bajar en Windows", () => {
+  it("ningún archivo lleva un nombre que Windows no admite (p. ej. «algo:Zone.Identifier»)", () => {
+    const nombres = execFileSync("git", ["ls-files", "-z"], { cwd: path.join(__dirname, ".."), encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }).split("\0").filter(Boolean);
+    expect(nombres.length).toBeGreaterThan(0);
+    expect(nombres.filter((n) => /[:*?"<>|\\]|[ .](\/|$)/.test(n))).toEqual([]);
   });
 });

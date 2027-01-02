@@ -4,8 +4,10 @@
  * Al conectar se crea una clave nueva (la anterior deja de valer) y se vuelve a la web con ella.
  */
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
-import { Aviso, postJson } from "./comun";
+import { useTranslations } from "next-intl";
+import { useState } from "react";
+import { idiomaFormato } from "@/lib/formato";
+import { Aviso, Cargando, postJson, useSondeo } from "./comun";
 import { ES_WEB } from "@/lib/web";
 
 interface Estado {
@@ -15,22 +17,29 @@ interface Estado {
 }
 
 export function ConectarWeb() {
-  const [datos, setDatos] = useState<Estado | null>(null);
-  const recargar = useCallback(async () => {
-    const r = await fetch("/api/web", { cache: "no-store" });
-    if (r.ok) setDatos((await r.json()) as Estado);
-  }, []);
-  useEffect(() => {
-    if (ES_WEB) return;
-    fetch("/api/web", { cache: "no-store" })
-      .then((r) => (r.ok ? (r.json() as Promise<Estado>) : null))
-      .then((d) => d && setDatos(d))
-      .catch(() => {});
-  }, []);
+  const t = useTranslations("ajustes.conectarWeb");
+  return (
+    <div className="space-y-4">
+      <Link href="/sistema" className="text-xs text-tenue hover:text-white">{t("volver")}</Link>
+      <h1 className="titulo-pagina">{t("titulo")}</h1>
+      {ES_WEB ? <Aviso>{t("seHaceEnPc")}</Aviso> : <Vinculo />}
+    </div>
+  );
+}
+
+function Vinculo() {
+  const t = useTranslations("ajustes.conectarWeb");
+  const comun = useTranslations("comun");
+  const { datos, error, recargar } = useSondeo<Estado>("/api/web", 60000);
   const [enviando, setEnviando] = useState(false);
   const [fallo, setFallo] = useState<string | null>(null);
-  if (ES_WEB) return <Aviso>Esto se hace en tu PC: abre Geeper ahí y entra a Sistema → Geeper en la web.</Aviso>;
-  if (!datos) return null;
+  if (error) return (
+    <Aviso tipo="error">
+      <p>{error}</p>
+      <button type="button" className="boton mt-2" onClick={() => void recargar()}>{comun("volverAIntentar")}</button>
+    </Aviso>
+  );
+  if (!datos) return <Cargando>{comun("cargando")}</Cargando>;
 
   async function conectar() {
     setFallo(null);
@@ -54,34 +63,31 @@ export function ConectarWeb() {
   }
 
   return (
-    <div className="mx-auto max-w-xl space-y-4">
-      <Link href="/sistema" className="text-xs text-tenue hover:text-white">← Sistema</Link>
-      <h1 className="text-xl font-semibold">Geeper en la web</h1>
+    <>
       <p className="text-sm">
-        Puedes usar Geeper desde el navegador en <strong>{datos.origen}</strong>. Todo el trabajo se hace en esta PC: tu tarjeta de video,
-        tus modelos y tus archivos no salen de aquí.
+        {t.rich("puedesUsar", { origen: datos.origen, b: (c) => <strong>{c}</strong> })}
       </p>
       <p className="text-sm text-tenue">
-        Sólo esa dirección puede usar este Geeper, y sólo después de conectarla aquí. Si te la pidió otra página o alguien más, no conectes.
+        {t("soloEsa")}
       </p>
-      {datos.vinculada && <Aviso tipo="ok">Ya está conectada{datos.creada ? ` desde el ${new Date(datos.creada).toLocaleDateString("es")}` : ""}. Sólo tienes que abrir la web.</Aviso>}
+      {datos.vinculada && <Aviso tipo="ok">{t("yaConectada", { desde: datos.creada ? new Date(datos.creada).toLocaleDateString(idiomaFormato().startsWith("en") ? "en" : "es") : "no" })}</Aviso>}
       {/* Ya conectada: lo principal es abrir la web; conectar otra vez sólo hace falta si la web dice que la conexión ya no vale. */}
       <div className="flex flex-wrap gap-2">
         {datos.vinculada ? (
           <>
-            <a className="boton boton-primario" href={`${datos.origen}/`}>Abrir Geeper en la web</a>
-            <button type="button" className="boton" disabled={enviando} title="La conexión anterior deja de valer" onClick={() => void conectar()}>
-              {enviando ? "Conectando…" : "Conectar de nuevo"}
+            <a className="boton boton-primario" href={`${datos.origen}/`}>{t("abrir")}</a>
+            <button type="button" className="boton" disabled={enviando} title={t("anteriorDejaDeValer")} onClick={() => void conectar()}>
+              {enviando ? t("conectando") : t("conectarDeNuevo")}
             </button>
-            <button type="button" className="boton" onClick={() => void desconectar()}>Desconectar la web</button>
+            <button type="button" className="boton" onClick={() => void desconectar()}>{t("desconectar")}</button>
           </>
         ) : (
           <button type="button" className="boton boton-primario" disabled={enviando} onClick={() => void conectar()}>
-            {enviando ? "Conectando…" : "Conectar y volver a la web"}
+            {enviando ? t("conectando") : t("conectarYVolver")}
           </button>
         )}
       </div>
       {fallo && <Aviso tipo="error">{fallo}</Aviso>}
-    </div>
+    </>
   );
 }

@@ -3,13 +3,15 @@ import { guardarProyecto, registrarAssetsEnDb } from "@/lib/almacen";
 import { agregarEfectoLibre, sonidoLibre } from "@/lib/audio-libre";
 import { encolar } from "@/lib/cola";
 import { db } from "@/lib/db";
-import { PRESETS, agregarEfecto, efectosInstalados, idEfecto, listarEfectos } from "@/lib/efectos-sonido";
-import { json, manejar } from "@/lib/http";
+import { PRESETS, agregarEfecto, efectosInstalados, idEfecto, listarEfectos } from "@/servicios/efectos-sonido";
+import { enIdioma, json, manejar, nombreEnIdioma } from "@/lib/http";
 import { versionDeProyecto } from "@/lib/render";
 import { dirProyecto } from "@/lib/rutas";
 
 const Pedido = z.object({
   inicio: z.number().min(0),
+  /** Un sonido libre: cuánto suena. Los de fondo se repiten hasta llegar ahí. */
+  durante: z.number().min(0.5).max(3600).optional(),
   /** Uno de cuatro: uno libre (viene con Geeper), uno de la biblioteca, uno de los listos o una descripción propia. */
   libre: z.string().regex(/^[a-z0-9-]+$/).optional(),
   biblioteca: z.string().regex(/^sfx-[0-9a-f]{12}$/).optional(),
@@ -32,10 +34,10 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
       const s = sonidoLibre(d.libre);
       if (!s || s.tipo !== "efecto") throw new Error("Ese sonido no está entre los que vienen con Geeper.");
       const { p } = await versionDeProyecto(id);
-      const nuevo = await agregarEfectoLibre(dirProyecto(fila.slug), p, s, d.inicio);
+      const nuevo = await agregarEfectoLibre(dirProyecto(fila.slug), p, s, d.inicio, d.durante);
       const version = await guardarProyecto(id, nuevo, `Efecto de sonido «${s.nombre}» en ${d.inicio.toFixed(1)} s`);
       await registrarAssetsEnDb(id, nuevo);
-      return json({ listo: true, version, efecto: s.nombre });
+      return json({ listo: true, version, efecto: await nombreEnIdioma(s) });
     }
     const biblioteca = await listarEfectos();
     const preset = PRESETS.find((p) => p.id === d.preset);
@@ -51,7 +53,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
       const nuevo = await agregarEfecto(dirProyecto(fila.slug), p, yaHecho, d.inicio);
       const version = await guardarProyecto(id, nuevo, `Efecto de sonido «${yaHecho.nombre}» en ${d.inicio.toFixed(1)} s`);
       await registrarAssetsEnDb(id, nuevo);
-      return json({ listo: true, version, efecto: yaHecho.nombre });
+      return json({ listo: true, version, efecto: await enIdioma(yaHecho.nombre) });
     }
     if (!preset && !d.descripcion) throw new Error("Elige un sonido o descríbelo.");
     if (!efectosInstalados()) throw new Error("Los efectos de sonido no están instalados en esta computadora.");

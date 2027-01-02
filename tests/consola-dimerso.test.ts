@@ -9,10 +9,10 @@ import { datosEjemplo } from "@/lib/anuncios/ejemplo";
 import { DatosCampana } from "@/lib/anuncios/esquema";
 import { revisar } from "@/lib/anuncios/revision";
 import { ACTOR_GEEPER, MAXIMO_BYTES_RESUMEN, RUTA_CAMPANAS, audienciaDeConsola, resumenCampanas } from "@/lib/consola-dimerso/campanas";
-import { cargarConfigDeArchivos, configuracionConsola, enviarResumen, leerEstado, rutaEstado } from "@/lib/consola-dimerso/enviar";
+import { cargarConfigDeArchivos, configuracionConsola, enviarResumen, leerEstado, rutaEstado } from "@/servicios/consola-dimerso/enviar";
 import { firmarPedido, nonceEnMemoria, verificarPedido } from "@/lib/consola-dimerso/firma";
 import { vinculosDeProyectos } from "@/lib/consola-dimerso/producto";
-import { armarResumen, gastoEnCentesimas, publicacionesDelCalendario, resumirCampana, type FilaCampana, type FilaPublicacion } from "@/lib/consola-dimerso/resumen";
+import { PREFIJO_PLAN, armarResumen, gastoEnCentesimas, planDelCalendario, publicacionesDelCalendario, resumirCampana, type FilaCampana, type FilaPublicacion } from "@/lib/consola-dimerso/resumen";
 
 const SECRETO = "s".repeat(40);
 const AUDIENCIA = audienciaDeConsola("local");
@@ -30,9 +30,9 @@ function resumir(f: FilaCampana) {
 describe("copia del contrato", () => {
   const consola = path.join(os.homedir(), "dev", "dimerso", "platform", "consola");
   const hay = fs.existsSync(path.join(consola, ".git"));
-  it.skipIf(!hay)("firma.ts y campanas.ts son iguales a los de la consola en 567c3c6 (salvo la cabecera)", () => {
-    for (const f of ["firma", "campanas"]) {
-      const original = execFileSync("git", ["-C", consola, "show", `567c3c6:packages/contrato/src/${f}.ts`], { encoding: "utf8" });
+  it.skipIf(!hay)("firma.ts y campanas.ts son iguales a los de la consola en su commit (salvo la cabecera)", () => {
+    for (const [f, commit] of [["firma", "c60f111"], ["campanas", "567c3c6"]]) {
+      const original = execFileSync("git", ["-C", consola, "show", `${commit}:packages/contrato/src/${f}.ts`], { encoding: "utf8" });
       const copia = fs.readFileSync(path.join(__dirname, "..", "src", "lib", "consola-dimerso", `${f}.ts`), "utf8");
       expect(copia.split("\n").slice(4).join("\n")).toBe(original);
     }
@@ -187,13 +187,16 @@ describe("publicaciones del calendario", () => {
       pub("a", { proyectoId: "proy-campana" }),
       pub("b", { proyectoId: "proy-campana", productoDimerso: "delfin" }),
       pub("c"),
-      pub("d", { productoDimerso: "inventado" }),
+      pub("d", { productoDimerso: "No Es Un Id" }),
+      pub("e", { productoDimerso: "mi-repo" }),
     ], conCampana(), AHORA);
     const por = Object.fromEntries(ps.map((p) => [p.id, p]));
     expect(por.a).toMatchObject({ producto: "farol", campana: "camp1" });
     expect(por.b).toMatchObject({ producto: "delfin", campana: "camp1" });
     expect(por.c).toMatchObject({ producto: null, campana: null });
     expect(por.d).toMatchObject({ producto: null });
+    // Cualquier repo de la persona es un producto: su id viaja tal cual.
+    expect(por.e).toMatchObject({ producto: "mi-repo" });
   });
 
   it("últimos 90 días y todas las futuras; fecha = publicada, programada o creada", () => {
@@ -250,6 +253,43 @@ describe("publicaciones del calendario", () => {
     expect(r.publicaciones[0]!.id).toBe("p0"); // las que quedan son las más cercanas, en orden de fecha
     const fechas = r.publicaciones.map((p) => p.programada!);
     expect([...fechas].sort()).toEqual(fechas);
+  });
+});
+
+describe("plan del calendario de cada campaña", () => {
+  const conPlan = () => {
+    const d = datosEjemplo();
+    d.brief.productoDimerso = "booka";
+    const c = d.conceptos[0]!;
+    d.calendario = [
+      { id: "e-futura", conceptoId: c.id, ubicacion: "tiktok-infeed", fecha: "2026-12-10", hora: "18:30", nota: "texto privado", hecho: false, aprobada: null, publicacionId: null, error: "" },
+      { id: "e-hecha", conceptoId: c.id, ubicacion: "tiktok-infeed", fecha: "2026-12-11", hora: "12:00", nota: "", hecho: true, aprobada: null, publicacionId: null, error: "" },
+      { id: "e-linkedin", conceptoId: c.id, ubicacion: "linkedin-video", fecha: "2026-12-12", hora: "12:00", nota: "", hecho: false, aprobada: null, publicacionId: null, error: "" },
+      { id: "e-vieja", conceptoId: c.id, ubicacion: "youtube-shorts", fecha: "2026-08-01", hora: "12:00", nota: "", hecho: false, aprobada: null, publicacionId: null, error: "" },
+      { id: "e-subida", conceptoId: c.id, ubicacion: "youtube-shorts", fecha: "2026-12-05", hora: "09:00", nota: "", hecho: false, aprobada: null, publicacionId: null, error: "" },
+    ];
+    return { d, nombre: c.nombre };
+  };
+
+  it("las fechas que faltan viajan como borrador, sin la nota, y las reales del mismo día las tapan", () => {
+    const { d, nombre } = conPlan();
+    const real = { id: "r1", producto: "booka", campana: "camp1", titulo: "x", red: "youtube", cuenta: "@c", estado: "pendiente", creada: AHORA.toISOString(),
+      programada: new Date(2026, 11, 5, 15, 0).toISOString(), publicada: null, url: null, estadisticas: null } as const;
+    const ps = planDelCalendario([fila("camp1", d)], [real], AHORA);
+    expect(ps).toHaveLength(1);
+    expect(ps[0]).toMatchObject({ producto: "booka", campana: "camp1", titulo: nombre, red: "tiktok", cuenta: "", estado: "borrador", publicada: null, url: null, estadisticas: null });
+    expect(ps[0]!.id.startsWith(PREFIJO_PLAN)).toBe(true);
+    expect(ps[0]!.programada).toBe(new Date(2026, 11, 10, 18, 30).toISOString());
+    expect(JSON.stringify(ps)).not.toContain("texto privado");
+    expect(() => armarResumen([], [real, ...ps], AHORA)).not.toThrow();
+  });
+
+  it("las campañas archivadas no mandan su plan y dos copias de la misma plantilla no chocan", () => {
+    const { d } = conPlan();
+    expect(planDelCalendario([fila("a", d, { estado: "archivada" })], [], AHORA)).toEqual([]);
+    const dos = planDelCalendario([fila("a", d), fila("b", d)], [], AHORA);
+    expect(new Set(dos.map((p) => p.id)).size).toBe(dos.length);
+    expect(() => armarResumen([], dos, AHORA)).not.toThrow();
   });
 });
 

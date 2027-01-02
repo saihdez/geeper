@@ -19,7 +19,7 @@ beforeAll(async () => {
   db = (await import("@/lib/db")).db;
   await (await import("@/lib/db")).prepararDb();
   ruta = await import("@/app/api/proyectos/[id]/publicar/route");
-  await db.proyecto.create({ data: { id: "p1", slug: "p1", nombre: "Proyecto", tema: "t", formato: "16:9", plantilla: "x" } });
+  await db.proyecto.create({ data: { id: "p1", slug: "p1", versionActual: 1, nombre: "Proyecto", tema: "t", formato: "16:9", plantilla: "x" } });
   await db.render.create({ data: { id: "r1", proyectoId: "p1", versionNumero: 1, perfil: "youtube-16x9", ruta: "renders/v1.mp4", estado: "aprobado" } });
   for (const c of ["c1", "c2"]) {
     await db.cuenta.create({ data: { id: c, red: "youtube", externoId: `canal-${c}`, usuario: `@${c}`, estado: "conectada" } });

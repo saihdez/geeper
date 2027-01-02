@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DatosCampana } from "@/lib/anuncios/esquema";
 import { leerTabla, MAX_FILAS, problemasDeFila, variableDePrueba } from "@/lib/anuncios/tabla";
-import { conCambios } from "@/lib/anuncios/variantes";
+import { conCambios } from "@/servicios/anuncios/variantes";
 import { compilar } from "@/lib/compilador";
 import { escenasEnLinea } from "@/lib/linea";
 import { PLANTILLAS_INICIALES } from "@/lib/plantillas";

@@ -1,0 +1,238 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`contextoDeMemoria > memoria llena: cada uso arma lo mismo que hoy 1`] = `
+{
+  "anuncios": {
+    "datos": {
+      "como_suena": [
+        "cercano",
+      ],
+      "lo_que_dice_el_dueno": {
+        "a_quien_ayuda": "Gente ocupada",
+        "en_una_frase": "Ayudo a Gente ocupada que verse bien.",
+        "le_cuesta": "tiempo",
+        "lo_que_hace": "cortes rápidos",
+        "lo_que_quiere": "verse bien",
+        "para_que_consiga": "lucir",
+      },
+      "nunca_diria": [
+        "barato",
+      ],
+      "palabras_que_usa": [
+        "mae",
+      ],
+    },
+    "nombre": "Barbería",
+    "nunca": [
+      "barato",
+    ],
+    "regla": "Escribe como suena el negocio y nunca uses lo que está en «nunca_diria». «lo_que_dice_el_dueno» es a quién ayuda y por qué elegirlo: úsalo sin exagerar y sin inventar pruebas, cifras ni reseñas.",
+  },
+  "ganchos": {
+    "datos": {
+      "como_suena": [
+        "cercano",
+      ],
+      "lo_que_dice_el_dueno": {
+        "a_quien_ayuda": "Gente ocupada",
+        "en_una_frase": "Ayudo a Gente ocupada que verse bien.",
+        "le_cuesta": "tiempo",
+        "lo_que_hace": "cortes rápidos",
+        "lo_que_quiere": "verse bien",
+        "para_que_consiga": "lucir",
+      },
+      "nunca_diria": [
+        "barato",
+      ],
+      "palabras_que_usa": [
+        "mae",
+      ],
+    },
+    "nombre": "Barbería",
+    "nunca": [
+      "barato",
+    ],
+    "regla": "Escribe como suena el negocio y nunca uses lo que está en «nunca_diria». «lo_que_dice_el_dueno» es a quién ayuda y por qué elegirlo: úsalo sin exagerar y sin inventar pruebas, cifras ni reseñas.",
+  },
+  "guion": {
+    "datos": {
+      "como_suena": [
+        "cercano",
+      ],
+      "datos_del_negocio": [
+        "Precio: Corte a 5000",
+        "Horario: L a V",
+      ],
+      "el_negocio_no_hace": [
+        "Tintes",
+      ],
+      "lo_que_dice_el_dueno": {
+        "a_quien_ayuda": "Gente ocupada",
+        "en_una_frase": "Ayudo a Gente ocupada que verse bien.",
+        "le_cuesta": "tiempo",
+        "lo_que_hace": "cortes rápidos",
+        "lo_que_quiere": "verse bien",
+        "para_que_consiga": "lucir",
+      },
+      "nunca_diria": [
+        "barato",
+      ],
+      "palabras_que_usa": [
+        "mae",
+      ],
+    },
+    "nombre": "Barbería",
+    "nunca": [
+      "barato",
+    ],
+    "regla": "Sobre el negocio solo puedes afirmar lo que está en «datos_del_negocio», sin exagerar y si viene al caso. Nunca digas ni des a entender nada de «el_negocio_no_hace». Ninguna cifra, precio, horario ni oferta que no figure ahí. Escribe como suena el negocio y nunca uses lo que está en «nunca_diria». «lo_que_dice_el_dueno» es a quién ayuda y por qué elegirlo: úsalo sin exagerar y sin inventar pruebas, cifras ni reseñas.",
+  },
+  "mensajes": {
+    "datos": {
+      "como_suena": [
+        "cercano",
+      ],
+      "datos_del_negocio": [
+        "Precio: Corte a 5000",
+        "Horario: L a V",
+      ],
+      "el_negocio_no_hace": [
+        "Tintes",
+      ],
+      "lo_que_dice_el_dueno": {
+        "a_quien_ayuda": "Gente ocupada",
+        "en_una_frase": "Ayudo a Gente ocupada que verse bien.",
+        "le_cuesta": "tiempo",
+        "lo_que_hace": "cortes rápidos",
+        "lo_que_quiere": "verse bien",
+        "para_que_consiga": "lucir",
+      },
+      "nunca_diria": [
+        "barato",
+      ],
+      "palabras_que_usa": [
+        "mae",
+      ],
+    },
+    "nombre": "Barbería",
+    "nunca": [
+      "barato",
+    ],
+    "regla": "Sobre el negocio solo puedes afirmar lo que está en «datos_del_negocio», sin exagerar y si viene al caso. Nunca digas ni des a entender nada de «el_negocio_no_hace». Ninguna cifra, precio, horario ni oferta que no figure ahí. Escribe como suena el negocio y nunca uses lo que está en «nunca_diria». «lo_que_dice_el_dueno» es a quién ayuda y por qué elegirlo: úsalo sin exagerar y sin inventar pruebas, cifras ni reseñas.",
+  },
+  "publicacion": {
+    "datos": {
+      "como_suena": [
+        "cercano",
+      ],
+      "datos_del_negocio": [
+        "Precio: Corte a 5000",
+        "Horario: L a V",
+      ],
+      "el_negocio_no_hace": [
+        "Tintes",
+      ],
+      "nunca_diria": [
+        "barato",
+      ],
+      "palabras_que_usa": [
+        "mae",
+      ],
+    },
+    "nombre": "Barbería",
+    "nunca": [
+      "barato",
+    ],
+    "regla": "Sobre el negocio solo puedes afirmar lo que está en «datos_del_negocio», sin exagerar y si viene al caso. Nunca digas ni des a entender nada de «el_negocio_no_hace». Ninguna cifra, precio, horario ni oferta que no figure ahí. Escribe como suena el negocio y nunca uses lo que está en «nunca_diria».",
+  },
+  "temas": {
+    "datos": {
+      "a_quien_ayuda": "Gente ocupada",
+      "le_cuesta": "tiempo",
+    },
+    "nombre": "Barbería",
+    "nunca": [],
+    "regla": "Los temas deben interesarle a esa gente.",
+  },
+}
+`;
+
+exports[`contextoDeMemoria > memoria medias: cada uso arma lo mismo que hoy 1`] = `
+{
+  "anuncios": {
+    "datos": {
+      "lo_que_dice_el_dueno": {
+        "le_cuesta": "tiempo",
+      },
+    },
+    "nombre": "Barbería",
+    "nunca": [],
+    "regla": "«lo_que_dice_el_dueno» es a quién ayuda y por qué elegirlo: úsalo sin exagerar y sin inventar pruebas, cifras ni reseñas.",
+  },
+  "ganchos": {
+    "datos": {
+      "lo_que_dice_el_dueno": {
+        "le_cuesta": "tiempo",
+      },
+    },
+    "nombre": "Barbería",
+    "nunca": [],
+    "regla": "«lo_que_dice_el_dueno» es a quién ayuda y por qué elegirlo: úsalo sin exagerar y sin inventar pruebas, cifras ni reseñas.",
+  },
+  "guion": {
+    "datos": {
+      "el_negocio_no_hace": [
+        "Tintes",
+      ],
+      "lo_que_dice_el_dueno": {
+        "le_cuesta": "tiempo",
+      },
+    },
+    "nombre": "Barbería",
+    "nunca": [],
+    "regla": "Sobre el negocio solo puedes afirmar lo que está en «datos_del_negocio», sin exagerar y si viene al caso. Nunca digas ni des a entender nada de «el_negocio_no_hace». Ninguna cifra, precio, horario ni oferta que no figure ahí. «lo_que_dice_el_dueno» es a quién ayuda y por qué elegirlo: úsalo sin exagerar y sin inventar pruebas, cifras ni reseñas.",
+  },
+  "mensajes": {
+    "datos": {
+      "el_negocio_no_hace": [
+        "Tintes",
+      ],
+      "lo_que_dice_el_dueno": {
+        "le_cuesta": "tiempo",
+      },
+    },
+    "nombre": "Barbería",
+    "nunca": [],
+    "regla": "Sobre el negocio solo puedes afirmar lo que está en «datos_del_negocio», sin exagerar y si viene al caso. Nunca digas ni des a entender nada de «el_negocio_no_hace». Ninguna cifra, precio, horario ni oferta que no figure ahí. «lo_que_dice_el_dueno» es a quién ayuda y por qué elegirlo: úsalo sin exagerar y sin inventar pruebas, cifras ni reseñas.",
+  },
+  "publicacion": {
+    "datos": {
+      "el_negocio_no_hace": [
+        "Tintes",
+      ],
+    },
+    "nombre": "Barbería",
+    "nunca": [],
+    "regla": "Sobre el negocio solo puedes afirmar lo que está en «datos_del_negocio», sin exagerar y si viene al caso. Nunca digas ni des a entender nada de «el_negocio_no_hace». Ninguna cifra, precio, horario ni oferta que no figure ahí.",
+  },
+  "temas": {
+    "datos": {
+      "le_cuesta": "tiempo",
+    },
+    "nombre": "Barbería",
+    "nunca": [],
+    "regla": "Los temas deben interesarle a esa gente.",
+  },
+}
+`;
+
+exports[`contextoDeMemoria > memoria vacia: cada uso arma lo mismo que hoy 1`] = `
+{
+  "anuncios": null,
+  "ganchos": null,
+  "guion": null,
+  "mensajes": null,
+  "publicacion": null,
+  "temas": null,
+}
+`;

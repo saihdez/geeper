@@ -6,8 +6,9 @@
  * puede pausar y reanudar.
  */
 import { useState } from "react";
+import { useTranslations } from "next-intl";
+import { useEtapaSimple } from "@/i18n/textos";
 import { Aviso, AvisoTarjeta, Barra, BotonReintentar, LineaFalta, faltanConGuardar, postJson, useGuardeAntes, useSondeo } from "./comun";
-import { etapaSimple } from "@/lib/textos";
 
 interface Datos {
   es3d: boolean;
@@ -25,9 +26,19 @@ export function textoDuracion(minutos: number): string {
   return `unas ${String(h).replace(".", ",")} horas`;
 }
 
+/** Lo mismo que `textoDuracion`, como datos: la pantalla lo dice con «todo3d.duracion». */
+export function datosDuracion(minutos: number): { tipo: "minutos" | "hora" | "media" | "horas"; n: number } {
+  if (minutos < 60) return { tipo: "minutos", n: Math.max(5, Math.round(minutos / 5) * 5) };
+  const h = Math.round((minutos / 60) * 2) / 2;
+  return h === 1 ? { tipo: "hora", n: 1 } : h === 1.5 ? { tipo: "media", n: 1.5 } : { tipo: "horas", n: h };
+}
+
 export function PanelTodo3d({ proyectoId, alCambiar }: { proyectoId: string; alCambiar?: () => void }) {
+  const tr = useTranslations("paneles.todo3d");
+  const etapaSimple = useEtapaSimple();
   // Con un trabajo en marcha se mira seguido; si no, cada minuto (y al volver a la pestaña).
   const { datos, recargar } = useSondeo<Datos>(`/api/proyectos/${proyectoId}/todo-3d`, (d) => (d?.trabajo ? 3000 : 60_000), [`trabajos:${proyectoId}`]);
+  const tc = useTranslations("paneles.comun");
   const guarde = useGuardeAntes();
   const [enviando, setEnviando] = useState(false);
   const [fallo, setFallo] = useState<string | null>(null);
@@ -54,41 +65,35 @@ export function PanelTodo3d({ proyectoId, alCambiar }: { proyectoId: string; alC
 
   return (
     <section className="tarjeta space-y-3 border-violet-900 p-4" aria-labelledby="todo3d-titulo">
-      <h2 id="todo3d-titulo" className="font-medium">Video «Todo en 3D»</h2>
+      <h2 id="todo3d-titulo" className="font-medium">{tr("titulo")}</h2>
       {t?.estado === "corriendo" && (
         <div className="space-y-2" aria-live="polite">
-          <p className="text-sm">Haciendo las escenas en 3D: {etapaSimple(t.etapa, t.estado)}</p>
-          <Barra valor={t.progreso} etiqueta="Avance de las escenas 3D" />
-          <p className="text-xs text-tenue">Si necesitas la tarjeta para otra cosa, pausa: al reanudar sigue desde el último cuadro dibujado.</p>
-          <button type="button" className="boton" disabled={enviando} onClick={() => void accion("pausar")}>Pausar</button>
+          <p className="text-sm">{tr("haciendo", { etapa: etapaSimple(t.etapa, t.estado) })}</p>
+          <Barra valor={t.progreso} etiqueta={tr("avance")} />
+          <p className="text-xs text-tenue">{tr("pausaAyuda")}</p>
+          <button type="button" className="boton" disabled={enviando} onClick={() => void accion("pausar")}>{tr("pausar")}</button>
         </div>
       )}
       {t?.estado === "pendiente" && (
         <div className="space-y-2">
-          <p className="text-sm">En cola: empieza en cuanto se libere la tarjeta de video.</p>
-          <button type="button" className="boton" disabled={enviando} onClick={() => void accion("pausar")}>Pausar</button>
+          <p className="text-sm">{tr("enCola")}</p>
+          <button type="button" className="boton" disabled={enviando} onClick={() => void accion("pausar")}>{tr("pausar")}</button>
         </div>
       )}
       {t?.estado === "pausado" && (
         <div className="space-y-2">
-          <p className="text-sm">En pausa. Faltan {n} de las escenas en 3D; al reanudar sigue desde el último cuadro dibujado.</p>
-          <BotonReintentar usaGpu texto="Reanudar" className="boton boton-primario" disabled={enviando} onClick={() => void accion("reanudar")} />
+          <p className="text-sm">{tr("enPausa", { n })}</p>
+          <BotonReintentar usaGpu texto={tr("reanudar")} className="boton boton-primario" disabled={enviando} onClick={() => void accion("reanudar")} />
         </div>
       )}
       {!t && (
         <>
-          <p className="text-sm">
-            {n === 1 ? "Falta 1 escena" : `Faltan ${n} escenas`} por hacer en 3D (escena {datos.pendientes.map((x) => x.numero).join(", ")}): por ahora
-            se ven con su imagen normal. Puedes continuar donde quedó; las que ya están listas no se repiten.
-          </p>
-          <p className="text-xs text-tenue">
-            Tarda {textoDuracion(datos.minutos)} con la tarjeta de video (medido en tu PC: unos 5 segundos por cuadro). Al terminar se vuelve a
-            crear el video para que veas el resultado. Puedes pausarlo cuando quieras.
-          </p>
+          <p className="text-sm">{tr("faltan", { n, lista: datos.pendientes.map((x) => x.numero).join(", ") })}</p>
+          <p className="text-xs text-tenue">{tr("tarda", { duracion: tr("duracion", datosDuracion(datos.minutos)) })}</p>
           <AvisoTarjeta g={guarde} />
           <button type="button" className="boton boton-primario" disabled={enviando || faltan.length > 0} aria-describedby={faltan.length ? guarde.idFalta : undefined}
             onClick={() => void hacer(() => postJson(`/api/proyectos/${proyectoId}/todo-3d`, {}))}>
-            {enviando ? "Enviando…" : "Continuar el video 3D"}
+            {enviando ? tc("enviando") : tr("continuar")}
           </button>
           <LineaFalta id={guarde.idFalta} faltan={faltan} />
         </>

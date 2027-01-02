@@ -3,11 +3,11 @@ import { leerAvatar, listarAvatares, vistaAvatar } from "@/lib/avatares";
 import { encolar } from "@/lib/cola";
 import { db } from "@/lib/db";
 import { Marco } from "@/lib/esquema";
-import { json, manejar } from "@/lib/http";
+import { enIdioma, json, manejar } from "@/lib/http";
 import { zonasDelVideo } from "@/lib/caras-zonas";
 import { metricas } from "@/lib/formatos";
 import { revisarWan2gp } from "@/lib/instalar-wan2gp";
-import { CALIDADES, estadoPresentador, MAX_SEGUNDOS, planearPresentador, type OpcionesPresentador } from "@/lib/presentador";
+import { CALIDADES, CALIDADES_ORDENADAS, estadoPresentador, MAX_SEGUNDOS, planearPresentador, type OpcionesPresentador } from "@/lib/presentador";
 import { guardarProyecto } from "@/lib/almacen";
 import { clipBurbuja, notaReubicar, reubicarPresentador } from "@/lib/presentador-ubicar";
 import { versionDeProyecto } from "@/lib/render";
@@ -41,9 +41,9 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
         const op = Opciones.parse(JSON.parse(crudo)) as OpcionesPresentador;
         await leerAvatar(op.avatar);
         const x = planearPresentador(p, op);
-        plan = { modo: x.modo, escenas: x.escenas, segundos: x.segundos, resolucion: x.resolucion, notas: x.notas, avisos: x.avisos, marco: x.marco };
+        plan = { modo: x.modo, escenas: x.escenas, segundos: x.segundos, resolucion: x.resolucion, notas: await Promise.all(x.notas.map((n) => enIdioma(n))), avisos: await Promise.all(x.avisos.map((n) => enIdioma(n))), marco: x.marco };
       } catch (e) {
-        error = e instanceof Error ? e.message : String(e);
+        error = await enIdioma(e instanceof Error ? e.message : String(e));
       }
     }
     return json({
@@ -56,7 +56,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
       zonas: zonasDelVideo(p, metricas(p.formato).W, metricas(p.formato).H),
       vozVideo: { motor: p.voz.motor, voz: p.voz.voz, idioma: p.voz.idioma },
       maxSegundos: MAX_SEGUNDOS,
-      calidades: Object.entries(CALIDADES).map(([k, c]) => ({ id: k, nombre: c.nombre })),
+      calidades: CALIDADES_ORDENADAS,
       estado: estadoPresentador(p),
       // Dónde está ahora la burbuja: si sólo cambia esto, se mueve al instante (PATCH) sin generar.
       marcoActual: clipBurbuja(p)?.marco ?? null,

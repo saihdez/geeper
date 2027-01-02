@@ -7,7 +7,7 @@
  */
 import { encolar } from "@/lib/cola";
 import { prepararDb } from "@/lib/db";
-import { presetsQueFaltan } from "@/lib/efectos-sonido";
+import { presetsQueFaltan } from "@/servicios/efectos-sonido";
 
 async function main() {
   const faltan = await presetsQueFaltan();

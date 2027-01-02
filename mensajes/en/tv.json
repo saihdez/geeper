@@ -1,0 +1,20 @@
+{
+  "tv": {
+    "titulo": "Live channels",
+    "intro": "Watch live channels from this page, with nothing to install and free forever. Paste the link of a channel list or pick an .m3u file: the list stays saved in this browser.",
+    "comoSacaLaLista": "You can also paste the text of the list below, or pick an .m3u file you already have.",
+    "pegarLink": "Paste a list link (.m3u or .m3u8)",
+    "traer": "See the channels",
+    "elegirArchivo": "Pick a file",
+    "quitarLista": "Remove the list",
+    "listaGuardada": "The list saved in this browser: {n} channels.",
+    "canales": "{n} channels",
+    "buscar": "Search a channel or a group",
+    "sinGrupo": "No group",
+    "vacio": "There is no channel list saved in this browser yet.",
+    "vacioEjemplo": "With the list loaded you see the channels by group, with its search box, and touching one starts playing right here.",
+    "nadaQueCoincide": "No channel matches what you typed. Try fewer words.",
+    "noEncontrado": "No channel was read from that text or link. Check that it is a full .m3u list.",
+    "noReproduce": "This browser can't open the channel “{nombre}”. Try again with another channel in the list, or copy its link and test it in another player."
+  }
+}

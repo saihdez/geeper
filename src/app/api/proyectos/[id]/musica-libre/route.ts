@@ -4,7 +4,7 @@ import { animoSugerido, ANIMOS, musicaLibre, musicaLibreActual, ponerMusicaLibre
 import { db } from "@/lib/db";
 import { json, manejar } from "@/lib/http";
 import { revisarWan2gp } from "@/lib/instalar-wan2gp";
-import { musicaIaActual, segundosDeMusica } from "@/lib/musica-ia";
+import { musicaIaActual, segundosDeMusica } from "@/servicios/musica-ia";
 import { versionDeProyecto } from "@/lib/render";
 import { dirProyecto } from "@/lib/rutas";
 
@@ -30,6 +30,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
       hayMusica: p.pistas.some((x) => x.id === "musica"),
       actual: actual ? { id: actual.id, nombre: actual.nombre, animo: actual.grupo } : null,
       licencia: p.assets.musica?.licencia ?? null,
+      comercial: p.comercial,
       sugerido: animoSugerido(`${p.tema} ${p.nombre}`),
       animos: ANIMOS,
       canciones: musicaLibre(null).map((s) => ({ id: s.id, nombre: s.nombre, animo: s.grupo, segundos: s.segundos, muestra: `/api/audio-libre/${s.id}` })),

@@ -40,7 +40,7 @@ export const PAQUETES = {
   voz: ["kokoro-onnx==0.6.1", "soundfile==0.14.0"],
   // onnxruntime: la profundidad de las fotos para la cámara 3D (profundidad.ts). curl_cffi: yt-dlp lo pide
   // para leer perfiles de TikTok; instaloader: perfiles públicos de Instagram (Anuncios → espia.ts).
-  clips: ["numpy==2.5.5", "opencv-python-headless==4.14.0.94", "yt-dlp[default]==2026.10.26", "onnxruntime==1.31.1", "curl_cffi==0.17.0", "instaloader==4.16.1"],
+  clips: ["numpy==2.5.5", "opencv-python-headless==4.14.0.94", "yt-dlp[default]==2026.12.12", "onnxruntime==1.31.1", "curl_cffi==0.17.0", "instaloader==4.16.1"],
 } as const;
 
 const VOZ_PRUEBA = { texto: "Hola, esto es una prueba de voz de Geeper.", voz: "ef_dora", idioma: "es" };

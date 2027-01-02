@@ -10,14 +10,14 @@ export const IdJuego = z.string().regex(/^[a-z0-9][a-z0-9-]{2,70}$/, "Ese juego 
 
 /**
  * Con qué modelo piensa el agente. Los dos son GGUF locales que abre llama.cpp; ninguno sale de la PC.
- * `calidad` es Qwen3.8-27B a 4 bits (el que mejor programa; no cabe entero en la tarjeta); `rapido` es el mismo
- * Qwen3.8 a 3 bits, que cabe entero: varias veces más rápido y algo más torpe con juegos grandes. Los dos con MTP.
+ * `calidad` es Qwen4-35B-A3B a 4 bits (el más capaz de la PC; sus expertos van a la RAM, pero sólo usa ~3B por
+ * palabra); `rapido` es Qwen3.8-27B a 3 bits, que cabe entero en la tarjeta. Los dos con MTP.
  */
 export const MOTORES_JUEGO = {
   calidad: {
     nombre: "Mejor resultado",
-    descripcion: "Programa con más cuidado. Un juego tarda entre 1 y 3 horas.",
-    modelo: "qwen3.8-27b",
+    descripcion: "Programa con más cuidado. Tarda más que «Más rápido».",
+    modelo: "qwen4-35b-a3b",
   },
   rapido: {
     nombre: "Más rápido",
@@ -87,6 +87,20 @@ export function tituloProvisional(descripcion: string): string {
  * Reglas de Geeper que van al final del prompt de sistema de OpenGame (agent-test/prompts/custom.md, el que
  * usaron en su evaluación). Van en inglés como el resto del prompt: el agente sigue mejor un solo idioma.
  */
+/**
+ * Los sonidos que cada juego trae ya hechos (`public/assets/sfx/<clave>.mp3`): la clave con la que se cargan y el
+ * sonido de audio-libre/ del que salen. Sin esto, el agente los escribe como notas de música y suenan todos igual.
+ */
+export const SONIDOS_JUEGO: Record<string, string> = {
+  jump: "r-jump-soft", jump_8bit: "r-jump-chip", spring: "r-jump-spring", dash: "r-dash-air", land: "r-thump-book",
+  coin: "coin", coin_8bit: "r-coin-chip", gem: "r-gem-sparkle", pickup: "r-pickup-blip", power_up: "power-up", power_up_8bit: "r-power-up-chip", extra_life: "r-one-up-chip", heal: "r-heal-chime",
+  hit: "r-hit-punch", hit_critical: "r-hit-crit", hurt: "r-hurt-thud", hurt_8bit: "r-hurt-chip", shield: "r-shield-block", sword: "r-clash-sword", swing: "r-whoosh-fast",
+  shoot: "r-shot-pistol", laser: "r-laser-pulse", laser_8bit: "r-laser-chip", bow: "r-bow-shot", explosion: "r-explosion-near", explosion_8bit: "r-explosion-chip",
+  break_crate: "r-break-crate", break_glass: "r-glass-break", chest_open: "r-chest-open", door_open: "r-door-opening", splash: "r-splash-big", teleport: "r-teleport-in", magic: "r-magic-cast", secret: "r-secret-reveal",
+  menu_move: "r-menu-move", menu_select: "r-menu-select", menu_back: "r-menu-back", countdown: "r-countdown-beep", go: "r-countdown-go", checkpoint: "r-checkpoint-chime",
+  level_up: "r-level-up-fanfare", win: "r-win-fanfare", win_8bit: "r-win-chip", lose: "r-lose-descend", lose_8bit: "r-lose-chip", correct: "r-success-rise", wrong: "r-buzzer-deny",
+};
+
 export function reglasGeeper(): string {
   return `
 
@@ -99,8 +113,10 @@ You run inside Geeper, a local video studio. The person who asked for this game 
 - The game must start with a title screen with a "Jugar" button, show the controls on screen, and have a clear way to win or lose and to play again.
 - Controls must work with keyboard and mouse. Also support touch when it is simple (tap to jump/shoot).
 - Generate images only with the generate_game_assets / generate_tilemap tools. Never download anything from the internet.
+- Sound effects are ALREADY made: public/assets/sfx/<name>.mp3 with <name> one of: ${Object.keys(SONIDOS_JUEGO).join(", ")}. For each one you use, add { "type": "audio", "key": "sfx_<name>", "url": "assets/sfx/<name>.mp3" } to the audio section of public/assets/asset-pack.json (keep what is already there) and play it with this.sound.play("sfx_<name>", { volume: 0.5 }). Give a sound to every important action (jump, pick up, hit, win, lose, menu buttons), all from the same family: do not mix the _8bit ones with the others. Never ask generate_game_assets for "sfx": use it only for images and background music ("bgm").
 - You may ONLY run these shell commands: the template/doc copy commands from the scaffold step (cp from the templates and docs folders, mkdir -p), "npm run build", "npm run test" and "npx tsc --noEmit". Any other command will be rejected. Dependencies are already installed: never run npm install.
 - Do NOT run "npm run dev" or any server: Geeper opens the game in a browser and checks it after you finish.
+- Keep the code small: reuse the template, share one helper instead of repeating code, and put enemies, levels and items in data tables. Never drop a requested feature, a control or an on-screen text to save code.
 - Work autonomously until the game builds with zero errors. Do not ask questions: decide sensibly and continue.`;
 }
 

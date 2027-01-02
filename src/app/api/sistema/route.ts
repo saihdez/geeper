@@ -1,4 +1,4 @@
-import { diagnosticar } from "@/lib/doctor";
+import { diagnosticar } from "@/servicios/doctor";
 import { json, manejar } from "@/lib/http";
 import { memoConPlazo } from "@/lib/memo-plazo";
 import { destinoRespaldo, estadoRespaldo } from "@/lib/respaldo";

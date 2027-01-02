@@ -6,7 +6,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import type { ArchivoVideo, CuentaDescifrada, MetaPublicacion, Red, Sesion } from "../src/lib/redes/tipos";
+import { leerOpciones } from "../src/servicios/redes/opciones";
+import type { ArchivoVideo, CuentaDescifrada, MetaPublicacion, Red, Sesion } from "../src/servicios/redes/tipos";
 
 const MiB = 1024 * 1024;
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "geeper-redes-"));
@@ -25,17 +26,17 @@ function escribirConfig(publicacionDirecta: boolean) {
 
 let youtube: Red;
 let tiktok: Red;
-let yt: typeof import("../src/lib/redes/youtube");
-let tt: typeof import("../src/lib/redes/tiktok");
-let ErrorRed: typeof import("../src/lib/redes/tipos").ErrorRed;
+let yt: typeof import("../src/servicios/redes/youtube");
+let tt: typeof import("../src/servicios/redes/tiktok");
+let ErrorRed: typeof import("../src/servicios/redes/tipos").ErrorRed;
 
 beforeAll(async () => {
   process.env.GEEPER_CONFIG = dir;
   delete process.env.GEEPER_URL;
   escribirConfig(false);
-  yt = await import("../src/lib/redes/youtube");
-  tt = await import("../src/lib/redes/tiktok");
-  ({ ErrorRed } = await import("../src/lib/redes/tipos"));
+  yt = await import("../src/servicios/redes/youtube");
+  tt = await import("../src/servicios/redes/tiktok");
+  ({ ErrorRed } = await import("../src/servicios/redes/tipos"));
   youtube = yt.youtube;
   tiktok = tt.tiktok;
 });
@@ -184,6 +185,16 @@ describe("YouTube", () => {
     await expect(youtube.refrescar(cuenta("youtube"))).rejects.toMatchObject({ name: "ErrorRed", tipo: "auth" });
   });
 
+  it("manda las opciones elegidas: categoría, niños, IA, etiquetas, licencia y avisos", async () => {
+    const ll = simularFetch(() => new Response(null, { status: 200, headers: { Location: "https://www.googleapis.com/upload/youtube/v3/videos?upload_id=S" } }));
+    const opciones = leerOpciones({ categoria: "27", ninos: true, ia: true, etiquetas: "ventas, tienda, ventas", creativeCommons: true, incrustar: false, estadisticas: false, avisar: false });
+    await youtube.iniciarSubida(cuenta("youtube"), archivoDe(1000), meta({ privacidad: "no_listado", opciones }));
+    expect(ll[0]!.url).toContain("&notifySubscribers=false");
+    const c = JSON.parse(ll[0]!.cuerpo);
+    expect(c.snippet).toMatchObject({ categoryId: "27", tags: ["ventas", "tienda"] });
+    expect(c.status).toMatchObject({ privacyStatus: "unlisted", selfDeclaredMadeForKids: true, containsSyntheticMedia: true, license: "creativeCommon", embeddable: false, publicStatsViewable: false });
+  });
+
   it("sube por tramos: 308 con Range y luego 201 con el id", async () => {
     const archivo = archivoDe(8 * MiB + 1000);
     const ll = simularFetch((l) => {
@@ -256,6 +267,14 @@ describe("YouTube", () => {
     expect(yt.clasificarYoutube("no es json")).toBeNull();
   });
 
+  it("API apagada en Google Cloud → un aviso que dice qué hacer, sin el JSON de Google", () => {
+    const cuerpo = JSON.stringify({ error: { code: 403, message: "YouTube Data API v3 has not been used in project 123 before or it is disabled.", errors: [{ reason: "accessNotConfigured" }] } });
+    const r = yt.clasificarYoutube(cuerpo)!;
+    expect(r.tipo).toBe("red");
+    expect(r.message).toContain("Préndela en Google Cloud");
+    expect(r.message).not.toContain("{");
+  });
+
   it("proximaMedianochePacifico respeta el horario de verano", () => {
     expect(yt.proximaMedianochePacifico(new Date("2026-11-18T20:00:00Z")).toISOString()).toBe("2026-11-19T08:00:00.000Z");
     // 7 de marzo 23:00 PST → medianoche del 8 todavía en PST.
@@ -306,6 +325,7 @@ describe("TikTok", () => {
     });
     const cuentas = await tiktok.canjear("cod", "ver");
     expect(ll[0]!.url).toBe("https://open.tiktokapis.com/v2/oauth/token/");
+    expect(ll[0]!.headers.get("content-type")).toBe("application/x-www-form-urlencoded");
     expect(Object.fromEntries(new URLSearchParams(ll[0]!.cuerpo))).toEqual({
       client_key: "clave-tt-falsa",
       client_secret: "secreto-tt-falso",
@@ -402,6 +422,17 @@ describe("TikTok", () => {
     expect(s.borrador).toBe(false);
     // Público no está entre las opciones de una app sin auditar.
     await expect(tiktok.iniciarSubida(cuenta("tiktok"), archivoDe(1000), meta({ privacidad: "publico" }))).rejects.toThrow(/no permite/);
+  });
+
+  it("publicación directa: respeta lo elegido, y lo que el creador apagó en TikTok manda", async () => {
+    escribirConfig(true);
+    const ll = simularFetch((l) => l.url.endsWith("/creator_info/query/")
+      ? json({ data: { privacy_level_options: ["SELF_ONLY", "PUBLIC_TO_EVERYONE"], stitch_disabled: true }, error: { code: "ok" } })
+      : json({ data: { publish_id: "v", upload_url: "https://open-upload.tiktokapis.com/u" }, error: { code: "ok" } }));
+    const opciones = leerOpciones({ comentarios: false, ia: true, marcaPagada: true });
+    await tiktok.iniciarSubida(cuenta("tiktok"), archivoDe(1000), meta({ privacidad: "publico", opciones }));
+    expect(JSON.parse(ll[1]!.cuerpo).post_info).toMatchObject({ disable_comment: true, disable_duet: false, disable_stitch: true, is_aigc: true, brand_content_toggle: true });
+    await expect(tiktok.iniciarSubida(cuenta("tiktok"), archivoDe(1000), meta({ privacidad: "privado", opciones }))).rejects.toThrow(/colaboración pagada/);
   });
 
   it("clasificación de errores: auth, cuota por minuto y cuota diaria (también con HTTP 200)", async () => {

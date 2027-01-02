@@ -1,15 +1,19 @@
 "use client";
+import { mostrarLugar } from "./ventanas";
 import { SegundaMirada } from "@/components/segunda-mirada";
 import { SelectorModelo } from "@/components/selector-modelo";
 import { lineaBasadoEn } from "@/lib/estadisticas/aprendizaje";
 import { useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
+import { useFraseServidor } from "@/i18n/textos";
 import type { Recomendacion } from "@/lib/recomendaciones";
 import { postJson, useSondeo } from "./comun";
+import { UsarDatos } from "./usar-datos";
 
-const PRIORIDAD: Record<Recomendacion["prioridad"], { texto: string; clase: string }> = {
-  bloquea: { texto: "Falta arreglar", clase: "bg-red-900 text-red-100" },
-  mejora: { texto: "Mejora", clase: "bg-sky-800 text-sky-100" },
-  idea: { texto: "Idea", clase: "bg-slate-700 text-slate-100" },
+const PRIORIDAD: Record<Recomendacion["prioridad"], { clase: string }> = {
+  bloquea: { clase: "bg-red-900 text-red-100" },
+  mejora: { clase: "bg-sky-800 text-sky-100" },
+  idea: { clase: "bg-slate-700 text-slate-100" },
 };
 const VISIBLES = 3;
 
@@ -18,18 +22,33 @@ const VISIBLES = 3;
  * Las recomendaciones salen de src/lib/recomendaciones.ts (sin GPU). «Ahora no» se recuerda en este
  * navegador por proyecto.
  */
-export function PanelAsistente({ proyectoId, version, ocupado, editarVarias, renderizar, alinearMusica, volverA }: {
+export type DatosAsistente = { recomendaciones: Recomendacion[] };
+
+/**
+ * Las recomendaciones del asistente. Se piden desde que se abre el editor, a la vez que el video (y no
+ * cuando el video ya llegó): así el panel aparece con el resto de la página en lugar de entrar después y
+ * empujar «1. Mira tu video» fuera de la pantalla. La versión en la URL las recalcula al guardar un cambio.
+ */
+export function useAsistente(proyectoId: string, version: number | undefined) {
+  const { datos, error } = useSondeo<DatosAsistente>(`/api/proyectos/${proyectoId}/asistente?v=${version ?? 0}`, 15_000);
+  return { datos, listo: datos !== null || error !== null };
+}
+
+export function PanelAsistente({ proyectoId, datos, version, ocupado, editarVarias, renderizar, alinearMusica, ponerSonidos, volverA }: {
   proyectoId: string;
+  /** Las recomendaciones; las pide el editor junto con el video (useAsistente), así llegan a la vez. */
+  datos: DatosAsistente | null;
   version: number;
   ocupado: boolean;
   editarVarias: (eds: object[]) => Promise<void>;
   renderizar: () => Promise<void>;
   alinearMusica: () => Promise<void>;
+  ponerSonidos: () => Promise<void>;
   /** Vuelve a una versión anterior (queda como versión nueva). */
   volverA: (numero: number) => Promise<void>;
 }) {
-  // La versión en la URL hace que se recalcule en cuanto se guarda un cambio.
-  const { datos } = useSondeo<{ recomendaciones: Recomendacion[] }>(`/api/proyectos/${proyectoId}/asistente?v=${version}`, 15_000);
+  const t = useTranslations("editor.panelAsistente");
+  const fr = useFraseServidor();
   const clave = `geeper:asistente:${proyectoId}`;
   // El panel no se pinta hasta tener datos (sólo en el navegador), así que leer aquí no desincroniza.
   const [descartadas, setDescartadas] = useState<string[]>(() => {
@@ -47,11 +66,12 @@ export function PanelAsistente({ proyectoId, version, ocupado, editarVarias, ren
   const [escrito, setEscrito] = useState<Record<string, string>>({});
   /** Ideas de la IA local por recomendación (o el error en palabras simples). */
   const [ideas, setIdeas] = useState<Record<string, { cargando?: boolean; ganchos?: string[]; basadoEn?: number; error?: string }>>({});
+  const [usarDatos, setUsarDatos] = useState(true);
   const pedirIdeas = async (id: string, ruta: string) => {
     setIdeas((x) => ({ ...x, [id]: { cargando: true } }));
     try {
-      const r = await postJson<{ ganchos: string[]; basadoEn?: number }>(`/api/proyectos/${proyectoId}/${ruta}`, {});
-      setIdeas((x) => ({ ...x, [id]: { ganchos: r.ganchos, basadoEn: r.basadoEn } }));
+      const r = await postJson<{ ganchos: string[]; basadoEn?: number; aviso?: string }>(`/api/proyectos/${proyectoId}/${ruta}`, { usarDatos });
+      setIdeas((x) => ({ ...x, [id]: { ganchos: r.ganchos, basadoEn: r.basadoEn, error: r.aviso } }));
     } catch (e) {
       setIdeas((x) => ({ ...x, [id]: { error: e instanceof Error ? e.message : String(e) } }));
     }
@@ -89,112 +109,123 @@ export function PanelAsistente({ proyectoId, version, ocupado, editarVarias, ren
   const conTexto = (eds: object[], texto: string): object[] =>
     JSON.parse(JSON.stringify(eds), (_k, v: unknown) => (typeof v === "string" ? v.replaceAll("{texto}", texto) : v)) as object[];
   const hacer = async (r: Recomendacion) => {
-    if (r.ediciones?.length || r.accion === "alinearMusica") setHecho({ titulo: `«${r.titulo}»`, antes: version });
+    if (r.ediciones?.length || r.accion === "alinearMusica" || r.accion === "sonidosSolos") setHecho({ titulo: t("hechoTitulo", { titulo: fr(r.titulo) }), antes: version });
     if (r.ediciones?.length) return editarVarias(r.ediciones);
     if (r.accion === "renderizar") return renderizar();
     if (r.accion === "alinearMusica") return alinearMusica();
+    if (r.accion === "sonidosSolos") return ponerSonidos();
   };
   /** Lleva a la parte de la página y la marca un momento, para que se vea dónde hay que mirar. */
   const irA = (e: React.MouseEvent, destino: string) => {
     if (!destino.startsWith("#")) return;
-    const el = document.querySelector<HTMLElement>(destino);
-    if (!el) return;
     e.preventDefault();
-    el.scrollIntoView({ behavior: "smooth", block: "start" });
+    // Si está dentro de una ventana cerrada (los pasos del editor), primero se abre.
+    if (!mostrarLugar(destino, (el) => {
+      el.classList.add("ring-2", "ring-sky-400", "rounded-lg");
+      setTimeout(() => el.classList.remove("ring-2", "ring-sky-400", "rounded-lg"), 2500);
+    })) return;
     history.replaceState(null, "", destino);
-    el.classList.add("ring-2", "ring-sky-400", "rounded-lg");
-    setTimeout(() => el.classList.remove("ring-2", "ring-sky-400", "rounded-lg"), 2500);
   };
   const deshacible = hecho && version > hecho.antes ? hecho : null;
+
+  function editorRecomendacion(r: Recomendacion) {
+    if (!r.escribir) return null;
+    const esc = r.escribir;
+    const texto = (escrito[r.id] ?? "").trim();
+    return (
+      <form className="mt-2 flex flex-wrap items-end gap-2"
+        onSubmit={(ev) => { ev.preventDefault(); if (texto) void aplicar(t("pusisteGancho", { texto }), conTexto(esc.ediciones, texto)); }}>
+        <label className="grow text-sm">
+          <span className="etiqueta">{esc.etiqueta}</span>
+          <input className="campo w-full" value={escrito[r.id] ?? ""} maxLength={esc.max} placeholder={t("porEjemplo", { ejemplo: esc.ejemplo })}
+            onChange={(ev) => setEscrito({ ...escrito, [r.id]: ev.target.value })} />
+        </label>
+        <button type="submit" className="boton boton-primario py-1 text-sm" disabled={ocupado || !texto}>{t("ponerlo")}</button>
+        {esc.sugerir && (
+          <button type="button" className="boton py-1 text-sm" disabled={ideas[r.id]?.cargando}
+            title={t("iaLee")}
+            onClick={() => void pedirIdeas(r.id, esc.sugerir!)}>
+            {ideas[r.id]?.cargando ? t("pensando") : ideas[r.id]?.ganchos ? t("otras3") : t("sugiereme")}
+          </button>
+        )}
+        {esc.sugerir && <SelectorModelo tarea="ganchos" className="w-full" />}
+        {esc.sugerir && <UsarDatos para="ganchos" proyecto={proyectoId} usar={usarDatos} alCambiar={setUsarDatos} />}
+        {esc.sugerir && !ideas[r.id] && <p className="w-full text-xs text-tenue">{t("sugiereme3Aviso")}</p>}
+        {ideas[r.id]?.error && <p className="w-full text-xs text-red-300" role="alert">{ideas[r.id]!.error}</p>}
+        {ideas[r.id]?.ganchos && (
+          <div className="flex w-full flex-wrap items-center gap-2 text-sm" role="group" aria-label={t("ideasGancho")}>
+            <span className="text-xs text-tenue">{t("eligeUna")}</span>
+            {lineaBasadoEn(ideas[r.id]!.basadoEn) && <span className="w-full text-xs text-emerald-300">{lineaBasadoEn(ideas[r.id]!.basadoEn)}</span>}
+            {ideas[r.id]!.ganchos!.map((g) => (
+              <button key={g} type="button" className={`rounded border px-2 py-1 ${texto === g ? "border-sky-400 bg-sky-950/50" : "border-borde hover:bg-white/5"}`}
+                onClick={() => setEscrito({ ...escrito, [r.id]: g })}>{g}</button>
+            ))}
+          </div>
+        )}
+      </form>
+    );
+  }
+
+  function accionesRecomendacion(r: Recomendacion) {
+    const puedeHacer = !!(r.ediciones?.length || r.accion);
+    return (
+      <div className="mt-2 flex flex-wrap gap-2">
+        {puedeHacer && (
+          <button type="button" className="boton boton-primario py-1 text-sm" disabled={ocupado} onClick={() => void hacer(r)}>
+            {r.accion === "renderizar" ? t("armar") : r.accion === "alinearMusica" ? t("alinear") : r.accion === "sonidosSolos" ? t("ponerlos") : t("hacerlo")}
+          </button>
+        )}
+        {r.ir && <a className="boton py-1 text-sm" href={r.ir} onClick={(e) => irA(e, r.ir!)}>{puedeHacer || r.opciones || r.escribir ? t("verDonde") : t("irAhi")}</a>}
+        {r.prioridad !== "bloquea" && r.area !== "flujo" && <button type="button" className="boton py-1 text-sm" onClick={() => descartar(r.id)}>{t("ahoraNo")}</button>}
+      </div>
+    );
+  }
 
   return (
     <section className="tarjeta space-y-3 p-4" aria-labelledby="asistente-titulo">
       <div className="flex flex-wrap items-baseline gap-2">
-        <h2 id="asistente-titulo" className="font-medium">Asistente: lo que mejoraría este video</h2>
+        <h2 id="asistente-titulo" className="font-medium">{t("titulo")}</h2>
         <span className="text-xs text-tenue">
-          {lista.length ? `${lista.length} ${lista.length === 1 ? "sugerencia" : "sugerencias"}, de lo más urgente a lo opcional` : "Nada pendiente"}
+          {lista.length ? t("sugerencias", { n: lista.length }) : t("nadaPendiente")}
         </span>
       </div>
       {deshacible && (
         <div className="flex flex-wrap items-center gap-2 rounded border border-emerald-800 bg-emerald-950/50 px-3 py-2 text-sm" role="status">
-          <span>Hecho: {deshacible.titulo}. Ya se ve en la vista previa «En vivo».</span>
+          <span>{t("hecho", { titulo: deshacible.titulo })}</span>
           <button type="button" className="boton ml-auto py-1 text-sm" disabled={ocupado}
-            onClick={() => void volverA(deshacible.antes).then(() => setHecho(null))}>Deshacer</button>
-          <button type="button" className="boton py-1 text-sm" onClick={() => setHecho(null)}>Listo</button>
+            onClick={() => void volverA(deshacible.antes).then(() => setHecho(null))}>{t("deshacer")}</button>
+          <button type="button" className="boton py-1 text-sm" onClick={() => setHecho(null)}>{t("listo")}</button>
         </div>
       )}
-      {!lista.length && <p className="text-sm text-tenue">No vemos nada que mejorar ahora mismo. Si cambias algo, lo volvemos a revisar.</p>}
+      {!lista.length && <p className="text-sm text-tenue">{t("nadaQueMejorar")}</p>}
       <ul className="space-y-2">
         {mostradas.map((r) => {
           const pr = PRIORIDAD[r.prioridad];
-          const puedeHacer = !!(r.ediciones?.length || r.accion);
           return (
             <li key={r.id} className="rounded border border-borde p-3">
               <div className="flex flex-wrap items-center gap-2">
-                <span className={`rounded px-1.5 py-0.5 text-xs ${pr.clase}`}>{pr.texto}</span>
-                <span className="font-medium">{r.titulo}</span>
-                {r.efecto && <span className="text-xs text-emerald-300">{r.efecto}</span>}
-                {r.gpu && <span className="text-xs text-amber-300" title="Esa herramienta usa la tarjeta de video: va por la cola y te pide confirmar">usa la tarjeta de video</span>}
+                <span className={`rounded px-1.5 py-0.5 text-xs ${pr.clase}`}>{t(`prioridad.${r.prioridad}`)}</span>
+                <span className="font-medium">{fr(r.titulo)}</span>
+                {r.efecto && <span className="text-xs text-emerald-300">{fr(r.efecto)}</span>}
+                {r.gpu && <span className="text-xs text-amber-300" title={t("usaTarjetaTitle")}>{t("usaTarjeta")}</span>}
               </div>
-              <p className="mt-1 text-sm text-tenue">{r.porque}</p>
+              <p className="mt-1 text-sm text-tenue">{fr(r.porque)}</p>
               {r.tecnico && (
                 <details className="mt-1 text-xs text-tenue">
-                  <summary className="cursor-pointer">Detalle técnico</summary>
+                  <summary className="cursor-pointer">{t("detalleTecnico")}</summary>
                   <p className="mt-1 break-words font-mono">{r.tecnico}</p>
                 </details>
               )}
-              {r.escribir && (() => {
-                const esc = r.escribir;
-                const texto = (escrito[r.id] ?? "").trim();
-                return (
-                  <form className="mt-2 flex flex-wrap items-end gap-2"
-                    onSubmit={(ev) => { ev.preventDefault(); if (texto) void aplicar(`Pusiste «${texto}» al inicio`, conTexto(esc.ediciones, texto)); }}>
-                    <label className="grow text-sm">
-                      <span className="etiqueta">{esc.etiqueta}</span>
-                      <input className="campo w-full" value={escrito[r.id] ?? ""} maxLength={esc.max} placeholder={`Por ejemplo: ${esc.ejemplo}`}
-                        onChange={(ev) => setEscrito({ ...escrito, [r.id]: ev.target.value })} />
-                    </label>
-                    <button type="submit" className="boton boton-primario py-1 text-sm" disabled={ocupado || !texto}>Ponerlo en el video</button>
-                    {esc.sugerir && (
-                      <button type="button" className="boton py-1 text-sm" disabled={ideas[r.id]?.cargando}
-                        title="La IA de tu PC lee lo que dice el video y propone 3. Usa la tarjeta de video unos segundos."
-                        onClick={() => void pedirIdeas(r.id, esc.sugerir!)}>
-                        {ideas[r.id]?.cargando ? "Pensando… (hasta 1 min)" : ideas[r.id]?.ganchos ? "Otras 3 ideas" : "Sugiéreme 3"}
-                      </button>
-                    )}
-                    {esc.sugerir && <SelectorModelo tarea="ganchos" className="w-full" />}
-                    {esc.sugerir && !ideas[r.id] && <p className="w-full text-xs text-tenue">«Sugiéreme 3» usa la IA de tu PC y la tarjeta de video unos segundos.</p>}
-                    {ideas[r.id]?.error && <p className="w-full text-xs text-red-300" role="alert">{ideas[r.id]!.error}</p>}
-                    {ideas[r.id]?.ganchos && (
-                      <div className="flex w-full flex-wrap items-center gap-2 text-sm" role="group" aria-label="Ideas de gancho">
-                        <span className="text-xs text-tenue">Elige una (puedes cambiarla antes de ponerla):</span>
-                        {lineaBasadoEn(ideas[r.id]!.basadoEn) && <span className="w-full text-xs text-emerald-300">{lineaBasadoEn(ideas[r.id]!.basadoEn)}</span>}
-                        {ideas[r.id]!.ganchos!.map((g) => (
-                          <button key={g} type="button" className={`rounded border px-2 py-1 ${texto === g ? "border-sky-400 bg-sky-950/50" : "border-borde hover:bg-white/5"}`}
-                            onClick={() => setEscrito({ ...escrito, [r.id]: g })}>{g}</button>
-                        ))}
-                      </div>
-                    )}
-                  </form>
-                );
-              })()}
+              {editorRecomendacion(r)}
               {r.opciones && (
-                <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label={r.titulo}>
+                <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label={fr(r.titulo)}>
                   {r.opciones.map((o) => (
                     <button key={o.etiqueta} type="button" className="boton py-1 text-sm" disabled={ocupado}
-                      onClick={() => void aplicar(`elegiste ${o.etiqueta}`, o.ediciones)}>{o.etiqueta}</button>
+                      onClick={() => void aplicar(t("elegiste", { etiqueta: o.etiqueta }), o.ediciones)}>{o.etiqueta}</button>
                   ))}
                 </div>
               )}
-              <div className="mt-2 flex flex-wrap gap-2">
-                {puedeHacer && (
-                  <button type="button" className="boton boton-primario py-1 text-sm" disabled={ocupado} onClick={() => void hacer(r)}>
-                    {r.accion === "renderizar" ? "Armar el video" : r.accion === "alinearMusica" ? "Alinear al ritmo" : "Hacerlo"}
-                  </button>
-                )}
-                {r.ir && <a className="boton py-1 text-sm" href={r.ir} onClick={(e) => irA(e, r.ir!)}>{puedeHacer || r.opciones || r.escribir ? "Ver dónde" : "Ir ahí"}</a>}
-                {r.prioridad !== "bloquea" && r.area !== "flujo" && <button type="button" className="boton py-1 text-sm" onClick={() => descartar(r.id)}>Ahora no</button>}
-              </div>
+              {accionesRecomendacion(r)}
             </li>
           );
         })}
@@ -204,11 +235,11 @@ export function PanelAsistente({ proyectoId, version, ocupado, editarVarias, ren
       <div className="flex flex-wrap gap-3 text-xs">
         {lista.length > VISIBLES && (
           <button type="button" className="text-acento hover:underline" onClick={() => setTodas(!todas)}>
-            {todas ? "Ver sólo las más importantes" : `Ver las ${lista.length}`}
+            {todas ? t("soloImportantes") : t("verTodas", { n: lista.length })}
           </button>
         )}
-        {ocultas > 0 && <button type="button" className="text-tenue hover:underline" onClick={restaurar}>Mostrar las {ocultas} que dejaste para después</button>}
-        <span className="text-tenue">Todo cambio queda como versión nueva: puedes volver atrás en «Historial».</span>
+        {ocultas > 0 && <button type="button" className="text-tenue hover:underline" onClick={restaurar}>{t("mostrarOcultas", { n: ocultas })}</button>}
+        <span className="text-tenue">{t("versionNueva")}</span>
       </div>
     </section>
   );

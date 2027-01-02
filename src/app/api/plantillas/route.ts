@@ -1,22 +1,25 @@
 import path from "node:path";
-import { sincronizarEstiloNegocio } from "@/lib/estilo-negocio";
+import { estilosDeNegocios, sincronizarEstiloNegocio } from "@/lib/estilo-negocio";
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { identidadesEliminadas } from "@/lib/eliminar-identidad";
 import { json, manejar } from "@/lib/http";
 import { hacerLegible } from "@/lib/colores-marca";
 import { aplicarEstilo, ESTILOS_PLANTILLA } from "@/lib/estilos-plantilla";
 import { logoDeMarcaWeb } from "@/lib/marca-web";
 import { DatosPlantilla } from "@/lib/plantillas";
 import { dirDatos } from "@/lib/rutas";
-import { slugDe } from "@/lib/servicios";
+import { slugDe } from "@/servicios/servicios";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
-  await sincronizarEstiloNegocio().catch((e: unknown) => console.error(e));
-  const [plantillas, usos] = await Promise.all([
+  const negocios = await estilosDeNegocios().catch((e: unknown) => (console.error(e), new Map<string, never>()));
+  for (const n of negocios.values()) await sincronizarEstiloNegocio(n).catch((e: unknown) => console.error(e));
+  const [plantillas, usos, eliminadas] = await Promise.all([
     db.plantilla.findMany({ orderBy: { nombre: "asc" } }),
     db.proyecto.groupBy({ by: ["plantilla"], _count: { _all: true } }),
+    identidadesEliminadas(),
   ]);
   const cuenta = new Map(usos.map((u) => [u.plantilla, u._count._all]));
   // El logo se puede ver en el editor si está dentro de ~/geeper-data (lo que sube el editor).
@@ -26,7 +29,11 @@ export async function GET() {
     const rel = path.relative(dirDatos(), logo);
     return rel.startsWith("..") || path.isAbsolute(rel) ? null : rel;
   };
-  return json({ plantillas: plantillas.map((p) => ({ ...p, usos: cuenta.get(p.slug) ?? 0, logoRuta: logoRuta(p.datos) })) });
+  const fuera = new Set(eliminadas);
+  return json({
+    plantillas: plantillas.filter(p => !fuera.has(p.slug)).map((p) => ({ ...p, usos: cuenta.get(p.slug) ?? 0, logoRuta: logoRuta(p.datos), negocio: negocios.get(p.slug)?.id ?? null })),
+    papelera: plantillas.filter(p => fuera.has(p.slug)).map(({ slug, nombre }) => ({ slug, nombre })),
+  });
 }
 
 const Hex = z.string().regex(/^#[0-9a-f]{6}$/i);

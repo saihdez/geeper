@@ -1,0 +1,16 @@
+{
+  "utility-frame_interpolation-film": ["comfyui-videohelpersuite", "comfyui-frame-interpolation"],
+  "utility-depthAnything-v2-relative-video": ["comfyui-videohelpersuite", "comfyui-depthanythingv2"],
+  "utility-normal_crafter-video": ["comfyui-videohelpersuite", "comfyui-normalcrafterwrapper"],
+  "utility-audioseparation": ["comfyui-audio-stem-separate"],
+  "utility_video_upscale": ["comfyui-wanvideowrapper", "comfyui_essentials"],
+  "audio-chatterbox_tts_dialog": ["comfyui_fill-chatterbox", "audio-separation-nodes-comfyui"],
+  "audio-chatterbox_vc": ["comfyui_fill-chatterbox", "audio-separation-nodes-comfyui"],
+  "video_ltx_2_audio_to_video": ["comfyui-kjnodes", "audio-separation-nodes-comfyui"],
+  "template_purz_wan22_animate_auto_character_replace": ["comfyui-wananimatepreprocess", "comfyui-segment-anything-2", "comfyui-kjnodes", "comfyui-videohelpersuite"],
+  "utility_seedvr2_image_upscale": ["comfyui_essentials", "seedvr2_videoupscaler", "comfyui_layerstyle", "comfyui-impact-pack"],
+  "templates_hellorob_facegen_skindetail_upscale": ["comfyui-kjnodes", "comfyui_essentials", "comfyui_face_parsing", "comfyui_ultimatesdupscale", "seedvr2_videoupscaler", "comfyui_layerstyle", "comfyui-impact-pack"],
+  "templates_text_prompt_to_360hdr.app": ["comfyui_essentials", "seedvr2_videoupscaler", "comfyui_layerstyle", "comfyui-impact-pack"],
+  "templates_mjm_airt_machIne": ["comfyui-kjnodes", "comfyui-videohelpersuite", "ComfyUI-QwenVL", "comfyui-impact-pack"],
+  "template_animate_diff_loops": ["comfyui-animatediff-evolved", "comfyui-videohelpersuite", "comfyui_fill-nodes", "comfyui_ipadapter_plus", "was-ns", "ComfyUI-QwenVL"]
+}

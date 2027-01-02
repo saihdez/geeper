@@ -1,0 +1,49 @@
+/* Los cuatro movimientos de la interfaz (docs/DECISIONES.md §128): fundido, elemento compartido, magnificación y
+   desenfoque. Van aquí, sobre clases que ya usa toda la app: una pantalla nueva los hereda sin hacer nada. */
+
+/* 1 · Fundido (crossfade): lo que reemplaza a otra cosa en el mismo lugar, sin moverse. Sólo opacidad, así que
+   también vale con movimiento reducido. */
+@theme { --animate-cruza: cruza .16s var(--ease-out); }
+@keyframes cruza { from { opacity: 0; } }
+/* Una página nueva es un hijo nuevo: corre sola al entrar y no se repite con lo que se queda (las pestañas de la
+   sección). Las que ocupan la pantalla quedan fuera: mientras dura, se verían debajo del panel. */
+#contenido > :not(nav, :has(.shady-app), .shady-app) { animation: cruza .16s var(--ease-out); }
+
+/* Un panel de pestañas que pasa a verse (deja de estar `hidden`) vuelve a correr la suya. */
+[role="tabpanel"] { animation: cruza .16s var(--ease-out); }
+
+/* 2 · Elemento compartido: la pastilla del control segmentado se desliza de una opción a la otra. Sin soporte de
+   anclas, cada opción sigue pintando la suya (globals.css). */
+@supports (anchor-scope: --elegido) and (width: anchor-size(width)) {
+  .segmentado { position: relative; isolation: isolate; anchor-scope: --elegido; }
+  .segmentado .segmento:is([aria-selected="true"], [aria-pressed="true"], [aria-checked="true"], [aria-current="page"]) { anchor-name: --elegido; }
+  .segmentado:has(.segmento:is([aria-selected="true"], [aria-pressed="true"], [aria-checked="true"], [aria-current="page"]))::before {
+    content: ""; position: absolute; z-index: -1; position-anchor: --elegido; left: anchor(left); top: anchor(top);
+    width: anchor-size(width); height: anchor-size(height); border-radius: 8px; background: var(--color-segmento); box-shadow: 0 1px 3px rgb(0 0 0 / .35); }
+  html .segmentado .segmento:is([aria-selected="true"], [aria-pressed="true"], [aria-checked="true"], [aria-current="page"]) { background: none; box-shadow: none; }
+  html[data-tema="claro"] .segmentado::before { box-shadow: 0 1px 3px rgb(0 0 0 / .12), 0 0 0 .5px rgb(0 0 0 / .04); }
+  @media (prefers-reduced-motion: no-preference) {
+    .segmentado::before { transition: left .22s var(--ease-out), top .22s var(--ease-out), width .22s var(--ease-out), height .22s var(--ease-out); }
+  }
+}
+/* … y una miniatura crece hasta ser la imagen de su ventana (components/crecer.ts). */
+::view-transition { pointer-events: none; }
+::view-transition-group(*) { animation-duration: .28s; animation-timing-function: var(--ease-out); }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .18s; }
+::view-transition-old(crece), ::view-transition-new(crece) { height: 100%; object-fit: cover; }
+::view-transition-image-pair(crece) { border-radius: 10px; overflow: clip; }
+
+/* 3 · Magnificación: con el panel cerrado, los iconos crecen bajo el ratón y sus vecinos un poco, como el Dock. */
+@media (min-width: 768px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  html[data-panel="cerrado"] .panel-secciones svg { transition: transform .15s var(--ease-out); }
+  html[data-panel="cerrado"] .panel-enlace:hover svg { transform: scale(1.35); }
+  html[data-panel="cerrado"] .panel-secciones :is(li:has(+ li > .panel-enlace:hover), li:has(> .panel-enlace:hover) + li) svg { transform: scale(1.15); }
+}
+
+/* 4 · Desenfoque: un texto corto que cambia por otro entra enfocándose y tapa el salto. En algo chico: difuminar
+   una pantalla entera cuesta. */
+@media (prefers-reduced-motion: no-preference) {
+  .enfoca { animation: enfoca .22s var(--ease-out); }
+}
+@media (prefers-reduced-motion: reduce) { .enfoca { animation: cruza .16s var(--ease-out); } }
+@keyframes enfoca { from { opacity: 0; filter: blur(4px); } }

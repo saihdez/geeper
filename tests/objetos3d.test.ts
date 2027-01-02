@@ -7,7 +7,7 @@ import { existsSync, mkdtempSync, statSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import { adivinarEscena, normalizarSugerencia, Pedido3d, pedidoParaBlender, promptEscena, tituloDe } from "@/lib/escenas3d";
+import { adivinarEscena, normalizarSugerencia, Pedido3d, pedidoParaBlender, promptEscena, tituloDe } from "@/servicios/escenas3d";
 import { OBJETOS_3D } from "@/lib/escenas3d-catalogo";
 import { codigoObjeto, colorSculta, ZONA_TEXTO } from "@/lib/objetos3d";
 import { comandoSculta } from "@/lib/sculta";

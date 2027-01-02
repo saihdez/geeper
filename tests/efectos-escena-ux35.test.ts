@@ -5,8 +5,11 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { cuandoAparece, cuandoDe, EfectosEscena, OPCIONES_MOV, PanelAvanzado, tiempoDelTexto, type EfectosV, type ExtrasV } from "@/components/edicion-avanzada";
+import { cuandoAparece as cuando, cuandoDe, EfectosEscena, OPCIONES_MOV, PanelAvanzado, tiempoDelTexto, type EfectosV, type ExtrasV } from "@/components/edicion-avanzada";
 
+import { teAvanzada, textoEs } from "./ayudas/editor-t";
+
+const cuandoAparece = (inicio: number, escenas: Parameters<typeof cuando>[2]) => cuando(teAvanzada(), inicio, escenas);
 const efectos = (o: Partial<EfectosV> = {}): EfectosV => ({ transicion: null, movimiento: null, velocidad: 1, color: null, efectos: null, ...o });
 const panel = (e: EfectosV) =>
   renderToStaticMarkup(createElement(EfectosEscena, { escena: "e02", indice: 1, efectos: e, estilo: null, formato: "9:16", imgB: "/mini.jpg", editar: async () => {}, ocupado: false }));
@@ -18,7 +21,7 @@ const ESCENAS = [
 
 describe("Movimiento de cámara en tarjetas (UX-35)", () => {
   it("los mismos nombres que al animar una escena", () => {
-    expect(OPCIONES_MOV.map((o) => o.nombre)).toEqual(["Quieta", "Acercarse", "Alejarse", "Hacia la derecha", "Hacia la izquierda"]);
+    expect(OPCIONES_MOV.map((o) => textoEs(`editor.edicionAvanzada.movimientos.${o.clave}.nombre`))).toEqual(["Quieta", "Acercarse", "Alejarse", "Hacia la derecha", "Hacia la izquierda"]);
   });
 
   it("se elige en tarjetas con la imagen de la escena, ya no en un desplegable", () => {

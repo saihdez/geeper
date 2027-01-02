@@ -1,8 +1,8 @@
 /** «Continuar el video 3D»: qué falta, cuánto tarda y qué escena a medias se retoma. */
 import { describe, expect, it } from "vitest";
 import { textoDuracion } from "@/components/panel-todo3d";
-import { minutosTodo3d, pendientes3d } from "@/lib/director3d";
-import { corridaParaRetomar, Pedido3d, type Corrida3d } from "@/lib/escenas3d";
+import { minutosTodo3d, pendientes3d } from "@/servicios/director3d";
+import { corridaParaRetomar, Pedido3d, type Corrida3d } from "@/servicios/escenas3d";
 import { proyectoDePrueba } from "./fixtures";
 
 const colores = { fondo: "#101010", fondo2: null, principal: "#ff0000", acento: "#ffffff" };

@@ -1,15 +1,15 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { canjearGoogle } from "@/lib/invitaciones/google";
-import { abrir, COOKIE_OAUTH } from "@/lib/redes/oauth";
-import { tapar } from "@/lib/redes/secretos";
+import { canjearGoogle } from "@/servicios/invitaciones/google";
+import { abrir, COOKIE_OAUTH } from "@/servicios/redes/oauth";
+import { tapar } from "@/servicios/redes/secretos";
 
 export const dynamic = "force-dynamic";
 
-/** Vuelta a /invitaciones (dirección relativa, ver callback/[red]) y siempre se borra la cookie de OAuth. */
+/** Vuelta a «Nueva invitación» → «Que la llene mi cliente» (dirección relativa, ver callback/[red]) y siempre se borra la cookie de OAuth. */
 function volver(req: NextRequest, params: Record<string, string>) {
   const q = new URLSearchParams();
   for (const [k, v] of Object.entries(params)) q.set(k, tapar(v).slice(0, 500));
-  const res = new NextResponse(null, { status: 302, headers: { Location: `/invitaciones?${q}` } });
+  const res = new NextResponse(null, { status: 302, headers: { Location: `/invitaciones/nueva?como=cliente&${q}` } });
   res.cookies.set(COOKIE_OAUTH, "", { httpOnly: true, sameSite: "lax", path: "/api/cuentas", maxAge: 0, secure: req.nextUrl.protocol === "https:" });
   return res;
 }

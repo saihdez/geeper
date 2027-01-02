@@ -1,7 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { existsSync } from "node:fs";
-import { ARCHIVOS_PUBLICOS, dirInvitacion, leerInvitacion } from "@/lib/invitaciones/construir";
+import { ARCHIVOS_PUBLICOS, asegurarVigente, dirInvitacion, leerInvitacion } from "@/lib/invitaciones/construir";
 import { pngQrBase } from "@/lib/invitaciones/imagenes";
 
 export const dynamic = "force-dynamic";
@@ -20,6 +20,8 @@ export async function GET(req: Request, ctx: { params: Promise<{ slug: string; n
   const { slug, nombre } = await ctx.params;
   if (!(ARCHIVOS_PUBLICOS as readonly string[]).includes(nombre)) return new Response("No encontrado", { status: 404 });
   let datos: Buffer;
+  // Hecha con una página vieja: se rehace antes de mostrarla o descargarla. Si falla, se sirve la que hay.
+  await asegurarVigente(slug).catch(() => {});
   try {
     // Invitaciones de antes del QR en PNG: se hace la primera vez que se pide.
     const ruta = path.join(dirInvitacion(slug), "publicar", nombre);

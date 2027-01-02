@@ -14,9 +14,9 @@
       "que": "CLI de portadas (composición por capas, PSD con @titulo/@imagen/@marca) y looks de color en LUT; app en Media.",
       "archivos": [
         "src/lib/photocraft.ts",
-        "src/lib/portada.ts",
+        "src/servicios/portada.ts",
         "src/lib/looks.ts",
-        "src/lib/apariencia.ts",
+        "src/servicios/apariencia.ts",
         "src/lib/instalar-photocraft.ts",
         "src/lib/rutas.ts"
       ],
@@ -161,8 +161,8 @@
       "revisado": "2026-11-19",
       "que": "Lectura segura de secretos, revisión guiada de palabras dudosas, paleta Ctrl+K; app en Media.",
       "archivos": [
-        "src/lib/redes/archivo-privado.ts",
-        "src/lib/redes/privados.ts",
+        "src/servicios/redes/archivo-privado.ts",
+        "src/servicios/redes/privados.ts",
         "src/components/paleta.tsx",
         "src/components/edicion-avanzada.tsx"
       ],
@@ -292,8 +292,8 @@
       "como": [
         "binario"
       ],
-      "version": "0.9.27",
-      "revisado": "2026-11-19",
+      "version": "0.10.79",
+      "revisado": "2026-12-27",
       "que": "Motor de render (HTML → video), `check` y `snapshot`. Fijado en HYPERFRAMES_VERSION.",
       "archivos": [
         "src/lib/rutas.ts",
@@ -439,7 +439,7 @@
       "revisado": "2026-11-20",
       "que": "Registro de problemas de su auditoría (gravedad + qué hacer) pasado a la revisión del texto antes de publicar, con arreglos de un clic; criterio de su skill keyword-research con el autocompletado de YouTube como fuente gratis. El resto depende de DataForSEO (de pago) o es SEO de sitios web.",
       "archivos": [
-        "src/lib/redes/revision-texto.ts",
+        "src/servicios/redes/revision-texto.ts",
         "src/components/panel-publicar.tsx",
         "src/app/api/cuentas/titulos/route.ts",
         "src/lib/busquedas.ts",
@@ -465,10 +465,10 @@
       "archivos": [
         "src/lib/wan2gp.ts",
         "src/lib/prompt-camara.ts",
-        "src/lib/plano.ts",
+        "src/servicios/plano.ts",
         "tests/fixtures-wan2gp/wgp.py",
-        "src/lib/musica-ia.ts",
-        "src/lib/imagen-escena.ts"
+        "src/servicios/musica-ia.ts",
+        "src/servicios/imagen-escena.ts"
       ],
       "docs": "docs/HEREDADO.md#open-generative-ai-anil-matcha-mit--revisión-2026-11-20",
       "pruebas": [
@@ -489,7 +489,7 @@
       "archivos": [
         "src/lib/wan2gp.ts",
         "src/lib/instalar-wan2gp.ts",
-        "src/lib/plano.ts"
+        "src/servicios/plano.ts"
       ],
       "docs": "docs/HEREDADO.md#open-generative-ai-anil-matcha-mit--revisión-2026-11-20",
       "pruebas": [
@@ -511,9 +511,9 @@
       "que": "Estudio de voz local (AGPL-3.0: sólo ideas, nunca código). De ahí salieron la versión en otro idioma (ajuste a los tiempos, acortar con el LLM), VoxCPM2 para voces diseñadas y MOSS-SoundEffect para efectos. Revisar docs/licensing/model-license-data.json (licencias de modelos nuevos) y backend/services/{fit_planner,duration_planner,dub_qc}.py y engines/moss_sfx.",
       "docs": "docs/HEREDADO.md#voicestudio-debpalash-agpl-30--revisión-2026-11-20",
       "archivos": [
-        "src/lib/traducir.ts",
+        "src/servicios/traducir.ts",
         "src/lib/voces.ts",
-        "src/lib/efectos-sonido.ts",
+        "src/servicios/efectos-sonido.ts",
         "py/voz_voxcpm.py",
         "py/efecto_sonido.py"
       ],
@@ -722,7 +722,7 @@
         "src/lib/revisar-portada.ts",
         "src/lib/avnac.ts",
         "src/app/api/media/route.ts",
-        "src/lib/portada.ts",
+        "src/servicios/portada.ts",
         "src/components/panel-portada.tsx",
         ".claude/agents/geeper-experto.md"
       ],
@@ -768,10 +768,10 @@
       "revisado": "2026-12-01",
       "que": "Agente que crea juegos web (Phaser + Vite) desde un prompt, fork de qwen-code (Apache-2.0). Geeper corre su CLI sin ventana en la sección Juegos, con la IA local por un puente propio (llama.cpp + Z-Image). Se usan tal cual su prompt de evaluación, plantillas y protocolos de depuración; su idea de OpenGame-Bench (armar, abrir en un navegador sin ventana, mirar la consola y si se dibuja algo) se reescribió en juegos.ts. Al subir de commit: revisar prompts/custom.md, la lista de herramientas (tool-names.ts) y cómo compara comandos (doesToolInvocationMatch).",
       "archivos": [
-        "src/lib/juegos.ts",
+        "src/servicios/juegos.ts",
         "src/lib/juegos-texto.ts",
-        "src/lib/juegos-puente.ts",
-        "src/lib/juegos-instalar.ts"
+        "src/servicios/juegos-puente.ts",
+        "src/servicios/juegos-instalar.ts"
       ],
       "docs": "docs/DECISIONES.md#30-juegos-opengame-con-la-ia-local-aislado-y-revisado-en-un-navegador",
       "pruebas": [
@@ -792,7 +792,7 @@
       "que": "Skill /spy (sin licencia: sólo se tomó el método, no texto ni código): videos que se dispararon (5× la mediana de la cuenta), gancho dicho, en pantalla y del texto, plantillas [ENTRE CORCHETES] y su ranking. En Geeper sin Apify: yt-dlp e instaloader.",
       "archivos": [
         "src/lib/anuncios/espia.ts",
-        "src/lib/anuncios/espia-trabajo.ts",
+        "src/servicios/anuncios/espia-trabajo.ts",
         "py/espia_instagram.py",
         "src/components/anuncios/espia.tsx"
       ],
@@ -833,25 +833,31 @@
       "pruebas": []
     },
     {"id": "pixelfx", "repo": "patch-gg/pixelfx", "tipo": "commits", "como": ["codigo"], "revisado": "2026-12-10", "que": "Efectos animados en pixel art: 24 hojas de cuadros exportadas.", "archivos": ["src/lib/efectos-animados.ts", "scripts/exportar-efectos-animados.mjs"], "docs": "docs/HEREDADO.md"},
+    {"id": "vite", "repo": "vitejs/vite", "tipo": "npm", "paquete": "vite", "como": ["binario"], "version": "8.4.6", "revisado": "2026-12-24", "que": "Arma los juegos de la sección Juegos (MIT). Fijado en HERRAMIENTAS_JUEGO, en lugar del Vite 6 de la plantilla de OpenGame. Al subir: mirar los avisos de seguridad del repo, comparar los cinco tipos de juego y correr «Preparar Juegos».", "archivos": ["src/servicios/juegos-instalar.ts", "src/servicios/juegos.ts"], "docs": "docs/DECISIONES.md#30-juegos-opengame-con-la-ia-local-aislado-y-revisado-en-un-navegador", "pruebas": ["tests/juegos.test.ts", "tests/juegos-agente-real.test.ts"]},
+    {"id": "emilkowalski-skills", "repo": "emilkowalski/skills", "tipo": "commits", "como": ["codigo"], "commit": "82d613b", "revisado": "2026-12-24", "que": "Skills de interfaz y animación de Emil Kowalski (MIT), no código de Geeper: 20 enlazadas en ~/.claude/skills desde ~/dev/externos/emilkowalski-skills y al día solas con `skills-emil` (timer diario). En Geeper se aplicaron sus reglas de teléfono (mobile-native) y de movimiento: curvas --ease-out/--ease-in-out, :hover sólo con ratón, respuesta al apretar, campos de 16 px al tocar, barras de avance con transform; `tests/movimiento.test.ts` las exige. Las guías incluidas en ShadyAI se ponen al día con `pnpm guias:emil`. Fuera: write-swift y animate-expo. Al revisar novedades: mirar si alguna skill nueva trae reglas que aplicar a src/app/globals.css.", "archivos": ["src/app/globals.css", "src/app/layout.tsx", "src/servicios/shady/packs-guias.json", "src/lib/webs/estilos-css.ts"], "pruebas": ["tests/movimiento.test.ts", "tests/shady-packs.test.ts"], "docs": "CLAUDE.md"},
+    {"id": "taste-skill", "repo": "Leonxlnx/taste-skill", "tipo": "commits", "como": ["codigo"], "commit": "bada7b7", "revisado": "2026-12-24", "que": "Reglas de diseño y de textos web (MIT), no código de Geeper: reescritas en español para las webs, la IA del diseñador y ShadyAI. Las skills design-taste-frontend y taste-copywriting están en ~/.claude/skills y se ponen al día solas con `skills-taste` (timer diario; versión compacta, sin su hook). Al revisar novedades: mirar references/writing.md y references/copy-tells.md.", "archivos": ["src/lib/webs/claridad.ts", "src/lib/webs/estilos-css.ts", "src/lib/webs/textos.ts", "src/lib/webs/disenador-ia.ts", "src/servicios/shady/texto.ts"], "docs": "docs/DECISIONES.md", "pruebas": ["tests/webs-claridad.test.ts"]},
+    {"id": "unslop", "repo": "heydamir/unslop", "tipo": "commits", "como": ["codigo"], "commit": "7b01aa9", "revisado": "2026-12-24", "que": "Señales de una interfaz hecha por IA (CC BY 4.0, Damir Sokolovsky), escritas de nuevo en src/lib/webs/limpieza.ts y tests/aspecto-ia.test.ts; su código no entra. La skill se pone al día sola con `skills-unslop` (timer diario). Al revisar novedades: mirar references/signs.md."},
+    {"id": "hallmark", "repo": "Nutlope/hallmark", "tipo": "commits", "como": ["codigo"], "commit": "04977e1", "revisado": "2026-12-24", "que": "Nueve temas (colores, letras y rasgos) y reglas de portada, pie y cifras sin fuente (MIT), llevados a las webs; su código no entra. La skill hallmark se pone al día sola con `skills-hallmark` (timer diario) y su revisor corre dentro de `mirar-web`. Al revisar novedades: mirar references/themes/ y references/gates.md.", "archivos": ["src/lib/webs/catalogo.ts", "src/lib/webs/estilos-css.ts", "src/lib/webs/claridad.ts", "src/servicios/shady/texto.ts"], "docs": "docs/DECISIONES.md", "pruebas": ["tests/webs-temas.test.ts"]},
+    {"id": "astryx", "repo": "meta/astryx", "tipo": "commits", "como": ["codigo"], "commit": "e7d0509", "revisado": "2026-12-24", "que": "Reglas del sistema de diseño de Meta (MIT), no código: contraste de la letra en los dos modos, Enter al componer una letra y foco con el teclado. El comando `astryx` y su skill se ponen al día solos con `skills-astryx` (timer diario). Al revisar novedades: mirar internal/eslint-plugin-astryx.", "archivos": ["src/lib/teclado.ts", "src/app/tema-claro.css", "src/servicios/shady/texto.ts"], "docs": "docs/DECISIONES.md", "pruebas": ["tests/legible.test.ts"]},
+    {"id": "claude-seo", "repo": "AgriciDaniel/claude-seo", "tipo": "commits", "como": ["codigo"], "commit": "63e1a59", "revisado": "2026-12-27", "que": "Qué robots deciden si una página sale en ChatGPT, Claude y Perplexity, y qué revisar para buscadores (MIT), reescrito. Sus scripts y los servicios de pago no entran. Al revisar novedades: mirar skills/seo-geo/SKILL.md.", "archivos": ["src/lib/diagnostico/buscadores.ts"], "docs": "docs/DECISIONES.md", "pruebas": ["tests/diagnostico.test.ts"]},
+    {"id": "geo-seo-claude", "repo": "zubair-trabzada/geo-seo-claude", "tipo": "commits", "como": ["codigo"], "commit": "989cae0", "revisado": "2026-12-27", "que": "Ideas para que una página se entienda sin JavaScript y responda preguntas (MIT). No se usa su nota de citabilidad ni llms.txt. Al revisar novedades: mirar skills/geo-crawlers.", "archivos": ["src/lib/diagnostico/buscadores.ts"], "docs": "docs/DECISIONES.md", "pruebas": ["tests/diagnostico.test.ts"]},
+    {"id": "sellbird", "repo": "ethanplusai/sellbird", "tipo": "commits", "como": ["codigo"], "commit": "b9787e4", "revisado": "2026-12-27", "que": "La idea de buscar negocios en OpenStreetMap y escribirles con un motivo comprobable (AGPL-3.0: sólo ideas, ningún código). No se envía nada solo. Al revisar novedades: mirar docs/signals-and-pipeline.md.", "archivos": ["src/lib/clientes.ts", "src/servicios/clientes.ts"], "docs": "docs/DECISIONES.md", "pruebas": ["tests/clientes.test.ts"]},
+    {"id": "linkedin-agent-skill", "repo": "Jakeschincariol/linkedin-agent-skill", "tipo": "commits", "como": ["codigo"], "commit": "add2c23", "revisado": "2026-12-25", "que": "Método para textos de LinkedIn (MIT), reescrito en español: formas de empezar, limpieza de lo que delata a una IA, forma de la publicación, perfil, comentarios y reutilizar. Sus scripts de Python no entran. Al revisar novedades: mirar skills/li-post/hooks.json y skills/li-human/slop.json.", "archivos": ["src/lib/texto-natural.ts", "src/lib/marketing/ganchos.ts", "src/servicios/texto-linkedin.ts", "src/lib/marketing/especialidades.ts", "src/lib/diagnostico/perfil.ts"], "docs": "docs/DECISIONES.md", "pruebas": ["tests/texto-natural.test.ts", "tests/texto-linkedin.test.ts"]},
+    {"id": "bla", "repo": "qybaihe/bla", "tipo": "commits", "como": ["codigo"], "commit": "ed13a43", "revisado": "2026-12-25", "que": "Revisar lo que queda a la vista al publicar (MIT; sólo la idea, sin su código): mapas con el código original, claves y archivos privados en el build. Lo corre `revisar-seguridad`. No se usa su ofuscación. Al revisar novedades: mirar src/core/release-exposure.ts y src/engine/release-hygiene-lint.ts.", "archivos": ["src/servicios/shady/seguridad.ts", "src/components/shady-seguridad.tsx"], "docs": "docs/DECISIONES.md", "pruebas": ["tests/shady-seguridad.test.ts"]},
+    {"id": "artex", "repo": "BaaRai/ARTEX", "tipo": "commits", "como": ["codigo"], "commit": "9fcfc19", "revisado": "2026-12-24", "que": "Método de revisión de seguridad (AGPL-3.0: sólo ideas, ningún código): señales separadas de fallos confirmados, tres preguntas antes de arreglar, comprobar de nuevo y no dar por arreglado lo que no se pudo revisar. Las herramientas (gitleaks, osv-scanner, opengrep) las pone `skills-seguridad`. Al revisar novedades: mirar skills/codeaudit y skills/ai-app-security.", "archivos": ["src/servicios/shady/seguridad.ts", "scripts/shady/seguridad.ts", "src/components/shady-seguridad.tsx"], "docs": "docs/DECISIONES.md", "pruebas": ["tests/shady-seguridad.test.ts"]},
     {"id": "video-shotcraft", "repo": "Vincentwei1021/video-shotcraft", "tipo": "commits", "como": ["codigo"], "revisado": "2026-12-10", "que": "Recetas de plano de lanzamiento, reescritas.", "archivos": ["src/lib/planos.ts"], "docs": "docs/HEREDADO.md"},
-    {
-      "id": "obscura",
-      "repo": "h4ckf0r0day/obscura",
-      "tipo": "release",
-      "como": [
-        "binario"
-      ],
-      "version": "0.3.0",
-      "revisado": "2026-12-30",
-      "que": "Navegador liviano para leer la marca de una página web.",
-      "archivos": [
-        "src/lib/obscura.ts",
-        "src/lib/marca-web.ts"
-      ],
-      "docs": "docs/DECISIONES.md",
-      "pruebas": [
-        "tests/obscura.test.ts"
-      ]
-    }
-  ]
+    {"id": "cpp-motion-guide", "repo": "cth9191/cpp-motion-guide", "tipo": "commits", "como": ["codigo"], "commit": "59217c6", "revisado": "2026-12-27", "que": "Ensayo con formas simples antes de filmar (MIT, Chase AI): el dibujante por procesador (engine/cpu.cpp, scene.hpp) portado a TypeScript y sus reglas de tomas y cortes. La skill y el comando `ensayo-camara` se ponen al día solos con `skills-ensayo` (timer diario). Al revisar novedades: mirar engine/cpu.cpp y WORKFLOW.md.", "archivos": ["src/lib/ensayo.ts", "src/lib/ensayo-dibujo.ts", "src/components/ensayo-escena.tsx"], "docs": "docs/DECISIONES.md", "pruebas": ["tests/ensayo.test.ts"]},
+    {"id": "wan-2-2", "repo": "Wan-Video/Wan2.2", "tipo": "commits", "commit": "1ea34ff", "como": ["codigo"], "revisado": "2026-12-14", "que": "Instrucciones para reescribir la descripción antes de animar (prompt extension) y etiquetas de cine de Wan 2.2. Los modelos entran por Wan2GP.", "archivos": ["src/servicios/prompt-video.ts"], "docs": "docs/HEREDADO.md", "pruebas": ["tests/prompt-video.test.ts"]},
+    {"id": "yt-dlp", "repo": "yt-dlp/yt-dlp", "tipo": "release", "como": ["binario"], "version": "2026.12.12", "revisado": "2026-12-27", "que": "Baja videos para clips, anuncios y diagnóstico (Unlicense). Se actualiza solo cada semana y ante un enlace que falla; la versión de estudio.ts es sólo la de una instalación nueva.", "archivos": ["src/lib/ytdlp-al-dia.ts", "src/lib/fuentes.ts", "src/lib/estudio.ts"], "docs": "docs/DECISIONES.md", "pruebas": ["tests/ytdlp-al-dia.test.ts"]},
+    {"id": "video-use", "repo": "browser-use/video-use", "tipo": "commits", "como": ["codigo"], "revisado": "2026-12-27", "que": "Método para editar con agentes (MIT; sólo la idea): medir el archivo terminado, no suponerlo. De ahí salen los avisos de pantalla en negro y partes mudas. No se instala: usa ElevenLabs, de pago.", "archivos": ["src/lib/qc.ts"], "docs": "docs/DECISIONES.md", "pruebas": ["tests/qc-video.test.ts"]},
+    {"id": "claude-video", "repo": "bradautomates/claude-video", "tipo": "release", "como": ["codigo"], "version": "0.3.2", "revisado": "2026-12-27", "que": "Ver videos con un agente (MIT). En Geeper, la idea de usar primero los subtítulos que trae el video. Su motor corre en `mirar-video`, para los agentes, al día con `skills-video`.", "archivos": ["src/lib/habla-fuente.ts"], "docs": "docs/DECISIONES.md", "pruebas": ["tests/habla-fuente.test.ts"]},
+    {"id": "zernio-benchmarks", "repo": "zernio-dev/social-media-benchmarks", "tipo": "commits", "commit": "124b0f1", "como": ["codigo"], "revisado": "2026-12-28", "que": "Horas en que rinde más cada red y lo normal de interacción y ritmo (CC BY 4.0, con cita a The Zernio Social Report). Si cambian las cifras, se actualizan las tablas.", "archivos": ["src/lib/mejor-hora.ts", "src/lib/estadisticas/referencia.ts"], "docs": "docs/DECISIONES.md", "pruebas": ["tests/mejor-hora.test.ts", "tests/referencia-redes.test.ts"]},
+    {"id": "zernio-practicas", "repo": "zernio-dev/social-media-api-best-practices", "tipo": "commits", "commit": "4894065", "como": ["codigo"], "revisado": "2026-12-28", "que": "Fallos conocidos de las API de las redes (sin licencia: sólo la idea). De ahí, el error 2207051 de Instagram.", "archivos": ["src/servicios/redes/instagram.ts"], "docs": "docs/DECISIONES.md", "pruebas": ["tests/redes-meta.test.ts"]},
+    {"id": "last30days", "repo": "mvanhorn/last30days-skill", "tipo": "release", "como": ["codigo"], "version": "5.1.2", "revisado": "2026-12-28", "que": "Qué busca, pregunta y ve la gente de un tema (MIT; sólo la idea, sin su código): lo que puntúa es lo que la gente hizo, y cada cosa lleva su enlace. Su motor corre en `ultimos-30`, para los agentes, en una caja sin claves ni sesiones y al día con `skills-30dias`.", "archivos": ["src/lib/conversacion.ts", "src/servicios/conversacion.ts"], "docs": "docs/DECISIONES.md", "pruebas": ["tests/conversacion.test.ts"]},
+    {"id": "cyber-neo", "repo": "soyenriquerocha/cyber-neo", "tipo": "commits", "commit": "499b62e", "como": ["codigo"], "revisado": "2026-12-28", "que": "Qué claves faltaba detectar y el aviso de dependencias sin lockfile (MIT; sólo la idea, sin su código). Lo corre `revisar-seguridad`. Al revisar novedades: mirar skills/cyber-neo/references/secrets-patterns.md.", "archivos": ["src/servicios/shady/seguridad.ts"], "docs": "docs/DECISIONES.md", "pruebas": ["tests/shady-seguridad.test.ts"]},
+    {"id": "video-editor-architect", "repo": "soyenriquerocha/video-editor-architect", "tipo": "commits", "commit": "ac8e7d8", "como": ["codigo"], "revisado": "2026-12-28", "que": "Edición automática de alguien hablando (MIT): tomas repetidas, palabras clave en pantalla y ritmo de un video de referencia.", "archivos": ["src/lib/tomas.ts", "src/lib/destacados.ts", "src/lib/ritmo-grabacion.ts"], "docs": "docs/HEREDADO.md", "pruebas": ["tests/director.test.ts"]},
+    {"id": "earshot", "repo": "Leonxlnx/earshot", "tipo": "commits", "commit": "613c867", "como": ["codigo"], "revisado": "2026-12-28", "que": "Sonidos reales de dominio público hechos en el procesador (MIT; los sonidos, CC0). Se rehacen con py/sonidos_reales.py. El comando y la skill `earshot`, para los agentes, van al día con `skills-earshot`.", "archivos": ["audio-libre/reales.tsv", "py/sonidos_reales.py", "src/lib/audio-libre.ts", "src/lib/sonidos-palabras.ts"], "docs": "docs/HEREDADO.md", "pruebas": ["tests/audio-libre.test.ts", "tests/sonidos-palabras.test.ts"]},
+    {"id": "openverse", "repo": "WordPress/openverse", "tipo": "commits", "commit": "a361cd4", "como": ["codigo"], "revisado": "2026-12-28", "que": "Fotos y sonidos de licencia abierta por su API pública (el código, MIT, no se copia). Al revisar novedades: mirar api/api/constants y la documentación de límites.", "archivos": ["src/lib/medios-libres.ts", "src/servicios/medios-libres.ts"], "docs": "docs/DECISIONES.md", "pruebas": ["tests/medios-libres.test.ts"]},
+    {"id": "obscura", "repo": "h4ckf0r0day/obscura", "tipo": "release", "como": ["binario"], "version": "0.3.0", "revisado": "2026-12-30", "que": "Navegador liviano para leer la marca de una página web.", "archivos": ["src/lib/obscura.ts", "src/lib/marca-web.ts"], "docs": "docs/HEREDADO.md", "pruebas": ["tests/obscura.test.ts"]}
+]
 }

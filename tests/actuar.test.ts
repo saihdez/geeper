@@ -2,7 +2,7 @@ import { mkdtemp, readdir, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { guardarAvatarDelVideo, leerAvatarDelVideo, LIGHTNING_I2V, PedidoActuar, PedidoStreamer, promptAccion, promptComponer, promptPose } from "@/lib/actuar";
+import { guardarAvatarDelVideo, leerAvatarDelVideo, LIGHTNING_I2V, PedidoActuar, PedidoStreamer, promptAccion, promptComponer, promptPose } from "@/servicios/actuar";
 import { Marco } from "@/lib/esquema";
 import { metricas } from "@/lib/formatos";
 import { cajaMarco, estiloMarco, MARGEN_MARCO } from "@/lib/marco";

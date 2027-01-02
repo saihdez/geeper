@@ -15,3 +15,17 @@ describe("CLI output-format flags", () => {
     expect(run.stderr).toContain("--json and --markdown cannot be used together");
   });
 });
+
+describe("CLI --profile", () => {
+  it("rejects an unknown profile as a usage error", () => {
+    const run = spawnSync(process.execPath, [cli, "fake.mp4", "--profile", "cinema"], { encoding: "utf8" });
+    expect(run.status).toBe(2);
+    expect(run.stderr).toContain("unknown --profile cinema");
+  });
+
+  it("lists the profiles in --help", () => {
+    const run = spawnSync(process.execPath, [cli, "--help"], { encoding: "utf8" });
+    expect(run.stdout).toMatch(/--profile <name>.*broadcast/s);
+    expect(run.stdout).toContain("hdr-hlg");
+  });
+});

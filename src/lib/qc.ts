@@ -28,6 +28,9 @@ export const OBJETIVO = {
   /** Congelado máximo antes de la tarjeta final (s). */
   maxCongelado: 1.0,
   maxDuplicados: 0.1,
+  /** Pantalla en negro y silencio más largos que esto se avisan (s). */
+  maxNegro: 0.3,
+  maxSilencio: 2,
 } as const;
 
 export interface Regla {
@@ -84,6 +87,8 @@ export interface Esperado {
    * imágenes fijas sin movimiento): se suma al tope de duplicados. Ver `duplicadosEsperados`.
    */
   duplicadosEsperados?: number;
+  /** Lo que repite el material medido clip por clip. Sólo se pide si la proporción se pasa (son varios ffmpeg). */
+  medirMaterial?: () => Promise<number>;
   /**
    * Clips de material ajeno: la proporción de cuadros repetidos sólo avisa; sigue bloqueando un
    * congelado de 1 s o más (`reglasDuplicados`).
@@ -245,13 +250,38 @@ async function congelados(archivo: string, hasta: number): Promise<{ inicio: num
   return out;
 }
 
-async function duplicados(archivo: string, hasta: number, fps: number): Promise<{ entrada: number; salida: number }> {
+export async function duplicados(archivo: string, hasta: number, fps: number): Promise<{ entrada: number; salida: number }> {
   const r = await correr(FFMPEG, [
     "-hide_banner", "-nostdin", "-t", hasta.toFixed(3), "-i", archivo, "-an",
     "-vf", "mpdecimate", "-fps_mode", "vfr", "-f", "null", "-",
   ]);
   const salida = Number([...r.stderr.matchAll(/frame=\s*(\d+)/g)].pop()?.[1] ?? 0);
   return { entrada: Math.round(hasta * fps), salida };
+}
+
+export interface Tramo { inicio: number; dur: number }
+
+/** Tramos en negro y tramos sin sonido del video entero, en una sola lectura (en chico: sólo importa la luz). */
+export async function huecos(archivo: string): Promise<{ negros: Tramo[]; silencios: Tramo[] }> {
+  const r = await correr(FFMPEG, [
+    "-hide_banner", "-nostdin", "-i", archivo,
+    "-vf", `scale=180:-2,blackdetect=d=${OBJETIVO.maxNegro}:pic_th=0.98:pix_th=0.08`,
+    "-af", `silencedetect=n=-50dB:d=${OBJETIVO.maxSilencio}`, "-f", "null", "-",
+  ]);
+  const tramos = (re: RegExp) => [...r.stderr.matchAll(re)].map((m) => ({ inicio: Math.max(0, Number(m[1])), dur: Number(m[2]) }));
+  return {
+    negros: tramos(/black_start:([\d.]+) black_end:[\d.]+ black_duration:([\d.]+)/g),
+    silencios: tramos(/silence_start: (-?[\d.]+)[\s\S]*?silence_duration: ([\d.]+)/g),
+  };
+}
+
+/** Avisos, no bloqueos: un negro o una pausa pueden ser a propósito. */
+export function reglasHuecos(h: { negros: Tramo[]; silencios: Tramo[] }): Regla[] {
+  const detalle = (que: string, l: Tramo[]) => l.map((x) => `${que} ${x.dur.toFixed(1)} s desde el segundo ${x.inicio.toFixed(1)}`).join("\n") || undefined;
+  return [
+    { id: "negro", nombre: "Pantalla en negro", ok: !h.negros.length, aviso: true, medido: h.negros, objetivo: `sin negros de ≥ ${OBJETIVO.maxNegro} s`, detalle: detalle("En negro", h.negros) },
+    { id: "silencio", nombre: "Partes sin sonido", ok: !h.silencios.length, aviso: true, medido: h.silencios, objetivo: `sin silencios de ≥ ${OBJETIVO.maxSilencio} s`, detalle: detalle("Sin sonido", h.silencios) },
+  ];
 }
 
 export async function contarFotogramas(archivo: string): Promise<number> {
@@ -448,7 +478,7 @@ export async function correrQc(archivo: string, esp: Esperado, dirHoja: string, 
   const fps = esp.fps ?? OBJETIVO.fps;
   // Las mediciones leen el mismo archivo y no dependen entre sí: van a la vez, con la hoja de
   // contacto (REN-11). Antes iban en serie: ~5 s por render, casi todo el re-render sin cambios.
-  const [info, s, fotogramas, dups, todosCongelados, hoja] = await Promise.all([
+  const [info, s, fotogramas, dups, todosCongelados, hoja, vacios] = await Promise.all([
     probar(archivo),
     // Sonoridad (segunda medición, sobre el archivo ya corregido).
     medirSonoridad(archivo, log),
@@ -456,6 +486,7 @@ export async function correrQc(archivo: string, esp: Esperado, dirHoja: string, 
     duplicados(archivo, esp.inicioTarjeta, fps),
     congelados(archivo, esp.inicioTarjeta),
     hojaDeContacto(archivo, esp.momentos, dirHoja, log),
+    huecos(archivo),
   ]);
   const reglas: Regla[] = [];
 
@@ -497,26 +528,32 @@ export async function correrQc(archivo: string, esp: Esperado, dirHoja: string, 
   });
   const ratio = dups.entrada ? 1 - dups.salida / dups.entrada : 0;
   const cong = todosCongelados.filter((c) => c.dur >= OBJETIVO.maxCongelado);
-  reglas.push(...reglasDuplicados(ratio, cong, esp.duplicadosEsperados ?? 0, esp.duplicadosAviso === true));
+  let esperadoDup = esp.duplicadosEsperados ?? 0;
+  if (ratio > OBJETIVO.maxDuplicados + esperadoDup && esp.medirMaterial) esperadoDup = Math.max(esperadoDup, await esp.medirMaterial());
+  reglas.push(...reglasDuplicados(ratio, cong, esperadoDup, esp.duplicadosAviso === true), ...reglasHuecos(vacios));
 
-  // Subtítulos.
-  const sub = revisarSubtitulos(esp.formato, esp.grupos, esp.inicioTarjeta, esp.plataformas);
-  const soloForma = esp.ritmoSubtitulosAviso === true;
-  reglas.push({
-    id: "subtitulos", nombre: soloForma ? "Subtítulos legibles (forma)" : "Subtítulos legibles",
-    ok: (soloForma ? sub.malosForma : sub.malos).length === 0,
-    medido: { peorCaracteresLinea: sub.peorLinea, peorLineas: sub.peorLineas, peorCps: sub.peorCps, grupos: sub.grupos, caracteresPorLinea: sub.cpl },
-    objetivo: soloForma ? `≤ ${OBJETIVO.maxCaracteresLinea} car./línea, ≤ ${OBJETIVO.maxLineas} líneas` : `≤ ${OBJETIVO.maxCaracteresLinea} car./línea, ≤ ${OBJETIVO.maxLineas} líneas, ≤ ${OBJETIVO.maxCps} car./s`,
-    detalle: (soloForma ? sub.malosForma : sub.malos).slice(0, 12).join("\n") || undefined,
-  });
-  if (soloForma) {
-    const rapidos = sub.malos.filter((m) => !sub.malosForma.includes(m));
+  function agregarReglasSubtitulos() {
+    // Subtítulos.
+    const sub = revisarSubtitulos(esp.formato, esp.grupos, esp.inicioTarjeta, esp.plataformas);
+    const soloForma = esp.ritmoSubtitulosAviso === true;
+    const problemas = soloForma ? sub.malosForma : sub.malos;
     reglas.push({
-      id: "subtitulos-ritmo", nombre: "Ritmo de los subtítulos (voz del creador)", ok: rapidos.length === 0, aviso: true,
-      medido: { peorCps: sub.peorCps }, objetivo: `≤ ${OBJETIVO.maxCps} car./s (aviso: la voz original no se puede frenar)`,
-      detalle: rapidos.slice(0, 12).join("\n") || undefined,
+      id: "subtitulos", nombre: soloForma ? "Subtítulos legibles (forma)" : "Subtítulos legibles",
+      ok: problemas.length === 0,
+      medido: { peorCaracteresLinea: sub.peorLinea, peorLineas: sub.peorLineas, peorCps: sub.peorCps, grupos: sub.grupos, caracteresPorLinea: sub.cpl },
+      objetivo: soloForma ? `≤ ${OBJETIVO.maxCaracteresLinea} car./línea, ≤ ${OBJETIVO.maxLineas} líneas` : `≤ ${OBJETIVO.maxCaracteresLinea} car./línea, ≤ ${OBJETIVO.maxLineas} líneas, ≤ ${OBJETIVO.maxCps} car./s`,
+      detalle: problemas.slice(0, 12).join("\n") || undefined,
     });
+    if (soloForma) {
+      const rapidos = sub.malos.filter((m) => !sub.malosForma.includes(m));
+      reglas.push({
+        id: "subtitulos-ritmo", nombre: "Ritmo de los subtítulos (voz del creador)", ok: rapidos.length === 0, aviso: true,
+        medido: { peorCps: sub.peorCps }, objetivo: `≤ ${OBJETIVO.maxCps} car./s (aviso: la voz original no se puede frenar)`,
+        detalle: rapidos.slice(0, 12).join("\n") || undefined,
+      });
+    }
   }
+  agregarReglasSubtitulos();
 
   // Zonas seguras (cajas del compilador).
   const fuera = esp.cajas.filter((c) => !c.dentro);

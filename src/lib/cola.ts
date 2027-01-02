@@ -11,6 +11,7 @@
 import os from "node:os";
 import { db } from "./db";
 import { detectarReinicio, type Reinicio } from "./reinicio";
+import { anotarNegocio } from "./pertenencia";
 
 export const LEASE_MS = 90_000;
 export const LATIDO_MS = 15_000;
@@ -20,6 +21,8 @@ export const TIPOS = {
   "proyecto.importar": { motor: "voz", usaGpu: false, nombre: "Importar y alinear" },
   "clip.momentos": { motor: "voz", usaGpu: false, nombre: "Buscar momentos de una fuente" },
   "clip.importar": { motor: "voz", usaGpu: false, nombre: "Importar clip de material largo" },
+  "fotos.libres": { motor: "voz", usaGpu: false, nombre: "Fotos reales en las escenas" },
+  "grabacion.editar": { motor: "voz", usaGpu: false, nombre: "Editar una grabación" },
   "visual.reencuadrar": { motor: "voz", usaGpu: false, nombre: "Reencuadrar siguiendo la cara" },
   "demo.crear": { motor: "voz", usaGpu: false, nombre: "Demo de una página web" },
   // Anuncios → «Mira qué le funciona a otros»: bajar y escuchar los videos (CPU) y, en la fila de la
@@ -34,6 +37,10 @@ export const TIPOS = {
   // frenaban importar, clips, reencuadres y demos mientras esperaban; aquí sólo se esperan entre ellos.
   "proyecto.traducir": { motor: "tarjeta", usaGpu: true, nombre: "Versión en otro idioma" },
   "voz.disenar": { motor: "tarjeta", usaGpu: true, nombre: "Diseñar una voz" },
+  // Las muestras de las voces de estudio (ZONOS3 en Wan2GP, voces-estudio.ts): toda la tarjeta.
+  "voz.muestras": { motor: "mpt", usaGpu: true, nombre: "Muestras de voces de estudio" },
+  // Bajar los pesos de los modelos de IA (bajar-modelos.ts): horas de red y disco, sin la tarjeta; fila propia.
+  "modelos.bajar": { motor: "descargas", usaGpu: false, nombre: "Bajar los modelos de IA" },
   // Whisper puede usar la tarjeta: espera su turno con las demás voces.
   "voz.clonar": { motor: "tarjeta", usaGpu: true, nombre: "Aprender tu voz" },
   // Casi 16 GB de VRAM con gpu-solo: en la fila de MPT y Wan, que también usan toda la GPU.
@@ -47,6 +54,10 @@ export const TIPOS = {
   // Avatares (Wan2GP): también toda la GPU, en la misma fila.
   "avatar.proponer": { motor: "mpt", usaGpu: true, nombre: "Crear avatar" },
   "avatar.retocar": { motor: "mpt", usaGpu: true, nombre: "Retocar avatar" },
+  // Mejorar el retrato (post-proceso de Wan2GP): ampliar en CPU, no espera a la tarjeta.
+  // Su modelo 3D con esqueleto y movimientos (avatar3d.ts).
+  "avatar.3d": { motor: "mpt", usaGpu: true, nombre: "Avatar en 3D" },
+  "avatar.mejorar": { motor: "voz", usaGpu: false, nombre: "Mejorar avatar" },
   "presentador.generar": { motor: "mpt", usaGpu: true, nombre: "Presentador (avatar que habla)" },
   "avatar.actuar": { motor: "mpt", usaGpu: true, nombre: "Tu avatar en una escena" },
   "avatar.streamer": { motor: "mpt", usaGpu: true, nombre: "Tu avatar como streamer" },
@@ -54,9 +65,31 @@ export const TIPOS = {
   "avatar.escenas": { motor: "mpt", usaGpu: true, nombre: "Tu avatar en el video nuevo" },
   // Video nuevo «Equilibrado» o «Lo más real posible»: anima cada escena con Wan (animar-escenas.ts).
   "escenas.animar": { motor: "mpt", usaGpu: true, nombre: "Animando las escenas" },
+  // «Ver los dibujos antes» o con elementos: las imágenes de cada escena, y la pausa para aprobarlas (dibujos.ts).
+  "escenas.dibujar": { motor: "mpt", usaGpu: true, nombre: "Dibujando las escenas" },
+  // «Nuevo → Una escena de acción» (accion.ts): un cuadro por toma y su video, con Wan2GP.
+  "accion.crear": { motor: "mpt", usaGpu: true, nombre: "Escena de acción" },
+  // «Video de modelo» (video-modelo.ts): avatar, fotos en poses y tomas animadas; siguen la música y el render.
+  "modelo.crear": { motor: "mpt", usaGpu: true, nombre: "Video de modelo" },
+  // «One-shot» (one-shot.ts): una imagen y su clip continuo; con música, siguen la canción y el render.
+  "oneshot.crear": { motor: "mpt", usaGpu: true, nombre: "One-shot" },
+  // «Tu foto en video» (foto-video.ts): tu producto en tres tomas, o lo que pasa entre dos fotos.
+  "foto.video": { motor: "mpt", usaGpu: true, nombre: "Tu foto en video" },
   "escena.rehacer": { motor: "mpt", usaGpu: true, nombre: "Rehacer la toma" },
   // Imagen de una escena con IA (imagen-escena.ts): Z-Image o Qwen Edit en Wan2GP, toda la GPU.
   "escena.imagen": { motor: "mpt", usaGpu: true, nombre: "Imagen de una escena con IA" },
+  // Lo que pide ArtCraft (artcraft-motor/): imagen o video con los mismos modelos de Wan2GP, toda la GPU.
+  "artcraft.generar": { motor: "mpt", usaGpu: true, nombre: "Crear con ArtCraft" },
+  // Quitar el fondo desde ArtCraft (quitar-fondo.ts): BiRefNet en CPU, unos segundos, no espera a la tarjeta.
+  "artcraft.fondo": { motor: "voz", usaGpu: false, nombre: "Quitar el fondo (ArtCraft)" },
+  // De foto a 3D (foto3d.ts): ComfyUI con toda la tarjeta, en la misma fila que los workflows.
+  "foto3d.crear": { motor: "mpt", usaGpu: true, nombre: "De foto a 3D" },
+  // La versión liviana de un modelo 3D (liviano3d.ts): Blender con el procesador.
+  "modelo3d.liviano": { motor: "voz", usaGpu: false, nombre: "Versión liviana de un modelo 3D" },
+  // Varias fotos a la vez (fotos-lote.ts): fondo, color y medidas, con el procesador.
+  "fotos.lote": { motor: "voz", usaGpu: false, nombre: "Arreglar varias fotos" },
+  // Una voz de Kokoro pedida desde ArtCraft o desde «Música y voz»: CPU, unos segundos.
+  "artcraft.voz": { motor: "voz", usaGpu: false, nombre: "Crear una voz" },
   // ComfyUI (sección Workflows): toda la GPU, en la misma fila.
   "workflow.correr": { motor: "mpt", usaGpu: true, nombre: "Workflow de ComfyUI" },
   // Escenas 3D (Blender, Cycles en la GPU): en la misma fila que lo que usa toda la tarjeta.
@@ -83,12 +116,18 @@ export const TIPOS = {
   "juego.instalar": { motor: "voz", usaGpu: false, nombre: "Preparar Juegos" },
   // Tus juegos de consola (consola.ts): copiar el disco y sacar texturas y sonidos. Sólo CPU.
   "consola.abrir": { motor: "voz", usaGpu: false, nombre: "Abrir un juego de consola" },
+  // «Desde una carpeta» (brag-trabajo.ts): Claude Code de la persona, en CPU y en su propia fila para no frenar
+  // lo demás. `soloAMano`: gasta su suscripción, así que nunca se repite solo ni se pausa o relanza.
+  "brag.crear": { motor: "brag", usaGpu: false, soloAMano: true, nombre: "Video desde una carpeta" },
   "render.entregar": { motor: "render", usaGpu: true, nombre: "Render y QC" },
   "publicar.subir": { motor: "red", usaGpu: false, nombre: "Publicar en red" },
 } as const;
 export type TipoTrabajo = keyof typeof TIPOS;
-export const MOTORES = ["mpt", "voz", "render", "red", "tarjeta"] as const;
+export const MOTORES = ["mpt", "voz", "render", "red", "tarjeta", "brag", "descargas"] as const;
 export type Motor = (typeof MOTORES)[number];
+
+const PIDELO_DE_NUEVO = "Para volver a hacerlo, pídelo otra vez en «Nuevo video → Desde una carpeta».";
+export const soloAMano = (tipo: string) => "soloAMano" in (TIPOS[tipo as TipoTrabajo] ?? {});
 
 export type Payload = Record<string, unknown> & { cadena?: TipoTrabajo[] };
 
@@ -102,9 +141,12 @@ export const CORTADO_DOS_VECES = "Se cortó dos veces. Revísalo antes de relanz
 
 export async function encolar(proyectoId: string | null, tipo: TipoTrabajo, payload: Payload, prioridad = 0) {
   const t = TIPOS[tipo];
-  return db.trabajo.create({
+  const trabajo = await db.trabajo.create({
     data: { proyectoId, tipo, motor: t.motor, usaGpu: t.usaGpu, payload: payload as object, prioridad, maxIntentos: MAX_INTENTOS },
   });
+  // Lo de un video es del negocio del video; lo suelto, del que está en uso al pedirlo.
+  if (!proyectoId) anotarNegocio(`trabajo:${trabajo.id}`);
+  return trabajo;
 }
 
 export async function reclamar(motor: Motor, workerId: string) {
@@ -263,7 +305,9 @@ export function conIntentoAnterior(
  */
 export async function relanzar(id: string) {
   const RELANZABLES = ["fallido", "interrumpido", "cancelado"];
-  const t = await db.trabajo.findUnique({ where: { id }, select: { estado: true, error: true, etapa: true, log: true, iniciado: true, terminado: true, anteriores: true } });
+  const t = await db.trabajo.findUnique({ where: { id }, select: { tipo: true, estado: true, error: true, etapa: true, log: true, iniciado: true, terminado: true, anteriores: true, proyecto: { select: { estado: true } } } });
+  if (t?.proyecto?.estado === "papelera") throw new Error("Ese video está en la papelera. Restáuralo desde Mis videos y vuelve a intentar.");
+  if (t && soloAMano(t.tipo)) throw new Error(PIDELO_DE_NUEVO);
   if (!t || !RELANZABLES.includes(t.estado)) throw new Error("Sólo se relanzan trabajos fallidos, interrumpidos o cancelados");
   const r = await db.trabajo.updateMany({
     // El mismo estado que se leyó: si otro lo relanzó entre medio, no se repite el intento anterior.
@@ -282,7 +326,8 @@ export async function relanzar(id: string) {
  * venía después en su cadena espera: se crea recién cuando termine.
  */
 export async function pausar(id: string) {
-  const t = await db.trabajo.findUnique({ where: { id }, select: { estado: true } });
+  const t = await db.trabajo.findUnique({ where: { id }, select: { tipo: true, estado: true } });
+  if (t && soloAMano(t.tipo)) throw new Error("Este video no se puede pausar; si quieres, cancélalo.");
   if (!t || !["pendiente", "corriendo"].includes(t.estado)) throw new Error("Sólo se pausan trabajos en cola o en curso");
   const r = await db.trabajo.updateMany({
     where: { id, estado: t.estado },
@@ -352,7 +397,7 @@ export async function recuperarAlArrancar(): Promise<{ reinicio: Reinicio; inter
   for (const t of corriendo) {
     const vencido = !t.leaseUntil || t.leaseUntil < ahora;
     if (!reinicio.hubo && !vencido) continue; // otro worker vivo lo tiene
-    if (reinicio.hubo || t.usaGpu) {
+    if (reinicio.hubo || t.usaGpu || soloAMano(t.tipo)) {
       await db.trabajo.update({
         where: { id: t.id },
         data: {
@@ -397,7 +442,7 @@ export async function recuperarVencidos(): Promise<number> {
   for (const t of vencidos) {
     await db.trabajo.updateMany({
       where: { id: t.id, estado: "corriendo", leaseUntil: { lt: new Date() } },
-      data: t.usaGpu
+      data: t.usaGpu || soloAMano(t.tipo)
         ? { estado: "interrumpido", leaseUntil: null, terminado: new Date(), error: "Interrumpido: el worker que lo corría dejó de responder. Relánzalo cuando quieras." }
         : agotado(t)
           ? { estado: "interrumpido", leaseUntil: null, terminado: new Date(), error: CORTADO_DOS_VECES }

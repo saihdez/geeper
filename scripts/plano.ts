@@ -1,6 +1,6 @@
 /**
  * Animar una escena con Wan2GP desde la terminal (lo mismo que «Animar esta escena» en el proyecto, pero
- * sin la cola). Lógica en src/lib/plano.ts.
+ * sin la cola). Lógica en src/servicios/plano.ts.
  *
  *   pnpm tsx scripts/plano.ts --estado                                  instalación y modelos de Wan2GP
  *   pnpm tsx scripts/plano.ts <slug> <escena> --probar [opciones]       valida con wgp.py --dry-run, sin GPU
@@ -12,7 +12,7 @@
  * <escena> es el id (p. ej. e03) o el número en la línea de tiempo (1 = la primera).
  */
 import { db } from "../src/lib/db";
-import { generarPlanoEscena, probarPlanoEscena, type OpcionesPlano } from "../src/lib/plano";
+import { generarPlanoEscena, probarPlanoEscena, type OpcionesPlano } from "../src/servicios/plano";
 import { camaraDe } from "../src/lib/prompt-camara";
 import { versionDeProyecto } from "../src/lib/render";
 import { dirProyecto } from "../src/lib/rutas";
@@ -24,7 +24,7 @@ function leerBanderas(args: string[]) {
   for (let i = 0; i < args.length; i++) {
     const a = args[i]!;
     if (!a.startsWith("--")) pos.push(a);
-    else if (["--probar", "--sin-imagen", "--estado"].includes(a)) op[a.slice(2)] = "1";
+    else if (["--probar", "--sin-imagen", "--estado", "--mejorar"].includes(a)) op[a.slice(2)] = "1";
     else {
       const v = args[++i];
       if (v === undefined) throw new Error(`Falta el valor de ${a}`);
@@ -49,7 +49,7 @@ async function main() {
     return;
   }
   const [slug, escena] = pos;
-  if (!slug || !escena) throw new Error("Uso: <slug> <escena> [--probar] [--modelo rapido|ti2v|i2v|ltx2] [--prompt …] [--segundos N] … (o --estado)");
+  if (!slug || !escena) throw new Error("Uso: <slug> <escena> [--probar] [--modelo rapido|ti2v|i2v|ltx2] [--prompt …] [--mejorar] [--segundos N] … (o --estado)");
   const opciones: OpcionesPlano = {
     modelo: op.modelo,
     prompt: op.prompt,
@@ -58,6 +58,7 @@ async function main() {
     pasos: num(op.pasos),
     negativo: op.negativo,
     sinImagen: Boolean(op["sin-imagen"]),
+    mejorar: Boolean(op.mejorar),
     camara: camaraDe(op),
   };
   const fila = await db.proyecto.findUniqueOrThrow({ where: { slug } });

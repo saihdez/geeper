@@ -44,17 +44,3 @@ export function compararFotos(antes: Foto, ahora: Foto): Reporte {
     repetir: mejor && mejor.vistas >= POCOS_DATOS ? mejor.titulo : null,
   };
 }
-
-const dia = (iso: string) => new Date(iso).toLocaleDateString("es", { day: "numeric", month: "long" });
-
-/** Las frases del bloque de Resultados; juntas son lo que copia «Copiar resumen». */
-export function frasesReporte(r: Reporte): string[] {
-  const n = (x: number) => x.toLocaleString("es");
-  return [
-    `Del ${dia(r.desde)} al ${dia(r.hasta)}.`,
-    r.publicados === 1 ? "Publicaste 1 video." : `Publicaste ${r.publicados} videos.`,
-    r.ganadas === null ? "Vistas nuevas: sin dato todavía." : `Vistas nuevas: ${n(r.ganadas)}, contando ${r.comparados === 1 ? "1 video que ya tenía cifra" : `${r.comparados} videos que ya tenían cifra`}.`,
-    ...(r.creciente ? [`El que más creció: «${r.creciente.titulo}» (+${n(r.creciente.ganadas)}).`] : []),
-    ...(r.repetir ? [`Conviene repetir el mensaje de «${r.repetir}».`] : []),
-  ];
-}

@@ -1,0 +1,5 @@
+{
+  "private": true,
+  "type": "module",
+  "description": "Funciones de Vercel de geeper.vercel.app (puente de OAuth). ESM: los imports relativos llevan .js."
+}

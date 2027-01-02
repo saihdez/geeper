@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { datosEjemplo } from "@/lib/anuncios/ejemplo";
-import { pedirIdeas } from "@/lib/anuncios/ideas";
-import type { EjecutorLlm } from "@/lib/llm-local";
-import { proponerTitulos } from "@/lib/titulos";
+import { pedirIdeas } from "@/servicios/anuncios/ideas";
+import type { EjecutorLlm } from "@/servicios/llm-local";
+import { proponerTitulos } from "@/servicios/titulos";
 
 describe("WEB-02: la IA local no piensa en voz alta ni se queda en la tarjeta", () => {
   it("títulos: think false y keep_alive 0 (por llm-local, GPU-09)", async () => {

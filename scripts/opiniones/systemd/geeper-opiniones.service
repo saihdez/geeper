@@ -1,0 +1,13 @@
+[Unit]
+Description=Geeper · planes privados y publicación de mejoras aprobadas
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/dev/dimerso/products/geeper
+EnvironmentFile=-%h/.config/geeper/opiniones.env
+Nice=15
+IOSchedulingClass=idle
+UMask=0077
+ExecStart=/bin/bash -lc 'if [ -s "$HOME/.nvm/nvm.sh" ]; then source "$HOME/.nvm/nvm.sh"; nvm use 24 >/dev/null; fi; exec bash scripts/opiniones/vuelta.sh'
+TimeoutStartSec=3h

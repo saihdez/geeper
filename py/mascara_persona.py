@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Máscara de la persona en cada cuadro de un video («Cambiar la persona», src/lib/rehacer.ts).
+"""Máscara de la persona en cada cuadro de un video («Cambiar la persona», src/servicios/rehacer.ts).
 
 Uso (con el Python de Wan2GP y la carpeta de Wan2GP como cwd):
   <python de Wan2GP> -I py/mascara_persona.py <dir Wan2GP> <video.mp4> <mascara.mp4> <ffmpeg> [palabra]

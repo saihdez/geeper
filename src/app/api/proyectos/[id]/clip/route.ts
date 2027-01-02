@@ -53,17 +53,23 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   });
 }
 
-async function usarClip(req: Request, id: string, slug: string, dir: string, form: Map<string, string>, archivo: ArchivoRecibido | undefined) {
+function validarSubida(form: Map<string, string>, archivo: ArchivoRecibido | undefined) {
   const escena = form.get("escena") ?? "";
   const pista = form.get("pista") ?? "";
   if (!archivo || !archivo.bytes) throw new Error("Falta el archivo");
   // Un logo de Illustrator, PDF, EPS o Affinity entra como SVG (lo convierte VectorCraft).
   const vector = esVector(archivo.nombre);
-  let ext = path.extname(archivo.nombre).toLowerCase();
+  const ext = path.extname(archivo.nombre).toLowerCase();
   const libre = Boolean(pista);
   if (!vector && !IMAGEN.has(ext) && !VIDEO.has(ext) && !(libre && AUDIO.has(ext))) throw new Error(`Formato no admitido: ${ext || "sin extensión"}`);
   if (!libre && !escena) throw new Error("Falta la escena o la pista");
   const licencia = (form.get("licencia") ?? "").trim() || LICENCIAS.archivo!;
+  return { escena, pista, archivo, vector, ext, libre, licencia };
+}
+
+async function usarClip(req: Request, id: string, slug: string, dir: string, form: Map<string, string>, recibido: ArchivoRecibido | undefined) {
+  const { escena, pista, archivo, vector, ext: original, libre, licencia } = validarSubida(form, recibido);
+  let ext = original;
   // SVG y logos vectoriales (hasta 20 MB) sí se leen: hay que revisarlos o convertirlos.
   let datos: Buffer | null = ext === ".svg" || vector ? await fs.readFile(archivo.ruta) : null;
   let avisosVector: string[] = [];

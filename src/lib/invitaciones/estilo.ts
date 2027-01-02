@@ -15,7 +15,7 @@ export interface Estilo {
   textos: Required<{ [K in keyof TextosTema]: string }>;
 }
 
-const TEXTOS_BASE = { pista: "Toca el sello para abrir", saludo: "¡Hola!", cancion: "Nuestra canción", faltan: "Faltan", ubicacion: "Ubicación", dress: "Dress code", rsvp: "Confirma tu asistencia", regalos: "Regalos" };
+const TEXTOS_BASE = { pista: "Toca el sello para abrir", saludo: "¡Hola!", cancion: "Nuestra canción", faltan: "Faltan", ubicacion: "Ubicación", dress: "Dress code", rsvp: "Confirma tu asistencia", regalos: "Regalos", cronograma: "Itinerario" };
 
 export function estiloDe(inv: Pick<Invitacion, "plantilla" | "tema" | "tipo">): Estilo {
   const t = inv.plantilla === "tema" ? inv.tema : undefined;

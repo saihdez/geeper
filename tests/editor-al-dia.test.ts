@@ -20,7 +20,7 @@ describe("al día por contenido (UX-21)", () => {
   it("el editor y la portada deciden con el hash, no con el número", () => {
     const ed = leer("editor-proyecto.tsx");
     expect(ed).not.toContain("render.versionNumero !== fila.versionActual");
-    expect(ed).toContain("Con cambios sin exportar");
+    expect(ed).toContain('{te("conCambiosSinExportar")}');
     expect(leer("panel-portada.tsx")).toContain("!alDia(e.elegida.version)");
   });
 });

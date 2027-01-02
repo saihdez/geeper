@@ -253,8 +253,8 @@ background:radial-gradient(circle,color-mix(in srgb,var(--acento) 34%,transparen
 .camino path{fill:none;stroke-linecap:round;stroke-linejoin:round}
 .camino-uno{stroke:color-mix(in srgb,var(--acento) 80%,${oscuro(40)})}
 .camino-dos{stroke:color-mix(in srgb,var(--acento) 45%,transparent)}
-.camino .brote{fill:color-mix(in srgb,var(--acento) 55%,transparent);stroke:var(--acento);stroke-width:1.2;transform-box:fill-box;transform-origin:center;transform:scale(0);transition:transform .5s cubic-bezier(.3,1.6,.5,1)}
-.camino .brote.sale{transform:scale(1)}
+.camino .brote{fill:color-mix(in srgb,var(--acento) 55%,transparent);stroke:var(--acento);stroke-width:1.2;transform-box:fill-box;transform-origin:center;transform:scale(.5);opacity:0;transition:transform .5s cubic-bezier(.3,1.6,.5,1),opacity .2s ease}
+.camino .brote.sale{transform:scale(1);opacity:1}
 .resto>.tarjeta,.resto>.pie{position:relative;z-index:1}
 .resto>.tarjeta{margin:64px 0}
 .tarjeta.aparece{transform:translateY(30px) scale(.94) rotate(var(--giro,0deg));transform-origin:var(--desde,50%) 0}

@@ -2,6 +2,7 @@
 import { z } from "zod";
 import { FilaVariante, MAX_FILAS } from "./tabla";
 import { IDS_SECCION } from "../paquetes/secciones";
+import { IdProducto } from "../productos";
 import { BOTONES_CTA, CATEGORIAS_SENSIBLES, IDS_UBICACION, MARCOS, OBJETIVOS, UNIDADES_PRUEBA, VARIABLES_PRUEBA } from "./catalogo";
 
 const claves = <T extends Record<string, unknown>>(o: T) => Object.keys(o) as [keyof T & string, ...(keyof T & string)[]];
@@ -44,18 +45,24 @@ export const Afirmacion = z.object({
 });
 export type Afirmacion = z.infer<typeof Afirmacion>;
 
-/** Productos de Dimerso a los que puede pertenecer una campaña (slugs de la consola). */
-export const PRODUCTOS_DIMERSO = { farol: "Farol", booka: "Booka", delfin: "Delfín" } as const;
-export const ProductoDimerso = z.enum(claves(PRODUCTOS_DIMERSO));
-export type ProductoDimerso = z.infer<typeof ProductoDimerso>;
+/**
+ * El producto al que pertenece una campaña: el id de uno de los repos de la persona (src/lib/productos.ts),
+ * que es también su slug en la consola. El campo guardado se sigue llamando `productoDimerso`.
+ */
+export const ProductoDimerso = IdProducto;
+export type ProductoDimerso = IdProducto;
 
 /** Tope del gasto (unidades mayores): en centésimas cabe en el máximo del contrato de la consola. */
 export const MAX_GASTO = 10_000_000;
 
 export const Brief = z.object({
   marca: Texto(120),
-  /** De qué producto de Dimerso es la campaña; null = de otro negocio. Lo ve la consola. */
+  /** De qué producto (repo) de la persona es la campaña; null = de ninguno. Lo ve la consola. */
   productoDimerso: ProductoDimerso.nullable().default(null),
+  /** De qué negocio de «Mis negocios» es (src/lib/marketing): de ahí salen estilo, cuentas, web y metas. */
+  negocioId: z.string().max(60).nullable().default(null),
+  /** Qué producto del catálogo de ese negocio vende; null = el negocio en general. */
+  productoNegocio: z.string().max(40).nullable().default(null),
   producto: Texto(200),
   objetivo: z.enum(claves(OBJETIVOS)).default("trafico"),
   audiencia: Texto(1000),
@@ -72,6 +79,8 @@ export const Brief = z.object({
 export type Brief = z.infer<typeof Brief>;
 
 export const Concepto = z.object({
+  productoNegocio: z.string().max(40).optional(),
+  destinoProducto: z.string().max(500).optional(),
   id: Id,
   nombre: z.string().min(1).max(80),
   marco: z.enum(claves(MARCOS)).default("ninguno"),
@@ -142,6 +151,7 @@ export type Prueba = z.infer<typeof Prueba>;
  * plan: no sube nada. La subida se programa al publicar el video (docs/PUBLICAR.md).
  */
 export const EntradaCalendario = z.object({
+  interna: z.boolean().optional(),
   id: Id,
   conceptoId: Id,
   ubicacion: IdUbicacion,
@@ -152,8 +162,25 @@ export const EntradaCalendario = z.object({
   /** El texto para publicar (descripción y etiquetas) o lo que hay que hacer ese día. */
   nota: Texto(600),
   hecho: z.boolean().default(false),
+  /**
+   * «Aprueba la semana» (piloto, src/servicios/marketing/piloto.ts): en qué cuenta y con qué render se publica. El
+   * worker lo publica cuando llega la hora; null = sin aprobar.
+   */
+  aprobada: z
+    .object({ cuentaId: z.string().min(1).max(60), renderId: z.string().min(1).max(60), titulo: z.string().max(100), descripcion: z.string().max(5000), en: z.string(), sello: z.string().optional(), instante: z.string().optional(), privacidad: z.string().optional() })
+    .nullable()
+    .default(null),
+  /** La publicación que salió de esta fecha; null = todavía no. */
+  publicacionId: z.string().max(60).nullable().default(null),
+  /** Si el piloto no pudo publicarla, por qué (en palabras simples). */
+  error: Texto(300),
 });
 export type EntradaCalendario = z.infer<typeof EntradaCalendario>;
+
+/** La nota identifica las tareas de revisión guardadas por versiones anteriores. */
+export function esTareaInterna(e: { interna?: boolean; nota?: string }): boolean {
+  return !!e.interna || /^Revisión:\s/i.test(e.nota ?? "");
+}
 
 /**
  * Lo real del producto de Dimerso de la campaña, de su ficha (content/v1, «Traer lo real»). Los hechos

@@ -17,6 +17,7 @@ import { readFileSync } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { datosPorDefecto, ESCRITORIO } from "./plataforma";
+import { sha256Archivo } from "./archivos";
 import { dirDatos, rutaBaseDatos } from "./rutas";
 
 export const CONSERVAR = 7;
@@ -151,7 +152,7 @@ function excluido(rel: string, esDir: boolean): boolean {
   return false;
 }
 
-/** Copia `origen` en `destino`; lo que está igual en `anterior` (tamaño y fecha) se enlaza en vez de copiarse. */
+/** Copia `origen` en `destino`; lo que está igual en `anterior` (tamaño, fecha y contenido) se enlaza en vez de copiarse. */
 async function copiarCarpeta(origen: string, destino: string, anterior: string | null) {
   const cuenta = { archivos: 0, copiados: 0, enlazados: 0 };
   async function recorrer(rel: string) {
@@ -172,7 +173,8 @@ async function copiarCarpeta(origen: string, destino: string, anterior: string |
       if (anterior) {
         const prev = path.join(anterior, r);
         const sp = await fs.stat(prev).catch(() => null);
-        if (sp && sp.size === st.size && Math.floor(sp.mtimeMs / 1000) === Math.floor(st.mtimeMs / 1000)) {
+        if (sp && sp.size === st.size && Math.floor(sp.mtimeMs / 1000) === Math.floor(st.mtimeMs / 1000)
+          && await sha256Archivo(src) === await sha256Archivo(prev)) {
           try {
             await fs.link(prev, dst);
             cuenta.enlazados++;

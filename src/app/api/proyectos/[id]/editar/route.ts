@@ -1,8 +1,9 @@
-import { guardarProyecto } from "@/lib/almacen";
+import { guardarEncima } from "@/lib/almacen";
 import { db } from "@/lib/db";
 import { aplicarEdicion, Edicion } from "@/lib/ediciones";
 import { json, manejar } from "@/lib/http";
-import { versionDeProyecto } from "@/lib/render";
+class SinCambios extends Error {}
+class OtraVersion extends Error {}
 
 const NOTAS: Record<Edicion["tipo"], string> = {
   corregirSubtitulo: "Subtítulo corregido",
@@ -44,20 +45,28 @@ const NOTAS: Record<Edicion["tipo"], string> = {
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
   return manejar(async () => {
     const { id } = await ctx.params;
-    const cuerpo = (await req.json()) as { ediciones?: unknown[]; edicion?: unknown };
+    const cuerpo = (await req.json()) as { ediciones?: unknown[]; version?: number; edicion?: unknown };
     const lista = (cuerpo.ediciones ?? [cuerpo.edicion]).map((e) => Edicion.parse(e));
     if (!lista.length) throw new Error("Sin ediciones");
     if (lista.some((e) => e.tipo === "cambiarPlantilla")) {
       const slug = lista.find((e) => e.tipo === "cambiarPlantilla")!;
       if (slug.tipo === "cambiarPlantilla" && !(await db.plantilla.findUnique({ where: { slug: slug.plantilla } }))) throw new Error("No existe esa plantilla");
     }
-    let { p } = await versionDeProyecto(id);
-    const antes = JSON.stringify(p);
-    for (const e of lista) p = aplicarEdicion(p, e);
-    // UX-18: si nada cambió (no había muletillas ni pausas largas), no se crea una versión igual.
-    if (JSON.stringify(p) === antes) return json({ sinCambios: true });
     const nota = [...new Set(lista.map((e) => NOTAS[e.tipo]))].join(", ");
-    const numero = await guardarProyecto(id, p, nota);
-    return json({ version: numero });
+    try {
+      const numero = await guardarEncima(id, nota, (actual, version) => {
+        if (cuerpo.version !== undefined && cuerpo.version !== version) throw new OtraVersion();
+        const antes = JSON.stringify(actual);
+        let p = actual;
+        for (const e of lista) p = aplicarEdicion(p, e);
+        if (JSON.stringify(p) === antes) throw new SinCambios();
+        return p;
+      });
+      return json({ version: numero });
+    } catch (e) {
+      if (e instanceof SinCambios) return json({ sinCambios: true });
+      if (e instanceof OtraVersion) return json({ error: "El video cambió en otra ventana. Revisa la última versión y vuelve a guardar." }, 409);
+      throw e;
+    }
   });
 }

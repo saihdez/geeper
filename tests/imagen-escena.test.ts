@@ -13,7 +13,7 @@ vi.hoisted(() => {
 
 import { LICENCIA_RETOQUE, LICENCIA_RETRATO, MODELO_RETOQUE, MODELO_RETRATO } from "@/lib/avatares";
 import type { Asset } from "@/lib/esquema";
-import { ajustesImagenEscena, PedidoImagenEscena, ponerImagen, probarImagenEscena, RESOLUCION_IMAGEN } from "@/lib/imagen-escena";
+import { ajustesImagenEscena, PedidoImagenEscena, ponerImagen, probarImagenEscena, RESOLUCION_IMAGEN } from "@/servicios/imagen-escena";
 import { usoComercial } from "@/lib/licencias";
 import { proyectoDePrueba } from "./fixtures";
 

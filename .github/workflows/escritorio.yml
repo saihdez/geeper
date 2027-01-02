@@ -35,18 +35,23 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 24
           cache: pnpm
+      # Para armar Islote (islote/), que va dentro del instalador.
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          dotnet-version: 10.0.x
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec prisma generate
       - run: pnpm typecheck
       # Las pruebas que no dependen del estudio de desarrollo (ffmpeg en ~/.local, mpt_acabado, WSL):
       # las de la app de escritorio, que tienen que pasar en Windows y en macOS.
       - run: pnpm test:escritorio
+      - run: pnpm exec vitest run tests/migracion-campanas.test.ts
       # Las de la carcasa y del empaquetado (escritorio/, scripts/escritorio/), también en los dos sistemas.
       - run: pnpm exec vitest run tests/escritorio-carcasa.test.ts tests/escritorio-actualizar.test.ts tests/escritorio-armado.test.ts tests/escritorio-vigia.test.ts tests/escritorio-probar-app.test.ts tests/ci-escritorio.test.ts
       # Versión y canal de actualizaciones (escritorio/actualizar.ts): cada build de integración lleva una
@@ -55,7 +60,7 @@ jobs:
       - name: Versión y canal de actualizaciones
         shell: bash
         run: |
-          # Windows y el AppImage de Linux se actualizan solos: en macOS hace falta una firma de pago.
+          # Windows, macOS y el AppImage de Linux se actualizan solos (macOS con escritorio/actualizar-mac.ts).
           canal=""
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             echo "GEEPER_VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
@@ -64,18 +69,19 @@ jobs:
             echo "GEEPER_VERSION=0.1.$GITHUB_RUN_NUMBER" >> "$GITHUB_ENV"
             canal="https://github.com/$GITHUB_REPOSITORY/releases/download/integracion"
           fi
-          if [[ "$RUNNER_OS" != macOS && -n "$canal" ]]; then echo "GEEPER_ACTUALIZACIONES=$canal" >> "$GITHUB_ENV"; fi
+          if [[ -n "$canal" ]]; then echo "GEEPER_ACTUALIZACIONES=$canal" >> "$GITHUB_ENV"; fi
       - run: pnpm escritorio:empaquetar
       # Ramas de integración (por push o con «Run workflow» sobre la rama): el instalador pasa al job
       # «integracion» (abajo), que es el que escribe la release.
       # Este job corre pnpm install y el empaquetado con el token sólo de lectura.
       - if: startsWith(github.ref, 'refs/heads/integracion/')
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: integracion-${{ github.run_id }}-${{ matrix.os }}
           path: |
             dist-escritorio/*.exe
             dist-escritorio/*.dmg
+            dist-escritorio/*.zip
             dist-escritorio/*.AppImage
             dist-escritorio/*.deb
             dist-escritorio/*.blockmap
@@ -84,12 +90,13 @@ jobs:
           retention-days: 1
           compression-level: 0
       - if: "!(startsWith(github.ref, 'refs/heads/integracion/'))"
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: geeper-${{ matrix.os }}
           path: |
             dist-escritorio/*.exe
             dist-escritorio/*.dmg
+            dist-escritorio/*.zip
             dist-escritorio/*.AppImage
             dist-escritorio/*.deb
             dist-escritorio/*.blockmap
@@ -115,16 +122,16 @@ jobs:
       actions: write
     steps:
       # Para subir instalar-linux.sh junto al AppImage.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           sparse-checkout: scripts/escritorio/instalar-linux.sh
           sparse-checkout-cone-mode: false
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           pattern: integracion-${{ github.run_id }}-*
           merge-multiple: true
           path: dist-escritorio
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           tag_name: integracion
           name: Integración (último build)
@@ -134,10 +141,10 @@ jobs:
           files: |
             dist-escritorio/*.exe
             dist-escritorio/*.dmg
+            dist-escritorio/*.zip
             dist-escritorio/*.AppImage
             dist-escritorio/*.deb
             dist-escritorio/*.blockmap
-            dist-escritorio/latest*.yml
       # Cada build tiene otro nombre (lleva su versión): se borran los instaladores viejos (~300 MB cada uno).
       # Los .blockmap viejos (unos KB) se quedan: con ellos la app baja sólo lo que cambió.
       - name: Borrar los instaladores viejos de la release
@@ -145,7 +152,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           # Sólo los del sistema que se armó ahora: si la Mac falló, el .dmg anterior se queda.
-          for ext in exe dmg AppImage deb; do
+          for ext in exe dmg zip AppImage deb; do
             nuevo=$(cd dist-escritorio && ls *."$ext" 2>/dev/null) || continue
             gh release view integracion -R "${{ github.repository }}" --json assets -q '.assets[].name' \
               | grep "\.$ext\$" | grep -vxF "$nuevo" | grep -v '^Geeper-instalar-' \
@@ -164,6 +171,12 @@ jobs:
           [ -e Geeper-instalar-linux-x64.AppImage ] && cp scripts/escritorio/instalar-linux.sh instalar-linux.sh && fijos+=(instalar-linux.sh)
           [ ${#fijos[@]} -gt 0 ] || { echo "No se armó ningún instalador"; exit 1; }
           gh release upload integracion "${fijos[@]}" --clobber -R "${{ github.repository }}"
+      # El aviso de versión nueva (latest*.yml) va al final, cuando los instaladores ya están en la release: si
+      # fuera con ellos, una app que mira justo en ese momento ve la versión nueva y su instalador da 404.
+      - name: Anunciar la versión nueva
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload integracion dist-escritorio/latest*.yml --clobber -R "${{ github.repository }}"
       - name: Borrar el artefacto de paso
         if: always()
         env:
@@ -181,15 +194,16 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           path: dist-escritorio
           merge-multiple: true
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           files: |
             dist-escritorio/*.exe
             dist-escritorio/*.dmg
+            dist-escritorio/*.zip
             dist-escritorio/*.AppImage
             dist-escritorio/*.deb
             dist-escritorio/*.blockmap

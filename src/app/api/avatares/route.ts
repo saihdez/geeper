@@ -7,13 +7,20 @@ import { retoquesVisibles } from "@/lib/asistente-avatar";
 import { encolar } from "@/lib/cola";
 import { db } from "@/lib/db";
 import { json, manejar } from "@/lib/http";
+import { conNegocio } from "@/lib/pertenencia";
 import { guardarImagenSubida } from "@/lib/imagen-subida";
+import { imagenElegida } from "@/servicios/modelos-ia";
+import { personaDe } from "@/servicios/video-modelo";
 import { revisarWan2gp } from "@/lib/instalar-wan2gp";
 import { LOOKS, LUCES, NOMBRES } from "@/lib/prompt-camara";
 
 export const dynamic = "force-dynamic";
 
 const FOTOS = new Set([".png", ".jpg", ".jpeg", ".webp"]);
+
+/** Con un retrato nuevo se usa el modelo elegido; para retoques desde una foto, Qwen Edit manda (DECISIONES §81). */
+const conModelo = <T extends { descripcion: string }>(pedido: T, modelo: string | null) =>
+  (!pedido.descripcion.trim() || !modelo ? pedido : { ...pedido, modelo });
 
 /** Biblioteca de avatares y lo que hace falta para crear uno (estilos, fondos, luces, looks). */
 export async function GET() {
@@ -22,15 +29,18 @@ export async function GET() {
     const sel = { id: true, tipo: true, estado: true, etapa: true, progreso: true, error: true, payload: true, creado: true } as const;
     const avatares = await listarAvatares();
     const proponer = await db.trabajo.findMany({ where: { tipo: "avatar.proponer", estado: { in: ["pendiente", "corriendo"] } }, orderBy: { creado: "desc" }, select: sel });
-    // Retoques: el más nuevo de cada avatar, también si falló después de su último cambio (UX-13).
+    // Retoques y mejoras: el más nuevo de cada avatar, también si falló después de su último cambio (UX-13).
     const retocar = retoquesVisibles(
-      await db.trabajo.findMany({ where: { tipo: "avatar.retocar", estado: { in: ["pendiente", "corriendo", "fallido"] } }, orderBy: { creado: "desc" }, take: 100, select: sel }),
+      await db.trabajo.findMany({ where: { tipo: { in: ["avatar.retocar", "avatar.mejorar"] }, estado: { in: ["pendiente", "corriendo", "fallido"] } }, orderBy: { creado: "desc" }, take: 100, select: sel }),
       Object.fromEntries(avatares.map((a) => [a.id, a.actualizado])),
     );
-    const trabajos = [...proponer, ...retocar];
+    // El último pedido de 3D de cada avatar.
+    const en3d = await db.trabajo.findMany({ where: { tipo: "avatar.3d" }, orderBy: { creado: "desc" }, take: 100, select: sel });
+    const ultimo3d = [...new Map(en3d.reverse().map((t) => [(t.payload as { avatar?: string }).avatar, t])).values()].filter((t) => ["pendiente", "corriendo", "fallido"].includes(t.estado));
+    const trabajos = [...proponer, ...retocar, ...ultimo3d];
     return json({
       wan2gp: { listo: !w.falta, falta: w.falta, instalando: w.corriendo },
-      avatares: avatares.map(vistaAvatar),
+      avatares: conNegocio(avatares.map((a) => ({ ...vistaAvatar(a), posa: personaDe(a) !== null })), (a) => `avatares:${a.id}`),
       estilos: Object.entries(ESTILOS).map(([id, e]) => ({ id, nombre: e.nombre, detalle: e.detalle })),
       fondos: Object.entries(FONDOS).map(([id, f]) => ({ id, nombre: f.nombre })),
       luces: Object.keys(LUCES).map((id) => ({ id, nombre: NOMBRES.luz[id as keyof typeof LUCES] })),
@@ -51,7 +61,10 @@ export async function POST(req: Request) {
     const w = revisarWan2gp();
     if (w.falta) throw new Error("Falta instalar Wan2GP: ve a Sistema y pulsa «Instalar» en «Wan2GP».");
     const form = await req.formData();
-    const pedido = Pedido.parse(JSON.parse(String(form.get("pedido") ?? "{}")));
+    const base = Pedido.parse(JSON.parse(String(form.get("pedido") ?? "{}")));
+    // El modelo se lee de la elección guardada (no del formulario): así «Hacer otras 4» usa el mismo que dibujó.
+    const elegido = await imagenElegida("retrato");
+    const pedido = conModelo(base, elegido);
     const foto = form.get("foto");
     let rutaFoto: string | undefined;
     let consentimiento: { texto: string; fecha: string } | undefined;

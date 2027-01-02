@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { json, manejar } from "@/lib/http";
-import { borrarApp, guardarApp, resumenApps } from "@/lib/redes/credenciales";
-import { REDES_IDS } from "@/lib/redes/tipos";
+import { borrarApp, guardarApp, resumenApps } from "@/servicios/redes/credenciales";
+import { REDES_IDS } from "@/servicios/redes/tipos";
 
 export const dynamic = "force-dynamic";
 

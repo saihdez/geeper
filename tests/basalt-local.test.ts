@@ -39,7 +39,7 @@ Object.assign(process.env, {
   GEEPER_BASALT_RAM_GB: "0",
   GEEPER_BASALT_VRAM_MIB: "0",
 });
-const m = await import("@/lib/basalt-local");
+const m = await import("@/servicios/basalt-local");
 const largo = "a".repeat(m.LARGO_PARA_BASALT);
 
 beforeEach(() => {

@@ -1,10 +1,10 @@
-import { ggufElegido } from "@/lib/modelos-ia";
+import { ggufElegido } from "@/servicios/modelos-ia";
 import { z } from "zod";
 import { tomarGpu } from "@/lib/gpu";
 import { json, manejar } from "@/lib/http";
 import { Tipo } from "@/lib/invitaciones/esquema";
 import { leerMensajes, promptMensaje } from "@/lib/invitaciones/mensaje";
-import { preguntarLlama } from "@/lib/llama-local";
+import { preguntarLlama } from "@/servicios/llama-local";
 
 export const dynamic = "force-dynamic";
 

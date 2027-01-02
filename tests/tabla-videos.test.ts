@@ -28,11 +28,11 @@ describe("leerTabla", () => {
   it("avisa de filas sin tema, frases finales largas y más de 50 videos", () => {
     const largas = leerTabla(`Tema\tFinal\n\tsin tema\nX\t${"a".repeat(80)}`);
     expect(largas.filas[0]!.cta).toHaveLength(60);
-    expect(largas.avisos.join(" ")).toMatch(/fila 2 no tiene tema/);
-    expect(largas.avisos.join(" ")).toMatch(/muy larga/);
+    expect(largas.avisos).toContainEqual({ clave: "filaSinTema", fila: 2 });
+    expect(largas.avisos).toContainEqual({ clave: "finalLargo", tema: "X", max: 60 });
     const muchas = leerTabla(Array.from({ length: 60 }, (_, i) => `Tema ${i}`).join("\n"));
     expect(muchas.filas).toHaveLength(MAX_FILAS);
-    expect(muchas.avisos.join(" ")).toMatch(/primeros 50/);
+    expect(muchas.avisos).toContainEqual({ clave: "demasiadas", n: 60, max: 50 });
   });
 });
 

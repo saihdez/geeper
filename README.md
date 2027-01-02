@@ -6,6 +6,16 @@ El estudio de video local de Dimerso: de un tema a un short terminado, **editabl
 calidad. Corre en una sola PC con GPU, US$0 al mes, sin nube. Ver `docs/PRODUCTO.md` (qué es y hacia dónde va),
 `docs/DECISIONES.md` (lo que cambió y por qué) y `MODELOS.md` (licencias).
 
+## Trabajo, campañas y recuperación
+
+- **Inicio** muestra todas las herramientas de Crear, Editar y Publicar. Puedes buscarlas por nombre o entrar directamente a Biblioteca, Apps y ShadyAI. Si tienes varias marcas, pulsa el nombre junto a **Mi negocio** para elegir otra sin salir de Inicio. Pulsa **Mi negocio** para editar tus marcas o agregar una.
+- En **Mi negocio → Identidades**, pulsa **Marca** o **Colores** para plegar cada sección. **Ocultar editor** conserva lo escrito mientras sigues en esa identidad. Para retirarla, elige **⋯ → Eliminar identidad** y confirma. Puedes recuperarla en **Papelera de identidades**. Los proyectos y marcas que ya la usan conservan su diseño.
+- En **Trabajos**, el avance es el promedio de la cola activa. Cambia cuando entran o salen tareas.
+- En **Anuncios → Aprueba la semana**, revisa la entrega, la cuenta y su privacidad. La barra semanal cuenta las publicaciones confirmadas. Cada combinación de entrega y cuenta admite un único envío.
+- Retira una aprobación anterior para confirmar de nuevo si cambiaste la cuenta, el video o la privacidad. En el asistente, la confirmación aparece cuando el video ya está preparado.
+- En **Mis videos → Papelera** se restauran los proyectos archivados con su historial. Los archivos antiguos que ya habían perdido las filas de SQLite requieren una copia previa.
+- El [manual de escritorio](docs/ESCRITORIO.md#compatibilidad-y-datos) describe las columnas opcionales y la comprobación de actualización. Para verificar las dos salidas en la misma copia, ejecuta primero `pnpm web:armar`, después `pnpm build` y finalmente `node scripts/comprobar-salida.mjs`. Ambas compilaciones usan `.next` durante el proceso.
+
 ## Qué hace
 
 1. **Fábrica:** un tema (o un lote, uno por línea) → MoneyPrinterTurbo genera guion, voz e imágenes
@@ -52,7 +62,7 @@ pnpm run setup        # genera el cliente de Prisma, crea ~/geeper-data/geeper.d
 pnpm run doctor       # sólo lectura: dice qué falta y cómo arreglarlo
 ```
 
-La primera vez, `npx hyperframes@0.9.27` se descarga solo (necesita internet).
+La primera vez, `npx hyperframes@0.10.79` se descarga solo (necesita internet).
 
 ## Uso
 
@@ -82,7 +92,7 @@ pnpm run dev:up       # web en http://localhost:3300 + worker, en una terminal. 
   filmarla con otro movimiento de cámara, elegido viéndolo sobre tu propia escena.
   **Tu avatar en el video**: el protagonista. Elígelo en «Nuevo» (o en el editor) y sale en todas las escenas,
   dentro del fondo que se generó para cada una y como única persona del video, hablando a cámara con su voz
-  y gesticulando (medio cuerpo o completo; `src/lib/protagonista.ts`).
+  y gesticulando (medio cuerpo o completo; `src/servicios/protagonista.ts`).
   En cada escena: que hable, que haga algo (caminar, jugar, celebrar…) o que muestre tu producto.
 - **Workflows** (`/workflows`): las recetas oficiales de ComfyUI (imágenes, video, música, voces, 3D) para usar
   sin saber de nodos: buscar, subir tu archivo o escribir lo que quieres, y «Crear». ComfyUI se instala con un
@@ -92,10 +102,10 @@ pnpm run dev:up       # web en http://localhost:3300 + worker, en una terminal. 
 - **Escenas 3D** (`/escenas-3d`): títulos, logos, productos en un pedestal, fondos en movimiento y una caja
   sorpresa en 3D, hechos con Blender (se instala con un clic). Eliges la plantilla viéndola moverse, cambias
   texto, foto o logo y colores, o la describes con tus palabras y el modelo local elige los ajustes. También en
-  cada escena del editor («Escena 3D aquí»): al terminar se pone sola en esa escena (`src/lib/escenas3d.ts`).
+  cada escena del editor («Escena 3D aquí»): al terminar se pone sola en esa escena (`src/servicios/escenas3d.ts`).
 - **Cámara 3D**: cada foto de escena gana profundidad (Depth Anything V2 Small) y una cámara de verdad se mueve en
   Blender, con paralaje y desenfoque; reemplaza el zoom plano en «Rápido», es el plan B si Wan falla y está en
-  cada escena con foto del editor (`src/lib/camara3d.ts`).
+  cada escena con foto del editor (`src/servicios/camara3d.ts`).
 - **Asistente** (arriba en cada proyecto): lo que mejoraría el video, de lo que bloquea la descarga a las
   ideas, con «Hacerlo» cuando es una edición (queda como versión nueva) o «Ir ahí» cuando hay que decidir.
   En Claude Code, el agente `geeper-experto` hace la revisión completa (`.claude/agents/geeper-experto.md`).
@@ -130,7 +140,7 @@ pnpm tsx scripts/proponer.ts <slug> propuesta.json [--aplicar] [--informe]   # v
 pnpm tsx scripts/encolar.ts <slug> render.entregar
 pnpm tsx scripts/revisar-subtitulos.ts <slug>                       # QC de subtítulos sin renderizar
 pnpm tsx scripts/recomendar.ts <slug> [--json]                     # lo que el «Asistente» recomienda mejorar (sin GPU)
-pnpm tsx scripts/exportar-otio.ts <slug>                           # .otio con rutas de Linux (en la web: «Terminar en otro editor», con rutas de Windows y guía)
+pnpm tsx scripts/exportar-otio.ts <slug>                           # .otio con rutas de Linux (en la web: «Editar a mano en FilmCraft», con rutas de Windows y guía)
 pnpm tsx scripts/analizar-caras.ts <slug> [--aplicar]             # busca caras para el reencuadre (lo nuevo lo hace solo)
 pnpm tsx scripts/plano.ts <slug> <escena> [--probar]              # animar una escena con Wan2GP (usa la GPU; en la web: «Animar esta escena con IA»)
 pnpm tsx scripts/instalar-wan2gp.ts                                # instala Wan2GP (en la web: Sistema → «Instalar con un clic»)
@@ -158,7 +168,7 @@ horizontal (p. ej. un clip propio subido) se puede reencuadrar siguiendo la cara
 
 Datos de cada proyecto en `~/geeper-data/<slug>/`: `geeper.json`, `assets/`, `renders/`
 (`v<N>-<perfil>.mp4`, su `.qc.json` y la hoja de contacto), `manifiestos/`, `logs/` y `build/` (el
-proyecto Hyperframes compilado; se abre con `npx hyperframes@0.9.27 preview build/hf-9x16`).
+proyecto Hyperframes compilado; se abre con `npx hyperframes@0.10.79 preview build/hf-9x16`).
 
 ## Cómo está hecho
 
@@ -196,7 +206,16 @@ proyecto Hyperframes compilado; se abre con `npx hyperframes@0.9.27 preview buil
 - La vista «En vivo» es la composición sin renderizar (player oficial de Hyperframes): el QC y la descarga son del render.
 - Corregir un subtítulo se pierde si después se regenera la voz con otras palabras.
 - El worker no recarga código en caliente: tras cambiar código, reinicia `dev:up`.
-- M5 (plano Wan) no está hecho; era opcional.
+- La animación de planos con Wan2GP es opcional. Requiere instalar el motor, disponer de sus modelos y contar con recursos compatibles. Sistema muestra su estado.
+
+## Lo que Geeper envía («Cuéntanos»)
+
+Geeper sólo envía algo cuando tú lo pides: al pulsar «Cuéntanos», «Avisar a Geeper de este fallo», 👍/👎 al
+terminar un video o «Yo también lo quiero». Sale tu texto (sin rutas, correos, teléfonos ni claves), la
+versión, el sistema, la pantalla donde estabas, el modelo de tu tarjeta y, si fue un fallo, en qué paso
+falló. Nunca tus videos, tus proyectos, sus nombres ni tus cuentas. «Ver lo que se envía», en el mismo
+cuadro, muestra exactamente lo que sale. Llega a un buzón privado; nada se publica sin revisarlo antes.
+Para apagarlo del todo: `GEEPER_BUZON=0`. Detalle en `docs/OPINIONES.md`.
 
 ## Apagar todo
 

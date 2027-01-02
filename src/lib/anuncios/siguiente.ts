@@ -24,6 +24,26 @@ export const ETAPAS = ["Tu negocio", "Ideas", "Videos", "Revisión", "Prueba", "
 
 const pendiente = (c: Chequeo) => c.estado === "fail" || c.estado === "unknown";
 
+function pasoDeRevision(r: Revision): Paso | null {
+  // Primero lo que falla y Geeper puede arreglar o la persona puede cambiar; luego lo que hay que verificar.
+  for (const c of r.conceptos) {
+    const todos = [...c.copy, ...c.video, ...c.ubicaciones.flatMap((u) => u.chequeos)];
+    const falla = todos.find((x) => x.estado === "fail");
+    if (falla) {
+      return { etapa: 4, titulo: `Arregla en «${c.nombre}»: ${falla.nombre.toLowerCase()}`, detalle: falla.accion ?? falla.evidencia, boton: "Ver qué hacer", ir: "revision", concepto: c.conceptoId };
+    }
+  }
+  for (const c of r.conceptos) {
+    const duda = [...c.copy, ...c.video].find((x) => x.estado === "unknown" && !x.clave);
+    if (duda) return { etapa: 4, titulo: `Revisa en «${c.nombre}»: ${duda.nombre.toLowerCase()}`, detalle: duda.accion ?? duda.evidencia, boton: "Ver qué hacer", ir: "revision", concepto: c.conceptoId };
+  }
+  const manuales = r.conceptos.flatMap((c) => [...c.video, ...c.ubicaciones.flatMap((u) => u.chequeos)].filter((x) => x.clave && pendiente(x)));
+  if (manuales.length) {
+    return { etapa: 4, titulo: `Confirma ${manuales.length} cosa${manuales.length === 1 ? "" : "s"} en la plataforma de anuncios`, detalle: "Cuando subas el video a Google Ads, Meta o TikTok, mira la vista previa y los requisitos, y márcalos aquí. Geeper no puede verlos por ti.", boton: "Ver la lista", ir: "revision" };
+  }
+  return null;
+}
+
 export function siguientePaso(d: DatosCampana, r: Revision, estado: string): Paso {
   const b = d.brief;
   const faltaBrief = [!b.producto.trim() && "qué vendes", !b.oferta.trim() && "qué ofreces", !b.ubicaciones.length && "dónde se va a ver"].filter(Boolean);
@@ -48,22 +68,8 @@ export function siguientePaso(d: DatosCampana, r: Revision, estado: string): Pas
   if (trabajando) {
     return { etapa: 3, titulo: `Se está haciendo el video de «${trabajando.nombre}»`, detalle: "Puedes seguir con otra cosa: esta página se actualiza sola cuando termine.", boton: "Ver la revisión", ir: "revision", concepto: trabajando.conceptoId };
   }
-  // Primero lo que falla y Geeper puede arreglar o la persona puede cambiar; luego lo que hay que verificar.
-  for (const c of r.conceptos) {
-    const todos = [...c.copy, ...c.video, ...c.ubicaciones.flatMap((u) => u.chequeos)];
-    const falla = todos.find((x) => x.estado === "fail");
-    if (falla) {
-      return { etapa: 4, titulo: `Arregla en «${c.nombre}»: ${falla.nombre.toLowerCase()}`, detalle: falla.accion ?? falla.evidencia, boton: "Ver qué hacer", ir: "revision", concepto: c.conceptoId };
-    }
-  }
-  for (const c of r.conceptos) {
-    const duda = [...c.copy, ...c.video].find((x) => x.estado === "unknown" && !x.clave);
-    if (duda) return { etapa: 4, titulo: `Revisa en «${c.nombre}»: ${duda.nombre.toLowerCase()}`, detalle: duda.accion ?? duda.evidencia, boton: "Ver qué hacer", ir: "revision", concepto: c.conceptoId };
-  }
-  const manuales = r.conceptos.flatMap((c) => [...c.video, ...c.ubicaciones.flatMap((u) => u.chequeos)].filter((x) => x.clave && pendiente(x)));
-  if (manuales.length) {
-    return { etapa: 4, titulo: `Confirma ${manuales.length} cosa${manuales.length === 1 ? "" : "s"} en la plataforma de anuncios`, detalle: "Cuando subas el video a Google Ads, Meta o TikTok, mira la vista previa y los requisitos, y márcalos aquí. Geeper no puede verlos por ti.", boton: "Ver la lista", ir: "revision" };
-  }
+  const revision = pasoDeRevision(r);
+  if (revision) return revision;
   const p = d.prueba;
   if (!p.control || !p.tratamientos.length) {
     return { etapa: 5, titulo: "Prepara la comparación", detalle: "Elige cuál idea es la base y cuál la compite, para saber cuál funciona mejor con datos y no a ojo.", boton: "Preparar", ir: "prueba" };

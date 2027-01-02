@@ -11,7 +11,9 @@ import { resumirConfianza } from "./confianza";
 import { aplicarPasos } from "./encadenar";
 import type { Edicion } from "./ediciones";
 import { pista, type Proyecto } from "./esquema";
-import { duracionEscenas, ENTRADA, escenasEnLinea, todosLosGrupos } from "./linea";
+import { duracionEscenas, ENTRADA, escenasEnLinea, todosLosGrupos, type EscenaEnLinea } from "./linea";
+import { hechoDe } from "./director";
+import { detectarTomas, palabrasEnLinea, quitarTomas } from "./tomas";
 import { usoComercial } from "./licencias";
 import { explicar } from "./qc-explicado";
 import { revisarSubtitulos } from "./qc";
@@ -30,7 +32,7 @@ export interface Recomendacion {
   /** Se aplica con un clic (ya validadas contra este proyecto). */
   ediciones?: Edicion[];
   /** Acción del editor que no es una edición. */
-  accion?: "renderizar" | "alinearMusica";
+  accion?: "renderizar" | "alinearMusica" | "sonidosSolos";
   /** Ancla de la página donde se decide (p. ej. `#escena-e02`). */
   ir?: string;
   /** Usa la GPU (va por la cola y pide confirmar). */
@@ -116,7 +118,33 @@ export function recomendar(e: EntradaRecomendar): Recomendacion[] {
   const esClip = escenas.some((x) => x.visual.sincro === "voz");
   const vertical = p.formato === "9:16";
 
-  // --- Flujo: render y QC -------------------------------------------------------------------------
+  recomendarFlujo(e, esClip, out);
+  if (!escenas.length) return ordenar(out);
+
+  const contexto = { p, escenas, duracion, esClip, vertical };
+  recomendarArchivos(p, out);
+  const peorCps = recomendarSubtitulos(p, duracion, out);
+  const ahorroSil = recomendarRitmo(p, duracion, out);
+  if (esClip) recomendarTomas(p, out);
+  recomendarDirector(p, escenas, out);
+  recomendarAlineacion(escenas, out);
+  recomendarGancho(contexto, ahorroSil, out);
+  recomendarDuracion(vertical, total, out);
+  recomendarImagen(contexto, out);
+  recomendarSonido(contexto, peorCps, out);
+  recomendarPublicacion(e, vertical, out);
+  return ordenar(out);
+}
+
+interface ContextoVideo {
+  p: Proyecto;
+  escenas: EscenaEnLinea[];
+  duracion: number;
+  esClip: boolean;
+  vertical: boolean;
+}
+
+function recomendarFlujo(e: EntradaRecomendar, esClip: boolean, out: Recomendacion[]) {
   const r = e.render;
   if (e.trabajosActivos) {
     out.push({ id: "trabajos", prioridad: "idea", area: "flujo", titulo: "Espera a que terminen los trabajos en curso",
@@ -143,9 +171,9 @@ export function recomendar(e: EntradaRecomendar): Recomendacion[] {
       });
     }
   }
+}
 
-  if (!escenas.length) return ordenar(out);
-
+function recomendarArchivos(p: Proyecto, out: Recomendacion[]) {
   // --- Derechos (antes de renderizar: el QC lo bloquearía igual) ---------------------------------
   if (p.comercial) {
     const dudosos = [...new Set([...p.pistas.flatMap((x) => x.clips.map((c) => c.asset))])]
@@ -165,8 +193,9 @@ export function recomendar(e: EntradaRecomendar): Recomendacion[] {
       titulo: rotas === 1 ? "Una imagen de tu página no cargó" : `${rotas} imágenes de tu página no cargaron`,
       porque: `Cuando Geeper grabó la página, ${rotas === 1 ? "esa imagen no apareció y se ve un hueco" : "esas imágenes no aparecieron y se ven huecos"} en la demo. Arréglala${rotas === 1 ? "" : "s"} en tu página y vuelve a crear el video, o sube una grabación de tu pantalla.` });
   }
+}
 
-  // --- Subtítulos que no se pueden leer (sin esperar al render) ----------------------------------
+function recomendarSubtitulos(p: Proyecto, duracion: number, out: Recomendacion[]): number {
   const grupos = todosLosGrupos(p);
   const subs = revisarSubtitulos(p.formato, grupos, ENTRADA + duracion, p.plataformas);
   if (subs.malosForma.length) {
@@ -174,8 +203,10 @@ export function recomendar(e: EntradaRecomendar): Recomendacion[] {
     out.push({ id: "subtitulos-forma", prioridad: "bloquea", area: "subtitulos", titulo: `${subs.malosForma.length === 1 ? "Un subtítulo no cabe" : `${subs.malosForma.length} subtítulos no caben`} en dos líneas`,
       porque: "Así no se puede publicar. Acorta lo que se lee (lo que se oye no cambia).", tecnico: subs.malosForma.slice(0, 3).join(" · "), ir: primero ? `#escena-${primero.escena}` : undefined });
   }
+  return subs.peorCps;
+}
 
-  // --- Ritmo: silencios, muletillas y tartamudeos ------------------------------------------------
+function recomendarRitmo(p: Proyecto, duracion: number, out: Recomendacion[]): number {
   const silencios: Edicion = { tipo: "quitarSilencios", umbral: 0.6, dejar: 0.25 };
   const conSilencios = probar(p, [silencios]);
   const ahorroSil = conSilencios ? duracion - duracionEscenas(conSilencios) : 0;
@@ -195,8 +226,48 @@ export function recomendar(e: EntradaRecomendar): Recomendacion[] {
       porque: "Suenan a duda. Se quitan del audio y de los subtítulos; puedes devolver cada una desde la edición por texto.",
       ediciones: [muletillas], efecto: `−${seg(ahorroMul)}` });
   }
+  return ahorroSil;
+}
 
-  // --- Tiempos dudosos de la voz -----------------------------------------------------------------
+/** Las tomas que se decide una por una, a la vez: con más, el panel no deja ver lo demás. */
+const TOMAS_DUDOSAS = 3;
+
+/** Lo que se dijo dos veces en una grabación: lo seguro se quita de una vez; lo parecido se decide leyéndolo. */
+function recomendarTomas(p: Proyecto, out: Recomendacion[]) {
+  const palabras = palabrasEnLinea(p);
+  const tomas = detectarTomas(palabras);
+  const seguras = tomas.filter((t) => t.segura);
+  const quitar = quitarTomas(p, palabras, seguras);
+  if (seguras.length && probar(p, quitar)) {
+    out.push({ id: "tomas", prioridad: "mejora", area: "ritmo", titulo: seguras.length === 1 ? "Quita una frase que repetiste" : `Quita ${seguras.length} frases que repetiste`,
+      porque: "Empezaste la frase, te detuviste y la dijiste otra vez. Queda la última.", tecnico: seguras.slice(0, 5).map((t) => t.texto).join(" · "), ediciones: quitar });
+  }
+  for (const t of tomas.filter((x) => !x.segura).slice(0, TOMAS_DUDOSAS)) {
+    const ediciones = quitarTomas(p, palabras, [t]);
+    const w = palabras[t.desde]!;
+    if (probar(p, ediciones)) {
+      out.push({ id: `toma-${w.escena}-${w.i}`, prioridad: "mejora", area: "ritmo", titulo: "¿Dijiste esto dos veces? Quita la primera",
+        porque: `Primero: «${t.texto}» Después: «${t.queda}»`, ediciones, ir: `#escena-${w.escena}` });
+    }
+  }
+}
+
+/** Lo que hizo «Tu grabación, editada sola» y lo que dejó sin tocar. */
+function recomendarDirector(p: Proyecto, escenas: EscenaEnLinea[], out: Recomendacion[]) {
+  const h = hechoDe(p);
+  if (!h) return;
+  const donde = escenas.find((e) => h.sinEntender.some((s) => s >= e.voz.rango.inicio - 1 && s <= e.voz.rango.inicio + e.voz.rango.duracion));
+  if (donde) {
+    out.push({ id: "sin-entender", prioridad: "mejora", area: "sonido", titulo: "Escucha una parte donde suena algo que no entendí",
+      porque: "Puede ser una risa, un ruido o algo que dijiste bajito. No la corté: si sobra, quítala tú.", ir: `#escena-${donde.escena.id}` });
+  }
+  // Primero: es lo que se quiere saber al abrir el video.
+  out.unshift({ id: "director", prioridad: "mejora", area: "ritmo", titulo: `Tu grabación quedó ${seg(h.segundos)} más corta`,
+    porque: h.sinEjemplo ? "Quité repeticiones, muletillas y pausas. No pude ver el video de ejemplo, así que usé el ritmo que tenías elegido. Tu grabación entera está en el historial."
+      : "Quité repeticiones, muletillas y pausas. Tu grabación entera está en el historial, por si quieres volver a ella.", ir: "#historial" });
+}
+
+function recomendarAlineacion(escenas: EscenaEnLinea[], out: Recomendacion[]) {
   const conf = resumirConfianza(escenas.map((x) => ({ id: x.escena.id, palabras: x.escena.palabras })));
   // Si el QC del render al día ya lo marca («alineacion»), no se repite con otra prioridad.
   if (conf.dudosas > 0 && !out.some((x) => x.id === "qc-alineacion")) {
@@ -206,8 +277,9 @@ export function recomendar(e: EntradaRecomendar): Recomendacion[] {
       porque: "El subtítulo puede ir adelantado o decir otra cosa. Escúchalas y confírmalas o corrígelas; no recortes ahí sin oírlas.",
       ir: primera ? `#escena-${primera}` : undefined });
   }
+}
 
-  // --- Gancho: los primeros 2,6 s ----------------------------------------------------------------
+function recomendarGancho({ p, escenas, duracion, esClip, vertical }: ContextoVideo, ahorroSil: number, out: Recomendacion[]) {
   const textoAlInicio = p.textos.some((t) => t.inicio < SEGUNDOS_GANCHO && t.duracion >= 1);
   const primera = escenas[0]!;
   const primeraPalabra = primera.escena.palabras.find((w) => !primera.escena.recortes.some((x) => (w.inicio + w.fin) / 2 >= x.inicio && (w.inicio + w.fin) / 2 <= x.fin));
@@ -231,8 +303,9 @@ export function recomendar(e: EntradaRecomendar): Recomendacion[] {
     out.push({ id: "primera-larga", prioridad: "idea", area: "gancho", titulo: `La primera escena dura ${seg(primera.duracion)}`,
       porque: "Un cambio de imagen antes de los 3 s mantiene la atención. Pon tu mejor escena primero o recorta palabras del inicio.", ir: `#escena-${primera.escena.id}` });
   }
+}
 
-  // --- Duración --------------------------------------------------------------------------------
+function recomendarDuracion(vertical: boolean, total: number, out: Recomendacion[]) {
   if (vertical && total > 60) {
     out.push({ id: "largo", prioridad: "idea", area: "ritmo", titulo: `El video dura ${seg(total)}`,
       porque: "Los shorts de 20 a 45 s suelen retener mejor. Quita la escena que menos aporta o recorta frases de relleno.", ir: "#escenas" });
@@ -241,8 +314,9 @@ export function recomendar(e: EntradaRecomendar): Recomendacion[] {
     out.push({ id: "corto", prioridad: "idea", area: "ritmo", titulo: `El video dura sólo ${seg(total)}`,
       porque: "Con menos de 8 s casi no da tiempo de entender el mensaje. Si es a propósito (un loop), está bien." });
   }
+}
 
-  // --- Imagen ----------------------------------------------------------------------------------
+function recomendarImagen({ p, escenas, esClip }: ContextoVideo, out: Recomendacion[]) {
   const fijas = escenas.filter((x) => p.assets[x.visual.asset]?.tipo === "imagen" && x.duracion > FOTO_LARGA);
   if (fijas.length) {
     out.push({ id: "fotos-largas", prioridad: "mejora", area: "imagen",
@@ -259,8 +333,9 @@ export function recomendar(e: EntradaRecomendar): Recomendacion[] {
         ediciones: [ed] });
     }
   }
+}
 
-  // --- Sonido ----------------------------------------------------------------------------------
+function recomendarSonido({ p, escenas, esClip }: ContextoVideo, peorCps: number, out: Recomendacion[]) {
   const musica = p.pistas.find((x) => x.id === "musica" && x.clips.length);
   if (!musica && !esClip) {
     out.push({ id: "musica", prioridad: "idea", area: "sonido", titulo: "El video no tiene música",
@@ -269,14 +344,21 @@ export function recomendar(e: EntradaRecomendar): Recomendacion[] {
     out.push({ id: "ritmo-musica", prioridad: "idea", area: "sonido", titulo: "Haz que los cortes caigan al ritmo de la música",
       porque: "Geeper busca los pulsos y mueve la música para que los cambios de escena coincidan. Se nota aunque no se sepa por qué.", accion: "alinearMusica" });
   }
-  if (subs.peorCps > 17 && !esClip && p.voz.velocidad > 0.85 && pista(p, "voz").clips.every((c) => p.assets[c.asset]?.source !== "archivo")) {
+  // Con `origen.sonidos` y sin pista, la persona los quitó: no se insiste.
+  if (!esClip && escenas.length > 2 && !p.origen.sonidos && !p.pistas.some((x) => /^efectos/.test(x.id) && x.clips.length)) {
+    out.push({ id: "sonidos", prioridad: "idea", area: "sonido", titulo: "El video no tiene efectos de sonido",
+      porque: "Un barrido suave en algún cambio de escena, un toque en los textos y las cosas que nombra la voz (lluvia, una puerta, un perro) hacen que se sienta terminado. Entran al instante y los puedes quitar.", accion: "sonidosSolos" });
+  }
+  if (peorCps > 17 && !esClip && p.voz.velocidad > 0.85 && pista(p, "voz").clips.every((c) => p.assets[c.asset]?.source !== "archivo")) {
     out.push({ id: "voz-rapida", prioridad: "idea", area: "subtitulos", titulo: "Los subtítulos pasan muy rápido",
       porque: `En algunas partes no da tiempo de leer. En «Ajustes», baja la velocidad de la voz a ${String(Math.max(0.85, Math.round((p.voz.velocidad - 0.05) * 100) / 100)).replace(".", ",")} y pulsa «Regenerar voz» (unos segundos, sin tarjeta de video): cambiar sólo el número no cambia lo que se oye.`,
-      tecnico: `${subs.peorCps.toFixed(1)} caracteres por segundo en el peor tramo (lo cómodo es ≤ 17)`,
+      tecnico: `${peorCps.toFixed(1)} caracteres por segundo en el peor tramo (lo cómodo es ≤ 17)`,
       ir: "#vel" });
   }
+}
 
-  // --- Publicar --------------------------------------------------------------------------------
+function recomendarPublicacion(e: EntradaRecomendar, vertical: boolean, out: Recomendacion[]) {
+  const { p, render: r } = e;
   if (vertical && !p.plataformas.length) {
     out.push({ id: "plataformas", prioridad: "mejora", area: "publicar", titulo: "Di dónde lo vas a publicar",
       porque: "Cada red tapa una parte distinta de la pantalla con sus botones. Al elegirla, Geeper mueve los textos para que nada quede tapado.",
@@ -292,8 +374,6 @@ export function recomendar(e: EntradaRecomendar): Recomendacion[] {
     out.push({ id: "publicar", prioridad: "idea", area: "publicar", titulo: "Listo para publicar",
       porque: "Pasó la revisión de calidad. Descárgalo o publícalo desde «Publicar en redes»: la IA de tu PC te sugiere el título y la descripción.", ir: "#publicar-titulo" });
   }
-
-  return ordenar(out);
 }
 
 function ordenar(rs: Recomendacion[]): Recomendacion[] {

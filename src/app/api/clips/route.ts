@@ -8,7 +8,9 @@ import { listarFuentes } from "@/lib/buscar-momentos";
 import { ESCRITORIO } from "@/lib/plataforma";
 import { json, manejar } from "@/lib/http";
 import { ENCUADRES } from "@/lib/importador-clip";
-import { crearClip } from "@/lib/servicios";
+import { conNegocio } from "@/lib/pertenencia";
+import { negocioDeFuentes } from "@/servicios/biblioteca";
+import { crearClip } from "@/servicios/servicios";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +24,8 @@ export async function GET() {
   });
   const latido = await ultimoLatidoWorker();
   const workerVivo = !!latido && Date.now() - latido.getTime() < 60_000;
-  return json({ fuentes: await listarFuentes(), trabajos, workerVivo, escritorio: ESCRITORIO });
+  const suyos = await negocioDeFuentes();
+  return json({ fuentes: conNegocio(await listarFuentes(), (f) => `clips:${f.id}`, (f) => suyos.get(f.id)), trabajos, workerVivo, escritorio: ESCRITORIO });
 }
 
 const Pedido = z.object({

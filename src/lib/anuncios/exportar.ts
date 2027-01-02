@@ -12,22 +12,7 @@ function linea(c: Chequeo): string {
   return `- ${ICONO[c.estado]} **${c.nombre}** (${NOMBRE[c.estado]}): ${extra}`;
 }
 
-export function aMarkdown(nombre: string, estado: string, d: DatosCampana, r: Revision): string {
-  const b = d.brief;
-  const out: string[] = [];
-  out.push(`# ${nombre}`, "", `Estado: ${estado} · Revisión: ${r.resumen.pass} pasan, ${r.resumen.fail} fallan, ${r.resumen.unknown} sin saber, ${r.resumen.not_applicable} no aplican.`, "");
-  out.push("## Brief", "");
-  const filas: [string, string][] = [
-    ["Marca", b.marca], ["Producto", b.producto], ["Objetivo", OBJETIVOS[b.objetivo]], ["Audiencia", b.audiencia],
-    ["Oferta", b.oferta], ["Destino", b.destino], ["Botón CTA", b.botonCta],
-    ["Ubicaciones", b.ubicaciones.map((u) => ubicacion(u)?.nombre ?? u).join(", ")],
-    ["Categoría sensible", CATEGORIAS_SENSIBLES[b.categoria]],
-  ];
-  for (const [k, v] of filas) if (v) out.push(`- **${k}:** ${v.replace(/\n+/g, " ")}`);
-  if (b.afirmaciones.length) {
-    out.push("", "### Afirmaciones", "");
-    for (const a of b.afirmaciones) out.push(`- ${a.aprobada ? "✅ aprobada" : "⏳ sin aprobar"}: «${a.texto}»${a.prueba ? ` — prueba: ${a.prueba}` : ""}`);
-  }
+function agregarIdeas(out: string[], d: DatosCampana, r: Revision) {
   for (const c of d.conceptos) {
     const rc = r.conceptos.find((x) => x.conceptoId === c.id);
     out.push("", `## Idea: ${c.nombre}`, "");
@@ -46,6 +31,25 @@ export function aMarkdown(nombre: string, estado: string, d: DatosCampana, r: Re
       }
     }
   }
+}
+
+export function aMarkdown(nombre: string, estado: string, d: DatosCampana, r: Revision): string {
+  const b = d.brief;
+  const out: string[] = [];
+  out.push(`# ${nombre}`, "", `Estado: ${estado} · Revisión: ${r.resumen.pass} pasan, ${r.resumen.fail} fallan, ${r.resumen.unknown} sin saber, ${r.resumen.not_applicable} no aplican.`, "");
+  out.push("## Brief", "");
+  const filas: [string, string][] = [
+    ["Marca", b.marca], ["Producto", b.producto], ["Objetivo", OBJETIVOS[b.objetivo]], ["Audiencia", b.audiencia],
+    ["Oferta", b.oferta], ["Destino", b.destino], ["Botón CTA", b.botonCta],
+    ["Ubicaciones", b.ubicaciones.map((u) => ubicacion(u)?.nombre ?? u).join(", ")],
+    ["Categoría sensible", CATEGORIAS_SENSIBLES[b.categoria]],
+  ];
+  for (const [k, v] of filas) if (v) out.push(`- **${k}:** ${v.replace(/\n+/g, " ")}`);
+  if (b.afirmaciones.length) {
+    out.push("", "### Afirmaciones", "");
+    for (const a of b.afirmaciones) out.push(`- ${a.aprobada ? "✅ aprobada" : "⏳ sin aprobar"}: «${a.texto}»${a.prueba ? ` — prueba: ${a.prueba}` : ""}`);
+  }
+  agregarIdeas(out, d, r);
   const p = d.prueba;
   if (p.hipotesis || p.control) {
     const nombreDe = (id: string | null) => d.conceptos.find((c) => c.id === id)?.nombre ?? "—";

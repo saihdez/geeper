@@ -1,7 +1,7 @@
 /** Voces fijas de Kokoro por idioma del proyecto (CPU, sin tarjeta de video); la letra inicial es el idioma. */
 export const KOKORO: Record<string, { voz: string; nombre: string; detalle: string }[]> = {
   es: [
-    { voz: "ef_dora", nombre: "Dora", detalle: "Mujer · la de siempre" },
+    { voz: "ef_dora", nombre: "Dora", detalle: "Mujer" },
     { voz: "em_alex", nombre: "Álex", detalle: "Hombre" },
     { voz: "em_santa", nombre: "Santa", detalle: "Hombre, grave" },
   ],

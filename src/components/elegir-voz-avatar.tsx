@@ -1,73 +1,66 @@
 "use client";
-import { useState } from "react";
-import { archivo, pedir, useSondeo } from "./comun";
-import { ClonarVoz } from "./clonar-voz";
-import { DisenarVoz } from "./disenar-voz";
+import { useTranslations } from "next-intl";
+import { useId, useState } from "react";
+import type { MotorVoz, OpcionVoz } from "@/lib/audio-opciones";
+import { Aviso, useSondeo } from "./comun";
+import { ListaVoces, useGruposDeVoces, useMuestras, type GrupoVoces } from "./selector-voz";
+import { TusVoces } from "./tus-voces";
+import { GrupoVentanas, usePaginado } from "./ventanas";
 
-export interface VozElegida { motor: "kokoro" | "voxcpm"; voz: string; nombre: string }
-interface Voces { instalada: boolean; kokoro: { voz: string; nombre: string; detalle: string }[]; guardadas: { id: string; nombre: string; descripcion: string; muestra: string }[] }
+export interface VozElegida { motor: MotorVoz; voz: string; nombre: string }
 
-/** Botón ▶ que prepara la muestra la primera vez (las de Kokoro se generan en unos segundos). */
-function Escuchar({ ruta, kokoro, nombre }: { ruta?: string; kokoro?: string; nombre: string }) {
-  const [src, setSrc] = useState<string | null>(ruta ? archivo(ruta) : null);
-  const [cargando, setCargando] = useState(false);
-  if (src) return <audio controls autoPlay={!ruta} preload="none" src={src} className="h-8 w-full max-w-56" aria-label={`Muestra de ${nombre}`} />;
+/**
+ * La voz del avatar, elegida escuchándola: las mismas de «Música y voz» (rápidas, de estudio y «Tus voces»).
+ * Las tuyas también se crean, se editan o se quitan aquí.
+ */
+export function ElegirVozAvatar({ valor, cambiar, nombreAvatar = "" }: { valor: VozElegida | null; cambiar: (v: VozElegida) => void; nombreAvatar?: string }) {
+  const t = useTranslations("voces.elegirVozAvatar");
+  const { datos, error, recargar } = useSondeo<{ voces: OpcionVoz[] }>("/api/audio", 120_000, undefined, { recordar: true });
+  const muestras = useMuestras();
+  const id = useId();
+  const tIdioma = useTranslations("voces.crearAudio");
+  // Un idioma a la vez: el de la voz que ya tiene o, si no, el primero (español).
+  const elegida = valor ? `${valor.motor}:${valor.voz}` : undefined;
+  const idiomas = [...new Set(datos?.voces.map((v) => v.idioma))];
+  const [pedido, setPedido] = useState<string | null>(null);
+  const idioma = pedido ?? datos?.voces.find((v) => v.id === elegida)?.idioma ?? idiomas[0];
+  // Las tuyas van abajo, con sus botones de editar y quitar.
+  const grupos = useGruposDeVoces(datos?.voces).filter((g) => g.clave !== "tuyas" && g.idioma === idioma);
   return (
-    <button type="button" className="boton text-xs" disabled={cargando} onClick={() => {
-      setCargando(true);
-      pedir<{ ruta: string }>(`/api/voces/muestra?kokoro=${kokoro}`).then((r) => setSrc(archivo(r.ruta))).catch(() => setCargando(false));
-    }}>{cargando ? "Preparando…" : "▶ Escuchar"}</button>
+    <div className="space-y-3">
+      <p className="text-xs text-tenue">{t("ayuda")}</p>
+      {muestras.error && <Aviso tipo="error">{muestras.error}</Aviso>}
+      {!datos && (error ? <Aviso tipo="error">{t("error")}</Aviso> : <p className="text-xs text-tenue">{t("cargando")}</p>)}
+      {idiomas.length > 1 && (
+        <div className="flex gap-1.5 overflow-x-auto sm:flex-wrap" role="group" aria-label={t("idioma")}>
+          {idiomas.map((i) => (
+            <button key={i} type="button" className="opcion shrink-0 text-xs" aria-pressed={i === idioma} onClick={() => setPedido(i)}>
+              {tIdioma.has(`idiomas.${i}` as "idiomas.es") ? tIdioma(`idiomas.${i}` as "idiomas.es") : i}
+            </button>
+          ))}
+        </div>
+      )}
+      <GrupoVentanas key={datos ? "voces" : "cargando"} grupo={`voz-avatar-${id}`} etiqueta={t("vozDelAvatar")} arriba
+        porDefecto={valor?.motor === "voxcpm" ? "tuyas" : grupos.find((g) => g.voces.some((v) => v.id === elegida))?.clave} items={[
+          ...grupos.map((g) => ({ id: g.clave, titulo: t(g.clave === "rapidas" ? "rapidas" : "estudio"), contenido: (
+            <VocesPorPagina key={g.idioma} grupo={g} elegida={elegida} muestras={muestras} alCrearMuestras={() => void recargar()}
+              elegir={(v) => cambiar({ motor: v.motor, voz: v.id.slice(v.motor.length + 1), nombre: v.nombre })} />
+          ) })),
+          { id: "tuyas", titulo: t("tuyas"), contenido: (
+            <TusVoces elegida={valor?.motor === "voxcpm" ? valor.voz : null} nombreSugerido={nombreAvatar.trim() ? t("vozDe", { nombre: nombreAvatar.trim() }) : ""}
+              elegir={(v) => cambiar({ motor: "voxcpm", voz: v.id, nombre: v.nombre })} />
+          ) },
+        ]} />
+    </div>
   );
 }
 
-/**
- * La voz del avatar, elegida escuchándola: las de siempre (Kokoro) y las diseñadas de la biblioteca.
- * También se puede crear una voz nueva describiéndola: queda en la biblioteca y elegida para el avatar.
- */
-export function ElegirVozAvatar({ valor, cambiar, idioma = "es", nombreAvatar = "" }: { valor: VozElegida | null; cambiar: (v: VozElegida) => void; idioma?: string; nombreAvatar?: string }) {
-  const { datos, recargar } = useSondeo<Voces>(`/api/voces?idioma=${encodeURIComponent(idioma)}`, 120_000);
-  const [creando, setCreando] = useState(false);
-  const [clonando, setClonando] = useState(false);
-  if (!datos) return <p className="text-xs text-tenue">Cargando voces…</p>;
-  const opciones: (VozElegida & { detalle: string; ruta?: string })[] = [
-    ...datos.kokoro.map((k) => ({ motor: "kokoro" as const, voz: k.voz, nombre: k.nombre, detalle: k.detalle })),
-    ...datos.guardadas.map((g) => ({ motor: "voxcpm" as const, voz: g.id, nombre: g.nombre, detalle: g.descripcion || "Voz creada por ti", ruta: g.muestra })),
-  ];
+function VocesPorPagina({ grupo, ...lista }: { grupo: GrupoVoces } & Omit<React.ComponentProps<typeof ListaVoces>, "grupos">) {
+  const { pagina, botones } = usePaginado(grupo.voces, [7, 4]);
   return (
-    <div className="space-y-2" role="radiogroup" aria-label="Voz del avatar">
-      {opciones.map((o) => {
-        const elegida = valor?.motor === o.motor && valor.voz === o.voz;
-        return (
-          <div key={`${o.motor}:${o.voz}`} className={`flex flex-wrap items-center gap-2 rounded-lg border p-2 ${elegida ? "border-cyan-500 bg-cyan-950/30" : "border-borde"}`}>
-            <label className="flex min-w-40 flex-1 cursor-pointer items-start gap-2">
-              <input type="radio" className="mt-1" checked={elegida} onChange={() => cambiar({ motor: o.motor, voz: o.voz, nombre: o.nombre })} />
-              <span><span className="block text-sm">{o.nombre}</span><span className="block text-xs text-tenue">{o.detalle}</span></span>
-            </label>
-            <Escuchar ruta={o.ruta} kokoro={o.motor === "kokoro" ? o.voz : undefined} nombre={o.nombre} />
-          </div>
-        );
-      })}
-      {creando ? (
-        <DisenarVoz instalada={datos.instalada} nombreSugerido={nombreAvatar.trim() ? `Voz de ${nombreAvatar.trim()}` : ""} alInstalar={recargar} alCancelar={() => setCreando(false)}
-          alGuardar={(v) => {
-            cambiar({ motor: "voxcpm", voz: v.id, nombre: v.nombre });
-            setCreando(false);
-            recargar();
-          }} />
-      ) : clonando ? (
-        <ClonarVoz nombreSugerido={nombreAvatar.trim() ? `Voz de ${nombreAvatar.trim()}` : ""} idioma={idioma} alCancelar={() => setClonando(false)}
-          alGuardar={(v) => {
-            cambiar({ motor: "voxcpm", voz: v.id, nombre: v.nombre });
-            setClonando(false);
-            recargar();
-          }} />
-      ) : (
-        <div className="flex flex-wrap items-center gap-2">
-          <button type="button" className="boton" onClick={() => setClonando(true)}>🎙 Usar mi voz (grabarla o subirla)</button>
-          <button type="button" className="boton" onClick={() => setCreando(true)}>+ Crear una voz nueva describiéndola</button>
-          <span className="text-xs text-tenue">¿Ninguna te convence? Usa tu voz o descríbela y elige entre 3 opciones.</span>
-        </div>
-      )}
+    <div className="space-y-2 text-sm">
+      <ListaVoces grupos={[{ ...grupo, voces: pagina }]} {...lista} />
+      {botones}
     </div>
   );
 }

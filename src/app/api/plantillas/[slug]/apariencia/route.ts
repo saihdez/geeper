@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { guardarApariencia, muestrasDe } from "@/lib/apariencia";
+import { repartirIdentidades } from "@/lib/estilo-negocio";
+import { guardarApariencia, muestrasDe } from "@/servicios/apariencia";
 import { json, manejar } from "@/lib/http";
 import { IdLook } from "@/lib/looks";
 import { versionPhotocraft } from "@/lib/photocraft";
@@ -35,6 +36,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ slug: string 
   return manejar(async () => {
     const { slug } = await ctx.params;
     const datos = await guardarApariencia(slug, Cambio.parse(await req.json()));
+    await repartirIdentidades().catch((e: unknown) => console.error(e));
     return json({ color: datos.color, estilo: datos.portada.estilo });
   });
 }

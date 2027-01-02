@@ -20,6 +20,8 @@ import { paso, type Contexto } from "./pasos";
 import type { DatosPlantilla } from "./plantillas";
 import { sintetizarAsset } from "./regenerar";
 import { segmentar } from "./segmentar";
+import { SIN_MUSICA } from "./animos-musica";
+import { conSonidosDeInicio } from "./sonidos-auto";
 
 export interface DatosDemo {
   proyectoId: string;
@@ -55,7 +57,7 @@ export async function importarDemo(ctx: Contexto & { signal?: AbortSignal; etapa
 
   // 1. Voz.
   await ctx.etapa?.("Generando la voz (Kokoro, CPU)", 0.1);
-  const voz = { ...d.plantilla.datos.voz };
+  const voz: Proyecto["voz"] = { ...d.plantilla.datos.voz, acento: "latino" };
   const { asset: aVoz, palabras } = await sintetizarAsset(ctx, { voz }, texto);
   const durVoz = aVoz.duracion ?? (await probar(path.join(ctx.dir, aVoz.ruta))).duracion;
   ctx.log(`Voz: ${durVoz.toFixed(1)} s, ${palabras.length} palabras`);
@@ -93,14 +95,17 @@ export async function importarDemo(ctx: Contexto & { signal?: AbortSignal; etapa
   }
 
   // 3. Proyecto.
-  const desde = d.url ? ` de ${d.url}` : "";
-  const licencia = grabacion
-    ? d.propio
-      ? `propia: grabación de pantalla${desde} subida por quien creó el proyecto (sitio propio o con permiso)`
-      : `revisar: grabación de pantalla${desde} subida por quien creó el proyecto; publícala sólo si lo que se ve es tuyo o tienes permiso`
-    : d.propio
-      ? `propia: captura de ${d.url} (sitio propio o con permiso, según quien creó el proyecto)`
-      : `revisar: captura de ${d.url}; publícala sólo si el sitio es tuyo o tienes permiso`;
+  function licenciaDemo() {
+    const desde = d.url ? ` de ${d.url}` : "";
+    return grabacion
+      ? d.propio
+        ? `propia: grabación de pantalla${desde} subida por quien creó el proyecto (sitio propio o con permiso)`
+        : `revisar: grabación de pantalla${desde} subida por quien creó el proyecto; publícala sólo si lo que se ve es tuyo o tienes permiso`
+      : d.propio
+        ? `propia: captura de ${d.url} (sitio propio o con permiso, según quien creó el proyecto)`
+        : `revisar: captura de ${d.url}; publícala sólo si el sitio es tuyo o tienes permiso`;
+  }
+  const licencia = licenciaDemo();
   const rotas = Number(toma?.imagenesRotas ?? 0);
   const aDemo = await describirAsset(ctx.dir, path.relative(ctx.dir, rutaDemo), {
     id: "demo-web",
@@ -123,7 +128,7 @@ export async function importarDemo(ctx: Contexto & { signal?: AbortSignal; etapa
     clipsVoz.push({ id: `voz-${id}`, asset: aVoz.id, escena: id, rango });
     clipsVisual.push({ id: `vis-${id}`, asset: aDemo.id, escena: id, rango: { ...rango }, sincro: "voz" as const });
   }
-  const proyecto: Proyecto = validarProyecto({
+  let proyecto: Proyecto = validarProyecto({
     schemaVersion: SCHEMA_VERSION,
     id: d.proyectoId,
     nombre: d.nombre,
@@ -143,6 +148,7 @@ export async function importarDemo(ctx: Contexto & { signal?: AbortSignal; etapa
     escenas,
     marcadores: tramos.slice(1).map((t, i) => ({ id: `m${i + 1}`, tiempo: t.inicio, nombre: `Corte ${i + 1}`, tipo: "corte" as const })),
   });
+  if (d.plantilla.datos.musica.carpeta !== SIN_MUSICA) proyecto = await conSonidosDeInicio(ctx.dir, proyecto, d.plantilla.datos.tarjetaFinal.duracion, ctx.log);
   const version = await guardarProyecto(d.proyectoId, proyecto, d.url ? `Demo de ${new URL(d.url).host}` : "Demo de tu grabación");
   await registrarAssetsEnDb(d.proyectoId, proyecto);
   ctx.log(`Proyecto: ${tramos.length} escenas, voz ${durVoz.toFixed(1)} s, demo ${durDemo.toFixed(1)} s, versión ${version}`);

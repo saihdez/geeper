@@ -46,7 +46,7 @@ Lo condicional (sólo si llega el caso) está en la sección F. Todo lo demás, 
 - US$0: nada que obligue a una cuenta o servicio en la nube. Todo servicio nuevo es opcional y apagado
   por defecto.
 - Ninguna dependencia nueva sin anotar su licencia en `MODELOS.md` (tabla «Motores y bibliotecas»).
-- Lo que use la GPU toma `gpu-lock` como `src/lib/ganchos.ts` (`tomarGpu`).
+- Lo que use la GPU toma `gpu-lock` como `src/servicios/ganchos.ts` (`tomarGpu`).
 - Nunca se publica nada a registros públicos (Rekor de Sigstore, Hugging Face, npm) sin que el dueño
   lo pida: Geeper es interno.
 - Las cifras de las láminas o de blogs no valen como medición: lo que diga «medir» se mide en esta PC
@@ -66,7 +66,7 @@ otros). Hoy Geeper no tiene `AGENTS.md` ni `CLAUDE.md`.
    (`src/lib`, `worker`, `py`, `scripts`, `docs`); comandos (`pnpm run dev:up`, `typecheck`, `lint`,
    `test`, `doctor`); reglas duras: no editar `geeper.json` ni `build/` a mano (usar
    `scripts/proponer.ts` o el MCP de B1), un trabajo de GPU a la vez, US$0, nada de material de
-   Rockstar, licencias en `MODELOS.md`, secretos de redes nunca en logs (`src/lib/redes/secretos.ts`);
+   Rockstar, licencias en `MODELOS.md`, secretos de redes nunca en logs (`src/servicios/redes/secretos.ts`);
    dónde mirar cada decisión (`docs/DECISIONES.md`).
 2. Crear `CLAUDE.md` con una sola línea `@AGENTS.md` (Claude Code importa archivos con `@ruta`), así
    hay una sola fuente.
@@ -112,7 +112,7 @@ de Ollama acepta un JSON Schema completo en `format` y el modelo queda restringi
      `curl` (no lo pude comprobar: Docker estaba apagado);
    - b) publicar `127.0.0.1:11434` en el compose de MPT (toca MPT: pedir permiso al dueño);
    - c) si ninguna, dejar `--format json` y seguir validando con Zod (no se pierde nada).
-2. Un solo módulo `src/lib/llm-local.ts` con `pedirJson<T>(modelo, prompt, esquemaZod, opciones)` que
+2. Un solo módulo `src/servicios/llm-local.ts` con `pedirJson<T>(modelo, prompt, esquemaZod, opciones)` que
    arma el JSON Schema con `z.toJSONSchema`, llama por la vía elegida, valida con Zod **siempre** y
    devuelve errores en el mismo tono que hoy («abre Docker Desktop…»). Migrar los tres llamadores.
    Mantener `tomarGpu` y `--keepalive 0s` / `keep_alive: 0`.
@@ -199,7 +199,7 @@ trabajo como árbol de pasos con tiempos (espera de `gpu-lock`, MPT, whisper, co
 3. Opcional: si existe `GEEPER_OTLP_URL`, exportar también por OTLP/HTTP. Documentar cómo levantar
    **Phoenix** en local (`docker run -p 6006:6006 arizephoenix/phoenix`, licencia Elastic 2.0: uso
    interno sí) para mirarlas. No se instala por defecto.
-4. Pasar todo texto de atributos por `tapar()` de `src/lib/redes/secretos.ts`.
+4. Pasar todo texto de atributos por `tapar()` de `src/servicios/redes/secretos.ts`.
 5. En `/trabajos/<id>`, una tabla «Pasos» con duración de cada *span* leída del JSONL.
 
 **Descartado:** Langfuse (pide Postgres + ClickHouse + Redis para hospedarlo: demasiado para una PC).
@@ -364,7 +364,7 @@ LLaMA-Factory, TransferQueue, DataFlow y DataFlex: entrenamiento a escala de cl�
 | Mastra o Pydantic AI | Hace falta un bucle de agente **dentro** de la app (no en Claude Code) | Mastra es TypeScript y encaja con Next.js; preferir antes una función con A3 sin framework |
 | CloudEvents 1.0 | Geeper emite eventos a otra herramienta (webhooks, n8n) | Sobre estándar para «render terminado», «QC falló» |
 | OpenAPI 3.2 | Algo externo llama a `/api/*` | Contrato de la API (A5) |
-| OpenBao | Más de una PC o más de una persona | Hoy `src/lib/redes/cifrado.ts` alcanza |
+| OpenBao | Más de una PC o más de una persona | Hoy `src/servicios/redes/cifrado.ts` alcanza |
 | Mem0, Letta, Graphiti, Cognee | El director necesita memoria entre sesiones que SQLite no resuelva | D2 se guarda en SQLite primero |
 
 ---
@@ -522,7 +522,7 @@ aplicaría a una sola PC.
 
 | Término | Qué es | Veredicto |
 |---|---|---|
-| OAuth 2.0, OIDC, JWT/JWS | Autorización y tokens | Ya (YouTube, TikTok, Meta con PKCE en `src/lib/redes/oauth.ts`) |
+| OAuth 2.0, OIDC, JWT/JWS | Autorización y tokens | Ya (YouTube, TikTok, Meta con PKCE en `src/servicios/redes/oauth.ts`) |
 | SPIFFE/SPIRE | Identidad de cargas de trabajo | No |
 | OpenFGA, Cedar, OPA/Rego | Motores de permisos | No: una persona; las aprobaciones ya están en la app |
 | Vault, OpenBao | Gestores de secretos | Cond. (F) |

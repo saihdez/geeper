@@ -7,6 +7,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { textoRespaldo, type Respaldo } from "@/components/sistema";
 import { DESTINO_POR_DEFECTO, destinoRespaldo, estadoRespaldo, respaldar } from "@/lib/respaldo";
+import { tEs } from "./ayudas/traductor-ajustes";
 
 function preparar() {
   const raiz = fs.mkdtempSync(path.join(os.tmpdir(), "geeper-respaldo-auto-"));
@@ -93,14 +94,14 @@ describe("estado del respaldo en Sistema", () => {
   const fecha = () => "20 de noviembre";
 
   it("avisa si no hay copia, si tiene más de 2 días o si no llegó al otro disco", () => {
-    expect(textoRespaldo(r({ hecho: null, dias: null, aviso: "Todavía no hay ninguna copia de seguridad." }), fecha)).toMatchObject({ tipo: "alerta", detalle: /una vez al día/ });
-    expect(textoRespaldo(r({ dias: 3.2, aviso: "La última copia de seguridad es de hace 3 días." }), fecha)).toMatchObject({ tipo: "alerta", titulo: /hace 3 días/ });
-    expect(textoRespaldo(r({ copia: null, error: "No se pudo copiar", aviso: "La última copia de seguridad no llegó al otro disco." }), fecha)).toMatchObject({ tipo: "alerta", detalle: /disco esté conectado/ });
+    expect(textoRespaldo(r({ hecho: null, dias: null, aviso: "Todavía no hay ninguna copia de seguridad." }), tEs("ajustes.sistema"), fecha)).toMatchObject({ tipo: "alerta", detalle: /una vez al día/ });
+    expect(textoRespaldo(r({ dias: 3.2, aviso: "La última copia de seguridad es de hace 3 días." }), tEs("ajustes.sistema"), fecha)).toMatchObject({ tipo: "alerta", titulo: /hace 3 días/ });
+    expect(textoRespaldo(r({ copia: null, error: "No se pudo copiar", aviso: "La última copia de seguridad no llegó al otro disco." }), tEs("ajustes.sistema"), fecha)).toMatchObject({ tipo: "alerta", detalle: /disco esté conectado/ });
   });
 
   it("al día: dice la fecha y si quedó en el otro disco", () => {
-    expect(textoRespaldo(r({}), fecha)).toEqual({ tipo: "ok", titulo: "Copia de seguridad al día: la última es del 20 de noviembre.", detalle: "También quedó guardada en el otro disco." });
-    expect(textoRespaldo(r({ copia: null, otroDisco: false }), fecha).detalle).toMatch(/sólo en esta computadora/);
+    expect(textoRespaldo(r({}), tEs("ajustes.sistema"), fecha)).toEqual({ tipo: "ok", titulo: "Copia de seguridad al día: la última es del 20 de noviembre.", detalle: "También quedó guardada en el otro disco." });
+    expect(textoRespaldo(r({ copia: null, otroDisco: false }), tEs("ajustes.sistema"), fecha).detalle).toMatch(/sólo en esta computadora/);
   });
 });
 

@@ -1,7 +1,7 @@
 /** Uso: pnpm tsx scripts/importar-mpt.ts <task_id> "<tema>" [formato] [plantilla] — encola importar + render. */
 import { db } from "../src/lib/db";
 import { Formato } from "../src/lib/esquema";
-import { importarTareaMpt } from "../src/lib/servicios";
+import { importarTareaMpt } from "../src/servicios/servicios";
 
 const [taskId, tema, formato = "9:16", plantilla = "gta-vi-shorts"] = process.argv.slice(2);
 if (!taskId || !tema) {

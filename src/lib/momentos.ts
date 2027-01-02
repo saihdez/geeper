@@ -11,7 +11,8 @@
  *  - sonoridad: dB por segundo menos su media móvil de 30 s (saltos sobre el nivel local, no dB fijos),
  *  - «lo más visto» (heatmap de YouTube, vía yt-dlp), si existe,
  *  - chat: mensajes por segundo (los de emoción pesan doble), del chat de YouTube o un chat.json de
- *    TwitchDownloader.
+ *    TwitchDownloader,
+ *  - lo que se dice: emoción y risas en los subtítulos que ya trae el video (habla-fuente.ts).
  */
 import { spawn } from "node:child_process";
 import type { Palabra } from "./esquema";
@@ -29,6 +30,8 @@ export interface Senales {
   heatmap?: PuntoHeatmap[];
   /** Mensajes de chat por segundo (ya ponderados). */
   chat?: number[];
+  /** Emoción por segundo en los subtítulos del video. */
+  habla?: number[];
 }
 
 export interface Candidato {
@@ -58,7 +61,7 @@ export interface OpcionesMomentos {
 
 export const OPCIONES_MOMENTOS: OpcionesMomentos = { top: 8, min: 15, max: 40 };
 
-const PESOS = { sonoridad: 1, heatmap: 2, chat: 1.5, emocion: 0.5 };
+const PESOS = { sonoridad: 1, heatmap: 2, chat: 1.5, habla: 1, emocion: 0.5 };
 
 /** Palabras de emoción en inglés y español (el material de juegos mezcla los dos). */
 export const EMOCION =
@@ -103,6 +106,7 @@ export interface Puntaje {
   sonoridad: number[];
   heatmap: number[];
   chat: number[];
+  habla: number[];
 }
 
 /** Puntaje por segundo, sin transcripción. */
@@ -120,8 +124,10 @@ export function puntuar(s: Senales): Puntaje {
   const hayChat = chatCrudo.some((x) => x > 0);
   const heatmap = hayHeat ? positivo(zscore(heat)) : heat;
   const chat = hayChat ? suavizar(positivo(zscore(suavizar(chatCrudo, 10))), 3) : chatCrudo;
-  const total = sonoridad.map((x, i) => PESOS.sonoridad * x + PESOS.heatmap * heatmap[i]! + PESOS.chat * chat[i]!);
-  return { total, sonoridad, heatmap: hayHeat ? heat : heatmap, chat };
+  // Diez segundos: una frase suelta pesa poco; varias seguidas marcan el momento.
+  const habla = positivo(zscore(suavizar(Array.from({ length: n }, (_, i) => s.habla?.[i] ?? 0), 10)));
+  const total = sonoridad.map((x, i) => PESOS.sonoridad * x + PESOS.heatmap * heatmap[i]! + PESOS.chat * chat[i]! + PESOS.habla * habla[i]!);
+  return { total, sonoridad, heatmap: hayHeat ? heat : heatmap, chat, habla };
 }
 
 /**
@@ -146,6 +152,7 @@ export function elegirVentanas(p: Puntaje, duracion: number, o: OpcionesMomentos
     if (p.sonoridad[pico]! > 1) motivos.push("pico de sonoridad");
     if (p.heatmap[pico]! > 0.5) motivos.push(`lo más visto de YouTube (${p.heatmap[pico]!.toFixed(2)})`);
     if (p.chat[pico]! > 1) motivos.push("pico del chat");
+    if (p.habla[pico]! > 1) motivos.push("emoción en lo que dicen");
     out.push({ n: 0, inicio: round2(ini), fin: round2(fin), pico, puntaje: round2(p.total[pico]!), motivos: motivos.length ? motivos : ["energía general"] });
   }
   return out.sort((x, y) => x.inicio - y.inicio).map((c, i) => ({ ...c, n: i + 1 }));

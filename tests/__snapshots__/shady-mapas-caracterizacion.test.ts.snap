@@ -1,0 +1,110 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`aHallazgo > traduce cada tipo de diagnóstico igual que hoy 1`] = `
+[
+  {
+    "id": "undefined::",
+    "nivel": "info",
+    "texto": "",
+    "tipo": "otro",
+  },
+  {
+    "id": "coupling/import-cycle::",
+    "nivel": "warning",
+    "ruta": [
+      "a.ts",
+      "b.ts",
+    ],
+    "texto": "",
+    "tipo": "ciclo-archivos",
+  },
+  {
+    "archivo": "a.ts",
+    "id": "X",
+    "nivel": "error",
+    "ruta": [
+      "a.ts",
+      "b.ts",
+      "a.ts",
+    ],
+    "texto": "",
+    "tipo": "ciclo-archivos",
+  },
+  {
+    "id": "coupling/cycle::",
+    "nivel": "warning",
+    "ruta": [
+      "src/app",
+      "src/lib",
+    ],
+    "texto": "",
+    "tipo": "ciclo-modulos",
+  },
+  {
+    "id": "coupling/cycle::",
+    "nivel": "info",
+    "ruta": [],
+    "texto": "",
+    "tipo": "ciclo-modulos",
+  },
+  {
+    "archivo": "f.ts",
+    "complejidad": 40,
+    "dependencias": 2,
+    "dependientes": 3,
+    "funcion": "g",
+    "id": "complexity/function:f.ts:10",
+    "linea": 10,
+    "lineas": 90,
+    "nivel": "warning",
+    "texto": "m",
+    "tipo": "funcion-compleja",
+  },
+  {
+    "archivo": "f.ts",
+    "id": "complexity/function:f.ts:0",
+    "lineas": 12,
+    "nivel": "info",
+    "texto": "",
+    "tipo": "funcion-compleja",
+  },
+  {
+    "dependencias": 0,
+    "dependientes": 12,
+    "id": "coupling/concentration:src-lib:",
+    "modulo": "src/lib",
+    "nivel": "warning",
+    "texto": "",
+    "tipo": "centro",
+  },
+  {
+    "archivo": "grande.ts",
+    "id": "coupling/concentration:grande.ts:",
+    "lineas": 900,
+    "nivel": "info",
+    "texto": "",
+    "tipo": "archivo-grande",
+  },
+  {
+    "id": "coupling/hub:src-components-anuncios:",
+    "modulo": "src/components/anuncios",
+    "nivel": "info",
+    "texto": "",
+    "tipo": "centro",
+  },
+  {
+    "archivo": "x.ts",
+    "id": "coupling/internal-leak:x.ts:5",
+    "nivel": "info",
+    "texto": "",
+    "tipo": "interno-expuesto",
+  },
+  {
+    "archivo": "y.ts",
+    "id": "otra/cosa:y.ts:",
+    "nivel": "info",
+    "texto": "",
+    "tipo": "otro",
+  },
+]
+`;

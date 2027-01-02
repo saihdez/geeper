@@ -1,7 +1,7 @@
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { abrirPuente, argsLlamaJuegos, medidas, type MotorTexto, type Puente } from "@/lib/juegos-puente";
+import { abrirPuente, argsLlamaJuegos, medidas, type MotorTexto, type Puente } from "@/servicios/juegos-puente";
 
 /** Un «llama-server» falso: responde en flujo (SSE) como la API de OpenAI. Nada usa la tarjeta. */
 let falso: http.Server;
@@ -132,11 +132,19 @@ describe("medidas y argumentos", () => {
     expect(argsLlamaJuegos({ gguf: "/x/qwen3.8-27b.gguf", contexto: 65536, pensar: false }, 1).join(" ")).toContain("--spec-type draft-mtp");
     expect(argsLlamaJuegos({ gguf: "/m.gguf", contexto: 65536, pensar: false }, 1)).not.toContain("--spec-type");
   });
+
+  it("Qwen4 deja sus expertos en la RAM y lleva MTP; los demás no", () => {
+    const q = argsLlamaJuegos({ gguf: "/x/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf", contexto: 65536, pensar: false }, 1).join(" ");
+    expect(q).toContain("--n-cpu-moe 24");
+    expect(q).toContain("--lazy-mode on");
+    expect(q).toContain("--spec-type draft-mtp");
+    expect(argsLlamaJuegos({ gguf: "/x/Qwen3.8-27B-UD-IQ3_S.gguf", contexto: 65536, pensar: false }, 1)).not.toContain("--n-cpu-moe");
+  });
 });
 
 describe("el puente sólo atiende al agente en esta computadora", () => {
   it("rechaza lo que viene de un navegador (Origin) o con otro Host (DNS rebinding)", async () => {
-    const { pedidoLocal } = await import("@/lib/juegos-puente");
+    const { pedidoLocal } = await import("@/servicios/juegos-puente");
     expect(pedidoLocal({ host: "127.0.0.1:4100" }, 4100)).toBe(true);
     expect(pedidoLocal({ host: "localhost:4100" }, 4100)).toBe(true);
     expect(pedidoLocal({ host: "127.0.0.1:4100", origin: "https://otra.pagina" }, 4100)).toBe(false);

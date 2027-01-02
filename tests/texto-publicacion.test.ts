@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { revisarTexto, bloquea } from "@/lib/redes/revision-texto";
-import { armarSugerencia, hashtag, palabrasDescripcion, promptPublicacion, type DatosTexto } from "@/lib/texto-publicacion";
+import { revisarTexto, bloquea } from "@/servicios/redes/revision-texto";
+import { armarSugerencia, hashtag, palabrasDescripcion, promptPublicacion, type DatosTexto } from "@/servicios/texto-publicacion";
 
 const base: DatosTexto = { red: "youtube", guion: "Así se ve la página por dentro.", nombre: "Demo de cap.so", duracion: 11 };
 const json = (o: object) => `aquí va: ${JSON.stringify(o)} listo`;
@@ -46,7 +46,7 @@ describe("sugerencia de título y descripción", () => {
 
 describe("lectura de la respuesta del modelo", () => {
   it("toma el último JSON aunque el razonamiento traiga llaves sueltas (gemma4 piensa en voz alta)", async () => {
-    const { ultimoJson, limpiarSugerencias } = await import("@/lib/ganchos");
+    const { ultimoJson, limpiarSugerencias } = await import("@/servicios/ganchos");
     const crudo = 'Thinking...\n* Formato: {"titulo": texto, "descripcion": texto}\n...done thinking.\n\n{"titulo": "Mira la app", "descripcion": "Te muestro todo.", "hashtags": ["app"]}\n';
     expect(ultimoJson(crudo)).toEqual({ titulo: "Mira la app", descripcion: "Te muestro todo.", hashtags: ["app"] });
     expect(armarSugerencia(crudo, base).titulo).toBe("Mira la app");

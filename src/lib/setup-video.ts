@@ -5,6 +5,9 @@
  *
  * Qué hace cada parte:
  * - **Modelo**: el workflow de Wan2GP que pasa la imagen de la escena a video (o el zoom de siempre).
+ * - **Segunda pasada**: sólo con la cámara 3D (y en las fotos de «Todo en 3D»). Después de que Blender mueve
+ *   la cámara sobre la foto, Wan 2.2 I2V 14B rehace esa toma siguiendo su movimiento (rehacer.ts, tipo
+ *   «realista»): la cámara la dirige el 3D y el modelo le pone vida y textura real.
  * - **Fluidez**: interpolación RIFE ×2 de Wan2GP. Sólo para el I2V 14B, que sale a 16 cuadros por
  *   segundo; los de 24 no la necesitan.
  * - **Cámara**: cámara, lente, focal, apertura, movimiento, luz y look (prompt-camara.ts) van al prompt.
@@ -52,8 +55,18 @@ export const GRANOS = {
 } as const satisfies Record<string, { nombre: string; prompt: string; efecto: Efecto | null }>;
 export type Grano = keyof typeof GRANOS;
 
+/** La segunda pasada sobre las tomas de la cámara 3D (las fuerzas están en rehacer.ts). */
+export const SEGUNDAS_PASADAS = {
+  no: { nombre: "Sin segunda pasada", minutos: 0 },
+  suave: { nombre: "Wan 2.2 I2V 14B, suave (respeta la cámara del 3D)", minutos: 4 },
+  fuerte: { nombre: "Wan 2.2 I2V 14B, fuerte (más movimiento propio)", minutos: 5 },
+} as const;
+export type SegundaPasada = keyof typeof SEGUNDAS_PASADAS;
+
 export const SetupVideo = z.object({
   modelo: z.enum(claves(MODELOS_VIDEO)),
+  /** Rehacer con Wan cada toma de la cámara 3D. Los setups guardados antes no lo traen: «no». */
+  segundaPasada: z.enum(claves(SEGUNDAS_PASADAS)).optional(),
   /** RIFE ×2 (sólo el I2V 14B, que sale a 16 cuadros por segundo). */
   fluidez: z.boolean(),
   camara: CamaraZ,
@@ -78,6 +91,9 @@ export const NEGATIVO_REALISTA =
   "floating motion, flicker, blurry, watermark, text, subtitles";
 
 export const PROMPT_DESENFOQUE = "natural motion blur from a 180-degree shutter";
+
+/** La segunda pasada sólo cuenta cuando la toma la hace la cámara 3D (con Wan ya es video real). */
+export const conSegundaPasada = (s: SetupVideo, todo3d = false): SegundaPasada => (todo3d || MODELOS_VIDEO[s.modelo].plano === null ? (s.segundaPasada ?? "no") : "no");
 
 export const anima = (s: SetupVideo) => MODELOS_VIDEO[s.modelo].plano !== null;
 /** La fluidez sólo aplica al modelo de 16 cuadros por segundo. */
@@ -118,22 +134,26 @@ export function estiloVideoDe(s: SetupVideo): EstiloVideo | undefined {
 }
 
 /** Si el setup hace algo en el paso «escenas.animar» (animar o sumar acabado). */
-export const necesitaPasoAnimar = (s: SetupVideo) => anima(s) || !!estiloVideoDe(s);
+export const necesitaPasoAnimar = (s: SetupVideo) => anima(s) || !!estiloVideoDe(s) || conSegundaPasada(s) !== "no";
 
 /** Lo que tarda cada escena (null: no anima) y si se midió. */
 export function minutosPorEscena(s: SetupVideo): { minutos: number | null; medido: boolean } {
   const m = MODELOS_VIDEO[s.modelo];
-  return { minutos: m.minutos, medido: m.medido };
+  const extra = SEGUNDAS_PASADAS[conSegundaPasada(s)].minutos;
+  return { minutos: m.minutos === null ? null : m.minutos + extra, medido: m.medido && !extra };
 }
 
 /** Los pasos de video y acabado del setup, como se muestran en «Nuevo». */
 export function pasosSetup(s: SetupVideo): { paso: string; workflow: string }[] {
   const m = MODELOS_VIDEO[s.modelo];
   const pasos: { paso: string; workflow: string }[] = [{ paso: m.plano ? "Video" : "Movimiento", workflow: m.workflow }];
+  const pasada = conSegundaPasada(s);
+  if (pasada !== "no") pasos.push({ paso: "Segunda pasada", workflow: `${SEGUNDAS_PASADAS[pasada].nombre} + RIFE → 32 cuadros por segundo` });
   if (conFluidez(s)) pasos.push({ paso: "Fluidez", workflow: "RIFE → 32 cuadros por segundo" });
+  const conVideo = !!m.plano || pasada !== "no";
   const acabado = [
-    m.plano && (s.realista || Object.values(s.camara).some((v) => v !== undefined)) ? "cámara real" : "",
-    m.plano && s.desenfoqueMovimiento ? "desenfoque de movimiento" : "",
+    conVideo && (s.realista || Object.values(s.camara).some((v) => v !== undefined)) ? "cámara real" : "",
+    conVideo && s.desenfoqueMovimiento ? "desenfoque de movimiento" : "",
     s.grano !== "no" ? `grano ${s.grano === "fino" ? "fino" : `de ${s.grano}`}` : "",
     s.vineta ? "viñeta" : "",
   ].filter(Boolean);
@@ -143,6 +163,6 @@ export function pasosSetup(s: SetupVideo): { paso: string; workflow: string }[] 
 
 /** Igualdad de setups (para saber si se personalizó un preset). */
 export function mismoSetup(a: SetupVideo, b: SetupVideo): boolean {
-  const norm = (s: SetupVideo) => JSON.stringify({ ...s, camara: Object.fromEntries(Object.entries(s.camara).filter(([, v]) => v !== undefined).sort()) });
+  const norm = (s: SetupVideo) => JSON.stringify({ ...s, segundaPasada: s.segundaPasada ?? "no", camara: Object.fromEntries(Object.entries(s.camara).filter(([, v]) => v !== undefined).sort()) });
   return norm(a) === norm(b);
 }

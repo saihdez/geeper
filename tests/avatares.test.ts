@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  ajustesEdicion, ajustesRetratos, ENCUADRE_AVATAR, ESTILOS, idDeAvatar, LORA_RETOQUE, MODELO_RETOQUE, MODELO_RETRATO, Pedido, promptDesdeFoto, promptRetoque, promptRetrato, RESOLUCION_RETRATO, TOMAS,
+  ajustesEdicion, ajustesRetratos, ENCUADRE_AVATAR, ESTILOS, LICENCIA_RETRATO, licenciaDeRetrato, NEGATIVO_RETRATO, idDeAvatar, LORA_RETOQUE, MODELO_RETOQUE, MODELO_RETRATO, Pedido, promptDesdeFoto, promptRetoque, promptRetrato, RESOLUCION_RETRATO, TOMAS,
 } from "@/lib/avatares";
 import { camaraDe, promptConCamara } from "@/lib/prompt-camara";
 
@@ -39,6 +39,16 @@ describe("avatares: prompts", () => {
     expect(promptRetrato(Pedido.parse({ estilo: "realista" }))).toContain("soft even studio lighting");
   });
 
+  it("el hiperreal pide piel con poros y su propia luz de ventana", () => {
+    const p = promptRetrato(Pedido.parse({ estilo: "hiperreal" }));
+    expect(p.startsWith(ESTILOS.hiperreal.prompt)).toBe(true);
+    expect(p).toContain("visible pores");
+    expect(p).toContain("no retouching");
+    expect(p).toContain("window light from the side");
+    expect(p).not.toContain("soft even studio lighting");
+    expect(p).toContain(ENCUADRE_AVATAR);
+  });
+
   it("el retoque conserva cara, estilo y encuadre", () => {
     expect(promptRetoque("  ponle lentes ")).toBe(
       "ponle lentes. Keep the same character, face, identity, art style, colors and proportions. Keep the exact same framing, zoom level, position and camera angle. Output one single clean image of the character. Keep the mouth closed and relaxed, facing the camera.",
@@ -69,9 +79,43 @@ describe("avatares: prompts", () => {
 });
 
 describe("avatares: ajustes de Wan2GP (validados con wgp.py --dry-run)", () => {
-  it("retratos: Z-Image en modo imagen, 4 tomas, vertical", () => {
+  it("sin modelo elegido: un solo pedido de Z-Image con 4 tomas, vertical y su negativo", () => {
     const a = ajustesRetratos(Pedido.parse({ descripcion: "robot azul", semilla: 7 }));
-    expect(a).toMatchObject({ model_type: MODELO_RETRATO, image_mode: 1, resolution: RESOLUCION_RETRATO, batch_size: TOMAS, seed: 7 });
+    expect(a).toHaveLength(1);
+    expect(a[0]).toMatchObject({ model_type: MODELO_RETRATO, image_mode: 1, resolution: RESOLUCION_RETRATO, batch_size: TOMAS, seed: 7 });
+    expect(a[0]!.negative_prompt).toBe(NEGATIVO_RETRATO);
+    expect(String(a[0]!.negative_prompt)).toContain("plastic skin");
+  });
+
+  it("con un modelo realista: una toma por pedido, su tamaño y sus pasos, con semillas distintas", () => {
+    const a = ajustesRetratos(Pedido.parse({ descripcion: "robot azul", semilla: 7, modelo: "qwen2512" }));
+    expect(a).toHaveLength(TOMAS);
+    for (const x of a) {
+      expect(x).toMatchObject({ model_type: "qwen_image_2512_20B", image_mode: 1, resolution: "928x1664", batch_size: 1, num_inference_steps: 8, guidance_scale: 1 });
+      // Esos perfiles no aplican el negativo; el acabado de ajustesImagen ya quita letras y marcas.
+      expect(x.negative_prompt).toBeUndefined();
+    }
+    const semillas = a.map((x) => x.seed);
+    expect(new Set(semillas).size).toBe(TOMAS);
+    for (const s of semillas) {
+      expect(Number.isInteger(s)).toBe(true);
+      expect(Number(s)).toBeGreaterThanOrEqual(0);
+    }
+  });
+
+  it("el retrato con modelo conserva la descripción de la persona", () => {
+    const p = Pedido.parse({ descripcion: "mujer de 30 años", semilla: 1, modelo: "qwen2512" });
+    for (const x of ajustesRetratos(p)) expect(String(x.prompt)).toContain("mujer de 30 años");
+  });
+
+  it("un modelo que no sirve para retratos se rechaza en español", () => {
+    expect(() => ajustesRetratos(Pedido.parse({ descripcion: "x", modelo: "ideogram" }))).toThrow(/no está disponible/);
+    expect(() => ajustesRetratos(Pedido.parse({ descripcion: "x", modelo: "no-existe" }))).toThrow(/no está disponible: no-existe/);
+  });
+
+  it("la licencia del avatar dice el modelo con el que se dibujó", () => {
+    expect(licenciaDeRetrato()).toBe(LICENCIA_RETRATO);
+    expect(licenciaDeRetrato("qwen2512")).toContain("Qwen-Image-2512");
   });
 
   it("sin descripción no hay retrato", () => {

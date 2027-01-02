@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { encenderIaMpt } from "@/lib/ia-mpt";
-import { motivoFallo } from "@/lib/titulos";
+import { motivoFallo } from "@/servicios/titulos";
 
 /**
  * `docker` falso: cada contenedor es un archivo en `dir` con «true» o «false»; sin archivo, no existe.

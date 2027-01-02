@@ -38,7 +38,7 @@ describe("lista de trabajos del editor (WEB-10)", () => {
     expect(renderToStaticMarkup(createElement(Plegable, { titulo: "T", abierto: false }, createElement(Hijo)))).not.toContain("ADENTRO");
     expect(renderToStaticMarkup(createElement(Plegable, { titulo: "T", abierto: true }, createElement(Hijo)))).toContain("ADENTRO");
   });
-  it("la lista va dentro de la sección plegable", () => {
-    expect(editor).toMatch(/<Plegable id="trabajos"[\s\S]*?<ListaTrabajos proyectoId=\{id\} \/>\s*<\/Plegable>/);
+  it("la lista va en su ventana, que se monta recién al abrirla", () => {
+    expect(editor).toMatch(/id: "trabajos"[^\n]*ancla: "trabajos", perezoso: true[\s\S]*?<ListaTrabajos proyectoId=\{id\} \/>/);
   });
 });

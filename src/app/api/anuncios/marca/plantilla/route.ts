@@ -4,7 +4,7 @@ import { json, manejar } from "@/lib/http";
 import { hacerLegible } from "@/lib/colores-marca";
 import { logoDeMarcaWeb } from "@/lib/marca-web";
 import { DatosPlantilla } from "@/lib/plantillas";
-import { slugDe } from "@/lib/servicios";
+import { slugDe } from "@/servicios/servicios";
 
 export const dynamic = "force-dynamic";
 

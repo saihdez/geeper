@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { json, manejar } from "@/lib/http";
-import { guardarAjustes, juzgar, leerAjustes, salidaActual, verificarSalida, type AjustesRed } from "@/lib/redes/salida";
+import { guardarAjustes, juzgar, leerAjustes, salidaActual, verificarSalida, type AjustesRed } from "@/servicios/redes/salida";
 
 export const dynamic = "force-dynamic";
 

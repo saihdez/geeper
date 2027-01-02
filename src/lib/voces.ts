@@ -20,6 +20,7 @@ import { ESCRITORIO, pythonDeVenv } from "./plataforma";
 import { correr } from "./proceso";
 import { dirDatos, ESTUDIO, FFMPEG, RAIZ_REPO } from "./rutas";
 import { sintetizar } from "./voz";
+import { sintetizarLatina } from "./voz-latina";
 
 export const PYTHON_VOXCPM = process.env.GEEPER_VOXCPM_PYTHON ?? pythonDeVenv(path.join(ESTUDIO, "venvs", "voxcpm"));
 /** Pesos de VoxCPM2 bajados por el instalador de la app (instalar-voxcpm.ts), con su revisión fijada. */
@@ -55,6 +56,8 @@ export const VozGuardada = z.object({
   /** «propia»: aprendida de la grabación de quien la usa (ver voz-propia.ts). Sin valor: voz diseñada. */
   origen: z.enum(["diseñada", "propia"]).optional(),
   consentimiento: z.object({ texto: z.string(), fecha: z.string() }).optional(),
+  /** Voz de estudio ajustada («zonos3:Ximena_es_F_1~a1»): en «Música y voz» se dice con ese motor y esos ajustes. */
+  estudio: z.string().max(120).optional(),
 });
 export type VozGuardada = z.infer<typeof VozGuardada>;
 
@@ -108,14 +111,38 @@ export async function leerVoz(id: string): Promise<VozGuardada & { referencia: s
   }
 }
 
-/** Muestra de una voz de Kokoro (se genera una vez, en CPU). Devuelve la ruta absoluta. */
-export async function muestraKokoro(voz: string): Promise<string> {
+/** Cambia el nombre o la descripción de una voz de la biblioteca (el sonido no cambia). */
+export async function editarVoz(id: string, cambios: { nombre?: string; descripcion?: string }): Promise<VozGuardada> {
+  const { referencia: _r, ...v } = await leerVoz(id);
+  const nuevo = VozGuardada.parse({
+    ...v,
+    ...(cambios.nombre !== undefined ? { nombre: cambios.nombre.trim() } : {}),
+    ...(cambios.descripcion !== undefined ? { descripcion: cambios.descripcion.trim() } : {}),
+  });
+  await fs.writeFile(path.join(dirVoces(), id, "voz.json"), JSON.stringify(nuevo, null, 2));
+  return nuevo;
+}
+
+/**
+ * Quita una voz de la biblioteca. No se borra: pasa a `voces/_papelera/` (la lista no la ve), por si se
+ * quitó sin querer. Los videos que ya la dijeron no cambian.
+ */
+export async function borrarVoz(id: string): Promise<void> {
+  await leerVoz(id);
+  const papelera = path.join(dirVoces(), "_papelera");
+  await fs.mkdir(papelera, { recursive: true });
+  await fs.rename(path.join(dirVoces(), id), path.join(papelera, `${id}-${Date.now()}`));
+}
+
+/** Muestra de una voz de Kokoro (se genera una vez, en CPU). `latina`: como suena en «Música y voz». Devuelve la ruta absoluta. */
+export async function muestraKokoro(voz: string, latina = false): Promise<string> {
   const idioma = IDIOMA_DE_LETRA[voz.charAt(0)] ?? "";
   if (!KOKORO[idioma]?.some((k) => k.voz === voz)) throw new Error("Voz de Kokoro desconocida");
-  const ruta = path.join(dirVoces(), "_kokoro", `${voz}.wav`);
+  const ruta = path.join(dirVoces(), "_kokoro", `${voz}${latina && idioma === "es" ? "-latina" : ""}.wav`);
   if (existsSync(ruta)) return ruta;
   await fs.mkdir(path.dirname(ruta), { recursive: true });
-  await sintetizar(MUESTRAS[idioma] ?? TEXTO_MUESTRA, voz, 0.9, `${ruta}.tmp.wav`, () => {});
+  const texto = MUESTRAS[idioma] ?? TEXTO_MUESTRA;
+  await (latina ? sintetizarLatina(texto, voz, 1, `${ruta}.tmp.wav`, () => {}) : sintetizar(texto, voz, 0.9, `${ruta}.tmp.wav`, () => {}));
   await fs.rename(`${ruta}.tmp.wav`, ruta);
   return ruta;
 }

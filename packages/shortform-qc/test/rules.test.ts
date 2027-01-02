@@ -207,3 +207,44 @@ describe("commercialUse", () => {
     expect(commercialUse(license)).toBe(expected);
   });
 });
+
+describe("profiles", () => {
+  const at = (integrated: number) => ({ ...good, loudness: { integrated, truePeak: -2, lra: 6 } });
+
+  it("checks loudness against the profile's target", () => {
+    expect(byId(evaluate(at(-14)), "loudness")?.ok).toBe(true);
+    expect(byId(evaluate(at(-14), { profile: "broadcast" }), "loudness")?.ok).toBe(false);
+    expect(byId(evaluate(at(-23.4), { profile: "broadcast" }), "loudness")).toMatchObject({ ok: true, target: "-23 ± 0.5 LUFS" });
+    expect(byId(evaluate(at(-22.4), { profile: "broadcast" }), "loudness")?.ok).toBe(false);
+    expect(byId(evaluate(at(-16.5), { profile: "podcast" }), "loudness")?.ok).toBe(true);
+  });
+
+  it("lets explicit targets override the profile", () => {
+    expect(byId(evaluate(at(-20), { profile: "broadcast", targets: { lufs: -20 } }), "loudness")?.ok).toBe(true);
+  });
+
+  const hdr = (transfer: string): Measurements => ({
+    ...good,
+    video: { ...good.video!, colorSpace: "bt2020nc", colorPrimaries: "bt2020", colorTransfer: transfer, pixFmt: "yuv420p10le" },
+  });
+
+  it("accepts BT.2020 PQ or HLG only under the matching HDR profile", () => {
+    expect(byId(evaluate(hdr("smpte2084")), "color")?.ok).toBe(false);
+    expect(byId(evaluate(hdr("smpte2084"), { profile: "hdr-pq" }), "color")?.ok).toBe(true);
+    expect(byId(evaluate(hdr("arib-std-b67"), { profile: "hdr-hlg" }), "color")?.ok).toBe(true);
+    expect(byId(evaluate(hdr("arib-std-b67"), { profile: "hdr-pq" }), "color")?.ok).toBe(false);
+    expect(byId(evaluate(good, { profile: "hdr-pq" }), "color")?.ok).toBe(false);
+  });
+
+  it("rejects 8-bit HDR and explains how to tag it", () => {
+    const eight = hdr("smpte2084");
+    eight.video = { ...eight.video!, pixFmt: "yuv420p" };
+    expect(byId(evaluate(eight, { profile: "hdr-pq" }), "color")?.ok).toBe(false);
+    const untagged = { ...good, video: { ...good.video!, colorSpace: undefined } };
+    expect(byId(evaluate(untagged, { profile: "hdr-hlg" }), "color")?.detail).toMatch(/-color_trc arib-std-b67/);
+  });
+
+  it("keeps the Rec.709 rule for broadcast and podcast", () => {
+    expect(byId(evaluate(good, { profile: "broadcast" }), "color")).toMatchObject({ ok: true, name: "Rec.709, limited range" });
+  });
+});

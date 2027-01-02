@@ -10,7 +10,7 @@ process.env.GEEPER_DATA = dir;
 const encolados: { tipo: string; payload: { corrida: string; pedido: { archivos: unknown[]; textos: unknown[] } } }[] = [];
 // La entrada 9 trae su ejemplo en el catálogo; la 3 no (hay que subirla: UX-04).
 const WF = { id: "reshoot", titulo: "Rehacer la toma", local: true, modelos: [] as string[], complementos: [] as string[], entradas: [{ nodo: 3, medio: "image", archivo: "no-viene.png" }, { nodo: 9, medio: "video", archivo: "ejemplo.mp4" }], miniaturas: [] };
-vi.mock("@/lib/comfyui", async (original) => ({ ...(await original<typeof import("@/lib/comfyui")>()), leerCatalogo: async () => ({ workflows: [WF], archivos: { "ejemplo.mp4": "input/ejemplo.mp4" } }) }));
+vi.mock("@/lib/comfyui", async (original) => ({ ...(await original<typeof import("@/lib/comfyui")>()), leerWorkflowJson: async () => ({}), leerCatalogo: async () => ({ workflows: [WF], archivos: { "ejemplo.mp4": "input/ejemplo.mp4" } }) }));
 vi.mock("@/lib/instalar-comfyui", () => ({ revisarComfyui: () => ({ falta: false }) }));
 vi.mock("@/lib/nodos-comfy", () => ({ infoNodos: async () => [], permitirNodos: async () => {} }));
 vi.mock("@/lib/cola", () => ({ encolar: async (_p: null, tipo: string, payload: never) => (encolados.push({ tipo, payload }), { id: "t1" }) }));

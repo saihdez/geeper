@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PRESETS, idEfecto } from "@/lib/efectos-sonido";
+import { PRESETS, idEfecto } from "@/servicios/efectos-sonido";
 import { KOKORO_ES, TEXTO_MUESTRA, idDeVoz } from "@/lib/voces";
 import { Voz } from "@/lib/esquema";
 

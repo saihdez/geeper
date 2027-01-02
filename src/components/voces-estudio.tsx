@@ -1,0 +1,95 @@
+"use client";
+import { useTranslations } from "next-intl";
+import { Aviso, AvisoTarjeta, LineaFalta, archivo, faltanConGuardar, useGuardeAntes } from "./comun";
+import { LineaMuestras } from "./avance-muestras";
+import { useMuestrasEstudio } from "./use-muestras-estudio";
+
+export interface DatosEstudio {
+  listo: boolean;
+  voces: { voz: string; nombre: string; detalle: string; muestra: string | null }[];
+  /** Ya ordenados: por para qué sirven (`grupo`) y del más rápido al más lento. */
+  clonadores: { motor: string; nombre: string; detalle: string; grupo?: string }[];
+}
+
+/**
+ * Voces de estudio (voces-estudio.ts): las voces listas de ZONOS3 y tus voces de la biblioteca dichas por
+ * otro modelo (Chatterbox o Qwen3-TTS). Más naturales que las rápidas; usan la tarjeta de video.
+ */
+export function VocesEstudio({ datos, guardadas, idioma, actual, usar, ocupado, alCambiar }: {
+  datos: DatosEstudio;
+  guardadas: { id: string; nombre: string }[];
+  idioma: string;
+  actual: { motor: string; voz: string };
+  usar: (voz: string, nombre: string) => Promise<void>;
+  ocupado: boolean;
+  alCambiar: () => void;
+}) {
+  const t = useTranslations("voces.vocesEstudio");
+  const guarde = useGuardeAntes();
+  const m = useMuestrasEstudio({ idioma }, alCambiar);
+  const sinMuestra = datos.voces.filter((v) => !v.muestra).length;
+  const faltan = faltanConGuardar(guarde);
+  const enUso = (voz: string) => actual.motor === "wan2gp" && actual.voz === voz;
+
+  if (!datos.listo) return <p className="text-xs text-tenue">{t("necesitaWan2gp")}</p>;
+
+  const tarjeta = (clave: string, titulo: string, detalle: string, escuchar: React.ReactNode, voz: string) => (
+    <li key={clave} className={`space-y-2 rounded-lg border p-3 ${enUso(voz) ? "border-sky-500 bg-sky-950/30" : "border-borde"}`}>
+      <div>
+        <p className="font-medium">{titulo}{enUso(voz) && <span className="ml-2 rounded bg-sky-800 px-1.5 py-0.5 text-xs">{t("enUso")}</span>}</p>
+        <p className="text-xs text-tenue">{detalle}</p>
+      </div>
+      {escuchar}
+      {!enUso(voz) && <button type="button" className="boton" disabled={ocupado} onClick={() => void usar(voz, titulo)}>{t("usarEsta")}</button>}
+    </li>
+  );
+
+  return (
+    <div className="space-y-3">
+      <div>
+        <h4 className="text-sm font-medium">{t("titulo")}</h4>
+        <p className="text-xs text-tenue">{t("descripcion")}</p>
+      </div>
+      {datos.voces.length > 0 && (
+        <ul className="rejilla-tarjetas gap-2">
+          {datos.voces.map((v) => tarjeta(v.voz, v.nombre, v.detalle, v.muestra
+            ? <audio controls preload="none" src={archivo(v.muestra)} className="h-8 w-full" />
+            : <p className="text-xs text-tenue">{t("sinMuestra")}</p>, v.voz))}
+        </ul>
+      )}
+      {sinMuestra > 0 && (
+        <div className="space-y-2">
+          {m.creando ? <LineaMuestras m={m} /> : (
+            <>
+              <AvisoTarjeta g={guarde}>{t("avisoMuestras", { n: sinMuestra })}</AvisoTarjeta>
+              <button type="button" className="boton" disabled={faltan.length > 0} aria-describedby={faltan.length ? guarde.idFalta : undefined} onClick={() => void m.crear()}>
+                {t("crearMuestras")}
+              </button>
+              <LineaFalta id={guarde.idFalta} faltan={faltan} />
+            </>
+          )}
+        </div>
+      )}
+      {m.error && <Aviso tipo="error">{m.error}</Aviso>}
+      {guardadas.length > 0 && datos.clonadores.length > 0 && (
+        <div className="space-y-2">
+          <p className="text-xs text-tenue">{t("tusVoces")}</p>
+          <ul className="space-y-2">
+            {guardadas.map((g) => (
+              <li key={g.id} className="flex flex-wrap items-center gap-2 text-sm">
+                <span className="w-full min-w-0 font-medium">{g.nombre}</span>
+                {datos.clonadores.map((c, i) => {
+                  const voz = `${c.motor}:${g.id}`;
+                  const titulo = c.grupo && c.grupo !== datos.clonadores[i - 1]?.grupo ? <span key={`g-${c.grupo}`} className="w-full text-xs text-tenue">{c.grupo}</span> : null;
+                  return [titulo, enUso(voz)
+                    ? <span key={c.motor} className="rounded bg-sky-800 px-1.5 py-0.5 text-xs">{t("enUsoDetalle", { detalle: c.detalle })}</span>
+                    : <button key={c.motor} type="button" className="boton text-xs" disabled={ocupado} onClick={() => void usar(voz, `${g.nombre} (${c.detalle})`)}>{c.detalle.replace(/^./, (x) => x.toUpperCase())}</button>];
+                })}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}

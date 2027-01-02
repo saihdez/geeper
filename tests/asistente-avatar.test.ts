@@ -82,8 +82,8 @@ vi.mock("@/lib/avatares", async (original) => ({
 vi.mock("@/lib/db", () => ({
   db: {
     trabajo: {
-      findMany: async (q: { where: { tipo: string } }) =>
-        q.where.tipo === "avatar.retocar"
+      findMany: async (q: { where: { tipo: string | { in: string[] } } }) =>
+        [q.where.tipo].flatMap((t) => (typeof t === "string" ? t : t.in)).includes("avatar.retocar")
           ? [{ id: "r1", tipo: "avatar.retocar", estado: "fallido", etapa: "", progreso: 0, error: "La tarjeta de video se quedó sin memoria.\ndetalles", creado: new Date("2026-11-22T11:00:00Z"), payload: { avatar: "ana" } }]
           : [],
     },

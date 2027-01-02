@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AvatarDelVideo, promptHabla } from "@/lib/actuar";
+import { AvatarDelVideo, promptHabla } from "@/servicios/actuar";
 
 describe("avatar de cuerpo completo que habla como una persona frente a la cámara", () => {
   it("de la cintura para abajo gesticula con las manos; de cuerpo entero, todo el cuerpo; sólo la cara, no", () => {

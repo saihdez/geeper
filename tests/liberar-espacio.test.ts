@@ -6,6 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import { bytesLegibles, preguntaBorrar } from "@/components/liberar-espacio";
+import { tEs } from "./ayudas/traductor-ajustes";
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "geeper-espacio-"));
 process.env.GEEPER_DATA = dir;
@@ -227,8 +228,8 @@ describe("ruta /api/sistema/espacio (UX-33)", () => {
 
 describe("pantalla «Liberar espacio» (UX-33)", () => {
   it("pregunta con cuánto se borra y que no tiene vuelta atrás", () => {
-    expect(preguntaBorrar("renders", 3, 1_400_000_000)).toBe("Vas a borrar 3 videos viejos (1,4 GB). Esto no se puede deshacer. ¿Seguir?");
-    expect(preguntaBorrar("papelera", 1, 320_000_000)).toBe("Vas a borrar 1 video de la papelera (320 MB). Esto no se puede deshacer. ¿Seguir?");
+    expect(preguntaBorrar("renders", 3, 1_400_000_000, tEs("ajustes.liberarEspacio"))).toBe("Vas a borrar 3 videos viejos (1,4 GB). Esto no se puede deshacer. ¿Seguir?");
+    expect(preguntaBorrar("papelera", 1, 320_000_000, tEs("ajustes.liberarEspacio"))).toBe("Vas a borrar 1 video de la papelera (320 MB). Esto no se puede deshacer. ¿Seguir?");
     expect(bytesLegibles(12_000)).toBe("12 KB");
   });
 

@@ -1,7 +1,7 @@
 /** UX-36: las recetas de Workflows se muestran en español, con el nombre original debajo para buscarlo. */
 import { describe, expect, it } from "vitest";
 import { normalizarCatalogo } from "@/lib/comfyui";
-import { RECETAS_ES, traducirReceta } from "@/lib/hub-comfy";
+import { RECETAS_ES, recetaEnIdioma, traducirReceta } from "@/lib/hub-comfy";
 import { coincideBusqueda } from "@/lib/workflows-texto";
 
 const indice = [
@@ -29,13 +29,22 @@ describe("recetas en español (UX-36)", () => {
   it("si el título cambió desde que se tradujo, no pone una traducción vieja", () => {
     const tr = { r: { en: "Old Title", titulo: "Título viejo", descripcion: "Descripción vieja" } };
     expect(traducirReceta({ id: "r", titulo: "New Title", descripcion: "New" }, tr)).toEqual({ id: "r", titulo: "New Title", descripcion: "New", original: null });
-    expect(traducirReceta({ id: "r", titulo: "Old Title", descripcion: "Old" }, tr)).toEqual({ id: "r", titulo: "Título viejo", descripcion: "Descripción vieja", original: "Old Title" });
+    expect(traducirReceta({ id: "r", titulo: "Old Title", descripcion: "Old" }, tr)).toEqual({ id: "r", titulo: "Título viejo", descripcion: "Descripción vieja", original: "Old Title", descripcionOriginal: "Old" });
   });
 
   it("un título que queda igual (un nombre propio) no repite el original; sin descripción traducida queda la de origen", () => {
     const tr = { r: { en: "HY 3D 2.0", titulo: "HY 3D 2.0", descripcion: "" } };
     expect(traducirReceta({ id: "r", titulo: "HY 3D 2.0", descripcion: "Mesh" }, tr)).toEqual({ id: "r", titulo: "HY 3D 2.0", descripcion: "Mesh", original: null });
     expect(traducirReceta({ id: "constructor", titulo: "x", descripcion: "" }, {})).toMatchObject({ original: null });
+  });
+
+  it("con la interfaz en inglés, la receta vuelve a su título y su descripción originales", () => {
+    const [w] = normalizarCatalogo(indice).map((x) => traducirReceta(x));
+    expect(recetaEnIdioma(w!, "es")).toBe(w);
+    expect(recetaEnIdioma(w!, "en")).toMatchObject({ titulo: "Z-Image-Turbo: Text to Image", descripcion: "An Efficient Image Generation Foundation Model.", original: null });
+    // Una receta que no se tradujo ya está en inglés: queda igual.
+    const [, nueva] = normalizarCatalogo(indice).map((x) => traducirReceta(x));
+    expect(recetaEnIdioma(nueva!, "en")).toMatchObject({ titulo: "Brand New Recipe", descripcion: "Not translated yet." });
   });
 
   it("el buscador encuentra la receta también por su nombre en inglés", () => {

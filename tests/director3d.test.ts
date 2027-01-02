@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aplicarAjustes, cifrasDeEscena, coloresDeMarca, fraseClave, type PlanEscena3d } from "@/lib/director3d";
+import { aplicarAjustes, cifrasDeEscena, coloresDeMarca, fraseClave, type PlanEscena3d } from "@/servicios/director3d";
 import { ESTILOS_GENERACION, pasosDe, tiempoEstimado } from "@/lib/estilos-generacion";
 
 const plan = (x: Partial<PlanEscena3d>): PlanEscena3d => ({ escena: "e1", numero: 1, bloque: "titulo", frase: "Hola", datos: [], unidad: "", tipoDatos: "barras", segundos: 4, ...x });

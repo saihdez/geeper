@@ -30,6 +30,8 @@ describe("respaldo diario (SEG-03)", () => {
   it("copia la base con VACUUM INTO aunque esté abierta en WAL, y la carpeta al otro disco sin claves ni modelos", async () => {
     const { datos, destino, base, con } = preparar();
     con.exec("INSERT INTO t VALUES ('dos');"); // queda en el WAL, sin checkpoint
+    fs.mkdirSync(path.join(datos, "memoria"), { recursive: true });
+    fs.writeFileSync(path.join(datos, "memoria", "principal.json"), "{}");
     const r = await respaldar({ datos, baseDatos: base, destino, ahora: dia(20) });
     con.close();
     expect(r.error).toBeNull();
@@ -46,6 +48,8 @@ describe("respaldo diario (SEG-03)", () => {
     expect(fs.existsSync(path.join(copia, "modelos"))).toBe(false);
     expect(fs.existsSync(path.join(copia, "respaldos"))).toBe(false);
     expect(fs.existsSync(path.join(copia, ".temporal"))).toBe(false);
+    // Lo guardado de cada negocio va en la copia.
+    expect(fs.existsSync(path.join(copia, "memoria", "principal.json"))).toBe(true);
   });
 
   it("conserva 7 copias y lo que no cambió se enlaza en vez de copiarse", async () => {

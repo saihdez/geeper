@@ -59,6 +59,8 @@ cuentas de anuncios; eso sería otro producto. La tabla de voz de marca → esti
 | Copy | Llamado a la acción | Falla sin CTA; pasa si el guion lo dice; si no, «sin saber» (la tarjeta final puede bastar) |
 | Copy | Afirmaciones con prueba | Heurística sobre gancho, promesa, guion, CTA y textos en pantalla; «sin saber» si alguna no coincide con una afirmación aprobada; «no aplica» si no hay |
 | Copy | Pruebas citadas aprobadas | Falla si el concepto cita afirmaciones sin aprobar o borradas |
+| Copy | Nada de lo que nunca se dice | Sólo si el perfil del negocio tiene «Lo que nunca dirías» (y su empresa, si es un producto). Falla si el texto o los textos en pantalla usan una de esas frases. Frena la publicación |
+| Copy | Precios revisados | Sólo si el perfil pide «Revisar los precios antes de publicar» y el texto dice un precio. Manual, una vez por campaña (clave `precios`), con los lugares donde compararlo; vuelve a «sin saber» pasado el plazo del perfil. Sin «pasa», no se publica |
 | Video | Video del concepto | Falla sin proyecto vinculado |
 | Video | Render con QC aprobado | Último render de la versión actual |
 | Video | Se entiende sin sonido | Regla `subtitulos` del QC |
@@ -129,7 +131,7 @@ Límite conocido: no protege contra un DNS que cambie entre la comprobación y l
   aleatorización en «Opciones avanzadas».
 - **Campaña de ejemplo** («Ver un ejemplo»): ficticia, marcada como tal, con dos ideas y una prueba con
   resultados. Sólo se crea una vez.
-- **«Propónme ideas»** (`src/lib/anuncios/ideas.ts`): 3 borradores con el LLM local de MPT (Ollama,
+- **«Propónme ideas»** (`src/servicios/anuncios/ideas.ts`): 3 borradores con el LLM local de MPT (Ollama,
   `ollama_model_name` de `config.toml`, o `GEEPER_OLLAMA_MODEL`). Se le habla desde el contenedor de la
   API de MPT porque Ollama no publica su puerto. Toma el candado de GPU sin esperar (si está ocupada,
   avisa), libera la VRAM al terminar (`keep_alive: 0`) y pasa por `propuesta.ts`: ideas nuevas sin video,
@@ -163,14 +165,15 @@ usarlo en una idea. Es el método de la skill «spy» de
 [tenfoldmarc/spy-skill](https://github.com/tenfoldmarc/spy-skill). Ese repo no tiene licencia: se tomó
 sólo la idea, no el texto ni el código.
 
-- **Sin Apify ni cuentas (US$0):** YouTube Shorts (`/@canal/shorts`) y TikTok se listan con
+- **YouTube Shorts se lee de la página pública** desde 2026-12-28 (`listarPerfil`): yt-dlp los da sin vistas.
+- **Sin Apify ni cuentas (US$0):** TikTok y los videos largos de YouTube se listan con
   `yt-dlp --flat-playlist`. TikTok necesita `curl_cffi`. Instagram se lee con instaloader
   (`py/espia_instagram.py`) sin iniciar sesión, y sin sesión Instagram no da las vistas: ahí la medida es
   «me gusta». Los reels sueltos, los TikToks y los anuncios de la Biblioteca de Meta (`facebook:ads`) se
   abren por enlace. No se usa la sesión de la persona: Instagram puede suspender la cuenta por leer
   perfiles en automático.
 - **Disparado:** en las últimas 50 publicaciones, un video con 5 veces o más la mediana de su cuenta, en
-  los últimos 30 días (si la red da la fecha; YouTube no la da en la lista). Si ninguno llega, entran sus
+  los últimos 30 días (si la red da la fecha; YouTube sólo la da de los 15 más nuevos). Si ninguno llega, entran sus
   3 mejores, marcados aparte. Se toman hasta 12 (máximo 20): primero los que más veces superan su propia
   mediana, para que una cuenta enorme no tape a una chica.
 - **Trabajo `anuncios.espiar` (CPU):** baja cada video (≤ 720p), saca el cuadro del segundo 1,
@@ -200,7 +203,7 @@ Cómo implementar el receptor en otro sistema, el contenido real de cada product
 real», «Preguntarle a <Producto>», capturas) y la regla de no inventar: `docs/INTEGRACIONES.md`.
 
 - **Contrato:** campaigns/v1 (`PUT /api/campaigns/v1/snapshot`, firma `console-sig-v1`). Copia verificada
-  de `packages/contrato/src/{firma,campanas}.ts` (commit 567c3c6) en `src/lib/consola-dimerso/`, sin
+  de `packages/contrato/src/{firma,campanas}.ts` (commits c60f111 y 567c3c6) en `src/lib/consola-dimerso/`, sin
   cambios salvo la cabecera; `tests/consola-dimerso.test.ts` compara la copia con ese commit si el repo
   de la consola está en la PC. Para actualizarla: copiar de nuevo y cambiar el commit en la cabecera y
   en la prueba. La carpeta no se llama `consola/` porque `src/lib/consola.ts` es la de los juegos de PS2.
@@ -217,14 +220,21 @@ real», «Preguntarle a <Producto>», capturas) y la regla de no inventar: `docs
   campaña cuyo concepto apunta a ese proyecto; `campana` es el id de esa campaña. `publicada` es cuando
   el worker la cerró (`publicadaEn`), y si estaba programada para más tarde (YouTube) va vacía hasta esa
   hora y el calendario usa la hora programada.
+- **El plan también viaja (2026-12-16):** las fechas de la pestaña «Calendario» de cada campaña que todavía
+  no tienen video subido van en `publicaciones` como `borrador`, con la hora planeada en `programada`, el
+  nombre de la idea como título, la red de la ubicación y `cuenta` vacía (id `plan-` + hash de campaña y
+  entrada). Nunca la nota. Quedan fuera las campañas archivadas, las fechas marcadas como hechas, LinkedIn y
+  las que ya tienen una publicación real de la misma campaña, en la misma red y el mismo día
+  (`planDelCalendario` en `resumen.ts`). Las reales tienen prioridad si no caben todas. La consola no las
+  cuenta en «Qué videos sirven» porque no traen cifras. Sin cambios en el contrato.
 - **Producto de un video suelto:** «¿De qué producto de Dimerso es?» al publicar (Publicar en redes),
   ya elegido con el de la campaña si el video es de una. Se guarda en `Publicacion.productoDimerso`
   (columna opcional nueva). Una publicación ya creada no se edita: para cambiarlo hay que publicar de
   nuevo. **Base:** `pnpm run db:push` una vez; si no se corre, `src/lib/db.ts` agrega la columna sola al
   abrir la base (`COLUMNAS_NUEVAS`), igual que en la app de escritorio.
 - **Campos nuevos** (con valor por defecto, las campañas guardadas cargan igual): `brief.productoDimerso`
-  (`farol | booka | delfin | null`, «¿De qué producto de Dimerso es?» en Tu negocio y, opcional, en el
-  asistente) y `prueba.gasto` + `prueba.moneda` (en Comparar → Resultados; unidades mayores, máximo
+  (el id de uno de tus repos o `null`; hasta 2026-12-29 era `farol | booka | delfin | null`. «¿De cuál de tus
+  productos es?» en Tu negocio y, opcional, en el asistente) y `prueba.gasto` + `prueba.moneda` (en Comparar → Resultados; unidades mayores, máximo
   10 000 000; moneda de 3 letras, USD por defecto).
 - **Gasto en centésimas para todas las monedas:** `Math.round(gasto * 100)`, también en JPY o CLP, que no
   usan centavos. La consola muestra los montos dividiendo por 100 y formateando con la moneda, así que
@@ -268,11 +278,16 @@ real», «Preguntarle a <Producto>», capturas) y la regla de no inventar: `docs
 
 ## 12. Plantillas de campaña y calendario (2026-12-09)
 
-«Anuncios → Desde una plantilla» (`/anuncios/plantillas`) arma una campaña completa a partir de un producto
-de Dimerso, las plataformas y un calendario. Todo está en `src/lib/paquetes/` y es puro (sin base ni red).
+«Anuncios → Desde una plantilla» (`/anuncios/plantillas`) arma una campaña completa a partir de uno de los
+productos de la persona, las plataformas y un calendario. Todo está en `src/lib/paquetes/` y es puro (sin base ni red).
 
-- **Producto × plataforma** (`catalogo.ts`): cuatro mensajes por producto (Farol, Booka, Delfín), sacados de
-  lo que cada README dice de sí mismo. Cada plataforma (`PERFILES`) decide qué partes del mensaje dice y en
+- **Los productos son tus repos** (desde 2026-12-29, DECISIONES §155): uno por cada repo en uso de ShadyAI
+  («Tus repos», `src/servicios/repos-usuario.ts`). `src/servicios/productos.ts` lee de cada uno su README
+  (`README.es.md` primero), `package.json` y, si lo trae, `geeper-producto.json` (esquema `ProductoEscrito` en
+  `src/lib/productos.ts`: nombre, qué hace, público, botón, enlace, plataformas, calendario, funciones, temas y
+  plantillas de clientes). Sin red ni IA. Ya no hay productos fijos en el código. `GET /api/productos`.
+- **Producto × plataforma** (`catalogo.ts`, `infoProducto()`): los temas que trae escritos el repo o uno por cada
+  función de su README (hasta cuatro, con marcos PAS, BAB, AIDA y FAB), sin inventar nada más. Cada plataforma (`PERFILES`) decide qué partes del mensaje dice y en
   qué orden (gancho, problema, promesa, prueba, llamado), la hora de partida, cuántas etiquetas y consejos.
   Las afirmaciones nacen **sin aprobar**: la revisión pide la prueba. No hay cifras inventadas.
 - **Secciones de Geeper:** cada idea lleva `seccion` (`secciones.ts`): Nuevo video, Avatares, Clips, Escenas 3D,
@@ -284,18 +299,79 @@ de Dimerso, las plataformas y un calendario. Todo está en `src/lib/paquetes/` y
   igual) y se ven y editan en la pestaña «Calendario» de la campaña.
 - **Es un plan, no una subida:** no crea `Publicacion`, porque ésta necesita un render y una cuenta. La
   publicación real sigue siendo «Publicar en redes» del proyecto; cada fila enlaza al video cuando existe.
-- **Clientes** (`clientes.ts`): un tipo de negocio por producto (belleza con Booka, mensajes con Delfín, pyme con
-  Farol), que habla en nombre del negocio (`{negocio}`) y de sus clientes. La campaña de un cliente sale con
+- **Clientes** (`clientes.ts`): los tipos de negocio que trae escritos el repo o uno genérico («Un negocio que
+  usa …», con sus funciones), que habla en nombre del negocio (`{negocio}`) y de sus clientes. La campaña de un cliente sale con
   `productoDimerso = null` y estilo vacío; ojo: el nombre del negocio viaja a la consola como `marca`.
 - **Listo para usar:** la pantalla sólo pide lo que nadie más puede decidir, en este orden: producto, para
   quién (y nombre del negocio), enlace del botón, lunes de inicio y la confirmación de que las afirmaciones
   son ciertas (sin ella quedan sin aprobar). Lo demás viene elegido (`recomendado()`): plataformas y calendario
-  según el público de cada producto o negocio, el enlace de Booka (beautybox.cr, del README), la prueba de cada
+  según el público de cada producto o negocio, el enlace que dice su repo (si lo dice), la prueba de cada
   afirmación (su fuente), textos listos para pegar en las piezas de Escenas 3D, Workflows e Invitaciones y la
   pestaña «Comparar» ya armada (control, variantes, métrica, regla de parada y fechas). Cambiar el producto o
-  el tipo de negocio vuelve todo a lo recomendado. Farol y Delfín no tienen enlace conocido: se pide.
+  el tipo de negocio vuelve todo a lo recomendado. Sin enlace en el repo, se pide. Sin repos, la pantalla
+  lleva a ShadyAI para sumarlos.
 - **Pendiente:** estilos de canal propios por producto (colores y logo reales: los pone el dueño) y más
   tipos de cliente.
+
+## 13. Calendario de Anuncios (2026-12-16)
+
+«Anuncios → Calendario» (`/anuncios/calendario`) junta en un solo lugar lo planeado en la pestaña «Calendario» de
+cada campaña y las publicaciones reales, por mes o por semana (en el teléfono, una agenda con los días que tienen
+algo). Filtros de producto (tus repos, más los de campañas guardadas, o sin producto), red y campaña; todo queda en la dirección
+(`?vista=semana&fecha=&negocio=&producto=&red=&campana=`). El filtro de negocio aparece si hay más de uno.
+
+- **Datos:** `GET /api/anuncios/agenda?desde=&hasta=` (como mucho 62 días) arma `src/lib/anuncios/agenda.ts`; las
+  cuentas de días y los filtros son puros, en `agenda-vista.ts`. Sólo lee; sin tablas nuevas.
+- **Reglas:** una fecha del plan cuyo video ya tiene una publicación real en la misma red y el mismo día no se
+  repite (queda la real). Las campañas archivadas no aportan su plan. Una publicación toma producto y campaña de
+  la suya o de la campaña cuyo concepto apunta a su proyecto. Las pendientes sin hora van arriba, «Sin fecha».
+  Las publicadas antes de `publicadaEn` caen el día de su última actualización.
+- **Al tocar una fecha:** ventana con dónde, estado, producto y campaña; «Ya lo hice» (o deshacerlo) usa el mismo
+  `PATCH /api/anuncios/<id>/calendario` que «Tu semana» y avisa a la consola. «Abrir la campaña» abre su
+  pestaña Calendario (`?pestana=calendario`, sirve para cualquier pestaña).
+- **Colores:** violeta planeado, azul programada o subiendo, verde publicada o hecha, rojo falló; un punto de
+  color por producto (siempre el mismo para cada uno, sacado de su id).
+
+## 14. Marketing por negocio y piloto (2026-12-16)
+
+Cada negocio de «Mis negocios» tiene su **Marketing** (`/negocios/marketing?negocio=<id>`), guardado aparte en
+`<datos>/marketing/<id>.json` (esquema `src/lib/marketing/esquema.ts`; `negocios.json` no cambia):
+
+- **Quién:** propio o de un cliente (contacto, espacio en Farol, estado, servicios) y si es Farol, Booka o Delfín
+  (`productoDimerso`: así sus campañas viajan a la consola con su slug).
+- **Catálogo:** cada producto con qué es, para quién, precio, enlace y lo que se puede decir con su fuente. Las
+  campañas sólo usan esto; las afirmaciones entran **sin aprobar** a la revisión.
+  «Sacar catálogo de una web» (`src/lib/productos-web.ts`, `POST /api/negocios/catalogo`) lee la tienda y la persona elige qué suma.
+  Lo elegido también baja como Excel para cargarlo en Farol (productos) o Booka (productos o servicios): `src/lib/catalogo-web.ts`, DECISIONES §103.
+- **Plan y metas:** videos por semana, redes, hora, temas y metas del mes (`METRICAS_META`). Las vistas se cuentan
+  solas; lo demás se anota.
+- **Cuentas** del negocio (el piloto las pone primero) y **su web** (`/api/negocios/web` la publica en Netlify si
+  hay cuenta de Netlify conectada —desde Invitaciones → Compártela, o `GEEPER_NETLIFY_TOKEN`—; si no, «Descargar» y Netlify Drop).
+
+En el brief, «¿De qué negocio es?» rellena marca, producto, destino, redes y afirmaciones (`marketing/campana.ts`;
+lo ya escrito queda). `brief.negocioId` y `productoNegocio` son campos nuevos que sólo suman.
+
+**Piloto** (`src/servicios/marketing/piloto.ts`), siempre con un «sí»:
+
+1. **Crear la campaña del mes** (`POST /api/negocios/plan`, `marketing/plan.ts`): 4 semanas desde el lunes que
+   viene. Para Farol, Booka o Delfín usa su plantilla de campaña. Para los demás, una idea por producto activo
+   (o por tema) con guion armado sólo de sus datos. Si falta el enlace, las redes o el catálogo, lo dice y no arma nada.
+2. **Hazla toda** (en Ideas, o en el piloto del negocio): pone en fila el video de cada idea que falta, con el estilo
+   del negocio y prioridad según su primera fecha (`Trabajo.prioridad`, 1–100).
+3. **Aprueba la semana** (`/anuncios/semana`): cada fecha con su estado (sin video, falta revisar, lista,
+   aprobada, publicada, falló). Al aprobar se fijan el render aprobado, la cuenta, el título y el texto
+   (`EntradaCalendario.aprobada`).
+4. **El worker publica** lo aprobado cuando llega su hora (`publicarLoQueToca`, cada minuto). Hay 6 h de margen:
+   pasado eso no publica y deja el error en la fecha. Es idempotente por render y cuenta, y usa el mismo
+   `publicarRender` que «Publicar en redes».
+
+**Medición:** los enlaces de cada publicación llevan `utm_source=<red>`, `utm_medium=social`,
+`utm_campaign=<campaña>` y `utm_content=<idea>` (`marketing/utm.ts`; WhatsApp queda igual). **Cómo le va**
+(`/negocios/reporte?negocio=&mes=`, `marketing/reporte.ts`) muestra lo publicado del mes, sus cifras, los cinco
+videos con más vistas, cada campaña (con las conversiones y el gasto de «Comparar») y el avance de las metas.
+
+**Para el cliente:** «Exportar → Para el cliente (.html)» descarga una página de un archivo con las ideas y qué se
+publica cada día, sin nada interno, para que el cliente la apruebe sin entrar a Geeper.
 
 ## 8. Pendiente
 

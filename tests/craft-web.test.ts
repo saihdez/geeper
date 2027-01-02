@@ -57,3 +57,12 @@ describe("Media: sitio web de una app Craft", () => {
     expect(appCraft("../etc")).toBeNull();
   });
 });
+
+describe("versión web según la carpeta", () => {
+  it("lee las dos formas en que vienen los zip", async () => {
+    const { versionDeDestino } = await import("@/lib/craft-web");
+    expect(versionDeDestino("/h/photocraft-web/0.24.6/photocraft-web-0.24.6")).toBe("0.24.6");
+    expect(versionDeDestino("/h/notecraft-web/0.0.42")).toBe("0.0.42");
+    expect(versionDeDestino("/h/otra/cosa")).toBeNull();
+  });
+});

@@ -5,8 +5,13 @@ import { proyectoDePrueba } from "./fixtures";
 const m = vi.hoisted(() => ({ guardadas: [] as string[] }));
 
 vi.mock("@/lib/db", () => ({ db: {} }));
-vi.mock("@/lib/render", () => ({ versionDeProyecto: async () => ({ numero: 3, p: proyectoDePrueba() }) }));
-vi.mock("@/lib/almacen", () => ({ guardarProyecto: async (_id: string, _p: unknown, nota: string) => (m.guardadas.push(nota), 4) }));
+vi.mock("@/lib/almacen", () => ({
+  guardarEncima: async (_id: string, nota: string, aplicar: (p: unknown, version: number) => unknown) => {
+    aplicar(proyectoDePrueba(), 3);
+    m.guardadas.push(nota);
+    return 4;
+  },
+}));
 
 const { POST } = await import("@/app/api/proyectos/[id]/editar/route");
 const ctx = { params: Promise.resolve({ id: "p1" }) };

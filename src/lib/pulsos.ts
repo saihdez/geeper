@@ -145,12 +145,16 @@ export async function proponerMusica(p: Proyecto, dirProyecto: string): Promise<
   const total = duracionEscenas(p);
   if (!pul.tiempos.length) return { edicion: { tipo: "fijarMusica", inicio: m.rango.inicio, pulsos: [] }, bpm: null, antes: null, despues: null };
   const cortes = cortesDe(p);
-  const maximo = Math.min(MAX_INICIO, Math.max(0, (a.duracion ?? 0) - total));
-  const { inicio, ritmo } = mejorInicio(cortes, pul.tiempos, maximo);
+  const dur = a.duracion ?? 0;
+  // Una música más corta que el video se repite (mezcla.ts): puede empezar más adelante (en su primer cuarto, para que la vuelta no llegue enseguida) y sus pulsos siguen en cada vuelta.
+  const enBucle = dur > 0 && dur < total;
+  const maximo = Math.min(MAX_INICIO, enBucle ? dur / 4 : Math.max(0, dur - total));
+  const pulsos = enBucle ? pulsosConBucle(pul.tiempos, 0, dur, maximo + total) : pul.tiempos;
+  const { inicio, ritmo } = mejorInicio(cortes, pulsos, maximo);
   return {
-    edicion: { tipo: "fijarMusica", inicio, pulsos: pulsosEnLinea(pul.tiempos, inicio, total) },
+    edicion: { tipo: "fijarMusica", inicio, pulsos: pulsosEnLinea(pulsos, inicio, total) },
     bpm: pul.bpm,
-    antes: medirRitmo(cortes, pul.tiempos, m.rango.inicio),
+    antes: medirRitmo(cortes, pulsos, m.rango.inicio),
     despues: ritmo,
   };
 }

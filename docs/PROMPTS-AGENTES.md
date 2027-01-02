@@ -32,7 +32,7 @@ CUDA hasta reiniciar.
    ~/dev/video-tools/venvs/qwen3-tts/bin/python voz.py ~/geeper-data/los-faros-en-la-era-del-gps-8143b1/geeper.json ./voz`.
    Compara con la voz Kokoro del mismo proyecto (assets/voz-*.mp3): caracteres por segundo (la regla
    del QC es ≤ 17 car./s en subtítulos), tiempo de generación, VRAM, inteligibilidad (transcribe con
-   `npx hyperframes@0.9.27 transcribe <copia del wav> --engine whisper --model medium --language es --json`
+   `npx hyperframes@0.10.79 transcribe <copia del wav> --engine whisper --model medium --language es --json`
    en una carpeta temporal: escribe transcript.json junto al audio) y naturalidad (Nemotron `multimedia`
    escucha los dos audios; el usuario decide al final escuchándolos).
 4. Repite un short completo de MPT con gemma4:26b (`~/dev/MoneyPrinterTurbo/logs/run-test.sh
@@ -62,7 +62,7 @@ Objetivo del primer hito (sin GPU salvo para el render final):
   EMA (silencio → estallido), risa (ritmo 3–8 Hz + planitud espectral, peso bajo en juegos), movimiento
   (diferencia de cuadros a 2 fps en 96x54), mensajes de chat por segundo y su salto. Fórmulas y archivos
   de referencia en docs/HEREDADO.md (ghost1412/shorts-generator, MIT).
-- Transcribir sólo las ventanas candidatas con Parakeet (`npx hyperframes@0.9.27 transcribe <wav>
+- Transcribir sólo las ventanas candidatas con Parakeet (`npx hyperframes@0.10.79 transcribe <wav>
   --engine parakeet --json`, SIN --language o cae a whisper) y re-puntuar con Ollama gemma4:26b
   (JSON: score 1–10, complete, extend_end, trim_start); mezcla 60 % LLM / 40 % señales.
 - Ajustar bordes a frase y silencio (inicio a comienzo de frase ±1,5 s, fin a .?! ≤ 3 s + 0,3 s),

@@ -1,5 +1,24 @@
 export type Format = "9:16" | "16:9" | "1:1";
 export type Platform = "tiktok" | "youtube" | "instagram" | "facebook" | "snapchat" | "pinterest";
+export type ProfileName = "social" | "broadcast" | "podcast" | "hdr-pq" | "hdr-hlg";
+
+/** Color tags a delivery must carry; each field lists the accepted ffprobe values. */
+export interface ColorTarget {
+  name: string;
+  colorSpace: readonly string[];
+  colorTransfer: readonly string[];
+  colorPrimaries: readonly string[];
+  colorRange: readonly string[];
+  pixFmt: readonly string[];
+  /** ffmpeg output options that tag a file this way, shown when the tags are missing. */
+  fix: string;
+}
+
+export interface Profile {
+  /** Overrides on top of `DEFAULT_TARGETS`. */
+  targets: Partial<Targets>;
+  color: ColorTarget;
+}
 
 export interface Box {
   x: number;
@@ -86,8 +105,13 @@ export interface Expectations {
   outroStart?: number;
   /** Duplicate share the source already has (low-fps clips, stills); added to `maxDuplicates`. */
   expectedDuplicates?: number;
-  /** Rec.709 limited range, yuv420p (default true). */
+  /** Delivery profile: loudness targets and color check (default "social": −14 LUFS, Rec.709). */
+  profile?: ProfileName;
+  /** Check the color tags against the profile (default true). */
   requireRec709?: boolean;
+  /** Overrides the profile's color check. */
+  color?: ColorTarget;
+  /** Overrides the profile's targets. */
   targets?: Partial<Targets>;
 }
 

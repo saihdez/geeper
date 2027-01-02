@@ -1,7 +1,7 @@
 /**
  * Obscura (github.com/h4ckf0r0day/obscura, Apache-2.0): navegador liviano, sin Chromium, para LEER páginas.
  * Es el primero que se prueba en `marca-web.ts`; si falla, sigue Chrome. No se usa para lo que se ve o se
- * graba (demos, portadas, juegos, render): ahí deforma, se cuelga o no tiene WebGL (docs/DECISIONES.md §53).
+ * graba (demos, portadas, juegos, render): ahí deforma, se cuelga o no tiene WebGL (docs/DECISIONES.md §159).
  *
  * Se instala solo la primera vez que hace falta: el archivo oficial de la versión fijada, con su SHA-256 en
  * el código. Es la edición normal, no la «stealth»: Geeper no se disfraza ante las páginas que lee.

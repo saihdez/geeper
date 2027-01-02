@@ -1,4 +1,4 @@
-import { quitarDiseno, subirDiseno } from "@/lib/apariencia";
+import { quitarDiseno, subirDiseno } from "@/servicios/apariencia";
 import { Formato } from "@/lib/esquema";
 import { json, manejar } from "@/lib/http";
 import { versionPhotocraft } from "@/lib/photocraft";

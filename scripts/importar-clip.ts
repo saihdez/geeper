@@ -14,7 +14,7 @@ import { db } from "../src/lib/db";
 import { Formato } from "../src/lib/esquema";
 import { leerFuente } from "../src/lib/fuentes";
 import { ENCUADRES } from "../src/lib/importador-clip";
-import { crearClip } from "../src/lib/servicios";
+import { crearClip } from "../src/servicios/servicios";
 
 function opcion(args: string[], nombre: string): string | undefined {
   const i = args.indexOf(nombre);

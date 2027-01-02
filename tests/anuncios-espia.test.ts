@@ -3,7 +3,7 @@ import {
   aplicarPlantillas, buscarDisparados, cifra, construirPromptPlantillas, Espia, interpretarEntrada, interpretarEntradas, mediana,
   plantillasParaIdeas, primerasFrases, ranking, repartir, RespuestaPlantillas, VideoEspiado, type Publicacion,
 } from "@/lib/anuncios/espia";
-import { construirPrompt } from "@/lib/anuncios/ideas";
+import { construirPrompt } from "@/servicios/anuncios/ideas";
 import { datosVacios } from "@/lib/anuncios/esquema";
 
 describe("interpretarEntrada", () => {

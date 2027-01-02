@@ -33,6 +33,13 @@ class AdaptadorGeeper extends PrismaBetterSqlite3 {
 export const COLUMNAS_NUEVAS: readonly { tabla: string; columna: string; tipo: string }[] = [
   // UX-41: el intento anterior al «Volver a intentar».
   { tabla: "Trabajo", columna: "anteriores", tipo: "JSONB" },
+  { tabla: "Proyecto", columna: "negocioId", tipo: "TEXT" },
+  { tabla: "Proyecto", columna: "productoNegocio", tipo: "TEXT" },
+  { tabla: "Publicacion", columna: "negocioId", tipo: "TEXT" },
+  { tabla: "Publicacion", columna: "productoNegocio", tipo: "TEXT" },
+  { tabla: "Publicacion", columna: "campanaId", tipo: "TEXT" },
+  { tabla: "Publicacion", columna: "entradaId", tipo: "TEXT" },
+  { tabla: "Publicacion", columna: "prevista", tipo: "DATETIME" },
   // Calendario de la consola Dimerso: de qué producto es cada publicación.
   { tabla: "Publicacion", columna: "productoDimerso", tipo: "TEXT" },
   // Estadísticas de cada video publicado (docs/PUBLICAR.md §14).

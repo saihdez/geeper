@@ -1,7 +1,7 @@
-import { leerEstiloGeneracion } from "@/lib/animar-escenas";
+import { leerEstiloGeneracion } from "@/servicios/animar-escenas";
 import { encolar } from "@/lib/cola";
 import { db } from "@/lib/db";
-import { minutosTodo3d, pendientes3d } from "@/lib/director3d";
+import { minutosTodo3d, pendientes3d } from "@/servicios/director3d";
 import { json, manejar } from "@/lib/http";
 import { versionDeProyecto } from "@/lib/render";
 

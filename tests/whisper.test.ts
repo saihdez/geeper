@@ -2,13 +2,29 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { pruebasReales } from "./ayudas/reales";
 import { describe, expect, it } from "vitest";
 import { puntuarPalabras, topePorProbabilidad, UMBRAL_DUDOSA } from "@/lib/confianza";
 import { runtimeJsYtdlp } from "@/lib/fuentes";
 import { FFMPEG } from "@/lib/rutas";
-import { limpiarGlosario, palabrasDeWhisperJson, rutaModeloWhisper, rutaWhisperCli, transcribirWhisper } from "@/lib/whisper";
+import { deshacerVad, limpiarGlosario, palabrasDeWhisperJson, rutaModeloWhisper, rutaWhisperCli, transcribirWhisper } from "@/lib/whisper";
 
 const tok = (text: string, from: number, to: number, p = 0.99) => ({ text, p, offsets: { from, to } });
+
+describe("deshacerVad", () => {
+  const registro = `whisper_vad: vad_segment_info: orig_start: 3.48, orig_end: 6.47, vad_start: 3.76, vad_end: 6.75
+whisper_vad: vad_segment_info: orig_start: 8.89, orig_end: 10.95, vad_start: 7.35, vad_end: 9.41`;
+
+  it("devuelve cada palabra a donde suena, sin que cruce la pausa", () => {
+    const oidas = [{ text: "por", start: 6.24, end: 6.47 }, { text: "internet.", start: 6.47, end: 7.38 }, { text: "Hay", start: 7.43, end: 7.7 }, { text: "fáciles.", start: 9.17, end: 10.08 }];
+    expect(deshacerVad(oidas, registro).map((w) => [w.start, w.end])).toEqual([[5.96, 6.19], [6.19, 6.47], [8.97, 9.24], [10.71, 10.95]]);
+  });
+
+  it("sin la tabla, no cambia nada", () => {
+    const w = [{ text: "Hola", start: 0, end: 1 }];
+    expect(deshacerVad(w, "")).toBe(w);
+  });
+});
 
 describe("palabrasDeWhisperJson", () => {
   it("une tokens en palabras, ignora marcas y toma la menor p sin contar la puntuación", () => {
@@ -99,7 +115,7 @@ describe("yt-dlp", () => {
 // Integración: whisper real sobre una voz de ~/geeper-data con 6 s de ruido rosa al final. Se salta si
 // whisper, el modelo o la voz no están en esta máquina.
 const vozReal = path.join(os.homedir(), "geeper-data", "faros-en-costas-escarpadas-92736d", "assets", "voz-mpt.mp3");
-const hay = fs.existsSync(rutaWhisperCli()) && fs.existsSync(rutaModeloWhisper("medium")) && fs.existsSync(vozReal);
+const hay = pruebasReales && fs.existsSync(rutaWhisperCli()) && fs.existsSync(rutaModeloWhisper("medium")) && fs.existsSync(vozReal);
 
 describe.skipIf(!hay)("whisper directo (real)", () => {
   it("trae p por palabra y no inventa palabras en la cola sin voz", { timeout: 180_000 }, async () => {

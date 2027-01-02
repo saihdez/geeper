@@ -1,51 +1,77 @@
 /** Ejecutores por tipo de trabajo. Cada uno devuelve su resultado y, si toca, el siguiente de la cadena. */
-import { escribirGuion } from "@/lib/guion";
-import { modeloElegido } from "@/lib/modelos-ia";
+import { escribirGuion } from "@/servicios/guion";
+import { ContextoNegocio } from "@/lib/memoria";
+import { modeloElegido } from "@/servicios/modelos-ia";
 import { rehacerEscenaDesdeBlend } from "@/lib/blender-editar";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { crearCarpetas, guardarProyecto, registrarAssetsEnDb } from "@/lib/almacen";
-import { generarPropuesta, retocarAvatar } from "@/lib/avatares";
+import { generarPropuesta, mejorarAvatar, mejoraDePayload, retocarAvatar } from "@/lib/avatares";
 import { CambiarDeFila, guardarPayload, type Payload, type TipoTrabajo } from "@/lib/cola";
 import { db } from "@/lib/db";
 import { Formato } from "@/lib/esquema";
 import { tomarGpu } from "@/lib/gpu";
 import { importarMpt } from "@/lib/importador";
 import { importarDemo } from "@/lib/importador-demo";
-import { buscarHuecos, espiar, marcarFallo, sacarPlantillas } from "@/lib/anuncios/espia-trabajo";
+import { buscarHuecos, espiar, marcarFallo, sacarPlantillas } from "@/servicios/anuncios/espia-trabajo";
 import { buscarMomentos } from "@/lib/buscar-momentos";
 import { Campania } from "@/lib/clips";
+import { PedidoGrabacion } from "@/lib/grabacion-pedido";
+import { editarGrabacion } from "@/servicios/grabacion";
 import { ENCUADRES, importarClip, type EncuadreClip } from "@/lib/importador-clip";
 import { asegurarApi, crearVideo, cuerpoVideo, estadoTarea, materialesListos, modeloImagen, PROGRESO_MATERIALES, soltarCuandoTermine } from "@/lib/mpt";
 import type { Contexto } from "@/lib/pasos";
 import { obtenerPlantilla } from "@/lib/plantillas";
-import { generarPlanoEscena, type OpcionesPlano } from "@/lib/plano";
+import { generarPlanoEscena, type OpcionesPlano } from "@/servicios/plano";
 import { generarPresentador, type OpcionesPresentador } from "@/lib/presentador";
-import { PedidoRehacer, rehacerEscena } from "@/lib/rehacer";
-import { animarEscenasDelVideo } from "@/lib/animar-escenas";
-import { actuarEscena, leerAvatarDelVideo, PedidoActuar, PedidoStreamer, streamerAvatar } from "@/lib/actuar";
-import { protagonizarVideo } from "@/lib/protagonista";
+import { PedidoRehacer, rehacerEscena } from "@/servicios/rehacer";
+import { PedidoAccion } from "@/lib/accion";
+import { crearAccion } from "@/servicios/accion";
+import { crearOneShot, PedidoOneShot, PersonaOneShot } from "@/servicios/one-shot";
+import { crearVideoModelo, MUSICA_MODELO, PedidoModelo } from "@/servicios/video-modelo";
+import { animarEscenasDelVideo } from "@/servicios/animar-escenas";
+import { escenasEnLinea } from "@/lib/linea";
+import { actuarEscena, leerAvatarDelVideo, PedidoActuar, PedidoStreamer, streamerAvatar } from "@/servicios/actuar";
+import { protagonizarVideo } from "@/servicios/protagonista";
 import { correrWorkflow, PedidoWorkflow } from "@/lib/workflows";
+import { pedidoEnIngles } from "@/servicios/workflows-idioma";
 import { generarEfectoInvitacion, generarFondosInvitacion, generarFotosInvitacion, generarQrInvitacion } from "@/lib/invitaciones/trabajos";
-import { crearEscena3d, usarEscena3d } from "@/lib/escenas3d";
-import { generarCamara3dEscena, type OpcionesCamara3d } from "@/lib/camara3d";
+import { crearEscena3d, usarEscena3d } from "@/servicios/escenas3d";
+import { generarCamara3dEscena, type OpcionesCamara3d } from "@/servicios/camara3d";
 import { regenerarVoz, textoADecir } from "@/lib/regenerar";
-import { IdiomaTraduccion, traducirProyecto } from "@/lib/traducir";
+import { IdiomaTraduccion, traducirProyecto } from "@/servicios/traducir";
 import { adelantarVoxcpm, disenarVoz } from "@/lib/voces";
+import { adelantarEstudio, crearMuestrasEstudio } from "@/lib/voces-estudio";
+import { bajarModelos } from "@/servicios/bajar-modelos";
 import { aprenderVozPropia } from "@/lib/voz-propia";
-import { agregarEfecto, describirEnIngles, generarEfecto, generarEfectos, presetsQueFaltan } from "@/lib/efectos-sonido";
-import { crearMusica, PedidoMusica } from "@/lib/musica-ia";
-import { generarImagenEscena, PedidoImagenEscena } from "@/lib/imagen-escena";
+import { agregarEfecto, describirEnIngles, generarEfecto, generarEfectos, presetsQueFaltan } from "@/servicios/efectos-sonido";
+import { crearMusica, PedidoMusica } from "@/servicios/musica-ia";
+import { fotosEnTodo } from "@/servicios/medios-libres";
+import { generarImagenEscena, PedidoImagenEscena } from "@/servicios/imagen-escena";
+import { arreglarFotos } from "@/servicios/fotos-lote";
+import { PedidoFotoVideo } from "@/lib/foto-video";
+import { dibujarEscenas } from "@/servicios/dibujos";
+import { GrupoZ } from "@/servicios/elementos";
+import { crearFotoVideo } from "@/servicios/foto-video";
+import { generarParaArtcraft, quitarFondoParaArtcraft } from "@/servicios/artcraft-motor/generar";
+import { crearFoto3d } from "@/servicios/foto3d";
+import { crearLiviano } from "@/servicios/liviano3d";
+import { encolarLiviano } from "@/servicios/artcraft-motor/trabajos";
+import type { PedidoFoto3d } from "@/lib/foto3d-catalogo";
 import type { Avance } from "@/lib/wan2gp";
+import { crearAvatar3d } from "@/servicios/avatar3d";
 import { reencuadrarEscena } from "@/lib/reencuadre";
 import { renderEntregar, versionDeProyecto } from "@/lib/render";
-import { avisarCambioDeCampanas } from "@/lib/consola-dimerso/enviar";
-import { publicarSubir } from "@/lib/redes/publicar";
+import { avisarCambioDeCampanas } from "@/servicios/consola-dimerso/enviar";
+import { publicarSubir } from "@/servicios/redes/publicar";
 import { dirDatos, dirProyecto } from "@/lib/rutas";
-import { correrOrden, instalarPrograma, prepararHub } from "@/lib/programas";
+import { correrOrden, instalarPrograma, prepararHub } from "@/servicios/programas";
 import { abrirJuegoConsola } from "@/lib/consola";
-import { trabajarJuego } from "@/lib/juegos";
-import { instalarJuegos } from "@/lib/juegos-instalar";
+import { trabajarJuego } from "@/servicios/juegos";
+import { instalarJuegos } from "@/servicios/juegos-instalar";
+import { dirBrag, PedidoBrag } from "@/lib/brag";
+import { guardarEnMisVideos } from "@/servicios/brag-proyecto";
+import { crearBrag } from "@/servicios/brag-trabajo";
 import { IdJuego } from "@/lib/juegos-texto";
 
 export interface Trabajo {
@@ -95,7 +121,7 @@ async function mptGenerar(t: Trabajo, h: Herramientas): Promise<Salida> {
     const e = await estadoTarea(taskId);
     if (e.estado === "completa") {
       h.log(`La tarea MPT ${taskId} ya había terminado: no se vuelve a generar`);
-      return { resultado: { taskId, retomada: true }, siguiente: siguienteDe(t.payload, { taskId }) };
+      return { resultado: { taskId, retomada: true }, siguiente: siguienteDe(t.payload, { taskId, ...(Array.isArray(t.payload.anuncio) ? { anuncio: t.payload.anuncio } : {}) }) };
     }
     if (e.estado === "fallida" || e.estado === "perdida") {
       h.log(`La tarea MPT anterior ${taskId} quedó ${e.estado}: se pide una nueva`);
@@ -104,13 +130,21 @@ async function mptGenerar(t: Trabajo, h: Herramientas): Promise<Salida> {
   }
 
   // El guion con el modelo elegido va antes de tomar la tarjeta para MPT: el modelo pide su propio turno.
-  if (!taskId && typeof t.payload.guion !== "string" && (await modeloElegido("guion")) !== "auto") {
+  // Con datos del negocio lo escribe Geeper aunque esté en «Automático»: el generador no los conoce.
+  const negocio = ContextoNegocio.safeParse(t.payload.datosNegocio).data;
+  const elegido = !taskId && typeof t.payload.guion !== "string" ? (await modeloElegido("guion")) !== "auto" : false;
+  if (!taskId && typeof t.payload.guion !== "string" && (elegido || negocio)) {
     await h.etapa("Escribiendo el guion", 0.01);
-    const r = await escribirGuion(proyecto.tema, plantilla.datos.mpt, { signal: h.signal, avisar: h.log });
-    h.log(`Guion escrito con ${r.modelo}`);
-    // Se guarda: al relanzar no se vuelve a escribir.
-    t.payload = { ...t.payload, guion: r.guion };
-    await guardarPayload(t.id, t.payload);
+    try {
+      const r = await escribirGuion(proyecto.tema, plantilla.datos.mpt, { signal: h.signal, avisar: h.log }, negocio);
+      h.log(`Guion escrito con ${r.modelo}`);
+      // Se guarda: al relanzar no se vuelve a escribir.
+      t.payload = { ...t.payload, guion: r.guion };
+      await guardarPayload(t.id, t.payload);
+    } catch (e) {
+      if (elegido || h.signal.aborted) throw e;
+      h.log(`Aviso: no se pudo escribir el guion con los datos de tu negocio (${(e as Error).message}). Lo escribe el generador sin ellos.`);
+    }
   }
 
   await h.etapa("Esperando la GPU", 0.01);
@@ -128,16 +162,21 @@ async function mptGenerar(t: Trabajo, h: Herramientas): Promise<Salida> {
   let terminada = false;
   // Los materiales ya están y MPT sigue armando su video final (TER-06): Geeper importa sin esperarlo.
   let soloFalta = false;
-  try {
-    if (!taskId) {
-      const guion = typeof t.payload.guion === "string" ? t.payload.guion : undefined;
-      const cuerpo = cuerpoVideo(proyecto.tema, Formato.parse(proyecto.formato), plantilla.datos.mpt, guion);
-      taskId = await crearVideo(cuerpo, h.log);
-      // Se guarda ANTES de esperar: si el worker muere, al relanzar se retoma esta misma tarea.
-      await guardarPayload(t.id, { ...t.payload, mptTaskId: taskId });
-      h.log(`MPT aceptó la tarea ${taskId}: ${JSON.stringify(cuerpo)}`);
-    }
-    const t0 = Date.now();
+
+  function liberarTarjeta() {
+    if (candado && taskId && soloFalta) {
+      // MPT codifica su video final con la tarjeta (NVENC): el candado sigue tomado hasta que termine,
+      // pero la importación (CPU) ya no lo espera.
+      void soltarCuandoTermine(taskId, candado, { log: h.log });
+    } else if (candado && taskId && !terminada && h.signal.aborted) {
+      // Cancelado con la tarea en marcha: la tarjeta sigue tomada hasta que MPT la suelte (tope 10 min).
+      // El trabajo siguiente lo muestra como «Esperando la GPU (la tiene: mpt …)».
+      h.log(`Cancelado: MPT sigue con la tarea ${taskId}; la tarjeta se suelta cuando la termine (como mucho 10 min)`);
+      void soltarCuandoTermine(taskId, candado, { log: h.log });
+    } else candado?.liberar();
+  }
+
+  async function esperarMateriales(taskId: string, t0: number) {
     for (;;) {
       const e = await estadoTarea(taskId);
       if (e.estado === "completa") break;
@@ -153,6 +192,19 @@ async function mptGenerar(t: Trabajo, h: Herramientas): Promise<Salida> {
       await h.etapa(`MPT generando (${e.progreso} %, ${Math.round((Date.now() - t0) / 1000)} s)`, 0.02 + (e.progreso / 100) * 0.95);
       await dormir(5000, h.signal);
     }
+  }
+
+  try {
+    if (!taskId) {
+      const guion = typeof t.payload.guion === "string" ? t.payload.guion : undefined;
+      const cuerpo = cuerpoVideo(proyecto.tema, Formato.parse(proyecto.formato), plantilla.datos.mpt, guion);
+      taskId = await crearVideo(cuerpo, h.log);
+      // Se guarda ANTES de esperar: si el worker muere, al relanzar se retoma esta misma tarea.
+      await guardarPayload(t.id, { ...t.payload, mptTaskId: taskId });
+      h.log(`MPT aceptó la tarea ${taskId}: ${JSON.stringify(cuerpo)}`);
+    }
+    const t0 = Date.now();
+    await esperarMateriales(taskId, t0);
     terminada = true;
     h.log(
       soloFalta
@@ -160,18 +212,9 @@ async function mptGenerar(t: Trabajo, h: Herramientas): Promise<Salida> {
         : `MPT terminó la tarea ${taskId} en ${((Date.now() - t0) / 1000).toFixed(0)} s`,
     );
   } finally {
-    if (candado && taskId && soloFalta) {
-      // MPT codifica su video final con la tarjeta (NVENC): el candado sigue tomado hasta que termine,
-      // pero la importación (CPU) ya no lo espera.
-      void soltarCuandoTermine(taskId, candado, { log: h.log });
-    } else if (candado && taskId && !terminada && h.signal.aborted) {
-      // Cancelado con la tarea en marcha: la tarjeta sigue tomada hasta que MPT la suelte (tope 10 min).
-      // El trabajo siguiente lo muestra como «Esperando la GPU (la tiene: mpt …)».
-      h.log(`Cancelado: MPT sigue con la tarea ${taskId}; la tarjeta se suelta cuando la termine (como mucho 10 min)`);
-      void soltarCuandoTermine(taskId, candado, { log: h.log });
-    } else candado?.liberar();
+    liberarTarjeta();
   }
-  return { resultado: { taskId }, siguiente: siguienteDe(t.payload, { taskId }) };
+  return { resultado: { taskId }, siguiente: siguienteDe(t.payload, { taskId, ...(Array.isArray(t.payload.anuncio) ? { anuncio: t.payload.anuncio } : {}) }) };
 }
 
 async function proyectoImportar(t: Trabajo, h: Herramientas): Promise<Salida> {
@@ -180,6 +223,7 @@ async function proyectoImportar(t: Trabajo, h: Herramientas): Promise<Salida> {
   const plantilla = await obtenerPlantilla(proyecto.plantilla);
   await h.etapa("Copiando la tarea de MPT y alineando la voz (whisper, CPU)", 0.1);
   const r = await importarMpt(h, {
+    anuncio: Array.isArray(t.payload.anuncio) ? t.payload.anuncio : undefined,
     proyectoId: proyecto.id,
     slug: proyecto.slug,
     nombre: proyecto.nombre,
@@ -246,6 +290,23 @@ function grabacionSubida(v: unknown): string | undefined {
   const base = path.resolve(dirDatos(), "_subidos");
   const ruta = path.resolve(v);
   return ruta.startsWith(base + path.sep) ? ruta : undefined;
+}
+
+async function grabacionEditar(t: Trabajo, h: Herramientas): Promise<Salida> {
+  const archivo = grabacionSubida(t.payload.grabacion);
+  if (!archivo) throw new Error("No encuentro la grabación. Súbela otra vez.");
+  const proyecto = await db.proyecto.findUniqueOrThrow({ where: { id: t.proyectoId! } });
+  const r = await editarGrabacion(h, proyecto, archivo, PedidoGrabacion.parse({ ...t.payload, formato: proyecto.formato, plantilla: proyecto.plantilla }));
+  await db.proyecto.update({ where: { id: proyecto.id }, data: { estado: "ensamblado" } });
+  return { resultado: r, siguiente: siguienteDe(t.payload, { version: r.version }) };
+}
+
+/** Cambia las escenas hechas con IA por fotos libres de internet (procesador y red, sin tarjeta). */
+async function fotosLibres(t: Trabajo, h: Herramientas): Promise<Salida> {
+  const { p } = await versionDeProyecto(t.proyectoId!);
+  const r = await fotosEnTodo(h, { id: t.proyectoId!, dir: h.dir, p });
+  h.log(`${r.puestas} fotos puestas${r.sin.length ? `; sin foto buena: escenas ${r.sin.join(", ")}` : ""} → versión ${r.version}`);
+  return { resultado: r, siguiente: siguienteDe(t.payload, { version: r.version }) };
 }
 
 /** Anuncios → «Mira qué le funciona a otros» (paso 1, CPU): perfiles, videos que se dispararon y su comienzo. */
@@ -317,12 +378,17 @@ export function escenasDelPedido(payload: Payload): string[] | null {
 
 const palabrasDe = (s: string) => s.split(/\s+/).filter(Boolean).join(" ");
 
-async function vozRegenerar(t: Trabajo, h: Herramientas): Promise<Salida> {
+async function vozRegenerar(t: Trabajo, herramientas: Herramientas): Promise<Salida> {
+  const h = conEspera(herramientas);
   const escena = typeof t.payload.escena === "string" ? t.payload.escena : null;
   const { p } = await versionDeProyecto(t.proyectoId!);
   // Una voz diseñada (VoxCPM2) espera la tarjeta: en la fila «voz» frenaría importar, clips y demos (GPU-06).
   if (p.voz.motor === "voxcpm" && (t.motor ?? "voz") === "voz") throw new CambiarDeFila("tarjeta", "En cola: espera la tarjeta de video (voz diseñada)");
-  const varias = escenasDelPedido(t.payload);
+  // Una voz de estudio usa toda la tarjeta (Wan2GP): espera en la fila de MPT y Wan.
+  if (p.voz.motor === "wan2gp" && (t.motor ?? "voz") !== "mpt") throw new CambiarDeFila("mpt", "En cola: espera la tarjeta de video (voz de estudio)");
+  // Una voz de estudio dice escena por escena (cada modelo tiene un tope de segundos por toma), todas en
+  // una sola carga del modelo.
+  const varias = escenasDelPedido(t.payload) ?? (!escena && p.voz.motor === "wan2gp" ? escenasEnLinea(p).map((e) => e.escena.id) : null);
   if (varias) return vozRegenerarVarias(t, h, varias);
   await h.etapa(escena ? `Voz nueva para ${escena} y subtítulos realineados` : "Voz nueva del guion completo y subtítulos realineados", 0.1);
   const r = await regenerarVoz(h, t.proyectoId!, p, escena);
@@ -341,6 +407,11 @@ async function vozRegenerarVarias(t: Trabajo, h: Herramientas, escenas: string[]
     await h.etapa(`Voz nueva de ${escenas.length} escenas (una sola carga de la voz diseñada)`, 0.05);
     const textos = escenas.flatMap((id) => (p.escenas[id] ? [palabrasDe(textoADecir(p.escenas[id]))] : []));
     await adelantarVoxcpm(h, textos, p.voz.voz);
+  }
+  if (p.voz.motor === "wan2gp") {
+    await h.etapa(`Voz nueva de ${escenas.length} escenas (una sola carga del modelo de voz)`, 0.05);
+    const textos = escenas.flatMap((id) => (p.escenas[id] ? [palabrasDe(textoADecir(p.escenas[id]))] : []));
+    await adelantarEstudio(h, textos, p.voz.voz, p.voz.idioma);
   }
   let ultima: { version: number; asset: string } | null = null;
   const hechas: string[] = [];
@@ -386,7 +457,7 @@ async function musicaGenerar(t: Trabajo, h: Herramientas): Promise<Salida> {
   await h.etapa("Poniéndola en el video", 0.97);
   const version = await guardarProyecto(t.proyectoId!, r.p, `Música creada: «${r.nombre}»`);
   await registrarAssetsEnDb(t.proyectoId!, r.p);
-  return { resultado: { version, nombre: r.nombre } };
+  return { resultado: { version, nombre: r.nombre }, siguiente: siguienteDe(t.payload, { version }) };
 }
 
 /** Imagen de una escena con IA: crear una nueva o retocar la que se ve, y ponerla en la escena. */
@@ -397,6 +468,72 @@ async function escenaImagen(t: Trabajo, h: Herramientas): Promise<Salida> {
   const r = await generarImagenEscena(conAvance(h, pedido.modo === "crear" ? "Dibujando" : "Retocando"), t.proyectoId!, p, String(t.payload.escena ?? ""), pedido);
   h.log(`Imagen de la escena lista → versión ${r.version}`);
   return { resultado: r, siguiente: siguienteDe(t.payload, { version: r.version }) };
+}
+
+/** Un pedido de ArtCraft (Media): imagen o video con los modelos de esta PC; ArtCraft lo recoge de la puerta. */
+async function artcraftGenerar(t: Trabajo, h: Herramientas): Promise<Salida> {
+  await h.etapa("Esperando la tarjeta de video", 0.01);
+  return { resultado: await generarParaArtcraft(conAvance(h, "Generando"), t.id, t.payload) };
+}
+
+/** Una voz de Kokoro (ArtCraft o «Música y voz»): con el procesador, sin esperar a la tarjeta. */
+async function artcraftVoz(t: Trabajo, h: Herramientas): Promise<Salida> {
+  await h.etapa((t.payload.plan as { modo?: string } | undefined)?.modo === "mejorar" ? "Mejorando el audio (con el procesador)" : "Leyendo el texto en voz alta (con el procesador)", 0.05);
+  return { resultado: await generarParaArtcraft(conAvance(h, "Leyendo"), t.id, t.payload) };
+}
+
+/** Varias fotos a la vez (fotos-lote.ts), con el procesador. */
+async function fotosLote(t: Trabajo, h: Herramientas): Promise<Salida> {
+  return { resultado: await arreglarFotos({ ...h, etapa: (texto, avance) => h.etapa(texto, avance) }, t.id, t.payload) };
+}
+
+/** Quitar el fondo de una imagen que pidió ArtCraft: con el procesador, sin esperar a la tarjeta. */
+async function artcraftFondo(t: Trabajo, h: Herramientas): Promise<Salida> {
+  await h.etapa("Quitando el fondo (con el procesador)", 0.05);
+  return { resultado: await quitarFondoParaArtcraft(conAvance(h, "Quitando el fondo"), t.id, t.payload) };
+}
+
+/** De foto a 3D: un modelo 3D (GLB) de una foto, con ComfyUI (foto3d.ts). */
+async function foto3dCrear(t: Trabajo, h: Herramientas): Promise<Salida> {
+  await h.etapa("Esperando la tarjeta de video", 0.01);
+  let ultima = "";
+  const resultado = await crearFoto3d({ ...h, avanzar: (a) => { if (a.etapa !== ultima) void h.etapa((ultima = a.etapa), a.avance); } }, t.id, t.payload);
+  const { liviano } = t.payload.foto3d as PedidoFoto3d;
+  if (liviano && resultado.medios[0]) await encolarLiviano(resultado.medios[0], liviano, `${t.id}-liviano`, "foto3d").catch((e: Error) => h.log(`No se pudo pedir la versión liviana: ${e.message}`)); // el modelo ya está guardado
+  return { resultado };
+}
+
+/** La versión liviana de un modelo 3D: Blender con el procesador (liviano3d.ts). */
+async function modelo3dLiviano(t: Trabajo, h: Herramientas): Promise<Salida> {
+  return { resultado: await crearLiviano({ ...h, avanzar: (etapa, avance) => void h.etapa(etapa, avance) }, t.id, t.payload) };
+}
+
+/** Bajar los modelos de IA que faltan (o los pedidos en `ids`), sin la tarjeta (bajar-modelos.ts). */
+async function modelosBajar(t: Trabajo, h: Herramientas): Promise<Salida> {
+  const ids = Array.isArray(t.payload.ids) ? t.payload.ids.map(String) : undefined;
+  const r = await bajarModelos({
+    ...h,
+    avance: (n, total, nombre) => h.etapa(nombre ? `Bajando ${nombre} (${n + 1} de ${total})` : "Revisando lo bajado", total ? Math.min(0.99, 0.02 + (0.97 * n) / total) : 0.99),
+  }, ids);
+  if (r.fallidos.length && !r.bajados.length) throw new Error(`No se pudo bajar: ${r.fallidos.map((f) => `${f.nombre} (${f.motivo})`).join("; ")}`);
+  return { resultado: r };
+}
+
+/** Las muestras de las voces de estudio de un idioma, para elegir escuchándolas (voces-estudio.ts). */
+async function vozMuestras(t: Trabajo, h: Herramientas): Promise<Salida> {
+  await h.etapa("Creando las muestras de las voces de estudio (tarjeta de video)", 0.02);
+  let ultima = "";
+  const decir = (e: string, avance: number) => { if (e !== ultima) void h.etapa((ultima = e), avance); };
+  const avisos = {
+    // El modelo de voz pesa unos 2 GB; sólo se baja la primera vez.
+    alAvanzar: (a: Avance) => {
+      if (a.fase === "descargando") decir(etapaDePlano(a), 0.02 + 0.13 * Math.min(1, (a.bytes ?? 0) / 2.2e9));
+      else if (a.fase === "esperando") decir(etapaDePlano(a), 0.02);
+      else if (a.fase === "cargando") decir(etapaDePlano(a), 0.15);
+    },
+    alContar: (hechas: number, total: number) => decir(`Listas ${hechas} de ${total} muestras`, 0.15 + (0.84 * hechas) / total),
+  };
+  return { resultado: await crearMuestrasEstudio({ ...h, ...avisos }, String(t.payload.idioma ?? "es"), t.payload.voz ? String(t.payload.voz) : undefined) };
 }
 
 /** Los sonidos listos que faltan en la biblioteca, en un solo proceso de MOSS (una carga del modelo, GPU-05). */
@@ -443,6 +580,8 @@ async function proyectoTraducir(t: Trabajo, h: Herramientas): Promise<Salida> {
 /** Lo que ve la persona en Trabajos mientras se anima una escena. */
 export function etapaDePlano(a: Avance): string {
   switch (a.fase) {
+    case "esperando":
+      return `Esperando la tarjeta de video (la usa ${a.quien})`;
     case "descargando":
       return `Bajando el modelo (sólo la primera vez): ${(a.bytes! / 1024 ** 3).toFixed(1)} GB`;
     case "cargando":
@@ -476,6 +615,22 @@ async function planoGenerar(t: Trabajo, h: Herramientas): Promise<Salida> {
   return { resultado: r, siguiente: siguienteDe(t.payload, { version: r.version }) };
 }
 
+/** Para la voz, que dice sus propias etapas: sólo avisa la espera de la tarjeta y, al tocarle, vuelve a la etapa que había. */
+export function conEspera(h: Herramientas) {
+  let etapa = "";
+  let progreso = 0;
+  let esperando = false;
+  return {
+    ...h,
+    etapa: (e: string, p: number) => h.etapa((etapa = e), (progreso = p)),
+    alAvanzar: (a: Avance) => {
+      if (a.fase !== "esperando" && !esperando) return;
+      esperando = a.fase === "esperando";
+      void h.etapa(esperando ? etapaDePlano(a) : etapa, progreso);
+    },
+  };
+}
+
 /** El avance de Wan2GP en palabras, para los trabajos de avatar. */
 function conAvance(h: Herramientas, verbo: string) {
   let ultima = "";
@@ -490,6 +645,23 @@ function conAvance(h: Herramientas, verbo: string) {
   };
 }
 
+/**
+ * Para los trabajos de varias etapas: Wan2GP cuenta cada corrida desde cero, así que su avance se reparte en el
+ * tramo de la etapa (`avance` → `hasta`). Así el porcentaje es del trabajo entero, nunca baja y se puede estimar cuánto falta.
+ */
+export function porTramos(h: Herramientas) {
+  let [verbo, desde, fin] = ["Trabajando", 0, 0];
+  let tope = 0;
+  const etapa = (texto: string, avance = 0) => h.etapa(texto, (tope = Math.max(tope, avance)));
+  return {
+    ctx: conAvance({ ...h, etapa: (texto, avance) => etapa(texto.replace(/^Trabajando/, verbo), desde + (fin - desde) * (avance ?? 0)) }, "Trabajando"),
+    empezar: async (texto: string, avance: number, hasta = avance) => {
+      [verbo, desde, fin] = [texto, avance, hasta];
+      await etapa(texto, avance);
+    },
+  };
+}
+
 async function avatarProponer(t: Trabajo, h: Herramientas): Promise<Salida> {
   await h.etapa("Esperando la GPU (pausa la IA de MPT mientras dibuja)", 0.01);
   return { resultado: await generarPropuesta(conAvance(h, "Dibujando"), String(t.payload.propuesta ?? "")) };
@@ -499,6 +671,20 @@ async function avatarRetocar(t: Trabajo, h: Herramientas): Promise<Salida> {
   await h.etapa("Esperando la GPU (pausa la IA de MPT mientras retoca)", 0.01);
   const semilla = typeof t.payload.semilla === "number" ? t.payload.semilla : undefined;
   const a = await retocarAvatar(conAvance(h, "Retocando"), String(t.payload.avatar ?? ""), String(t.payload.instruccion ?? ""), semilla);
+  return { resultado: { avatar: a.id, versiones: a.versiones.length } };
+}
+
+/** Su cuerpo en 3D, con esqueleto y movimientos (avatar3d.ts). */
+async function avatarEn3d(t: Trabajo, h: Herramientas): Promise<Salida> {
+  const { ctx, empezar } = porTramos(h);
+  let ultima = "";
+  const avanzar = (a: { etapa: string; avance: number }) => { if (a.etapa !== ultima) void ctx.etapa((ultima = a.etapa), a.avance); };
+  return { resultado: await crearAvatar3d({ ...ctx, avanzar }, t.id, t.payload, empezar) };
+}
+
+/** Mejorar el retrato: es una pasada de post-proceso (ampliar en CPU), no espera la tarjeta. */
+async function avatarMejorar(t: Trabajo, h: Herramientas): Promise<Salida> {
+  const a = await mejorarAvatar(h, String(t.payload.avatar ?? ""), mejoraDePayload(t.payload));
   return { resultado: { avatar: a.id, versiones: a.versiones.length } };
 }
 
@@ -538,21 +724,55 @@ async function avatarEscenas(t: Trabajo, h: Herramientas): Promise<Salida> {
   return { resultado: r, siguiente: siguienteDe(t.payload) };
 }
 
+/** Las imágenes de cada escena. Si la persona quiso verlas antes, los pasos que faltan esperan su sí (dibujos.ts). */
+async function escenasDibujar(t: Trabajo, h: Herramientas): Promise<Salida> {
+  const fila = await db.proyecto.findUniqueOrThrow({ where: { id: t.proyectoId! } });
+  await h.etapa("Dibujando las escenas", 0.01);
+  const r = await dibujarEscenas(conAvance(h, "Dibujando"), fila.id, fila.slug, t.payload.cadena ?? []);
+  return { resultado: r, siguiente: r.espera ? undefined : siguienteDe(t.payload) };
+}
+
 /** Video nuevo «Equilibrado» o «Lo más real posible»: cada escena de MPT pasa a video (animar-escenas.ts). */
 async function escenasAnimar(t: Trabajo, h: Herramientas): Promise<Salida> {
   const fila = await db.proyecto.findUniqueOrThrow({ where: { id: t.proyectoId! } });
   const r = await animarEscenasDelVideo(conAvance(h, "Animando"), t.proyectoId!, fila.slug, async (a) => {
-    await h.etapa(`Animando la escena ${a.numero} (${a.indice + 1} de ${a.total})`, a.indice / Math.max(1, a.total));
+    if (a.paso === "imagenes") return void (await h.etapa(`Dibujando las imágenes de las ${a.total} escenas con el modelo elegido`, 0.01));
+    await h.etapa(`${a.paso === "segunda-pasada" ? "Segunda pasada de" : "Animando"} la escena ${a.numero} (${a.indice + 1} de ${a.total})`, a.indice / Math.max(1, a.total));
   });
   h.log(r.hechas.length ? `Escenas animadas: ${r.hechas.join(", ")}` : "No había escenas para animar");
   return { resultado: r, siguiente: siguienteDe(t.payload) };
+}
+
+async function accionCrear(t: Trabajo, h: Herramientas): Promise<Salida> {
+  const { ctx, empezar } = porTramos(h);
+  return { resultado: await crearAccion(ctx, t.proyectoId!, PedidoAccion.parse(t.payload.pedido), empezar) };
+}
+
+async function modeloCrear(t: Trabajo, h: Herramientas): Promise<Salida> {
+  const { ctx, empezar } = porTramos(h);
+  const resultado = await crearVideoModelo(ctx, t.proyectoId!, PedidoModelo.parse(t.payload.pedido), empezar);
+  return { resultado, siguiente: siguienteDe(t.payload, MUSICA_MODELO) };
+}
+
+async function oneShotCrear(t: Trabajo, h: Herramientas): Promise<Salida> {
+  const pedido = PedidoOneShot.parse(t.payload.pedido);
+  const { ctx, empezar } = porTramos(h);
+  const resultado = await crearOneShot(ctx, t.proyectoId!, pedido, String(t.payload.modelo), empezar, PersonaOneShot.optional().parse(t.payload.persona), GrupoZ.array().default([]).parse(t.payload.elementos));
+  return { resultado, siguiente: siguienteDe(t.payload, { pedido: { animo: pedido.animo } }) };
+}
+
+async function fotoVideo(t: Trabajo, h: Herramientas): Promise<Salida> {
+  const pedido = PedidoFotoVideo.parse(t.payload.pedido);
+  const { ctx, empezar } = porTramos(h);
+  const resultado = await crearFotoVideo(ctx, t.proyectoId!, pedido, empezar);
+  return { resultado, siguiente: siguienteDe(t.payload, { pedido: { animo: pedido.animo } }) };
 }
 
 async function escenaRehacer(t: Trabajo, h: Herramientas): Promise<Salida> {
   const pedido = PedidoRehacer.parse(t.payload.pedido);
   await h.etapa(pedido.tipo === "persona" ? "Buscando a la persona en cada cuadro" : "Preparando la toma", 0.01);
   const { p } = await versionDeProyecto(t.proyectoId!);
-  const r = await rehacerEscena(conAvance(h, pedido.tipo === "persona" ? "Cambiando la persona" : "Moviendo la cámara"), t.proyectoId!, p, String(t.payload.escena ?? ""), pedido);
+  const r = await rehacerEscena(conAvance(h, pedido.tipo === "persona" ? "Cambiando la persona" : pedido.tipo === "camara" ? "Moviendo la cámara" : "Haciéndola más real"), t.proyectoId!, p, String(t.payload.escena ?? ""), pedido);
   h.log(`Toma rehecha en ${r.segundos} s → versión ${r.version}`);
   return { resultado: r, siguiente: siguienteDe(t.payload, { version: r.version }) };
 }
@@ -563,7 +783,7 @@ async function workflowCorrer(t: Trabajo, h: Herramientas): Promise<Salida> {
   const c = await correrWorkflow(
     { ...h, avanzar: (a) => { if (a.etapa !== ultima) void h.etapa((ultima = a.etapa), a.avance); } },
     String(t.payload.corrida ?? ""),
-    PedidoWorkflow.parse(t.payload.pedido),
+    await pedidoEnIngles(PedidoWorkflow.parse(t.payload.pedido), h),
   );
   h.log(`Workflow listo en ${c.segundos} s: ${c.salidas.map((s) => s.archivo).join(", ")}`);
   return { resultado: { corrida: c.id, salidas: c.salidas.length } };
@@ -702,20 +922,44 @@ async function juegoInstalar(_t: Trabajo, h: Herramientas): Promise<Salida> {
   return { resultado: { instalado: true } };
 }
 
+async function bragCrear(t: Trabajo, h: Herramientas): Promise<Salida> {
+  const pedido = PedidoBrag.parse(t.payload);
+  const hecho = await crearBrag(t.id, pedido, { log: h.log, etapa: h.etapa, signal: h.signal });
+  // El video ya está hecho: aparece también en «Mis videos». Si eso falla, el video sigue en su lista.
+  let proyecto: { id: string; slug: string } | null = null;
+  try {
+    const salida = path.join(dirBrag(t.id), "salida");
+    const texto = hecho.archivos.includes("share-copy.txt") ? await fs.readFile(path.join(salida, "share-copy.txt"), "utf8") : null;
+    proyecto = await guardarEnMisVideos({ salida, carpeta: path.basename(pedido.carpeta), forma: pedido.forma, pedido: pedido.pedido, texto });
+  } catch (e) {
+    h.log(`No pude guardarlo en Mis videos: ${e instanceof Error ? e.message : String(e)}`);
+  }
+  return { resultado: { ...hecho, proyecto } };
+}
+
 export const EJECUTORES: Record<TipoTrabajo, (t: Trabajo, h: Herramientas) => Promise<Salida>> = {
   "mpt.generar": mptGenerar,
   "proyecto.importar": proyectoImportar,
   "clip.momentos": clipMomentos,
   "clip.importar": clipImportar,
+  "fotos.libres": fotosLibres,
+  "grabacion.editar": grabacionEditar,
   "visual.reencuadrar": visualReencuadrar,
   "plano.generar": planoGenerar,
   "avatar.proponer": avatarProponer,
   "avatar.retocar": avatarRetocar,
+  "avatar.3d": avatarEn3d,
+  "avatar.mejorar": avatarMejorar,
   "presentador.generar": presentadorGenerar,
   "avatar.actuar": avatarActuar,
   "avatar.streamer": avatarStreamer,
   "avatar.escenas": avatarEscenas,
   "escenas.animar": escenasAnimar,
+  "escenas.dibujar": escenasDibujar,
+  "accion.crear": accionCrear,
+  "modelo.crear": modeloCrear,
+  "oneshot.crear": oneShotCrear,
+  "foto.video": fotoVideo,
   "escena.rehacer": escenaRehacer,
   "workflow.correr": workflowCorrer,
   "escena3d.crear": escena3dCrear,
@@ -732,11 +976,20 @@ export const EJECUTORES: Record<TipoTrabajo, (t: Trabajo, h: Herramientas) => Pr
   "voz.regenerar": vozRegenerar,
   "proyecto.traducir": proyectoTraducir,
   "voz.disenar": vozDisenar,
+  "voz.muestras": vozMuestras,
+  "modelos.bajar": modelosBajar,
   "voz.clonar": vozClonar,
   "efecto.generar": efectoGenerar,
   "efectos.preparar": efectosPreparar,
   "musica.generar": musicaGenerar,
   "escena.imagen": escenaImagen,
+  "artcraft.generar": artcraftGenerar,
+  "artcraft.fondo": artcraftFondo,
+  "foto3d.crear": foto3dCrear,
+  "modelo3d.liviano": modelo3dLiviano,
+  "artcraft.voz": artcraftVoz,
+  "fotos.lote": fotosLote,
+  "brag.crear": bragCrear,
   "render.entregar": renderEntregarEj,
   "publicar.subir": publicarSubirEj,
   "programa.instalar": programaInstalar,

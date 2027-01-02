@@ -192,12 +192,15 @@ export function limpiarPropuesta(p: PropuestaOrden, admiteJson: boolean): Propue
 }
 
 /** Prompt para que la IA local arme la orden a partir de la ayuda del programa. */
-export function promptOrden(o: { programa: string; comando: string; ayuda: string; pedido: string; carpeta: string }): string {
+export function promptOrden(o: { programa: string; comando: string; ayuda: string; pedido: string; carpeta: string; alternativas?: string | null }): string {
   return [
     `Eres el ayudante de Geeper que maneja el programa «${o.programa}» desde su línea de comandos \`${o.comando}\`.`,
     "Convierte el pedido de la persona en UNA orden de ese comando. Usa sólo subcomandos y opciones que aparezcan en la ayuda de abajo; no inventes.",
     "Si hace falta un archivo de salida, guárdalo dentro de la carpeta de trabajo. Si el pedido no se puede hacer con este programa, dilo en «imposible» y deja args vacío.",
     "Si la ayuda dice «Cómo está configurado ahora», usa los nombres tal cual aparecen ahí (con espacios y paréntesis: cada nombre es un solo elemento de args). Si lo pedido ya está así, dilo en la explicación y propone una orden que sólo lo muestre.",
+    o.alternativas
+      ? `Si el pedido no se puede hacer con este programa (o otra parte de Geeper lo hace claramente mejor), en «imposible» di dónde hacerlo, con una de éstas:\n${o.alternativas}`
+      : "",
     `Carpeta de trabajo (ahí corre la orden): ${o.carpeta}`,
     "",
     "Ayuda del programa:",
@@ -207,7 +210,7 @@ export function promptOrden(o: { programa: string; comando: string; ayuda: strin
     "",
     'Devuelve SOLO un JSON: {"explicacion": "qué va a hacer, en español simple y con tuteo", "args": ["subcomando", "--opcion", "valor"], "cambia": true, "imposible": null}',
     "«args» no incluye el nombre del comando. «cambia» es false sólo si la orden únicamente mira o lista.",
-  ].join("\n");
+  ].filter((l, i) => l !== "" || i > 0).join("\n");
 }
 
 /**

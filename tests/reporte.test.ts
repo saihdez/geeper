@@ -3,7 +3,10 @@ import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { VideoDeLaBase } from "@/lib/estadisticas/vista";
-import { compararFotos, frasesReporte, type Foto } from "@/lib/reporte";
+import { createTranslator } from "next-intl";
+import es from "../mensajes/es.json";
+import { frasesReporte } from "@/components/reporte-semana";
+import { compararFotos, type Foto } from "@/lib/reporte";
 import { guardarFotoSiToca, leerReporte, lunesDe } from "@/lib/reporte-disco";
 
 const video = (id: string, vistas: number | null, publicada = "2026-11-01T10:00:00.000Z") => ({ id, titulo: id, publicada, vistas });
@@ -21,7 +24,7 @@ describe("tu semana en números", () => {
   it("una cifra que falta es «sin dato», no cero", () => {
     const r = compararFotos(foto("2026-12-07T09:00:00.000Z", video("a", null), video("b", 10)), foto("2026-12-14T09:00:00.000Z", video("a", 500), video("b", null)));
     expect(r).toMatchObject({ comparados: 0, ganadas: null, creciente: null, repetir: null });
-    expect(frasesReporte(r).join(" ")).toContain("sin dato");
+    expect(frasesReporte(r, createTranslator({ locale: "es", messages: es, namespace: "reporte" })).join(" ")).toContain("sin dato");
   });
 
   it("con pocas vistas no recomienda repetir", () => {

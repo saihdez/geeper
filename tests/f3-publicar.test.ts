@@ -27,7 +27,7 @@ describe("publicar, en simple (F3)", () => {
   it("Cuentas deja conectar arriba y lo técnico en «Ajustes de conexión»", () => {
     const s = leer("cuentas.tsx");
     const redes = s.indexOf("<SeccionRed key");
-    const ajustes = s.indexOf("Ajustes de conexión (datos de cada red y VPN)");
+    const ajustes = s.indexOf('t("ajustesConexion")'); // el texto está en mensajes/es/ajustes.json
     expect(redes).toBeGreaterThan(-1);
     expect(ajustes).toBeGreaterThan(redes);
     expect(s.indexOf("<AppsRedes ")).toBeGreaterThan(ajustes);

@@ -3,6 +3,7 @@
  * «demo.crear» del worker. Chromium headless + screencast de CDP; el tratamiento es Hyperframes.
  */
 import fsp from "node:fs/promises";
+import type { BrowserContext, Page } from "playwright-core";
 import path from "node:path";
 import {
   acentoDe,
@@ -87,6 +88,237 @@ export interface OpcionesToma {
   signal?: AbortSignal;
 }
 
+type Caja = { x: number; y: number; width: number; height: number };
+type Cuadro = { archivo: string; t: number };
+type Exploracion = {
+  titulo: string;
+  heroe: Caja | null;
+  candidatos: unknown[];
+  fondoPagina: string | null;
+  iw: number;
+  ih: number;
+};
+type MedidaPagina = { texto: number; medios: number; rotas: number };
+
+/** Corre dentro de la página: cierra los avisos de cookies antes de grabar. */
+function quitarAvisosDeCookies() {
+  const re = /^(aceptar|aceptar todo|aceptar todas|acepto|de acuerdo|entendido|vale|ok|rechazar|rechazar todo|cerrar|accept|accept all|allow all|agree|i agree|got it|reject all|decline|dismiss|close)$/i;
+  for (const el of document.querySelectorAll("button, a, [role=button]")) {
+    if (re.test((el.textContent || "").trim())) (el as HTMLElement).click?.();
+  }
+}
+
+/** Corre dentro de la página: cuánto texto y cuántos medios se ven (ver `revisarPagina`). */
+function medirPagina() {
+  const visible = (el: Element) => {
+    const r = el.getBoundingClientRect();
+    const s = getComputedStyle(el);
+    return r.width > 8 && r.height > 8 && s.visibility !== "hidden" && s.display !== "none";
+  };
+  const imagenes = [...document.images].filter(visible);
+  const otros = [...document.querySelectorAll("video, canvas, svg")].filter(visible).length;
+  return {
+    texto: (document.body?.innerText ?? "").replace(/\s+/g, " ").trim().length,
+    medios: imagenes.filter((i) => i.complete && i.naturalWidth > 0).length + otros,
+    rotas: imagenes.filter((i) => i.complete && i.naturalWidth === 0 && !!i.currentSrc).length,
+  };
+}
+
+/** Corre dentro de la página: titular, candidatos a botón y colores. */
+function explorarPagina() {
+  const vis = (el: Element) => {
+    const r = el.getBoundingClientRect();
+    const s = getComputedStyle(el);
+    return r.width > 8 && r.height > 8 && s.visibility !== "hidden" && s.display !== "none" && r.y < innerHeight * 1.1;
+  };
+  const heroe = [...document.querySelectorAll("h1")].find(vis) ?? [...document.querySelectorAll("h2")].find(vis);
+  const caja = (r: DOMRect) => ({ x: r.x, y: r.y, width: r.width, height: r.height });
+  const candidatos = [...document.querySelectorAll("a, button")].filter(vis).map((el) => {
+    const bg = getComputedStyle(el).backgroundColor;
+    return {
+      texto: (el.textContent || "").trim().slice(0, 60),
+      href: el instanceof HTMLAnchorElement ? el.href : null,
+      relleno: !!bg && bg !== "rgba(0, 0, 0, 0)" && bg !== "transparent",
+      fondo: bg,
+      caja: caja(el.getBoundingClientRect()),
+    };
+  });
+  let fondoPagina: string | null = null;
+  for (const el of [document.body, document.documentElement, ...document.querySelectorAll("main, header, section")]) {
+    const c = getComputedStyle(el).backgroundColor;
+    if (c && c !== "rgba(0, 0, 0, 0)" && c !== "transparent") {
+      fondoPagina = c;
+      break;
+    }
+  }
+  return { titulo: document.title, heroe: heroe ? caja(heroe.getBoundingClientRect()) : null, candidatos, fondoPagina, iw: innerWidth, ih: innerHeight };
+}
+
+/** Lista de cuadros para el concat de ffmpeg: cada cuadro dura hasta el siguiente. */
+export function listaDeCuadros(cuadros: Cuadro[], tFin: number): string {
+  const lista = cuadros.map((c, i) => `file '${c.archivo}'\nduration ${(((cuadros[i + 1]?.t ?? tFin) - c.t) || 0.001).toFixed(4)}`).join("\n");
+  return `${lista}\nfile '${cuadros[cuadros.length - 1]!.archivo}'\n`;
+}
+
+/** Los eventos van con el reloj de la máquina; el video empieza en el primer cuadro. */
+export function corregirTiempos<T extends { t: number }>(xs: T[], corr: number): T[] {
+  return xs.map((x) => ({ ...x, t: Math.max(0, x.t + corr) }));
+}
+
+/** Un reloj de pared y el cursor virtual que se mueve por la página mientras se graba. */
+function crearCursor(page: Page, sc: Exploracion, dormir: (ms: number) => Promise<void>) {
+  const t0 = Date.now() / 1000;
+  const ahora = () => Date.now() / 1000 - t0;
+  const eventos: RegistroDemo["eventos"] = [];
+  const cursor: RegistroDemo["cursor"] = [];
+  const clics: number[] = [];
+  const marcar = (nombre: string, extra: { x?: number; y?: number } = {}) => eventos.push({ nombre, t: ahora(), ...extra });
+  const fr = (b: Caja) => ({ x: (b.x + b.width / 2) / sc.iw, y: (b.y + b.height / 2) / sc.ih });
+  const pos = { x: sc.iw * 0.55, y: sc.ih * 0.45 };
+  const mover = async (p: { x: number; y: number }) => {
+    const nx = Math.min(sc.iw * 0.95, Math.max(sc.iw * 0.05, p.x));
+    const ny = Math.min(sc.ih * 0.95, Math.max(sc.ih * 0.05, p.y));
+    pos.x = nx;
+    pos.y = ny;
+    await page.mouse.move(pos.x, pos.y).catch(() => {});
+    cursor.push({ t: ahora(), x: pos.x / sc.iw, y: pos.y / sc.ih });
+  };
+  // Deslizamiento con curva suave (smoothstep), ~60 pasos por segundo.
+  const deslizar = async (a: { x: number; y: number }, ms: number) => {
+    const de = { ...pos };
+    const n = Math.max(8, Math.round(ms / 16));
+    for (let i = 1; i <= n; i++) {
+      const t = i / n;
+      const e = t * t * (3 - 2 * t);
+      await mover({ x: de.x + (a.x - de.x) * e, y: de.y + (a.y - de.y) * e });
+      await dormir(ms / n);
+    }
+  };
+  const desplazar = (d: number) => page.evaluate((y) => window.scrollBy({ top: y, behavior: "smooth" }), d).catch(() => {});
+  const alturaVista = () => page.evaluate(() => window.scrollY).catch(() => 0);
+  return { t0, ahora, eventos, cursor, clics, marcar, fr, pos, mover, deslizar, desplazar, alturaVista, dormir };
+}
+type Cursor = ReturnType<typeof crearCursor>;
+
+/** Historia «clic»: baja al botón, lo pulsa y muestra la página que abre. */
+async function historiaClic(page: Page, c: Cursor, sc: Exploracion, cta: Candidato) {
+  const centro = { x: cta.caja.x + cta.caja.width / 2, y: cta.caja.y + cta.caja.height / 2 };
+  c.marcar("cta", c.fr(cta.caja));
+  await c.deslizar({ x: centro.x + 16, y: centro.y + 24 }, 700);
+  await c.deslizar(centro, 380);
+  await c.dormir(420);
+  c.marcar("clic");
+  c.clics.push(c.ahora());
+  await page.mouse.down().catch(() => {});
+  await c.dormir(70);
+  await page.mouse.up().catch(() => {});
+  await page.waitForLoadState("load", { timeout: 25_000 }).catch(() => {});
+  await c.dormir(1100);
+  c.marcar("listo");
+  const h2 = await page.locator("h1, h2").first().boundingBox().catch(() => null);
+  if (h2 && h2.y < sc.ih) c.marcar("pagina2", c.fr(h2));
+  await c.deslizar({ x: sc.iw * 0.55, y: sc.ih * 0.5 }, 800);
+  await c.dormir(1100);
+}
+
+/** Historia «scroll»: baja por la página con el cursor. */
+async function historiaScroll(c: Cursor, sc: Exploracion) {
+  const kx = sc.iw / 1280;
+  const ky = sc.ih / 800;
+  await c.deslizar({ x: sc.iw * 0.5, y: sc.ih * 0.45 }, 900);
+  await c.dormir(500);
+  c.marcar("scroll1");
+  await c.desplazar(Math.round(sc.ih * 0.95));
+  await c.deslizar({ x: c.pos.x + 90 * kx, y: c.pos.y + 120 * ky }, 900);
+  await c.dormir(2300);
+}
+
+/**
+ * Si hace falta más (la voz es larga), sigue bajando por la página con calma; cada bajada es
+ * contenido nuevo. Al llegar al final, se queda quieto.
+ */
+async function seguirBajando(c: Cursor, sc: Exploracion, minimo: number) {
+  let lado = -1;
+  while (c.ahora() < minimo - 2.3) {
+    const antes = await c.alturaVista();
+    await c.desplazar(Math.round(sc.ih * 0.7));
+    await c.deslizar({ x: sc.iw * (0.5 + lado * 0.12), y: sc.ih * 0.5 }, 900);
+    lado = -lado;
+    await c.dormir(1600);
+    if ((await c.alturaVista()) <= antes + 2) {
+      await c.dormir(Math.max(0, (minimo - 2.3 - c.ahora()) * 1000));
+      break;
+    }
+  }
+}
+
+/** Reposo con un leve temblor del cursor. */
+async function reposoConTemblor(c: Cursor) {
+  const hasta = Date.now() + 2300;
+  while (Date.now() < hasta) {
+    await c.mover({ x: c.pos.x + (Math.random() - 0.5) * 2.4, y: c.pos.y + (Math.random() - 0.5) * 2.4 });
+    await c.dormir(150);
+  }
+}
+
+/** Cuadros → video a 30 fps (uno por segundo es keyframe). */
+async function cuadrosAVideo(dir: string, dirCuadros: string, cuadros: Cuadro[], tFin: number, log: Registro) {
+  await fsp.writeFile(path.join(dir, "cuadros.txt"), listaDeCuadros(cuadros, tFin));
+  log(`Toma: ${cuadros.length} cuadros, ${(tFin - cuadros[0]!.t).toFixed(1)} s, ~${fpsDominante(cuadros.map((c) => c.t)) ?? "?"} fps reales → 30 fps`);
+  const video = path.join(dir, "toma.mp4");
+  await ffmpeg([
+    "-f", "concat", "-safe", "0", "-i", path.join(dir, "cuadros.txt"),
+    "-vf", "fps=30,scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p",
+    "-c:v", "libx264", "-preset", "medium", "-crf", "14", "-g", "30", "-movflags", "+faststart", video,
+  ]);
+  await fsp.rm(dirCuadros, { recursive: true, force: true });
+  await fsp.rm(path.join(dir, "cuadros.txt"), { force: true });
+  return video;
+}
+
+/** Abre la página y devuelve su estado HTTP. */
+async function abrirPagina(page: Page, url: string, log: Registro): Promise<number | null> {
+  try {
+    return (await page.goto(url, { waitUntil: "load", timeout: 60_000 }))?.status() ?? null;
+  } catch (e) {
+    // «(page.goto: net::ERR_NAME_NOT_RESOLVED at …)» sólo en el registro, no en el mensaje (UX-17).
+    log(`Detalle técnico: ${e instanceof Error ? e.message.split("\n")[0] : e}`);
+    throw new Error(noAbre(url));
+  }
+}
+
+/** Una página de error o en blanco no se graba (ver `revisarPagina`). */
+function exigirPaginaSana(estado: number | null, medida: MedidaPagina | null, log: Registro) {
+  if (!medida) return;
+  const salud = revisarPagina({ estado, ...medida });
+  salud.avisos.forEach((a) => log(a));
+  if (salud.error) {
+    log(`Detalle técnico: estado ${estado ?? "-"}, ${medida.texto} caracteres, ${medida.medios} imágenes o videos, ${medida.rotas} rotas.`);
+    throw new Error(salud.error);
+  }
+}
+
+/** Screencast de CDP (cuadro variable, con la hora de cada cuadro). */
+async function empezarGrabacion(ctx: BrowserContext, page: Page, dirCuadros: string, vista: { width: number; height: number }, escala: number) {
+  const cdp = await ctx.newCDPSession(page);
+  const cuadros: Cuadro[] = [];
+  const escrituras: Promise<void>[] = [];
+  cdp.on("Page.screencastFrame", (f: { data: string; sessionId: number; metadata: { timestamp?: number } }) => {
+    const archivo = path.join(dirCuadros, `c${String(cuadros.length).padStart(5, "0")}.jpg`);
+    cuadros.push({ archivo, t: f.metadata.timestamp ?? Date.now() / 1000 });
+    escrituras.push(fsp.writeFile(archivo, Buffer.from(f.data, "base64")));
+    cdp.send("Page.screencastFrameAck", { sessionId: f.sessionId }).catch(() => {});
+  });
+  await cdp.send("Page.startScreencast", {
+    format: "jpeg",
+    quality: 92,
+    maxWidth: Math.round(vista.width * escala),
+    maxHeight: Math.round(vista.height * escala),
+    everyNthFrame: 1,
+  });
+  return { cdp, cuadros, escrituras };
+}
+
 /** Toma: abre la página, elige la historia, la recorre con el cursor virtual y deja `<dir>/toma.mp4`. */
 export async function tomarDemo(url: string, dir: string, op: OpcionesToma): Promise<RegistroDemo> {
   const log = op.log ?? (() => {});
@@ -114,209 +346,46 @@ export async function tomarDemo(url: string, dir: string, op: OpcionesToma): Pro
     // tsx (esbuild con keepNames) envuelve las funciones en __name(); en la página no existe.
     await ctx.addInitScript({ content: "window.__name = (f) => f;" });
     const page = await ctx.newPage();
-    let estado: number | null = null;
-    try {
-      estado = (await page.goto(url, { waitUntil: "load", timeout: 60_000 }))?.status() ?? null;
-    } catch (e) {
-      // «(page.goto: net::ERR_NAME_NOT_RESOLVED at …)» sólo en el registro, no en el mensaje (UX-17).
-      log(`Detalle técnico: ${e instanceof Error ? e.message.split("\n")[0] : e}`);
-      throw new Error(noAbre(url));
-    }
+    const estado = await abrirPagina(page, url, log);
     await dormir(2600);
 
     // Fuera los avisos de cookies antes de grabar.
-    await page
-      .evaluate(() => {
-        const re = /^(aceptar|aceptar todo|aceptar todas|acepto|de acuerdo|entendido|vale|ok|rechazar|rechazar todo|cerrar|accept|accept all|allow all|agree|i agree|got it|reject all|decline|dismiss|close)$/i;
-        for (const el of document.querySelectorAll("button, a, [role=button]")) {
-          if (re.test((el.textContent || "").trim())) (el as HTMLElement).click?.();
-        }
-      })
-      .catch(() => {});
+    await page.evaluate(quitarAvisosDeCookies).catch(() => {});
     await dormir(400);
 
-    // Una página de error o en blanco no se graba (ver `revisarPagina`).
-    const medida = await page
-      .evaluate(() => {
-        const visible = (el: Element) => {
-          const r = el.getBoundingClientRect();
-          const s = getComputedStyle(el);
-          return r.width > 8 && r.height > 8 && s.visibility !== "hidden" && s.display !== "none";
-        };
-        const imagenes = [...document.images].filter(visible);
-        const otros = [...document.querySelectorAll("video, canvas, svg")].filter(visible).length;
-        return {
-          texto: (document.body?.innerText ?? "").replace(/\s+/g, " ").trim().length,
-          medios: imagenes.filter((i) => i.complete && i.naturalWidth > 0).length + otros,
-          rotas: imagenes.filter((i) => i.complete && i.naturalWidth === 0 && !!i.currentSrc).length,
-        };
-      })
-      .catch(() => null);
-    if (medida) {
-      const salud = revisarPagina({ estado, ...medida });
-      salud.avisos.forEach((a) => log(a));
-      if (salud.error) {
-        log(`Detalle técnico: estado ${estado ?? "-"}, ${medida.texto} caracteres, ${medida.medios} imágenes o videos, ${medida.rotas} rotas.`);
-        throw new Error(salud.error);
-      }
-    }
+    const medida = await page.evaluate(medirPagina).catch(() => null);
+    exigirPaginaSana(estado, medida, log);
 
     // Exploración: titular, candidatos a botón y colores.
-    const sc = await page.evaluate(() => {
-      const vis = (el: Element) => {
-        const r = el.getBoundingClientRect();
-        const s = getComputedStyle(el);
-        return r.width > 8 && r.height > 8 && s.visibility !== "hidden" && s.display !== "none" && r.y < innerHeight * 1.1;
-      };
-      const heroe = [...document.querySelectorAll("h1")].find(vis) ?? [...document.querySelectorAll("h2")].find(vis);
-      const caja = (r: DOMRect) => ({ x: r.x, y: r.y, width: r.width, height: r.height });
-      const candidatos = [...document.querySelectorAll("a, button")].filter(vis).map((el) => {
-        const bg = getComputedStyle(el).backgroundColor;
-        return {
-          texto: (el.textContent || "").trim().slice(0, 60),
-          href: el instanceof HTMLAnchorElement ? el.href : null,
-          relleno: !!bg && bg !== "rgba(0, 0, 0, 0)" && bg !== "transparent",
-          fondo: bg,
-          caja: caja(el.getBoundingClientRect()),
-        };
-      });
-      let fondoPagina: string | null = null;
-      for (const el of [document.body, document.documentElement, ...document.querySelectorAll("main, header, section")]) {
-        const c = getComputedStyle(el).backgroundColor;
-        if (c && c !== "rgba(0, 0, 0, 0)" && c !== "transparent") {
-          fondoPagina = c;
-          break;
-        }
-      }
-      return { titulo: document.title, heroe: heroe ? caja(heroe.getBoundingClientRect()) : null, candidatos, fondoPagina, iw: innerWidth, ih: innerHeight };
-    });
+    const sc = (await page.evaluate(explorarPagina)) as Exploracion;
     const cta = elegirCta(sc.candidatos as Candidato[], { url: page.url(), altoVentana: sc.ih });
     const historia: Historia = op.historia ?? (cta?.href ? "clic" : "scroll");
     const acento = acentoDe([...(cta ? [cta] : []), ...(sc.candidatos as Candidato[])]);
     log(`Historia: ${historia} · botón: ${cta ? `«${cta.texto}» (${cta.puntaje})` : "ninguno"} · acento ${acento ?? "-"} · fondo ${sc.fondoPagina ?? "-"}`);
 
-    // Grabación: screencast de CDP (cuadro variable, con la hora de cada cuadro).
-    const cdp = await ctx.newCDPSession(page);
-    const cuadros: { archivo: string; t: number }[] = [];
-    const escrituras: Promise<void>[] = [];
-    cdp.on("Page.screencastFrame", (f: { data: string; sessionId: number; metadata: { timestamp?: number } }) => {
-      const archivo = path.join(dirCuadros, `c${String(cuadros.length).padStart(5, "0")}.jpg`);
-      cuadros.push({ archivo, t: f.metadata.timestamp ?? Date.now() / 1000 });
-      escrituras.push(fsp.writeFile(archivo, Buffer.from(f.data, "base64")));
-      cdp.send("Page.screencastFrameAck", { sessionId: f.sessionId }).catch(() => {});
-    });
-    await cdp.send("Page.startScreencast", {
-      format: "jpeg",
-      quality: 92,
-      maxWidth: Math.round(vista.width * escala),
-      maxHeight: Math.round(vista.height * escala),
-      everyNthFrame: 1,
-    });
-    const t0 = Date.now() / 1000;
-    const ahora = () => Date.now() / 1000 - t0;
-    const eventos: RegistroDemo["eventos"] = [];
-    const cursor: RegistroDemo["cursor"] = [];
-    const clics: number[] = [];
-    const marcar = (nombre: string, extra: { x?: number; y?: number } = {}) => eventos.push({ nombre, t: ahora(), ...extra });
-    const fr = (b: { x: number; y: number; width: number; height: number }) => ({ x: (b.x + b.width / 2) / sc.iw, y: (b.y + b.height / 2) / sc.ih });
-    const kx = sc.iw / 1280;
-    const ky = sc.ih / 800;
-    let pos = { x: sc.iw * 0.55, y: sc.ih * 0.45 };
-    const mover = async (p: { x: number; y: number }) => {
-      pos = { x: Math.min(sc.iw * 0.95, Math.max(sc.iw * 0.05, p.x)), y: Math.min(sc.ih * 0.95, Math.max(sc.ih * 0.05, p.y)) };
-      await page.mouse.move(pos.x, pos.y).catch(() => {});
-      cursor.push({ t: ahora(), x: pos.x / sc.iw, y: pos.y / sc.ih });
-    };
-    // Deslizamiento con curva suave (smoothstep), ~60 pasos por segundo.
-    const deslizar = async (a: { x: number; y: number }, ms: number) => {
-      const de = { ...pos };
-      const n = Math.max(8, Math.round(ms / 16));
-      for (let i = 1; i <= n; i++) {
-        const t = i / n;
-        const e = t * t * (3 - 2 * t);
-        await mover({ x: de.x + (a.x - de.x) * e, y: de.y + (a.y - de.y) * e });
-        await dormir(ms / n);
-      }
-    };
-    const desplazar = (d: number) => page.evaluate((y) => window.scrollBy({ top: y, behavior: "smooth" }), d).catch(() => {});
-    const alturaVista = () => page.evaluate(() => window.scrollY).catch(() => 0);
+    const { cdp, cuadros, escrituras } = await empezarGrabacion(ctx, page, dirCuadros, vista, escala);
+    const c = crearCursor(page, sc, dormir);
 
-    await mover(pos);
-    if (sc.heroe) marcar("heroe", fr(sc.heroe));
+    await c.mover(c.pos);
+    if (sc.heroe) c.marcar("heroe", c.fr(sc.heroe));
     await dormir(1300);
-    if (historia === "clic" && cta) {
-      const c = { x: cta.caja.x + cta.caja.width / 2, y: cta.caja.y + cta.caja.height / 2 };
-      marcar("cta", fr(cta.caja));
-      await deslizar({ x: c.x + 16, y: c.y + 24 }, 700);
-      await deslizar(c, 380);
-      await dormir(420);
-      marcar("clic");
-      clics.push(ahora());
-      await page.mouse.down().catch(() => {});
-      await dormir(70);
-      await page.mouse.up().catch(() => {});
-      await page.waitForLoadState("load", { timeout: 25_000 }).catch(() => {});
-      await dormir(1100);
-      marcar("listo");
-      const h2 = await page.locator("h1, h2").first().boundingBox().catch(() => null);
-      if (h2 && h2.y < sc.ih) marcar("pagina2", fr(h2));
-      await deslizar({ x: sc.iw * 0.55, y: sc.ih * 0.5 }, 800);
-      await dormir(1100);
-    } else {
-      await deslizar({ x: sc.iw * 0.5, y: sc.ih * 0.45 }, 900);
-      await dormir(500);
-      marcar("scroll1");
-      await desplazar(Math.round(sc.ih * 0.95));
-      await deslizar({ x: pos.x + 90 * kx, y: pos.y + 120 * ky }, 900);
-      await dormir(2300);
-    }
-    marcar("scroll2");
-    await desplazar(Math.round(sc.ih * 0.85));
-    await deslizar({ x: pos.x + 110 * kx, y: pos.y + 130 * ky }, 900);
+    if (historia === "clic" && cta) await historiaClic(page, c, sc, cta);
+    else await historiaScroll(c, sc);
+    c.marcar("scroll2");
+    await c.desplazar(Math.round(sc.ih * 0.85));
+    await c.deslizar({ x: c.pos.x + 110 * (sc.iw / 1280), y: c.pos.y + 130 * (sc.ih / 800) }, 900);
     await dormir(800);
-    // Si hace falta más (la voz es larga), seguir bajando por la página con calma; cada bajada es
-    // contenido nuevo. Al llegar al final, quedarse quieto.
-    const minimo = op.duracionMin ?? 0;
-    let lado = -1;
-    while (ahora() < minimo - 2.3) {
-      const antes = await alturaVista();
-      await desplazar(Math.round(sc.ih * 0.7));
-      await deslizar({ x: sc.iw * (0.5 + lado * 0.12), y: sc.ih * 0.5 }, 900);
-      lado = -lado;
-      await dormir(1600);
-      if ((await alturaVista()) <= antes + 2) {
-        await dormir(Math.max(0, (minimo - 2.3 - ahora()) * 1000));
-        break;
-      }
-    }
-    // Reposo con un leve temblor del cursor.
-    const hasta = Date.now() + 2300;
-    while (Date.now() < hasta) {
-      await mover({ x: pos.x + (Math.random() - 0.5) * 2.4, y: pos.y + (Math.random() - 0.5) * 2.4 });
-      await dormir(150);
-    }
-    marcar("fin");
+    await seguirBajando(c, sc, op.duracionMin ?? 0);
+    await reposoConTemblor(c);
+    c.marcar("fin");
     const tFin = Date.now() / 1000;
     await cdp.send("Page.stopScreencast").catch(() => {});
     await Promise.all(escrituras);
     if (cuadros.length < 2) throw new Error("La página no se dejó grabar (no dio imágenes). Prueba con otra página o más tarde.");
 
-    // Cuadros → video a 30 fps (cada cuadro dura hasta el siguiente; uno por segundo es keyframe).
-    const lista = cuadros.map((c, i) => `file '${c.archivo}'\nduration ${(((cuadros[i + 1]?.t ?? tFin) - c.t) || 0.001).toFixed(4)}`).join("\n");
-    await fsp.writeFile(path.join(dir, "cuadros.txt"), `${lista}\nfile '${cuadros[cuadros.length - 1]!.archivo}'\n`);
-    log(`Toma: ${cuadros.length} cuadros, ${(tFin - cuadros[0]!.t).toFixed(1)} s, ~${fpsDominante(cuadros.map((c) => c.t)) ?? "?"} fps reales → 30 fps`);
-    const video = path.join(dir, "toma.mp4");
-    await ffmpeg([
-      "-f", "concat", "-safe", "0", "-i", path.join(dir, "cuadros.txt"),
-      "-vf", "fps=30,scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p",
-      "-c:v", "libx264", "-preset", "medium", "-crf", "14", "-g", "30", "-movflags", "+faststart", video,
-    ]);
-    await fsp.rm(dirCuadros, { recursive: true, force: true });
-    await fsp.rm(path.join(dir, "cuadros.txt"), { force: true });
+    const video = await cuadrosAVideo(dir, dirCuadros, cuadros, tFin, log);
     const info = await probar(video);
-    // Los eventos van con el reloj de la máquina; el video empieza en el primer cuadro.
-    const corr = t0 - cuadros[0]!.t;
-    const mueve = <T extends { t: number }>(x: T) => ({ ...x, t: Math.max(0, x.t + corr) });
+    const corr = c.t0 - cuadros[0]!.t;
     const r: RegistroDemo = {
       url,
       titulo: sc.titulo,
@@ -325,9 +394,9 @@ export async function tomarDemo(url: string, dir: string, op: OpcionesToma): Pro
       cta: cta?.texto ?? null,
       acento,
       fondoPagina: leerRgb(sc.fondoPagina),
-      eventos: eventos.map(mueve),
-      cursor: cursor.map(mueve),
-      clics: clics.map((t) => Math.max(0, t + corr)),
+      eventos: corregirTiempos(c.eventos, corr),
+      cursor: corregirTiempos(c.cursor, corr),
+      clics: c.clics.map((t) => Math.max(0, t + corr)),
       duracion: info.duracion,
       ancho: info.ancho ?? Math.round(vista.width * escala),
       alto: info.alto ?? Math.round(vista.height * escala),

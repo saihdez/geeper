@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { ACCEPT_IMAGEN, esVector } from "@/lib/formatos-vector";
 import { VECTORCRAFT_CLI, VECTORCRAFT_VERSION } from "@/lib/rutas";
 import { describirAsset } from "@/lib/almacen";
@@ -16,7 +16,7 @@ import { revisarSvg } from "@/lib/svg";
 import { proyectoDePrueba } from "./fixtures";
 import { pruebasReales } from "./ayudas/reales";
 
-const instalado = (() => {
+const instalado = pruebasReales && (() => {
   try {
     return execFileSync(VECTORCRAFT_CLI, ["--version"], { encoding: "utf8" }).includes(VECTORCRAFT_VERSION);
   } catch {
@@ -47,11 +47,15 @@ describe("formatos vectoriales", () => {
 });
 
 describe.skipIf(!pruebasReales || !instalado)("VectorCraft real", () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "geeper-vc-test-"));
-  fs.writeFileSync(path.join(dir, "marca.svg"), MARCA);
-  // Un PDF y un PNG de verdad, hechos con la misma CLI (como los exportaría un programa de diseño).
-  execFileSync(VECTORCRAFT_CLI, ["--safe-mode", "convert", path.join(dir, "marca.svg"), path.join(dir, "marca.pdf")]);
-  execFileSync(VECTORCRAFT_CLI, ["--safe-mode", "convert", path.join(dir, "marca.svg"), path.join(dir, "marca.png"), "--ppi", "144"]);
+  let dir: string;
+  beforeAll(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), "geeper-vc-test-"));
+    fs.writeFileSync(path.join(dir, "marca.svg"), MARCA);
+    // Un PDF y un PNG de verdad, hechos con la misma CLI (como los exportaría un programa de diseño).
+    execFileSync(VECTORCRAFT_CLI, ["--safe-mode", "convert", path.join(dir, "marca.svg"), path.join(dir, "marca.pdf")]);
+    execFileSync(VECTORCRAFT_CLI, ["--safe-mode", "convert", path.join(dir, "marca.svg"), path.join(dir, "marca.png"), "--ppi", "144"]);
+  });
+  afterAll(() => { if (dir) fs.rmSync(dir, { recursive: true, force: true }); });
 
   it("un logo en PDF sale como SVG seguro, del mismo tamaño y con el texto en contornos", async () => {
     const { aSvg } = await import("@/lib/vectorcraft");

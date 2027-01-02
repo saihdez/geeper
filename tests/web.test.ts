@@ -19,7 +19,9 @@ describe("rutas de la web", () => {
   });
   it("en la PC nada cambia: sin prefijo ni páginas por adelantado", async () => {
     expect(ruta("/api/x")).toBe("/api/x");
-    expect(await paramsWeb("id")()).toEqual([]);
+    // Una función, aunque devuelva [], vuelve estática la página y en producción responde 500.
+    expect(paramsWeb("id")).toBeUndefined();
+    expect(await paramsWeb("id", true)!()).toEqual([{ id: MARCADOR }]);
   });
 });
 
@@ -61,11 +63,17 @@ describe("puerta del motor", () => {
     expect(decidir(pedido({ autorizacion: auth }), con).tipo).toBe("pasar");
     expect(decidir(pedido({ autorizacion: auth, ruta: "/craft/photocraft/index.html" }), con).tipo).toBe("pasar");
     expect(decidir(pedido({ autorizacion: auth, ruta: "/puerta/estado" }), con).tipo).toBe("estado");
+    // «Cuéntanos» también sirve desde la web: su ruta pasa como las demás de /api.
+    expect(decidir(pedido({ autorizacion: auth, metodo: "POST", ruta: "/api/opiniones" }), con).tipo).toBe("pasar");
+    expect(decidir(pedido({ autorizacion: auth, ruta: "/api/opiniones/ideas" }), con).tipo).toBe("pasar");
     expect(decidir(pedido(), con)).toMatchObject({ status: 401 });
     expect(decidir(pedido({ origen: "https://otro.com", autorizacion: auth }), con)).toMatchObject({ status: 403 });
     expect(decidir(pedido({ origen: undefined, autorizacion: auth }), con)).toMatchObject({ status: 403 });
     expect(decidir(pedido({ host: "geeper.atacante.com:3301", autorizacion: auth }), con)).toMatchObject({ status: 403 });
     expect(decidir(pedido({ autorizacion: auth, ruta: "/api/web" }), con)).toMatchObject({ status: 403 });
+    // ShadyAI «Esta PC» trabaja en toda la computadora: nunca desde la web.
+    for (const r of ["/api/shady/pc/tareas", "/API/Shady/PC/tareas"]) expect(decidir(pedido({ autorizacion: auth, metodo: "POST", ruta: r }), con)).toMatchObject({ status: 403 });
+    expect(decidir(pedido({ autorizacion: auth, metodo: "POST", ruta: "/api/shady/tareas" }), con).tipo).toBe("pasar");
     expect(decidir(pedido({ autorizacion: auth, ruta: "/sistema" }), con)).toMatchObject({ status: 404 });
     for (const r of ["/api/../sistema", "/craft/%2e%2e/x", "/api//x", "/api/a%2Fb", "/craft/..\\x"]) expect(decidir(pedido({ autorizacion: auth, ruta: r }), con)).toMatchObject({ status: 400 });
     // El preflight no lleva la clave; sí el origen exacto.
@@ -139,5 +147,23 @@ describe("instaladores en la web", () => {
   it("los instaladores tienen el nombre fijo que sube el CI", () => {
     const flujo = fs.readFileSync(path.join(__dirname, "..", ".github", "workflows", "escritorio.yml"), "utf8");
     for (const url of [INSTALADOR_WINDOWS, INSTALADOR_MAC, INSTALADOR_LINUX]) expect(flujo).toContain(path.basename(url));
+  });
+});
+
+describe("funciones de Vercel (api/)", () => {
+  const API = path.join(__dirname, "..", "api");
+  const ts = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? ts(path.join(dir, e.name)) : e.name.endsWith(".ts") ? [path.join(dir, e.name)] : []));
+
+  it("son ESM: Vercel las carga como módulos y no como CommonJS", () => {
+    expect(JSON.parse(fs.readFileSync(path.join(API, "package.json"), "utf8")).type).toBe("module");
+  });
+
+  it("sólo importan dentro de api/ y con .js (si no, fallan al cargar en Vercel)", () => {
+    for (const archivo of ts(API)) {
+      for (const [, ruta = ""] of fs.readFileSync(archivo, "utf8").matchAll(/from\s+"(\.[^"]+)"/g)) {
+        expect(ruta, `${path.relative(API, archivo)} → ${ruta}`).toMatch(/\.js$/);
+        expect(path.resolve(path.dirname(archivo), ruta).startsWith(API + path.sep), `${path.relative(API, archivo)} → ${ruta}`).toBe(true);
+      }
+    }
   });
 });

@@ -165,7 +165,7 @@ export async function apuntar(dir: string, actual: string, destino: string): Pro
  * está, se usa la única carpeta de primer nivel, o la raíz si los archivos vienen sueltos.
  */
 /** Copia lo que trae una imagen .dmg de macOS (montada sólo para leer) y la desmonta. */
-async function copiarDeDmg(dmg: string, destino: string, montaje: string): Promise<void> {
+export async function copiarDeDmg(dmg: string, destino: string, montaje: string): Promise<void> {
   await fs.mkdir(montaje, { recursive: true });
   await correr("hdiutil", ["attach", "-nobrowse", "-readonly", "-mountpoint", montaje, dmg], { timeout: 300_000 });
   try {
@@ -180,7 +180,8 @@ async function copiarDeDmg(dmg: string, destino: string, montaje: string): Promi
 export async function carpetaRaiz(extraido: string, esperada: string): Promise<string> {
   if (esperada && (await fs.stat(path.join(extraido, esperada)).then((s) => s.isDirectory(), () => false))) return esperada;
   const entradas = await fs.readdir(extraido, { withFileTypes: true });
-  return entradas.length === 1 && entradas[0]!.isDirectory() ? entradas[0]!.name : "";
+  // Una app de Mac es el programa, no una envoltura: su ejecutable se busca con «Blender.app» delante.
+  return entradas.length === 1 && entradas[0]!.isDirectory() && !entradas[0]!.name.endsWith(".app") ? entradas[0]!.name : "";
 }
 
 export function crearInstalador(c: AppCraft) {

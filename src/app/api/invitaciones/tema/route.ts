@@ -1,9 +1,9 @@
 import { z } from "zod";
-import { MODELO_GANCHOS } from "@/lib/ganchos";
+import { MODELO_GANCHOS } from "@/servicios/ganchos";
 import { json, manejar } from "@/lib/http";
 import { Tipo } from "@/lib/invitaciones/esquema";
 import { normalizarTema, promptTema, TemaIa, temaPorPalabras } from "@/lib/invitaciones/tema";
-import { ErrorLlm, pedirJson } from "@/lib/llm-local";
+import { ErrorLlm, pedirJson } from "@/servicios/llm-local";
 
 export const dynamic = "force-dynamic";
 

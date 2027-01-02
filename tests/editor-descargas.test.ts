@@ -19,6 +19,6 @@ describe("descargas del editor (UX-28)", () => {
   });
   it("el botón de subtítulos depende de que exista y «En vivo» ofrece el último video", () => {
     expect(editor).toContain("{render.srt && <a");
-    expect(editor).toContain("Descargar el último video (versión {render.versionNumero})");
+    expect(editor).toContain('{te("descargarUltimo", { v: render.versionNumero })}');
   });
 });

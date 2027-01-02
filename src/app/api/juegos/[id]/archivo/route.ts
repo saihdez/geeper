@@ -1,7 +1,7 @@
 import { createReadStream } from "node:fs";
 import fs from "node:fs/promises";
 import { Readable } from "node:stream";
-import { archivoDeJuego, leerJuego, zipJuego } from "@/lib/juegos";
+import { archivoDeJuego, leerJuego, zipJuego } from "@/servicios/juegos";
 import { IdJuego } from "@/lib/juegos-texto";
 
 export const dynamic = "force-dynamic";

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { EjecutorLlm } from "@/lib/llm-local";
-import { proponerTitulos } from "@/lib/titulos";
+import type { EjecutorLlm } from "@/servicios/llm-local";
+import { proponerTitulos } from "@/servicios/titulos";
 
 const libre = async () => ({ liberar: () => {} });
 const encendida = async () => ({ encendidos: [], faltan: [] });

@@ -23,7 +23,7 @@ Copied or ported, MIT License
   src/lib/tendencias.ts (ported from scripts/cut.py, scripts/moments.py, scripts/trends.py).
 - vincentsch/explainroo: platform UI margins for 9:16 (src/lib/formatos.ts and
   packages/shortform-qc/src/safe-zones.ts), true-peak retry and `-aac_pns 0` (src/lib/qc.ts).
-- every-app/open-seo: text audit rules (src/lib/redes/revision-texto.ts).
+- every-app/open-seo: text audit rules (src/servicios/redes/revision-texto.ts).
 - AgriciDaniel/claude-ads: reference material adapted in docs/ANUNCIOS.md and src/lib/anuncios.
 - patch-gg/pixelfx (Copyright (c) 2026 Patch, Copyright (c) 2026 Hugo Duprez; adapts rehan-remade/hollow-crown):
   sprite sheets rendered from its code, in efectos-animados/ (see efectos-animados/LICENSE).
@@ -83,3 +83,47 @@ MoneyPrinterTurbo (MIT), ComfyUI (GPL-3.0), Wan2GP, ffmpeg (LGPL/GPL builds), wh
 espeak-ng (GPL-3.0) and the AI models listed in MODELOS.md are installed by the user and called as
 separate processes or over HTTP. Each keeps its own license; MODELOS.md lists them and whether they
 allow commercial use.
+
+Marketing Skills for AI Agents (https://github.com/coreyhaines31/marketingskills)
+Selected methods adapted into Spanish for Geeper. See docs/MARKETINGSKILLS.md.
+
+MIT License
+
+Copyright (c) 2025 Corey Haines
+
+The LinkedIn agent skill (https://github.com/Jakeschincariol/linkedin-agent-skill)
+Selected methods adapted into Spanish for Geeper (hook shapes, natural text, LinkedIn posts and profiles).
+
+MIT License
+
+Copyright (c) 2026 Jake Schincariol
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+ShadyAI skill packs include SKILL.md instructions from affaan-m/ECC, emilkowalski/skills,
+EL4CTEO/blender-skills, latent-spaces/brag, mattpocock/skills, Jakeschincariol/founder-skill
+and blader/humanizer. Their MIT license texts and copyright notices are included under
+"licencias" in src/servicios/shady/packs-guias.json, keyed by the source of each skill.
+
+The Atlas 3D viewer is not bundled: it is served from the installed tt-a1i/archify (Apache-2.0).
+It includes Three.js (MIT). Their notices and licenses come with that installation.
+
+The "minimal code" rules that ShadyAI gives its agents (src/servicios/shady/texto.ts) and the game agent
+(src/lib/juegos-texto.ts) are adapted from the nano-skill files of NVlabs/nanolize (Apache-2.0).
+The nanolize tool is not bundled: code size is read from the copy installed on the computer.

@@ -11,6 +11,7 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
 import manifiesto from "../../public/fuentes/fuentes.json";
+import { fuenteInstalada, dirLetras } from "./catalogo-fuentes";
 import { RAIZ_REPO } from "./rutas";
 
 interface Cara {
@@ -47,7 +48,7 @@ export function esFamiliaLocal(familia: string, raiz = RAIZ_REPO): boolean {
 
 /**
  * Los @font-face de las familias pedidas que trae Geeper, y qué archivo copiar a cada ruta del proyecto.
- * Las que no trae (o cuyos archivos faltan) no se nombran: Hyperframes las resuelve como siempre.
+ * También las instaladas desde Media → Fuentes. Las demás (o cuyos archivos faltan) no se nombran: Hyperframes las resuelve como siempre.
  */
 export function fuentesParaProyecto(familias: string[], raiz = RAIZ_REPO): { css: string; archivos: Record<string, string>; locales: string[] } {
   const archivos: Record<string, string> = {};
@@ -55,7 +56,21 @@ export function fuentesParaProyecto(familias: string[], raiz = RAIZ_REPO): { css
   const locales: string[] = [];
   for (const k of new Set(familias.map(clave))) {
     const f = porClave.get(k);
-    if (!f || !esFamiliaLocal(f.nombre, raiz)) continue;
+    if (!f || !esFamiliaLocal(f.nombre, raiz)) {
+      // Una letra instalada desde Media → Fuentes (catalogo-fuentes.ts): TTF en <datos>/letras.
+      const inst = fuenteInstalada(k);
+      if (!inst) continue;
+      locales.push(inst.familia);
+      for (const c of inst.caras) {
+        const destino = `${FUENTES_EN_PROYECTO}/${inst.slug}/${c.archivo}`;
+        archivos[destino] = path.join(dirLetras(), inst.slug, c.archivo);
+        reglas.push(
+          `      @font-face { font-family: "${inst.familia.replace(/"/g, "")}"; font-style: ${c.estilo}; font-weight: ${c.peso}; font-display: block; ` +
+            `src: url("${destino}") format("truetype"); }`,
+        );
+      }
+      continue;
+    }
     locales.push(f.nombre);
     for (const c of f.caras) {
       const destino = `${FUENTES_EN_PROYECTO}/${c.archivo}`;

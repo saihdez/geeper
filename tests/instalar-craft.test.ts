@@ -119,6 +119,9 @@ describe("carpeta raíz del archivo", () => {
     await fs.writeFile(path.join(d, "b", "LICENSE-MIT"), "");
     expect(await carpetaRaiz(path.join(d, "b"), "")).toBe("");
     expect(await carpetaRaiz(path.join(d, "b"), "photocraft-cli-0.23.1-macos-universal")).toBe("");
+    // Como Blender en Mac: la app misma.
+    await fs.mkdir(path.join(d, "c", "Blender.app"), { recursive: true });
+    expect(await carpetaRaiz(path.join(d, "c"), "")).toBe("");
     await fs.rm(d, { recursive: true, force: true });
   });
 });

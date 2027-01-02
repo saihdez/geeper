@@ -244,7 +244,7 @@ describe("subtítulos en clips", () => {
 
 describe("sugerencias de ganchos y QC explicado", () => {
   it("filtra citas, términos prohibidos, repetidos y largos", async () => {
-    const { limpiarSugerencias } = await import("@/lib/ganchos");
+    const { limpiarSugerencias } = await import("@/servicios/ganchos");
     const s = limpiarSugerencias('blabla {"ganchos": ["Nadie vio esto venir", "Dijo «me voy» y se fue", "GTA 6 leak exclusivo", "nadie vio esto venir", "Cuando la policía llega tarde"], "titulo": "Kai PIERDE LA CABEZA"} fin');
     expect(s.ganchos).toEqual(["Nadie vio esto venir", "Cuando la policía llega tarde"]);
     expect(s.titulo).toBe("Kai PIERDE LA CABEZA");
@@ -253,7 +253,7 @@ describe("sugerencias de ganchos y QC explicado", () => {
   });
 
   it("el prompt lleva las reglas duras", async () => {
-    const { promptGanchos } = await import("@/lib/ganchos");
+    const { promptGanchos } = await import("@/servicios/ganchos");
     const p = promptGanchos({ texto: "no puede ser", canal: "Kai", idioma: "es", react: true });
     expect(p).toMatch(/NUNCA pongas palabras en boca/);
     expect(p).toMatch(/MAYÚSCULAS/);

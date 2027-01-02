@@ -2,6 +2,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import es from "@/i18n/mensajes-es";
 import { describe, expect, it, vi } from "vitest";
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "geeper-clips-pasos-"));
@@ -47,9 +48,13 @@ describe("pasos del análisis (UX-34)", () => {
 
   it("la página no dice «Bajando» con un archivo y nombra el video", async () => {
     const { etapaClip, nombreAnalisis } = await import("@/components/clips");
-    expect(etapaClip("Trayendo la fuente y midiendo el sonido", "corriendo", "/datos/subidas/1a2b3c4d-partida.mp4")).toBe("Midiendo dónde hay más reacción…");
-    expect(etapaClip("Trayendo la fuente y midiendo el sonido", "corriendo", "https://youtu.be/x")).toMatch(/^Bajando el video/);
-    expect(etapaClip("Escuchando lo que se dice (momento 2 de 8)…", "corriendo", "/a.mp4")).toBe("Escuchando lo que se dice (momento 2 de 8)…");
+    const { etapaSimple } = await import("@/lib/textos");
+    const { createTranslator } = await import("next-intl");
+    const { default: es } = await import("@/i18n/mensajes-es");
+    const t = createTranslator({ locale: "es", messages: es, namespace: "media.clips.etapa" });
+    expect(etapaClip("Trayendo la fuente y midiendo el sonido", "corriendo", "/datos/subidas/1a2b3c4d-partida.mp4", t, etapaSimple)).toBe("Midiendo dónde hay más reacción…");
+    expect(etapaClip("Trayendo la fuente y midiendo el sonido", "corriendo", "https://youtu.be/x", t, etapaSimple)).toMatch(/^Bajando el video/);
+    expect(etapaClip("Escuchando lo que se dice (momento 2 de 8)…", "corriendo", "/a.mp4", t, etapaSimple)).toBe("Escuchando lo que se dice (momento 2 de 8)…");
     expect(nombreAnalisis("/datos/subidas/1a2b3c4d-partida.mp4", [])).toBe("partida.mp4");
     expect(nombreAnalisis("https://www.youtube.com/watch?v=x", [])).toBe("youtube.com/watch?v=x");
     expect(nombreAnalisis("https://youtu.be/x", [{ info: { url: "https://youtu.be/x", titulo: "Mi directo", canal: null, plataforma: null, duracion: 1 } }])).toBe("Mi directo");
@@ -58,7 +63,8 @@ describe("pasos del análisis (UX-34)", () => {
   it("el idioma ya viene puesto (el de «Tu negocio») y se cambia en «Ajustes»; «1 momento» va en singular", () => {
     const s = fs.readFileSync(path.join(process.cwd(), "src/components/clips.tsx"), "utf8");
     expect(s).toContain('valoresPara(perfil, "clips").idioma');
-    expect(s.indexOf("Ajustes (ya vienen listos)")).toBeLessThan(s.indexOf('htmlFor="idioma"'));
-    expect(s).toContain('"1 momento"');
+    expect(s.indexOf('tr("ajustes")')).toBeLessThan(s.indexOf('htmlFor="idioma"'));
+    expect(es.media.clips.ajustes).toBe("Ajustes (ya vienen listos)");
+    expect(es.media.clips.momentos).toContain("one {# momento}"); // «1 momento» va en singular
   });
 });

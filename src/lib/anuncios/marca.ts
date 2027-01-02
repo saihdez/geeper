@@ -143,9 +143,7 @@ export function sl(hex: string): { s: number; l: number } {
 
 const GENERICAS = new Set(["sans-serif", "serif", "monospace", "system-ui", "inherit", "initial", "cursive", "-apple-system", "blinkmacsystemfont", "segoe ui", "roboto", "helvetica", "helvetica neue", "arial", "ui-sans-serif", "ui-serif", "var", "emoji", "apple color emoji", "segoe ui emoji", "noto color emoji"]);
 
-/** Analiza HTML y CSS ya descargados (función pura, para probarla). */
-export function analizar(url: string, html: string, css: string[], fecha = new Date().toISOString().slice(0, 10)): PerfilMarca {
-  const avisos: string[] = [];
+function observarMarca(html: string, css: string[]): PerfilMarca["observado"] {
   const estilos = [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)].map((m) => m[1] ?? "");
   const enLinea = [...html.matchAll(/style=["']([^"']*)["']/gi)].map((m) => m[1] ?? "");
   const todoCss = [...css, ...estilos, ...enLinea].join("\n");
@@ -174,21 +172,36 @@ export function analizar(url: string, html: string, css: string[], fecha = new D
   const sitio = meta(html, "og:site_name");
   const descripcion = meta(html, "description") || meta(html, "og:description");
   const h1 = limpiar(html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i)?.[1] ?? "", 160);
+  return { titulo, descripcion, sitio, h1, themeColor, colores, fuentes, botones };
+}
 
-  // Inferencias: los colores con más saturación y luminosidad media son candidatos a acento.
+function inferirMarca(url: string, observado: PerfilMarca["observado"]): PerfilMarca["inferido"] {
+  const { titulo, sitio, themeColor, colores, fuentes, botones } = observado;
+  // Los colores con más saturación y luminosidad media son candidatos a acento.
   const vivos = colores.map((c) => ({ ...c, ...sl(c.valor) })).filter((c) => c.s >= 0.35 && c.l >= 0.25 && c.l <= 0.8);
   const candidatos = [...new Set([themeColor, ...vivos.map((c) => c.valor)].filter(Boolean))];
   const claro = vivos.filter((c) => c.l >= 0.5).sort((a, b) => b.veces - a.veces)[0]?.valor ?? null;
   const marca = sitio || titulo.split(/\s[|·—–-]\s/)[0]?.trim() || new URL(url).hostname.replace(/^www\./, "");
-  if (!colores.length) avisos.push("No se encontraron colores en el HTML ni en sus hojas de estilo (puede que se carguen con JavaScript).");
-  if (!candidatos.length && colores.length) avisos.push("Los colores del sitio son neutros: elige los acentos a mano.");
-  if (fuentes.length) avisos.push("Las fuentes son sólo una observación: para usarlas en el video tienen que estar disponibles para Hyperframes y tener licencia.");
   return {
-    url, fecha,
-    observado: { titulo, descripcion, sitio, h1, themeColor, colores, fuentes, botones },
-    inferido: { marca: marca.slice(0, 60), acento1: candidatos[0] ?? null, acento2: candidatos[1] ?? null, activa: claro, fuente: fuentes[0]?.valor ?? null, cta: botones[0]?.valor ?? null },
-    avisos,
+    marca: marca.slice(0, 60),
+    acento1: candidatos[0] ?? null,
+    acento2: candidatos[1] ?? null,
+    activa: claro,
+    fuente: fuentes[0]?.valor ?? null,
+    cta: botones[0]?.valor ?? null,
   };
+}
+
+/** Analiza HTML y CSS ya descargados (función pura, para probarla). */
+export function analizar(url: string, html: string, css: string[], fecha = new Date().toISOString().slice(0, 10)): PerfilMarca {
+  const observado = observarMarca(html, css);
+  const inferido = inferirMarca(url, observado);
+  const { colores, fuentes } = observado;
+  const avisos: string[] = [];
+  if (!colores.length) avisos.push("No se encontraron colores en el HTML ni en sus hojas de estilo (puede que se carguen con JavaScript).");
+  if (inferido.acento1 === null && colores.length) avisos.push("Los colores del sitio son neutros: elige los acentos a mano.");
+  if (fuentes.length) avisos.push("Las fuentes son sólo una observación: para usarlas en el video tienen que estar disponibles para Hyperframes y tener licencia.");
+  return { url, fecha, observado, inferido, avisos };
 }
 
 export async function leerMarca(url: string): Promise<PerfilMarca> {

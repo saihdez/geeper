@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { json, manejar } from "@/lib/http";
-import { CONTRASENA_MIN, exportarApps } from "@/lib/redes/credenciales";
+import { jsonError, manejar } from "@/lib/http";
+import { CONTRASENA_MIN, exportarApps } from "@/servicios/redes/credenciales";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +21,6 @@ export async function POST(req: Request) {
   });
 }
 
-export function GET() {
-  return json({ error: "Usa POST con la contraseña." }, 405);
+export async function GET() {
+  return await jsonError("Usa POST con la contraseña.", 405);
 }

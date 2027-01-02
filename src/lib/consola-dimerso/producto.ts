@@ -8,6 +8,8 @@ import { DatosCampana, type ProductoDimerso } from "../anuncios/esquema";
 export interface Vinculo {
   campana: string;
   producto: ProductoDimerso | null;
+  /** El negocio de la campaña («Mi negocio»), si tiene uno. */
+  negocioId: string | null;
 }
 
 export interface FilaVinculo {
@@ -21,7 +23,7 @@ export function vinculosDeProyectos(filas: FilaVinculo[]): Map<string, Vinculo> 
   for (const f of [...filas].sort((a, b) => a.actualizado.getTime() - b.actualizado.getTime())) {
     const d = DatosCampana.safeParse(f.datos);
     if (!d.success) continue;
-    for (const c of d.data.conceptos) if (c.proyectoId) out.set(c.proyectoId, { campana: f.id, producto: d.data.brief.productoDimerso });
+    for (const c of d.data.conceptos) if (c.proyectoId) out.set(c.proyectoId, { campana: f.id, producto: d.data.brief.productoDimerso, negocioId: d.data.brief.negocioId });
   }
   return out;
 }

@@ -42,6 +42,9 @@ model Proyecto {
   /// borrador | generando | ensamblado | qc | entregado | fallido
   estado         String     @default("borrador")
   versionActual  Int        @default(0)
+  /// Dueño al crear el proyecto. Una plantilla compartida no cambia la atribución.
+  negocioId      String?
+  productoNegocio String?
   loteId         String?
   orden          Int        @default(0)
   lote           Lote?      @relation(fields: [loteId], references: [id])
@@ -211,6 +214,12 @@ model Publicacion {
   trabajoId   String?
   /// farol | booka | delfin | null: de qué producto de Dimerso es el video (calendario de la consola)
   productoDimerso String?
+  /// Origen exacto del envío, independiente de reasignaciones posteriores de la cuenta.
+  negocioId       String?
+  productoNegocio String?
+  campanaId       String?
+  entradaId       String?
+  prevista        DateTime?
   /// Cuándo la marcó «publicada» el worker (la fecha del video para el calendario y las vistas por día).
   publicadaEn DateTime?
   /// Cómo le fue (docs/PUBLICAR.md §14): null = la red no lo da o nadie lo anotó.

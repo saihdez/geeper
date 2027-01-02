@@ -21,7 +21,7 @@ import { duracionEscenas } from "@/lib/linea";
 import {
   ajustesMusica, argsRecorte, crearMusica, ESTILOS_MUSICA, LICENCIA_MUSICA_IA, MAX_SEGUNDOS_MUSICA, musicaIaActual, PedidoMusica, probarMusica,
   segundosAPedir, segundosDeMusica,
-} from "@/lib/musica-ia";
+} from "@/servicios/musica-ia";
 import { proyectoDePrueba } from "./fixtures";
 
 describe("música a la medida (ACE-Step)", () => {

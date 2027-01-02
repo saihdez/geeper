@@ -21,11 +21,14 @@ import { existsSync } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
+import { MOVIMIENTOS_AVATAR } from "./avatar3d-catalogo";
 import type { Contexto } from "./pasos";
 import { correr } from "./proceso";
 import { LOOKS, LUCES } from "./prompt-camara";
+import { ajustesImagen, modeloImagen, modelosRetrato } from "./modelos-imagen";
 import { dirDatos, FFMPEG } from "./rutas";
-import { generarImagenes, instalacionWan2gp, probarWan2gp, type AjustesWan2gp, type Avance } from "./wan2gp";
+import { ajustesPostproceso, FUERZA_ROSTRO, METODOS_POSTPROCESO, generarImagenes, generarImagenesLote, instalacionWan2gp, probarWan2gp, type AjustesWan2gp, type Avance } from "./wan2gp";
+import { anotarNegocio } from "./pertenencia";
 
 export const MAX_DESCRIPCION = 600;
 export const TOMAS = 4;
@@ -82,6 +85,13 @@ export const ESTILOS = {
     prompt: "candid smartphone photo, realistic skin texture, visible pores around nose and cheeks, natural slight unevenness, no filter, no retouching, filmed in a real environment",
     luz: "soft natural window light from the side, natural indoor lighting, no harsh highlights",
   },
+  hiperreal: {
+    nombre: "Hiperreal",
+    detalle: "Como una foto de estudio, con poros",
+    prompt:
+      "ultra-realistic portrait photograph, real skin texture with visible pores and fine lines, subtle natural blemishes, peach fuzz, slight facial asymmetry, no retouching, shot on a full-frame digital cinema camera, premium modern prime lens 85mm, shallow depth of field",
+    luz: "soft window light from the side, natural imperfect lighting",
+  },
   "blanco-negro": {
     nombre: "Blanco y negro",
     detalle: "Retrato de estudio elegante",
@@ -110,6 +120,15 @@ export const ENCUADRE_AVATAR =
   "head and shoulders portrait, centered, facing the camera, looking straight at the viewer, mouth closed and relaxed, " +
   "neutral friendly expression, both eyes visible, face fully visible and unobstructed, no hands near the face, no text, no watermark";
 
+/**
+ * Lo que delata a la IA en un retrato. Va como prompt negativo (la ruta de imagen de Wan2GP lo respeta; en los
+ * pasos de video Wan lo ignora, así que el avatar que habla no lo lleva). Es lo mismo que pide `PROMPT_REALISTA`
+ * para las escenas (`setup-video.ts`), escrito para un retrato.
+ */
+export const NEGATIVO_RETRATO =
+  "plastic skin, waxy skin, airbrushed, oversmoothed, cgi, 3d render, video game look, cartoon, illustration, painting, " +
+  "overexposed, oversaturated, glowing, symmetrical face, deformed hands, extra fingers, distorted face, watermark, text";
+
 export const Pedido = z.object({
   descripcion: z.string().trim().max(MAX_DESCRIPCION).default(""),
   estilo: EstiloZ.default("realista"),
@@ -117,6 +136,8 @@ export const Pedido = z.object({
   luz: z.enum(Object.keys(LUCES) as [keyof typeof LUCES, ...(keyof typeof LUCES)[]]).optional(),
   look: z.enum(Object.keys(LOOKS) as [keyof typeof LOOKS, ...(keyof typeof LOOKS)[]]).optional(),
   semilla: z.number().int().min(0).max(2147483647).optional(),
+  /** Modelo de imagen para dibujar el retrato (id de modelos-imagen.ts); sin él, Z-Image Turbo. */
+  modelo: z.string().trim().min(1).max(60).optional(),
 });
 export type Pedido = z.infer<typeof Pedido>;
 
@@ -186,16 +207,36 @@ export function promptRetoque(instruccion: string): string {
 
 const semillaDe = (s?: number) => (s !== undefined && s >= 0 ? Math.round(s) : Math.floor(Math.random() * 2147483647));
 
-export function ajustesRetratos(p: Pedido, cantidad = TOMAS): AjustesWan2gp {
+/** La licencia que hay que anotar en el avatar según el modelo con el que se dibujó (función pura). */
+export const licenciaDeRetrato = (modelo?: string) =>
+  modelo ? modeloImagen(modelo).licencia : LICENCIA_RETRATO;
+
+/**
+ * Los pedidos de Wan2GP para las tomas del retrato: uno por toma cuando hay un modelo elegido (cada uno con su
+ * semilla y su tamaño), o un solo pedido con `batch_size` en Z-Image Turbo, que es lo de siempre.
+ *
+ * Con los modelos de imagen NO se manda prompt negativo: esos perfiles no lo aplican, y el acabado de
+ * `ajustesImagen` ya pide «no text, no letters, no watermark». En Z-Image sí se aplica (Fase 1 del plan).
+ */
+export function ajustesRetratos(p: Pedido, cantidad = TOMAS): AjustesWan2gp[] {
   if (!p.descripcion.trim()) throw new Error("Describe a tu avatar: cómo es, qué edad tiene, cómo se viste…");
-  return {
+  const prompt = promptRetrato(p);
+  if (p.modelo) {
+    const m = modelosRetrato().find((x) => x.id === p.modelo);
+    if (!m) throw new Error(`Ese modelo de retrato no está disponible: ${p.modelo}`);
+    // El lote exige semillas distintas entre sí (revisarSemillas en wan2gp.ts).
+    const semilla = semillaDe(p.semilla);
+    return Array.from({ length: cantidad }, (_, i) => ajustesImagen(m.id, prompt, "9:16", (semilla + i * 7919) % 2147483647));
+  }
+  return [{
     model_type: MODELO_RETRATO,
     image_mode: 1,
-    prompt: promptRetrato(p),
+    prompt,
     resolution: RESOLUCION_RETRATO,
     batch_size: cantidad,
+    negative_prompt: NEGATIVO_RETRATO,
     seed: semillaDe(p.semilla),
-  };
+  }];
 }
 
 /** Qwen Edit con una o varias imágenes de referencia (la primera es el sujeto principal). */
@@ -222,8 +263,8 @@ export function ajustesEdicion(prompt: string, referencias: string[], semilla?: 
 
 export const Version = z.object({ archivo: z.string(), nota: z.string(), fecha: z.string() });
 
-/** La voz con la que habla el avatar: una de Kokoro o una diseñada de la biblioteca (voces.ts). */
-export const VozAvatar = z.object({ motor: z.enum(["kokoro", "voxcpm"]), voz: z.string().min(1).max(80), nombre: z.string().min(1).max(60) });
+/** La voz con la que habla el avatar: las mismas de «Música y voz» (rápida, de estudio o de «Tus voces»). */
+export const VozAvatar = z.object({ motor: z.enum(["kokoro", "voxcpm", "wan2gp"]), voz: z.string().min(1).max(80), nombre: z.string().min(1).max(60) });
 export type VozAvatar = z.infer<typeof VozAvatar>;
 
 export const Avatar = z.object({
@@ -235,10 +276,14 @@ export const Avatar = z.object({
   /** Con foto: lo que confirmó la persona, palabra por palabra, y cuándo. */
   consentimiento: z.object({ texto: z.string(), fecha: z.string() }).optional(),
   voz: VozAvatar.optional(),
+  /** El modelo de imagen con el que se dibujó el retrato (id de modelos-imagen.ts); ausente = Z-Image Turbo. */
+  modelo: z.string().min(1).max(60).optional(),
   /** Retratos anteriores (el actual es retrato.png), del más viejo al más nuevo. */
   versiones: z.array(Version).default([]),
   /** Retoque hecho que espera que la persona elija una opción (o se quede con el actual). */
   retoque: z.object({ corrida: z.string().regex(/^[0-9A-Za-z-]+$/), nota: z.string(), tomas: z.array(z.string().regex(/^toma-\d+\.png$/)), fecha: z.string() }).optional(),
+  /** Su modelo 3D con esqueleto (avatar3d.ts): el archivo está en la Biblioteca. */
+  modelo3d: z.object({ token: z.string(), movimientos: z.array(z.enum(MOVIMIENTOS_AVATAR)), fecha: z.string() }).optional(),
   creado: z.string(),
   actualizado: z.string(),
   licencia: z.string(),
@@ -369,8 +414,9 @@ async function guardarTomas(imagenes: string[], dir: string, desde: number): Pro
   }
 }
 
-function ajustesDePropuesta(pr: Propuesta): AjustesWan2gp {
-  if (pr.foto) return ajustesEdicion(promptDesdeFoto(pr.pedido), [pr.foto], pr.pedido.semilla, 2);
+/** Los pedidos de Wan2GP de una propuesta: con foto salen 2 retoques; desde una descripción, las tomas pedidas. */
+function ajustesDePropuesta(pr: Propuesta): AjustesWan2gp[] {
+  if (pr.foto) return [ajustesEdicion(promptDesdeFoto(pr.pedido), [pr.foto], pr.pedido.semilla, 2)];
   return ajustesRetratos(pr.pedido);
 }
 
@@ -380,8 +426,12 @@ export async function generarPropuesta(ctx: ContextoAvatar, id: string): Promise
   if (!pr) throw new Error("Esa propuesta de avatar ya no existe: vuelve a describirlo.");
   const dir = dirPropuesta(id);
   const ajustes = ajustesDePropuesta(pr);
-  ctx.log(`Avatar: ${ajustes.model_type}, ${ajustes.batch_size} tomas. Prompt: ${ajustes.prompt}`);
-  const imagenes = await generarImagenes({ instalacion: instalacionWan2gp(), ajustes, dirCorrida: path.join(dir, "wan2gp", new Date().toISOString().replace(/[:.]/g, "-")), signal: ctx.signal, log: ctx.log, alAvanzar: ctx.alAvanzar });
+  const base = { instalacion: instalacionWan2gp(), dirCorrida: path.join(dir, "wan2gp", new Date().toISOString().replace(/[:.]/g, "-")), signal: ctx.signal, log: ctx.log, alAvanzar: ctx.alAvanzar };
+  // Con un solo pedido se usa batch_size; uno por toma sale como lote de semillas distintas (revisarSemillas).
+  ctx.log(`Avatar: ${ajustes[0]!.model_type}, ${ajustes.reduce((n, a) => n + Number(a.batch_size ?? 1), 0)} tomas. Prompt: ${ajustes[0]!.prompt}`);
+  const imagenes = ajustes.length === 1
+    ? await generarImagenes({ ...base, ajustes: ajustes[0]! })
+    : ((await generarImagenesLote({ ...base, ajustes })).filter((x): x is string => !!x));
   await guardarTomas(imagenes, dir, pr.tomas.length + 1);
   return { tomas: (await leerPropuesta(id))!.tomas };
 }
@@ -390,7 +440,7 @@ export async function generarPropuesta(ctx: ContextoAvatar, id: string): Promise
 export async function probarPropuesta(id: string) {
   const pr = await leerPropuesta(id);
   if (!pr) throw new Error("Esa propuesta de avatar ya no existe.");
-  return probarWan2gp(instalacionWan2gp(), ajustesDePropuesta(pr), path.join(dirPropuesta(id), "prueba"));
+  return probarWan2gp(instalacionWan2gp(), ajustesDePropuesta(pr)[0]!, path.join(dirPropuesta(id), "prueba"));
 }
 
 /** Guarda una toma de la propuesta como avatar nuevo de la biblioteca. */
@@ -408,15 +458,17 @@ export async function guardarAvatar(propuesta: string, toma: number, nombre: str
     origen: pr.foto ? "foto" : "descripcion",
     consentimiento: pr.consentimiento,
     voz,
+    modelo: pr.pedido.modelo,
     versiones: [],
     creado: ahora,
     actualizado: ahora,
-    licencia: pr.foto ? `foto propia o con permiso («${pr.consentimiento?.texto ?? ""}», ${pr.consentimiento?.fecha ?? ""}); ${LICENCIA_RETOQUE}` : LICENCIA_RETRATO,
+    licencia: pr.foto ? `foto propia o con permiso («${pr.consentimiento?.texto ?? ""}», ${pr.consentimiento?.fecha ?? ""}); ${LICENCIA_RETOQUE}` : licenciaDeRetrato(pr.pedido.modelo),
   };
   await fs.mkdir(dirAvatar(a.id), { recursive: true });
   await fs.copyFile(archivo, rutaRetrato(a.id));
   if (pr.foto) await fs.copyFile(pr.foto, path.join(dirAvatar(a.id), `foto-original${path.extname(pr.foto)}`));
   await escribirAvatar(a);
+  anotarNegocio(`avatares:${a.id}`);
   return a;
 }
 
@@ -449,6 +501,59 @@ export async function retocarAvatar(ctx: ContextoAvatar, id: string, instruccion
   const nuevo: Avatar = {
     ...(await leerAvatar(id)),
     retoque: { corrida, nota: texto, tomas: imgs.map((_, k) => `toma-${k + 1}.png`), fecha: new Date().toISOString() },
+  };
+  await escribirAvatar(nuevo);
+  return nuevo;
+}
+
+/** Cómo se mejora un retrato. El mismo esquema valida la API y el worker: `metodo` lo rechaza Wan2GP si no existe. */
+export const PedidoMejoraZ = z.object({
+  metodo: z.enum(["lanczos", "h3facerefine", "taomatefvsr"]).optional(),
+  /** × de ampliación con Lanczos (sólo «ampliar»). */
+  factor: z.number().min(1).max(4).optional(),
+  /** Cuánto cambia el rostro, de 0 a 1 (sólo los refinadores, que son para videos). */
+  fuerza: z.number().min(0).max(1).optional(),
+});
+export type PedidoMejora = z.infer<typeof PedidoMejoraZ>;
+
+/** El × tal como lo escribe Wan2GP en `spatial_upsampling` («lanczos*1.5»). */
+const formatoFactor = (n: number) => String(Number(n.toFixed(3)));
+
+/** Cómo llega el pedido de mejora en el payload del trabajo (el worker no tiene otra validación). */
+export const mejoraDePayload = (payload: Record<string, unknown>): PedidoMejora =>
+  PedidoMejoraZ.parse((payload.mejorar ?? {}) as unknown);
+
+/** Lo que se le dice a la persona sobre lo que pidió, para poder elegir mirando las opciones. */
+const notaDeMejora = (p: PedidoMejora) => {
+  const metodo = p.metodo ?? "lanczos";
+  return metodo === "lanczos" ? `Ampliar ×${p.factor ?? 1}` : `${METODOS_POSTPROCESO[metodo]} al ${Math.round((FUERZA_ROSTRO[metodo]!) * 100)} %`;
+};
+
+/**
+ * Mejora el retrato (lo amplía con Lanczos y le marca un poco los bordes) y deja la opción en `avatar.retoque`,
+ * igual que un retoque: nada cambia hasta que se elige (elegirRetoque) o se descarta. Lo hace ffmpeg con el
+ * procesador: Wan2GP no arranca sin la tarjeta, ni para ampliar. Los refinadores de cara son para videos.
+ */
+export async function mejorarAvatar(ctx: ContextoAvatar, id: string, op: PedidoMejora = {}): Promise<Avatar> {
+  const a = await leerAvatar(id);
+  const fuente = rutaRetrato(id);
+  if (!existsSync(fuente)) throw new Error("Este avatar no tiene retrato que mejorar.");
+  // Se valida antes de empezar: un factor fuera de la lista o una fuerza rara se rechazan aquí.
+  const ajustes = ajustesPostproceso({ fuente, ...op });
+  if (ajustes.spatial_upsampling !== `lanczos*${formatoFactor(op.factor ?? 1)}`) {
+    throw new Error(`${notaDeMejora(op)} sólo funciona con videos: para una foto usa «Ampliar».`);
+  }
+  const nota = notaDeMejora(op);
+  ctx.log(`Mejorar «${a.nombre}»: ${nota}`);
+  const corrida = new Date().toISOString().replace(/[:.]/g, "-");
+  const dir = dirRetoque(id, corrida);
+  await fs.mkdir(dir, { recursive: true });
+  const factor = op.factor ?? 1;
+  await correr(FFMPEG, ["-hide_banner", "-nostdin", "-y", "-v", "error", "-i", fuente, "-vf", `scale=iw*${factor}:ih*${factor}:flags=lanczos,unsharp=5:5:0.5:5:5:0`, "-frames:v", "1", path.join(dir, "toma-1.png")], { log: ctx.log, signal: ctx.signal });
+  if (a.retoque) await fs.rm(dirRetoque(id, a.retoque.corrida), { recursive: true, force: true });
+  const nuevo: Avatar = {
+    ...(await leerAvatar(id)),
+    retoque: { corrida, nota, tomas: ["toma-1.png"], fecha: new Date().toISOString() },
   };
   await escribirAvatar(nuevo);
   return nuevo;
@@ -504,6 +609,11 @@ export async function renombrarAvatar(id: string, nombre: string): Promise<Avata
   return nuevo;
 }
 
+/** El retrato no cambia: `actualizado` se queda igual. */
+export async function ponerModelo3d(id: string, modelo3d: NonNullable<Avatar["modelo3d"]>): Promise<void> {
+  await escribirAvatar({ ...(await leerAvatar(id)), modelo3d });
+}
+
 export async function cambiarVozAvatar(id: string, voz: VozAvatar | null): Promise<Avatar> {
   const a = await leerAvatar(id);
   const nuevo: Avatar = { ...a, actualizado: new Date().toISOString() };
@@ -514,11 +624,6 @@ export async function cambiarVozAvatar(id: string, voz: VozAvatar | null): Promi
 }
 
 /** Borra el avatar de la biblioteca. Los videos que ya lo usan no cambian (tienen su copia). */
-export async function borrarAvatar(id: string): Promise<void> {
-  await leerAvatar(id);
-  await fs.rm(dirAvatar(id), { recursive: true, force: true });
-}
-
 /** Para la UI: rutas servibles por /api/archivos. */
 export function vistaAvatar(a: Avatar) {
   const v = encodeURIComponent(a.actualizado);

@@ -4,7 +4,8 @@ import { parseArgs } from "node:util";
 import { checkVideo } from "./index.js";
 import { parseSrt } from "./subtitles.js";
 import { toJUnit, toMarkdown } from "./reporters.js";
-import type { Expectations, Format, Platform, Report } from "./types.js";
+import { PROFILE_NAMES } from "./targets.js";
+import type { Expectations, Format, Platform, ProfileName, Report } from "./types.js";
 
 const HELP = `Usage: shortform-qc <video> [options]
 
@@ -17,9 +18,11 @@ Options:
   --fps <n>                   expected frame rate (default 30)
   --duration <seconds>        expected duration (enables duration and frame-count checks)
   --srt <file>                subtitles to check (max 42 chars/line, 2 lines, 17 chars/s)
+  --profile <name>            social (default: -14 LUFS, Rec.709), broadcast (EBU R128, -23 LUFS),
+                              podcast (-16 LUFS), hdr-pq or hdr-hlg (BT.2020, 10-bit)
   --platform <list>           comma-separated: tiktok,youtube,instagram,facebook,snapchat,pinterest
   --outro-start <seconds>     stop freeze/duplicate checks here (static end card)
-  --no-rec709                 skip the color check
+  --no-rec709                 skip the color check (any profile)
   --json                      print the full report as JSON (cannot be combined with --markdown)
   --junit <file>              write the report as JUnit XML (one test case per rule)
   --markdown                  print the report as Markdown (for PR comments / $GITHUB_STEP_SUMMARY; cannot be combined with --json)
@@ -62,6 +65,7 @@ async function main() {
       duration: { type: "string" },
       srt: { type: "string" },
       platform: { type: "string" },
+      profile: { type: "string" },
       "outro-start": { type: "string" },
       "no-rec709": { type: "boolean" },
       json: { type: "boolean" },
@@ -77,6 +81,7 @@ async function main() {
   const file = positionals[0];
   if (!file || positionals.length > 1) fail("expected exactly one video file (see --help)");
   if (values.format && !FORMATS.has(values.format)) fail(`unknown --format ${values.format}`);
+  if (values.profile && !PROFILE_NAMES.includes(values.profile as ProfileName)) fail(`unknown --profile ${values.profile}`);
   const platforms = values.platform?.split(",").map((p) => p.trim()).filter(Boolean) ?? [];
   for (const p of platforms) if (!PLATFORMS.has(p)) fail(`unknown platform ${p}`);
   // --json and --markdown both choose the stdout format; silently preferring
@@ -89,6 +94,7 @@ async function main() {
     fps: num(values.fps, "fps"),
     duration: num(values.duration, "duration"),
     platforms: platforms as Platform[],
+    profile: values.profile as ProfileName | undefined,
     outroStart: num(values["outro-start"], "outro-start"),
     requireRec709: !values["no-rec709"],
     subtitles: values.srt ? parseSrt(await readFile(values.srt, "utf8")) : undefined,

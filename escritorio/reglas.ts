@@ -172,10 +172,10 @@ export function abrirFuera(destino: string): boolean {
 /**
  * Permisos del navegador que Geeper concede, sólo a sus propias páginas (SEG-07). Son los que usan Geeper
  * y las apps Craft (comprobado en sus archivos): copiar y pegar, abrir y guardar archivos o carpetas
- * (File System Access), ver las fuentes instaladas (WordCraft, FigCraft) y pantalla completa. Todo lo
- * demás (cámara, micrófono, ubicación, avisos, MIDI, USB…) se niega.
+ * (File System Access), ver las fuentes instaladas (WordCraft, FigCraft), pantalla completa y avisar cuando
+ * termina un trabajo. Todo lo demás (cámara, micrófono, ubicación, MIDI, USB…) se niega.
  */
-export const PERMISOS_GEEPER: ReadonlySet<string> = new Set(["clipboard-read", "clipboard-sanitized-write", "fileSystem", "local-fonts", "fullscreen"]);
+export const PERMISOS_GEEPER: ReadonlySet<string> = new Set(["clipboard-read", "clipboard-sanitized-write", "fileSystem", "local-fonts", "fullscreen", "notifications"]);
 
 /** ¿Se concede `permiso` a la página `desde`? Sólo los de PERMISOS_GEEPER y sólo a páginas de Geeper. */
 export function concederPermiso(base: string, permiso: string, desde: string): boolean {
@@ -228,8 +228,11 @@ export interface RutasHijos {
  */
 export function entornoHijos(r: RutasHijos, base: Record<string, string | undefined> = {}): NodeJS.ProcessEnv {
   const p = r.plataforma === "win32" ? path.win32 : path.posix;
+  // Sin las variables del AppImage de Geeper: si no, los programas que abre (PhotoCraft…) creen que su
+  // AppImage es el de Geeper y su actualizador lo pisa con el suyo (pasó el 2026-12-14).
+  const { APPIMAGE: _a, APPDIR: _d, ARGV0: _v, OWD: _o, ...limpio } = base;
   return {
-    ...base,
+    ...limpio,
     ELECTRON_RUN_AS_NODE: "1",
     NODE_ENV: "production",
     GEEPER_ESCRITORIO: "1",
@@ -243,4 +246,20 @@ export function entornoHijos(r: RutasHijos, base: Record<string, string | undefi
     HOSTNAME: "127.0.0.1",
     NEXT_TELEMETRY_DISABLED: "1",
   };
+}
+
+/** Alto de la barra de título propia: el mismo que la franja de arriba de Geeper (3.25rem). */
+export const ALTO_BARRA_TITULO = 52;
+const MATERIAL_OSCURO = "#161618";
+
+/**
+ * Colores de los botones de la ventana (minimizar, maximizar, cerrar) para un color de fondo: oscuros sobre
+ * un fondo claro y claros sobre uno oscuro (pura).
+ */
+export function coloresBarraTitulo(fondo: string | null): { color: string; symbolColor: string; height: number } {
+  const m = /^#([0-9a-f]{6})$/i.exec(fondo ?? "");
+  const hex = m ? `#${m[1]}` : MATERIAL_OSCURO;
+  const n = Number.parseInt(hex.slice(1), 16);
+  const luz = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+  return { color: hex, symbolColor: luz > 0.6 ? "#1c1c1e" : "#f2f2f7", height: ALTO_BARRA_TITULO };
 }

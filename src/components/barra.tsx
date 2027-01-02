@@ -8,17 +8,19 @@
  *   secciones encima de la página y se cierra al elegir una, con Escape o tocando fuera.
  * Los estilos están en globals.css («Panel de la izquierda»).
  */
-import { useSondeo } from "@/components/comun";
+import { BotonActualizar } from "@/components/actualizar-geeper";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useId, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { Icono, IconoMenu, IconoPanel } from "@/components/iconos-secciones";
+import { AccionesGlobales, useEsAncha } from "@/components/cabecera";
 import { AvisoMotor } from "@/components/motor";
 import { Paleta } from "@/components/paleta";
 import { SelectorNegocio } from "@/components/selector-negocio";
-import { useModoAvanzado } from "@/components/use-modo";
-import { destinoActual, destinosDe, GRUPOS, type GrupoDestino } from "@/lib/destinos";
+import { destinoActual, enMenuDe, entradaDe, GRUPOS, type GrupoDestino } from "@/lib/destinos";
 import { CLAVE_PANEL } from "@/lib/panel";
+import { useNombreEnMenu } from "@/i18n/destinos";
+import { useTranslations } from "next-intl";
 
 const AL_PLEGAR = "geeper-panel";
 
@@ -38,105 +40,125 @@ function plegar(cerrar: boolean) {
   window.dispatchEvent(new Event(AL_PLEGAR));
 }
 
-export function Barra() {
+export function Barra({ donde = null }: { donde?: string | null }) {
   const ruta = usePathname() ?? "/";
+  const t = useTranslations("barra");
+  const tGrupo = useTranslations("grupos");
+  const nombre = useNombreEnMenu();
   const idSecciones = useId();
   const cerrado = useSyncExternalStore(suscribir, estaCerrado, () => false);
+  const ancha = useEsAncha();
   // En el teléfono, el menú está abierto en la página donde se abrió: al ir a otra se cierra solo.
   const [abiertoEn, setAbiertoEn] = useState<string | null>(null);
-  const menuAbierto = abiertoEn === ruta;
-  const [avanzado, ponerAvanzado] = useModoAvanzado();
-  // Lo que se está haciendo ahora, a la vista aunque «En marcha» sea de Modo avanzado.
-  const { datos: activos } = useSondeo<{ trabajos: { estado: string }[] }>("/api/trabajos/activos", (d) => (d?.trabajos.length ? 5000 : 30_000), ["trabajos"]);
-  const enMarcha = activos?.trabajos.filter((t) => t.estado === "corriendo" || t.estado === "pendiente").length ?? 0;
-  // Los grupos que la persona abrió a mano, por página: al ir a otra vuelve a abrirse sólo el de esa página.
-  const [abiertos, setAbiertos] = useState<{ ruta: string; grupos: GrupoDestino[] }>({ ruta: "", grupos: [] });
+  const menuAbierto = !ancha && abiertoEn === ruta;
+  const botonMenu = useRef<HTMLButtonElement>(null);
+  // Todas las herramientas están a la vista hasta que la persona pliega un grupo.
+  const [plegados, setPlegados] = useState<GrupoDestino[]>([]);
 
   useEffect(() => {
     if (!menuAbierto) return;
-    const tecla = (e: KeyboardEvent) => e.key === "Escape" && setAbiertoEn(null);
+    const nav = document.getElementById(idSecciones);
+    const contenido = document.getElementById("contenido");
+    const anterior = contenido?.inert;
+    if (contenido) contenido.inert = true;
+    nav?.querySelector<HTMLElement>('[aria-current="page"], a[href], select')?.focus({ preventScroll: true });
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented || document.querySelector("dialog[open]")) return;
+      setAbiertoEn(null);
+      botonMenu.current?.focus();
+    };
     window.addEventListener("keydown", tecla);
-    return () => window.removeEventListener("keydown", tecla);
-  }, [menuAbierto]);
+    return () => {
+      if (contenido) contenido.inert = !!anterior;
+      window.removeEventListener("keydown", tecla);
+    };
+  }, [menuAbierto, idSecciones]);
 
   // Una app Craft abierta ocupa toda la ventana y trae su propia barra para volver.
   if (ruta.startsWith("/media/")) return null;
-  const actual = destinoActual(ruta);
+  const actual = entradaDe(destinoActual(ruta));
+
+  function menuSecciones() {
+    return (
+      <nav id={idSecciones} aria-label={t("secciones")} className="panel-secciones">
+        <SelectorNegocio aqui={actual?.id === "negocio"} alAbrir={() => setAbiertoEn(null)} />
+        <BotonActualizar alAbrir={() => setAbiertoEn(null)} />
+        {GRUPOS.map((id) => {
+          const g = { id, titulo: tGrupo(id) };
+          const items = enMenuDe(g.id);
+          if (!items.length) return null;
+          const hayActual = actual?.grupo === g.id;
+          const plegable = g.id !== "inicio" && items.length > 1;
+          // El destino actual siempre se ve. Con sólo iconos no hay botones de grupo.
+          const fijo = hayActual || (ancha && cerrado);
+          const abierto = fijo || !plegados.includes(g.id);
+          const idLista = `${idSecciones}-${g.id}`;
+          return (
+            <div key={g.id} className="panel-grupo" data-grupo={g.id}>
+              {plegable && (
+                <button type="button" className="panel-grupo-titulo" aria-expanded={abierto} aria-controls={idLista} disabled={fijo}
+                  onClick={() => setPlegados((lista) => lista.includes(g.id) ? lista.filter((x) => x !== g.id) : [...lista, g.id])}>
+                  <span>{g.titulo}</span>
+                  <span aria-hidden="true">{abierto ? "▾" : "▸"}</span>
+                </button>
+              )}
+              <ul id={idLista} hidden={!abierto}>
+                {items.map((d) => {
+                  const aqui = actual?.ruta === d.ruta;
+                  return (
+                    <li key={d.ruta}>
+                      <Link href={d.ruta} aria-current={aqui ? "page" : undefined} title={cerrado ? nombre(d) : undefined}
+                        className="panel-enlace" onClick={() => setAbiertoEn(null)}>
+                        <Icono ruta={d.seccion ?? d.ruta} />
+                        <span className="panel-nombre">{nombre(d)}</span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          );
+        })}
+        {enMenuDe("pie").map((d) => (
+          <Link key={d.ruta} href={d.ruta} aria-current={actual?.ruta === d.ruta ? "page" : undefined} title={cerrado ? nombre(d) : undefined}
+            className="panel-enlace" onClick={() => setAbiertoEn(null)}>
+            <Icono ruta={d.seccion ?? d.ruta} />
+            <span className="panel-nombre">{nombre(d)}</span>
+          </Link>
+        ))}
+      </nav>
+    );
+  }
 
   return (
     <>
       <a href="#contenido" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-panel focus:px-3 focus:py-2">
-        Saltar al contenido
+        {t("saltar")}
       </a>
       <header className="panel-lateral" data-menu={menuAbierto ? "abierto" : undefined}>
         <div className="panel-cabeza">
-          <button type="button" className="panel-menu" aria-expanded={menuAbierto} aria-controls={idSecciones}
-            aria-label={menuAbierto ? "Cerrar el menú" : "Abrir el menú"} onClick={() => setAbiertoEn(menuAbierto ? null : ruta)}>
+          <button ref={botonMenu} type="button" className="panel-menu" aria-expanded={menuAbierto} aria-controls={idSecciones}
+            aria-label={menuAbierto ? t("cerrarMenu") : t("abrirMenu")} onClick={() => setAbiertoEn(menuAbierto ? null : ruta)}>
             <IconoMenu abierto={menuAbierto} />
           </button>
-          <Link href="/" className="panel-marca">Geeper</Link>
-          <Paleta claseBoton="panel-lupa" />
+          <Link href="/" className="panel-marca" onClick={() => setAbiertoEn(null)}>
+            Geeper
+            {/* Cuál Geeper es (Windows, Linux, Mac o En vivo): con varios en la misma PC se distinguen. */}
+            {donde && <span className="ml-1.5 rounded bg-[rgb(var(--tinta)/.08)] max-[430px]:sr-only px-1.5 py-0.5 align-middle text-[11px] font-medium text-tenue">{donde}</span>}
+          </Link>
+          {/* En pantallas anchas el buscador va en el encabezado (cabecera.tsx), salvo en una app a pantalla completa. */}
+          {(!ancha || ruta.startsWith("/media/")) && <Paleta claseBoton="panel-lupa" />}
+          {/* En el teléfono, el asistente, los avisos, el modo y la configuración van aquí (cabecera.tsx). */}
+          {!ancha && <div className="ml-auto"><AccionesGlobales compacta /></div>}
           <button type="button" className="panel-plegar" aria-expanded={!cerrado} aria-controls={idSecciones}
-            aria-label={cerrado ? "Mostrar el panel" : "Ocultar el panel"} title={cerrado ? "Mostrar el panel" : "Ocultar el panel"}
+            aria-label={cerrado ? t("mostrarPanel") : t("ocultarPanel")} title={cerrado ? t("mostrarPanel") : t("ocultarPanel")}
             onClick={() => plegar(!cerrado)}>
             <IconoPanel abierto={!cerrado} />
           </button>
         </div>
-        <nav id={idSecciones} aria-label="Secciones" className="panel-secciones">
-          <SelectorNegocio />
-          {GRUPOS.map((g) => {
-            const items = destinosDe(g.id);
-            const hayActual = actual?.grupo === g.id;
-            if (g.id === "avanzado" && !avanzado && !hayActual) return null;
-            // «Inicio» es un solo enlace; el resto se pliega, salvo el grupo donde estás y con el panel cerrado (sólo iconos).
-            const plegable = g.id !== "inicio";
-            const manual = abiertos.ruta === ruta && abiertos.grupos.includes(g.id);
-            const abierto = !plegable || cerrado || hayActual || manual;
-            const idLista = `${idSecciones}-${g.id}`;
-            return (
-              <div key={g.id} className="panel-grupo" data-grupo={g.id}>
-                {plegable && (
-                  <button type="button" className="panel-grupo-titulo" aria-expanded={abierto} aria-controls={idLista} disabled={hayActual || cerrado}
-                    onClick={() => setAbiertos((a) => {
-                      const base = a.ruta === ruta ? a.grupos : [];
-                      return { ruta, grupos: base.includes(g.id) ? base.filter((x) => x !== g.id) : [...base, g.id] };
-                    })}>
-                    <span>{g.titulo}</span>
-                    <span aria-hidden="true">{abierto ? "▾" : "▸"}</span>
-                  </button>
-                )}
-                <ul id={idLista} hidden={!abierto}>
-                  {items.map((d) => {
-                    const aqui = actual?.ruta === d.ruta;
-                    return (
-                      <li key={d.ruta}>
-                        <Link href={d.ruta} aria-current={aqui ? "page" : undefined} title={cerrado ? d.titulo : undefined}
-                          className="panel-enlace" onClick={() => setAbiertoEn(null)}>
-                          <Icono ruta={d.ruta} />
-                          <span className="panel-nombre">{d.titulo}</span>
-                          {d.ruta === "/trabajos" && enMarcha > 0 && <span className="panel-insignia">{enMarcha}</span>}
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            );
-          })}
-          {enMarcha > 0 && !avanzado && actual?.ruta !== "/trabajos" && (
-            <Link href="/trabajos" className="panel-enlace" onClick={() => setAbiertoEn(null)}>
-              <Icono ruta="/trabajos" />
-              <span className="panel-nombre">En marcha</span>
-              <span className="panel-insignia">{enMarcha}</span>
-            </Link>
-          )}
-          <label className="panel-modo">
-            <input type="checkbox" checked={avanzado} onChange={(e) => ponerAvanzado(e.target.checked)} />
-            <span className="panel-nombre">Modo avanzado</span>
-          </label>
-        </nav>
+        {menuSecciones()}
       </header>
-      {menuAbierto && <div className="panel-fondo" aria-hidden="true" onClick={() => setAbiertoEn(null)} />}
+      {menuAbierto && <div className="panel-fondo" aria-hidden="true" onClick={() => { setAbiertoEn(null); botonMenu.current?.focus(); }} />}
       {/* El aviso del motor queda en su lugar (no flota): fijo arriba taparía la página al bajar. */}
       <AvisoMotor />
     </>

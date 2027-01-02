@@ -39,17 +39,17 @@ describe("bajar modelos de una receta (workflows.ts)", () => {
     expect(fs.existsSync(`${destino}.part`)).toBe(false);
   });
 
-  it("si la bajada se corta a la mitad, no queda el .part", async () => {
+  it("si la bajada se corta en todos los intentos, no queda el .part", async () => {
     const { bajarModelo } = await import("@/lib/workflows");
-    const cuerpo = new ReadableStream<Uint8Array>({
+    const cuerpo = () => new ReadableStream<Uint8Array>({
       start(c) {
         c.enqueue(new Uint8Array(1024));
         c.error(new Error("se cortó la red"));
       },
     });
-    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, status: 200, headers: new Headers({ "content-length": "4096" }), body: cuerpo })));
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, status: 200, headers: new Headers({ "content-length": "4096" }), body: cuerpo() })));
     const destino = path.join(dir, "models", "vae", "cortado.safetensors");
-    await expect(bajarModelo("https://example.invalid/y", destino, () => {})).rejects.toThrow(/se cortó/);
+    await expect(bajarModelo("https://example.invalid/y", destino, () => {}, undefined, { esperaMs: 1 })).rejects.toThrow(/se cortó/);
     expect(fs.existsSync(`${destino}.part`)).toBe(false);
     expect(fs.existsSync(destino)).toBe(false);
   });

@@ -6,6 +6,15 @@
 import type { Formato, Plataforma } from "../esquema";
 import { CATEGORIAS_SENSIBLES, ubicacion, type Ubicacion } from "./catalogo";
 import type { Concepto, DatosCampana, ResultadoChequeo } from "./esquema";
+import { hoyIso, loQueNoDice } from "../memoria";
+import { diasEntre, hablaDePrecio, SIN_REGLAS, type ReglasPerfil } from "./reglas-perfil";
+
+/** Lo que la revisión sabe además de la campaña: las reglas de los perfiles y qué día es. */
+export interface OpcionesRevision {
+  reglas?: ReglasPerfil;
+  /** «año-mes-día»; sin él, hoy en la PC. */
+  hoy?: string;
+}
 
 export interface ReglaQcV {
   id: string;
@@ -156,35 +165,53 @@ function conManual(datos: DatosCampana, c: Chequeo): Chequeo {
   return { ...c, estado: m.estado, evidencia, fecha: m.fecha || undefined };
 }
 
-function chequeosCopy(datos: DatosCampana, c: Concepto, proyecto: InfoProyecto | null): Chequeo[] {
+/** Clave del chequeo de precios en `manuales`: vale para toda la campaña (los precios son los mismos). */
+export const CLAVE_PRECIOS = "precios";
+
+function y(lista: string[]): string {
+  return lista.length < 2 ? (lista[0] ?? "") : `${lista.slice(0, -1).join(", ")} y ${lista[lista.length - 1]}`;
+}
+
+/** Lo que dicen los perfiles de los negocios de la campaña: frases que nunca se dicen y precios por revisar. */
+function chequeosDePerfil(datos: DatosCampana, texto: string, o: OpcionesRevision): Chequeo[] {
+  const reglas = o.reglas ?? SIN_REGLAS;
   const out: Chequeo[] = [];
-  const otros = datos.conceptos.filter((o) => o.id !== c.id);
-
-  // 1. Materialmente distinto: redimensionar o reescribir lo mismo no es un concepto nuevo.
-  const g = normalizar(c.gancho);
-  const mismoGancho = g ? otros.filter((o) => normalizar(o.gancho) === g) : [];
-  const mismoVideo = c.proyectoId ? otros.filter((o) => o.proyectoId === c.proyectoId) : [];
-  if (!g) out.push({ id: "distinto", nombre: "Idea distinta de las demás", estado: "unknown", evidencia: "Falta cómo empieza.", accion: "Escribe cómo empieza el video (el gancho)." });
-  else if (mismoGancho.length || mismoVideo.length) {
-    const quienes = [...new Set([...mismoGancho, ...mismoVideo].map((o) => `«${o.nombre}»`))].join(", ");
-    out.push({
-      id: "distinto", nombre: "Concepto distinto de los demás", estado: "fail",
-      evidencia: `${mismoGancho.length ? "Mismo gancho" : "Mismo video"} que ${quienes}.`,
-      accion: "Cambia la idea de verdad (otro comienzo, otro mensaje), no sólo unas palabras o la forma del video.",
-    });
-  } else out.push({ id: "distinto", nombre: "Concepto distinto de los demás", estado: "pass", evidencia: "Tiene su propio comienzo y su propio video." });
-
-  // 2. CTA: el que se dice y el botón de la red.
-  const cta = normalizar(c.cta);
-  const boton = `Botón del anuncio: «${datos.brief.botonCta}».`;
-  if (!cta) out.push({ id: "cta", nombre: "Pide algo al final", estado: "fail", evidencia: boton, accion: "Escribe qué le pides a la persona al final (ej.: «pide tu bolsa»)." });
-  else if (!c.guion.trim()) out.push({ id: "cta", nombre: "Llamado a la acción", estado: "unknown", evidencia: `Pide: «${c.cta}». Aún no hay guion. ${boton}` });
-  else if (normalizar(c.guion).includes(cta)) out.push({ id: "cta", nombre: "Llamado a la acción", estado: "pass", evidencia: `El guion dice «${c.cta}». ${boton}` });
-  else {
-    const tarjeta = proyecto?.ctaPlantilla ? ` El cartel final del video dice «${proyecto.ctaPlantilla}».` : "";
-    out.push({ id: "cta", nombre: "Llamado a la acción", estado: "unknown", evidencia: `El guion no dice «${c.cta}».${tarjeta} ${boton}`, accion: "Agrega esa frase al final del guion, o confirma que el cartel final del video basta." });
+  if (reglas.nunca.length) {
+    const dichas = new Set(loQueNoDice(texto, reglas.nunca.map((n) => n.texto)));
+    const cuales = reglas.nunca.filter((n) => dichas.has(n.texto));
+    const de = y([...new Set(reglas.nunca.map((n) => n.de))]);
+    if (cuales.length)
+      out.push({
+        id: "nunca", nombre: "Nada de lo que nunca se dice", estado: "fail",
+        evidencia: `Usa lo que nunca se dice: ${cuales.slice(0, 4).map((n) => `«${n.texto}» (lo anotó ${n.de})`).join(" · ")}${cuales.length > 4 ? ` y ${cuales.length - 4} más` : ""}.`,
+        accion: "Cámbialo en el guion o en los textos del video. La lista está en «Mi negocio» → «Cómo hablas» → «Lo que nunca dirías».",
+      });
+    else out.push({ id: "nunca", nombre: "Nada de lo que nunca se dice", estado: "pass", evidencia: `No usa ninguna de las ${reglas.nunca.length} frases que ${de} nunca dice.` });
   }
+  const p = reglas.precios;
+  if (p && hablaDePrecio(texto)) {
+    const donde = p.lugares.length ? `en ${y(p.lugares.map((l) => `«${l}»`))}` : "en todos los lugares donde aparece";
+    const base: Chequeo = {
+      id: "precios", nombre: "Precios revisados", estado: "unknown",
+      evidencia: `Dice un precio. ${y(p.de)} pide compararlo ${donde} antes de publicar: si alguno no coincide, el anuncio no sale.`,
+      accion: "Compara el precio en esos lugares y márcalo aquí como bien, con lo que viste.",
+      clave: CLAVE_PRECIOS,
+    };
+    const m = datos.manuales[CLAVE_PRECIOS];
+    if (!m) out.push(base);
+    else if (m.estado !== "pass") out.push(conManual(datos, base));
+    else {
+      const hace = m.fecha ? diasEntre(m.fecha, o.hoy ?? hoyIso()) : null;
+      if (hace === null || hace > p.dias)
+        out.push({ ...base, evidencia: `${hace === null ? "No se sabe cuándo se revisaron." : `Se revisaron hace ${hace} días.`} ${y(p.de)} pide hacerlo cada ${p.dias} día(s): vuelve a compararlos ${donde}.`, fecha: m.fecha || undefined });
+      else out.push(conManual(datos, base));
+    }
+  }
+  return out;
+}
 
+function chequeosDeAfirmaciones(datos: DatosCampana, c: Concepto, proyecto: InfoProyecto | null, o: OpcionesRevision = {}): Chequeo[] {
+  const out: Chequeo[] = [];
   // 3. Afirmaciones: toda cifra, garantía o urgencia necesita una prueba aprobada.
   const aprobadas = datos.brief.afirmaciones.filter((a) => a.aprobada).map((a) => a.texto);
   const texto = [c.gancho, c.promesa, c.guion, c.cta, ...(proyecto?.textosEnPantalla ?? [])].join("\n");
@@ -214,6 +241,9 @@ function chequeosCopy(datos: DatosCampana, c: Concepto, proyecto: InfoProyecto |
     else out.push({ id: "no-hace", nombre: nombreNo, estado: "pass", evidencia: `No menciona nada de la lista de lo que ${real.nombre} no hace (revisión automática: igual léelo).` });
   }
 
+  // 3c. Lo que dicen los perfiles de los negocios de la campaña.
+  out.push(...chequeosDePerfil(datos, texto, o));
+
   // 4. Las pruebas que el concepto cita deben estar aprobadas.
   const citadas = c.pruebas.map((id) => datos.brief.afirmaciones.find((a) => a.id === id));
   const noAprobadas = citadas.filter((a) => a && !a.aprobada).map((a) => `«${a!.texto.slice(0, 60)}»`);
@@ -227,6 +257,39 @@ function chequeosCopy(datos: DatosCampana, c: Concepto, proyecto: InfoProyecto |
     });
   else out.push({ id: "pruebas", nombre: "Pruebas citadas aprobadas", estado: "pass", evidencia: `${c.pruebas.length} dato(s) aprobado(s).` });
   return out;
+}
+
+function chequeosCopy(datos: DatosCampana, c: Concepto, proyecto: InfoProyecto | null, o: OpcionesRevision): Chequeo[] {
+  const out: Chequeo[] = [];
+  const otros = datos.conceptos.filter((o) => o.id !== c.id);
+
+  // 1. Materialmente distinto: redimensionar o reescribir lo mismo no es un concepto nuevo.
+  const g = normalizar(c.gancho);
+  const mismoGancho = g ? otros.filter((o) => normalizar(o.gancho) === g) : [];
+  const mismoVideo = c.proyectoId ? otros.filter((o) => o.proyectoId === c.proyectoId) : [];
+  if (!g) out.push({ id: "distinto", nombre: "Idea distinta de las demás", estado: "unknown", evidencia: "Falta cómo empieza.", accion: "Escribe cómo empieza el video (el gancho)." });
+  else if (mismoGancho.length || mismoVideo.length) {
+    const quienes = [...new Set([...mismoGancho, ...mismoVideo].map((o) => `«${o.nombre}»`))].join(", ");
+    out.push({
+      id: "distinto", nombre: "Concepto distinto de los demás", estado: "fail",
+      evidencia: `${mismoGancho.length ? "Mismo gancho" : "Mismo video"} que ${quienes}.`,
+      accion: "Cambia la idea de verdad (otro comienzo, otro mensaje), no sólo unas palabras o la forma del video.",
+    });
+  } else out.push({ id: "distinto", nombre: "Concepto distinto de los demás", estado: "pass", evidencia: "Tiene su propio comienzo y su propio video." });
+
+  // 2. CTA: el que se dice y el botón de la red.
+  const cta = normalizar(c.cta);
+  const boton = `Botón del anuncio: «${datos.brief.botonCta}».`;
+  if (!cta) out.push({ id: "cta", nombre: "Pide algo al final", estado: "fail", evidencia: boton, accion: "Escribe qué le pides a la persona al final (ej.: «pide tu bolsa»)." });
+  else if (!c.guion.trim()) out.push({ id: "cta", nombre: "Llamado a la acción", estado: "unknown", evidencia: `Pide: «${c.cta}». Aún no hay guion. ${boton}` });
+  else if (normalizar(c.guion).includes(cta)) out.push({ id: "cta", nombre: "Llamado a la acción", estado: "pass", evidencia: `El guion dice «${c.cta}». ${boton}` });
+  else {
+    const tarjeta = proyecto?.ctaPlantilla ? ` El cartel final del video dice «${proyecto.ctaPlantilla}».` : "";
+    out.push({ id: "cta", nombre: "Llamado a la acción", estado: "unknown", evidencia: `El guion no dice «${c.cta}».${tarjeta} ${boton}`, accion: "Agrega esa frase al final del guion, o confirma que el cartel final del video basta." });
+  }
+
+  return [...out, ...chequeosDeAfirmaciones(datos, c, proyecto, o)];
+
 }
 
 function chequeosVideo(datos: DatosCampana, c: Concepto, p: InfoProyecto | null): Chequeo[] {
@@ -318,13 +381,13 @@ function sumar(r: Resumen, cs: Chequeo[]) {
   for (const c of cs) r[c.estado]++;
 }
 
-export function revisar(datos: DatosCampana, proyectos: Record<string, InfoProyecto>): Revision {
+export function revisar(datos: DatosCampana, proyectos: Record<string, InfoProyecto>, o: OpcionesRevision = {}): Revision {
   const total = vacio();
   const conceptos = datos.conceptos.map((c): RevisionConcepto => {
     const p = c.proyectoId ? (proyectos[c.proyectoId] ?? null) : null;
     const ids = c.ubicaciones.length ? c.ubicaciones : datos.brief.ubicaciones;
     const ubis = ids.map((id) => ubicacion(id)).filter((u): u is Ubicacion => Boolean(u));
-    const copy = chequeosCopy(datos, c, p);
+    const copy = chequeosCopy(datos, c, p, o);
     const video = chequeosVideo(datos, c, p);
     const ubicaciones = ubis.map((u) => ({ ubicacion: u, chequeos: chequeosUbicacion(datos, c, u, p) }));
     const resumen = vacio();

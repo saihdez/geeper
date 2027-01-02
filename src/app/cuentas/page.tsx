@@ -10,5 +10,5 @@ export default async function Pagina({ searchParams }: { searchParams: Promise<R
   if (ES_WEB) return <CuentasWeb />;
   await connection();
   const q = await searchParams;
-  return <Cuentas ok={uno(q.ok)} error={uno(q.error)} aviso={uno(q.aviso)} />;
+  return <Cuentas ok={uno(q.ok)} error={uno(q.error)} aviso={uno(q.aviso)} para={uno(q.para)} />;
 }

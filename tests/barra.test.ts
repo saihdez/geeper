@@ -22,42 +22,44 @@ const pintar = (r: string) => {
 const secciones = (html: string) => /<nav[^>]*aria-label="Secciones"[^>]*>([\s\S]*?)<\/nav>/.exec(html)?.[1] ?? "";
 
 describe("panel de la izquierda", () => {
-  it("a la vista sólo hay Inicio y cuatro grupos; lo técnico queda oculto hasta el Modo avanzado", () => {
+  it("arriba va «Mi negocio», después lo de inicio y los grupos abiertos; al final, Ayuda", () => {
     const nav = secciones(pintar("/"));
     const titulos = [...nav.matchAll(/class="panel-grupo-titulo"[^>]*><span>([^<]+)<\/span>/g)].map((m) => m[1]);
-    expect(titulos).toEqual(["Crear", "Publicar", "Mi negocio"]);
-    expect(nav).not.toContain('data-grupo="avanzado"');
-    // Los grupos cerrados no muestran sus enlaces (van con `hidden`).
-    expect(nav).toMatch(/<ul id="[^"]*-crear" hidden/);
-    expect(nav).toContain("Modo avanzado");
+    expect(titulos).toEqual(["Crear", "Publicar"]);
+    expect(nav.indexOf('href="/negocios"')).toBeGreaterThan(-1);
+    expect(nav.indexOf('href="/negocios"')).toBeLessThan(nav.indexOf('href="/biblioteca"'));
+    expect(nav.match(/href="\/negocios"/g)).toHaveLength(1);
+    expect(nav.match(/class="panel-grupo-titulo"[^>]*aria-expanded="true"/g)).toHaveLength(2);
+    expect(nav).not.toMatch(/<ul[^>]*hidden/);
+    expect(nav).toContain('href="/ayuda"');
   });
 
-  it("el grupo de la página donde estás se muestra abierto, también si es de lo avanzado", () => {
+  it("dentro de una herramienta siguen visibles las de los otros grupos", () => {
     const crear = secciones(pintar("/clips"));
     expect(crear).toMatch(/<ul id="[^"]*-crear">/);
-    expect(crear).toMatch(/<ul id="[^"]*-publicar" hidden/);
-    const tecnico = secciones(pintar("/trabajos"));
-    expect(tecnico).toContain('data-grupo="avanzado"');
-    expect(tecnico).toMatch(/<ul id="[^"]*-avanzado">/);
+    expect(crear).toMatch(/<ul id="[^"]*-publicar">/);
   });
 
-  it("todos los destinos están en un grupo y tienen icono y nombre", () => {
-    const grupos = new Set(["inicio", "crear", "publicar", "negocio", "avanzado"]);
+  it("todos los destinos tienen icono; los que van aparte o dentro de otra no salen en el menú y los demás una sola vez", () => {
+    const nav = secciones(pintar("/"));
     for (const d of DESTINOS) {
-      expect(grupos.has(d.grupo), d.titulo).toBe(true);
-      expect(RUTAS_CON_ICONO.has(d.ruta), d.titulo).toBe(true);
+      expect(RUTAS_CON_ICONO.has(d.seccion ?? d.ruta), d.id).toBe(true);
+      expect(nav.split(`href="${d.ruta}"`).length - 1, d.id).toBe(d.grupo === "aparte" || d.dentroDe ? 0 : 1);
     }
-    const nav = secciones(pintar("/trabajos"));
-    for (const d of DESTINOS.filter((x) => x.grupo === "avanzado" || x.ruta === "/trabajos")) {
-      expect(nav, d.titulo).toContain(`<span class="panel-nombre">${d.titulo}</span>`);
+  });
+
+  it("lo que va como pestaña marca en el menú su sección", () => {
+    for (const [pagina, entrada] of [["/foto-a-3d", "/escenas-3d"], ["/lugar-3d", "/escenas-3d"], ["/modelos-3d", "/escenas-3d"], ["/clips/abc", "/nuevo"], ["/editar/foto", "/imagen"], ["/invitaciones/abc", "/webs/nueva"], ["/resultados", "/cuentas"], ["/programas", "/media"], ["/videos", "/biblioteca"]]) {
+      expect(secciones(pintar(pagina!)), pagina).toMatch(new RegExp(`<a[^>]*aria-current="page"[^>]*href="${entrada}"|<a[^>]*href="${entrada}"[^>]*aria-current="page"`));
     }
+    expect(secciones(pintar("/escenas-3d"))).toContain('<span class="panel-nombre">3D</span>');
   });
 
   it("marca la sección en la que estás, también dentro de un proyecto", () => {
     expect(secciones(pintar("/cuentas"))).toMatch(/<a[^>]*href="\/cuentas"[^>]*aria-current="page"|<a[^>]*aria-current="page"[^>]*href="\/cuentas"/);
     const enProyecto = secciones(pintar("/proyectos/abc"));
     expect(enProyecto.match(/aria-current="page"/g)).toHaveLength(1);
-    expect(enProyecto).toMatch(/<a[^>]*href="\/"[^>]*aria-current="page"|<a[^>]*aria-current="page"[^>]*href="\/"/);
+    expect(enProyecto).toMatch(/<a[^>]*href="\/biblioteca"[^>]*aria-current="page"|<a[^>]*aria-current="page"[^>]*href="\/biblioteca"/);
   });
 
   it("trae el botón para ocultarlo o mostrarlo y el menú del teléfono, los dos atados a las secciones", () => {
@@ -75,9 +77,9 @@ describe("panel de la izquierda", () => {
     const css = fs.readFileSync(path.join(process.cwd(), "src", "app", "globals.css"), "utf8");
     expect(css).toContain('html[data-panel="cerrado"] { --ancho-panel:');
     expect(css).toContain("body:has(.panel-lateral) { padding-left: var(--ancho-panel); }");
-    // El botón del asistente (abajo a la izquierda) se corre para no quedar debajo del panel.
-    expect(css).toContain("body:has(.panel-lateral) .flotante-izq");
-    expect(fs.readFileSync(path.join(process.cwd(), "src", "components", "chat-asistente.tsx"), "utf8")).toContain("flotante-izq");
+    // El panel del asistente va a la derecha: la página le deja sitio en pantallas anchas.
+    expect(css).toContain("html[data-asistente] body { padding-right: var(--ancho-asistente); }");
+    expect(fs.readFileSync(path.join(process.cwd(), "src", "components", "chat-asistente.tsx"), "utf8")).toContain("asistente-lateral");
   });
 
   it("dentro de una app Craft no hay panel", () => {

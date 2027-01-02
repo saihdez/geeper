@@ -20,7 +20,7 @@ const COLUMNAS: Record<keyof FilaVideo, string[]> = {
   tema: ["tema", "temas", "topic", "tema del video", "idea"],
   titulo: ["titulo", "title", "nombre", "name"],
   guion: ["guion", "script", "texto", "lo que se dice", "locucion"],
-  cta: ["cta", "final", "frase final", "llamada a la accion", "cierre", "call to action"],
+  cta: ["cta", "final", "frase final", "llamada a la accion", "cierre", "call to action", "ending"],
 };
 
 const normal = (s: string) => s.trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
@@ -79,8 +79,16 @@ export interface Lectura {
   filas: FilaVideo[];
   /** Qué columna se usó para cada dato, para mostrarlo en la vista previa. */
   columnas: Partial<Record<keyof FilaVideo, number>>;
-  avisos: string[];
+  avisos: AvisoTabla[];
 }
+
+/** Un aviso de la lectura, como clave y datos: la pantalla lo pone en el idioma de la interfaz. */
+export type AvisoTabla =
+  | { clave: "vacia" }
+  | { clave: "sinColumnaTema" }
+  | { clave: "filaSinTema"; fila: number }
+  | { clave: "finalLargo"; tema: string; max: number }
+  | { clave: "demasiadas"; n: number; max: number };
 
 /**
  * Lee la tabla. Si la primera fila tiene títulos conocidos (Tema, Título, Guion, Final…), se usan; si no,
@@ -88,8 +96,8 @@ export interface Lectura {
  */
 export function leerTabla(texto: string): Lectura {
   const todas = celdas(texto, separador(texto));
-  const avisos: string[] = [];
-  if (!todas.length) return { filas: [], columnas: {}, avisos: ["La tabla está vacía."] };
+  const avisos: AvisoTabla[] = [];
+  if (!todas.length) return { filas: [], columnas: {}, avisos: [{ clave: "vacia" }] };
   const cab = todas[0]!.map(normal);
   const columnas: Lectura["columnas"] = {};
   for (const [clave, nombres] of Object.entries(COLUMNAS) as [keyof FilaVideo, string[]][]) {
@@ -98,7 +106,7 @@ export function leerTabla(texto: string): Lectura {
   }
   const conCabecera = columnas.tema !== undefined;
   if (!conCabecera) {
-    if (Object.keys(columnas).length) avisos.push("No encontré la columna «Tema»: uso la primera columna como tema.");
+    if (Object.keys(columnas).length) avisos.push({ clave: "sinColumnaTema" });
     Object.assign(columnas, { tema: 0, titulo: 1, guion: 2, cta: 3 });
   }
   const datos = conCabecera ? todas.slice(1) : todas;
@@ -107,7 +115,7 @@ export function leerTabla(texto: string): Lectura {
     const de = (k: keyof FilaVideo) => (columnas[k] !== undefined ? (f[columnas[k]!] ?? "").trim() : "");
     const tema = de("tema");
     if (!tema) {
-      if (f.some((x) => x.trim())) avisos.push(`La fila ${n + (conCabecera ? 2 : 1)} no tiene tema: no la uso.`);
+      if (f.some((x) => x.trim())) avisos.push({ clave: "filaSinTema", fila: n + (conCabecera ? 2 : 1) });
       continue;
     }
     const fila: FilaVideo = { tema: tema.replace(/\s+/g, " ") };
@@ -117,14 +125,14 @@ export function leerTabla(texto: string): Lectura {
     if (titulo) fila.titulo = titulo.slice(0, 120);
     if (guion) fila.guion = guion;
     if (cta.length > MAX_CTA) {
-      avisos.push(`La frase final de «${tema.slice(0, 40)}» es muy larga: la corté a ${MAX_CTA} letras.`);
+      avisos.push({ clave: "finalLargo", tema: tema.slice(0, 40), max: MAX_CTA });
       cta = cta.slice(0, MAX_CTA).trim();
     }
     if (cta) fila.cta = cta;
     filas.push(fila);
   }
   if (filas.length > MAX_FILAS) {
-    avisos.push(`Son ${filas.length} videos: hago los primeros ${MAX_FILAS}. El resto, en otra tanda.`);
+    avisos.push({ clave: "demasiadas", n: filas.length, max: MAX_FILAS });
     filas.length = MAX_FILAS;
   }
   return { filas, columnas, avisos };

@@ -39,7 +39,24 @@ any pipeline (ffmpeg scripts, Remotion, HyperFrames, MoneyPrinterTurbo, an edito
 | Safe zone | inside the platform UI-free area | Text under TikTok's buttons or the Shorts caption is invisible |
 | Licenses | every asset allows commercial use | Warns by default; fails when the project is commercial |
 
-Rules whose inputs you don't give are skipped, not guessed. Measurements use ffmpeg's `loudnorm`
+Rules whose inputs you don't give are skipped, not guessed.
+
+### Profiles
+
+The defaults above are the `social` profile. Pick another with `--profile` (or `profile` in the library):
+
+| Profile | Loudness | Color |
+|---|---|---|
+| `social` (default) | −14 ± 1 LUFS, ≤ −1 dBTP | Rec.709, limited range, yuv420p |
+| `broadcast` | −23 ± 0.5 LUFS, ≤ −1 dBTP ([EBU R128](https://tech.ebu.ch/docs/r/r128.pdf)) | Rec.709, limited range, yuv420p |
+| `podcast` | −16 ± 1 LUFS, ≤ −1 dBTP | Rec.709, limited range, yuv420p |
+| `hdr-pq` | −14 ± 1 LUFS, ≤ −1 dBTP | BT.2020, PQ (`smpte2084`), 10-bit |
+| `hdr-hlg` | −14 ± 1 LUFS, ≤ −1 dBTP | BT.2020, HLG (`arib-std-b67`), 10-bit |
+
+`targets` still overrides any number of the profile, and `color` replaces its color check.
+
+Safe zones (`--platform`): `tiktok`, `youtube`, `instagram`, `facebook`, `snapchat` (Spotlight) and
+`pinterest`. The sources of each platform's margins are in `src/safe-zones.ts`. Measurements use ffmpeg's `loudnorm`
 (EBU R128), `ffprobe`, `freezedetect` and `mpdecimate`, on the CPU.
 
 ## Install
@@ -52,6 +69,27 @@ npx shortform-qc --help      # CLI
 ```
 
 Exit codes: `0` ready (warnings allowed), `1` a rule failed, `2` usage error. Use `--json` in CI, `--junit report.xml` for a JUnit report (one test case per rule), or `--markdown` for a summary to post as a PR comment or to `$GITHUB_STEP_SUMMARY`.
+
+## GitHub Action
+
+Gate a video pipeline on QC: the action installs ffmpeg if the runner lacks it, runs the check,
+writes the Markdown report to the job summary and fails the job when a rule fails.
+
+```yaml
+- uses: saihdez/geeper/packages/shortform-qc/action@main
+  with:
+    video: out/final.mp4
+    format: "9:16"
+    duration: "57"
+    srt: out/final.srt
+    platform: tiktok,youtube
+    # profile: broadcast
+    # junit: qc.xml           # also write JUnit XML
+    # fail-on-error: "false"  # report only; read steps.<id>.outputs.passed
+    # version: 0.2.0          # use the npm release instead of building this ref
+```
+
+Pin `@main` to a commit SHA for reproducible builds. Linux, macOS and Windows runners work.
 
 ## Library
 

@@ -1,3 +1,4 @@
+import { esTareaInterna } from "../anuncios/esquema";
 /**
  * Resumen de las campañas de anuncios para la consola Dimerso (contrato campaigns/v1, campanas.ts).
  *
@@ -8,7 +9,9 @@
  *
  * También van las publicaciones en redes (calendario de cada producto): título, red, cuenta visible,
  * estado, fechas y enlace https. Nunca la descripción, los tokens, el id externo ni los errores.
+ * Y las fechas del plan de cada campaña que todavía no se subieron, como `borrador` (planDelCalendario).
  */
+import { createHash } from "node:crypto";
 import { OBJETIVOS, ubicacion } from "../anuncios/catalogo";
 import { DatosCampana, EstadoCampana, datosVacios } from "../anuncios/esquema";
 import { leerPrueba } from "../anuncios/lectura";
@@ -40,7 +43,7 @@ export interface FilaCampana {
   actualizado: Date;
 }
 
-const MAX_CAMPANAS = 500;
+export const MAX_CAMPANAS = 500;
 const MAX_VARIANTES = 10;
 const MAX_CONTEO = 1_000_000_000;
 
@@ -116,6 +119,8 @@ export interface FilaPublicacion {
   titulo: string;
   estado: string;
   programada: Date | null;
+  prevista?: Date | null;
+  campanaId?: string | null;
   urlExterna: string | null;
   productoDimerso: string | null;
   creado: Date;
@@ -168,13 +173,13 @@ export function resumirPublicacion(p: FilaPublicacion & ConCifras, vinculos: Map
   return {
     id: p.id,
     producto: propio.success ? propio.data : (v?.producto ?? null),
-    campana: v?.campana ?? null,
+    campana: p.campanaId ?? v?.campana ?? null,
     titulo: corto(p.titulo, 150),
     red: p.cuenta.red,
     cuenta: corto(p.cuenta.alias?.trim() || p.cuenta.usuario, 80),
     estado: p.estado,
     creada: p.creado.toISOString(),
-    programada: p.programada?.toISOString() ?? null,
+    programada: (p.programada ?? p.prevista)?.toISOString() ?? null,
     publicada: publicada?.toISOString() ?? null,
     url: urlHttps(p.urlExterna),
     // Sólo de lo que ya salió: un borrador o una pendiente no tiene cifras que mostrar.
@@ -199,6 +204,67 @@ export function publicacionesDelCalendario(filas: (FilaPublicacion & ConCifras)[
     .filter((p): p is PublicacionResumida => p !== null && Date.parse(fechaDeCalendario(p)) >= desde)
     .sort((a, b) => distancia(a) - distancia(b))
     .slice(0, MAXIMO_PUBLICACIONES);
+}
+
+/** Prefijo del id de una fecha del plan en el resumen; las publicaciones reales usan su cuid. */
+export const PREFIJO_PLAN = "plan-";
+
+const diaLocal = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+/**
+ * Las fechas del plan de cada campaña (pestaña «Calendario», `datos.calendario`) como publicaciones en
+ * estado `borrador` con la hora planeada en `programada`: así la consola ve en su calendario lo que viene,
+ * no sólo lo que ya se subió. Viaja sólo el nombre de la idea, la red y la fecha; nunca la nota.
+ *
+ * Quedan fuera las campañas archivadas, las fechas marcadas como hechas, las ubicaciones de redes que
+ * el contrato no conoce (LinkedIn) y las fechas que ya tienen una publicación real de la misma campaña,
+ * en la misma red y el mismo día. Mismas ventanas que las reales: 90 días atrás y todo lo futuro.
+ * Devueltas de la más cercana a hoy a la más lejana.
+ */
+export function planDelCalendario(filas: FilaCampana[], reales: PublicacionResumida[], ahora = new Date()): PublicacionResumida[] {
+  const desde = ahora.getTime() - DIAS_PASADOS_CALENDARIO * 86_400_000;
+  const ocupadas = new Set<string>();
+  const vinculadas = new Set<string>();
+  for (const f of filas) {
+    for (const e of DatosCampana.safeParse(f.datos).data?.calendario ?? []) if (e.publicacionId) vinculadas.add(e.publicacionId);
+  }
+  for (const p of reales) {
+    const cuando = p.programada ?? p.publicada;
+    if (p.campana && cuando && !vinculadas.has(p.id)) ocupadas.add(`${p.campana}|${p.red}|${diaLocal(new Date(cuando))}`);
+  }
+  const salida: PublicacionResumida[] = [];
+  for (const f of filas) {
+    if (f.estado === "archivada") continue;
+    const leidos = DatosCampana.safeParse(f.datos);
+    if (!leidos.success) continue;
+    const d = leidos.data;
+    const nombres = new Map(d.conceptos.map((c) => [c.id, c.nombre]));
+    for (const e of d.calendario) {
+      if (esTareaInterna(e) || e.publicacionId) continue;
+      const red = ubicacion(e.ubicacion)?.red;
+      if (e.hecho || !red || !esRed(red)) continue;
+      const cuando = new Date(`${e.fecha}T${e.hora}:00`);
+      if (!Number.isFinite(cuando.getTime()) || cuando.getTime() < desde) continue;
+      if (ocupadas.has(`${f.id}|${red}|${e.fecha}`)) continue;
+      salida.push({
+        // Dos campañas hechas con la misma plantilla repiten ids de entrada: el id mezcla los dos.
+        id: `${PREFIJO_PLAN}${createHash("sha256").update(`${f.id}|${e.id}`).digest("base64url").slice(0, 24)}`,
+        producto: d.brief.productoDimerso,
+        campana: f.id,
+        titulo: corto(nombres.get(e.conceptoId)?.trim() || "Idea de la campaña", 150),
+        red,
+        cuenta: "",
+        estado: "borrador",
+        creada: f.actualizado.toISOString(),
+        programada: cuando.toISOString(),
+        publicada: null,
+        url: null,
+        estadisticas: null,
+      });
+    }
+  }
+  const distancia = (p: PublicacionResumida) => Math.abs(Date.parse(p.programada!) - ahora.getTime());
+  return salida.sort((a, b) => distancia(a) - distancia(b));
 }
 
 const bytes = (x: unknown) => Buffer.byteLength(JSON.stringify(x));
@@ -232,25 +298,6 @@ export function armarResumen(campanas: CampanaResumida[], publicaciones: Publica
 
 /** Las columnas de Publicacion que lee el resumen (también «Cómo les fue»). */
 export const COLUMNAS_RESUMEN = {
-  id: true, proyectoId: true, titulo: true, estado: true, programada: true, urlExterna: true, productoDimerso: true, creado: true, actualizado: true,
+  id: true, proyectoId: true, titulo: true, estado: true, programada: true, prevista: true, campanaId: true, urlExterna: true, productoDimerso: true, creado: true, actualizado: true,
   publicadaEn: true, vistas: true, meGusta: true, comentarios: true, compartidos: true, estadisticasFuente: true, estadisticasMedidas: true,
 } as const;
-
-/** Lee todas las campañas y las publicaciones del calendario de la base y arma el resumen. */
-export async function resumenDesdeLaBase(ahora = new Date()): Promise<ResumenCampanas> {
-  const [{ db }, { revisionDe }, { vinculosDeProyectos }] = await Promise.all([import("../db"), import("../anuncios/servicio"), import("./producto")]);
-  const filas = await db.campana.findMany({ orderBy: [{ actualizado: "desc" }] });
-  const campanas: CampanaResumida[] = [];
-  for (const f of filas.slice(0, MAX_CAMPANAS)) {
-    const d = DatosCampana.safeParse(f.datos);
-    const revision = await revisionDe(d.success ? d.data : datosVacios());
-    campanas.push(resumirCampana(f, revision));
-  }
-  const desde = new Date(ahora.getTime() - DIAS_PASADOS_CALENDARIO * 86_400_000);
-  // `actualizado` ≥ `creado` y ≥ la fecha de publicada: con eso y `programada` alcanza para la ventana.
-  const pubs = await db.publicacion.findMany({
-    where: { OR: [{ actualizado: { gte: desde } }, { programada: { gte: desde } }] },
-    select: { ...COLUMNAS_RESUMEN, cuenta: { select: { red: true, usuario: true, alias: true } } },
-  });
-  return armarResumen(campanas, publicacionesDelCalendario(pubs, vinculosDeProyectos(filas), ahora), ahora);
-}

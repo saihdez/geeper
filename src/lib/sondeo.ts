@@ -7,6 +7,8 @@
  * - con `avisos` (WEB-13): mientras el canal de avisos está abierto pide al llegar un aviso que le toca y,
  *   por si alguno se pierde, cada RESPALDO_MS como mínimo; si el canal se corta, vuelve a su ritmo.
  */
+import type { Visibilidad } from "./sondeo-tipos";
+export type { Visibilidad } from "./sondeo-tipos";
 import { ErrorConexion, RECONECTANDO, errorDelCuerpo, mensajeHttp, traer } from "./conexion";
 import type { CanalAvisos } from "./eventos-cliente";
 
@@ -14,13 +16,6 @@ import type { CanalAvisos } from "./eventos-cliente";
 export const RESPALDO_MS = 60_000;
 /** Entre dos pedidos por aviso, al menos esto (el vigía del servidor avisa como mucho una vez por segundo). */
 export const ENTRE_AVISOS_MS = 1000;
-
-/** Lo mínimo de `document` que hace falta (en pruebas se pasa uno falso). */
-export interface Visibilidad {
-  readonly hidden: boolean;
-  addEventListener(tipo: "visibilitychange", f: () => void): void;
-  removeEventListener(tipo: "visibilitychange", f: () => void): void;
-}
 
 export interface OpcionesSondeo<T> {
   url: string;

@@ -57,7 +57,7 @@ describe("estilos de generación de «Nuevo»", () => {
 
 describe("paso «escenas.animar»", () => {
   it("anima sólo las escenas que siguen con la imagen de MPT (no las que rehízo el avatar)", async () => {
-    const { escenasParaAnimar } = await import("@/lib/animar-escenas");
+    const { escenasParaAnimar } = await import("@/servicios/animar-escenas");
     const { proyectoDePrueba } = await import("./fixtures");
     const p = proyectoDePrueba();
     expect(escenasParaAnimar(p).map((x) => x.numero)).toEqual([1, 2, 3]);
@@ -66,7 +66,7 @@ describe("paso «escenas.animar»", () => {
   });
 
   it("«lo más real» suma el grano al estilo del video sin duplicarlo ni borrar otros efectos", async () => {
-    const { conEstiloVideo } = await import("@/lib/animar-escenas");
+    const { conEstiloVideo } = await import("@/servicios/animar-escenas");
     const { proyectoDePrueba } = await import("./fixtures");
     const p = { ...proyectoDePrueba(), estilo: { efectos: [{ tipo: "vineta" as const, cantidad: 0.3, angulo: 60 }, { tipo: "grano" as const, cantidad: 0.5, color: true, semilla: 1 }] } };
     const r = conEstiloVideo(p, "real")!;

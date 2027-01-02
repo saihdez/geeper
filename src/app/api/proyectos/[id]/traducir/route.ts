@@ -4,8 +4,8 @@ import { encolar } from "@/lib/cola";
 import { db } from "@/lib/db";
 import { pista, validarProyecto } from "@/lib/esquema";
 import { json, manejar } from "@/lib/http";
-import { slugDe } from "@/lib/servicios";
-import { IDIOMAS, IdiomaTraduccion } from "@/lib/traducir";
+import { slugDe } from "@/servicios/servicios";
+import { IDIOMAS, IdiomaTraduccion } from "@/servicios/traducir";
 
 /**
  * Crea una copia del proyecto en otro idioma y encola su traducción (Gemma + Kokoro + whisper) y el

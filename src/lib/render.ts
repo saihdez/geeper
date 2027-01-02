@@ -3,9 +3,10 @@
  * (corrige) → QC (mide). Cada tramo es un paso con manifiesto: si se corta, al relanzar se saltan
  * los terminados.
  */
+import { randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
-import { sha256Archivo } from "./archivos";
+import { jsonEstable, sha256Archivo, sha256Texto } from "./archivos";
 import { db } from "./db";
 import { exigirEspacio, type OpcionesEspacio } from "./espacio";
 import { compilar, escribirProyectoHf, VERSION_COMPILADOR } from "./compilador";
@@ -24,7 +25,7 @@ import { entradasCaptura } from "./render-entradas";
 import { obtenerPlantilla } from "./plantillas";
 import { volumenDeVoz } from "./onda";
 import { cortesDe, medirRitmo, pulsosDelVideo, type Ritmo } from "./pulsos";
-import { asegurarPicoReal, correrQc, duplicadosEsperados, ENTREGA, normalizarAudio, TOPES_PICO, type InformeQc } from "./qc";
+import { asegurarPicoReal, correrQc, duplicados, duplicadosEsperados, ENTREGA, normalizarAudio, TOPES_PICO, type InformeQc } from "./qc";
 import { HYPERFRAMES_VERSION, dirProyecto } from "./rutas";
 import { correrHf } from "./hyperframes";
 import { leerCheck, type ResumenCheck } from "./render-check";
@@ -59,7 +60,7 @@ export interface ResultadoRender {
 }
 
 export async function versionDeProyecto(proyectoId: string, numero?: number): Promise<{ numero: number; p: Proyecto }> {
-  const fila = await db.proyecto.findUniqueOrThrow({ where: { id: proyectoId } });
+  const fila = await db.proyecto.findUniqueOrThrow({ where: { id: proyectoId, estado: { not: "papelera" } } });
   const n = numero ?? fila.versionActual;
   const v = await db.version.findUniqueOrThrow({ where: { proyectoId_numero: { proyectoId, numero: n } } });
   return { numero: n, p: validarProyecto(JSON.parse(v.json)) };
@@ -72,7 +73,7 @@ export async function renderEntregar(
   numeroVersion?: number,
 ): Promise<ResultadoRender> {
   const t0 = Date.now();
-  const fila = await db.proyecto.findUniqueOrThrow({ where: { id: proyectoId } });
+  const fila = await db.proyecto.findUniqueOrThrow({ where: { id: proyectoId, estado: { not: "papelera" } } });
   const dir = dirProyecto(fila.slug);
   const { numero, p } = await versionDeProyecto(proyectoId, numeroVersion);
   const plantilla = await obtenerPlantilla(p.plantilla);
@@ -124,11 +125,13 @@ export async function renderEntregar(
 
   // 3 a 5. check + render + entrega, envueltos en «entrega.final» (REN-08): volver a una versión que
   // ya se entregó reutiliza su MP4 aunque el crudo se haya sobrescrito con otro render.
-  const base = `v${numero}-${m.perfil}`;
+  // Una versión puede producir entregas distintas al cambiar la plantilla o el compilador.
+  // El prefijo tampoco puede coincidir con la limpieza por prefijo de las rutas antiguas.
+  const base = `v${numero}-${randomUUID()}-${m.perfil}`;
   const final = path.join(dir, "renders", `${base}.mp4`);
   const crudo = path.join(dir, "build", `crudo-${m.perfil}.mp4`);
   const archivosComp = [indexHtml, ...Object.values(comp.archivos)];
-  const { resultado: entregado } = await pasoQueEnvuelve(
+  const { resultado: entregado, inputHash } = await pasoQueEnvuelve(
     ctx,
     "entrega.final",
     {
@@ -193,7 +196,7 @@ export async function renderEntregar(
   await ctx.etapa("Control de calidad", 0.9);
   const momentos = [
     ...escenasEnLinea(p).map((e) => ({ t: e.inicio + e.duracion / 2, nota: `Escena ${e.indice + 1}` })),
-    { t: comp.inicioTarjeta + Math.min(1.2, plantilla.datos.tarjetaFinal.duracion - 0.3), nota: "Tarjeta final" },
+    ...(plantilla.datos.tarjetaFinal.duracion ? [{ t: comp.inicioTarjeta + Math.min(1.2, plantilla.datos.tarjetaFinal.duracion - 0.3), nota: "Tarjeta final" }] : []),
   ];
   const informe: InformeQc = await correrQc(
     final,
@@ -216,6 +219,7 @@ export async function renderEntregar(
       ritmoSubtitulosAviso: origenClip(p) !== null,
       duplicadosAviso: origenClip(p) !== null,
       duplicadosEsperados: await repetidosDelMaterial(p, dir),
+      medirMaterial: () => repetidosMedidos(p, dir),
     },
     path.join(dir, "renders", `${base}-hoja`),
     ctx.log,
@@ -224,6 +228,7 @@ export async function renderEntregar(
   const rel = (x: string) => path.relative(dir, x);
   const informeRel = {
     ...informe,
+    entrega: { inputHash, plantilla: p.plantilla, huellaPlantilla: sha256Texto(jsonEstable(plantilla.datos)), compilador: VERSION_COMPILADOR },
     archivo: rel(informe.archivo),
     hojaContacto: informe.hojaContacto && rel(informe.hojaContacto),
     fotogramas: informe.fotogramas.map((f) => ({ ...f, ruta: rel(f.ruta) })),
@@ -248,7 +253,7 @@ export async function renderEntregar(
       trabajoId,
     },
   });
-  await db.proyecto.update({ where: { id: proyectoId }, data: { estado: informe.aprobado ? "entregado" : "qc" } });
+  await db.proyecto.updateMany({ where: { id: proyectoId, versionActual: numero, estado: { not: "papelera" } }, data: { estado: informe.aprobado ? "entregado" : "qc" } });
   ctx.log(`Render ${informe.aprobado ? "APROBADO" : "RECHAZADO por QC"}: ${final} (${segundos.toFixed(1)} s)`);
   return { renderId: render.id, ruta: final, aprobado: informe.aprobado, gpu, segundos };
 }
@@ -336,4 +341,23 @@ async function repetidosDelMaterial(p: Proyecto, dir: string): Promise<number> {
     escenas.push({ dur: e.duracion, fpsFuente: fpsDe.get(a.id) });
   }
   return duplicadosEsperados(escenas, p.fps);
+}
+
+/**
+ * Lo mismo, medido en cada clip: una cámara lenta y suave (Cámara 3D) repite cuadros casi iguales aunque nada
+ * se congele. El video sólo falla si repite más que su propio material; un congelado de 1 s bloquea igual.
+ */
+export async function repetidosMedidos(p: Proyecto, dir: string): Promise<number> {
+  let repetidos = 0;
+  let total = 0;
+  for (const e of escenasEnLinea(p)) {
+    const a = p.assets[e.visual.asset];
+    total += e.duracion;
+    if (a?.tipo === "imagen" && !e.visual.movimiento) repetidos += e.duracion;
+    if (a?.tipo !== "video") continue;
+    const dur = Math.min(e.duracion, a.duracion ?? e.duracion);
+    const { entrada, salida } = await duplicados(path.join(dir, a.ruta), dur, p.fps);
+    if (entrada) repetidos += e.duracion * Math.max(0, 1 - salida / entrada);
+  }
+  return total ? repetidos / total : 0;
 }

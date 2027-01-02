@@ -12,10 +12,11 @@ describe("foco visible (A11-02)", () => {
     }
   });
 
-  it("en las recetas lo elegido se marca con .opcion-tarjeta y aria-pressed (A11-08)", () => {
+  it("en las recetas lo elegido se marca con la clase de opción y su aria (A11-08)", () => {
     const s = leer("workflows.tsx");
-    expect(s).toContain('aria-pressed={abierto?.id === w.id} onClick={() => setAbierto({ id: w.id })} className="opcion-tarjeta overflow-hidden"');
-    expect(s).toContain("aria-pressed={categoria === c}");
+    expect(s).toContain("aria-current={o.id === elegido || undefined}");
+    expect(leer("../app/globals.css")).toMatch(/\.opcion-tarjeta:is\([^)]*\[aria-current="true"\]/);
+    expect(s).toMatch(/<select[^\n]*value=\{categoria\}[^\n]*aria-label=/);
   });
 });
 
@@ -37,7 +38,7 @@ describe("foco visible en Clips (A11-02)", () => {
   });
 
   it("el estilo elegido y el gancho elegido se marcan con .opcion (borde, fondo y ✓), no sólo color de borde", () => {
-    expect(s).toContain('<label key={s.id} className="opcion-tarjeta p-3 text-center">');
+    expect(s).toContain('<label key={s} className="opcion-tarjeta p-3 text-center">');
     expect(s).toContain('aria-pressed={gancho === g} onClick={() => setGancho(g)} className="opcion rounded-full"');
     // Las tarjetas de estilo usan un radio sr-only dentro de un label: globals.css les pone contorno.
     expect(fs.readFileSync(path.join(process.cwd(), "src/app/globals.css"), "utf8")).toContain("label:has(input.sr-only:focus-visible)");

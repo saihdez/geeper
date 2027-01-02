@@ -33,7 +33,7 @@ describe("títulos de pestaña", () => {
 
   it("cada sección de la barra tiene su título", () => {
     for (const d of ["nuevo", "clips", "avatares", "workflows", "trabajos", "anuncios", "plantillas", "media", "cuentas", "sistema"]) {
-      expect(fs.readFileSync(path.join(process.cwd(), "src", "app", d, "layout.tsx"), "utf8")).toMatch(/title: "[^"]+"/);
+      expect(fs.readFileSync(path.join(process.cwd(), "src", "app", d, "layout.tsx"), "utf8")).toMatch(/title: "[^"]+"|generateMetadata = tituloDe\("[^"]+"\)/);
     }
   });
 });

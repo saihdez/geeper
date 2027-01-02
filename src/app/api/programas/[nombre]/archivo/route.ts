@@ -2,7 +2,7 @@ import { createReadStream } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { Readable } from "node:stream";
-import { archivoDePrograma } from "@/lib/programas";
+import { archivoDePrograma } from "@/servicios/programas";
 import { NombrePrograma } from "@/lib/programas-texto";
 
 export const dynamic = "force-dynamic";

@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
 import { enlaceDeTrabajoDemo } from "@/lib/demo-web";
-import { json, manejar } from "@/lib/http";
+import { json, jsonError, manejar } from "@/lib/http";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +15,7 @@ export async function GET(req: Request) {
     const t = id
       ? await db.trabajo.findUnique({ where: { id }, select: { tipo: true, payload: true, proyecto: { select: { formato: true, plantilla: true } } } })
       : null;
-    if (!t || t.tipo !== "demo.crear") return json({ error: "No encontré ese video de página web. Vuelve a Nuevo y escribe el link otra vez." }, 404);
+    if (!t || t.tipo !== "demo.crear") return await jsonError("No encontré ese video de página web. Vuelve a Nuevo y escribe el link otra vez.", 404);
     return json({ enlace: enlaceDeTrabajoDemo(t.payload, t.proyecto, q.get("fuente") === "grabacion" ? "grabacion" : undefined) });
   });
 }

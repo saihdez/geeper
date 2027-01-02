@@ -15,7 +15,7 @@ import path from "node:path";
 import { z } from "zod";
 import { escribirAtomico, existe, rutaTemporal, sha256Archivo } from "./archivos";
 import { Foco, pista, type Asset, type Clip, type Proyecto } from "./esquema";
-import { escenasEnLinea } from "./linea";
+import { escenasEnLinea } from "./linea-escenas";
 import type { Contexto } from "./pasos";
 import { correr } from "./proceso";
 import { esSvg } from "./svg";

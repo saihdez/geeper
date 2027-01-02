@@ -1,5 +1,5 @@
 // wgp.py falso para tests/wan2gp.test.ts (de Open-Generative-AI, MIT, tests/fixtures/fake-wan2gp).
-// Lo corre node (la prueba usa process.execPath como «python»). El prompt elige qué hace: ok | fail | hang.
+// Lo corre node (la prueba usa process.execPath como «python»). El prompt elige qué hace: ok | fail | hang | terco | baja (4 s callado mientras crece ckpts/).
 const fs = require("fs");
 const path = require("path");
 const { spawn } = require("child_process");
@@ -49,6 +49,10 @@ if (ajustes.prompt === "terco") {
   console.log("  [1/30] Denoising | 1.0s");
   setInterval(() => {}, 1000);
 } else {
+  for (let i = 0; ajustes.prompt === "baja" && i < 20; i++) {
+    fs.appendFileSync(path.join(__dirname, "ckpts", "pesos.incomplete"), "x".repeat(1000));
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 200);
+  }
   console.log("Loading Model Fake...");
   process.stdout.write("  [1/2] Denoising | 1.0s\r  [2/2] Denoising | 2.0s\n");
   console.log("  [1/1] VAE Decoding | 3.0s");

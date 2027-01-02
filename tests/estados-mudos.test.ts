@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { Contadores } from "@/components/anuncios/ui";
 import { textoLista } from "@/components/instalar-herramienta";
 import { ICONO } from "@/components/preparar-estudio";
+import { tEs } from "./ayudas/traductor-ajustes";
 
 const leer = (r: string) => fs.readFileSync(path.join(process.cwd(), "src", "components", r), "utf8");
 
@@ -26,14 +27,15 @@ describe("estados en palabras (A11-13)", () => {
   it("«Pensando ideas…» no mete los segundos en la región que se anuncia", () => {
     const s = leer("anuncios/guia.tsx");
     const region = s.match(/<span role="status">[^\n]*<\/span><\/span>/)?.[0] ?? "";
-    expect(region).toContain("Pensando ideas…");
+    expect(region).toContain('t("pensando")');
+    expect((tEs("anuncios.guia") as (k: string) => string)("pensando")).toBe("Pensando ideas…");
     expect(region).not.toContain("segundos");
     expect(s).not.toMatch(/role="status" aria-live="polite">\s*<span[^\n]*\n[^\n]*\{segundos\}/);
   });
 
   it("ya instalada no pide recargar la página", () => {
-    expect(textoLista("1.2.0", true)).toBe("Lista (1.2.0). El chequeo se pone verde solo en un momento.");
-    expect(textoLista("1.2.0", false)).toContain("Volver a revisar");
+    expect(textoLista("1.2.0", true, tEs("ajustes.instalarHerramienta"))).toBe("Lista (1.2.0). El chequeo se pone verde solo en un momento.");
+    expect(textoLista("1.2.0", false, tEs("ajustes.instalarHerramienta"))).toContain("Volver a revisar");
     expect(leer("instalar-herramienta.tsx")).not.toContain("Recarga la página");
   });
 });

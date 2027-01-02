@@ -20,7 +20,7 @@ import jsQR from "jsqr";
 import { z } from "zod";
 import { encode } from "uqr";
 import { escribirAtomico } from "../archivos";
-import { arrancarComfyui, COMFYUI_DIR, faltaComfyui, PUERTO_TRABAJOS, salidasDeHistorial } from "../comfyui";
+import { arrancarComfyui, COMFYUI_DIR, exigirComfyuiVivo, faltaComfyui, PUERTO_TRABAJOS, salidasDeHistorial } from "../comfyui";
 import { exigirEspacio } from "../espacio";
 import { tomarGpu } from "../gpu";
 import { correr } from "../proceso";
@@ -393,9 +393,9 @@ async function correrGrafo(srv: Awaited<ReturnType<typeof arrancarComfyui>>, ctx
   if (!r.ok || !cuerpo.prompt_id) throw new Error(`ComfyUI no aceptó el QR con dibujo: ${cuerpo.error?.message ?? r.status}`);
   for (;;) {
     if (ctx.signal?.aborted) throw new Error("Cancelado");
-    if (srv.hijo.exitCode !== null) throw new Error("ComfyUI se cerró en medio del trabajo (¿sin memoria?). Mira el registro.");
+    exigirComfyuiVivo(srv.hijo);
     await new Promise((ok) => setTimeout(ok, 2000));
-    const h = (await (await fetch(`${srv.url}/history/${cuerpo.prompt_id}`)).json().catch(() => ({}))) as Record<string, { status?: { status_str?: string; messages?: [string, { exception_message?: string }][] }; outputs?: unknown }>;
+    const h = (await fetch(`${srv.url}/history/${cuerpo.prompt_id}`).then((x) => x.json()).catch(() => ({}))) as Record<string, { status?: { status_str?: string; messages?: [string, { exception_message?: string }][] }; outputs?: unknown }>;
     const e = h[cuerpo.prompt_id];
     if (e?.status?.status_str === "error") {
       const ex = e.status.messages?.find((m) => m[0] === "execution_error")?.[1]?.exception_message ?? "error";

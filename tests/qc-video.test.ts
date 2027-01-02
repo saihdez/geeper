@@ -3,7 +3,7 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { correrQc } from "@/lib/qc";
+import { correrQc, huecos, reglasHuecos } from "@/lib/qc";
 import { ffmpeg } from "@/lib/media";
 import { FFMPEG } from "@/lib/rutas";
 
@@ -50,5 +50,22 @@ describe.skipIf(!hayFfmpeg)("QC sobre un video sintético", () => {
     expect(informe.fotogramas.map((f) => f.nota)).toEqual(["Escena 1", "Escena 2", "Escena 3"]);
     expect(existsSync(informe.hojaContacto!)).toBe(true);
     expect(informe.aprobado).toBe(false);
+  });
+
+  it("avisa de un negro y de un final mudo, sin bloquear la entrega", async () => {
+    const roto = path.join(dir, "huecos.mp4");
+    await ffmpeg([
+      "-v", "error", "-y",
+      "-f", "lavfi", "-i", "testsrc2=size=320x240:rate=30:duration=6,drawbox=color=black:t=fill:enable='between(t,1,1.6)'",
+      "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000:duration=3,apad=whole_dur=6",
+      "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", roto,
+    ]);
+    const h = await huecos(roto);
+    expect(h.negros).toHaveLength(1);
+    expect(h.negros[0]!.inicio).toBeCloseTo(1, 1);
+    expect(h.silencios).toHaveLength(1);
+    expect(h.silencios[0]!.dur).toBeCloseTo(3, 0);
+    expect(reglasHuecos(h).map((r) => [r.id, r.ok, r.aviso])).toEqual([["negro", false, true], ["silencio", false, true]]);
+    expect(await huecos(video)).toEqual({ negros: [], silencios: [] });
   });
 });

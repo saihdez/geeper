@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { enlaceCorreo } from "@/lib/mensajes-clientes";
-import { armarMensajes, promptMensajes, type DatosMensajes } from "@/lib/mensajes-clientes-ia";
+import { armarMensajes, promptMensajes, type DatosMensajes } from "@/servicios/mensajes-clientes-ia";
 
 const base: DatosMensajes = { guion: "Hoy horneamos pan de muerto.", negocio: "Pan Lupita", enlace: "https://pan.example" };
 const m = (extra = "") => ({ asunto: "Hay pan nuevo", correo: `Ven a conocerlo. ${extra}`, whatsapp: "Ven por tu pan." });

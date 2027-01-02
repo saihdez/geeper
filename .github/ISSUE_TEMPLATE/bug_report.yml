@@ -2,6 +2,9 @@ name: Bug report / Reportar un error
 description: Something doesn't work as expected / Algo no funciona como debería
 labels: [bug]
 body:
+  - type: markdown
+    attributes:
+      value: "No GitHub account? Use «Cuéntanos» → «Algo no funcionó» inside Geeper. / ¿Sin cuenta de GitHub? Usa «Cuéntanos» → «Algo no funcionó» dentro de Geeper."
   - type: textarea
     id: what
     attributes:

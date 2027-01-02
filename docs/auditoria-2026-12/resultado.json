@@ -1,0 +1,99 @@
+{
+  "ediciones": {
+    "estados": [
+      200,
+      200
+    ],
+    "versiones": 3,
+    "nombre": "Prueba",
+    "formato": "16:9",
+    "conservaAmbas": false
+  },
+  "asistente": {
+    "canalesConectados": 2,
+    "opciones": [
+      "YouTube (canal-a)"
+    ],
+    "canalDeLaMarcaActiva": [
+      "canal-b"
+    ],
+    "elegido": "canal-a",
+    "versionActual": 3,
+    "versionEncolada": 1,
+    "error": null
+  },
+  "web": {
+    "destino": "https://nueva.example/",
+    "datoParaElGuion": "Todavía no tiene página propia"
+  },
+  "productos": {
+    "conceptos": 2,
+    "destino": "https://nueva.example/",
+    "productoEnBrief": null
+  },
+  "frecuencia": {
+    "solicitadasPorSemana": 10,
+    "fechasEnCuatroSemanas": 28
+  },
+  "revisionComercial": {
+    "controlDeAnuncios": "fail",
+    "aceptadasPorPiloto": 12
+  },
+  "calendario": {
+    "fechas": 12,
+    "aprobadas": 12,
+    "nuevas": 1,
+    "distintas": 1,
+    "aparecenPublicadas": 12,
+    "privacidadAlAprobar": "privado",
+    "privacidadEnAprobacion": null,
+    "privacidadEnCola": "publico",
+    "publicadasMientrasProcesa": 12
+  },
+  "reporte": {
+    "fallidasEnBaseSinFecha": 1,
+    "fallidasEnReporte": 0,
+    "pendientes": 0,
+    "planeadas": 11
+  },
+  "cambioDeRender": {
+    "enPantalla": "render-cambio",
+    "aprobado": "render-nuevo"
+  },
+  "zip": {
+    "fallo": "Fallo de escritura simulado",
+    "nombreEnWeb": "Tienda nueva",
+    "zipAnterior": true
+  },
+  "tareaInterna": {
+    "estado": "listo",
+    "textoParaPublicar": "Revisión: Revisar qué funcionó"
+  },
+  "revocacion": {
+    "retirada": true,
+    "reapareceAlGuardar": true
+  },
+  "pausa": {
+    "enPausa": 0,
+    "alEliminarLaMarca": 1
+  },
+  "papelera": {
+    "errorBorrado": null,
+    "versionesRestantes": 0,
+    "publicacionesRestantes": 0,
+    "conceptoApuntaA": "mes"
+  },
+  "invitacion": {
+    "rechazo": "Falta diseñar el tema: escribe tu idea y toca «Diseñar mi tema», o elige uno de los estilos.",
+    "audioEnJson": "archivo",
+    "archivoConservado": false
+  },
+  "respaldo": {
+    "actual": {
+      "v": 2
+    },
+    "segundaCopia": {
+      "v": 1
+    }
+  }
+}

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { faltaCamara3d } from "@/lib/camara3d";
+import { faltaCamara3d } from "@/servicios/camara3d";
 import { INTENSIDADES_CAMARA3D, MOVIMIENTOS_CAMARA3D } from "@/lib/camara3d-catalogo";
 import { encolar } from "@/lib/cola";
 import { db } from "@/lib/db";

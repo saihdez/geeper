@@ -58,6 +58,8 @@ self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
   if (url.origin !== self.location.origin) return;
   const p = url.pathname;
+  // El puente de OAuth (api/oauth.ts) vive en Vercel, no en el motor: la red vuelve ahí al conectar una cuenta.
+  if (p.startsWith("/api/oauth/") || p.startsWith(BASE + "/api/oauth/")) return;
   for (const pre of ["/api/", "/craft/"]) {
     if (p.startsWith(pre)) return e.respondWith(alMotor(e.request, p + url.search));
     if (p.startsWith(BASE + pre)) return e.respondWith(alMotor(e.request, p.slice(BASE.length) + url.search));

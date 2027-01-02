@@ -1,0 +1,112 @@
+name: shortform-qc
+description: Check a rendered short-form video (loudness, color, frames, subtitles, safe zones) and fail the job when a rule fails.
+author: saihdez
+branding:
+  icon: film
+  color: green
+
+inputs:
+  video:
+    description: Path to the rendered video.
+    required: true
+  format:
+    description: "Expected canvas: 9:16, 16:9 or 1:1."
+    required: false
+  fps:
+    description: Expected frame rate (default 30).
+    required: false
+  duration:
+    description: Expected duration in seconds (enables duration and frame-count checks).
+    required: false
+  srt:
+    description: Subtitles to check.
+    required: false
+  platform:
+    description: "Comma-separated platforms for 9:16 safe zones: tiktok,youtube,instagram,facebook,snapchat,pinterest."
+    required: false
+  profile:
+    description: "social (default), broadcast, podcast, hdr-pq or hdr-hlg."
+    required: false
+  outro-start:
+    description: Stop freeze/duplicate checks at this second (static end card).
+    required: false
+  check-color:
+    description: Set to "false" to skip the color check.
+    required: false
+    default: "true"
+  junit:
+    description: Also write a JUnit XML report to this path.
+    required: false
+  fail-on-error:
+    description: Set to "false" to report without failing the job.
+    required: false
+    default: "true"
+  version:
+    description: shortform-qc version from npm (e.g. 0.2.0). Empty builds the package from the same ref as this action.
+    required: false
+    default: ""
+
+outputs:
+  passed:
+    description: '"true" when every rule passed (warnings allowed).'
+    value: ${{ steps.qc.outputs.passed }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install ffmpeg
+      shell: bash
+      run: |
+        if command -v ffmpeg >/dev/null && command -v ffprobe >/dev/null; then exit 0; fi
+        case "$RUNNER_OS" in
+          Linux) sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg ;;
+          macOS) brew install ffmpeg ;;
+          Windows) choco install ffmpeg -y --no-progress ;;
+        esac
+
+    - name: Build shortform-qc
+      if: inputs.version == ''
+      shell: bash
+      working-directory: ${{ github.action_path }}/..
+      run: npm ci --no-audit --no-fund --silent && npm run build --silent
+
+    - name: Run shortform-qc
+      id: qc
+      shell: bash
+      env:
+        QC_VIDEO: ${{ inputs.video }}
+        QC_FORMAT: ${{ inputs.format }}
+        QC_FPS: ${{ inputs.fps }}
+        QC_DURATION: ${{ inputs.duration }}
+        QC_SRT: ${{ inputs.srt }}
+        QC_PLATFORM: ${{ inputs.platform }}
+        QC_PROFILE: ${{ inputs.profile }}
+        QC_OUTRO: ${{ inputs.outro-start }}
+        QC_COLOR: ${{ inputs.check-color }}
+        QC_JUNIT: ${{ inputs.junit }}
+        QC_FAIL: ${{ inputs.fail-on-error }}
+        QC_VERSION: ${{ inputs.version }}
+        QC_LOCAL: ${{ github.action_path }}/../dist/cli.js
+      run: |
+        # Inputs arrive as environment variables and go into an array, so a value is never parsed as shell.
+        args=("$QC_VIDEO" --markdown)
+        [ -n "$QC_FORMAT" ] && args+=(--format "$QC_FORMAT")
+        [ -n "$QC_FPS" ] && args+=(--fps "$QC_FPS")
+        [ -n "$QC_DURATION" ] && args+=(--duration "$QC_DURATION")
+        [ -n "$QC_SRT" ] && args+=(--srt "$QC_SRT")
+        [ -n "$QC_PLATFORM" ] && args+=(--platform "$QC_PLATFORM")
+        [ -n "$QC_PROFILE" ] && args+=(--profile "$QC_PROFILE")
+        [ -n "$QC_OUTRO" ] && args+=(--outro-start "$QC_OUTRO")
+        [ "$QC_COLOR" = "false" ] && args+=(--no-rec709)
+        [ -n "$QC_JUNIT" ] && args+=(--junit "$QC_JUNIT")
+        if [ -n "$QC_VERSION" ]; then cmd=(npx --yes "shortform-qc@$QC_VERSION"); else cmd=(node "$QC_LOCAL"); fi
+        set +e
+        "${cmd[@]}" "${args[@]}" > "$RUNNER_TEMP/shortform-qc.md"
+        code=$?
+        set -e
+        cat "$RUNNER_TEMP/shortform-qc.md"
+        cat "$RUNNER_TEMP/shortform-qc.md" >> "$GITHUB_STEP_SUMMARY"
+        if [ "$code" -eq 0 ]; then echo "passed=true" >> "$GITHUB_OUTPUT"; else echo "passed=false" >> "$GITHUB_OUTPUT"; fi
+        # Exit 2 is a usage error (bad input, missing file): always fail on it.
+        if [ "$code" -eq 2 ]; then exit 2; fi
+        if [ "$code" -ne 0 ] && [ "$QC_FAIL" != "false" ]; then echo "::error::shortform-qc: the video did not pass"; exit 1; fi

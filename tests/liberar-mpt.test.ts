@@ -34,7 +34,7 @@ describe("memoria para Wan2GP en la app de escritorio", () => {
     const log: string[] = [];
     expect(await m.pausarParaWan((l) => log.push(l))).toEqual(["mpt-ollama", "mpt-image-server"]);
     expect([...corriendo]).toEqual(["mpt-kokoro"]);
-    expect(log[0]).toMatch(/Wan2GP/);
+    expect(log[0]).toMatch(/Pausado mpt-ollama y mpt-image-server/);
     await m.asegurarMpt();
     expect(corriendo.has("mpt-ollama") && corriendo.has("mpt-image-server")).toBe(true);
   });

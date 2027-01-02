@@ -171,11 +171,11 @@ describe("carcasa de escritorio: la ventana no se deja engañar (SEG-07)", () =>
   });
 
   it("concede sólo los permisos que usan Geeper y las apps Craft, y sólo a sus páginas", () => {
-    for (const p of ["clipboard-read", "clipboard-sanitized-write", "fileSystem", "local-fonts", "fullscreen"]) {
+    for (const p of ["clipboard-read", "clipboard-sanitized-write", "fileSystem", "local-fonts", "fullscreen", "notifications"]) {
       expect(concederPermiso(base, p, `${base}/craft/wordcraft/`)).toBe(true);
       expect(concederPermiso(base, p, "https://accounts.google.com/")).toBe(false);
     }
-    for (const p of ["media", "geolocation", "notifications", "midi", "openExternal", "display-capture", "unknown"]) expect(concederPermiso(base, p, `${base}/`)).toBe(false);
+    for (const p of ["media", "geolocation", "midi", "openExternal", "display-capture", "unknown"]) expect(concederPermiso(base, p, `${base}/`)).toBe(false);
     // Antes de arrancar el servidor no hay páginas de Geeper.
     expect(concederPermiso("", "clipboard-read", `${base}/`)).toBe(false);
   });

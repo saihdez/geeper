@@ -5,8 +5,10 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { duracionAviso, FranjaAviso } from "@/components/franja-aviso";
-import { avisoGuardado, TEXTO_RITMO_GUARDADO } from "@/components/editor-estado";
+import { avisoGuardado } from "@/components/editor-estado";
+import { teEditor, textoEs } from "./ayudas/editor-t";
 
+const te = teEditor();
 const editor = fs.readFileSync(path.join(process.cwd(), "src", "components", "editor-proyecto.tsx"), "utf8");
 
 describe("franja de avisos del editor (UX-19)", () => {
@@ -43,17 +45,17 @@ describe("franja de avisos del editor (UX-19)", () => {
   });
 
   it("no ofrece «Crear el video» si ya se está creando uno", () => {
-    expect(avisoGuardado([]).ofrecerCrear).toBe(true);
-    const enCurso = avisoGuardado([{ id: "t", tipo: "render.entregar", estado: "corriendo" }]);
+    expect(avisoGuardado(te, []).ofrecerCrear).toBe(true);
+    const enCurso = avisoGuardado(te, [{ id: "t", tipo: "render.entregar", estado: "corriendo" }]);
     expect(enCurso.ofrecerCrear).toBe(false);
     expect(enCurso.texto).toMatch(/créalo otra vez cuando termine/);
-    expect(avisoGuardado([{ id: "t", tipo: "render.entregar", estado: "completado" }]).ofrecerCrear).toBe(true);
+    expect(avisoGuardado(te, [{ id: "t", tipo: "render.entregar", estado: "completado" }]).ofrecerCrear).toBe(true);
     // Y el botón de la franja, pulsado tarde, no encola otro render encima.
     expect(editor).toMatch(/const renderizar = async \(\) => \{\s*\/\/[^\n]*\n\s*if \(renderEnCurso\(vistaAlDia\.current/);
   });
 
   it("cambiar el ritmo no dice «Guardado… crea el video» (no cambia el video hasta decir el guion)", () => {
-    expect(TEXTO_RITMO_GUARDADO).toMatch(/próxima vez que se diga el guion/);
-    expect(editor).toContain('editarOk({ tipo: "cambiarVoz", velocidad: Number(e.target.value) }, TEXTO_RITMO_GUARDADO)');
+    expect(textoEs("editor.editorProyecto.estado.ritmoGuardado")).toMatch(/próxima vez que se diga el guion/);
+    expect(editor).toContain('editarOk({ tipo: "cambiarVoz", velocidad: Number(e.target.value) }, te("estado.ritmoGuardado"))');
   });
 });

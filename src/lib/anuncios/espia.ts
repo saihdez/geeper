@@ -8,6 +8,7 @@
  * dicho, el de la pantalla y el del texto de la publicación, cada uno con su plantilla [ENTRE CORCHETES].
  * Sin Apify: YouTube y TikTok por yt-dlp, Instagram por instaloader (sin cuenta, mide «me gusta»).
  */
+import { guias } from "../marketing/guias";
 import { z } from "zod";
 import { normalizar } from "./revision";
 
@@ -59,27 +60,33 @@ export function interpretarEntrada(linea: string, redPorDefecto: RedPerfil): Ent
   const host = u.hostname.toLowerCase().replace(/^(www|m|vm|vt)\./, "");
   const partes = u.pathname.split("/").filter(Boolean);
   if (host === "youtu.be") return video("youtube", s);
-  if (host.endsWith("youtube.com")) {
-    if (partes[0] === "shorts" || partes[0] === "watch" || partes[0] === "live") return video("youtube", s);
-    if (partes[0]?.startsWith("@")) return { tipo: "cuenta", red: "youtube", url: `https://www.youtube.com/${partes[0]}/shorts`, nombre: partes[0] };
-    if ((partes[0] === "channel" || partes[0] === "c") && partes[1]) return { tipo: "cuenta", red: "youtube", url: `https://www.youtube.com/${partes[0]}/${partes[1]}/shorts`, nombre: partes[1] };
-    throw new Error(`No reconozco ese enlace de YouTube: pega el del canal (youtube.com/@nombre) o el de un video.`);
-  }
-  if (host.endsWith("tiktok.com")) {
-    if (partes.includes("video") || host.startsWith("vm.") || host.startsWith("vt.") || !partes[0]?.startsWith("@")) return video("tiktok", s);
-    return cuenta("tiktok", partes[0].slice(1));
-  }
-  if (host.endsWith("instagram.com")) {
-    if (partes[0] && RESERVADAS_IG.has(partes[0])) {
-      if (partes[1]) return video("instagram", s);
-      throw new Error("Ese enlace de Instagram no lleva a un perfil ni a un video.");
-    }
-    if (partes[1] && RESERVADAS_IG.has(partes[1]) && partes[2]) return video("instagram", s); // instagram.com/usuario/reel/ID
-    if (partes[0]) return cuenta("instagram", partes[0]);
-    throw new Error("Pega el enlace del perfil de Instagram (instagram.com/usuario).");
-  }
+  if (host.endsWith("youtube.com")) return entradaYouTube(s, partes);
+  if (host.endsWith("tiktok.com")) return entradaTikTok(s, host, partes);
+  if (host.endsWith("instagram.com")) return entradaInstagram(s, partes);
   if (host.endsWith("facebook.com") || host === "fb.watch") return video("facebook", s);
   return video("otra", s);
+}
+
+function entradaYouTube(url: string, partes: string[]): Entrada {
+  if (partes[0] === "shorts" || partes[0] === "watch" || partes[0] === "live") return video("youtube", url);
+  if (partes[0]?.startsWith("@")) return { tipo: "cuenta", red: "youtube", url: `https://www.youtube.com/${partes[0]}/shorts`, nombre: partes[0] };
+  if ((partes[0] === "channel" || partes[0] === "c") && partes[1]) return { tipo: "cuenta", red: "youtube", url: `https://www.youtube.com/${partes[0]}/${partes[1]}/shorts`, nombre: partes[1] };
+  throw new Error(`No reconozco ese enlace de YouTube: pega el del canal (youtube.com/@nombre) o el de un video.`);
+}
+
+function entradaTikTok(url: string, host: string, partes: string[]): Entrada {
+  if (partes.includes("video") || host.startsWith("vm.") || host.startsWith("vt.") || !partes[0]?.startsWith("@")) return video("tiktok", url);
+  return cuenta("tiktok", partes[0].slice(1));
+}
+
+function entradaInstagram(url: string, partes: string[]): Entrada {
+  if (partes[0] && RESERVADAS_IG.has(partes[0])) {
+    if (partes[1]) return video("instagram", url);
+    throw new Error("Ese enlace de Instagram no lleva a un perfil ni a un video.");
+  }
+  if (partes[1] && RESERVADAS_IG.has(partes[1]) && partes[2]) return video("instagram", url); // instagram.com/usuario/reel/ID
+  if (partes[0]) return cuenta("instagram", partes[0]);
+  throw new Error("Pega el enlace del perfil de Instagram (instagram.com/usuario).");
 }
 
 function cuenta(red: RedPerfil, h: string): Entrada {
@@ -117,6 +124,52 @@ export interface Publicacion {
   /** Vistas o «me gusta», según la red. */
   valor: number | null;
   texto: string;
+  /** Segundos; sin él, la red no lo da en la lista. */
+  duracion?: number | null;
+}
+
+const MILES: Record<string, number> = { thousand: 1e3, million: 1e6, billion: 1e9 };
+
+/**
+ * Los Shorts de la página pública de un canal, pedida en inglés. yt-dlp los lista sin vistas (2026-12: 0 de 50), y
+ * sin vistas no se sabe cuál se disparó.
+ */
+export function leerShorts(html: string): Publicacion[] {
+  return [...html.matchAll(/"shortsLockupViewModel":\{"entityId":"shorts-shelf-item-([\w-]{11})","accessibilityText":("(?:[^"\\]|\\.)*")/g)].flatMap((m) => {
+    const t = /^([\s\S]*), (No|[\d.,]+)(?: (thousand|million|billion))? views? - play Short$/.exec(JSON.parse(m[2]!) as string);
+    if (!t) return [];
+    const valor = t[2] === "No" ? 0 : Math.round(Number(t[2]!.replaceAll(",", "")) * (t[3] ? MILES[t[3]]! : 1));
+    return [{ url: `https://www.youtube.com/shorts/${m[1]}`, fecha: null, video: true, valor, texto: t[1]!.slice(0, 600) }];
+  });
+}
+
+/** El título de cada Short en la misma página pedida en español, por id del video. */
+export function titulosEnEspanol(html: string): Map<string, string> {
+  return new Map([...html.matchAll(/"shortsLockupViewModel":\{"entityId":"shorts-shelf-item-([\w-]{11})","accessibilityText":("(?:[^"\\]|\\.)*")/g)].flatMap((m) => {
+    const t = /^([\s\S]*), (?:\p{L}+|[\d.,]+(?: (?:mil|millón|millones|M))*(?: de)?) (?:vistas?|visualizaci(?:ón|ones)) - reproducir Short$/u.exec(JSON.parse(m[2]!) as string);
+    return t ? [[m[1]!, t[1]!.slice(0, 600)] as const] : [];
+  }));
+}
+
+/**
+ * YouTube traduce los títulos al idioma en que se pide la página. Los de las noticias del canal (`xml`, los últimos 15) son los
+ * que escribió la cuenta: con ellos se sabe cuál de las dos listas está sin traducir. Sin ninguno en común, la española.
+ */
+export function conTitulosOriginales(pubs: Publicacion[], enEspanol: Map<string, string>, xml: string): Publicacion[] {
+  const letras = (s: string) => s.replace(/&(?:#\d+|\w+);/g, "").replace(/[^\p{L}\p{N}]/gu, "").toLowerCase();
+  const originales = new Map([...xml.matchAll(/<yt:videoId>([\w-]{11})<\/yt:videoId>[\s\S]*?<title>([^<]*)</g)].map((m) => [m[1]!, letras(m[2]!)]));
+  const idDe = (p: Publicacion) => p.url.slice(-11);
+  const iguales = (textoDe: (p: Publicacion) => string | undefined) => pubs.filter((p) => originales.has(idDe(p)) && letras(textoDe(p) ?? "") === originales.get(idDe(p))).length;
+  if (iguales((p) => p.texto) > iguales((p) => enEspanol.get(idDe(p)))) return pubs;
+  return pubs.map((p) => ({ ...p, texto: enEspanol.get(idDe(p)) ?? p.texto }));
+}
+
+/** Cuándo salió cada uno de los últimos 15 videos (segundos Unix), del canal de noticias (RSS) de YouTube. */
+export function fechasDeCanal(xml: string): Map<string, number> {
+  return new Map([...xml.matchAll(/<yt:videoId>([\w-]{11})<\/yt:videoId>[\s\S]*?<published>([^<]+)</g)].flatMap((m) => {
+    const t = Date.parse(m[2]!);
+    return Number.isFinite(t) ? [[m[1]!, t / 1000] as const] : [];
+  }));
 }
 
 export interface Candidato extends Publicacion {
@@ -347,6 +400,7 @@ export function construirPromptPlantillas(videos: VideoEspiado[], conImagenes: b
   const sistema = [
     "Analizas ganchos de videos cortos que tuvieron muchas más vistas que lo normal en su cuenta.",
     "Respondes SOLO con JSON válido, sin texto antes ni después, en español neutro (las plantillas en el idioma del original).",
+    guias["reverse-engineer-marketing"],
     "Para cada video:",
     conImagenes
       ? "- «pantalla»: el texto escrito en la imagen n.º imagen_n de ese video (el primer segundo), tal cual; vacío si no tiene imagen o no hay texto."
@@ -413,6 +467,8 @@ export function construirPromptHuecos(videos: VideoEspiado[], brief: BriefPropio
   const sistema = [
     "Miras cómo empiezan los videos de otras cuentas del mismo rubro, para un negocio que quiere contar algo distinto.",
     "Respondes SOLO con JSON válido, en español neutro.",
+    guias["content-strategy"],
+    "Limita la comparación a esta muestra. Busca una pregunta del comprador que siga sin respuesta y señala los videos relacionados, sin inferir cuotas de mercado ni ventas.",
     "- «temas»: hasta 5 temas que esas cuentas repiten.",
     "- «huecos»: hasta 3 temas útiles para la gente de este negocio que NO aparecen en esos comienzos.",
     "- En cada uno, «videos»: los id en los que te apoyas (para un hueco, los del tema más cercano).",

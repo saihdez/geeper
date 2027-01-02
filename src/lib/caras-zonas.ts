@@ -5,7 +5,7 @@
 import { visibleDe } from "./caras";
 import type { Asset, Proyecto } from "./esquema";
 import type { Caja } from "./formatos";
-import { escenasEnLinea } from "./linea";
+import { escenasEnLinea } from "./linea-escenas";
 import type { Zona } from "./marco-auto";
 
 /** Cuánto pesa tapar el cuerpo frente a tapar la cara. */

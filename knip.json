@@ -7,9 +7,10 @@
     "escritorio/preparar-db.ts",
     "tests/**/*.test.ts",
     "tests/ayudas/pasos-hijo.ts",
-    "prisma/seed.ts"
+    "prisma/seed.ts",
+    "buzon/api/*.ts"
   ],
-  "project": ["src/**/*.{ts,tsx}", "worker/**/*.ts", "scripts/**/*.ts", "escritorio/**/*.ts", "tests/**/*.ts", "prisma/**/*.ts"],
+  "project": ["src/**/*.{ts,tsx}", "worker/**/*.ts", "scripts/**/*.ts", "escritorio/**/*.ts", "tests/**/*.ts", "prisma/**/*.ts", "buzon/**/*.ts"],
   "ignoreExportsUsedInFile": true,
   "ignoreDependencies": ["@hyperframes/core", "@prisma/client", "@electron/rebuild", "electron-builder", "tailwindcss", "postcss"]
 }

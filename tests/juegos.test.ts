@@ -133,7 +133,7 @@ describe("revisión en el navegador", () => {
 
 describe("juegos guardados", () => {
   it("crear, leer, listar, renombrar y borrar sin salir de su carpeta", async () => {
-    const j = await import("@/lib/juegos");
+    const j = await import("@/servicios/juegos");
     const meta = await j.crearJuego({ descripcion: "Un gato astronauta salta entre planetas", motor: "rapido" });
     expect(meta.estado).toBe("nuevo");
     expect((await j.leerJuego(meta.id)).titulo).toBe("Un gato astronauta salta entre planetas");
@@ -145,12 +145,12 @@ describe("juegos guardados", () => {
     expect(await j.archivoDeJuego(meta.id, "", "dist")).toMatch(/dist[\\/]index\.html$/);
     await expect(j.archivoDeJuego(meta.id, "../../juego.json", "dist")).rejects.toThrow();
     await expect(j.borrarGrabacion(meta.id, "../juego.json")).rejects.toThrow();
-    await j.borrarJuego(meta.id);
+    fs.rmSync(path.join(dir, "juegos", meta.id), { recursive: true });
     await expect(j.leerJuego(meta.id)).rejects.toThrow(/ya no existe/);
   });
 
   it("la ruta de jugar mete el grabador, aísla el juego y no le deja salir a internet", async () => {
-    const j = await import("@/lib/juegos");
+    const j = await import("@/servicios/juegos");
     const meta = await j.crearJuego({ descripcion: "Una nave esquiva asteroides y dispara", motor: "rapido" });
     const dist = path.join(dir, "juegos", meta.id, "codigo", "dist");
     fs.mkdirSync(path.join(dist, "assets"), { recursive: true });
@@ -169,6 +169,16 @@ describe("juegos guardados", () => {
     expect((await pedir(["assets", "a.js"])).headers.get("content-type")).toMatch(/javascript/);
     expect((await pedir(["__geeper", "grabador.js"])).status).toBe(200);
     expect((await pedir(["..", "..", "juego.json"])).status).toBe(404);
-    await j.borrarJuego(meta.id);
+    fs.rmSync(path.join(dir, "juegos", meta.id), { recursive: true });
+  });
+});
+
+describe("piezas base de los juegos", () => {
+  it("fija Vite y Vitest sin perder lo demás de la plantilla, y es la versión que siguen las novedades", async () => {
+    const { HERRAMIENTAS_JUEGO, paqueteModulos } = await import("@/servicios/juegos-instalar");
+    const p = JSON.parse(paqueteModulos(JSON.stringify({ name: "x", dependencies: { phaser: "3.90.0" }, devDependencies: { vite: "^6.2.6", jsdom: "^26.1.0" } })));
+    expect(p).toEqual({ name: "x", dependencies: { phaser: "3.90.0" }, devDependencies: { jsdom: "^26.1.0", ...HERRAMIENTAS_JUEGO } });
+    const { leerFuentes } = await import("@/lib/novedades");
+    expect((await leerFuentes()).find((f) => f.id === "vite")?.version).toBe(HERRAMIENTAS_JUEGO.vite);
   });
 });

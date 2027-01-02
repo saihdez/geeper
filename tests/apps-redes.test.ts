@@ -9,8 +9,8 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), "apps-redes-"));
 process.env.GEEPER_CONFIG = dir;
 process.env.GEEPER_DATA = path.join(dir, "datos");
 process.env.GEEPER_DB = path.join(dir, "prueba.db");
-const { abrirArchivo, borrarApp, exportarApps, guardarApp, importarApps, resumenApps } = await import("@/lib/redes/credenciales");
-const { leerConfig } = await import("@/lib/redes/config");
+const { abrirArchivo, borrarApp, exportarApps, guardarApp, importarApps, resumenApps } = await import("@/servicios/redes/credenciales");
+const { leerConfig } = await import("@/servicios/redes/config");
 const { proxy } = await import("../src/proxy");
 const { GET: vueltaGET } = await import("../src/app/api/cuentas/callback/[red]/route");
 

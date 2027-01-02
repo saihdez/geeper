@@ -2,7 +2,7 @@ import { encolar } from "@/lib/cola";
 import { db } from "@/lib/db";
 import { json, manejar } from "@/lib/http";
 import { revisarWan2gp } from "@/lib/instalar-wan2gp";
-import { PedidoMusica } from "@/lib/musica-ia";
+import { PedidoMusica } from "@/servicios/musica-ia";
 
 /** Encola «Crear música para este video» (ACE-Step en Wan2GP; usa toda la tarjeta de video). */
 export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {

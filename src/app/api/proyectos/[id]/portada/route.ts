@@ -1,11 +1,12 @@
 import { z } from "zod";
+import { contextoDeVideo } from "@/lib/contexto-pedido";
 import { db } from "@/lib/db";
 import { json, manejar } from "@/lib/http";
 import { versionPhotocraft } from "@/lib/photocraft";
 import { obtenerPlantilla } from "@/lib/plantillas";
-import { crearOpciones, datosParaTitulos, elegirOpcion, ESTILOS_PORTADA, guardarTitulos, imagenesPorEscena, leerPortada } from "@/lib/portada";
+import { crearOpciones, datosParaTitulos, elegirOpcion, ESTILOS_PORTADA, guardarTitulos, imagenesPorEscena, leerPortada } from "@/servicios/portada";
 import { versionDeProyecto } from "@/lib/render";
-import { proponerTitulos } from "@/lib/titulos";
+import { proponerTitulos } from "@/servicios/titulos";
 
 export const dynamic = "force-dynamic";
 
@@ -37,7 +38,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
 }
 
 const Pedido = z.discriminatedUnion("accion", [
-  z.object({ accion: z.literal("titulos") }),
+  z.object({ accion: z.literal("titulos"), usarDatos: z.boolean().default(true) }),
   z.object({
     accion: z.literal("crear"),
     titulos: z.array(z.string().trim().max(140)).min(1).max(3),
@@ -53,7 +54,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
     const pedido = Pedido.parse(await req.json());
     if (pedido.accion === "titulos") {
       const d = await datosParaTitulos(id);
-      const propuesta = await proponerTitulos(d);
+      const propuesta = await proponerTitulos({ ...d, contexto: pedido.usarDatos ? (await contextoDeVideo(id, "ganchos")).contexto : null });
       await guardarTitulos(d.slug, propuesta);
       return json(propuesta);
     }

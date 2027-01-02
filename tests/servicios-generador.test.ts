@@ -12,8 +12,8 @@ const m = vi.hoisted(() => ({
 // asegurarApi: la API viva o, en el escritorio, los contenedores parados de MPT levantados.
 vi.mock("@/lib/mpt", () => ({ asegurarApi: async (_log: unknown, ms?: number) => (m.esperas.push(ms), m.viva) }));
 vi.mock("@/lib/almacen", () => ({ crearCarpetas: async () => "/tmp/x" }));
-vi.mock("@/lib/actuar", () => ({ guardarAvatarDelVideo: async () => undefined }));
-vi.mock("@/lib/animar-escenas", () => ({ guardarEstiloGeneracion: async () => undefined }));
+vi.mock("@/servicios/actuar", () => ({ guardarAvatarDelVideo: async () => undefined }));
+vi.mock("@/servicios/animar-escenas", () => ({ guardarEstiloGeneracion: async () => undefined }));
 vi.mock("@/lib/cola", () => ({ encolar: async (...a: unknown[]) => void m.encolados.push(a) }));
 vi.mock("@/lib/db", () => ({
   db: {
@@ -23,7 +23,7 @@ vi.mock("@/lib/db", () => ({
   },
 }));
 
-const { crearLote, crearProyecto, GENERADOR_APAGADO } = await import("@/lib/servicios");
+const { crearLote, crearProyecto, GENERADOR_APAGADO } = await import("@/servicios/servicios");
 
 beforeEach(() => {
   m.creados = [];

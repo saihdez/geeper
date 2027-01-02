@@ -93,6 +93,14 @@ export function tomarGpu(descripcion: string, op: OpcionesCandado): Promise<Cand
   });
 }
 
+/** Quién tiene la tarjeta, para mostrarlo: gpu-lock dice el comando entero (con rutas) y aquí queda en palabras simples. */
+export function nombreDueno(dueno: string): string {
+  if (/wgp\.py|geeper:wan2gp$/.test(dueno)) return "otra creación con IA";
+  if (/geeper:mpt /.test(dueno)) return "un video nuevo";
+  if (/comfyui/i.test(dueno)) return "una receta de Workflows";
+  return dueno.match(/geeper:(.+)$/)?.[1] ?? "otro programa de esta PC";
+}
+
 interface DuenoCandado {
   pid: number;
   quien: string;

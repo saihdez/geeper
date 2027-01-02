@@ -123,6 +123,16 @@ export type SeccionPreset = (typeof SECCIONES_PRESET)[number];
 export const ESTILO_INICIAL = "dimerso";
 /** El estilo propio, hecho con «Tu negocio» (estilo-negocio.ts). */
 export const ESTILO_NEGOCIO = "mi-negocio";
+
+/**
+ * Cada negocio tiene su estilo, para que rehacer un video no le ponga la marca de otro. El que ya usaba
+ * `mi-negocio` (el «dueño») se queda con ese nombre; los demás llevan su id.
+ */
+export const slugEstilo = (idNegocio: string, dueno: string | null) => (!dueno || idNegocio === dueno ? ESTILO_NEGOCIO : `${ESTILO_NEGOCIO}-${idNegocio}`);
+export const esEstiloDeNegocio = (slug: string) => slug === ESTILO_NEGOCIO || slug.startsWith(`${ESTILO_NEGOCIO}-`);
+
+/** El perfil del negocio en uso, con el nombre de su estilo (lo pone el servidor; en la web no hay). */
+export type PerfilEnUso = PerfilNegocio & { slugEstilo?: string };
 /** Falso con «Saltar por ahora»: no hay nombre que poner en un video. */
 export const tieneNombrePropio = (p: PerfilNegocio) => !!p.nombre.trim() && p.nombre.trim() !== "Mi negocio";
 
@@ -141,18 +151,19 @@ export interface ValoresPorSeccion {
 /** El enlace guardado como «-» es el de «Saltar por ahora»: no se precarga. */
 const enlaceReal = (p: PerfilNegocio) => (p.enlace.trim() === "-" ? "" : p.enlace.trim());
 
-export function valoresPara<S extends SeccionPreset>(perfil: PerfilNegocio, seccion: S): ValoresPorSeccion[S];
-export function valoresPara(perfil: PerfilNegocio, seccion: SeccionPreset): ValoresPorSeccion[SeccionPreset] {
+export function valoresPara<S extends SeccionPreset>(perfil: PerfilEnUso, seccion: S): ValoresPorSeccion[S];
+export function valoresPara(perfil: PerfilEnUso, seccion: SeccionPreset): ValoresPorSeccion[SeccionPreset] {
   const pr = PRESETS[perfil.preset];
   const voz = perfil.voz ?? pr.voz;
   const color = perfil.colores?.principal ?? pr.color;
   const plataformas = perfil.redes.length ? perfil.redes : pr.plataformas;
   const nombre = perfil.nombre.trim();
+  const propio = tieneNombrePropio(perfil) ? (perfil.slugEstilo ?? ESTILO_NEGOCIO) : ESTILO_INICIAL;
   switch (seccion) {
     case "nuevo-video":
-      return { forma: pr.forma, estilo: tieneNombrePropio(perfil) ? ESTILO_NEGOCIO : ESTILO_INICIAL, voz, animoMusica: pr.animoMusica, estiloGeneracion: pr.estiloGeneracion, temas: pr.temas };
+      return { forma: pr.forma, estilo: propio, voz, animoMusica: pr.animoMusica, estiloGeneracion: pr.estiloGeneracion, temas: pr.temas };
     case "clips":
-      return { idioma: perfil.idioma, largoMin: 15, largoMax: 60, estilo: tieneNombrePropio(perfil) ? ESTILO_NEGOCIO : ESTILO_INICIAL };
+      return { idioma: perfil.idioma, largoMin: 15, largoMax: 60, estilo: propio };
     case "avatares":
       return { voz, nombre, ejemplos: pr.avatares };
     case "escenas-3d":

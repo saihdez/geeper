@@ -7,11 +7,11 @@ const leer = (f: string) => fs.readFileSync(path.join(process.cwd(), "src", "com
 
 const ESPERADO: [archivo: string, llamada: string][] = [
   ["lista-trabajos.tsx", '[proyectoId ? `trabajos:${proyectoId}` : "trabajos", "motor"]'],
-  ["lista-proyectos.tsx", 'useSondeo<{ proyectos: Fila[] }>("/api/proyectos", 3000, ["proyecto", "trabajos"])'],
-  ["editor-proyecto.tsx", "useSondeo<Vista>(`/api/proyectos/${id}`, 3000, [`proyecto:${id}`, `trabajos:${id}`])"],
+  ["lista-proyectos.tsx", '("/api/proyectos", 3000, ["proyecto", "trabajos"]'],
+  ["editor-proyecto.tsx", "useSondeo<Vista>(`/api/proyectos/${id}`, 3000, [`proyecto:${id}`, `trabajos:${id}`]"],
   ["clips.tsx", 'useSondeo<Datos>("/api/clips", 3000, ["trabajos", "motor"])'],
   ["avatares.tsx", 'useSondeo<Datos>("/api/avatares", 5000, ["trabajos"])'],
-  ["trabajos-flotantes.tsx", 'useSondeo<Datos>("/api/trabajos/activos", (d) => (d?.trabajos.length ? 2000 : 10_000), ["trabajos"])'],
+  ["trabajos-flotantes.tsx", 'useSondeo<DatosTareas>("/api/trabajos/activos", (d) => (d?.trabajos.length || d?.webs?.length ? 2000 : 10_000), ["trabajos"])'],
   ["anuncios/conceptos.tsx", 'useSondeo<{ proyectos: ProyectoLista[] }>("/api/proyectos", 15000, ["proyecto", "trabajos"])'],
 ];
 

@@ -13,8 +13,8 @@ permite el uso comercial.
 
 | De PhotoCraft | En Geeper | Dónde |
 |---|---|---|
-| Variables y Data Sets (`image.variables.*`, `image.applyDataSet`) | **Portada del video**: hasta 3 opciones, la persona elige una | `src/lib/photocraft.ts`, `src/lib/portada.ts`, panel «Portada del video» |
-| `layer.smartObjects.replaceContents` | Diseños de portada propios hechos en Photoshop o Photopea | `src/lib/apariencia.ts`, Plantillas → «Color y portada» |
+| Variables y Data Sets (`image.variables.*`, `image.applyDataSet`) | **Portada del video**: hasta 3 opciones, la persona elige una | `src/lib/photocraft.ts`, `src/servicios/portada.ts`, panel «Portada del video» |
+| `layer.smartObjects.replaceContents` | Diseños de portada propios hechos en Photoshop o Photopea | `src/servicios/apariencia.ts`, Plantillas → «Color y portada» |
 | `type.info` / `type.setStyle` (líneas ya maquetadas) | El título que no entra en su caja se achica de a 10 % | `componer()` |
 | Looks `colorLookup` (warm, cool, tealOrange…) + `file.export.colorLookupTables` | **Look de color por canal**, horneado en una LUT `.cube` que ffmpeg aplica a cada clip | `src/lib/looks.ts` |
 | Capas de ajuste Levels + Vibrance en la misma LUT | **Mejora automática** de las imágenes hechas con IA | `src/lib/looks.ts` |
@@ -46,7 +46,7 @@ las opciones y los títulos propuestos, cada uno con su procedencia: escena, ass
 origen, versión, diseño, motor y avisos. No hace falta haber renderizado. Si el video cambia
 después, el panel avisa que conviene rehacer la portada.
 
-**Títulos con IA** (`src/lib/titulos.ts`): usa Gemma (`gemma4:12b`, o `GEEPER_LLM_TITULOS`), que ya
+**Títulos con IA** (`src/servicios/titulos.ts`): usa Gemma (`gemma4:12b`, o `GEEPER_LLM_TITULOS`), que ya
 corre en el contenedor `mpt-ollama` de MPT, con `docker exec`, porque Ollama no expone puerto al host.
 Toma el `gpu-lock` sin esperar. Si la GPU está ocupada o Docker está apagado, ofrece el nombre y el
 tema como títulos sugeridos y explica por qué en una línea. El prompt prohíbe inventar cifras o

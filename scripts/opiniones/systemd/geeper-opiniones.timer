@@ -1,0 +1,10 @@
+[Unit]
+Description=Geeper · consultar el buzón cada 15 minutos
+
+[Timer]
+OnCalendar=*:0/15
+Persistent=true
+RandomizedDelaySec=30s
+
+[Install]
+WantedBy=timers.target

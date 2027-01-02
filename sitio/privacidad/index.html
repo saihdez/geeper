@@ -42,6 +42,11 @@ no los usamos para entrenar modelos de inteligencia artificial y no creamos perf
 <p>Los datos se guardan en el equipo de Dimerso donde corre Geeper. Los tokens se guardan cifrados con
 AES-256-GCM y la clave de cifrado se guarda aparte de la base de datos. No compartimos estos datos con
 terceros. La única excepción es la propia red: el video y sus datos se envían a la red en la que se publica.</p>
+<p>Para conectar una cuenta, la red devuelve un código de autorización a un servicio de Dimerso alojado en
+<code>geeper.vercel.app</code>. Ese servicio canjea el código por los tokens y se los entrega cifrados en tránsito
+(HTTPS) al equipo de Geeper que inició la conexión. No guarda ni registra códigos ni tokens. Cada cuenta
+conectada se asigna al negocio de Dimerso (o del cliente de Dimerso) para el que se publica, y sólo se publica en
+ella el contenido de ese negocio.</p>
 
 <h2>4. Servicios de API de YouTube y de Google</h2>
 <p>Geeper usa los <strong>Servicios de API de YouTube</strong> para subir videos a los canales conectados. Al conectar un
@@ -86,7 +91,9 @@ Protección de la Persona frente al Tratamiento de sus Datos Personales (Ley 896
   messages, comments, followers or analytics, and never receives passwords.</p>
   <p>This data is used only to list the connected accounts and to upload and publish videos that a team member approves.
   It is not sold or shared with third parties (except the destination network itself), and it is not used for advertising, profiling
-  or AI training. Data is stored on Dimerso's own machine and tokens are encrypted with AES-256-GCM.</p>
+  or AI training. Data is stored on Dimerso's own machine and tokens are encrypted with AES-256-GCM. When an account is connected, the
+  authorization code goes to a Dimerso service at geeper.vercel.app that exchanges it for tokens, hands them over HTTPS to
+  the Geeper machine that started the connection, and does not store or log them.</p>
   <p>Geeper uses the <strong>YouTube API Services</strong>. By connecting a channel you agree to the
   <a href="https://www.youtube.com/t/terms">YouTube Terms of Service</a>, and the <a href="https://policies.google.com/privacy">Google Privacy Policy</a>
   also applies. Geeper's use and transfer to any other app of information received from Google APIs will adhere to the

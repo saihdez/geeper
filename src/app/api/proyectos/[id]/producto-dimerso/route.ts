@@ -7,6 +7,6 @@ export const dynamic = "force-dynamic";
 export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> }) {
   return manejar(async () => {
     const v = (await vinculosDesdeLaBase()).get((await ctx.params).id);
-    return json({ producto: v?.producto ?? null, deCampana: Boolean(v) });
+    return json({ producto: v?.producto ?? null, deCampana: Boolean(v), negocioId: v?.negocioId ?? null });
   });
 }

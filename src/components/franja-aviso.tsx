@@ -6,6 +6,7 @@
  * tareas flotantes (z-40), para que nada tape sus botones.
  */
 import { useEffect } from "react";
+import { useTranslations } from "next-intl";
 
 export interface MensajeEditor {
   tipo: "ok" | "error";
@@ -20,6 +21,7 @@ export function duracionAviso(tipo: MensajeEditor["tipo"]): number | null {
 }
 
 export function FranjaAviso({ msg, cerrar }: { msg: MensajeEditor | null; cerrar: () => void }) {
+  const t = useTranslations("editor.franjaAviso");
   useEffect(() => {
     const ms = msg ? duracionAviso(msg.tipo) : null;
     if (ms === null) return;
@@ -36,7 +38,7 @@ export function FranjaAviso({ msg, cerrar }: { msg: MensajeEditor | null; cerrar
         {msg.accion && (
           <button type="button" className="boton py-1" onClick={() => { msg.accion!.hacer(); cerrar(); }}>{msg.accion.texto}</button>
         )}
-        <button type="button" className="boton py-1" onClick={cerrar} aria-label="Cerrar el aviso">{error ? "Cerrar" : "✕"}</button>
+        <button type="button" className="boton py-1" onClick={cerrar} aria-label={t("cerrarAviso")}>{error ? t("cerrar") : "✕"}</button>
       </div>
     </div>
   );
