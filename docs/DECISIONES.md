@@ -3044,3 +3044,18 @@ sus letras ni nada que toque Spotify. Para Spotify hay una tarjeta en Apps que a
 - **Un solo `<audio>`** fuera de las pantallas (`components/reproductor.ts`), para que siga sonando al navegar; calla cuando suena otra cosa.
 - **Datos:** `<datos>/_musica/` (`estado.json` con listas y favoritas; `fichas.json` y `portadas/` se rehacen solos). Sin tabla nueva en la base.
 - Viene dentro de Geeper, así que se actualiza con él en Windows y Mac. US$0.
+
+## 161. Monitor del equipo propio, no Argus (2027-01-01)
+
+Se pidió usar [Argus](https://github.com/Ray-lea/Argus) 0.10.1 en todos los sistemas. Es un administrador de
+tareas sólo para Windows: sin versión oficial de Mac, Linux descartado, no ve lo que corre dentro de WSL, y su
+licencia es AGPL-3.0. No se instaló ni se copió código. En su lugar, «Uso ahora» en Sistema
+(`src/lib/uso-equipo.ts`), sin dependencias nuevas y sin permisos de administrador.
+
+- **Con un trabajo en la tarjeta no se llama a `nvidia-smi`** para el monitor (en WSL hizo fallar trabajos): se
+  lee la última línea del CSV que ya escribe el worker. Con la tarjeta libre se consulta cada 10 s como mucho.
+- Sólo mide con Sistema abierto y al frente, desde que se entra a «Uso ahora»: cada 4 s, y cada 10 s en Windows, donde cada medida abre PowerShell.
+- «Lo que usa Geeper» son la web, el worker y los programas que abrieron. Con varios trabajos a la vez no se
+  reparte entre ellos, y no cuenta lo que corre en Docker.
+- En WSL, procesador y memoria son los de Linux. En Mac no hay temperatura; las tarjetas AMD e Intel no se miden.
+- `tests/uso-equipo.test.ts` hace una medida real y va en `pnpm test:escritorio` (Windows, macOS y Linux).
