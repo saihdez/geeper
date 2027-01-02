@@ -36,8 +36,8 @@ function enPath(nombre: string): string | null {
 }
 
 /** Cómo conseguir permiso de administrador en esta computadora, o null si no hay forma sin terminal. */
-async function via(): Promise<Via | null> {
-  if (SISTEMA !== "linux" || !enPath("apt-get")) return null;
+async function viaAdmin(): Promise<Via | null> {
+  if (SISTEMA !== "linux") return null;
   if (process.getuid?.() === 0) return "root";
   if (esWsl() && process.env.WSL_DISTRO_NAME && enPath("wsl.exe")) return "wsl";
   if (enPath("sudo")) {
@@ -46,6 +46,17 @@ async function via(): Promise<Via | null> {
   }
   if (enPath("pkexec") && (process.env.DISPLAY || process.env.WAYLAND_DISPLAY)) return "pkexec";
   return null;
+}
+
+const via = async () => (enPath("apt-get") ? viaAdmin() : null);
+
+/** Corre un guion de Geeper como administrador (Linux). Nunca recibe texto de fuera. null: no hay cómo pedir permiso aquí. */
+export async function comoAdministrador(guion: string, timeout: number): Promise<{ codigo: number; salida: string; sinPermiso: boolean } | null> {
+  const v = await viaAdmin();
+  if (!v) return null;
+  const [cmd, args] = comandoPara(v, guion);
+  const r = await correr(cmd, args, { permitirFallo: true, timeout, signal: null });
+  return { codigo: r.codigo, salida: `${r.stdout}\n${r.stderr}`, sinPermiso: v === "pkexec" && (r.codigo === 126 || r.codigo === 127) };
 }
 
 function comandoPara(v: Via, guion: string): [string, string[]] {

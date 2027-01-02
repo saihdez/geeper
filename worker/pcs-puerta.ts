@@ -23,7 +23,9 @@ import { SISTEMA } from "@/lib/plataforma";
 import { correr } from "@/lib/proceso";
 import { dirDatos } from "@/lib/rutas";
 import { leerNvidia } from "@/lib/uso-equipo";
+import { correrHf } from "@/lib/hyperframes";
 import { dirTaller, leerEquipo, nombreDeEstaPc, usarCodigo, type Equipo } from "@/servicios/pcs/disco";
+import { dejarEntrar, Entrega, Pedido, recibirClave } from "./pcs-juntar";
 
 /** Sin noticias de quien mandó el trabajo por este rato, se corta: se apagó o lo canceló. */
 const SIN_DUENO_MS = 3 * 60_000;
@@ -68,13 +70,24 @@ function miTarjeta(): Promise<Ficha["tarjeta"]> {
   return tarjeta;
 }
 
+let navegador = { listo: false, mirado: 0 };
+/** Sin el navegador que dibuja los cuadros (recién instalada, «Preparar el estudio» a medias) no puede terminar videos. */
+async function puede(): Promise<string[]> {
+  if (!navegador.listo && Date.now() - navegador.mirado > 60_000) {
+    const r = await correrHf(["browser", "path"], { permitirFallo: true, timeout: 30_000, signal: null }).catch(() => null);
+    const ruta = r?.codigo === 0 ? r.stdout.trim().split("\n").pop() : "";
+    navegador = { listo: !!ruta && (await existe(ruta)), mirado: Date.now() };
+  }
+  return navegador.listo ? [...REPARTIBLES] : [];
+}
+
 async function ficha(e: Equipo): Promise<Ficha> {
   // Publicar y bajar modelos son sólo red: no la ocupan.
   const propios = await db.trabajo.count({ where: { motor: { notIn: ["red", "descargas"] }, OR: [{ estado: "corriendo" }, { estado: "pendiente", OR: [{ noAntesDe: null }, { noAntesDe: { lte: new Date() } }] }] } });
   return {
     id: e.id, nombre: nombreDeEstaPc(), motor: firmaMotor(), sistema: SISTEMA, nucleos: Math.max(1, os.cpus().length), memoria: os.totalmem(),
     tarjeta: await miTarjeta(), discoLibre: await espacioLibre(dirDatos()).then((d) => d.libre, () => null),
-    ayuda: e.ayudar, ocupada: propios > 0 || ayudando(), puede: [...REPARTIBLES],
+    ayuda: e.ayudar, ocupada: propios > 0 || ayudando(), puede: await puede(),
   };
 }
 
@@ -261,12 +274,21 @@ function crearServidor(avisar: (m: string) => void): http.Server {
       // Un navegador siempre manda alguna de éstas: aquí sólo hablan otros Geeper.
       if (!e || req.headers.origin !== undefined || req.headers["sec-fetch-site"] !== undefined) return contestar(403, { error: "No permitido" });
       const ruta = req.url ?? "/";
-      if (req.method === "GET" && ruta === "/pcs/v1/hola") return contestar(200, { geeper: true, protocolo: PROTOCOLO, id: e.id, nombre: nombreDeEstaPc(), grupo: grupoDe(e.clave) } satisfies Hola);
+      if (req.method === "GET" && ruta === "/pcs/v1/hola") return contestar(200, { geeper: true, protocolo: PROTOCOLO, id: e.id, nombre: nombreDeEstaPc(), grupo: grupoDe(e.clave), sola: e.conocidas.length === 0 } satisfies Hola);
       if (req.method === "POST" && ruta === "/pcs/v1/unirse") {
         const u = Union.safeParse(await leerJson(req, null, 1000).catch(() => null));
         if (!u.success || !usarCodigo(u.data.codigo)) return contestar(403, { error: "El código no es correcto o ya venció" });
         avisar("Computadoras: se unió otra al equipo");
         return contestar(200, { clave: e.clave });
+      }
+      if (req.method === "POST" && ruta === "/pcs/v1/juntar") {
+        const p = Pedido.safeParse(await leerJson(req, null, 1000).catch(() => null));
+        const entro = p.success && (await dejarEntrar(req, e, p.data, avisar).catch(() => false));
+        return entro ? contestar(200, { ok: true }) : contestar(403, { error: "No permitido" });
+      }
+      if (req.method === "POST" && ruta === "/pcs/v1/clave") {
+        const x = Entrega.safeParse(await leerJson(req, null, 1000).catch(() => null));
+        return x.success && recibirClave(x.data) ? contestar(200, { ok: true }) : contestar(403, { error: "No permitido" });
       }
       const f = revisarFirma(req.headers, { metodo: req.method ?? "", ruta, yo: e.id, clave: e.clave, ahora: Date.now(), vistos });
       if ("motivo" in f) return contestar(401, { error: f.motivo === "hora" ? "La hora de las dos computadoras no coincide" : "Firma no válida" });
@@ -309,6 +331,7 @@ async function vigilar(avisar: (m: string) => void): Promise<void> {
   // Lo que quedó de un worker que se cortó a mitad: nadie va a volver por eso.
   await fs.rm(path.join(dirTaller(), "trabajos"), { recursive: true, force: true }).catch(() => undefined);
   void miTarjeta();
+  void puede();
   const s = crearServidor(avisar);
   // Un video grande tarda más que los 5 min que Node deja por pedido.
   s.requestTimeout = 0;

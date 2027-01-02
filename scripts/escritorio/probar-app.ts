@@ -62,7 +62,7 @@ export async function probarApp(o: OpcionesPrueba): Promise<string[]> {
   const puerto = await puertoLibre();
   const env = entornoHijos(
     { raiz: o.app, documentos: path.join(tmp, "Documentos"), appData: path.join(tmp, "appdata"), plataforma: process.platform, puerto },
-    { ...process.env, GPU_LOCK: path.join(tmp, "gpu.lock") },
+    { ...process.env, GPU_LOCK: path.join(tmp, "gpu.lock"), GEEPER_SIN_PREPARAR: "1" },
   );
   let salida = "";
   const juntar = (p: ChildProcess) => {

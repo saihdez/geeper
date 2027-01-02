@@ -263,3 +263,9 @@ export function coloresBarraTitulo(fondo: string | null): { color: string; symbo
   const luz = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
   return { color: hex, symbolColor: luz > 0.6 ? "#1c1c1e" : "#f2f2f7", height: ALTO_BARRA_TITULO };
 }
+
+/** El archivo que abre Geeper al iniciar sesión en Linux. En Exec, las comillas y `%` tienen significado propio. */
+export function archivoAutostart(programa: string, argumento: string): string {
+  const ruta = programa.replace(/[\\"`$]/g, "\\$&").replace(/\\/g, "\\\\").replace(/%/g, "%%");
+  return `[Desktop Entry]\nType=Application\nName=Geeper\nExec="${ruta}" ${argumento}\nX-GNOME-Autostart-enabled=true\n`;
+}

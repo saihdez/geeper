@@ -15,7 +15,7 @@ const { crearCodigo, leerEquipo, usarCodigo } = await import("@/servicios/pcs/di
 const { activar, ajustar, salir } = await import("@/servicios/pcs/equipo");
 const { cerrarPuerta, vigilarPuerta } = await import("../worker/pcs-puerta");
 
-const aqui = { nombre: "x", dns: "127.0.0.1", ip: "127.0.0.1", puerto: PUERTO };
+const aqui = { nombre: "x", dns: "127.0.0.1", ip: "127.0.0.1", puerto: PUERTO, mia: true };
 const avisos: string[] = [];
 const firma = (mas: { clave?: string; id?: string; para?: string } = {}) => {
   const e = leerEquipo()!;
@@ -94,6 +94,20 @@ describe("puerta de las computadoras", () => {
     // Lo ya recibido no se vuelve a pedir.
     await expect.poll(() => estadoDe(mandar(encargo({ id: "t3" }))), { timeout: 5000 }).toBe(200);
     await pedir(aqui, "/pcs/v1/trabajos/t3", { metodo: "DELETE", firma: firma() });
+  });
+  it("la clave no se le da a quien la pide, ni se acepta una que nadie pidió", async () => {
+    const antes = leerEquipo()!;
+    const secreto = "s".repeat(36);
+    const juntar = () => pedir(aqui, "/pcs/v1/juntar", { metodo: "POST", cuerpo: { id: "intrusa", nombre: "Intrusa", secreto } }).then((r) => JSON.stringify(r), (e: unknown) => `${(e as InstanceType<typeof Rechazo>).estado} ${String(e)}`);
+    // Va a la dirección de Tailscale, y ahí nadie la espera.
+    const dijo = await juntar();
+    expect(dijo).toMatch(/^403/);
+    expect(dijo).not.toContain(antes.clave);
+    expect(await estadoDe(pedir(aqui, "/pcs/v1/clave", { metodo: "POST", cuerpo: { id: "intrusa", secreto, clave: "x".repeat(43) } }))).toBe(403);
+    ajustar({ juntar: false });
+    expect(await juntar()).toMatch(/^403/);
+    ajustar({ juntar: true });
+    expect(leerEquipo()).toEqual(antes);
   });
   it("al salir del equipo se cierra", async () => {
     await salir();

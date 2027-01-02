@@ -34,6 +34,7 @@ import { avisoDeTrabajo } from "@/lib/avisos";
 import { avisarTelefono, marchaTelefono } from "@/servicios/telefono";
 import type { Companera } from "@/servicios/pcs/equipo";
 import { ayudando, cerrarPuerta, vigilarPuerta } from "./pcs-puerta";
+import { juntarse } from "./pcs-juntar";
 import { correrEnOtraPc, pcParaLoQueEspera, puedeSalir } from "./pcs-reparto";
 import { correrTaller } from "./pcs-taller";
 
@@ -409,6 +410,7 @@ async function main() {
   void reanudarPendientes();
   // Cada 15 s: un trabajo corto no llega a pedirlo.
   const vigiaDespierta = setInterval(() => mantenerDespierta(enCurso.size > 0 || ayudando(), avisar), 15_000);
+  const vigiaJuntar = setInterval(() => void juntarse(avisar).catch((e: unknown) => avisar(`Computadoras: ${mensaje(e)}`)), 8000);
   const vigiaPuerta = setInterval(() => void vigilarPuerta(avisar).catch((e: unknown) => avisar(`Computadoras: ${mensaje(e)}`)), 3000);
   const latidoSistema = setInterval(() => {
     guardarLatidoWorker().catch((e: unknown) => avisar(`No se pudo guardar el latido del worker: ${mensaje(e)} (se reintenta en ${LATIDO_MS / 1000} s)`));
@@ -453,6 +455,7 @@ async function main() {
     clearInterval(vigiaCarpeta);
     clearInterval(vigiaDespierta);
     clearInterval(vigiaPuerta);
+    clearInterval(vigiaJuntar);
     mantenerDespierta(false, avisar);
     // Se espera a que cada trabajo cortado termine (sus procesos salieron, p. ej. gpu-solo ya volvió a
     // encender la IA de MPT, y quedó anotado «interrumpido»), con un tope de 12 s (WRK-07).

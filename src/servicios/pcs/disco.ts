@@ -18,6 +18,8 @@ const Equipo = z.object({
   ayudar: z.boolean(),
   /** Mandar trabajo propio a las otras. */
   repartir: z.boolean(),
+  /** Unirse sola a las de la misma cuenta de Tailscale, y dejarlas entrar. */
+  juntar: z.boolean().default(true),
   /** Las que ya se vieron: para nombrarlas cuando están apagadas. */
   conocidas: z.array(z.object({ id: z.string(), nombre: z.string(), visto: z.string() })).max(50),
 });
@@ -42,7 +44,7 @@ export const leerEquipo = (): Equipo | null => Equipo.safeParse(leer(archivo()))
 export const guardarEquipo = (e: Equipo) => escribirPrivado(archivo(), JSON.stringify(e, null, 2));
 
 export const nuevaClave = () => randomBytes(32).toString("base64url");
-export const equipoNuevo = (): Equipo => ({ id: randomUUID(), clave: nuevaClave(), ayudar: true, repartir: true, conocidas: [] });
+export const equipoNuevo = (): Equipo => ({ id: randomUUID(), clave: nuevaClave(), ayudar: true, repartir: true, juntar: true, conocidas: [] });
 
 /** Cambia sólo `cambio` sobre lo último guardado: la web y el worker escriben el mismo archivo. */
 export function cambiarEquipo(cambio: Partial<Equipo> | ((e: Equipo) => Partial<Equipo>)): Equipo | null {

@@ -3092,7 +3092,7 @@ licencia es AGPL-3.0. No se instaló ni se copió código. En su lugar, «Uso ah
 - En WSL, procesador y memoria son los de Linux. En Mac no hay temperatura; las tarjetas AMD e Intel no se miden.
 - `tests/uso-equipo.test.ts` hace una medida real y va en `pnpm test:escritorio` (Windows, macOS y Linux).
 
-## 166. «Computadoras»: varias PC iguales que se reparten el trabajo, por Tailscale (2027-01-02)
+## 169. «Computadoras»: varias PC iguales que se reparten el trabajo, por Tailscale (2027-01-02)
 
 El plan por fases está en `docs/PLAN-COMPUTADORAS.md`.
 
@@ -3102,8 +3102,17 @@ El plan por fases está en `docs/PLAN-COMPUTADORAS.md`.
   (`firmaMotor`). Con otra versión el video podría salir distinto.
 - **Tailscale** (gratis, el mismo de «Teléfono») hace la red. La puerta escucha sólo en `127.0.0.1:3302` y se publica
   con `tailscale serve --http`: WireGuard ya cifra, y con https el nombre de la PC quedaría en un registro público.
-- **Estar en la red no alcanza para mandar trabajo.** El equipo comparte una clave que pasa con un código de seis
-  cifras (10 minutos, un uso, cinco intentos). Cada pedido y cada respuesta van firmados con ella.
+- **Un solo botón.** «Conectar esta computadora» instala Tailscale si falta (oficial, con su firma comprobada), abre la
+  página para entrar, publica la puerta y deja que Geeper se abra al encender. El permiso del sistema y entrar con la
+  cuenta no se pueden evitar. Una sesión de Tailscale que ya existe no se cambia.
+- **Misma cuenta, mismo equipo.** Las PC de la misma cuenta de Tailscale se unen solas; no cuentan las compartidas por
+  otra persona ni las que llevan etiqueta. La clave no se devuelve a quien la pide: se lleva a la dirección que Tailscale
+  tiene para esa PC. Se apaga con «Unir solas las computadoras de mi cuenta». Quien entre a la cuenta de Tailscale puede
+  entrar al equipo: por eso conviene cuidarla con verificación en dos pasos.
+- **Con otra cuenta, un código** de seis cifras (10 minutos, un uso, cinco intentos). Estar en la red no alcanza para
+  mandar trabajo: cada pedido y cada respuesta van firmados con la clave del equipo.
+- **En la app recién instalada, «Preparar el estudio» empieza solo** (unos 3 GB, con 10 GB libres; `prepararSolo`).
+  Hasta tres aperturas si algo falla. Una PC sin el navegador de los videos no recibe trabajo.
 - **El trabajo ajeno corre en un proceso aparte** con carpeta y base de usar y tirar. No ve los proyectos de esa PC, y
   usa su candado de la tarjeta como cualquier otro trabajo.
 - **Si falla allá, se hace aquí.** Si la otra PC se apaga a mitad, queda «interrumpido» y lo relanza la persona.

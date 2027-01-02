@@ -23,16 +23,29 @@ export interface EstadoApp {
 const ACCIONES = { buscar: "/actualizacion/buscar", instalar: "/actualizacion/instalar", mover: "/actualizacion/mover" } as const;
 export type AccionApp = keyof typeof ACCIONES;
 
-export async function pedirAlControl(accion?: AccionApp, env: Record<string, string | undefined> = process.env): Promise<EstadoApp> {
+type Entorno = Record<string, string | undefined>;
+
+async function llamar(ruta: string, metodo: "GET" | "POST", env: Entorno): Promise<Record<string, unknown> | null> {
   const base = env.GEEPER_CONTROL_URL;
   const clave = env.GEEPER_CONTROL_CLAVE;
-  if (!base || !clave || !/^http:\/\/127\.0\.0\.1:\d+$/.test(base)) return { disponible: false };
-  const r = await fetch(base + (accion ? ACCIONES[accion] : "/actualizacion"), {
-    method: accion ? "POST" : "GET",
+  if (!base || !clave || !/^http:\/\/127\.0\.0\.1:\d+$/.test(base)) return null;
+  const r = await fetch(base + ruta, {
+    method: metodo,
     headers: { "x-geeper-clave": clave },
     signal: AbortSignal.timeout(5000),
   });
-  const cuerpo = (await r.json().catch(() => ({}))) as Omit<EstadoApp, "disponible"> & { error?: string };
+  const cuerpo = (await r.json().catch(() => ({}))) as { error?: string };
   if (!r.ok) throw new Error(cuerpo.error ?? `La app respondió ${r.status}.`);
-  return { disponible: true, ...cuerpo };
+  return cuerpo;
+}
+
+export async function pedirAlControl(accion?: AccionApp, env: Entorno = process.env): Promise<EstadoApp> {
+  const r = await llamar(accion ? ACCIONES[accion] : "/actualizacion", accion ? "POST" : "GET", env);
+  return r ? { disponible: true, ...r } : { disponible: false };
+}
+
+/** ¿Geeper se abre solo al encender la computadora? null fuera de la app instalada. Con `poner`, lo cambia. */
+export async function alEncender(poner?: boolean, env: Entorno = process.env): Promise<boolean | null> {
+  const r = await llamar(poner === undefined ? "/inicio" : `/inicio/${poner ? "si" : "no"}`, poner === undefined ? "GET" : "POST", env);
+  return typeof r?.puesto === "boolean" ? r.puesto : null;
 }

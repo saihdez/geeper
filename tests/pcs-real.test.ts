@@ -87,8 +87,7 @@ describe.skipIf(!pruebasReales || process.platform === "win32")("dos computadora
     for (const p of PLANTILLAS_INICIALES) await (await base()).plantilla.create({ data: p as never });
     encender("a");
     encender("b");
-    await como("a", (m) => m.activar());
-    await como("b", (m) => m.activar());
+    for (const pc of ["a", "b"] as const) await como(pc, async (m) => { await m.activar(); m.ajustar({ juntar: false }); });
   }, 120_000);
 
   afterAll(async () => {
@@ -104,6 +103,16 @@ describe.skipIf(!pruebasReales || process.platform === "win32")("dos computadora
     expect((await como("a", (m) => m.estadoPcs())).equipo).toMatchObject([{ nombre: "Oficina", enLinea: true, porQueNo: null }]);
     expect((await como("b", (m) => m.estadoPcs())).equipo).toMatchObject([{ nombre: "Casa", enLinea: true }]);
   });
+
+  it("con la misma cuenta se unen solas, sin código", async () => {
+    const clave = (pc: Pc) => (JSON.parse(fs.readFileSync(path.join(entorno(pc).GEEPER_DATA!, "_computadoras", "equipo.json"), "utf8")) as { clave: string }).clave;
+    await como("a", (m) => m.ajustar({ juntar: true }));
+    await como("b", async (m) => { await m.salir(); await m.activar(); });
+    const deA = clave("a");
+    expect(clave("b")).not.toBe(deA);
+    await hasta("B entra sola al equipo de A", () => clave("b") === deA, 30_000);
+    await hasta("A la ve lista", async () => (await como("a", (m) => m.estadoPcs())).equipo.some((p) => p.nombre === "Oficina" && p.enLinea && p.porQueNo === null));
+  }, 60_000);
 
   it("el segundo video se hace en la otra y vuelve entero", async () => {
     const ids = [await crearVideo("uno"), await crearVideo("dos")];

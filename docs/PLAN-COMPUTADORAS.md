@@ -5,7 +5,8 @@ sus videos salen antes. Costo: US$0 al mes.
 
 ## Cómo funciona
 
-1. Cada PC tiene Geeper y Tailscale, con la misma cuenta. En Sistema → Computadoras se activa y se une con un código.
+1. En cada PC se instala Geeper y se toca «Conectar esta computadora» (Sistema → Computadoras). Geeper instala Tailscale,
+   abre la página para entrar y, con la misma cuenta, las PC se unen solas.
 2. El worker mira su fila. Si un trabajo que se puede repartir tendría que esperar, pregunta a las demás cómo están.
 3. Lo manda a la PC libre más fuerte que tenga la misma versión, con una copia de los archivos que necesita.
 4. La otra lo hace aparte, avisa cómo va y devuelve el resultado. Aquí se comprueba, se guarda y se borra allá.
@@ -19,6 +20,8 @@ El trabajo sigue siendo una fila de la base de la PC que lo pidió: se ve, se ca
 | Lo que se dicen, la firma y a quién conviene mandar | `src/lib/pcs.ts` |
 | Tailscale (también lo usa «Teléfono») | `src/lib/tailscale.ts` |
 | Encontrarse, unirse, estado | `src/servicios/pcs/` |
+| El botón: instalar, entrar y conectar | `src/servicios/pcs/conectar.ts` |
+| Unirse solas con la misma cuenta | `worker/pcs-juntar.ts` |
 | La puerta por donde entran las demás | `worker/pcs-puerta.ts` |
 | Hacer un trabajo ajeno, aislado | `worker/pcs-taller.ts` |
 | Mandar uno propio y traer el resultado | `worker/pcs-reparto.ts` |
@@ -37,7 +40,7 @@ Para sumar un tipo de trabajo: su entrada en `REPARTIBLES`, cómo se arma el ped
 
 ## Fases
 
-**1. Bases (hecha).** Red, unión, puerta firmada, pantalla y el primer trabajo: el paso final del video
+**1. Bases (hecha).** Un botón que instala y conecta, unión sola con la misma cuenta, puerta firmada, pantalla y el primer trabajo: el paso final del video
 (`render.entregar`, con su revisión de calidad).
 
 **2. Probar con las PC reales.** Antes de sumar más: unir la Mac con una Windows, mandar un video en cada sentido y

@@ -1,5 +1,5 @@
 /**
- * «Computadoras»: varias PC con Geeper que se reparten el trabajo (docs/PLAN-COMPUTADORAS.md, DECISIONES.md §166).
+ * «Computadoras»: varias PC con Geeper que se reparten el trabajo (docs/PLAN-COMPUTADORAS.md, DECISIONES.md §169).
  * Aquí va lo puro: qué se dicen, cómo se firma cada pedido y a cuál conviene mandarle un trabajo.
  *
  * Todas son iguales: no hay una central. Cada una reparte lo suyo y ayuda a las demás. Las del mismo equipo comparten
@@ -35,7 +35,9 @@ const Id = z.string().regex(/^[\w-]{1,64}$/);
 const Nombre = z.string().trim().min(1).max(80);
 
 /** Lo único que se dice sin firma: para encontrarse. `grupo` es una huella de la clave, no la clave. */
-export const Hola = z.object({ geeper: z.literal(true), protocolo: z.number().int(), id: Id, nombre: Nombre, grupo: z.string().regex(/^[a-f0-9]{16}$/) });
+export const Hola = z.object({ geeper: z.literal(true), protocolo: z.number().int(), id: Id, nombre: Nombre, grupo: z.string().regex(/^[a-f0-9]{16}$/),
+  /** Todavía no tiene compañeras. */
+  sola: z.boolean() });
 export type Hola = z.infer<typeof Hola>;
 
 export const Ficha = z.object({
@@ -147,6 +149,9 @@ export function revisarFirma(h: Cabeceras, p: { metodo: string; ruta: string; yo
   if (!p.vistos.nuevo(pedido.nonce, p.ahora)) return { motivo: "firma" };
   return { de: pedido.de, nonce: pedido.nonce, cuerpo: pedido.cuerpo };
 }
+
+/** De dos PC de la misma cuenta, cuál entra al equipo de la otra: la que está sola y, si las dos lo están, la de id mayor. */
+export const debeEntrar = (yo: string, otra: Pick<Hola, "id" | "sola">): boolean => !otra.sola || otra.id < yo;
 
 // ---------- El código para unirse ----------
 

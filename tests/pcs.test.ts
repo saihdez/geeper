@@ -1,7 +1,9 @@
 /** «Computadoras»: lo puro (firma, código, a quién se le manda) y lo que se lee de Tailscale. */
 import { describe, expect, it } from "vitest";
-import { cabecerasFirma, CODIGO_VALE_MS, elegirPc, MARGEN_RELOJ_MS, MAX_INTENTOS_CODIGO, porQueNo, probarCodigo, revisarFirma, RutaAjena, sha256, Vistos, type Ficha } from "@/lib/pcs";
+import { cabecerasFirma, CODIGO_VALE_MS, debeEntrar, elegirPc, MARGEN_RELOJ_MS, MAX_INTENTOS_CODIGO, porQueNo, probarCodigo, revisarFirma, RutaAjena, sha256, Vistos, type Ficha } from "@/lib/pcs";
 import { leerEstado, queHayEn } from "@/lib/tailscale";
+import { firmadoPorTailscale, instaladorPara } from "@/servicios/pcs/conectar";
+import { archivoAutostart } from "../escritorio/reglas";
 
 const AHORA = 1_800_000_000_000;
 const CLAVE = "k".repeat(43);
@@ -81,7 +83,14 @@ describe("Tailscale", () => {
     const e = leerEstado(`${s}\n# aviso`);
     expect(e.estado).toBe("listo");
     expect(e.yo?.ip).toBe("100.1.1.1");
-    expect(e.otras).toEqual([{ nombre: "PC", dns: "pc.red.ts.net", ip: "100.1.1.2", enLinea: false }]);
+    expect(e.otras).toEqual([{ nombre: "PC", dns: "pc.red.ts.net", ip: "100.1.1.2", enLinea: false, mia: false }]);
+  });
+  it("sabe cuáles son de la misma cuenta: ni compartidas, ni con etiqueta, ni de otra persona", () => {
+    const nodo = (n: string, mas: object) => ({ HostName: n, DNSName: `${n}.red.ts.net.`, OS: "windows", TailscaleIPs: ["100.1.1.9"], Online: true, UserID: 7, ...mas });
+    const con = (self: object) => leerEstado(JSON.stringify({ BackendState: "Running", Self: nodo("yo", self), Peer: { a: nodo("mia", {}), b: nodo("ajena", { UserID: 8 }), c: nodo("servidor", { Tags: ["tag:x"] }) } })).otras.filter((o) => o.mia).map((o) => o.nombre);
+    expect(con({})).toEqual(["mia"]);
+    expect(con({ UserID: undefined })).toEqual([]);
+    expect(con({ Tags: ["tag:x"] })).toEqual([]);
   });
   it("sin sesión o sin respuesta, no está conectado", () => {
     expect(leerEstado(JSON.stringify({ BackendState: "NeedsLogin", Self: yo })).estado).toBe("sin-conectar");
@@ -94,4 +103,31 @@ describe("Tailscale", () => {
     expect(queHayEn(serve("http://127.0.0.1:9000"), 3302, "http://127.0.0.1:3302")).toBe("ocupado");
     expect(queHayEn(JSON.stringify({ TCP: { 3302: { TCPForward: "x" } } }), 3302, "http://127.0.0.1:3302")).toBe("ocupado");
   });
+});
+
+it("dos PC solas de la misma cuenta eligen lo mismo: entra una sola", () => {
+  expect([debeEntrar("a", { id: "b", sola: true }), debeEntrar("b", { id: "a", sola: true })]).toEqual([false, true]);
+  // Con un equipo ya hecho, entra la que está sola, sea cual sea su id.
+  expect(debeEntrar("a", { id: "b", sola: false })).toBe(true);
+});
+
+describe("instalar Tailscale", () => {
+  it("elige el instalador oficial de cada equipo, y nada con una ruta rara", () => {
+    const lista = { MSIs: { amd64: "tailscale-setup-1.106.6-amd64.msi", arm64: "tailscale-setup-1.106.6-arm64.msi" }, MacZips: { "universal-package": "Tailscale-1.106.7-macos.pkg" } };
+    expect(instaladorPara("windows", "x64", lista)).toBe("tailscale-setup-1.106.6-amd64.msi");
+    expect(instaladorPara("wsl", "arm64", lista)).toBe("tailscale-setup-1.106.6-arm64.msi");
+    expect(instaladorPara("mac", "arm64", lista)).toBe("Tailscale-1.106.7-macos.pkg");
+    expect(instaladorPara("windows", "x64", { MSIs: { amd64: "../../otro/x.msi" } })).toBeNull();
+    expect(instaladorPara("mac", "arm64", null)).toBeNull();
+  });
+  it("en Mac sólo vale la firma de Tailscale Inc.", () => {
+    const firma = (n: string) => `   Certificate Chain:\n    1. ${n}\n       Expires: 2028\n    2. Developer ID Certification Authority\n`;
+    expect(firmadoPorTailscale(firma("Developer ID Installer: Tailscale Inc. (W5364U7YZB)"))).toBe(true);
+    expect(firmadoPorTailscale(firma("Developer ID Installer: Otra (ABCDE12345)"))).toBe(false);
+    expect(firmadoPorTailscale(firma("Developer ID Installer: Tailscale Inc. (ABCDE12345)"))).toBe(false);
+  });
+});
+
+it("en Linux, el arranque aguanta rutas con espacios y signos", () => {
+  expect(archivoAutostart("/home/ana/Mis apps/Geeper 100%.AppImage", "--al-encender")).toContain('Exec="/home/ana/Mis apps/Geeper 100%%.AppImage" --al-encender\n');
 });

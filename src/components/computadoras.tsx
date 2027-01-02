@@ -3,26 +3,30 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { useFraseServidor } from "@/i18n/textos";
-import type { EstadoPcs, PcEnPantalla } from "@/servicios/pcs/equipo";
+import { INSTALADOR_LINUX, INSTALADOR_MAC, INSTALADOR_WINDOWS } from "@/lib/web";
+import type { EstadoPantalla } from "@/servicios/pcs/conectar";
+import type { PcEnPantalla } from "@/servicios/pcs/equipo";
 import { Aviso, Cargando, haceCuanto, hora, postJson, useSondeo } from "./comun";
 
-const BAJAR_TAILSCALE = "https://tailscale.com/download";
+const INSTALADORES = [["Windows", INSTALADOR_WINDOWS], ["Mac", INSTALADOR_MAC], ["Linux", INSTALADOR_LINUX]] as const;
+const MAC = typeof navigator !== "undefined" && /mac/i.test(navigator.platform);
 type Hacer = <T>(cuerpo: { accion: string } & Record<string, unknown>) => Promise<T | null>;
 
-/** Sin Tailscale, sin conectar o sin activar: lo único que falta hacer. */
-function Empezar({ e, ocupado, hacer }: { e: EstadoPcs; ocupado: boolean; hacer: Hacer }) {
+/** Un solo botón: instala, pide entrar con la cuenta y conecta. Mientras tanto dice qué está pasando. */
+function Empezar({ e, ocupado, hacer }: { e: EstadoPantalla; ocupado: boolean; hacer: Hacer }) {
   const t = useTranslations("ajustes.computadoras");
-  const [permiso, setPermiso] = useState<string | null>(null);
+  const c = e.conexion && !e.conexion.error ? e.conexion : null;
   return (
     <div className="tarjeta space-y-3 p-4 text-sm">
-      <p className="text-tenue">{t("privado")}</p>
-      {e.tailscale === "falta" && <p>{t("falta")} <a href={BAJAR_TAILSCALE} target="_blank" rel="noreferrer" className="underline">{t("bajar")}</a></p>}
-      {e.tailscale === "sin-conectar" && <p>{t("sinConectar")}</p>}
-      {permiso && <p>{t("permiso")} <a href={permiso} target="_blank" rel="noreferrer" className="underline">{t("abrirPermiso")}</a></p>}
-      <button
-        type="button" className="boton boton-primario" disabled={ocupado || e.tailscale !== "listo"}
-        onClick={() => void hacer<{ permiso: string | null }>({ accion: "activar" }).then((r) => setPermiso(r?.permiso ?? null))}
-      >{t(ocupado ? "activando" : "activar")}</button>
+      <p className="max-w-prose">{t("comoEs")}</p>
+      {e.tailscale === "falta" && !c && <p className="max-w-prose text-tenue">{t("instalara")}</p>}
+      <div role="status" className="space-y-2 empty:hidden">
+        {c && <p className="font-medium">{t(`paso.${c.paso}`, { pct: c.pct })}</p>}
+        {c && MAC && (c.paso === "instalando" || c.paso === "entrando") && <p className="text-tenue">{t("avisoMac")}</p>}
+      </div>
+      {c?.enlace && <a href={c.enlace} target="_blank" rel="noreferrer" className="boton inline-block">{t("abrirPagina")}</a>}
+      <button type="button" className="boton boton-primario block" disabled={ocupado || !!c} onClick={() => void hacer({ accion: "conectar" })}>{t(c ? "conectando" : "conectar")}</button>
+      <p className="max-w-prose text-xs text-tenue">{t("privado")}</p>
     </div>
   );
 }
@@ -81,7 +85,7 @@ function Opcion({ texto, puesta, ocupado, cambiar }: { texto: string; puesta: bo
   );
 }
 
-function Equipo({ e, ocupado, hacer }: { e: EstadoPcs; ocupado: boolean; hacer: Hacer }) {
+function Equipo({ e, ocupado, hacer }: { e: EstadoPantalla; ocupado: boolean; hacer: Hacer }) {
   const t = useTranslations("ajustes.computadoras");
   const [codigo, setCodigo] = useState<{ codigo: string; vence: string; antes: number } | null>(null);
   const [unida, setUnida] = useState(false);
@@ -96,7 +100,8 @@ function Equipo({ e, ocupado, hacer }: { e: EstadoPcs; ocupado: boolean; hacer: 
         {unida && juntas > 0 && <Aviso tipo="ok">{t("unida")}</Aviso>}
       </div>
       {juntas > 0 && <ul className="space-y-2">{e.equipo.map((pc) => <Compu key={pc.id} pc={pc} ocupado={ocupado} olvidar={() => void hacer({ accion: "olvidar", id: pc.id })} />)}</ul>}
-      {!juntas && !esperando && <p className="max-w-prose text-sm text-tenue">{t("sola")}</p>}
+      {!juntas && !esperando && <p className="max-w-prose text-sm">{t("sola")}</p>}
+      {!esperando && <p className="text-sm text-tenue">{t("sinGeeper")} {INSTALADORES.map(([n, url], i) => <span key={n}>{i > 0 && " · "}<a href={url} className="underline">{n}</a></span>)}</p>}
       {/* Con un equipo ya hecho no se pasa a otro: primero hay que salir. */}
       {!juntas && !esperando && e.encontradas.length > 0 && (
         <ul className="space-y-2">{e.encontradas.map((pc) => <Encontrada key={pc.id} pc={pc} ocupado={ocupado} unir={(c) => void hacer({ accion: "unirse", id: pc.id, codigo: c }).then((r) => setUnida(r !== null))} />)}</ul>
@@ -111,10 +116,12 @@ function Equipo({ e, ocupado, hacer }: { e: EstadoPcs; ocupado: boolean; hacer: 
       <button
         type="button" className="boton" disabled={ocupado || !e.lista}
         onClick={() => void hacer<{ codigo: string; vence: string }>({ accion: "codigo" }).then((r) => r && setCodigo({ ...r, antes: juntas }))}
-      >{t(esperando ? "otroCodigo" : "agregar")}</button>
+      >{t(esperando ? "otroCodigo" : "conCodigo")}</button>
       <div>
         <Opcion texto={t("repartir")} puesta={e.repartir} ocupado={ocupado} cambiar={(repartir) => void hacer({ accion: "ajustar", repartir })} />
         <Opcion texto={t("ayudar")} puesta={e.ayudar} ocupado={ocupado} cambiar={(ayudar) => void hacer({ accion: "ajustar", ayudar })} />
+        <Opcion texto={t("juntar")} puesta={e.juntar} ocupado={ocupado} cambiar={(juntar) => void hacer({ accion: "ajustar", juntar })} />
+        {e.alEncender !== null && <Opcion texto={t("alEncender")} puesta={e.alEncender} ocupado={ocupado} cambiar={(si) => void hacer({ accion: "al-encender", si })} />}
       </div>
       <p className="max-w-prose text-xs text-tenue">{t("queReparte")} {t("perdida")}</p>
       <button type="button" className="boton" disabled={ocupado} onClick={() => { if (confirm(t("confirmarSalir"))) void hacer({ accion: "salir" }); }}>{t("salir")}</button>
@@ -125,7 +132,7 @@ function Equipo({ e, ocupado, hacer }: { e: EstadoPcs; ocupado: boolean; hacer: 
 export function Computadoras() {
   const t = useTranslations("ajustes.computadoras");
   const fr = useFraseServidor();
-  const { datos: e, error: errorSondeo, recargar } = useSondeo<EstadoPcs>("/api/pcs", 5000);
+  const { datos: e, error: errorSondeo, recargar } = useSondeo<EstadoPantalla>("/api/pcs", (d) => (d?.conexion && !d.conexion.error ? 1500 : 5000));
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -150,6 +157,7 @@ export function Computadoras() {
         <h2 className="font-medium">{t("titulo")}</h2>
         <p className="max-w-prose text-sm text-tenue">{t("ayuda")}</p>
       </div>
+      {e.conexion?.error && <Aviso tipo="error">{fr(e.conexion.error)}</Aviso>}
       {error && <Aviso tipo="error">{fr(error)}</Aviso>}
       {e.activa ? <Equipo e={e} ocupado={ocupado} hacer={hacer} /> : <Empezar e={e} ocupado={ocupado} hacer={hacer} />}
     </section>

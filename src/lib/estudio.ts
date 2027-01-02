@@ -20,6 +20,7 @@ import os from "node:os";
 import path from "node:path";
 import { asegurarYunet, PYTHON_CARAS } from "./caras";
 import { asegurarModeloProfundidad, DEPTH_ANYTHING, rutaModeloProfundidad } from "./profundidad";
+import { espacioLibre } from "./espacio";
 import { correrHf } from "./hyperframes";
 import { hayGeneradorPropio } from "./imagen-local";
 import { estadoInstalacion as estadoPhotocraft, iniciarInstalacion as iniciarPhotocraft, type EstadoInstalacion } from "./instalar-photocraft";
@@ -386,6 +387,32 @@ export function prepararEstudio(): EstadoEstudio {
     m.enCurso = null;
   });
   return m.estado;
+}
+
+/** Lo que baja la primera vez, con margen para trabajar después. */
+const LUGAR_PARA_PREPARAR = 10e9;
+const MAX_SOLO = 3;
+
+/**
+ * En una instalación nueva el estudio se prepara solo al abrir Geeper: nadie tiene que buscar el botón. Si queda algo
+ * sin instalar (sin internet, por ejemplo) prueba en las siguientes aperturas, hasta tres veces.
+ */
+export async function prepararSolo(): Promise<void> {
+  if (!ESCRITORIO || process.env.GEEPER_SIN_PREPARAR === "1") return;
+  const marca = path.join(ESTUDIO, "preparado-solo.json");
+  const antes = await fs.readFile(marca, "utf8").then((t) => JSON.parse(t) as { listo?: boolean; veces?: number }, () => ({ listo: false, veces: 0 })).catch(() => ({ listo: false, veces: 0 }));
+  const veces = Number(antes.veces) || 0;
+  if (antes.listo || veces >= MAX_SOLO) return;
+  const falta = (e: EstadoEstudio) => e.pasos.some((p) => p.estado === "falta" || p.estado === "error");
+  let e = await revisarEstudio();
+  await fs.mkdir(ESTUDIO, { recursive: true });
+  if (falta(e)) {
+    const { libre } = await espacioLibre(ESTUDIO).catch(() => ({ libre: Infinity }));
+    if (libre < LUGAR_PARA_PREPARAR) return;
+    prepararEstudio();
+    e = await esperarEstudio();
+  }
+  await fs.writeFile(marca, JSON.stringify({ listo: !falta(e), veces: veces + 1 }));
 }
 
 /** Espera a que termine la preparación en curso (scripts y pruebas). */

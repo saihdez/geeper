@@ -511,5 +511,12 @@
   "sistemaErrPcsPermisoLinux": "Tailscale needs permission for this. Open a terminal, type: sudo tailscale set --operator=$USER and try again.",
   "sistemaPcsInterrumpido": "Interrupted: {nombre} stopped responding halfway through. Run it again whenever you like.",
   "sistemaPcsEnviando": "Sending to {nombre}",
-  "sistemaPcsTrayendo": "Bringing back the finished video"
+  "sistemaPcsTrayendo": "Bringing back the finished video",
+  "sistemaErrPcsNoBajo": "Tailscale could not be downloaded. Check your internet and try again.",
+  "sistemaErrPcsNoOriginal": "What was downloaded is not the original Tailscale, so it was not installed.",
+  "sistemaErrPcsNoPermiso": "Permission to install Tailscale was not given. Try again and accept it.",
+  "sistemaErrPcsNoInstalo": "Tailscale could not be installed. Install it from tailscale.com and try again.",
+  "sistemaErrPcsNoEntro": "Time ran out to sign in to Tailscale. Try again.",
+  "sistemaErrPcsNoConecto": "This computer could not be connected. Try again.",
+  "sistemaErrAlEncender": "Could not change whether Geeper opens when the computer turns on."
 }

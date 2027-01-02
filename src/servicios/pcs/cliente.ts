@@ -11,7 +11,7 @@ import { estadoTailscale, type EquipoTailscale } from "@/lib/tailscale";
 import type { Equipo } from "./disco";
 
 /** Dónde escucha una PC. Se entra por la IP y el nombre va en Host: desde WSL no siempre se resuelven los nombres. */
-export interface Direccion { nombre: string; dns: string; ip: string; puerto: number }
+export interface Direccion { nombre: string; dns: string; ip: string; puerto: number; /** De la misma cuenta de Tailscale. */ mia: boolean }
 
 /** La otra PC no contestó (apagada, sin red) o lo que contestó no es de una PC del equipo. */
 export class SinRespuesta extends Error {}
@@ -20,7 +20,7 @@ export class Rechazo extends Error {
   constructor(readonly estado: number, mensaje: string) { super(mensaje); }
 }
 
-export const direccionDe = (e: EquipoTailscale): Direccion => ({ nombre: e.nombre, dns: e.dns, ip: e.ip, puerto: puertoPcs() });
+export const direccionDe = (e: EquipoTailscale): Direccion => ({ nombre: e.nombre, dns: e.dns, ip: e.ip, puerto: puertoPcs(), mia: e.mia });
 
 /**
  * Las PC encendidas de la red privada. GEEPER_PCS_VECINAS («127.0.0.1:3402,…») es sólo para probar dos Geeper en el
@@ -28,7 +28,7 @@ export const direccionDe = (e: EquipoTailscale): Direccion => ({ nombre: e.nombr
  */
 export async function direcciones(): Promise<Direccion[]> {
   const prueba = process.env.GEEPER_PCS_VECINAS;
-  if (prueba) return prueba.split(",").map((v) => { const [ip, puerto] = v.trim().split(":"); return { nombre: v, dns: ip!, ip: ip!, puerto: Number(puerto) }; });
+  if (prueba) return prueba.split(",").map((v) => { const [ip, puerto] = v.trim().split(":"); return { nombre: v, dns: ip!, ip: ip!, puerto: Number(puerto), mia: true }; });
   return (await estadoTailscale()).otras.filter((o) => o.enLinea).map(direccionDe);
 }
 

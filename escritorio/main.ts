@@ -27,6 +27,7 @@ import { abrirCarpeta as abrirEnExplorador } from "../src/lib/explorador";
 import { abrirParaPersona } from "./navegador";
 import { esInicioLogin, pasoLogin } from "./oauth";
 import {
+  archivoAutostart,
   AvisoArranque,
   coloresBarraTitulo,
   comoRematar,
@@ -59,6 +60,7 @@ function sandboxBloqueado(): boolean {
 if (process.platform === "linux" && process.env.APPIMAGE && sandboxBloqueado()) app.commandLine.appendSwitch("no-sandbox");
 
 let ventana: BrowserWindow | null = null;
+let primeraVentana = true;
 let saliendo = false;
 /** Los hijos ya se detuvieron: `before-quit` deja cerrar la app. */
 let cerrado = false;
@@ -130,6 +132,24 @@ function estadoActualizacion() {
   return { version: app.getVersion(), sePuede: !!canal, fase, nueva: versionNueva ?? versionLista, progreso, revisado, mover: faltaMover, pideClave: paquete === "deb" };
 }
 
+// ---------- Abrirse al encender la computadora (Sistema → Computadoras) ----------
+
+const AL_ENCENDER = "--al-encender";
+const archivoInicioLinux = () => path.join(process.env.XDG_CONFIG_HOME || path.join(app.getPath("home"), ".config"), "autostart", "geeper.desktop");
+const seAbreSolo = (): boolean => (process.platform === "linux" ? fs.existsSync(archivoInicioLinux()) : app.getLoginItemSettings({ args: [AL_ENCENDER] }).openAtLogin);
+
+function abrirseSolo(si: boolean): void {
+  if (process.platform !== "linux") return app.setLoginItemSettings({ openAtLogin: si, args: [AL_ENCENDER] });
+  const archivo = archivoInicioLinux();
+  if (!si) return fs.rmSync(archivo, { force: true });
+  fs.mkdirSync(path.dirname(archivo), { recursive: true });
+  // El AppImage corre desde una carpeta que cambia cada vez: APPIMAGE dice dónde está de verdad.
+  fs.writeFileSync(archivo, archivoAutostart(process.env.APPIMAGE || process.execPath, AL_ENCENDER));
+}
+
+/** La abrió el sistema, no la persona: no se le pone delante. */
+const abiertaPorElSistema = () => process.argv.includes(AL_ENCENDER) || (process.platform === "darwin" && app.getLoginItemSettings().wasOpenedAtLogin);
+
 /**
  * Control local para la web (Configuración → Actualizaciones): GET /actualizacion, POST /actualizacion/buscar,
  * POST /actualizacion/instalar y POST /actualizacion/mover (macOS). Escucha sólo en 127.0.0.1, en un puerto libre, y pide la clave de este arranque.
@@ -169,6 +189,17 @@ function abrirControl(): Promise<void> {
         return responder(500, { error: "No se pudo pasar Geeper a Aplicaciones. Arrástralo tú a esa carpeta y ábrelo desde ahí." });
       }
       return responder(200, { ...estadoActualizacion(), reiniciando: true });
+    }
+    if (ruta === "/inicio" && req.method === "GET") return responder(200, { puesto: app.isPackaged ? seAbreSolo() : null });
+    if ((ruta === "/inicio/si" || ruta === "/inicio/no") && req.method === "POST") {
+      if (!app.isPackaged) return responder(200, { puesto: null });
+      try {
+        abrirseSolo(ruta === "/inicio/si");
+      } catch (e) {
+        console.error(e);
+        return responder(500, { error: "No se pudo cambiar si Geeper se abre al encender la computadora." });
+      }
+      return responder(200, { puesto: seAbreSolo() });
     }
     responder(404, { error: "no existe" });
   });
@@ -319,7 +350,9 @@ function crearVentana(): void {
     ...(process.platform === "darwin" ? {} : { titleBarStyle: "hidden" as const, titleBarOverlay: coloresBarraTitulo(null), autoHideMenuBar: true }),
     webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false },
   });
-  ventana.once("ready-to-show", () => ventana?.show());
+  const discreta = primeraVentana && abiertaPorElSistema();
+  primeraVentana = false;
+  ventana.once("ready-to-show", () => (discreta ? ventana?.minimize() : ventana?.show()));
   // La página avisa su color con <meta name="theme-color"> (src/components/tema.tsx): los botones lo siguen.
   ventana.webContents.on("did-change-theme-color", (_e, color) => {
     if (process.platform !== "darwin") ventana?.setTitleBarOverlay(coloresBarraTitulo(color));

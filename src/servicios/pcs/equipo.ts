@@ -69,6 +69,7 @@ export interface EstadoPcs {
   nombre: string;
   ayudar: boolean;
   repartir: boolean;
+  juntar: boolean;
   equipo: PcEnPantalla[];
   /** Otras con Geeper en la red privada, para unirse. */
   encontradas: { id: string; nombre: string }[];
@@ -82,12 +83,12 @@ export async function estadoPcs(): Promise<EstadoPcs> {
   const e = leerEquipo();
   const nombre = nombreDeEstaPc();
   const tailscale = process.env.GEEPER_PCS_VECINAS ? "listo" : (await estadoTailscale()).estado;
-  if (!e) return { tailscale, activa: false, lista: false, nombre, ayudar: true, repartir: true, equipo: [], encontradas: [] };
-  const aqui: Direccion = { nombre, dns: "127.0.0.1", ip: "127.0.0.1", puerto: puertoPcs() };
+  if (!e) return { tailscale, activa: false, lista: false, nombre, ayudar: true, repartir: true, juntar: true, equipo: [], encontradas: [] };
+  const aqui: Direccion = { nombre, dns: "127.0.0.1", ip: "127.0.0.1", puerto: puertoPcs(), mia: true };
   const [{ companeras, otras }, mia] = await Promise.all([buscar(e), saludar(aqui)]);
   const vivas = new Set(companeras.map((c) => c.ficha.id));
   return {
-    tailscale, activa: true, lista: mia?.hola.id === e.id, nombre, ayudar: e.ayudar, repartir: e.repartir,
+    tailscale, activa: true, lista: mia?.hola.id === e.id, nombre, ayudar: e.ayudar, repartir: e.repartir, juntar: e.juntar,
     equipo: [
       ...companeras.sort((a, b) => fuerza(b.ficha) - fuerza(a.ficha)).map(comoPantalla),
       ...(leerEquipo()?.conocidas ?? []).filter((c) => !vivas.has(c.id)).map((c) => ({ id: c.id, nombre: c.nombre, enLinea: false, visto: c.visto, sistema: null, tarjeta: null, nucleos: null, porQueNo: null })),
@@ -138,7 +139,7 @@ export async function unirse(id: string, codigo: string): Promise<void> {
   cambiarEquipo({ clave });
 }
 
-export function ajustar(cambio: Partial<Pick<Equipo, "ayudar" | "repartir">>): void {
+export function ajustar(cambio: Partial<Pick<Equipo, "ayudar" | "repartir" | "juntar">>): void {
   exigirEquipo();
   cambiarEquipo(cambio);
 }
