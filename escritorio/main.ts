@@ -321,9 +321,12 @@ function crearVentana(): void {
   ventana.webContents.on("did-change-theme-color", (_e, color) => {
     if (process.platform !== "darwin") ventana?.setTitleBarOverlay(coloresBarraTitulo(color));
   });
-  // Lo que sale de Geeper (GitHub, redes, «en otra pestaña») y la tele se abren en el navegador.
+  // Lo que sale de Geeper (GitHub, redes, «en otra pestaña») se abre en el navegador; la tele, en su propia ventana.
   ventana.webContents.setWindowOpenHandler(({ url: destino }) => {
-    if (esDeGeeper(url, destino) && !destino.includes("/craft/") && new URL(destino).pathname !== "/tv/tele") return { action: "allow" };
+    if (esDeGeeper(url, destino) && new URL(destino).pathname === "/tv/tele") {
+      return { action: "allow", overrideBrowserWindowOptions: { useContentSize: true, minWidth: 480, minHeight: 340, backgroundColor: "#000000", autoHideMenuBar: true } };
+    }
+    if (esDeGeeper(url, destino) && !destino.includes("/craft/")) return { action: "allow" };
     if (abrirFuera(destino)) void shell.openExternal(destino);
     return { action: "deny" };
   });

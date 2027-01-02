@@ -5,6 +5,7 @@
  */
 import { createElement, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import { cerrarPedazo, momento, pedazoEnDuracion, type Repetir } from "@/lib/repetir";
 import { archivo, Aviso, segundos } from "./comun";
 
 interface Vista {
@@ -20,6 +21,9 @@ interface Player extends HTMLElement {
   currentTime: number;
   duration: number;
   ready: boolean;
+  loop: boolean;
+  rangeStart: number | null;
+  rangeEnd: number | null;
   seek(t: number): void;
   play(): void;
   pause(): void;
@@ -82,6 +86,9 @@ export function VistaEnVivo({ proyectoId, version, irA }: { proyectoId: string; 
   const lugar = useRef<HTMLDivElement>(null);
   const [fuera, setFuera] = useState(false);
   const [sinFlotante, setSinFlotante] = useState(false);
+  const [repetir, setRepetir] = useState<Repetir>(null);
+  const [corto, setCorto] = useState(false);
+  const elPlayer = () => caja.current?.querySelector("hyperframes-player") as Player | null | undefined;
 
   useEffect(() => {
     const el = lugar.current;
@@ -113,8 +120,51 @@ export function VistaEnVivo({ proyectoId, version, irA }: { proyectoId: string; 
     };
   }, [proyectoId, version]);
 
+  // «Repetir un pedazo»: el tramo se le pone también al player nuevo que se monta al guardar un cambio.
+  const pedazo = vista ? pedazoEnDuracion(repetir, vista.duracion) : null;
+  const desdePedazo = pedazo?.desde ?? null;
+  const hastaPedazo = pedazo?.hasta ?? null;
   useEffect(() => {
-    const el = caja.current?.querySelector("hyperframes-player") as Player | null | undefined;
+    const el = elPlayer();
+    if (!el) return;
+    const activo = desdePedazo !== null && hastaPedazo !== null;
+    el.rangeStart = activo ? desdePedazo : null;
+    el.rangeEnd = activo ? hastaPedazo : null;
+    el.loop = activo;
+  }, [desdePedazo, hastaPedazo, vista, listo]);
+
+  // Un salto a otra escena manda sobre la repetición: si no, el player no saldría del pedazo.
+  const vezIrA = irA?.vez;
+  const [vezVista, setVezVista] = useState(vezIrA);
+  if (vezIrA !== vezVista) {
+    setVezVista(vezIrA);
+    setRepetir(null);
+    setCorto(false);
+  }
+
+  function empezarPedazo() {
+    setCorto(false);
+    setRepetir({ desde: elPlayer()?.currentTime ?? 0, hasta: null });
+  }
+
+  function terminarPedazo() {
+    const el = elPlayer();
+    if (!el || !repetir) return;
+    const nuevo = cerrarPedazo(repetir.desde, el.currentTime);
+    setCorto(!nuevo);
+    if (!nuevo) return;
+    setRepetir(nuevo);
+    el.seek(nuevo.desde);
+    el.play();
+  }
+
+  function dejarDeRepetir() {
+    setCorto(false);
+    setRepetir(null);
+  }
+
+  useEffect(() => {
+    const el = elPlayer();
     if (!el || !vista) return;
     const desde = tiempo.current;
     const clave = `${vista.ruta}-${vista.version}`;
@@ -179,6 +229,22 @@ export function VistaEnVivo({ proyectoId, version, irA }: { proyectoId: string; 
             onClick={() => setSinFlotante(true)}>×</button>
         )}
       </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        {!pedazo && <button type="button" className="boton" onClick={empezarPedazo}>{t("repetir.empezar")}</button>}
+        {pedazo && pedazo.hasta === null && (
+          <>
+            <button type="button" className="boton boton-primario" onClick={terminarPedazo}>{t("repetir.hastaAqui")}</button>
+            <button type="button" className="boton" onClick={dejarDeRepetir}>{t("repetir.cancelar")}</button>
+          </>
+        )}
+        {pedazo && pedazo.hasta !== null && <button type="button" className="boton" onClick={dejarDeRepetir}>{t("repetir.dejar")}</button>}
+        <p className="min-w-0 flex-1 basis-48 text-tenue" role="status">
+          {!pedazo ? ""
+            : pedazo.hasta !== null ? t("repetir.repite", { desde: momento(pedazo.desde), hasta: momento(pedazo.hasta) })
+            : corto ? t("repetir.corto")
+            : t("repetir.empieza", { desde: momento(pedazo.desde) })}
+        </p>
       </div>
       <p className="text-xs text-tenue">
         {t("pie", { version: vista.version, duracion: segundos(vista.duracion) })}

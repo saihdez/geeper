@@ -2913,6 +2913,8 @@ sin pasar por la IA. Lo delicado se avisa hablando, pero se aprueba en la pantal
 - **Se ve en el navegador, igual en los tres sistemas** (lo pidió el dueño): el emulador corre oculto y la página `/tv/tele` muestra su imagen y su sonido y le pasa el teclado y el mouse. Los saca de Android el
   servidor de scrcpy 5.2 (Apache 2.0, SHA-256 fijada, 735 KB que se bajan la primera vez); Geeper los reenvía (`src/lib/tele-ver.ts`) y el navegador los descifra con WebCodecs, sin dependencias nuevas.
   Medido en un Mac M4: ~55 cuadros por segundo a 1080p y ~16 ms entre la tecla y el cuadro. Una sola pestaña a la vez. Cerrar la pestaña no apaga la tele: se apaga en la página o en Geeper.
+  Se abre en una ventana propia, sin pestañas y con la forma de la tele (`src/lib/ventana-tele.ts`; en la app de escritorio, una ventana de Geeper), con los botones debajo de la imagen (2026-12-30, lo pidió el dueño).
+  El sonido llega sin comprimir y Android va al máximo por dentro: arrancaba en 3 de 15 y se oía muy bajo. El volumen se regula en la página, hasta 200 % con un tope que evita la distorsión.
   Oculto, el emulador dibujaría con el procesador: se le pide la tarjeta (`-gpu host`) y, si se cierra al arrancar, se deja que elija.
   En Linux, si está el comando `~/.local/bin/tele` (la PC del dueño), manda ese con su propia página, como antes.
 - **Siempre a un clic** (lo pidió el dueño): un botón en el encabezado de todas las secciones, y en Configuración, con «Ver TV» siempre visible: si está apagada, la página la enciende. «Canales en vivo» salió del menú y de Configuración (2026-12-29, lo pidió el dueño). El botón no sale desde otro
@@ -2923,6 +2925,8 @@ sin pasar por la IA. Lo delicado se avisa hablando, pero se aprueba en la pantal
 - **Pesa:** 1,3 GB de descarga y 20 GB libres. Si se corta, no repite los archivos que ya quedaron completos. «Desinstalar» borra todo.
 - **Pide virtualización** (en Windows, «Plataforma del hipervisor de Windows»; en Linux, KVM). Se mira antes de abrir y, si falta, se explica cómo activarla: Geeper no puede hacerlo sin administrador.
 - **adb y puerto propios** (5238 y 5584), para no cortar el teléfono que alguien tenga conectado.
+- **Si se atasca, se recupera sola** (2027-01-01): tras día y medio encendida, el emulador dejó de contestar sin soltar el aparato, Geeper la daba por apagada y no podía abrir otra. Ahora, al encenderla, si Android
+  no contesta en 20 s se cierra esa (primero por las buenas, para que guarde su disco) y se abre de nuevo. Apagar también comprueba que el programa terminó.
 - En Mac, sólo chip Apple y apps de 64 bits. Free My TV se instala sola y **es la pantalla de inicio** (2026-12-29, lo pidió el dueño): el de Google insiste en
   entrar con una cuenta. El de Google queda apagado, no borrado. Si Play Protect pregunta, responde la persona. No se incluyen apps de canales sin licencia (XuperTV, Magis TV).
 
@@ -2931,6 +2935,8 @@ trae una más nueva la reemplaza (`src/lib/islote.ts`). Se trajo aquí porque s�
 
 **Se prueba de verdad** en los tres sistemas con `scripts/escritorio/probar-equipo.ts` (flujo «Isla y tele», sólo cuando cambia algo de eso). En Linux enciende siempre. La máquina de Windows de
 GitHub unas veces la enciende y otras no, porque es virtual (en la PC del dueño sí enciende), y la de Mac nunca puede: ahí la prueba instala, dice «SIN COMPROBAR» y borra. **Falta encenderla en una Mac real.**
+
+La hora de la tele es la de la computadora (`ponerHora`): Android adivina la zona por internet y su reloj salía con dos horas menos.
 
 ## 155. Los productos son los repos de la persona, no Farol, Booka y Delfín (2026-12-29)
 
@@ -2986,3 +2992,30 @@ sincronización: US$0, sin nube y sin cuenta. Vale para cualquier empresa.
   el único con ese nombre. El archivo reemplaza su perfil y su marketing; las cuentas, el contacto y las notas de esta PC
   se quedan. Antes de reemplazar se guarda una copia en `<datos>/negocios-respaldos/`, que se puede volver a importar.
 - **Manda el último que se importa:** no se mezclan los cambios hechos en dos PC a la vez.
+
+## 158. En la Mac, los videos los hace Geeper sin Docker (2026-12-30)
+
+Crear un video desde un tema dependía de MoneyPrinterTurbo en la PC del dueño (Docker + NVIDIA); en una Mac no había forma. Ahora, donde no está ese generador (`MPT_DIR`), lo hace
+`src/servicios/generador-propio.ts`: guion y descripciones con la IA de texto de siempre, voz con el Kokoro de Geeper e imágenes con Z-Image Turbo. Deja la misma carpeta que MPT, así que
+importar, subtítulos, música y render no cambian. En la PC del dueño manda MPT, aunque esté apagado.
+
+- **Imágenes** (`src/lib/imagen-local.ts`): stable-diffusion.cpp (MIT) sobre la gráfica de Apple, con Z-Image Turbo Q4_K y Qwen3-4B (Apache 2.0) y el VAE de FLUX.1-schnell (Apache 2.0).
+  Son 6,7 GB que se bajan la primera vez, de versiones fijas y con su huella; una descarga cortada sigue donde quedó.
+- **Medido** en un M4 con 16 GB, con la tele encendida: 576×1024 y 8 pasos, 200 s; 480×848 y 6 pasos, 88 s, casi con la misma calidad. Se usan 688×1216 y 6 pasos (187 s, 4,5 GB de memoria):
+  es lo justo para que el acercamiento no estire nada a más del doble. Un video de 33 s con 5 imágenes queda en unos 20 min.
+- **Movimiento** (`conPaseo`): acercarse y además subir o bajar. Con sólo el acercamiento, el control de calidad rechazó el primer video (24 % de cuadros repetidos); así quedó en 0,1 %.
+- **Por qué no MPT en la Mac:** Docker ahí no llega a la gráfica, y la versión pública baja videos de archivo en vez de dibujar. **Por qué no las imágenes de NVIDIA por internet:** su filtro rechazó
+  las seis descripciones de prueba (también «pan»). **Por qué no fotos libres:** a veces no tienen que ver con el tema.
+- Cada pieza queda en el disco: «Volver a intentar» sigue donde iba, con las mismas semillas. Los datos del negocio nunca van a la IA por internet.
+- **Sólo Mac con chip de Apple y 16 GB** por ahora. El motor existe para Windows y Linux (Vulkan), pero falta medirlo ahí.
+
+## 159. Aspecto de vidrio en toda la app (2026-12-31, a partir de Mystify)
+
+El dueño pidió que Geeper se viera como Mystify («Liquid Glass»): un fondo con luz de color, el menú como una pieza que flota y tarjetas translúcidas. Vive en una sola hoja,
+`src/app/vidrio.css`, sobre las clases que ya usa toda la app (`.tarjeta`, `.boton`, `.campo`, `.panel-lateral`…): las pantallas nuevas lo heredan. El botón «Mystify» del
+encabezado (o «Estilo» en Configuración) lo apaga y vuelve al diseño de antes: `<html data-estilo="clasico">`, guardado en el navegador como el modo claro. Viene encendido.
+
+- **Sólo se difumina lo que flota** sobre contenido que se mueve (menú y encabezado). Las tarjetas son translúcidas sin difuminar: decenas de capas difuminadas hacen lento el desplazamiento.
+- **Una tarjeta que flota encima de otra cosa es opaca** (`.absolute`, `.fixed`, `.sticky`): si no, se lee el texto de atrás.
+- **El tema oscuro** pasó de gris neutro a azul noche, para que el vidrio no se vea sucio sobre la luz de color.
+- **Quien pide menos transparencia** en su sistema ve superficies llenas y el fondo liso.

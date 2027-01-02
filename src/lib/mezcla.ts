@@ -10,6 +10,7 @@ import { pista, pistasLibres, type Proyecto } from "./esquema";
 import { ENTRADA, escenasEnLinea } from "./linea";
 import { ffmpeg } from "./media";
 import type { Registro } from "./proceso";
+import { filtroSonido, type SonidoMusica } from "./sonido-musica";
 
 export const FUNDIDO = 0.015;
 
@@ -74,10 +75,11 @@ export function planMezcla(p: Proyecto, dir: string, total: number, ducking: boo
   let base: string;
   if (musica) {
     km = entradas.length;
+    const sonido = filtroSonido(musica.sonido);
     entradas.push(path.join(dir, p.assets[musica.asset]!.ruta));
     partes.push(
       `[${km}:a]${FORMATO},atrim=start=${musica.rango.inicio.toFixed(4)}:duration=${total.toFixed(4)},` +
-        `asetpts=PTS-STARTPTS,volume=${(musica.volumen ?? 0.15).toFixed(3)}[mus]`,
+        `asetpts=PTS-STARTPTS,${sonido ? `${sonido},` : ""}volume=${(musica.volumen ?? 0.15).toFixed(3)}[mus]`,
     );
     if (ducking) {
       partes.push(`[voz]asplit=2[voz1][llave]`);
@@ -109,4 +111,16 @@ export async function mezclar(p: Proyecto, dir: string, total: number, ducking: 
     log,
   );
   return plan;
+}
+
+/** Segundos de la muestra para escuchar un sonido antes de elegirlo. */
+export const SEGUNDOS_MUESTRA = 12;
+
+/** Un pedazo de la canción, desde donde empieza en el video, con un sonido puesto (o como es). MP3. */
+export async function muestraDeMusica(entrada: string, inicio: number, sonido: SonidoMusica | undefined, salida: string): Promise<void> {
+  const puesto = filtroSonido(sonido);
+  const filtro =
+    `${FORMATO},atrim=start=${inicio.toFixed(4)}:duration=${SEGUNDOS_MUESTRA},asetpts=PTS-STARTPTS,${puesto ? `${puesto},` : ""}` +
+    `atrim=duration=${SEGUNDOS_MUESTRA},afade=t=in:d=0.05,afade=t=out:st=${SEGUNDOS_MUESTRA - 1}:d=1`;
+  await ffmpeg(["-v", "error", "-stream_loop", "-1", "-i", entrada, "-af", filtro, "-t", String(SEGUNDOS_MUESTRA), "-c:a", "libmp3lame", "-b:a", "160k", salida]);
 }

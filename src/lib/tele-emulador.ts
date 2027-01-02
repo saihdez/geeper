@@ -216,7 +216,12 @@ async function abrirConTarjeta(c: CasaTele, espera: number): Promise<NoAbrio | n
 }
 
 async function abrir(c: CasaTele, espera: number): Promise<NoAbrio | null> {
-  if (await teleAbierta()) return null;
+  // Una tele atascada conserva el aparato y no deja abrir otra: si no contesta en un rato, se cierra y se empieza de nuevo.
+  if ((await teleAbierta()) || (await pidTele(c))) {
+    if (await contesta(c)) return null;
+    console.error("[tele] No contestaba: se cierra y se vuelve a encender");
+    if (!(await cerrarTele(c, 5000))) return "fallo";
+  }
   // Sin la virtualización del procesador, el emulador no arranca: se dice antes de esperar. En Mac siempre está.
   if (SISTEMA !== "mac" && (await correr(emulador(c), ["-accel-check"], { timeout: 30_000, signal: null, permitirFallo: true, env: entorno(c) })).codigo !== 0) return "virtualizacion";
   // El servicio de adb se queda con la salida de quien lo enciende: se enciende aparte, sin salida.
@@ -236,6 +241,7 @@ async function abrir(c: CasaTele, espera: number): Promise<NoAbrio | null> {
   for (const limite = Date.now() + espera; Date.now() < limite && !cerrada; await esperar(500)) {
     if ((await adb(c, ["get-state"])).stdout.trim() === "device") {
       void ponerFreeMyTv(c).catch((e: unknown) => console.error("[tele] Free My TV", e));
+      void ponerHora(c).catch((e: unknown) => console.error("[tele] La hora", e));
       return null;
     }
   }
@@ -251,6 +257,31 @@ export async function esperarAndroid(c: CasaTele, espera: number, sigue: () => b
     if (Date.now() > limite) throw new Error("Android no terminó de arrancar");
     await esperar(1000);
   }
+}
+
+/** La zona horaria de esta computadora: Android adivina la suya por internet y su reloj sale con otras horas. */
+export async function ponerHora(c: CasaTele, espera = 240_000, zona = Intl.DateTimeFormat().resolvedOptions().timeZone): Promise<void> {
+  // Va a la línea de comandos de la tele: sólo un nombre de zona («America/Costa_Rica»).
+  if (!/^[A-Za-z0-9_+-]+(\/[A-Za-z0-9_+-]+)*$/.test(zona)) return;
+  await esperarAndroid(c, espera);
+  await adb(c, ["shell", "settings", "put", "global", "auto_time_zone", "0"]);
+  await adb(c, ["shell", "cmd", "alarm", "set-timezone", zona]);
+}
+
+/**
+ * Android arranca muy bajito (3 de 15) y así su sonido llega con menos detalle: por dentro va al máximo y se regula en la página.
+ * Va con el botón «subir volumen» (24): en Google TV la orden de poner un número no hace nada.
+ */
+export async function subirVolumen(c: CasaTele): Promise<void> {
+  const { stdout } = await adb(c, ["shell", "cmd", "media_session", "volume", "--stream", "3", "--get"]);
+  const [, hay, tope] = /volume is (\d+) in range \[\d+\.\.(\d+)\]/.exec(stdout) ?? [null, "0", "15"];
+  const faltan = Number(tope) - Number(hay);
+  if (faltan > 0) await adb(c, ["shell", "input", "keyevent", ...Array<string>(faltan).fill("24")]);
+}
+
+/** Los ajustes de Google TV. Se abren por su nombre: la tecla de ajustes del control no hace nada con otra pantalla de inicio. */
+export async function abrirAjustes(c: CasaTele = CASA): Promise<{ ok: boolean }> {
+  return { ok: (await adb(c, ["shell", "am", "start", "-a", "android.settings.SETTINGS"])).codigo === 0 };
 }
 
 const APP_INICIO = "io.freemytv";
@@ -287,20 +318,54 @@ export async function ponerFreeMyTv(c: CasaTele, espera = 240_000): Promise<void
 
 const vive = (pid: number) => { try { process.kill(pid, 0); return true; } catch { return false; } };
 
-export async function cerrarTele(c = CASA): Promise<boolean> {
-  if (await teleAbierta()) {
+/** El programa de la tele si sigue vivo, o 0. Tras reiniciar la computadora ese número puede ser de otro programa: se mira cuál es. */
+async function pidTele(c: CasaTele): Promise<number> {
+  const pid = Number(await fs.readFile(path.join(c.dir, "tele.pid"), "utf8").catch(() => 0));
+  if (!pid || !vive(pid)) return 0;
+  const [cmd, args, suyo] = SISTEMA === "windows"
+    ? ["tasklist", ["/FI", `PID eq ${pid}`, "/FO", "CSV", "/NH"], /emulator|qemu/i] as const
+    : ["ps", ["-ww", "-p", String(pid), "-o", "command="], new RegExp(`-avd ${NOMBRE}\\b`)] as const;
+  const r = await correr(cmd, [...args], { timeout: 10_000, signal: null, permitirFallo: true }).catch(() => null);
+  return r && suyo.test(r.stdout) ? pid : 0;
+}
+
+/** ¿Android contesta? Que el puerto esté abierto no basta: atascada, lo sigue teniendo. Recién encendida tarda unos segundos. */
+async function contesta(c: CasaTele, espera = 20_000): Promise<boolean> {
+  for (const limite = Date.now() + espera; Date.now() < limite; await esperar(500)) {
+    const r = await adb(c, ["shell", "echo", "aqui"], 8000).catch(() => null);
+    if (r?.stdout.trim() === "aqui") return true;
+  }
+  return false;
+}
+
+/** Corta el programa con sus hijos. Por las buenas, el emulador todavía guarda su disco. */
+function cortar(pid: number, duro: boolean): void {
+  if (SISTEMA === "windows") {
+    spawn("taskkill", ["/pid", String(pid), "/T", "/F"], { stdio: "ignore", windowsHide: true }).on("error", () => {});
+    return;
+  }
+  try { process.kill(-pid, duro ? "SIGKILL" : "SIGTERM"); } catch { /* ya terminó */ }
+}
+
+/** La apaga y vuelve cuando terminó del todo. `paciencia`: cuánto se le da para cerrarse sola antes de cortarla. */
+export async function cerrarTele(c = CASA, paciencia = 30_000): Promise<boolean> {
+  const pid = await pidTele(c);
+  // El puerto se cierra antes que el programa: encenderla o borrarla en ese rato choca con el que se está cerrando.
+  const cerrada = async (ms: number) => {
+    for (const limite = Date.now() + ms; (pid && vive(pid)) || (await teleAbierta()); await esperar(500)) if (Date.now() > limite) return false;
+    return true;
+  };
+  if (pid || (await teleAbierta())) {
     // Lo último que se instaló o guardó tiene que llegar al disco antes de cortar.
     await adb(c, ["shell", "sync"], 5000).catch(() => undefined);
     await adb(c, ["emu", "kill"]).catch(() => undefined);
-    for (let n = 0; await teleAbierta(); n++) {
-      if (n > 40) return false;
-      await esperar(500);
-    }
-    // El puerto se cierra antes que el programa: encenderla o borrarla en ese rato choca con el que se está cerrando.
-    const pid = Number(await fs.readFile(path.join(c.dir, "tele.pid"), "utf8").catch(() => 0));
-    for (let n = 0; pid && vive(pid); n++) {
-      if (n > 60) return false;
-      await esperar(500);
+    if (!(await cerrada(paciencia))) {
+      if (!pid) return false;
+      cortar(pid, false);
+      if (!(await cerrada(15_000))) {
+        cortar(pid, true);
+        if (!(await cerrada(5000))) return false;
+      }
     }
   }
   // Sin esto, en Windows adb.exe sigue en uso y la carpeta no se puede borrar.

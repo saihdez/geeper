@@ -1140,3 +1140,29 @@ Buscador de obras con licencia abierta. Detalle de la decisión: `docs/DECISIONE
 | Contenido delicado escondido de entrada | **Traída la idea**: no se muestra |
 | Correr su servidor aquí (Postgres, Elasticsearch, Airflow) | **No**: cientos de GB para lo que la API ya da |
 | Colecciones, denunciar una obra, extensión del navegador | **No** |
+
+## Angelydapeely56/Mystify (MIT) — revisión 2026-12-31 (commit `032e79a`, versión 0.10.3)
+
+Reproductor de Spotify de escritorio, en Rust. Se leyó el código; no se compiló ni se ejecutó nada suyo.
+
+**Traído**
+
+- Los valores de su ecualizador (`crates/mystify-audio/src/eq.rs`), reescritos como filtros de ffmpeg en
+  `src/lib/sonido-musica.ts`: «Más graves», «Bajo el agua», «Por teléfono», «Grabación vieja» y «En una sala
+  grande». «Deja oír la voz» y «Más suave» son de Geeper. Cada sonido lleva un ajuste de volumen: la mediana
+  de la diferencia en LUFS sobre los primeros 16 s de las 24 canciones de `audio-libre/`.
+- La idea de su «A-B repeat»: «Repetir un pedazo» en «En vivo» (`src/lib/repetir.ts`). La repetición la hace el
+  player de Hyperframes, que ya trae `rangeStart`, `rangeEnd` y `loop`.
+- El aspecto «Liquid Glass», rehecho desde cero en CSS (`src/app/vidrio.css`, `docs/DECISIONES.md` §159). No se copió
+  código, imágenes ni letras suyas.
+
+**No traído**
+
+- Unir la canción consigo misma por compases al repetirse: las 24 canciones ya duran compases exactos y ninguna
+  se apaga al final. Un fundido encima no arregla nada.
+- `playplay` (descifra el audio de Spotify; datos CC BY-NC-SA, no comercial), la conexión con Spotify y las
+  letras de canciones: no se pueden usar en videos.
+- Las fuentes SpotifyMix: son de Spotify.
+- Eco, coro, cambio de tono y ecualizador por bandas: para la música de fondo, piden saber de audio.
+- Los visualizadores del espectro (círculo, barras): Geeper ya tiene la onda de la voz (DECISIONES.md §52).
+- Sus skills de diseño (`.claude/skills/better-*` y otras): no dicen de quién son ni con qué licencia.

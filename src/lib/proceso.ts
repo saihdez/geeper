@@ -134,6 +134,21 @@ const errorCancelado = () => Object.assign(new Error("Cancelado"), { name: "Abor
 /** Tras matar el árbol, si un nieto escapado del grupo sigue con la salida abierta, no se espera más que esto. */
 const ESPERA_TRAS_SALIR_MS = 2000;
 
+/**
+ * Llama a `hacer` tras `ms` con la computadora despierta; devuelve cómo cancelarlo. Va por tramos: al cerrar la tapa, un
+ * temporizador entero vencería al despertar y cortaría un trabajo que iba bien. Así, dormir suma un tramo como mucho.
+ */
+export function trasDespierta(ms: number, hacer: () => void, tramo = 15_000): () => void {
+  let falta = ms;
+  let reloj: ReturnType<typeof setTimeout>;
+  const seguir = () => {
+    const este = Math.min(falta, tramo);
+    reloj = setTimeout(() => { falta -= este; if (falta > 0) seguir(); else hacer(); }, este);
+  };
+  seguir();
+  return () => clearTimeout(reloj);
+}
+
 /** Corre un comando sin shell, registra su salida línea por línea y devuelve stdout/stderr. */
 export function correr(cmd: string, argsPedidos: string[], op: OpcionesCorrer = {}): Promise<Resultado> {
   const args = argsPython(cmd, argsPedidos);
@@ -155,7 +170,7 @@ export function correr(cmd: string, argsPedidos: string[], op: OpcionesCorrer = 
     let stderr = "";
     let cortado: "cancelado" | "tiempo" | null = null;
     let listo = false;
-    let reloj: ReturnType<typeof setTimeout> | undefined;
+    let quitarLimite: (() => void) | undefined;
     const cortar = (por: "cancelado" | "tiempo") => {
       if (cortado || listo || hijo.exitCode !== null || hijo.signalCode !== null) return;
       cortado = por;
@@ -164,11 +179,11 @@ export function correr(cmd: string, argsPedidos: string[], op: OpcionesCorrer = 
     };
     const alCancelar = () => cortar("cancelado");
     senal?.addEventListener("abort", alCancelar, { once: true });
-    if (op.timeout) reloj = setTimeout(() => cortar("tiempo"), op.timeout);
+    if (op.timeout) quitarLimite = trasDespierta(op.timeout, () => cortar("tiempo"));
     const terminar = (codigo: number | null) => {
       if (listo) return;
       listo = true;
-      clearTimeout(reloj);
+      quitarLimite?.();
       senal?.removeEventListener("abort", alCancelar);
       if (cortado === "cancelado") return mal(errorCancelado());
       const r = { codigo: codigo ?? -1, stdout, stderr };
@@ -196,7 +211,7 @@ export function correr(cmd: string, argsPedidos: string[], op: OpcionesCorrer = 
     hijo.on("error", (e) => {
       if (listo) return;
       listo = true;
-      clearTimeout(reloj);
+      quitarLimite?.();
       senal?.removeEventListener("abort", alCancelar);
       mal(e);
     });

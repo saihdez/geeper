@@ -40,7 +40,7 @@ describe("la fila de la tele", () => {
     expect(h).toContain(">Instalar</button>");
   });
 
-  it("se desinstala sólo apagada; encendida, «Ver TV» la abre en el navegador", () => {
+  it("se desinstala sólo apagada; encendida, «Ver TV» la abre", () => {
     const apagada = pintar(propia({}));
     expect(apagada).toContain(">Desinstalar</button>");
     // Un solo botón para verla, también apagada: la página la enciende.

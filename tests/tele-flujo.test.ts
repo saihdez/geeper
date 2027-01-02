@@ -28,6 +28,17 @@ describe("lo que manda la tele", () => {
     }
   });
 
+  it("dice en qué formato llega cada canal, aunque venga partido", () => {
+    const l = new LectorScrcpy();
+    l.leer(Buffer.from([0, 0x72]));
+    expect(l.formato).toBe("");
+    l.leer(Buffer.from("aw"));
+    expect(l.formato).toBe("raw");
+    const comprimido = new LectorScrcpy();
+    comprimido.leer(Buffer.from("opus"));
+    expect(comprimido.formato).toBe("opus");
+  });
+
   it("el códec sale del propio video", () => {
     expect(codecH264(Buffer.from("00000001674d4029ff", "hex"))).toBe("avc1.4d4029");
   });

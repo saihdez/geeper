@@ -9,6 +9,7 @@ guarda su licencia en `geeper.json` y en la tabla `Asset`; el QC avisa (sin bloq
 | Modelo | Para qué | Dónde corre | Origen | Licencia | ¿Comercial? |
 |---|---|---|---|---|---|
 | Z-Image-Turbo (bf16) | Imágenes de cada escena (vía MPT, `mpt-image-server`) | GPU, Docker | [Tongyi-MAI/Z-Image-Turbo](https://huggingface.co/Tongyi-MAI/Z-Image-Turbo) | Apache 2.0 | Sí |
+| Z-Image-Turbo Q4_K (GGUF, `leejet`) + Qwen3-4B + VAE de FLUX.1-schnell | Imágenes de los videos nuevos en la Mac (`src/lib/imagen-local.ts`, con stable-diffusion.cpp, MIT) | Gráfica de Apple; 6,7 GB | [leejet/Z-Image-Turbo-GGUF](https://huggingface.co/leejet/Z-Image-Turbo-GGUF) | Apache 2.0 | Sí |
 | RealVisXL V5 Lightning | Imágenes (alternativa de MPT, SDXL) | GPU, Docker | Civitai / Hugging Face (SG161222) | OpenRAIL++-M | Sí, con las restricciones de uso de OpenRAIL |
 | Gemma 4 26B MoE (`gemma4:26b`, Q4_K_M) | Guion y palabras clave (vía MPT, `mpt-ollama`) | GPU 80 % / CPU 20 %, Docker | Google Gemma 4 (Ollama) | Apache 2.0 (verificado con `ollama show --license`) | Sí |
 | Gemma 4 26B en llama.cpp (`gemma4-26b.gguf`, el mismo archivo de Ollama copiado con `llama traer-de-ollama gemma4:26b`) | Títulos, ganchos, texto de publicación, traducción y descripción de efectos de sonido (`src/servicios/llm-local.ts`): primero llama.cpp, si falta o falla, Ollama | GPU+CPU (`--fit`), `llama-server` del estudio abierto y cerrado en cada pedido dentro del candado de GPU, puerto 8095, sin Docker | Google Gemma 4 | Apache 2.0 | Sí |

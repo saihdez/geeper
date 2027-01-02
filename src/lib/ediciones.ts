@@ -24,6 +24,7 @@ import {
 import { efectoAnimado } from "./efectos-animados";
 import { PLANOS } from "./planos-catalogo";
 import { Curva, Efecto, Fusion } from "./efectos-esquema";
+import { SONIDOS_MUSICA } from "./sonido-musica";
 import { norm } from "./subtitulos";
 
 const Id = z.string().regex(/^[a-z0-9-]+$/);
@@ -128,6 +129,7 @@ export const Edicion = z.discriminatedUnion("tipo", [
   z.object({ tipo: z.literal("quitarAnimado"), id: Id }),
   z.object({ tipo: z.literal("fijarRitmo"), intensidad: z.enum(["suave", "marcada"]).nullable() }),
   z.object({ tipo: z.literal("fijarOnda"), posicion: z.enum(["arriba", "centro", "abajo"]).nullable() }),
+  z.object({ tipo: z.literal("fijarSonidoMusica"), sonido: z.enum(SONIDOS_MUSICA).nullable() }),
   z.object({ tipo: z.literal("fijarMusica"), inicio: z.number().min(0), pulsos: z.array(z.number().min(0)).optional() }),
 ]);
 export type Edicion = z.infer<typeof Edicion>;
@@ -521,6 +523,12 @@ const APLICAR: { [K in Edicion["tipo"]]: Aplicador<K> } = {
   fijarOnda(p, ed) {
     if (ed.posicion) p.onda = { posicion: ed.posicion };
     else delete p.onda;
+  },
+  fijarSonidoMusica(p, ed) {
+    const m = p.pistas.find((x) => x.id === "musica")?.clips[0];
+    if (!m) throw new Error("Este video no tiene música. Elige una canción primero.");
+    if (ed.sonido) m.sonido = ed.sonido;
+    else delete m.sonido;
   },
   fijarMusica(p, ed) {
     const m = p.pistas.find((x) => x.id === "musica")?.clips[0];

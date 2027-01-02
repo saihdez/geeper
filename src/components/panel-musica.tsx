@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useDinamico } from "@/i18n/paneles";
 import { BuscarLibre } from "./buscar-libre";
+import { SONIDOS_MUSICA, type SonidoMusica } from "@/lib/sonido-musica";
 import { Aviso, AvisoTarjeta, Barra, LineaFalta, faltanConGuardar, numero, postJson, useGuardeAntes, useSondeo } from "./comun";
 
 interface Datos {
@@ -13,6 +14,9 @@ interface Datos {
   licencia?: string | null;
   /** Un anuncio: sólo música que no pida nombrar al autor. */
   comercial?: boolean;
+  /** Cómo suena la música (sonido-musica.ts); null = como es. */
+  sonido?: SonidoMusica | null;
+  claveMuestra?: string | null;
   sugerido?: string;
   animos?: Record<string, string>;
   canciones?: { id: string; nombre: string; animo: string; segundos: number; muestra: string }[];
@@ -68,6 +72,57 @@ function SeguirMusica({ proyectoId, ocupado, alCambiar }: { proyectoId: string; 
         </div>
       )}
       {error && <p className="text-xs text-amber-200">{error}</p>}
+    </div>
+  );
+}
+
+/**
+ * «Cómo suena la música»: se toca un sonido, se escucha con la canción del video y recién ahí se pone. Tocar
+ * no guarda nada, para poder comparar sin llenar el historial de versiones.
+ */
+function SonidoDeMusica({ proyectoId, actual, clave, ocupado, alCambiar }: { proyectoId: string; actual: SonidoMusica | null; clave: string; ocupado: boolean; alCambiar: () => Promise<void> }) {
+  const t = useTranslations("paneles.musica.sonido");
+  const [elegido, setElegido] = useState<SonidoMusica | null>(actual);
+  const [enviando, setEnviando] = useState(false);
+  const [msg, setMsg] = useState<{ tipo: "ok" | "error"; texto: string } | null>(null);
+  const nombre = (s: SonidoMusica | null) => t(s ?? "original");
+
+  async function poner() {
+    setEnviando(true);
+    setMsg(null);
+    try {
+      await postJson(`/api/proyectos/${proyectoId}/editar`, { edicion: { tipo: "fijarSonidoMusica", sonido: elegido } });
+      await alCambiar();
+      setMsg({ tipo: "ok", texto: t("listo") });
+    } catch (e) {
+      setMsg({ tipo: "error", texto: (e as Error).message });
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  return (
+    <div className="space-y-2">
+      <p id="titulo-sonido-musica" className="etiqueta">{t("titulo")}</p>
+      <div className="flex flex-wrap gap-1" role="group" aria-labelledby="titulo-sonido-musica">
+        {[null, ...SONIDOS_MUSICA].map((s) => (
+          <button key={s ?? "original"} type="button" aria-pressed={elegido === s} onClick={() => { setElegido(s); setMsg(null); }}
+            className={`rounded-full border px-3 py-1 text-sm ${elegido === s ? "border-sky-500 bg-sky-950/40" : "border-borde hover:bg-white/5"}`}>
+            {nombre(s)}{s === actual ? t("puesto") : ""}
+          </button>
+        ))}
+      </div>
+      <p className="text-sm text-tenue" role="status">{t(`${elegido ?? "original"}Ayuda`)}</p>
+      <div className="flex flex-wrap items-center gap-2">
+        <audio key={`${clave}-${elegido}`} controls preload="none" className="h-9 w-full max-w-64" aria-label={t("escuchar", { nombre: nombre(elegido) })}
+          src={`/api/proyectos/${proyectoId}/musica/muestra?v=${encodeURIComponent(clave)}${elegido ? `&sonido=${elegido}` : ""}`} />
+        {elegido !== actual && (
+          <button type="button" className="boton" disabled={ocupado || enviando} onClick={() => void poner()}>
+            {enviando ? t("guardando") : elegido ? t("usar") : t("dejar")}
+          </button>
+        )}
+      </div>
+      {msg && <Aviso tipo={msg.tipo}>{msg.texto}</Aviso>}
     </div>
   );
 }
@@ -253,6 +308,11 @@ export function PanelMusica({ proyectoId, ocupado, alCambiar }: { proyectoId: st
       {selectorCancion()}
 
       <SeguirMusica key={`${datos.actual?.id ?? ""}-${datos.creada?.nombre ?? ""}-${datos.hayMusica}`} proyectoId={proyectoId} ocupado={ocupado || enviando} alCambiar={alCambiar} />
+
+      {datos.hayMusica && datos.claveMuestra && (
+        <SonidoDeMusica key={datos.claveMuestra} proyectoId={proyectoId} actual={datos.sonido ?? null} clave={datos.claveMuestra} ocupado={ocupado || enviando}
+          alCambiar={async () => { await recargar(); alCambiar(); }} />
+      )}
 
       {crearMusica()}
 

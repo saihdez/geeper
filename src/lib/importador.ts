@@ -21,19 +21,22 @@ import type { DatosPlantilla } from "./plantillas";
 import { correr } from "./proceso";
 import { MPT_CONTENEDOR, MPT_TAREAS } from "./rutas";
 import { segmentar } from "./segmentar";
-import { aplicarEdicion } from "./ediciones";
+import { aplicarEdicion, claveVoz } from "./ediciones";
 import { conFocos, marcarAuto } from "./caras";
 import { proponerMusica } from "./pulsos";
 import { huellaPesos } from "./modelos";
+import { conPaseo } from "./con-vida";
 import { conAcentoLatino, sintetizarAsset } from "./regenerar";
 import { conSonidosDeInicio } from "./sonidos-auto";
 import { alinearVozNueva, MODELO_WHISPER } from "./voz";
 
 interface ScriptMpt {
+  /** Lo hizo el generador de Geeper (generador-propio.ts), no MPT. */
+  propio?: boolean;
   script: string;
   search_terms?: string[];
   params?: Record<string, unknown>;
-  material_sources?: { provider?: string; local_file: string; duration?: number; search_term?: string }[];
+  material_sources?: { provider?: string; local_file: string; duration?: number; search_term?: string; licencia?: string; semilla?: number }[];
 }
 
 /**
@@ -191,13 +194,15 @@ async function traerClips(ctx: Contexto, d: DatosImport, crudo: string, script: 
   const clips: Asset[] = [];
   for (const [i, f] of (script.material_sources ?? []).entries()) {
     const id = `clip-${String(i + 1).padStart(2, "0")}`;
-    const ruta = `assets/${id}.mp4`;
+    // MPT entrega un video por imagen; el generador de Geeper, la imagen (el movimiento lo pone conPaseo).
+    const quieta = f.local_file.endsWith(".png");
+    const ruta = `assets/${id}${quieta ? ".png" : ".mp4"}`;
     await copiarSiCambia(path.join(crudo, f.local_file), path.join(ctx.dir, ruta));
     clips.push(await describirAsset(ctx.dir, ruta, {
       id,
-      tipo: "video",
+      tipo: quieta ? "imagen" : "video",
       source: "mpt",
-      licencia: licenciaImagenMpt(d.modeloImagen),
+      licencia: f.licencia ?? licenciaImagenMpt(d.modeloImagen),
       regenerar: {
         tareaMpt: d.taskId,
         archivoMpt: f.local_file,
@@ -205,6 +210,7 @@ async function traerClips(ctx: Contexto, d: DatosImport, crudo: string, script: 
         prompt: f.search_term ?? null,
         modelo: d.modeloImagen ?? null,
         movimiento: script.params?.image_motion ?? null,
+        ...(f.semilla === undefined ? {} : { semilla: f.semilla }),
       },
     }));
   }
@@ -219,7 +225,7 @@ async function describirVozMpt(ctx: Contexto, d: DatosImport, script: ScriptMpt,
     licencia: LICENCIAS.kokoro!,
     regenerar: {
       tareaMpt: d.taskId,
-      motor: "mpt",
+      motor: script.propio ? "kokoro" : "mpt",
       voz: script.params?.voice_name ?? d.plantilla.datos.mpt.voice_name,
       velocidad: script.params?.voice_rate ?? 1,
       texto: script.script,
@@ -284,6 +290,8 @@ export async function importarMpt(ctx: Contexto, d: DatosImport): Promise<{ vers
     velocidad: Number(script.params?.voice_rate) || vozProyecto.velocidad,
   }, script.script);
   if (!latina && !pedido.voz) delete vozProyecto.acento;
+  // Sin MPT, la voz se rehace con el Kokoro de Geeper (la misma voz).
+  if (script.propio && vozProyecto.motor === "mpt") Object.assign(vozProyecto, { motor: "kokoro", voz: claveVoz(vozProyecto.voz) });
 
   // Voz de MPT (Kokoro).
   const rutaVoz = "assets/voz-mpt.mp3";
@@ -337,9 +345,10 @@ export async function importarMpt(ctx: Contexto, d: DatosImport): Promise<{ vers
   // Reencuadre: dónde está la cara de cada clip (YuNet, CPU). Si falla, sigue sin foco.
   let final = (await conFocos(ctx, proyecto)).p;
   await marcarAuto(ctx.dir); // nace analizado: abrirlo no vuelve a cambiar el encuadre
+  for (const [i, t] of clipsVisual.entries()) if (assets[t.asset]?.tipo === "imagen") final = conPaseo(final, t.escena, i);
   if (musica) final = await alinearMusica(ctx, final);
   if (d.plantilla.datos.musica.carpeta !== SIN_MUSICA) final = await conSonidosDeInicio(ctx.dir, final, d.plantilla.datos.tarjetaFinal.duracion, ctx.log);
-  const version = await guardarProyecto(d.proyectoId, final, `Importado de MPT (${d.taskId.slice(0, 8)})`);
+  const version = await guardarProyecto(d.proyectoId, final, script.propio ? "Video creado" : `Importado de MPT (${d.taskId.slice(0, 8)})`);
   await registrarAssetsEnDb(d.proyectoId, final);
   ctx.log(`Importado: ${tramos.length} escenas, ${palabras.length} palabras, voz ${durVoz.toFixed(1)} s, versión ${version}`);
   return { version, escenas: tramos.length };

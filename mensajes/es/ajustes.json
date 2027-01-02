@@ -19,7 +19,7 @@
   },
   "tele": {
     "titulo": "Tele en el navegador",
-    "ayuda": "Un Google TV en una pestaña de tu computadora. Encendida usa bastante memoria; apágala cuando no la uses.",
+    "ayuda": "Un Google TV en una ventana de tu computadora. Encendida usa bastante memoria; apágala cuando no la uses.",
     "encendiendo": "Encendiendo la tele… puede tardar un poco.",
     "apagando": "Apagando la tele…",
     "ver": "Ver TV",
@@ -44,14 +44,14 @@
       "linux": "La tele necesita la virtualización del procesador (KVM) y tu usuario no puede usarla. Actívala en la BIOS si está apagada, agrega tu usuario al grupo «kvm» y vuelve a entrar a tu sesión."
     },
     "tituloPropia": "Google TV en tu computadora",
-    "ayudaPropia": "Se abre en tu navegador. Muévete con las flechas, elige con Enter y vuelve con Esc. Usa bastante memoria: apágala cuando no la uses.",
+    "ayudaPropia": "Se abre en su propia ventana. Muévete con las flechas, elige con Enter y vuelve con Esc. Usa bastante memoria: apágala cuando no la uses.",
     "pagina": {
       "encendiendo": "Encendiendo la tele… la primera vez puede tardar un par de minutos.",
       "ayuda": "Flechas para moverte, Enter para elegir y Esc para volver. También puedes escribir y hacer clic.",
       "apagada": "La tele está apagada.",
       "encender": "Encender",
       "cortada": "Se cortó la imagen de la tele.",
-      "otra": "La tele se está viendo en otra pestaña.",
+      "otra": "La tele se está viendo en otra ventana.",
       "aqui": "Ver aquí",
       "reintentar": "Volver a intentar",
       "sinSoporte": "Este navegador no puede mostrar la tele. Abre esta página con Chrome o Edge.",
@@ -63,6 +63,12 @@
       "completa": "Pantalla completa",
       "salirCompleta": "Salir de pantalla completa",
       "apagar": "Apagar la tele",
+      "ajustes": "Ajustes de la tele",
+      "anterior": "Anterior",
+      "siguiente": "Siguiente",
+      "pausa": "Pausar o seguir",
+      "volumen": "Volumen",
+      "volumenAyuda": "Volumen. Pasa del 100 % para oír más fuerte",
       "controles": "Botones de la tele",
       "pantalla": "Pantalla de la tele"
     }
@@ -119,6 +125,12 @@
     "modelos": "Modelos por tarea",
     "alcanceModelo": "Cada elección se guarda para los próximos pedidos de esa tarea. Elige Automático para volver a la recomendación.",
     "descargasIa": "Descargas",
+    "estilo": {
+      "titulo": "Estilo",
+      "ayuda": "Mystify: fondo con luz de color y paneles de vidrio. Clásico: el diseño de antes. También se cambia con el botón «Mystify» de arriba.",
+      "mystify": "Mystify",
+      "clasico": "Clásico"
+    },
     "modo": {
       "titulo": "Modo",
       "ayuda": "Oscuro, claro o automático (sigue lo que use tu computadora). También se cambia con el sol o la luna de arriba.",
