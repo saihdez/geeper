@@ -53,7 +53,7 @@
     },
     "shady": {
       "titulo": "ShadyAI",
-      "palabras": "chat ia asistente programar mejorar geeper farol codigo agente claude nemotron modelo"
+      "palabras": "chat ia asistente programar mejorar geeper codigo agente claude nemotron modelo"
     },
     "nuevo": {
       "titulo": "Nuevo video",
@@ -272,7 +272,7 @@
     "conectar": "Conectar Geeper web",
     "conectarPalabras": "configurar conexión navegador",
     "catalogo": "Sacar catálogo de una web",
-    "catalogoPalabras": "extraer traer productos servicios precios tienda página farol booka excel importar",
+    "catalogoPalabras": "extraer traer productos servicios precios tienda página excel importar",
     "buscar": "Buscar acción",
     "buscarAtajo": "Buscar acción (Ctrl K)",
     "placeholder": "¿Qué quieres hacer? Por ejemplo: quitar silencios, 16:9, crear el video",

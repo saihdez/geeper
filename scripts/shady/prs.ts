@@ -6,8 +6,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { correr } from "../../src/lib/proceso";
-import { REPOS } from "../../src/servicios/shady/github";
-import { CAMPOS_PR, cerradoEnGithub, datosPr, evaluarPruebas, pedidoCambios, planSinCambios, publicaAlSubir, separarDescripcion, type DatosPr, type PrTarea } from "../../src/servicios/shady/prs";
+import { CAMPOS_PR, cerradoEnGithub, datosPr, evaluarPruebas, pedidoCambios, planSinCambios, publicaAlSubir, repoDe, separarDescripcion, type DatosPr, type PrTarea } from "../../src/servicios/shady/prs";
 import { destinoGithub } from "./repos";
 
 export interface TareaPr { id: string; rama: string; worktree: string; estado: string; pr?: PrTarea }
@@ -39,8 +38,8 @@ async function exigir(cwd: string, cmd: "git" | "gh", args: string[], error: str
 
 export const PR_CERRADO = "Ese PR ya está cerrado.";
 const ACCESO = "No pude leer el PR en GitHub. Revisa la conexión y tu sesión de GitHub.";
-export async function leerPr(cwd: string, pr: Pick<PrTarea, "producto" | "numero">): Promise<DatosPr> {
-  return datosPr.parse(JSON.parse(await exigir(cwd, "gh", ["pr", "view", String(pr.numero), "-R", REPOS[pr.producto], "--json", CAMPOS_PR], ACCESO)));
+export async function leerPr(cwd: string, pr: Pick<PrTarea, "producto" | "numero" | "repo">): Promise<DatosPr> {
+  return datosPr.parse(JSON.parse(await exigir(cwd, "gh", ["pr", "view", String(pr.numero), "-R", repoDe(pr), "--json", CAMPOS_PR], ACCESO)));
 }
 
 /** Trae la rama del PR y su destino a referencias propias: no toca las ramas ni la carpeta de la persona. */
@@ -50,16 +49,17 @@ async function traer(cwd: string, id: string, cabeza: string, base: string) {
 }
 
 /** La copia aparte, parada en la rama del PR. */
-export async function copiaDelPr(raiz: string, id: string, rama: string, worktree: string, pr: Pick<PrTarea, "producto" | "numero">) {
+export async function copiaDelPr(raiz: string, id: string, rama: string, worktree: string, numero: number) {
   const remoto = await exigir(raiz, "git", ["remote", "get-url", "--push", "origin"], "No pude comprobar el repositorio.");
-  if (destinoGithub(remoto)?.toLowerCase() !== REPOS[pr.producto].toLowerCase()) throw new Freno("La carpeta de este producto no corresponde a su repo de GitHub.");
-  const d = await leerPr(raiz, pr);
+  const repo = destinoGithub(remoto);
+  if (!repo) throw new Freno("La carpeta de este producto no está conectada a un repo de GitHub.");
+  const d = await leerPr(raiz, { producto: "", numero, repo });
   if (d.state !== "OPEN") throw new Freno(PR_CERRADO);
   if (d.isCrossRepository) throw new Freno("Ese PR viene de una copia ajena del repo: revísalo en GitHub.");
   if (["main", "master"].includes(d.headRefName)) throw new Freno("Ese PR sale de la rama principal: revísalo en GitHub.");
   await traer(raiz, id, d.headRefName, d.baseRefName);
   await exigir(raiz, "git", ["worktree", "add", "-b", rama, worktree, ref(id, "cabeza")], "No pude crear la copia aparte.");
-  return { datos: d, sha: await exigir(worktree, "git", ["rev-parse", "HEAD"], "No pude leer la copia aparte.") };
+  return { datos: d, repo, sha: await exigir(worktree, "git", ["rev-parse", "HEAD"], "No pude leer la copia aparte.") };
 }
 
 /** Suma una rama a la copia. true si quedaron choques por resolver. */
@@ -76,7 +76,7 @@ async function registros(cwd: string, pr: PrTarea) {
   const partes = await Promise.all((pr.fallos ?? []).slice(0, 3).map(async (f) => {
     const trabajo = /\/actions\/runs\/\d+\/job\/(\d+)/.exec(f.url)?.[1];
     if (!trabajo) return "";
-    const r = await intentar(cwd, "gh", ["run", "view", "--job", trabajo, "--log-failed", "-R", REPOS[pr.producto]]).catch(() => null);
+    const r = await intentar(cwd, "gh", ["run", "view", "--job", trabajo, "--log-failed", "-R", repoDe(pr)]).catch(() => null);
     return r?.codigo === 0 ? `${f.nombre}\n${r.stdout.slice(-3000)}` : "";
   }));
   return partes.filter(Boolean).join("\n\n");
@@ -158,7 +158,7 @@ export function flujoPr<T extends TareaPr>(d: DatosFlujo<T>) {
       }
       const porSubir = publicaAlSubir(pr);
       if (!porSubir) await empujar(t);
-      if (descripcion) await intentar(t.worktree, "gh", ["pr", "edit", String(pr.numero), "-R", REPOS[pr.producto], "--body", descripcion]).catch(() => null);
+      if (descripcion) await intentar(t.worktree, "gh", ["pr", "edit", String(pr.numero), "-R", repoDe(pr), "--body", descripcion]).catch(() => null);
       poner(t, { fase: "revisar", porSubir: porSubir || undefined, sha: await exigir(t.worktree, "git", ["rev-parse", "HEAD"], "No pude leer la copia del PR.") });
     } catch (e) {
       frenar(t, e instanceof Freno && !e.datos.arreglable ? new Freno(e.message, { arreglable: true }) : e);
@@ -208,11 +208,11 @@ export function flujoPr<T extends TareaPr>(d: DatosFlujo<T>) {
     }
     if (g.mergeable === "CONFLICTING") throw new Freno(`Choca con cambios nuevos de ${pr.base}.`, { arreglable: true });
     if (g.isDraft) {
-      await exigir(cwd, "gh", ["pr", "ready", String(pr.numero), "-R", REPOS[pr.producto]], "No pude sacar el PR de borrador.");
+      await exigir(cwd, "gh", ["pr", "ready", String(pr.numero), "-R", repoDe(pr)], "No pude sacar el PR de borrador.");
       return poner(t, { desde: Date.now() });
     }
     if (lleva < GRACIA || g.mergeable === "UNKNOWN") return;
-    const { fallos, esperando, hay } = evaluarPruebas(pr.producto, pr.base, g.statusCheckRollup);
+    const { fallos, esperando, hay } = evaluarPruebas(repoDe(pr), pr.base, g.statusCheckRollup);
     if (fallos.length) throw new Freno(`Fallaron pruebas en GitHub: ${fallos.map((f) => f.nombre).join(", ")}.`, { arreglable: true, fallos });
     if (esperando.length) {
       if (lleva > TOPE) throw new Freno(`Las pruebas de GitHub tardan demasiado: ${esperando.join(", ")}.`);
@@ -224,7 +224,7 @@ export function flujoPr<T extends TareaPr>(d: DatosFlujo<T>) {
       throw new Freno("GitHub no corrió ninguna prueba para este PR.", { sinPruebas: true });
     }
     // --match-head-commit: GitHub lo rechaza si entró otro commit después de esta mirada.
-    await exigir(cwd, "gh", ["pr", "merge", String(pr.numero), "-R", REPOS[pr.producto], "--merge", "--match-head-commit", pr.sha], "GitHub no dejó integrar el PR. Ábrelo en GitHub para ver el motivo.");
+    await exigir(cwd, "gh", ["pr", "merge", String(pr.numero), "-R", repoDe(pr), "--merge", "--match-head-commit", pr.sha], "GitHub no dejó integrar el PR. Ábrelo en GitHub para ver el motivo.");
     await terminar(t);
   }
 

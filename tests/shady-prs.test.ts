@@ -6,28 +6,37 @@ import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { flujoPr } from "../scripts/shady/prs";
 import * as proceso from "../src/lib/proceso";
-import { evaluarPruebas, planSinCambios, type LotePrs, type PrTarea } from "../src/servicios/shady/prs";
+import { evaluarPruebas, notaDeRepo, planSinCambios, repoDe, type LotePrs, type PrTarea } from "../src/servicios/shady/prs";
+
+it("las reglas van con el repo de GitHub, no con el nombre, y las tareas de antes conservan el suyo", () => {
+  const ci = [{ name: "ci", status: "COMPLETED", conclusion: "SUCCESS" }];
+  expect(evaluarPruebas("ana/farol", "master", ci)).toEqual({ fallos: [], esperando: [], hay: true });
+  expect(notaDeRepo({ producto: "farol", repo: "ana/farol", base: "master" })).toBeUndefined();
+  expect(notaDeRepo({ producto: "farol", base: "master" })).toBe("farol");
+  expect(repoDe({ producto: "delfin" })).toBe("dimerso-global/delfin");
+  expect(() => repoDe({ producto: "mi-tienda" })).toThrow("repo de GitHub");
+});
 
 describe("las pruebas de GitHub", () => {
   const OBLIGATORIAS = ["production-migration/applied", "Lint, typecheck (src + tests), unit, contract, integration, security", "E2E smoke (Chromium)", "Schema matches migration history"];
   const lista = (conclusion: string) => OBLIGATORIAS.map((n, i) => i ? { name: n, status: "COMPLETED", conclusion } : { context: n, state: conclusion });
 
   it("en Farol, una obligatoria saltada o ausente no cuenta como aprobada", () => {
-    expect(evaluarPruebas("farol", "master", lista("SKIPPED")).esperando).toEqual(OBLIGATORIAS);
-    expect(evaluarPruebas("farol", "master", []).esperando).toEqual(OBLIGATORIAS);
-    expect(evaluarPruebas("farol", "master", [...lista("SUCCESS"), { name: "Snyk", status: "COMPLETED", conclusion: "FAILURE" }])).toEqual({ fallos: [], esperando: [], hay: true });
+    expect(evaluarPruebas("dimerso-global/farol", "master", lista("SKIPPED")).esperando).toEqual(OBLIGATORIAS);
+    expect(evaluarPruebas("dimerso-global/farol", "master", []).esperando).toEqual(OBLIGATORIAS);
+    expect(evaluarPruebas("dimerso-global/farol", "master", [...lista("SUCCESS"), { name: "Snyk", status: "COMPLETED", conclusion: "FAILURE" }])).toEqual({ fallos: [], esperando: [], hay: true });
   });
   it("una migración sin aplicar se espera; otra obligatoria en rojo es un fallo", () => {
-    const r = evaluarPruebas("farol", "master", lista("FAILURE"));
+    const r = evaluarPruebas("dimerso-global/farol", "master", lista("FAILURE"));
     expect(r.esperando).toEqual([OBLIGATORIAS[0]]);
     expect(r.fallos.map((f) => f.nombre)).toEqual(OBLIGATORIAS.slice(1));
   });
   it("en los demás cuentan todas, vale la última corrida y las saltadas no son pruebas", () => {
     const c = (conclusion: string | null, startedAt: string, status = "COMPLETED") => ({ name: "ci", status, conclusion, startedAt });
-    expect(evaluarPruebas("booka", "main", [c("SUCCESS", "2"), c("FAILURE", "1")])).toEqual({ fallos: [], esperando: [], hay: true });
-    expect(evaluarPruebas("booka", "main", [c(null, "3", "IN_PROGRESS"), c("SUCCESS", "2")]).esperando).toEqual(["ci"]);
-    expect(evaluarPruebas("booka", "main", [c("CANCELLED", "1")]).fallos).toHaveLength(1);
-    expect(evaluarPruebas("delfin", "main", [c("SKIPPED", "1")]).hay).toBe(false);
+    expect(evaluarPruebas("dimerso-global/booka", "main", [c("SUCCESS", "2"), c("FAILURE", "1")])).toEqual({ fallos: [], esperando: [], hay: true });
+    expect(evaluarPruebas("dimerso-global/booka", "main", [c(null, "3", "IN_PROGRESS"), c("SUCCESS", "2")]).esperando).toEqual(["ci"]);
+    expect(evaluarPruebas("dimerso-global/booka", "main", [c("CANCELLED", "1")]).fallos).toHaveLength(1);
+    expect(evaluarPruebas("dimerso-global/delfin", "main", [c("SKIPPED", "1")]).hay).toBe(false);
   });
   it("reconoce el plan que no pide cambios", () => {
     expect(planSinCambios("**LISTO PARA INTEGRAR**\n…")).toBe(true);

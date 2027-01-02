@@ -68,15 +68,14 @@
   "abrir": "Edit",
   "verla": "View site",
   "ajustes": "Download or publish",
+  "ideaProducto": "Create a website for {nombre}.",
   "ideaNombre": {
     "cafe": "Cafe or restaurant",
     "portafolio": "Portfolio",
     "evento": "Event",
     "tienda": "Shop",
     "servicios": "Services",
-    "lanzamiento": "Launch",
-    "delfin": "Delfín AI",
-    "booka": "Booka"
+    "lanzamiento": "Launch"
   },
   "idea": {
     "cafe": "A page for my cafe, with the menu, photos of the place and how to get there.",
@@ -84,9 +83,7 @@
     "evento": "A page for my event, with a countdown, schedule, venue and RSVP.",
     "tienda": "A page to sell my product, with its benefits, photos and a buy button.",
     "servicios": "A page for my services, with what I do, how I work, questions and contact.",
-    "lanzamiento": "A coming soon page with a countdown and a way to get notified of the launch.",
-    "delfin": "Crea una web para Delfín AI con estilo oscuro como Dimerso, demo de WhatsApp y botón “Solicitar una demo”.",
-    "booka": "Crea una web para Booka con estilo claro como Farol, una agenda interactiva y botón “Conocer Booka”."
+    "lanzamiento": "A coming soon page with a countdown and a way to get notified of the launch."
   },
   "replicar": {
     "titulo": "Like another website? Start from it",

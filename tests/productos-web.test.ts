@@ -57,6 +57,11 @@ describe("el catálogo de una tienda, para Farol y Booka", () => {
     expect(filasPara("bookaServicios", l, { ...farol, cambios: { $: 510 } }).slice(1).map((f) => [f[1], f[2]])).toEqual([[60, 12750], [60, 1500], [60, null]]);
   });
 
+  it("el Excel general conserva el precio y la moneda de la página", () => {
+    const l = [{ nombre: "A", que: "Rica", precio: "$25.50", enlace: "https://t.com/a" }, { nombre: "B", que: "", precio: "", enlace: "" }];
+    expect(filasPara("general", l, farol).slice(1)).toEqual([["A", "Rica", 25.5, "$", null, null, null, "https://t.com/a"], ["B", null, null, null, null, null, null, null]]);
+  });
+
   it("para Booka baja los productos con las columnas de su importador", () => {
     const l = [{ nombre: "Shampoo (250 ml)", que: "", precio: "₡8 500", enlace: "", sku: "SH-1" }];
     expect(filasPara("booka", l, { ...farol, cabys: "3532100000000" })).toEqual([["Producto", "SKU", "Precio con IVA", "CABYS"], ["Shampoo (250 ml)", "SH-1", 8500, "3532100000000"]]);

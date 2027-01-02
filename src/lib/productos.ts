@@ -180,3 +180,22 @@ export function fichaDeRepo(id: IdProducto, archivos: { readme?: string; paquete
   const etiquetas = escrito?.etiquetas ?? [...new Set([etiqueta(nombre), ...claves.map(etiqueta)])].filter((e) => e.length > 1);
   return { id, nombre, que, funciones: escrito?.funciones ?? funcionesDeReadme(archivos.readme ?? ""), web, etiquetas, escrito };
 }
+
+/** Lo que la persona ya contó de su producto en «Mi negocio». */
+export interface NegocioDelProducto { nombre: string; enlace: string; hago: string[] }
+
+/**
+ * Lo que la persona escribió en «Mi negocio» manda sobre el README: un repo puede llevar todavía el nombre viejo o el
+ * de un cliente, y su frase suele estar escrita para programadores. Sólo se respeta la que el repo trae para campañas.
+ */
+export function conNegocio(f: FichaRepo, n: NegocioDelProducto | undefined): FichaRepo {
+  if (!n) return f;
+  const funciones = n.hago.length ? n.hago.map((h) => h.replace(/[.\s]+$/, "")).slice(0, 12) : f.funciones;
+  const otroNombre = llano(f.nombre) !== llano(n.nombre) && llano(f.que).includes(llano(f.nombre));
+  return {
+    ...f, nombre: corta(n.nombre, 40), funciones,
+    que: f.escrito?.que && !otroNombre ? f.que : n.hago.length ? funciones[0]! : otroNombre ? "" : f.que,
+    web: /^https:\/\/\S+$/.test(n.enlace) ? n.enlace : f.web,
+    etiquetas: f.escrito?.etiquetas ?? [...new Set([etiqueta(n.nombre), ...f.etiquetas.filter((e) => e !== etiqueta(f.nombre))])],
+  };
+}

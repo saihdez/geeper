@@ -55,7 +55,7 @@
       "planes": "Planes de Geeper"
     },
     "github": {
-      "ayuda": "Todo lo que hay en GitHub de Farol, Booka, Delfín, Rumbo y Geeper. Se actualiza cada minuto.",
+      "ayuda": "Todo lo que hay en GitHub de tus repos. Se actualiza cada minuto.",
       "cargando": "Trayendo todo de GitHub. La primera vez tarda unos segundos…",
       "error": "No se pudo leer GitHub. Pulsa «Actualizar» para volver a intentarlo.",
       "soloPc": "Esto sólo se ve desde la PC donde está Geeper.",
@@ -91,6 +91,7 @@
       },
       "nada": "Nada por aquí",
       "verMas": "Ver más ({n})",
+      "sinRepos": "Todavía no tienes repos conectados a GitHub. Súmalos en «Administrar repos» y aquí verás sus issues y sus PR.",
       "arrastra": "Arrastra un PR a la columna siguiente para aprobar ese paso. Al integrar, tienes más de un minuto para cancelar.",
       "borrador": "Borrador"
     }

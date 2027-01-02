@@ -1471,9 +1471,9 @@ pega una dirección y Geeper arma una web parecida con los datos del negocio, ab
   menús desplegables. Guarda las páginas internas en `paginas/` y reescribe sus enlaces para el ZIP y
   la vista previa. La portada sigue siendo el diseño editable. Las rutas privadas, las que no se pudieron
   importar y los subdominios se desactivan. Se procesan hasta 250 páginas con tres pestañas a la vez.
-- Sites reconoce pedidos de Booka y Delfín AI y abre un diseño inicial editable con una demostración de
-  datos ficticios. Las referencias de estilo, el color hexadecimal, el título, el botón y el correo del
-  pedido ajustan el diseño. Las demás descripciones siguen usando el flujo guiado.
+- Sites reconoce los pedidos para un producto de la persona (uno de sus repos) y abre un diseño inicial editable con
+  lo que dice ese repo (§155, segunda fase). El color hexadecimal, el título, el botón y el correo del pedido ajustan
+  el diseño. Las demás descripciones siguen usando el flujo guiado.
 - Al copiar solo el estilo se usan los datos del negocio, textos de ejemplo y fotos de muestra.
   Se rechazan las direcciones privadas y locales en ambas modalidades.
 - **Esquema:** `web.json` suma `origen` opcional (url, título, propia, fecha); la captura queda en `referencia/`.
@@ -2950,9 +2950,19 @@ lista**: los repos en uso de ShadyAI («Tus repos»).
 - **Los textos que estaban fijos no se pierden**: valen como `geeper-producto.json` en cada repo (mismo esquema).
 - **El estilo de una campaña de producto** ya no es la plantilla «dimerso»: queda vacío y lo pone el negocio en uso.
 
-**Sin hacer (segunda fase):** el tablero de GitHub de ShadyAI y la integración de PRs siguen con
-`dimerso-global/{farol,booka,delfin,rumbo}` fijos (`src/servicios/shady/github.ts`, `scripts/shady/prs.ts`); las webs
-de producto de Sites (`src/lib/webs/productos.ts`) y el Excel para Farol y Booka (`src/lib/catalogo-web.ts`) también.
+**Segunda fase (2027-01-01):** lo que seguía con los repos de Dimerso fijos también sale ya de «Tus repos».
+
+- **Tablero de issues y PR** (`src/servicios/shady/repos-github.ts`): sigue los repos activos de ShadyAI que estén en
+  GitHub; varias copias de un repo cuentan una vez. Sin repos, lo dice e invita a sumarlos.
+- **Las pruebas obligatorias y los avisos antes de integrar van con el repo de GitHub**, no con su nombre (`REGLAS` en
+  `src/servicios/shady/prs.ts`): el repo «farol» de otra persona no espera pruebas que no tiene. Cada tarea guarda su
+  repo; las de antes de la versión 84 del servicio, que no lo traen, usan los cinco nombres de entonces.
+- **«Mi negocio» manda sobre el README** (`conNegocio` en `src/lib/productos.ts`): si un negocio está ligado al repo, el
+  producto usa su nombre, su enlace y lo que la persona anotó que hace. Un README puede llevar el nombre de un cliente.
+- **Sites** arma la página de un producto sólo con lo que dice su repo (nombre, qué es, funciones y su página). Se fueron
+  los textos y las demostraciones escritos a mano de Booka y Delfín: prometían cosas que hoy no se anuncian.
+- **El Excel del catálogo** es general para todos. Los formatos de Farol y Booka sólo salen a quien los tiene entre sus
+  productos, y «Su espacio en Farol» también.
 
 ## 156. Las frases prohibidas y el chequeo de precios viven en el perfil de cada negocio (2026-12-29)
 

@@ -1,11 +1,10 @@
 /** Cerrar en GitHub un PR que no conviene integrar. Lo usan ShadyAI y, mientras corre una versión anterior que no sabe, Geeper. */
 import { correr } from "@/lib/proceso";
-import { REPOS } from "./github";
-import { momentoPr, planNoConviene, type PrTarea } from "./prs";
+import { momentoPr, planNoConviene, repoDe, type PrTarea } from "./prs";
 
-type PrElegido = Pick<PrTarea, "producto" | "numero">;
-const gh = ({ producto, numero }: PrElegido, que: "view" | "close", ...mas: string[]) =>
-  correr("gh", ["pr", que, String(numero), "-R", REPOS[producto], ...mas], { permitirFallo: true, timeout: 120_000, signal: null, env: { GH_PROMPT_DISABLED: "1" } }).catch(() => null);
+type PrElegido = Pick<PrTarea, "producto" | "numero" | "repo">;
+const gh = (pr: PrElegido, que: "view" | "close", ...mas: string[]) =>
+  correr("gh", ["pr", que, String(pr.numero), "-R", repoDe(pr), ...mas], { permitirFallo: true, timeout: 120_000, signal: null, env: { GH_PROMPT_DISABLED: "1" } }).catch(() => null);
 
 /** Los mensajes los ve la persona: sin la salida de GitHub. La rama queda, así que se puede volver a abrir. */
 export async function cerrarEnGithub(pr: PrElegido) {

@@ -4,13 +4,13 @@ import { relevoPorCuota } from "@/servicios/shady/continuar-cuota";
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useFraseServidor } from "@/i18n/textos";
-import { REPOS, type Elemento, type Github, type Producto } from "@/servicios/shady/github";
-import { cerradoEnGithub, decisionesPr, momentoPr, planNoConviene, publicaAlSubir, SOLO_PR, type ConQuien, type DecisionPr, type FasePr, type MomentoPr as Momento, type PrTarea } from "@/servicios/shady/prs";
+import { nombreDeProducto } from "@/lib/productos";
+import type { Github } from "@/servicios/shady/github";
+import { cerradoEnGithub, decisionesPr, momentoPr, notaDeRepo, planNoConviene, publicaAlSubir, repoDe, SOLO_PR, type ConQuien, type DecisionPr, type FasePr, type MomentoPr as Momento, type PrTarea } from "@/servicios/shady/prs";
 import { Aviso, CIRCULO_PASO, CLASE_PASO, pedir, postJson } from "./comun";
 import { NotasMarkdown } from "./media-ficha";
 import { ListaEventos, PruebasTarea, type Evento, type Tarea } from "./shady-detalle";
 
-export const NOMBRES: Record<Producto, string> = { farol: "Farol", booka: "Booka", delfin: "Delfín", rumbo: "Rumbo", geeper: "Geeper" };
 const pasos = ["plan", "cambios", "integrar"] as const;
 const PASO: Record<FasePr, number> = { plan: 0, implementar: 1, subir: 1, revisar: 2, integrar: 2, integrado: 3 };
 
@@ -102,15 +102,11 @@ function usePr(tareaInicial?: string) {
   return { id, tarea, cerrado, eventos, error, enviando, con, elegir, texto, escribir, diff, verDiff, descartando, preguntar, hacer, accion, deTarea, cambios };
 }
 type ControlPr = ReturnType<typeof usePr>;
-type ElementoPr = Pick<Elemento, "producto" | "numero" | "titulo">;
+type ElementoPr = Pick<PrTarea, "producto" | "repo" | "numero" | "titulo"> & { nombre?: string };
 
-/** El producto cuya integración publica o necesita algo más: lleva una nota antes de integrar. */
+/** El repo cuya integración publica o necesita algo más: lleva una nota antes de integrar. */
 export function notaDe(pr: PrTarea) {
-  const { producto, base } = pr;
-  if (producto === "delfin") return producto;
-  if (producto === "booka" && base === "main") return producto;
-  if (publicaAlSubir(pr)) return "geeper";
-  return producto === "farol" && base === "master" ? producto : null;
+  return publicaAlSubir(pr) ? "geeper" : notaDeRepo(pr) ?? null;
 }
 
 function Principal({ enviando, alPulsar, children }: { enviando: boolean; alPulsar: () => void; children: string }) {
@@ -204,7 +200,7 @@ function Cabecera({ elemento: e, pr }: { elemento: ElementoPr; pr?: PrTarea }) {
   const t = useTranslations("shady.pr");
   return (
     <header className="space-y-1">
-      <a className="text-xs text-tenue hover:underline" href={`https://github.com/${REPOS[e.producto]}/pull/${e.numero}`} target="_blank" rel="noopener noreferrer">{NOMBRES[e.producto]} · PR #{e.numero} ↗</a>
+      <a className="text-xs text-tenue hover:underline" href={`https://github.com/${repoDe(e)}/pull/${e.numero}`} target="_blank" rel="noopener noreferrer">{e.nombre ?? nombreDeProducto(e.producto)} · PR #{e.numero} ↗</a>
       <h3 className="break-words text-lg font-semibold">{e.titulo}</h3>
       {pr && <p className="break-all text-xs text-tenue">{t("entra", { cabeza: pr.cabeza, base: pr.base })}</p>}
     </header>
