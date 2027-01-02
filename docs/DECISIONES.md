@@ -3092,7 +3092,7 @@ licencia es AGPL-3.0. No se instaló ni se copió código. En su lugar, «Uso ah
 - En WSL, procesador y memoria son los de Linux. En Mac no hay temperatura; las tarjetas AMD e Intel no se miden.
 - `tests/uso-equipo.test.ts` hace una medida real y va en `pnpm test:escritorio` (Windows, macOS y Linux).
 
-## 164. Perfiles para cualquiera: otra empresa, un grupo o nadie (2027-01-02)
+## 168. Perfiles para cualquiera: otra empresa, un grupo o nadie (2027-01-02)
 
 Geeper daba por hecho que quien lo usa tiene una empresa: pedía nombre, tipo y enlace; quien se saltaba el paso sacaba
 videos que terminaban con «Dimerso»; a todos les llegaba el estilo de un canal personal, el hashtag `#CostaRica` y el +506.
